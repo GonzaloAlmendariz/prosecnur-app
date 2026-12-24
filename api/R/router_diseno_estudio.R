@@ -247,6 +247,20 @@
   unique(ids)
 }
 
+# Hojas de ruta está lista cuando hay rutas, no cuando existe una configuración:
+# abrir el módulo ya guarda la inicial. Un estudio por cuotas no selecciona
+# manzanas y su salida son las cuotas repartidas.
+.diseno_hojas_estado <- function(s) {
+  outputs <- s$hojas_ruta_workspace_outputs %||% list()
+  muestra <- outputs$sample %||% list()
+  cuotas <- .diseno_num((outputs$quota %||% list())$total_asignado, 0)
+  modo <- tryCatch(.planner_modos(s)$hojas_ruta$modo, error = function(e) NULL)
+  con_rutas <- .diseno_num(muestra$n_blocks, 0) > 0 || length(muestra$blocks) > 0L ||
+    .diseno_has_content(s$hojas_ruta_runs) || (identical(modo, "cuotas") && cuotas > 0)
+  if (con_rutas) return("ready")
+  if (length((s$hojas_ruta_config %||% list())$territorios) > 0L) "active" else "pending"
+}
+
 #' Total muestral del estudio para `key` (n_objetivo / n_operativo).
 #'
 #' Suma los componentes, PERO sólo los del escenario activo cuando el
@@ -401,9 +415,7 @@
   has_calc <- .diseno_has_content(s$calc_muestra_estudio) &&
     length((s$calc_muestra_estudio %||% list())$componentes %||% list()) > 0L
   has_aulas <- .diseno_has_content(s$calc_muestra_aulas_selection)
-  has_hojas <- .diseno_has_content(s$hojas_ruta_config) ||
-    .diseno_has_content(s$hojas_ruta_workspace_outputs) ||
-    .diseno_has_content(s$hojas_ruta_runs)
+  hojas_estado <- .diseno_hojas_estado(s)
   has_plan <- .diseno_has_content(s$plan_trabajo) &&
     length((s$plan_trabajo %||% list())$tasks %||% list()) > 0L
   has_recop <- .diseno_has_content(s$monitoreo_aulas_publication) ||
@@ -473,9 +485,12 @@
       category = "metodologia"
     ),
     .diseno_status(
-      "hojas-ruta", "Hojas de ruta", "/hojas-ruta", if (has_hojas) "ready" else "pending",
-      if (has_hojas) sprintf("Fase %s con %d bloque(s) de salida.", protocol$route_phase, protocol$route_outputs_count) else "Sin rutas o cartografia operativa.",
-      c(.diseno_scalar(protocol$route_phase, ""), if (has_hojas) "Estado territorial local" else ""),
+      "hojas-ruta", "Hojas de ruta", "/hojas-ruta", hojas_estado,
+      switch(hojas_estado,
+        ready = sprintf("Fase %s con %d bloque(s) de salida.", protocol$route_phase, protocol$route_outputs_count),
+        active = "Territorio elegido, sin rutas generadas.",
+        "Falta elegir el territorio."),
+      c(.diseno_scalar(protocol$route_phase, ""), if (identical(hojas_estado, "ready")) "Estado territorial local" else ""),
       category = "campo"
     ),
     .diseno_status(

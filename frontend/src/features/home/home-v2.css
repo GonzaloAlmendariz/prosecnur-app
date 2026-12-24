@@ -1506,15 +1506,9 @@
   pointer-events: none;
 }
 
-.home-mc-stat.is-skeleton {
-  height: 56px;
-  border-style: dashed;
-  background: var(--pulso-surface-2);
-}
-
 .home-mc-card.is-skeleton {
   min-height: 128px;
-  border-style: dashed;
+  border: 1px solid var(--pulso-border);
   background: var(--pulso-surface-2);
   box-shadow: none;
 }

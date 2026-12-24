@@ -2659,6 +2659,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s_clean$project_dirty_reasons <- NULL
   s_clean$project_last_saved_at <- NULL
   s_clean$project_huella <- NULL
+  s_clean$project_id <- .proyecto_id_para_guardar(s, dest_path)   # project_identidad.R
   saveRDS(s_clean, file = file.path(stage_dir, "state.rds"),
           version = 3, compress = "xz")
 
@@ -2718,6 +2719,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s$project_dirty <- FALSE
   s$project_dirty_reasons <- NULL
   s$project_last_saved_at <- now_iso
+  s$project_id <- s_clean$project_id
   s <- .pulso_anotar_archivo(s, dest_path, s_clean)
   .session_env[[sid]] <- s
 

@@ -662,6 +662,8 @@ export function buildModuleCardView(
           summary: "No aplica en este estudio",
         };
       }
+      // El tamaño objetivo de partida es de la app: sin rutas todavía no lo confirmó nadie.
+      const conRutas = nodeState === "ready" || nodeState === "warning" || routes.blocks_count > 0;
       const routeFacts: ModuleCardFact[] = [
         { label: "distritos", value: formatCount(routes.districts_count) },
         routes.blocks_count > 0
@@ -670,7 +672,7 @@ export function buildModuleCardView(
       ];
       if (routes.interviews_count > 0) {
         routeFacts.push({ label: "entrevistas", value: formatCount(routes.interviews_count) });
-      } else if (routes.n_objetivo > 0) {
+      } else if (conRutas && routes.n_objetivo > 0) {
         routeFacts.push({ label: "n objetivo", value: formatCount(routes.n_objetivo) });
       } else {
         routeFacts.push({ label: "objetivo", value: "Sin definir" });
@@ -689,7 +691,7 @@ export function buildModuleCardView(
             ? routes.from_pilot
               ? "A partir de la muestra del piloto"
               : "Rutas y cartografía generadas"
-            : "Genera las rutas para el equipo de campo",
+            : routes.districts_count > 0 ? "Falta generar las rutas" : "Falta elegir el territorio",
         facts: routeFacts,
         action: moduleAction(module, "Abrir hojas de ruta"),
         alert: nodeAlert,

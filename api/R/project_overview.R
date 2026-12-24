@@ -781,6 +781,8 @@
       client = .diseno_scalar(protocol$client, ""),
       code = .diseno_scalar(protocol$code, ""),   # ADR 0122: código del estudio, del Planner
       project_file = .diseno_scalar(protocol$project_file, ""),
+      # El Inicio recuerda sus cifras por estudio, no por nombre de archivo.
+      study_id = .proyecto_id_de_sesion(s),
       has_project = isTRUE(has_project),
       processing_mode = .diseno_scalar(protocol$processing_mode, "multibase"),
       saved_at = .diseno_scalar(s$project_last_saved_at, "")

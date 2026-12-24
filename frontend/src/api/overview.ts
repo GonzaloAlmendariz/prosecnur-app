@@ -164,6 +164,8 @@ export type ProjectOverviewProject = {
   /** Código del estudio declarado en el Planner (ADR 0122). Ausente en backends viejos. */
   code?: string;
   project_file: string;
+  /** Identificador del estudio dentro del `.pulso`; vacío si aún no tiene archivo. Un backend anterior no lo manda. */
+  study_id?: string;
   has_project: boolean;
   processing_mode: string;
   saved_at: string;
