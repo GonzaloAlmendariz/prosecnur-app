@@ -559,15 +559,18 @@ pulso_detectar_pii <- function(path, max_ejemplos = 3L, incluir_columnas_pii = F
       if (!length(v)) next
       for (tipo in names(patrones)) {
         if (col_es_pii && !incluir_columnas_pii && tipo != "correo") next
+        # Las exclusiones se miran solo en los valores que coinciden: sobre la
+        # columna entera eran la mayor parte de lo que tardaba el gate.
         hits <- grepl(patrones[[tipo]], v, perl = TRUE)
+        if (!any(hits)) next
         if (tipo == "correo") {
-          hits <- hits & !grepl(correo_sintetico, v) &
-            !grepl(correo_seudonimo_legacy, v)
+          hits[hits] <- !grepl(correo_sintetico, v[hits]) &
+            !grepl(correo_seudonimo_legacy, v[hits])
         }
         # Mismo criterio que el anonimizador: una fecha compacta yyyymmdd no es
         # un documento. Sin esta exclusión el gate rechazaría todo fixture de
         # campo por sus propias fechas de captura.
-        if (tipo == "dni_pe") hits <- hits & !.pulso_pii_solo_fechas_compactas(v)
+        if (tipo == "dni_pe") hits[hits] <- !.pulso_pii_solo_fechas_compactas(v[hits])
         if (!any(hits)) next
         hallazgos[[length(hallazgos) + 1L]] <<- data.frame(
           ruta = ruta, columna = nm, tipo = tipo,

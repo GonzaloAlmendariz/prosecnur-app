@@ -33,12 +33,26 @@
 # Patrón de un código E_* real (los prefijos dinámicos terminan en "_", ver arriba).
 .errores_codigo_regex <- "^E_[A-Z0-9_]*[A-Z0-9]$"
 
+# Los .R de una carpeta cuyo texto contiene alguno de `textos`. Un contrato que
+# busca un nombre o un literal en el AST de todo api/R sólo necesita analizar
+# esos: lo que no está en el texto tampoco está en el AST. Analizar los 1,800
+# archivos toma de 10 a 40 segundos por recorrido, y estos contratos corren en
+# cada `make gate-area`.
+.fuentes_r_con <- function(dir_r, textos) {
+  archivos <- sort(list.files(dir_r, pattern = "\\.R$", full.names = TRUE))
+  contiene <- vapply(archivos, function(ruta) {
+    fuente <- readChar(ruta, file.size(ruta), useBytes = TRUE)
+    any(vapply(textos, function(t) grepl(t, fuente, fixed = TRUE, useBytes = TRUE), logical(1)))
+  }, logical(1))
+  unname(archivos[contiene])
+}
+
 # Escáner AST compartido por el gate de testthat (y por el generador offline que
 # produjo la tabla). Devuelve data.frame(codigo, archivo) con una fila por
 # aparición literal en api/R. Se camina el AST parseado en vez de usar regex
 # sobre texto para no confundir comentarios/multilínea con llamadas reales.
 .errores_escanear_codigos <- function(dir_r) {
-  archivos <- list.files(dir_r, pattern = "\\.R$", full.names = TRUE)
+  archivos <- .fuentes_r_con(dir_r, "E_")
   # El registro se censaría a sí mismo: fuera del alcance (ver cabecera).
   archivos <- archivos[basename(archivos) != "errors_registry.R"]
   acumulado <- list()

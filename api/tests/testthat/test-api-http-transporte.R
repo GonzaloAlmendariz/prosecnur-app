@@ -37,9 +37,8 @@
   )
 }
 
-.transporte_archivos_r <- function() {
-  dir_r <- testthat::test_path("..", "..", "R")
-  sort(list.files(dir_r, pattern = "\\.R$", full.names = TRUE))
+.transporte_archivos_r <- function(nombre_fn) {
+  .fuentes_r_con(testthat::test_path("..", "..", "R"), nombre_fn)
 }
 
 # Recorre el AST en vez de grepear: inmune al formato (llamadas partidas en
@@ -78,7 +77,9 @@
 
 test_that("ninguna salida a red de api/R sale sin handle", {
   sin_handle <- character(0)
-  for (ruta in .transporte_archivos_r()) {
+  archivos <- .transporte_archivos_r("curl_fetch_memory")
+  expect_gt(length(archivos), 0L)
+  for (ruta in archivos) {
     llamadas <- .transporte_llamadas(ruta, "curl_fetch_memory")
     for (args in llamadas) {
       if (!"handle" %in% args) sin_handle <- c(sin_handle, basename(ruta))
@@ -97,7 +98,7 @@ test_that("ninguna salida a red de api/R sale sin handle", {
 
 test_that("solo los archivos de transporte censados construyen handles de curl", {
   con_handle <- character(0)
-  for (ruta in .transporte_archivos_r()) {
+  for (ruta in .transporte_archivos_r("new_handle")) {
     if (length(.transporte_llamadas(ruta, "new_handle"))) {
       con_handle <- c(con_handle, basename(ruta))
     }

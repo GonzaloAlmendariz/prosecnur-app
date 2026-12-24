@@ -22,7 +22,7 @@ test_that("el patrón que pierde el api_error se demuestra a sí mismo", {
 .tc_fuentes <- function() {
   dir_r <- test_path("..", "..", "R")
   if (!dir.exists(dir_r)) skip("Fuentes api/R no disponibles (paquete instalado).")
-  list.files(dir_r, pattern = "\\.R$", full.names = TRUE)
+  .fuentes_r_con(dir_r, "api_error")
 }
 
 # TRUE si el cuerpo de un manejador vuelve a señalar (stop/stop_api/signalCondition).
@@ -34,7 +34,9 @@ test_that("el patrón que pierde el api_error se demuestra a sí mismo", {
 
 test_that("ningún tryCatch combina un api_error que re-emite con un manejador error", {
   hallazgos <- character(0)
-  for (archivo in .tc_fuentes()) {
+  fuentes <- .tc_fuentes()
+  expect_gt(length(fuentes), 0L)
+  for (archivo in fuentes) {
     exprs <- tryCatch(parse(archivo, keep.source = FALSE), error = function(e) NULL)
     if (is.null(exprs)) next
     recorrer <- function(x) {

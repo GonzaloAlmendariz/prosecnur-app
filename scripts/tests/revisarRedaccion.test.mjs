@@ -123,3 +123,32 @@ test('marca las indicaciones al usuario y deja pasar la forma impersonal', () =>
   assert.deepEqual(reglas('Bloque.tsx', 'const t = "La pregunta se elige en el panel."'), [])
   assert.deepEqual(reglas('Dialogo.tsx', '<h4>Así lo leerá el cliente</h4>'), ['rotulo-asi-queda'])
 })
+
+// Correcciones de Gonzalo repetidas entre julio y diciembre de 2026 que la revisión no detectaba.
+test('marca el punto y coma en texto visible, no el de la sintaxis, el CSS ni las entidades', () => {
+  assert.deepEqual(reglas('informe.md', 'Se corrige el azar; hay varias pruebas.'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', 'const t = "Azul, hora 1; terracota, hora 2."'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Faltan datos; revisa la base</p>'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Faltan datos: carga la base; revisa el instrumento.</p>'), ['punto-y-coma'])
+  assert.deepEqual(reglas('modelo.ts', 'const a = "Aula"; const b = "Docente"; let c = f(a); return c'), [])
+  assert.deepEqual(reglas('modelo.ts', 'const s = "color: red; margin: 0"'), [])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Aulas&nbsp; por facultad</p>'), [])
+  assert.deepEqual(reglas('modelo.ts', '// primero carga; luego valida "la base"'), [])
+})
+
+test('marca comillas inglesas y emojis, y deja pasar las rectas y los signos tipográficos', () => {
+  assert.deepEqual(reglas('correo.md', 'La sección “Datos” cambia.'), ['comillas-inglesas'])
+  assert.deepEqual(reglas('Aviso.tsx', '<span>Listo ✅</span>'), ['emoji'])
+  assert.deepEqual(reglas('Aviso.tsx', '<span>✅</span>'), ['emoji'])
+  assert.deepEqual(reglas('Aviso.tsx', 'const icono = "✅"'), ['emoji'])
+  assert.deepEqual(reglas('correo.md', 'La sección "Datos" cambia: 1 → 2 ✓'), [])
+})
+
+test('marca la jerga corregida en texto visible, no en identificadores', () => {
+  assert.deepEqual(reglas('Avance.tsx', '<h2>Cómo vamos</h2>'), ['jerga'])
+  assert.deepEqual(reglas('informe.md', 'Hay una diferencia clara entre grupos.'), ['jerga'])
+  assert.deepEqual(reglas('correo.md', 'Tu opinión importa'), ['cliche'])
+  assert.deepEqual(reglas('modelo.ts', "const hueco = campos['hueco'] ?? recetario"), [])
+  assert.deepEqual(reglas('Panel.tsx', '<div className="hueco hueco--bool grupo">'), [])
+  assert.deepEqual(reglas('Avance.tsx', '<h2>Reporte de avance</h2>'), [])
+})

@@ -2,7 +2,7 @@
 // La frase de cada pieza sale de su plantilla de tokens; el conector baja junto con la pieza que introduce ("tramo").
 import { Fragment, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { GripVertical, X } from "../../../../../vendor/lucide-react";
-import type { Forma, Nodo, Ruta } from "../tipos";
+import type { Forma as FormaDeNodo, Nodo, Ruta } from "../tipos";
 import { claveDe, mismaRuta } from "./arbol";
 import { useLienzo } from "./contexto";
 import { Cifra, Decimales, Puntos, Rango, TextoLibre } from "./Controles";
@@ -12,13 +12,13 @@ import { esCalculo, MarcaCalculo } from "./PanelCalculo";
 import { dentroDeVueltas, opcionesCampo, opcionesDeLista, opcionesDeNodo, opcionesPreguntas, preguntaDe, tonoTipo } from "./opciones";
 import { NotaEjemplo, Partes } from "./Partes";
 
-const forma2 = (f: Forma) => (f === "condicion" ? "bool" : "val");
+const forma2 = (f: FormaDeNodo) => (f === "condicion" ? "bool" : "val");
 
 export function Forma() {
   return <svg className="forma" aria-hidden="true" focusable="false"><path /></svg>;
 }
 
-export function Hueco({ ruta, forma, rot }: { ruta: Ruta; forma: Forma; rot?: string }) {
+export function Hueco({ ruta, forma, rot }: { ruta: Ruta; forma: FormaDeNodo; rot?: string }) {
   const L = useLienzo();
   const sel = mismaRuta(L.sel, ruta);
   const txt = sel ? "Elegir un bloque de la paleta" : rot ?? (forma === "condicion" ? "condición" : "valor");
@@ -32,7 +32,7 @@ export function Hueco({ ruta, forma, rot }: { ruta: Ruta; forma: Forma; rot?: st
   );
 }
 
-export function Slot({ nodo, ruta, forma, rot }: { nodo: Nodo | null | undefined; ruta: Ruta; forma: Forma; rot?: string }) {
+export function Slot({ nodo, ruta, forma, rot }: { nodo: Nodo | null | undefined; ruta: Ruta; forma: FormaDeNodo; rot?: string }) {
   return nodo ? <Pieza nodo={nodo} ruta={ruta} /> : <Hueco ruta={ruta} forma={forma} rot={rot} />;
 }
 

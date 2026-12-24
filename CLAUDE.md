@@ -36,6 +36,8 @@ El resultado se lee del código de salida, sin pasar el comando por `| tail` ni 
 
 La mayoría de los arreglos de este repo corrige algo que se notaba al mirar el resultado.
 
+Antes de crear, cambiar o revisar una vista se carga el skill `criterio-app-web` si está disponible. Donde difiera de estas reglas, valen estas.
+
 - Primero una versión completa de punta a punta. El resto del tiempo se va en mirarla, ampliarla y corregir lo peor, en dos rondas como máximo. En la segunda, el agente `critico-visual` la revisa como lo haría un experto exigente.
 - Una vista o una lámina nueva parte de la mejor que ya existe en su módulo: su geometría, sus controles y su tono.
 - Al entregar se dice qué quedó débil y qué no se pudo comprobar.
@@ -64,7 +66,7 @@ La mayoría de los arreglos de este repo corrige algo que se notaba al mirar el 
 
 ## Redacción
 
-Rige para la app, las láminas, los documentos, los correos, los commits y el chat.
+Rige para la app, las láminas, los documentos, los correos, los commits y el chat. Antes de escribir o corregir un texto que lee una persona, se carga el skill `criterio-redaccion` si está disponible. Donde difiera de estas reglas, valen estas.
 
 - Cada cosa se llama por su nombre, en sustantivo: "Condiciones de apertura" y no "Qué pregunta abre a cuál"; "Vista previa" y no "Así queda". Se usa el término del oficio ("selección aleatoria" y no "sorteo"), nunca el identificador interno.
 - Sin fórmulas publicitarias ni títulos que anuncian una conclusión. No se explica lo que la pantalla ya muestra: la ayuda va solo cuando el control tiene una consecuencia que no se ve. Un aviso dice la causa.

@@ -61,11 +61,49 @@ export const REGLAS = [
   // aleatoria", no "sorteo". Tercera vez que vuelve en la Ficha y en Monitoreo: pasa a regla.
   { id: 'sorteo', patron: /["'`>][^"'`<>]*?(?<![\p{L}$.])sorte(?:o|os|a|an|ar|ad[oa]s?)(?!\p{L})/iu, soloCadenas: true, mensaje: 'Jerga "sorteo": el término del oficio es "selección aleatoria" (o "seleccionados").' },
   { id: 'concordancia', patron: /["'`>]\s*1 (?:aulas|encuestas|respuestas|casos|filas|bases|preguntas|secciones|unidades)\b/iu, mensaje: 'Concordancia de número con 1.' },
+  // Recuento de las correcciones de Gonzalo entre julio y diciembre de 2026: signos y jerga que volvían y que la
+  // revisión no detectaba. `enFragmentos` busca solo dentro de un literal o de texto JSX, porque en el resto de una
+  // línea de código el punto y coma y esas palabras son sintaxis o identificadores.
+  { id: 'punto-y-coma', patron: /(?<!&#?\w{1,10})(?<=[\p{L}\d)%"]); +(?=[\p{L}\d¿¡"(])/u, enFragmentos: true, mensaje: 'Punto y coma: partir en dos oraciones o usar una lista.' },
+  { id: 'comillas-inglesas', patron: /[“”]/u, enFragmentos: true, mensaje: 'Comillas inglesas: usar comillas dobles rectas.' },
+  { id: 'emoji', patron: /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/u, enFragmentos: true, mensaje: 'Emoji en un texto visible: quitarlo o usar un icono del kit.' },
+  { id: 'cliche', patron: /(?<!\p{L})(?:tu|su) opini[oó]n (?:nos )?importa(?!\p{L})/iu, enFragmentos: true, mensaje: 'Frase hecha: decir qué se pide y cuánto dura.' },
+  ...[
+    ['c[oó]mo (?:vamos|nos va)', 'Avance'],
+    ['huecos?', 'espacio en blanco'],
+    ['diferencias? claras?', 'diferencia significativa'],
+    ['bases? adaptadas?', 'base codificada'],
+    ['half up', 'redondeo clásico'],
+    ['recetarios?', 'catálogo'],
+    ['colch[oó]n(?:es)?', 'reserva o margen, según el caso'],
+    ['b[oó]vedas?', 'el nombre de lo que se guarda'],
+    ['mix de aulas', 'composición de aulas'],
+    ['reglas? de la casa', 'criterio o norma, con su nombre'],
+  ].map(([jerga, termino]) => ({
+    id: 'jerga',
+    patron: new RegExp(`(?<![\\p{L}_.-])(?:${jerga})(?![\\p{L}_-])`, 'iu'),
+    enFragmentos: true,
+    mensaje: `Jerga o expresión coloquial. En su lugar: ${termino}.`,
+  })),
 ]
 
 const EXTENSIONES_DE_CODIGO = /\.(?:tsx?|jsx?|mjs|cjs|R|r|css)$/u
 const ES_COMENTARIO = /^\s*(?:\/\/|\/\*|\*|#|\{\/\*|<!--)/u
 const TIENE_TEXTO_VISIBLE = /["'`]|>[^<>{}]*[\p{L}]/u
+
+const LITERAL_O_JSX = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`|(?<!=)>([^<>{}]+)(?=[<{]|$)/gu
+// Una hoja de estilo tiene una propiedad en cada parte. Una oración con dos puntos y punto y coma, no.
+const ES_CSS = /^\s*[a-z-]+\s*:[^;:]+(?:;\s*[a-z-]+\s*:[^;:]+)*;?\s*$|(?:^|[^$])\{[^}]*;/u
+const ES_CODIGO = /--|\[\[|: (?:number|string|boolean)\b/u
+
+/** Textos de una línea que puede leer una persona. En prosa, la línea sin su código entre acentos graves. */
+function fragmentosVisibles(texto, esCodigo) {
+  if (!esCodigo) return [texto.replace(/`[^`]*`/gu, '')]
+  return [...texto.matchAll(LITERAL_O_JSX)]
+    .map((m) => m[1] ?? m[2] ?? m[3] ?? m[4])
+    // Sin espacios y en minúscula es una clave o una clase, no un rótulo. CSS, listas de clases y tipos tampoco se leen.
+    .filter((f) => /\s|^\p{Lu}|[^\p{ASCII}\p{L}]/u.test(f.trim()) && !(f.includes(';') && ES_CSS.test(f)) && !ES_CODIGO.test(f))
+}
 
 /**
  * @param {string} archivo nombre, para decidir si es código o prosa
@@ -78,6 +116,16 @@ export function revisarLineas(archivo, lineas) {
     const comentario = esCodigo && ES_COMENTARIO.test(texto)
     for (const regla of REGLAS) {
       if (regla.soloCadenas && esCodigo && (comentario || !TIENE_TEXTO_VISIBLE.test(texto))) continue
+      if (regla.enFragmentos) {
+        if (comentario) continue
+        for (const fragmento of fragmentosVisibles(texto, esCodigo)) {
+          const f = regla.patron.exec(fragmento)
+          if (!f) continue
+          hallazgos.push({ archivo, linea: numero, regla: regla.id, mensaje: regla.mensaje, fragmento: recorte(fragmento, f.index) })
+          break
+        }
+        continue
+      }
       const m = regla.patron.exec(texto)
       if (!m) continue
       hallazgos.push({ archivo, linea: numero, regla: regla.id, mensaje: regla.mensaje, fragmento: recorte(texto, m.index) })
