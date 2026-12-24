@@ -1022,3 +1022,11 @@
 
 .mon-cola-centro-cabecera .mon-cola-copia.is-exito { color: var(--pulso-success-fg); }
 .mon-cola-centro-cabecera .mon-cola-copia.is-error { color: var(--pulso-danger-fg); }
+
+/* Baja del correo: la persona sigue en la lista de llamadas, con su nota. */
+.mon-cola-baja {
+  display: block;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}

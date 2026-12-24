@@ -364,3 +364,9 @@ export async function postMonitoreoMailchimpSync(): Promise<{ job_id: string }> 
     })),
   );
 }
+
+/** Códigos de los casos cuya persona se dio de baja del correo, según la última lectura de Mailchimp. */
+export async function apiMonitoreoMailchimpBajas(): Promise<string[]> {
+  const raw = await handle<unknown>(await apiFetch("/api/monitoreo/mailchimp/bajas", { headers: headers() }));
+  return lista(registro(raw).bajas).map((b) => texto(registro(b).codigo)).filter(Boolean);
+}

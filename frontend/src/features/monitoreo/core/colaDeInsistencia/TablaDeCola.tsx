@@ -1,3 +1,4 @@
+import { ROTULO_DE_BAJA } from "../bajasDelCorreo";
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { diasDesde, fechaDeCola, siglaDeCuota } from "../colaDeInsistenciaModel";
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -44,12 +45,15 @@ function tonoDeResultado(status: string) {
  */
 export function TablaDeCola({
   casos,
+  conBaja,
   columnas,
   elegido,
   onElegir,
   vacia = "Ningún caso de la cola cumple los filtros.",
 }: {
   casos: readonly CasoDeCola[];
+  /** Si la persona del caso se dio de baja del correo. */
+  conBaja: (codigo: string) => boolean;
   columnas: ColumnasDeCola;
   elegido: string | null;
   onElegir: (codigo: string) => void;
@@ -90,9 +94,10 @@ export function TablaDeCola({
                   <span className={`mon-cola-resultado ${tonoDeResultado(caso.status)}`}>{caso.status || "—"}</span>
                 </td>
                 <td title={caso.observacion || undefined}>
-                  <span className={caso.observacion ? "mon-cola-observacion" : "mon-cola-observacion is-vacia"}>
+                  {conBaja(caso.codigo) ? <span className="mon-cola-baja">{ROTULO_DE_BAJA}</span> : null}
+                  {caso.observacion || !conBaja(caso.codigo) ? <span className={caso.observacion ? "mon-cola-observacion" : "mon-cola-observacion is-vacia"}>
                     {caso.observacion || "Sin observación"}
-                  </span>
+                  </span> : null}
                 </td>
                 <td>
                   {columnas.telefono ? telefonoDelCaso(caso) || "—" : caso.cuota ? (

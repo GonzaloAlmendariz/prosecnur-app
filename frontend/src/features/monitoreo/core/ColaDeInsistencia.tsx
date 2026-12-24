@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../useMonitoreoDireccion";
 import { escalaDeIntentos, filtrarCola, mensajeDeLaCola, responsablesPorAlerta, ROTULO_DE_CAUSA, type CasoDeCola, type ResponsableDeCola } from "./colaDeInsistenciaModel";
+import { useBajasDelCorreo } from "./bajasDelCorreo";
 import { useFiltrosDeCola } from "./colaDeInsistenciaStore";
 import { FichaDelCaso } from "./colaDeInsistencia/FichaDelCaso";
 import { FiltrosDeCola } from "./colaDeInsistencia/FiltrosDeCola";
@@ -60,6 +61,7 @@ export function ColaDeInsistencia({
   ), [responsables]);
   const panel = usePanelDireccionable(PANEL_CASO);
   const [foco, escribirFoco] = useFocoMonitoreo();
+  const conBaja = useBajasDelCorreo();
   const visibles = useMemo(() => filtrarCola(casos, filtros), [casos, filtros]);
   // Con la ficha cerrada, la columna de la derecha muestra el primer caso de
   // la cola a la vista: es la ficha implícita. Sólo un caso ELEGIDO es
@@ -70,7 +72,7 @@ export function ColaDeInsistencia({
   const [copia, setCopia] = useState<{ de: string; tono: "exito" | "error"; texto: string } | null>(null);
   const copiarCola = async () => {
     try {
-      await copiarTexto(mensajeDeLaCola(titulo, visibles, corte));
+      await copiarTexto(mensajeDeLaCola(titulo, visibles, corte, conBaja));
       setCopia({ de: titulo, tono: "exito", texto: "Copiada" });
     } catch {
       setCopia({ de: titulo, tono: "error", texto: "No se pudo copiar" });
@@ -114,6 +116,7 @@ export function ColaDeInsistencia({
           </header>
           <TablaDeCola
             casos={visibles}
+            conBaja={conBaja}
             columnas={columnas}
             elegido={enFicha?.codigo ?? null}
             onElegir={(codigo) => escribirFoco(codigo, { panel: PANEL_CASO.id })}
@@ -125,6 +128,7 @@ export function ColaDeInsistencia({
         </section>
         <FichaDelCaso
           caso={enFicha}
+          conBaja={enFicha ? conBaja(enFicha.codigo) : false}
           etiquetaCategoria={columnas.categoria}
           plataforma={columnas.plataforma}
           corte={corte}

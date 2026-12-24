@@ -259,7 +259,7 @@ export function atrasadosDe(operador: OperadorNoBarrido) {
  * más antiguo al más reciente. Si no tiene atrasados, todos sus casos sin
  * barrer. Mismo formato que «Copiar para el equipo» de Discrepancias.
  */
-export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string) {
+export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string, conBaja: (codigo: string) => boolean = () => false) {
   const atrasados = atrasadosDe(operador);
   const lista = atrasados.length ? atrasados : operador.casos;
   const total = lista.length;
@@ -268,7 +268,7 @@ export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string
     + (operador.maxDias != null && operador.maxDias > 0 ? ` (el más antiguo, ${diasLegibles(operador.maxDias).toLowerCase()}).` : ".");
   return [
     encabezado,
-    ...lista.map((caso) => `- ${caso.codigo}${caso.cuota ? ` (${caso.cuota})` : ""}: ${diasLegibles(caso.dias).toLowerCase()}`),
+    ...lista.map((caso) => `- ${caso.codigo}${caso.cuota ? ` (${caso.cuota})` : ""}: ${diasLegibles(caso.dias).toLowerCase()}${conBaja(caso.codigo) ? ", pidió no recibir correos" : ""}`),
   ].join("\n");
 }
 
