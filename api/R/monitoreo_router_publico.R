@@ -203,13 +203,14 @@
       kpis = report$kpis %||% list(),
       advance = list(
         total_respuestas = as.integer(advance$total_respuestas %||% report$kpis$total_respuestas %||% 0L),
+        cuentan = advance$cuentan, # sólo con envío por cuotas: las que cierran una celda
         validas = as.integer(advance$validas %||% report$kpis$validas %||% 0L),
         meta = advance$meta %||% report$kpis$meta %||% NA,
         avance_pct = advance$avance_pct %||% report$kpis$avance_pct %||% NA,
         brecha = advance$brecha %||% NA
       ),
       district_progress = .monitoreo_public_select_records(district_progress, c(
-        "ubigeo", "distrito", "meta", "total", "validas", "avance_pct", "brecha"
+        "ubigeo", "distrito", "meta", "total", "cuentan", "validas", "avance_pct", "brecha"
       )),
       daily = .monitoreo_public_select_records(daily, c(
         "date", "date_label", "total", "validas"

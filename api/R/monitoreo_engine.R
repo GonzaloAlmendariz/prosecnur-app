@@ -25924,7 +25924,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
 .monitoreo_publication_territorial_resumen_df <- function(data, reports = list()) {
   kpis <- reports$kpis %||% list()
   route_overview <- reports$route_overview %||% list()
-  validas <- suppressWarnings(as.numeric(kpis$validas %||% kpis$efectivas %||% NA_real_))
+  validas <- suppressWarnings(as.numeric(kpis$cuentan %||% kpis$validas %||% kpis$efectivas %||% NA_real_))
   meta <- suppressWarnings(as.numeric(kpis$meta %||% kpis$target %||% NA_real_))
   total <- suppressWarnings(as.numeric(kpis$total_respuestas %||% kpis$total %||% nrow(data %||% data.frame())))
   avance <- suppressWarnings(as.numeric(kpis$avance_pct %||% .monitoreo_publication_pct(validas, meta)))
@@ -27215,7 +27215,7 @@ monitoreo_publication_logic_parity_map <- function(code_gs_path = "/mnt/data/Cod
   }
   rows <- lapply(.monitoreo_df_records(df), function(row) {
     target <- .monitoreo_publication_row_num(row, c("meta", "target", "cuota", "expected", "entrevistas"), NA_real_)
-    validas <- .monitoreo_publication_row_num(row, c("validas", "efectivas", "achieved", "done"), NA_real_)
+    validas <- .monitoreo_publication_row_num(row, c("cuentan", "validas", "efectivas", "achieved", "done"), NA_real_)
     total <- .monitoreo_publication_row_num(row, c("total", "total_respuestas", "respuestas", "reportes"), validas)
     pct <- .monitoreo_publication_row_num(row, c("avance_pct", "% avance", "pct", "progress_pct"), .monitoreo_publication_pct(validas, target))
     brecha <- .monitoreo_publication_row_num(row, c("brecha", "missing_total", "deficit", "pendientes"), if (is.finite(target) && is.finite(validas)) max(0, target - validas) else NA_real_)

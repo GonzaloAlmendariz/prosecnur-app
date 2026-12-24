@@ -187,7 +187,8 @@
     # `k$validas` sale de `.monitoreo_territorial_efectivas`, la misma funcion
     # que `advance$validas` de Avance, asi que Home y Avance dicen la misma
     # cifra. Las en observacion siguen en la tarjeta como marca («N por revisar»).
-    valid <- monitoreo_territorial_efectivas_de_kpis(k)
+    # Con envío por cuotas cuentan las que cierran una celda (`k$cuentan`), como en la barra de Monitoreo.
+    valid <- if (is.null(k$cuentan)) monitoreo_territorial_efectivas_de_kpis(k) else as.integer(.diseno_num(k$cuentan, 0))
     target <- as.integer(.diseno_num(k$meta, 0))
     # El porcentaje se deriva del MISMO par que la tarjeta escribe (efectivas
     # sobre meta): `k$avance_pct` puede venir de otro numerador y la tarjeta
@@ -206,7 +207,7 @@
     # Los casos en revision cuentan para el avance Y siguen pidiendo revision:
     # son dos lecturas distintas del mismo caso, no una contradiccion.
     alerts <- as.integer(.diseno_num(k$revision, 0))
-    valid_label <- "efectivas"
+    valid_label <- if (is.null(k$cuentan)) "efectivas" else "cuentan para la meta"
     # Territorial ya mide validas sobre meta; se nombra igual que las demas
     # familias para que "avance" signifique lo mismo en toda la app.
     if (target > 0L) avance_label <- "avance de meta"

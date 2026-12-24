@@ -303,7 +303,7 @@ function territorialReportKpis(
   return {
     ...(reports.kpis ?? {}),
     total_respuestas: reports.advance.total_respuestas ?? reports.kpis?.total_respuestas,
-    validas: reports.advance.validas ?? reports.kpis?.validas,
+    validas: reports.advance.cuentan ?? reports.advance.validas ?? reports.kpis?.validas,
     revision: reports.advance.observacion ?? reports.kpis?.revision,
     no_defendibles: reports.advance.no_validas ?? reports.kpis?.no_defendibles,
     meta: reports.advance.meta ?? reports.kpis?.meta,

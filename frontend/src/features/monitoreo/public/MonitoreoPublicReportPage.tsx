@@ -956,10 +956,10 @@ function TerritorialReport({ payload }: { payload: MonitoreoPublicReportPayload 
   const districts = report.district_progress ?? [];
   const daily = report.daily ?? [];
   const metrics = useMemo<PublicMetric[]>(() => {
-    const valid = rowNumber(advance, ["validas"]) ?? rowNumber(report.kpis, ["validas"]) ?? 0;
+    const valid = rowNumber(advance, ["cuentan", "validas"]) ?? rowNumber(report.kpis, ["cuentan", "validas"]) ?? 0;
     const meta = rowNumber(advance, ["meta"]) ?? rowNumber(report.kpis, ["meta"]);
     const gap = rowNumber(advance, ["brecha"]);
-    const activeDistricts = districts.filter((row) => (rowNumber(row, ["validas"]) ?? 0) > 0).length;
+    const activeDistricts = districts.filter((row) => (rowNumber(row, ["cuentan", "validas"]) ?? 0) > 0).length;
     return [
       { label: "Validas", value: formatMetric(valid), hint: `${formatPercent(pctDelPayload(rowNumber(advance, ["avance_pct"])) ?? safePercent(valid, meta))} de avance`, tone: "ready" },
       { label: "Meta", value: formatMetric(meta), hint: "objetivo territorial", tone: "base" },
@@ -976,7 +976,7 @@ function TerritorialReport({ payload }: { payload: MonitoreoPublicReportPayload 
           title="Avance diario"
           rows={daily}
           totalKeys={["total"]}
-          doneKeys={["validas"]}
+          doneKeys={["cuentan", "validas"]}
           pendingKeys={[]}
           warningKeys={[]}
           dateKeys={["date_label", "date"]}
@@ -1207,7 +1207,7 @@ function DistrictProgress({ rows, activePhase }: { rows: MonitoreoRow[]; activeP
       <div className="mon-public-progress-list">
         {rows.map((row) => {
           const district = rowText(row, ["distrito"], "Sin distrito");
-          const valid = rowNumber(row, ["validas"]) ?? 0;
+          const valid = rowNumber(row, ["cuentan", "validas"]) ?? 0;
           const meta = rowNumber(row, ["meta"]);
           const progress = pctDelPayload(rowNumber(row, ["avance_pct"])) ?? safePercent(valid, meta) ?? 0;
           const gap = rowNumber(row, ["brecha"]);

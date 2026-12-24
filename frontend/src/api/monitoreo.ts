@@ -3624,6 +3624,8 @@ export type TerritorialDistrictProgress = {
   sin_edad?: number;
   /** Motor revisado: fuera del filtro de edad, ya no incluidas en `no_defendibles`. */
   no_elegibles?: number;
+  /** Con envío por cuotas: las que cierran una celda, hasta la cuota de cada celda (cuentan + brecha = meta). */
+  cuentan?: number | null;
   /** Con cuotas cuya meta vive en la sede: dónde se mide la falta del distrito (la brecha llega vacía). */
   falta_en?: string;
 };
@@ -4512,6 +4514,8 @@ export type MonitoreoTerritorialDashboard = {
   advance?: {
     total_respuestas: number;
     validas: number;
+    /** Con envío por cuotas: las que cierran una celda (cuentan + brecha = meta). */
+    cuentan?: number | null;
     observacion: number;
     observacion_aprobada: number;
     no_validas: number;
@@ -7147,7 +7151,12 @@ function listaMon(valor: unknown): unknown[] {
 
 export type TerritorialCuotasCabecera = {
   meta: number;
+  /** Las que cierran una celda, hasta la cuota de cada celda: con `faltan` suma la meta. */
   cuentanParaLaMeta: number;
+  /** Las efectivas de las unidades con cuota: las que cuentan, las que sobran en una celda y las que esperan un valor. */
+  efectivas: number;
+  /** Efectivas sin un valor que las ponga en una celda (sexo, edad u otra variable). */
+  sinCelda: number;
   sinCuota: number;
   faltan: number;
   excedente: number;
@@ -7163,7 +7172,10 @@ export function normalizeTerritorialCuotasCabecera(raw: unknown): TerritorialCuo
   if (!r || r.meta == null || r.cuentan_para_la_meta == null) return null;
   return {
     meta: enteroMon(r.meta),
-    cuentanParaLaMeta: enteroMon(r.cuentan_para_la_meta),
+    // Un corte anterior publicaba en `cuentan_para_la_meta` todas las efectivas y las que cierran celdas en `aportan`.
+    cuentanParaLaMeta: enteroMon(r.aportan ?? r.cuentan_para_la_meta),
+    efectivas: enteroMon(r.efectivas ?? r.cuentan_para_la_meta),
+    sinCelda: enteroMon(r.sin_celda),
     sinCuota: enteroMon(r.sin_cuota),
     faltan: enteroMon(r.faltan),
     excedente: enteroMon(r.excedente),
