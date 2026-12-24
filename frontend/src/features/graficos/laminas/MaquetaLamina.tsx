@@ -23,10 +23,15 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { fichaDeRanura } from "./maqueta/fichaModelo";
 import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha";
 import { FichaRanura } from "./maqueta/FichaRanura";
+import { ConceptoRanura } from "./maqueta/concepto/ConceptoRanura";
+import { tieneDibujo } from "./maqueta/concepto/escenaConcepto";
+import { avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
+import { useAnchoHoja } from "./maqueta/concepto/useAnchoHoja";
+import { useCifrasMaqueta } from "./maqueta/concepto/useCifrasMaqueta";
 import { AvisoMaqueta } from "./maqueta/AvisoMaqueta";
 import { ParrafoMaqueta, unionDeRects, zonaParrafo } from "./maqueta/ParrafoMaqueta";
 import { llevaParrafo } from "./previaLaminas";
-import { LlaveDependencia } from "./maqueta/LlaveDependencia";
+import { filasQueHabilitan, LlaveDependencia } from "./maqueta/LlaveDependencia";
 import { useConteosMaqueta } from "./maqueta/useConteosMaqueta";
 import { firmaReglaDeRanura } from "./maqueta/reglaDeRanura";
 import { useTotalesRegla } from "./reglaPreguntas/useConteoRegla";
@@ -63,6 +68,7 @@ function varsMarco(f: AparienciaFormato): CSSProperties {
     "--maqueta-titulo-peso": t.negrita ? 700 : 400,
     "--maqueta-titulo-barra": t.barra ?? "transparent",
     "--maqueta-principal": f.graf.principal,
+    "--maqueta-tinta": f.graf.cifras,
     "--maqueta-base-color": f.lamina.base.modelo === "corto" ? f.graf.cifras : "var(--plantilla-marca-lamina-texto)",
   } as CSSProperties;
 }
@@ -106,6 +112,15 @@ type Props = {
 
 };
 
+/** Los tipos que dibujan una barra por opción de respuesta: cuántas pistas mostrar mientras llegan las cifras. */
+const BARRAS_POR_OPCION: ReadonlySet<string> = new Set(["p_barras_agrupadas", "p_lollipop"]);
+
+/** Una nota por gráfico: el aviso manda; si no lo hay, la dependencia con el otro gráfico de la lámina. */
+function notaDeRanura(avisos: readonly string[], dependencia: string | null): { texto: string; aviso: boolean } | null {
+  if (avisos.length) return { texto: avisos.join(". "), aviso: true };
+  return dependencia ? { texto: dependencia, aviso: false } : null;
+}
+
 export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar, onTexto, onPrevisualizar, prepOk, falta = null, dibujando = false }: Props) {
   const variables = useVariablesConIndicadores(useMemo(() => [slide], [slide]));
   const { graficadoresById, slidesById, registry } = useGraficosRegistry();
@@ -116,6 +131,9 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const paletas = usePlanStore((s) => s.paletas);
   const vinculos = usePlanStore((s) => s.paletasVinculos);
   const ranuras = useMemo(() => ranurasDeMaqueta(slide, variables, presets, { paletas, vinculos }), [slide, variables, presets, paletas, vinculos]);
+  // Las cifras de la lámina final, sin armarla: con ellas la maqueta dibuja lo que dice cada gráfico (concepto/).
+  const { cifras, composicion } = useCifrasMaqueta(slide, !estructura && prepOk !== false);
+  const { refHoja, unidades } = useAnchoHoja();
   const { conteos, listos: conteosListos } = useConteosMaqueta(ranuras);
   // M3: cuántas elige la regla de cada gráfico de resumen, por la misma caché que el inspector (un solo pedido).
   const scope = useGraficosReportScope(useLocation().search);
@@ -124,6 +142,8 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const dep = dependenciaDe(slide);
   const rectDe = dep ? ranuras.find((r) => r.slot === dep.de)?.rect : undefined;
   const rectA = dep ? ranuras.find((r) => r.slot === dep.a)?.rect : undefined;
+  // Con las barras del filtro dibujadas, la llave sale de sus filas; si no, va entre los dos paneles (LlaveDependencia).
+  const filasFiltro = dep && rectDe && rectA && rectA.x >= rectDe.x + rectDe.w - 0.001 ? filasQueHabilitan(cifras.get(dep.de)?.dibujo, dep.habilita) : undefined;
   const quienes = dep ? (dep.frase || quienesPorDefecto(dep.habilita)) : "";
   const seccionActiva = useAntetituloSeccionActivo();
   const antetitulo = antetituloQueSale(leerSlideMeta(slide).antetitulo, lamina.antetituloHeredado, seccionActiva);
@@ -141,6 +161,8 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const titulo = useTituloEnLienzo(slide);
   const conGrafico = ranuras.filter((r) => r.k !== null && r.graficador).length;
   const formato = useFormatoVigente();
+  // Menos el borde de 1 px del botón: una unidad es un píxel de la hoja.
+  const medidas = (r: { w: number; h: number }) => ({ w: r.w * unidades - 2, h: r.h * unidades * (LAMINA_PULGADAS.h / LAMINA_PULGADAS.w) - 2, familia: formato.letra });
   const delFormato = estructura ? estructuraDelFormato(slide.tipo, formato) : null;
   // Con un público, la base sale con el texto del formato ("Base: 617" o "617 respuestas de la muestra total (100%)"),
   // nunca con el nombre interno de la base; con varios, cada público por su nombre (baseAutomatica).
@@ -148,9 +170,25 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   // El párrafo, como el título, se ve en la maqueta mientras se escribe (ParrafoMaqueta).
   const conParrafo = llevaParrafo(slidesById[slide.tipo]?.args);
   const parrafoVisible = String((slide.payload as Record<string, unknown>).texto ?? "");
+  // El subtítulo de la lámina es la pregunta de la batería: con un solo gráfico va sobre él, como en el PowerPoint.
+  const subtitulo = subtituloDeLamina(slide.payload);
   const zonaDelParrafo = conParrafo ? zonaParrafo(unionDeRects(ranuras.map((r) => r.rect))) : null;
   const baseDelFormato = nBase !== null ? textoBase(formato, formatoConteo(nBase)) : baseAuto;
   const logoArriba = formato.lamina.logoCasa === "arriba-der" || formato.lamina.logoCliente.lugar === "arriba-der";
+
+  // Qué es, en el renglón del pie: el tipo del gráfico o, con varios, el de la lámina. Cede el lugar al aviso y al logo.
+  const conRanura = ranuras.filter((r) => r.k !== null);
+  const unico = conRanura.length === 1 && conRanura[0].graficador ? conRanura[0] : undefined;
+  const pieLibre = !falta && !dibujando && !onPrevisualizar && formato.lamina.logoCliente.lugar !== "pie-der";
+  // Una ficha ya lleva el nombre de su tipo: el pie no lo repite.
+  const conDibujo = (slot: string | null | undefined) => { const c = slot ? cifras.get(slot) : undefined; return !!c && (!c.dibujo || tieneDibujo(c.dibujo)); };
+  // Lo que decide el motor al componer: en cuántas láminas sale y su pie. Con un gráfico viene con sus cifras.
+  const solo = conGrafico === 1 && unico?.slot ? cifras.get(unico.slot)?.dibujo ?? null : null;
+  const laminas = solo?.laminas ?? composicion?.laminas ?? 1, avisoLaminas = laminas > 1 ? `Sale en ${formatoConteo(laminas)} láminas` : null;
+  const baseDelMotor = solo?.base || (composicion && composicion.laminas > 1 ? "Cada lámina lleva su base" : composicion?.base);
+  const nombrePie = !pieLibre || !conRanura.some((r) => conDibujo(r.slot)) ? null : unico?.graficador
+    ? nombreTipoEnFicha(slide, nombreGraficoEnFicha(unico.graficador, unico.args, graficadorDisplayName(unico.graficador, graficadoresById[unico.graficador])), conGrafico)
+    : lamina.tipoLabel;
 
   if (estructura) {
     // Portada, índice, separadores: su dibujo de estructura; el título sigue siendo editable con un clic.
@@ -176,7 +214,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
 
   return (
     // `data-maqueta-conteos`: la leyenda ya lista lo que el motor dibuja (CCSS-UI-3); el QA puede esperarlo.
-    <div className="pulso-f6-maqueta is-con-formato" data-maqueta-tipo={slide.tipo} data-maqueta-conteos={conteosListos ? "listos" : "pendientes"}
+    <div ref={refHoja} className="pulso-f6-maqueta is-con-formato" data-maqueta-tipo={slide.tipo} data-maqueta-conteos={conteosListos ? "listos" : "pendientes"}
       data-formato={formato.id} style={varsMarco(formato)} aria-busy={dibujando || undefined}>
       <MarcoDelFormato f={formato} posicion={lamina.posicion} />
       <div className={`pulso-f6-maqueta-cabecera${formato.lamina.titulo.barra ? " is-con-barra" : ""}${formato.lamina.titulo.mayus ? " is-mayus" : ""}${logoArriba ? " is-con-logo" : ""}`}>
@@ -207,8 +245,16 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         const nombreTipo = nombreTipoEnFicha(slide, r.graficador ? nombreGraficoEnFicha(r.graficador, r.args, graficadorDisplayName(r.graficador, graficadoresById[r.graficador])) : null, conGrafico);
         const activa = r.k !== null && r.k === ranuraActiva;
         const estilo = { left: `${r.rect.x * 100}%`, top: `${r.rect.y * 100}%`, width: `${r.rect.w * 100}%`, height: `${r.rect.h * 100}%` };
+        const cifra = r.slot ? cifras.get(r.slot) : undefined;
         if (r.k === null) {
-          return <span key={i} className="pulso-f6-maqueta-ranura is-cifra" style={estilo} aria-hidden="true"><span className="pulso-f6-maqueta-cifras">Cifras</span></span>;
+          return (
+            <span key={r.slot ?? i} className="pulso-f6-maqueta-ranura is-cifra" style={estilo} aria-hidden="true">
+              {tieneDibujo(cifra?.dibujo)
+                ? <ConceptoRanura key={slide.id} clave={`${slide.id}|${r.slot}`} dibujo={cifra?.dibujo ?? null} recalculando={cifra?.estado === "recalculando"}
+                    titulo={null} nota={null} filas={1} circular={false} {...medidas(r.rect)} />
+                : <span className="pulso-f6-maqueta-cifras">Cifras</span>}
+            </span>
+          );
         }
         const base = fichaDeRanura(r, nombreTipo, r.variable ? conteos.get(r.variable) : null, totalesRegla.get(firmasRegla[i]) ?? null);
         // Dependencia entre los dos gráficos: el dependiente dice quiénes lo responden; el independiente, a quién habilita.
@@ -219,12 +265,16 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         const retirada = r.graficador ? fichaRetirado(r.graficador, registry) : null;
         const ficha = retirada
           ? { ...conDependencia, tipo: retirada.titulo_humano, preguntas: [], publicos: [], leyendas: [], ajustes: [], faltaPregunta: false, avisos: ["Tipo retirado: sale en blanco"], retirada: true }
-          : conDependencia;
+          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !a.startsWith("Sale en ")), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta)] };
+        // El dibujo conceptual con las cifras, o sus pistas mientras llegan. Sin gráfico, sin pregunta, retirado o sin dibujo
+        // propio, la ficha del tipo.
+        const dibujo = cifra?.dibujo ?? null;
+        const conceptual = !ficha.vacia && !retirada && !!cifra && (dibujo ? tieneDibujo(dibujo) : !ficha.faltaPregunta);
         return (
           <button
             key={r.slot ?? i}
             type="button"
-            className={`pulso-f6-maqueta-ranura${activa ? " is-activa" : ""}${r.graficador ? "" : " is-vacia"}${retirada ? " is-retirada" : ""}`}
+            className={`pulso-f6-maqueta-ranura${activa ? " is-activa" : ""}${r.graficador ? "" : " is-vacia"}${retirada ? " is-retirada" : ""}${conceptual ? " is-conceptual" : ""}`}
             style={estilo}
             aria-pressed={activa}
             data-retirada={retirada ? "" : undefined}
@@ -233,20 +283,37 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
             onClick={() => (r.graficador ? onRanura(r.k as number) : onCambiar(r.k as number))}
             onDoubleClick={() => onCambiar(r.k as number)}
           >
-            <FichaRanura info={ficha} w={r.rect.w * LAMINA_PULGADAS.w} h={r.rect.h * LAMINA_PULGADAS.h} clave={`${slide.id}-${r.slot ?? i}-`} />
+            {conceptual ? (
+              <ConceptoRanura key={slide.id} clave={`${slide.id}|${r.slot}`} dibujo={dibujo} recalculando={cifra?.estado === "recalculando"}
+                titulo={conGrafico === 1
+                  ? lineaDelGrafico({ subtitulo, dibujo, pregunta: ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel, conTitulo: !!tituloDeLamina(slide.payload) })
+                  : ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel}
+                nota={notaDeRanura(ficha.avisos, conDependencia === base || r.slot === dep?.a || filasFiltro ? null : ficha.ajustes[0])}
+                quienes={r.slot === dep?.a && r.slot ? ficha.ajustes[0] : null}
+                llave={filasFiltro && rectDe && rectA && r.slot === dep?.de ? { k: filasFiltro.k, x: (rectA.x - rectDe.x) * unidades, y: 9 } : null}
+                filas={r.preguntas.length > 1 ? r.preguntas.length : Math.max(r.preguntas[0]?.filas ?? 1, BARRAS_POR_OPCION.has(r.graficador ?? "") ? r.preguntas[0]?.opciones.length ?? 1 : 1)}
+                circular={r.graficador === "p_pie" || r.graficador === "p_donut"} {...medidas(r.rect)} />
+            ) : (
+              <FichaRanura info={ficha} w={r.rect.w * LAMINA_PULGADAS.w} h={r.rect.h * LAMINA_PULGADAS.h} clave={`${slide.id}-${r.slot ?? i}-`} />
+            )}
           </button>
         );
       })}
 
-      {rectDe && rectA && <LlaveDependencia de={rectDe} a={rectA} />}
+      {rectDe && rectA && !filasFiltro && <LlaveDependencia de={rectDe} a={rectA} />}
 
       {zonaDelParrafo && <ParrafoMaqueta zona={zonaDelParrafo} texto={parrafoVisible} onEditar={() => onTexto("texto")} />}
 
       {campos.has("base") && (
         <button type="button" className={`pulso-f6-maqueta-zona pulso-f6-maqueta-pie is-${formato.lamina.base.lugar}`} onClick={() => onTexto("base")} aria-label="Editar base"
-          title={baseEscrita || baseDelFormato || undefined}>
-          {baseEscrita || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
+          title={baseEscrita || baseDelMotor || baseDelFormato || undefined}>
+          {baseEscrita || baseDelMotor || baseDelFormato || (slots.length > 1 ? "Cada gráfico lleva su base debajo" : "Base del gráfico")}
         </button>
+      )}
+      {nombrePie && (
+        <span className={`pulso-f6-maqueta-tipo${formato.lamina.pagina ? " is-con-numero" : ""}${avisoLaminas ? " is-aviso" : ""}`} aria-hidden={avisoLaminas ? undefined : true}>
+          {avisoLaminas ?? nombrePie}
+        </span>
       )}
       <AvisoMaqueta onPrevisualizar={onPrevisualizar} prepOk={prepOk} falta={falta} dibujando={dibujando} />
     </div>

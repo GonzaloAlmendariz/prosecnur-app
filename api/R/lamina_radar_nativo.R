@@ -155,10 +155,11 @@
   if (!nrow(niv)) return(niv)
   lo <- espec$lo %||% 0; tt <- seq(0, 1, length.out = 40)
   trazos <- do.call(rbind, lapply(espec$grupos, function(a) {
-    v <- 100 * as.numeric(espec$valores[, a]); v[!is.finite(v)] <- lo; f <- rr(pmax(lo, v)) * G$r
+    v <- 100 * as.numeric(.radar_valores(espec)[, a]); f <- rr(pmax(lo, v)) * G$r   # sin dato no hay trazo que esquivar
     x <- G$cx + f * cos(G$ang); y <- G$cy - f * sin(G$ang); s <- c(seq_len(K)[-1], 1L)
     cbind(as.numeric(outer(1 - tt, x) + outer(tt, x[s])), as.numeric(outer(1 - tt, y) + outer(tt, y[s])))
   }))
+  trazos <- trazos[is.finite(trazos[, 1]) & is.finite(trazos[, 2]), , drop = FALSE]
   niv <- niv[order(-niv$v), , drop = FALSE]
   # El anillo i en el lado k, a la fracción `s` de su tramo entre los dos ejes y con `m` de margen frente a las series.
   en <- function(k, s, m) {
@@ -212,12 +213,13 @@
     v <- 100 * as.numeric(espec$valores[, a]); v[!is.finite(v)] <- lo
     f <- rr(pmax(lo, v)); col <- unname(espec$colores[[a]] %||% .std_color("azul"))
     xs <- px(f, seq_len(K)); ys <- py(f, seq_len(K))
-    con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
+    ok <- .radar_con_dato(espec, a); con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
     if (con_area) {
-      if (sintetica) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
-      .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
+      if (sintetica && all(ok)) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
+      if (all(ok)) .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
+      else for (i in .radar_tramos(ok)) if (length(i) > 1L) .lam_radar_nat_trazo(lz, xs[i], ys[i], col, pt = pt_serie, nombre = "radar:serie", cerrar = FALSE)
     }
-    for (k in seq_len(K)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
+    for (k in which(ok)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
   }
   # Cifras de los anillos, en gris y con el fondo de la lámina detrás (no las cruza una línea).
   pt_niv <- max(8, min(10, G$pt - 2))

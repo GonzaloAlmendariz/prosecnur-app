@@ -134,7 +134,7 @@
   out <- list()
   leer <- function(i, bases) {
     if (is.list(espec) && identical(espec$tipo, "radar")) {
-      V <- espec$valores
+      V <- .radar_valores(espec)
       if (!is.matrix(V) || nrow(V) != length(temas)) return(NULL)
       j <- match(.radar_mb_capitalizar(bases), colnames(V))
       return(ifelse(is.na(j), NA_real_, 100 * V[i, pmax(j, 1L)]))

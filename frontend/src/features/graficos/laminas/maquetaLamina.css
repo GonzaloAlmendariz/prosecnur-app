@@ -60,7 +60,7 @@
 .pulso-f6-maqueta-ante {
   color: var(--pulso-text-muted);
   /* Proporcional a la hoja, como el título, con un piso legible (ver `.pulso-f6-maqueta-titulo`). */
-  font-size: min(1.05em, max(1.05cqw, 7px));
+  font-size: max(1.667cqw, 13px);   /* 13 px en la hoja de un MacBook (maqueta conceptual, M1) */
   /* G11: castellano normal, como lo escribe el analista; sin versalitas. */
   font-weight: var(--pulso-weight-medium);
 }
@@ -79,7 +79,7 @@
   /* `1cqw` de `.pulso-f6-maqueta` se resuelve contra el visor (un contenedor no se mide a sí mismo), no contra la hoja:
      con el inspector encima (1024×600) el título salía 60 % más grande que la lámina y su segundo renglón pisaba el
      gráfico. Aquí `cqw` sí es la hoja, y el título no pasa de su proporción. */
-  font-size: min(2.3em, 2.3cqw);
+  font-size: min(2.5em, 2.5cqw);
   font-weight: 700;
   line-height: 1.15;
   white-space: normal;
@@ -164,7 +164,7 @@
   max-width: 60%;
   overflow: hidden;
   color: var(--pulso-text-muted);
-  font-size: 1.05em;
+  font-size: max(1.667cqw, 13px);
   /* Una base larga («Las dos líneas se calculan…») se parte en dos líneas en vez de cortarse: es contenido, no adorno. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -173,6 +173,24 @@
   overflow-wrap: anywhere;
   white-space: normal;   /* el botón global va en una línea (theme.css) */
 }
+
+/* Qué gráfico es, en el renglón del pie, a la derecha (maqueta conceptual, M1). */
+.pulso-f6-maqueta-tipo {
+  position: absolute;
+  right: 3.5cqw;
+  bottom: -1px;   /* el renglón del número (.pulso-f6-maqueta-pie-formato), con su filete */
+  max-width: 34%;
+  overflow: hidden;
+  color: var(--pulso-text-muted);
+  font-size: max(1.667cqw, 13px);
+  line-height: 6.6cqw;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pulso-f6-maqueta-tipo.is-con-numero { right: calc(3.5cqw + 2.8em); }
+.pulso-f6-maqueta-tipo.is-aviso { color: var(--pulso-warn-fg); font-weight: 700; }
 
 /* Sobre la imagen: capas que cubren la hoja entera; sólo sus botones reciben el clic, para no taparse entre sí. */
 .pulso-f6-textos-capa,
@@ -227,7 +245,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  color: var(--pulso-primary);
+  color: var(--maqueta-principal, var(--pulso-primary));
   pointer-events: none;
   overflow: visible;
 }
@@ -276,11 +294,17 @@
 }
 
 .pulso-f6-maqueta-cabecera.is-con-barra {
-  top: 3.2cqw;
+  top: 1.7cqw;
   left: 2.4cqw;
   padding-block: 0.4cqw;
   padding-left: 1.2cqw;
   border-left: 0.6cqw solid var(--maqueta-titulo-barra);
+}
+
+/* En una hoja chica el antetítulo conserva 13 px y el título va en dos renglones: suben para no tocar la pregunta. */
+@container (max-width: 600px) {
+  .pulso-f6-maqueta-cabecera.is-con-barra { top: 0; }
+  .pulso-f6-maqueta-cabecera.is-con-barra .pulso-f6-maqueta-titulo { line-height: 1.05; }
 }
 
 .pulso-f6-maqueta-cabecera.is-con-logo {
@@ -344,7 +368,7 @@
 .pulso-f6-maqueta-numero {
   margin-left: auto;
   color: var(--plantilla-marca-lamina-numero);
-  font-size: 1.1cqw;
+  font-size: max(1.667cqw, 13px);
 }
 
 .pulso-f6-maqueta-pie-formato .is-der + .pulso-f6-maqueta-numero {
@@ -353,7 +377,7 @@
 
 .pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie {
   color: var(--maqueta-base-color, var(--pulso-text-muted));
-  font-size: 1.25cqw;
+  font-size: max(1.667cqw, 13px);
 }
 
 .pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie.is-abajo-izq {
@@ -417,7 +441,7 @@
   padding-left: 1.2cqw;
   border-left: 0.35cqw solid var(--maqueta-titulo-color, var(--pulso-border-strong));
   color: var(--maqueta-base-color, var(--pulso-text));
-  font-size: max(1.6cqw, 8px);
+  font-size: max(1.8cqw, 13px);
   line-height: 1.35;
   white-space: pre-line;
   overflow-wrap: anywhere;
