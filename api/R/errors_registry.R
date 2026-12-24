@@ -959,6 +959,8 @@ errores_registrados <- function() {
     "E_MONITOREO_SUPERVISION_REPETIDO",                      "monitoreo_supervision_dirigida.R",  "409",
     "E_MONITOREO_SUPERVISION_SIN_BASE",                      "monitoreo_supervision_desde_material.R", "409",
     "E_MONITOREO_SUPERVISION_SIN_NUEVAS",                    "monitoreo_supervision_rondas.R",    "409",
+    "E_MONITOREO_TEMA_DESCONOCIDO",                          "monitoreo_temas_revisados.R",       "422",
+    "E_MONITOREO_TEMA_SIN_CORTE",                            "monitoreo_temas_revisados.R",       "409",
     "E_MONITOREO_PREFLIGHT_BLOCKED",                         "router_monitoreo.R",                "409",
     "E_MONITOREO_PROCESSING_HANDOFF_AUDIT",                  "router_monitoreo.R",                "409",
     "E_MONITOREO_PROCESSING_HANDOFF_EMPTY",                  "router_monitoreo.R",                "409",

@@ -28,6 +28,8 @@ import {
   useAccionesDeSalidas,
   useSinPanelDeHerramientas,
 } from "../../../salidas/estandar/SalidasDeMonitoreo";
+import { LecturaDeTemas, TemasDelCorte } from "../../../salidas/estandar/temasDelCorte/TemasDelCorte";
+import { useTemasDelCorte } from "../../../salidas/estandar/temasDelCorte/useTemasDelCorte";
 import type { MonitoreoOutputsWorkbenchProps } from "../../../salidas/MonitoreoOutputsWorkbench";
 import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../entregas/useEntrega";
@@ -104,6 +106,8 @@ function SalidasAulasImpl({ contexto }: { contexto: ContextoDeSalidas }) {
   const elegida = filaElegida(modelo.salidas.map((s) => s.clave), foco) as Salida["clave"] | null;
   const { motor, accionDe, dialogo } = useAccionesDeSalidas(contexto.motor ?? MOTOR_SIN_CORTE, "client");
   const salida = modelo.salidas.find((s) => s.clave === elegida) ?? null;
+  const conCorte = Boolean(contexto.motor) && motor.readiness.puedePublicarCliente;
+  const temas = useTemasDelCorte("aulas", conCorte ? contexto.corte : "");
   const hoja = <VistaPreviaDelAvance vista={modelo.vistaPrevia} corte={contexto.corte} />;
 
   const panelDe = (clave: Salida["clave"]): { accion: ReactNode; vista: ReactNode } => {
@@ -161,6 +165,8 @@ function SalidasAulasImpl({ contexto }: { contexto: ContextoDeSalidas }) {
     <>
       <PortadaDeSalidas
         readiness={readinessDeSalidas(modelo)}
+        lectura={conCorte ? <LecturaDeTemas estado={temas} /> : undefined}
+        temas={conCorte ? <TemasDelCorte estado={temas} /> : null}
         filas={modelo.salidas.map((s) => ({
           clave: s.clave,
           titulo: s.titulo,
