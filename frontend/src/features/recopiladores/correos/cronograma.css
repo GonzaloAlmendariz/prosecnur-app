@@ -1,12 +1,9 @@
-/* Cronograma de envíos del estudio: una columna por día, una fila por envío (copia la geometría de Supervisión). */
+/* Cronograma de envíos del estudio: una fila por envío y una columna por día con envío. */
 
 .rec-env-estado { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 .rec-env-resumen { margin: 0 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
 .rec-env-grilla {
-  --rec-env-col-nombre: 230px;
-  --rec-env-dia-min: 36px;
-  --rec-env-col-dia: minmax(var(--rec-env-dia-min), 1fr);
   display: flex;
   flex-direction: column;
   overflow-x: auto;
@@ -15,74 +12,38 @@
   background: var(--pulso-surface);
 }
 
+/* Una columna por día con envío: se reparten el ancho y solo se desplazan cuando ya no cabe una marca. */
 .rec-cro-fila {
   display: grid;
-  grid-template-columns: var(--rec-env-col-nombre) repeat(var(--rec-env-dias, 1), var(--rec-env-col-dia));
-  width: max-content;
-  min-width: 100%;
+  grid-template-columns: minmax(200px, 270px) repeat(var(--rec-env-dias, 1), minmax(30px, 1fr));
+  min-width: min-content;
 }
 
-.rec-env-fases { width: max-content; min-width: 100%; }
-
-.rec-env-semanas > span,
-.rec-env-dias > span {
-  border-left: 1px solid var(--pulso-surface-3);
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-caption-weight);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.rec-env-semanas > span { padding: var(--pulso-space-1) var(--pulso-space-2); font-weight: var(--pulso-weight-semibold); }
-.rec-env-semanas > span:first-child,
-.rec-env-dias > span:first-child { border-left: 0; }
-/* La esquina sobre los nombres no es una celda: sin fondo ni borde, como en Supervisión › Cortes. */
-.rec-cro-fila > .rec-env-esquina { background: transparent; box-shadow: none; }
 .rec-env-dias > span {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 1px;
+  min-height: 54px;
   padding: 2px 0 var(--pulso-space-1);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  box-shadow: inset 0 -1px 0 var(--pulso-border);
 }
-/* Alto fijo con sitio para la marca "Hoy": la cabecera no cambia de alto según el día (C2). */
-.rec-env-dias > span { justify-content: flex-end; align-self: stretch; min-height: 48px; }
-.rec-env-dias > span.is-fin { background: var(--pulso-surface-3); }
-.rec-env-dias > span.is-hoy {
-  background: var(--pulso-module-fieldkit-soft);
-  color: var(--pulso-module-fieldkit);
-  font-weight: var(--pulso-weight-bold);
-}
-.rec-env-dias b {
-  margin-bottom: 2px;
-  padding: 1px 7px;
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-module-fieldkit);
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.rec-env-titulo {
-  padding: var(--pulso-space-2) var(--pulso-space-3);
-  font-size: var(--pulso-type-body-size);
-  border-top: 1px solid var(--pulso-border);
-  background: var(--pulso-module-fieldkit-soft);
-  color: var(--pulso-module-fieldkit);
-  grid-template-columns: 1fr;
-}
+.rec-env-dias > span > span:first-child { min-height: 1.2em; }
+.rec-env-dias > span > span:last-child { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.rec-env-dias > .rec-env-esquina { align-items: flex-start; padding-left: var(--pulso-space-3); font-weight: var(--pulso-weight-semibold); }
+.rec-env-dias > span.is-hoy { background: var(--pulso-module-fieldkit-soft); }
 
 .rec-env-actividad {
   position: relative;
-  grid-template-rows: minmax(46px, auto);
-  gap: 0;
+  min-height: 46px;
   border-top: 1px solid var(--pulso-surface-3);
 }
 .rec-env-nombre {
-  grid-column: 1;
-  grid-row: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -92,35 +53,29 @@
 .rec-env-nombre > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
 .rec-env-nombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 
-.rec-env-celdas { display: contents; }
-.rec-env-dia { grid-row: 1; align-self: stretch; border-left: 1px solid var(--pulso-surface-3); }
-.rec-env-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 70%, transparent); }
+.rec-env-dia { display: grid; place-items: center; }
 .rec-env-dia.is-hoy { background: color-mix(in srgb, var(--pulso-module-fieldkit) 7%, transparent); }
 
 .rec-env-marca {
-  z-index: 1;
-  grid-row: 1;
-  align-self: center;
-  justify-self: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border: 1px solid var(--rec-env-borde, var(--pulso-border-strong));
   border-radius: 5px;
   background: var(--rec-env-fondo, var(--pulso-surface-3));
 }
 .rec-env-sin-fecha {
-  z-index: 1;
-  grid-column: 2 / -1;
-  grid-row: 1;
-  align-self: center;
+  position: absolute;
+  inset: 0 0 0 270px;
+  display: flex;
+  align-items: center;
   padding-left: var(--pulso-space-3);
-  color: var(--pulso-text-faint);
+  color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
 }
 
-[data-alcance="todos_los_publicos"] { --rec-env-fondo: var(--pulso-module-fieldkit); --rec-env-borde: var(--pulso-module-fieldkit); }
-[data-alcance="algunos_publicos"] { --rec-env-fondo: var(--pulso-warn-bg); --rec-env-borde: var(--pulso-warn-accent); }
-[data-alcance="referencia"] { --rec-env-fondo: var(--pulso-surface-3); --rec-env-borde: var(--pulso-border-strong); }
+[data-marca="todos_los_publicos"] { --rec-env-fondo: var(--pulso-module-fieldkit); --rec-env-borde: var(--pulso-module-fieldkit); }
+[data-marca="algunos_publicos"] { --rec-env-fondo: color-mix(in srgb, var(--pulso-module-fieldkit) 22%, var(--pulso-surface)); --rec-env-borde: var(--pulso-module-fieldkit); }
+[data-marca="sin_registro"] { --rec-env-fondo: var(--pulso-warn-bg); --rec-env-borde: var(--pulso-warn-accent); }
 
 .rec-env-leyenda {
   display: flex;

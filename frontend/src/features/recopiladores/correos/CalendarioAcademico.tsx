@@ -72,7 +72,7 @@ export function CalendarioAcademico({ calendario, onGuardado }: Props) {
         </div>
       </header>
       {eventos.length === 0 ? (
-        <p className="rec-cal-vacio" data-qa-geometry-capacity="owned">Sin fechas. Las que se agreguen se pintan en gris en el cronograma.</p>
+        <p className="rec-cal-vacio" data-qa-geometry-capacity="owned">Sin fechas. Las que se agreguen salen en el Excel y dan aviso si coinciden con un envío.</p>
       ) : (
         <ul className="rec-cal-lista">
           {eventos.map((e, i) => {
