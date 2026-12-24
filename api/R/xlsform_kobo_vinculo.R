@@ -65,6 +65,8 @@ xlsform_kobo_escribir_xlsx <- function(workbook, path) {
   expandido <- xlsform_orden_tabla_expandir(survey, choices)
   survey <- .xlsform_editor_strip_app_columns(expandido$survey)
   choices <- .xlsform_editor_strip_app_columns(expandido$choices)
+  nombrado <- xlsform_nombrar_idioma_principal(survey, choices, settings)
+  survey <- nombrado$survey; choices <- nombrado$choices
   wb <- openxlsx::createWorkbook()
   for (hoja in list(list("survey", survey), list("choices", choices), list("settings", settings))) {
     openxlsx::addWorksheet(wb, hoja[[1]])

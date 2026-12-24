@@ -1,6 +1,7 @@
 // Manejadores del Editor XLSForm (celdas, filas y columnas en bruto). Extraídos de XlsformEditorPage.tsx
 // (refactor puro, revamp 2026-10-16): la página los crea con su `updateWorkbook` y su canal de avisos.
 
+import { cambiarIdiomaPrincipal } from "../../../api/idiomasXlsform";
 import type { XlsformEditorWorkbook } from "../types";
 import { PAPER_COLUMNS } from "../types";
 import { columnaProtegida } from "../sheets/hojasModel";
@@ -49,6 +50,7 @@ export function crearManejadoresHojas(
       const citas = renombrarCodigoEnCitas(draft, getCell(draft.choices, rowIndex, "list_name").trim(), viejo, value, rowIndex);
       if (citas > 0) queueMicrotask(() => avisarCodigos(citas, viejo, value));
     }
+    if (sheetName === "settings" && columnName === "default_language" && rowIndex === 0) cambiarIdiomaPrincipal(draft, value);
     setCell(editableSheet(draft, sheetName), rowIndex, columnName, value);
   }
 

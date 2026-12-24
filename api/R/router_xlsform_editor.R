@@ -1619,6 +1619,8 @@ mount_xlsform_editor <- function(pr) {
         survey <- .xlsform_editor_strip_app_columns(survey)
         choices <- .xlsform_editor_strip_app_columns(choices)
       }
+      nombrado <- xlsform_nombrar_idioma_principal(survey, choices, settings)
+      survey <- nombrado$survey; choices <- nombrado$choices
 
       wb <- openxlsx::createWorkbook()
       openxlsx::addWorksheet(wb, "survey")

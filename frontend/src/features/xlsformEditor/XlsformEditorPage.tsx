@@ -95,6 +95,7 @@ import type {
   BuilderStructure,
   XlsformEditorWorkbook,
 } from "./types";
+import { avisoDeIdiomas, cambiarIdiomaPrincipal } from "../../api/idiomasXlsform";
 import { PAPER_COLUMNS } from "./types";
 import {
   cloneWorkbook,
@@ -1629,6 +1630,8 @@ export default function XlsformEditorPage() {
         title: "Borrador importado como nuevo",
         detail: `Abrimos ${file.name} como un formulario nuevo. Revisa lógica y público antes de publicar.`,
       });
+      const idiomas = avisoDeIdiomas(out.workbook);
+      if (idiomas) toasts.push({ kind: "info", title: "Cuestionario en varios idiomas", detail: idiomas });
     } catch (e: unknown) {
       const msg = (e as Error).message;
       setError(msg);
@@ -2092,6 +2095,7 @@ export default function XlsformEditorPage() {
       if (!draft.settings.rows.length) {
         draft.settings.rows.push(new Array(draft.settings.columns.length).fill(""));
       }
+      if (field === "default_language") cambiarIdiomaPrincipal(draft, value);
       setCell(draft.settings, 0, field, value);
     });
   }
