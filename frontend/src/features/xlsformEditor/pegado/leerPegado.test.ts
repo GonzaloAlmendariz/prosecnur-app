@@ -94,7 +94,7 @@ Sección 2. Vivienda
     ]);
   });
 
-  it("un código fuera de la cuenta sigue siendo opción si es una respuesta de no respuesta", () => {
+  test("un código fuera de la cuenta sigue siendo opción si es una respuesta de no respuesta", () => {
     const [p, ...resto] = leerPegado("3. ¿Tiene estudios?\n1. Sí\n2. No\n75. Prefiero no responder");
     expect(resto).toEqual([]);
     expect(p!.opciones.map((o) => o.codigo)).toEqual(["1", "2", "75"]);

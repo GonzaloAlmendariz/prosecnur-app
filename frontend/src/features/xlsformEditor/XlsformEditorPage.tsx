@@ -197,6 +197,7 @@ import { leerRespaldo } from "./conjoint/leerRespaldo";
 import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { historialAlAbrir, recordarHistorial } from "./state/historialEntreModulos";
+import { UsosEnModulosProvider } from "./usos/UsosEnModulos";
 import { PegarPreguntasDialog } from "./pegado/PegarPreguntasDialog";
 import { insertarPiezas, type PiezaRevisada } from "./pegado/modeloPegado";
 import { stripMarkdown } from "./helpers/markdown";
@@ -2135,6 +2136,7 @@ export default function XlsformEditorPage() {
   function avisarCodigoEnCitas(cambiadas: number, viejo: string, nuevo: string) {
     toasts.push({ kind: "info", ...avisoCodigoEnCitas(cambiadas, viejo, nuevo) });
   }
+  const deshacer = () => { recordarElegida.current(); dispatch({ type: "UNDO" }); };
   const sugerencias = useMemo(
     () => (workbook ? revisarContenido(workbook, publicacionActiva?.con_respuestas ?? true) : []),
     [workbook, publicacionActiva?.con_respuestas],
@@ -2782,7 +2784,7 @@ export default function XlsformEditorPage() {
           canUndo={canUndo}
           canRedo={canRedo}
           historialDescartado={editorState.historialDescartado}
-          onUndo={() => { recordarElegida.current(); dispatch({ type: "UNDO" }); }}
+          onUndo={deshacer}
           onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
           onArreglar={aplicarArreglo}
@@ -2917,7 +2919,7 @@ export default function XlsformEditorPage() {
           acciones — eliminado para no doblar el mensaje. */}
 
       {workbook && (
-        <>
+        <UsosEnModulosProvider formId={activeFormId} workbook={workbook} toasts={toasts} onDeshacer={deshacer}>
           {/* Antes acá iba `BuilderToolsDeck` con catálogos + diagnostics +
               índice en una grilla de 3 columnas que competía por ancho con
               el constructor. En el revamp Sub-PR 4b:
@@ -3250,7 +3252,7 @@ export default function XlsformEditorPage() {
           {/* "Índice del instrumento" eliminado — la información que ofrece
               (variables, dependencias, referencias faltantes) ya está
               disponible en el Mapa de lógica y los avisos. */}
-        </>
+        </UsosEnModulosProvider>
       )}
 
 

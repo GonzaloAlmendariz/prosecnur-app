@@ -6,6 +6,8 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Check, Undo2 } from "../../../../vendor/lucide-react";
 import type { XlsformEditorSheet } from "../../types";
+import { useUsos } from "../../usos/UsosEnModulos";
+import { CambioDeCodigoDialog } from "../../usos/UsosDialog";
 import { contarReferencias, estadoCodigo, notaReferencias } from "./modeloFicha";
 
 export function CampoCodigo({ valor, survey, onCambio }: { valor: string; survey: XlsformEditorSheet | null; onCambio: (v: string) => void }) {
@@ -15,7 +17,14 @@ export function CampoCodigo({ valor, survey, onCambio }: { valor: string; survey
   useEffect(() => setBorrador(valor), [valor]);
   const referencias = useMemo(() => contarReferencias(survey, valor), [survey, valor]);
   const { limpio, cambio, puedeAplicar, problema } = estadoCodigo(borrador, valor);
-  const aplicar = () => { if (puedeAplicar) onCambio(limpio); };
+  const usos = useUsos();
+  const [porConfirmar, setPorConfirmar] = useState<string | null>(null);
+  const enModulos = useMemo(() => usos.de([valor]), [usos, valor]);
+  const aplicar = () => {
+    if (!puedeAplicar || porConfirmar) return;
+    if (enModulos.length) setPorConfirmar(limpio);
+    else onCambio(limpio);
+  };
   const descartar = () => setBorrador(valor);
   const nota = problema ?? (puedeAplicar && valor.trim() ? notaReferencias(referencias) : null);
   return (
@@ -58,6 +67,19 @@ export function CampoCodigo({ valor, survey, onCambio }: { valor: string; survey
           </span>
         ) : null}
       </div>
+      {porConfirmar ? (
+        <CambioDeCodigoDialog
+          de={valor}
+          a={porConfirmar}
+          usos={enModulos}
+          onConservar={() => { setPorConfirmar(null); descartar(); }}
+          onCambiar={(todos) => {
+            setPorConfirmar(null);
+            if (todos) usos.cambiar(valor, porConfirmar);
+            onCambio(porConfirmar);
+          }}
+        />
+      ) : null}
       {nota ? <small id={idNota} className={`xfh-codigo__nota${problema ? " is-invalido" : ""}`}>{nota}</small> : null}
     </div>
   );
