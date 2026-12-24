@@ -19272,7 +19272,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     value <- suppressWarnings(as.numeric(gsub("%", "", as.character(x %||% ""))))
     if (!length(value) || !is.finite(value[[1]])) return("S/D")
     if (abs(value[[1]]) <= 1) value[[1]] <- value[[1]] * 100
-    sprintf("%.1f%%", value[[1]])
+    monitoreo_pct_un_decimal(value[[1]])
   }
   pct_from <- function(value, target) {
     value <- one_num(value, NA_real_)
@@ -20623,7 +20623,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     }
     total_share <- if (is.finite(observed_surveys) && one_num(validas) > 0) 100 * observed_surveys / one_num(validas) else NA_real_
     if (is.finite(total_share)) {
-      draw_chip(x + 0.251, chip_y, sprintf("%.1f%% del total del corte", total_share), fill = surface_alt, col = blue_border, text_col = muted, w = 0.118)
+      draw_chip(x + 0.251, chip_y, paste(monitoreo_pct_un_decimal(total_share), "del total del corte"), fill = surface_alt, col = blue_border, text_col = muted, w = 0.118)
     }
     mx <- x + 0.420
     percent_col_w <- 0.118
@@ -20679,12 +20679,11 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     rr(x, y, w, h, fill = "#FFFFFF", col = border, lwd = 1.0, r = 0.016)
     rect(x + 0.020, y + h - 0.038, 0.007, 0.020, pulso_blue, col = NA)
     txt("CUMPLIMIENTO DE LA CUOTA POR DISTRITO", x + 0.036, y + h - 0.022, size = 8.0, col = green_dark, face = "bold", just = c("left", "top"))
-    rows <- rows[seq_len(min(nrow(rows), 6L)), , drop = FALSE]
     if (!nrow(rows)) {
       txt("Sin avance por distrito para este corte.", x + w / 2, y + h / 2, size = 8, col = muted, just = c("center", "center"))
       return(invisible(NULL))
     }
-    if (nrow(rows) > 3L) {
+    if (nrow(client_district_rows) > 3L) {
       cols <- 2L
       gap_x <- 0.018
       gap_y <- 0.016
@@ -21134,7 +21133,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     if (is.finite(meta_line) && meta_line > 0) {
       my <- cy + ch * meta_line / max_line
       line(cx, my, cx + cw, my, col = navy, lwd = 0.8, lty = 3)
-      txt(paste("CUOTA", fmt(meta_line)), cx + 0.004, my + 0.015, size = 5.6, col = navy, face = "bold", just = c("left", "center"))
+      txt(paste("CUOTA", fmt(meta_line)), cx + cw + 0.006, my, size = 5.6, col = navy, face = "bold", just = c("left", "center"))
     }
     xs <- if (n == 1L) cx + cw / 2 else cx + 0.012 + (cw - 0.024) * (seq_len(n) - 1) / (n - 1)
     bar_w <- min(0.024, cw / max(8, n) * 0.58)
@@ -21190,13 +21189,11 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     if (!length(dates)) return(list())
     start <- min(dates)
     week_idx <- as.integer(floor(as.numeric(dates - start) / 7)) + 1L
-    months <- c("ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "set.", "oct.", "nov.", "dic.")
-    d_short <- function(d) sprintf("%d %s", as.integer(format(d, "%d")), months[[as.integer(format(d, "%m"))]])
     lapply(sort(unique(week_idx)), function(wk) {
       mask <- week_idx == wk
       wk_start <- min(dates[mask]); wk_end <- max(dates[mask])
       list(idx = wk, total = sum(vals[mask], na.rm = TRUE),
-           range = paste0(as.integer(format(wk_start, "%d")), "–", d_short(wk_end)),
+           range = .mavs_rango(wk_start, wk_end),
            dias = sum(mask))
     })
   }
@@ -21318,13 +21315,13 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     for (g in grupos) {
       share <- if (demo_total_obs > 0) 100 * g$pair$obs / demo_total_obs else NA_real_
       draw_person_icon(g$cx, y + h - 0.205, 0.115, variant = g$variant, color = g$color)
-      txt(if (is.finite(share)) sprintf("%.1f%%", share) else "S/D", g$cx, y + h - 0.330, size = 21, col = g$color, face = "bold", just = c("center", "center"))
+      txt(if (is.finite(share)) monitoreo_pct_un_decimal(share) else "S/D", g$cx, y + h - 0.330, size = 21, col = g$color, face = "bold", just = c("center", "center"))
       txt(g$label, g$cx, y + h - 0.388, size = 8.6, col = ink, face = "bold", just = c("center", "center"))
       detail <- paste(fmt(g$pair$obs), "encuestas · meta", if (is.finite(g$pair$meta) && g$pair$meta > 0) fmt(g$pair$meta) else "S/D")
       txt(detail, g$cx, y + h - 0.424, size = 6.2, col = muted, face = "bold", just = c("center", "center"))
       meter_w <- half_w - 0.052
       draw_demo_meter(g$cx - meter_w / 2, y + h - 0.478, meter_w, 0.015, g$pair$obs, g$pair$meta, g$color)
-      pct_meta <- if (is.finite(g$pair$meta) && g$pair$meta > 0) sprintf("%.1f%% de la meta", 100 * g$pair$obs / g$pair$meta) else ""
+      pct_meta <- if (is.finite(g$pair$meta) && g$pair$meta > 0) paste(monitoreo_pct_un_decimal(100 * g$pair$obs / g$pair$meta), "de la meta") else ""
       if (nzchar(pct_meta)) txt(pct_meta, g$cx, y + h - 0.516, size = 5.9, col = muted, face = "bold", just = c("center", "center"))
     }
     bar_y <- y + 0.052
@@ -21342,10 +21339,6 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     pad <- 0.026
     txt("CUOTAS POR GRUPO DE EDAD", x + pad, y + h - 0.038, size = 7.4, col = green_dark, face = "bold", just = c("left", "top"))
     rows <- Filter(function(item) is.finite(item$pair$obs), demo_edades)
-    if (!length(rows)) {
-      txt("Sin cuotas de edad para este corte.", x + w / 2, y + h / 2, size = 8, col = muted, just = c("center", "center"))
-      return(invisible(NULL))
-    }
     top <- y + h - 0.120
     row_step <- min(0.140, (top - (y + 0.100)) / max(1, length(rows) - 1))
     label_w <- 0.118
@@ -21358,12 +21351,12 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
       ry <- top - (i - 1L) * row_step
       color <- palette[[((i - 1L) %% length(palette)) + 1L]]
       txt(item$label, x + pad, ry + 0.010, size = 7.6, col = ink, face = "bold")
-      share <- if (demo_total_obs > 0) sprintf("%.1f%% de la muestra", 100 * item$pair$obs / demo_total_obs) else ""
+      share <- if (demo_total_obs > 0) paste(monitoreo_pct_un_decimal(100 * item$pair$obs / demo_total_obs), "de la muestra") else ""
       if (nzchar(share)) txt(share, x + pad, ry - 0.012, size = 5.6, col = muted, face = "bold")
       draw_demo_meter(bar_x, ry - 0.008, bar_w, 0.017, item$pair$obs, item$pair$meta, color)
       txt(paste0(fmt(item$pair$obs), " / ", if (is.finite(item$pair$meta) && item$pair$meta > 0) fmt(item$pair$meta) else "S/D"),
           x + w - pad, ry + 0.010, size = 7.0, col = ink, face = "bold", just = c("right", "center"))
-      pct_meta <- if (is.finite(item$pair$meta) && item$pair$meta > 0) sprintf("%.1f%% de la meta", 100 * item$pair$obs / item$pair$meta) else ""
+      pct_meta <- if (is.finite(item$pair$meta) && item$pair$meta > 0) paste(monitoreo_pct_un_decimal(100 * item$pair$obs / item$pair$meta), "de la meta") else ""
       if (nzchar(pct_meta)) txt(pct_meta, x + w - pad, ry - 0.012, size = 5.5, col = muted, face = "bold", just = c("right", "center"))
     }
     line(x + pad, y + 0.058, x + w - pad, y + 0.058, col = grid_line, lwd = 0.8)
@@ -21466,7 +21459,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
     axis_y <- bottom - bar_h / 2 - 0.024
     line(x + pad, axis_y, x + w - pad, axis_y, col = grid_line, lwd = 0.8)
   }
-  draw_district_profile_panel <- function(x, y, w, h) {
+  draw_district_profile_panel <- function(x, y, w, h, filas) {
     rr(x, y, w, h, fill = "#FFFFFF", col = blue_border, lwd = 1.05, r = 0.016)
     pad <- 0.026
     txt("PERFIL POR DISTRITO", x + pad, y + h - 0.038, size = 7.4, col = green_dark, face = "bold", just = c("left", "top"))
@@ -21484,12 +21477,11 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
       txt(demo_age_keys[[i]], lx + 0.015, legend_y, size = 5.7, col = muted, face = "bold")
       lx <- lx + 0.054
     }
-    rows <- demo_district_profile()
+    rows <- demo_district_profile()[filas]
     if (!length(rows)) {
       txt("Sin desagregación distrital para este corte.", x + w / 2, y + h / 2, size = 8, col = muted, just = c("center", "center"))
       return(invisible(NULL))
     }
-    rows <- utils::head(rows, 6L)
     top <- y + h - 0.150
     bottom <- y + 0.052
     row_step <- (top - bottom) / max(1, length(rows))
@@ -21546,7 +21538,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
       list("VISITAS DE CAMPO", fmt(occ$total_intentos), pulso_blue),
       list("ZONAS TRABAJADAS", fmt(occ$zonas), teal),
       list("VISITAS POR ZONA", if (is.finite(visitas_zona)) fmt(visitas_zona) else "S/D", blue_gray),
-      list("EFECTIVIDAD", if (is.finite(ef_general)) sprintf("%.1f%%", ef_general) else "S/D", green_dark)
+      list("EFECTIVIDAD", if (is.finite(ef_general)) monitoreo_pct_un_decimal(ef_general) else "S/D", green_dark)
     )
     gap <- 0.014
     tile_w <- (w - gap * (length(items) - 1L)) / length(items)
@@ -21586,7 +21578,7 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
       bw <- max(0.004, bar_max_w * val / max_val)
       rr(bar_x, ry - 0.014, bw, 0.017, fill = color, col = NA, lwd = 0, r = 0.004)
       txt(fmt(val), bar_x + bw + 0.008, ry - 0.006, size = 6.8, col = ink, face = "bold", just = c("left", "center"))
-      txt(sprintf("%.1f%%", 100 * val / total_no), x + w - pad, ry - 0.006, size = 6.4, col = muted, face = "bold", just = c("right", "center"))
+      txt(monitoreo_pct_un_decimal(100 * val / total_no), x + w - pad, ry - 0.006, size = 6.4, col = muted, face = "bold", just = c("right", "center"))
     }
     line(x + pad, y + 0.046, x + w - pad, y + 0.046, col = grid_line, lwd = 0.8)
     txt(paste(fmt(total_no), "visitas no derivaron en una encuesta efectiva ·", fmt(occ$zonas), "zonas trabajadas"),
@@ -21646,10 +21638,12 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
   draw_coverage_map(0.050, 0.135, 0.640, 0.650, client_district_rows)
   draw_map_state_panel(0.720, 0.135, 0.230, 0.650)
 
-  draw_page("Distritos")
-  txt("Avance por distrito", 0.050, 0.842, size = 20, col = ink, face = "bold")
-  txt("Cumplimiento de la cuota de encuestas por distrito: logrado, cuota y faltante al corte actual.", 0.050, 0.810, size = 8.0, col = muted, face = "bold")
-  draw_exec_district_board(client_district_rows, 0.050, 0.110, 0.890, 0.665)
+  for (filas in .mrt_paginas(nrow(client_district_rows))) {
+    draw_page("Distritos")
+    txt("Avance por distrito", 0.050, 0.842, size = 20, col = ink, face = "bold")
+    txt(paste0("Cumplimiento de la cuota de encuestas por distrito: logrado, cuota y faltante al corte actual.", .mrt_tramo(filas, nrow(client_district_rows))), 0.050, 0.810, size = 8.0, col = muted, face = "bold")
+    draw_exec_district_board(client_district_rows[filas, , drop = FALSE], 0.050, 0.110, 0.890, 0.665)
+  }
 
   if (isTRUE(rhythm_ready)) {
     draw_page("Ritmo del recojo")
@@ -21662,17 +21656,21 @@ monitoreo_territorial_advance_report_pdf <- function(model, output_file, include
   if (isTRUE(demo_ready)) {
     draw_page("Muestra")
     txt("Perfil de la muestra lograda", 0.050, 0.842, size = 20, col = ink, face = "bold")
-    txt("Composición por sexo y grupo de edad de las encuestas efectivas, contrastada con las cuotas del diseño muestral.", 0.050, 0.810, size = 8.0, col = muted, face = "bold")
-    draw_sexo_panel(0.050, 0.120, 0.410, 0.665)
-    draw_edad_panel(0.488, 0.120, 0.462, 0.665)
+    txt("Composición de las encuestas efectivas, contrastada con las cuotas del diseño muestral.", 0.050, 0.810, size = 8.0, col = muted, face = "bold")
+    con_edad <- any(vapply(demo_edades, function(item) is.finite(item$pair$obs), logical(1)))
+    draw_sexo_panel(0.050, 0.120, if (con_edad) 0.410 else 0.900, 0.665)
+    if (con_edad) draw_edad_panel(0.488, 0.120, 0.462, 0.665)
   }
 
   if (isTRUE(results_ready)) {
+    n_perfil <- length(demo_district_profile())
+    for (filas in .mrt_paginas(n_perfil)) {
     draw_page("Perfil demográfico")
     txt("Resultados por perfil demográfico", 0.050, 0.842, size = 20, col = ink, face = "bold")
-    txt("Distribución de las encuestas efectivas por sexo y grupo de edad, en el total del corte y en cada distrito.", 0.050, 0.810, size = 8.0, col = muted, face = "bold")
+    txt(paste0("Distribución de las encuestas efectivas por sexo y grupo de edad, en el total del corte y en cada distrito.", .mrt_tramo(filas, n_perfil)), 0.050, 0.810, size = 8.0, col = muted, face = "bold")
     draw_pyramid_panel(0.050, 0.135, 0.420, 0.650)
-    draw_district_profile_panel(0.498, 0.135, 0.452, 0.650)
+    draw_district_profile_panel(0.498, 0.135, 0.452, 0.650, filas)
+    }
   }
 
   if (isTRUE(occ_ready)) {
@@ -21726,6 +21724,7 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
     resumen <- section("resumen_operativo")
     summary <- block(resumen, "Producción por encuestador")
   }
+  summary <- .mrp_resumen(summary, block(production, "Producción efectiva plataforma por responsable"))
   if (!nrow(summary)) summary <- .monitoreo_publication_empty_df("Sin producción por responsable para este corte.")
   if (!nrow(detail)) detail <- .monitoreo_publication_empty_df("Sin detalle de producción por responsable para este corte.")
   family_key <- .monitoreo_publication_family_key(model$family %||% "")
@@ -21867,7 +21866,7 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
     } else {
       c("Efectivas telefónicas", "Barridos", "No barridos", "% barrido")
     }
-    wanted <- wanted[wanted %in% names(row)]
+    wanted <- wanted[wanted %in% names(row)] # nombres de .mrp_resumen()
     lapply(wanted, function(label) {
       list(label = label, value = display_metric_value(label, row[[label]][[1]]))
     })
@@ -21899,7 +21898,7 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
         "Ultima actualizacion" = "Actualización",
         "CodPulso asignados" = "Códigos asignados",
         "CodPulso adicionales" = "Adicionales",
-        "Efectivas telefónicas" = "Efectivas",
+        "Meta UMP" = "UMP asignadas",
         "Rechazos telefónicos" = "Rechazos",
         "% efectividad barridos" = "% efectivos",
         "% responsable" = "% del responsable"
@@ -21909,26 +21908,26 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
     rows <- if (nrow(df)) df[seq_len(min(nrow(df), max_rows)), cols, drop = FALSE] else df[, cols, drop = FALSE]
     if (nzchar(title)) txt(title, x, y_top + 0.026, size = 9, col = ink, face = "bold", just = c("left", "center"))
     n_cols <- length(cols)
-    widths <- rep(w / n_cols, n_cols)
-    if ("Responsable" %in% cols) widths[match("Responsable", cols)] <- widths[match("Responsable", cols)] * 1.35
-    widths <- widths / sum(widths) * w
-    table_h <- row_h * (nrow(rows) + 1L)
+    labels <- vapply(cols, column_label, character(1), USE.NAMES = FALSE)
+    widths <- .mrp_anchos(labels, rows) * w
+    heads <- lapply(seq_len(n_cols), function(j) .mrp_encabezado(labels[[j]], (widths[[j]] - 0.012) * 7.7, 5.7))
+    head_h <- max(row_h, 0.012 + 0.0095 * max(lengths(heads)))
+    table_h <- head_h + row_h * nrow(rows)
     rr(x, y_top - table_h, w, table_h, fill = panel, col = border, lwd = 0.8, r = 0.008)
     cursor <- x
-    rect(x, y_top - row_h, w, row_h, fill = navy, col = NA)
+    rect(x, y_top - head_h, w, head_h, fill = navy, col = NA)
     for (j in seq_along(cols)) {
-      txt(ellipsize(column_label(cols[[j]]), 18), cursor + 0.008, y_top - row_h / 2, size = 5.7, col = "#FFFFFF", face = "bold")
+      txt(paste(heads[[j]], collapse = "\n"), cursor + 0.008, y_top - head_h / 2, size = 5.7, col = "#FFFFFF", face = "bold")
       cursor <- cursor + widths[[j]]
     }
     for (i in seq_len(nrow(rows))) {
-      row_y <- y_top - row_h * (i + 0.5)
-      if (i %% 2 == 0) rect(x, y_top - row_h * (i + 1L), w, row_h, fill = "#F6F9FC", col = NA)
-      line(x, y_top - row_h * i, x + w, y_top - row_h * i, col = grid_line, lwd = 0.45)
+      row_y <- y_top - head_h - row_h * (i - 0.5)
+      if (i %% 2 == 0) rect(x, y_top - head_h - row_h * i, w, row_h, fill = "#F6F9FC", col = NA)
+      line(x, y_top - head_h - row_h * (i - 1L), x + w, y_top - head_h - row_h * (i - 1L), col = grid_line, lwd = 0.45)
       cursor <- x
       for (j in seq_along(cols)) {
         value <- rows[[cols[[j]]]][[i]]
-        max_chars <- if (widths[[j]] > 0.18) 30 else 16
-        txt(ellipsize(value, max_chars), cursor + 0.008, row_y, size = 5.8, col = ink, face = if (j == 1L) "bold" else "plain")
+        txt(.mrp_ajustar(value, (widths[[j]] - 0.012) * 7.7, 5.8, if (j == 1L) "bold" else "plain"), cursor + 0.008, row_y, size = 5.8, col = ink, face = if (j == 1L) "bold" else "plain")
         cursor <- cursor + widths[[j]]
       }
     }
@@ -21940,13 +21939,23 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
   txt(report_title, 0.055, 0.850, size = 19, col = ink, face = "bold")
   txt("Resumen de producción y detalle por responsable para revisión del equipo.", 0.055, 0.820, size = 8, col = muted, face = "bold")
   total_resp <- if ("Responsable" %in% names(summary)) length(unique(trimws(as.character(summary$Responsable)))) else 0L
-  primary_col <- if ("UMP efectivas" %in% names(summary)) "UMP efectivas" else if ("Efectivas telefónicas" %in% names(summary)) "Efectivas telefónicas" else if ("Entrevistas válidas" %in% names(summary)) "Entrevistas válidas" else ""
-  secondary_col <- if ("Encuestas válidas" %in% names(summary)) "Encuestas válidas" else if ("Barridos" %in% names(summary)) "Barridos" else ""
+  # La portada suma lo mismo que el corte: lo válido de una UMP sin responsable también cuenta.
+  validas_corte <- suppressWarnings(as.numeric(model$validas_corte %||% NA_real_))[1]
+  sin_responsable <- if (is.finite(validas_corte) && "Encuestas válidas" %in% names(summary)) validas_corte - sum(num(summary$`Encuestas válidas`)) else 0
+  primary_col <- if ("UMP efectivas" %in% names(summary)) "UMP efectivas" else if ("Encuestas válidas" %in% names(summary)) "Encuestas válidas" else if ("Efectivas telefónicas" %in% names(summary)) "Efectivas telefónicas" else if ("Entrevistas válidas" %in% names(summary)) "Entrevistas válidas" else ""
+  secondary_col <- if (isTRUE(is_territorial) && "Encuestas válidas" %in% names(summary)) "Encuestas válidas" else if ("Barridos" %in% names(summary)) "Barridos" else ""
   draw_metric(0.055, 0.720, 0.260, 0.075, "Responsables", fmt(total_resp))
   draw_metric(0.335, 0.720, 0.260, 0.075, if (nzchar(primary_col)) primary_col else "Producción", if (nzchar(primary_col)) fmt(summary[[primary_col]]) else "0")
-  draw_metric(0.615, 0.720, 0.260, 0.075, if (nzchar(secondary_col)) secondary_col else "Detalle", if (nzchar(secondary_col)) fmt(summary[[secondary_col]]) else fmt(nrow(detail)))
-  summary_cols <- intersect(c("Responsable", "Código encuestador", "Actores", "Distritos", "UMP efectivas", "UMP subsanadas", "Efectivas telefónicas", "Entrevistas válidas", "Barridos", "Encuestas válidas", "Meta UMP", "% UMP efectivas", "% barrido"), names(summary))
-  draw_table(summary_for_table, 0.055, 0.660, 0.890, row_h = 0.033, cols = summary_cols, max_rows = 16L, title = "Resumen por responsable")
+  draw_metric(0.615, 0.720, 0.260, 0.075, if (nzchar(secondary_col)) secondary_col else "Detalle", if (identical(secondary_col, "Encuestas válidas") && sin_responsable > 0) fmt(validas_corte) else if (nzchar(secondary_col)) fmt(summary[[secondary_col]]) else fmt(nrow(detail)))
+  summary_cols <- intersect(c("Responsable", "Actores", "Distritos", "Casos asignados", "Barridos", "Meta UMP", "UMP efectivas", "UMP subsanadas", "Efectivas telefónicas", "Entrevistas válidas", "Encuestas válidas", "% UMP efectivas", "% barrido"), names(summary))
+  for (filas in .mrt_paginas(nrow(summary_for_table), 16L)) {
+    otra_pagina <- length(filas) > 0L && filas[[1]] > 1L
+    if (otra_pagina) draw_page("Resumen")
+    draw_table(summary_for_table[filas, , drop = FALSE], 0.055, if (otra_pagina) 0.850 else 0.660, 0.890, row_h = 0.033, cols = summary_cols, max_rows = 16L, title = "Resumen por responsable")
+  }
+  if (sin_responsable > 0) {
+    txt(paste(fmt(sin_responsable), if (sin_responsable == 1) "encuesta válida es" else "encuestas válidas son", "de una UMP sin responsable asignado y no", if (sin_responsable == 1) "figura" else "figuran", "en la tabla."), 0.055, 0.078, size = 6.4, col = muted, face = "bold")
+  }
 
   detail <- .monitoreo_workbook_df(detail)
   if (nrow(detail) && "Responsable" %in% names(detail)) {
@@ -21982,7 +21991,7 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
         suffix <- if (length(chunks) > 1L) paste(" · parte", chunk_idx, "de", length(chunks)) else ""
         rect(0.055, flow_y - 0.0205, 0.0055, 0.023, accent, col = NA)
         txt(paste0(ellipsize(resp, 52), suffix), 0.068, flow_y - 0.009, size = 11.0, col = ink, face = "bold")
-        txt(if (isTRUE(is_territorial)) paste(fmt(nrow(part)), "UMP completadas") else paste(fmt(nrow(part)), "asignaciones"), 0.945, flow_y - 0.009, size = 6.6, col = muted, face = "bold", just = c("right", "center"))
+        txt(if (isTRUE(is_territorial)) paste(fmt(nrow(part)), if (nrow(part) == 1L) "UMP completada" else "UMP completadas") else if ("Casos asignados" %in% names(part)) paste(fmt(part$`Casos asignados`), "casos asignados") else "", 0.945, flow_y - 0.009, size = 6.6, col = muted, face = "bold", just = c("right", "center"))
         metric_items <- responsible_metric_items(resp)
         if (length(metric_items)) {
           metric_text <- paste(vapply(metric_items, function(item) paste0(item$label, ": ", item$value), character(1)), collapse = "   ·   ")
@@ -21993,11 +22002,14 @@ monitoreo_production_report_pdf <- function(model, output_file, title = NULL) {
       }
     }
   }
-  if (nrow(status_detail) && "Estado" %in% names(status_detail)) {
-    draw_page("Estados")
-    txt("Estados por responsable", 0.055, 0.850, size = 18, col = ink, face = "bold")
-    status_cols <- intersect(c("Responsable", "Actor", "Estado", "Casos", "Total responsable", "% responsable"), names(status_detail))
-    draw_table(status_detail, 0.055, 0.790, 0.890, row_h = 0.030, cols = status_cols, max_rows = 20L)
+  estados <- .mrp_estados(status_detail)
+  for (cols in .mrp_tramos_de_estados(names(estados))) {
+    for (filas in .mrt_paginas(nrow(estados), 22L)) {
+      draw_page("Estados")
+      txt("Estados por responsable", 0.055, 0.850, size = 18, col = ink, face = "bold")
+      txt("Casos en cada estado y su porcentaje sobre los casos de la persona.", 0.055, 0.822, size = 8, col = muted, face = "bold")
+      draw_table(estados[filas, , drop = FALSE], 0.055, 0.790, 0.890, row_h = 0.030, cols = cols, max_rows = 22L)
+    }
   }
   close_pdf()
   invisible(output_file)

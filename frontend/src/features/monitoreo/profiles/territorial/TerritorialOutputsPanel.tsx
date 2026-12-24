@@ -57,13 +57,13 @@ export function tablaTerritorialDeProduccion(reports: MonitoreoTerritorialDashbo
   const { filas } = construirEquipo(reports, reports);
   if (!filas.length) return null;
   return {
-    cabecera: ["Código", "Encuestador", "Recibidas", "Cuentan", "UMP"],
-    numericas: [false, false, true, true, true],
+    cabecera: ["Código", "Encuestador", "Recibidas", "Cuentan", "UMP asignadas", "UMP con entrevistas"],
+    numericas: [false, false, true, true, true, true],
     filas: filas.map((fila) => {
       const { codigo, nombre } = partesDelAplicador(fila.aplicador);
       return {
         clave: fila.clave,
-        celdas: [fila.codigo || codigo || "—", nombre || fila.aplicador, formatoConteo(fila.recibidas), fila.cuentan == null ? "—" : formatoConteo(fila.cuentan), formatoConteo(fila.umps)],
+        celdas: [fila.codigo || codigo || "—", nombre || fila.aplicador, formatoConteo(fila.recibidas), fila.cuentan == null ? "—" : formatoConteo(fila.cuentan), formatoConteo(fila.umps), fila.umpsConEntrevistas == null ? "—" : formatoConteo(fila.umpsConEntrevistas)],
       };
     }),
   };

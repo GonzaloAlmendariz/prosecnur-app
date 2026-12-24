@@ -2982,7 +2982,10 @@ export type MonitoreoTerritorialProductionAnnulmentsPayload = {
     valid_responses?: number;
     /** Efectivas validadas no anuladas: la base del avance. */
     advance_valid_responses?: number;
+    /** UMP a su cargo: las asignadas y las que trabajó sin tenerlas asignadas. */
     umps?: number;
+    /** UMP en las que tiene al menos una respuesta. */
+    umps_con_casos?: number;
     districts?: string;
     latest_activity?: string;
     status?: "activo" | "anulado" | string;

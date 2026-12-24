@@ -2433,16 +2433,7 @@
   publication_family <- detect_monitoreo_family(config = cfg, data = snapshot$data)
   engine_family <- .monitoreo_publication_engine_family(publication_family)
   if (identical(engine_family, "territorial")) {
-    dashboard <- snapshot$dashboard %||% NULL
-    reports <- if (is.list(dashboard)) dashboard$territorial_reports %||% list() else list()
-    if (!length(reports) || is.null(reports$advance)) {
-      dashboard <- monitoreo_build_dashboard(
-        snapshot$data,
-        cfg,
-        include_reports = TRUE,
-        report_scope = "advance_summary"
-      )
-    }
+    dashboard <- snapshot$dashboard %||% NULL # el de la sesión, con las cuotas (monitoreo_corte_para_pdf)
     # El PDF de avance territorial es un documento a cliente: consume las
     # secciones de la audiencia "client" (avance_diario, cuotas_resumen,
     # avance_por_distrito, avance_por_ump con columnas renombradas). Con
@@ -2528,6 +2519,7 @@
     synced_at = snapshot$synced_at %||% "",
     context = list(family = publication_family)
   )
+  model$validas_corte <- dashboard$territorial_reports$kpis$validas
   model$report_kind <- "production_report_pdf"
   model
 }
@@ -3162,6 +3154,7 @@ mount_monitoreo <- function(pr) {
       if (is.list(occ_snap) && is.data.frame(occ_snap$data) && nrow(occ_snap$data) && !is.null(snapshot)) {
         attr(snapshot, "occurrences_snapshot") <- occ_snap
       }
+      snapshot <- monitoreo_corte_para_pdf(sid, snapshot, cfg, "client")
       model <- .monitoreo_client_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets,
                                                           padron = s[["monitoreo_aulas_padron"]])
       if (identical(model$report_kind, "acreditacion_client_report_pdf")) model$segmentos <- monitoreo_segmentos_para_informe(sid, parsed$segmentos)
@@ -3242,6 +3235,7 @@ mount_monitoreo <- function(pr) {
       snapshot <- s$monitoreo_snapshot %||% NULL
       cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data %||% data.frame())
       include_targets <- .monitoreo_bool(parsed$include_targets %||% parsed$includeTargets, FALSE)
+      snapshot <- monitoreo_corte_para_pdf(sid, snapshot, cfg, "internal")
       model <- .monitoreo_production_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets)
       report_title <- .monitoreo_scalar(parsed$title %||% parsed$report_title %||% parsed$reportTitle, "")
       if (nzchar(report_title)) model$display_title <- report_title
