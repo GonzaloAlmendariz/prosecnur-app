@@ -106,9 +106,10 @@ export async function apiV2LimpiezaFinalize(baseNombre?: string | null) {
 
 // ADR 0076 — devuelve la base del estudio a la que regía antes del cierre. Las
 // decisiones tomadas no se tocan: se puede volver a cerrar cuando se quiera.
-export async function apiV2LimpiezaRevertirPromocion(baseNombre?: string | null) {
+// `retirarCodificacion`: con la base ya codificada, la codificación aplicada también se retira (los códigos quedan).
+export async function apiV2LimpiezaRevertirPromocion(baseNombre?: string | null, retirarCodificacion = false) {
   return handle<{ ok: true; base_nombre: string | null; promocion: LimpiezaPromocion | null }>(
-    await apiFetch("/api/validacion/v2/limpieza/revertir-promocion", {
+    await apiFetch(`/api/validacion/v2/limpieza/revertir-promocion${retirarCodificacion ? "?retirar_codificacion=true" : ""}`, {
       method: "POST",
       headers: v2Headers(baseNombre),
     }),

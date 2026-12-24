@@ -307,6 +307,8 @@ build_limpieza <- function(scope, sid = NULL, base_nombre = NULL, preview_overri
       if (isTRUE(linaje$enabled) && is.null(scope$plan_result)) {
         linaje$sin_respaldo <- TRUE
       }
+      # Reabrir o volver a cerrar retira la codificación aplicada: la pantalla lo dice antes.
+      if (isTRUE(.limpieza_codificada_sobre_la_limpia(sid, base_nombre))) linaje$codificada <- TRUE
       artifacts$promocion <- linaje
     }
   }

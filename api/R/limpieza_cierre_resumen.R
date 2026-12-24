@@ -553,7 +553,7 @@ limpieza_cierre_resumen <- function(sid, base_nombre, scope, preview, draft) {
     inst <- leer_xlsform_limpieza(files$xlsform$path, verbose = FALSE)
     ext <- tolower(calc_str(meta$ext, tools::file_ext(meta$path)))
     data_raw <- read_validation_data_ast(path = meta$path, ext = ext, instrumento = inst)$principal
-    before <- .limpieza_before_medido(.limpieza_before_metrics(scope), scope, data_raw)
+    before <- .limpieza_before_medido(.limpieza_before_metrics(scope), scope, data_raw, desde_recibida = TRUE)
     ready <- Filter(function(d) identical(as.character(d$status %||% ""), "ready"),
                     scope$limpieza_draft %||% list())
     aplicado <- .limpieza_apply_decisions_to_data(data_raw, scope, ready, inst = inst)

@@ -77,12 +77,17 @@ export function useCierre() {
     }
   }, [cierreLimpieza, leer]);
 
-  const reabrirLaBase = useCallback(async () => {
+  const reabrirLaBase = useCallback(async (retirarCodificacion = false) => {
     setReabriendo(true);
     setAviso(null);
     try {
-      await apiV2LimpiezaRevertirPromocion(baseNombre);
-      setAviso({ tono: "info", texto: "La base del estudio volvió a la base cargada." });
+      await apiV2LimpiezaRevertirPromocion(baseNombre, retirarCodificacion);
+      setAviso({
+        tono: "info",
+        texto: retirarCodificacion
+          ? "La base del estudio volvió a la base cargada y se retiró la codificación aplicada. Los códigos siguen guardados."
+          : "La base del estudio volvió a la base cargada.",
+      });
       await leer({ quieta: true });
       avisarCambioDelEstudio("validacion-reabrir");
     } catch (e) {

@@ -843,7 +843,9 @@ mount_validacion <- function(pr) {
     plumber::pr_post("/api/validacion/v2/limpieza/revertir-promocion", wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       base <- .get_base_nombre(req)
-      linaje <- limpieza_revertir_promocion(sid = sid, base_nombre = base)
+      linaje <- limpieza_revertir_promocion(
+        sid = sid, base_nombre = base,
+        retirar_codificacion = identical(as.character(req$args$retirar_codificacion %||% ""), "true"))
       list(ok = TRUE, base_nombre = base %||% NA_character_, promocion = linaje)
     })) |>
 

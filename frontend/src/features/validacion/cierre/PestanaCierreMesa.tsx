@@ -113,6 +113,8 @@ export function PestanaCierreMesa() {
   const causaCerrar = causaDeNoCerrar(situacion, data);
   const ocupado = c.releyendo || c.cerrando || c.reabriendo;
 
+  const codificada = data.artifacts?.promocion?.codificada === true;
+
   const conAcciones = sePuedeReabrir(situacion) || seOfreceCerrar(situacion);
   const acciones = !conAcciones ? undefined : (
     <>
@@ -151,7 +153,8 @@ export function PestanaCierreMesa() {
   );
 
   const falloDelCierre = c.estadoDelCierre.fase === "fallo" ? c.estadoDelCierre : null;
-  const avisos = falloDelCierre || c.aviso || (cierre?.causa_sin_cifras && situacion.tipo !== "sin-auditar") ? (
+  const avisoDeCodificacion = codificada && situacion.tipo === "cambios-sin-cerrar";
+  const avisos = falloDelCierre || c.aviso || avisoDeCodificacion || (cierre?.causa_sin_cifras && situacion.tipo !== "sin-auditar") ? (
     <div className="pulso-ci-avisos">
       {falloDelCierre ? (
         <ErrorBlock
@@ -163,6 +166,9 @@ export function PestanaCierreMesa() {
       ) : null}
       {c.aviso?.tono === "error" ? <ErrorBlock label="No se pudo reabrir la base" detail={c.aviso.texto} /> : null}
       {c.aviso?.tono === "info" ? <Alert kind="info">{c.aviso.texto}</Alert> : null}
+      {avisoDeCodificacion ? (
+        <Alert kind="info">Si el cierre cambia la base limpia, la codificación aplicada se retira. Los códigos siguen guardados y se vuelven a aplicar en Codificación.</Alert>
+      ) : null}
       {cierre?.causa_sin_cifras && situacion.tipo !== "sin-auditar" ? <Alert kind="warn">{cierre.causa_sin_cifras}</Alert> : null}
     </div>
   ) : undefined;
@@ -277,16 +283,18 @@ export function PestanaCierreMesa() {
               variant="primary"
               onClick={() => {
                 setConfirmarReabrir(false);
-                void c.reabrirLaBase();
+                void c.reabrirLaBase(codificada);
               }}
             >
-              Reabrir
+              {codificada ? "Reabrir y retirar la codificación" : "Reabrir"}
             </PulsoButton>
           </>
         )}
       >
         <p className="pulso-ci-confirmar">
-          La base del estudio vuelve a {casosCargados !== null ? `los ${formatoConteo(casosCargados)} casos cargados` : "la base cargada"}, y Codificación y Analítica se rehacen sobre ella. Las decisiones siguen guardadas: se aplican al volver a cerrar.
+          La base del estudio vuelve a {casosCargados !== null ? `los ${formatoConteo(casosCargados)} casos cargados` : "la base cargada"}, {codificada
+            ? "y se retira la codificación aplicada. Los códigos y las decisiones siguen guardados: las decisiones se aplican al volver a cerrar y los códigos, en Codificación."
+            : "y Codificación y Analítica se rehacen sobre ella. Las decisiones siguen guardadas: se aplican al volver a cerrar."}
         </p>
       </Dialog>
     </>

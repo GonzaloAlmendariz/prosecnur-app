@@ -382,6 +382,8 @@ export type LimpiezaPromocion = {
   // El backend sólo la manda en TRUE: la promoción rige pero el workspace de
   // validación que la justifica se vació (recargar el instrumento lo borra).
   sin_respaldo?: boolean;
+  /** La base vigente ya está codificada sobre la limpia: reabrir o volver a cerrar retira esa codificación. */
+  codificada?: boolean;
 };
 
 // `recommended_file_id` se retiró el 2026-08-15 (ADR 0076, Cumplimiento): era
