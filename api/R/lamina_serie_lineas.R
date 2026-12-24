@@ -26,6 +26,19 @@
   list(w = w, h = lineas * 14 * 1.2 / 72 + 0.1, lineas = as.integer(lineas), baja = (lineas - 1L) * 14 * 1.2 / 72)
 }
 
+#' Dónde van las dos mediciones de la serie de dos (lámina 87): el gráfico ocupa la lámina de margen a margen
+#'
+#' La primera cifra empieza en el margen y, tras la última medición, queda el sitio que mide el nombre más largo con su
+#' cifra. Con distancias fijas el gráfico empezaba a 3.7 in del borde (Gonzalo, 2026-12-24).
+#' @param pg Medida de los rótulos de las mediciones (`.lam_serie2_periodos_geo`).
+#' @return Lista `x1`, `x2` y `w_final` (ancho de la caja del nombre con su cifra final).
+#' @keywords internal
+.lam_serie2_x <- function(espec, pg) {
+  g_ <- .std_geom; fin <- g_("ancho") - g_("margen_der")
+  w_final <- max(1, max(.lam_ancho_txt(paste(espec$series, espec$cifras2), 13, TRUE)) + 0.25)
+  list(x1 = g_("margen_izq") + 1.55, x2 = fin - max(w_final + 0.2, pg$w / 2), w_final = w_final)
+}
+
 #' Especificación de una serie de varias mediciones para su lámina nativa
 #'
 #' @param df Tabla preparada de la serie (`.serie`, `.periodo`, `.y`), como la de `.espec_serie_dos`.
@@ -59,6 +72,16 @@
        eje = c(lo = lim[1], hi = lim[2], paso = paso), eje_declarado = declarado, rotulo = rotulo)
 }
 
+#' Sitio que la primera y la última medición dejan hasta el borde del gráfico
+#'
+#' La mitad de su rótulo, y al menos lo que pide una cifra al costado del punto: la línea ocupa el ancho, como en la
+#' línea por nivel. Centrar cada medición en su tramo dejaba, con tres, 2 in vacías a cada lado (Gonzalo, 2026-12-24).
+#' @param tramo Ancho del gráfico entre el número de mediciones: con muchas, el sitio no pasa de medio tramo.
+#' @keywords internal
+.lam_serie_lineas_orilla <- function(periodos, tramo) {
+  min(tramo / 2, max(0.55, min(2.6, max(.lam_ancho_tinta(periodos, 12, TRUE)) + 0.3) / 2))
+}
+
 #' Reparto de la lámina de la serie: leyenda, mediciones, eje y posición de cada medición
 #' @return Lista con la geometría que usan la compuerta y el dibujo.
 #' @keywords internal
@@ -68,12 +91,12 @@
   K <- length(espec$periodos)
   x_eje <- ml + 0.6; x_fin <- W - mr - 0.1
   # El rótulo de cada medición tiene su tramo del eje; con pocas mediciones, hasta 2.6 in.
-  paso <- (x_fin - x_eje) / K
+  orilla <- .lam_serie_lineas_orilla(espec$periodos, (x_fin - x_eje) / K)
+  XS <- seq(x_eje + orilla, x_fin - orilla, length.out = K); paso <- XS[2] - XS[1]
   w_per <- min(2.6, paso - 0.1); pt_per <- 12
   lin_per <- max(.lam_lineas_tinta(espec$periodos, w_per, pt_per, TRUE))
   if (lin_per > 2L) { pt_per <- 10.5; lin_per <- max(.lam_lineas_tinta(espec$periodos, w_per, pt_per, TRUE)) }
   h_per <- lin_per * pt_per * 1.2 / 72
-  XS <- x_eje + (seq_len(K) - 0.5) * paso
   ley <- .lam_leyenda_plan_lamina(espec$series, (ml + W - mr) / 2)
   h_ley <- 0.3 * length(ley$filas)
   y_ley <- yf - h_ley

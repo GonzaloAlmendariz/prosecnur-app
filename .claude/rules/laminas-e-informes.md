@@ -23,7 +23,7 @@ paths:
 - Top Two Box mide lo mismo que las demás cifras y su color se puede editar.
 - En tortas y donas el porcentaje va grande sobre la figura y la leyenda lleva solo la categoría. Una categoría en 0 % conserva su cifra.
 - En líneas por nivel, la leyenda va abajo y el gráfico usa todo el ancho.
-- El gráfico empieza en el margen de la lámina.
+- El gráfico empieza en el margen de la lámina, también si lleva una tabla debajo: la tabla se acomoda al gráfico. En una línea, la primera y la última medición van cerca de los bordes.
 - El porcentaje de una barra va junto a ella si el gráfico ocupa todo el ancho, y en columna a la derecha si ocupa media lámina o menos.
 - Los comparativos entre públicos llevan tabla con una franja de color por público y la leyenda debajo. Cobertura y participación, una fila por público con barra, tasa, casos y meta.
 - Una escala y un Sí/No van en la misma lámina si caben, cada uno con su leyenda.

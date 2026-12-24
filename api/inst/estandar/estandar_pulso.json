@@ -489,11 +489,11 @@
       },
       "serie_tabla": {
         "nombre_pt": [12, 11.5, 11],
-        "nombre_max": [4.8, 3.6],
-        "paso_comodo": 1.5,
+        "nombre_max": 4.8,
         "marca": 0.42,
         "cifra_pt": 12,
         "fila": 0.29,
+        "grafico_comodo": 2,
         "grafico_min": 1.6
       },
       "numericos_muchos": {

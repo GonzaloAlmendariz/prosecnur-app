@@ -60,6 +60,10 @@ Un tope de cantidad no manda la lámina al gráfico de respaldo.
 
 Desde cinco líneas la serie usa la paleta `lineas`, porque la rampa de azules no las separa.
 
+La serie empieza en el margen y ocupa el ancho, con tabla o sin ella (Gonzalo, 2026-12-24). Las guías van de borde a borde
+y la primera y la última medición dejan solo la mitad de su rótulo. Con tabla, los nombres se parten en las líneas que
+hagan falta y la primera medición se corre lo que ellos miden. La serie de dos mediciones también va de margen a margen.
+
 Los valores están en `ppt.composicion` del estándar. `escala_unica.forma = "apilada"` devuelve la escala de un solo público a
 su barra apilada.
 

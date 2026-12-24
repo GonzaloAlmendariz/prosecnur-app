@@ -54,3 +54,42 @@ test_that("si el gráfico no pide cifras tampoco sale la tabla", {
   e <- attr(graficar_serie_temporal(.st_serie(6L), mostrar_valores = FALSE), "pulso_espec")
   expect_false(.lam_serie_tabla_aplica(e))
 })
+
+test_that("la serie con tabla empieza en el margen y ocupa el ancho, como la serie sin tabla", {
+  # La columna de nombres de la tabla corría también el gráfico, que empezaba a media lámina (Gonzalo, 2026-12-24).
+  skip_if_not_installed("officer")
+  ml <- .std_geom("margen_izq"); fin <- .std_geom("ancho") - .std_geom("margen_der")
+  for (K in c(3L, 6L)) for (S in c(2L, 6L)) {
+    f <- .st_lamina(.st_serie(S, K))$formas; guia <- f[f$nombre == "serie:guia", ]; punto <- f[f$nombre == "serie:punto", ]
+    expect_equal(min(guia$x), ml + 0.6, tolerance = 0.01); expect_equal(max(guia$x + guia$w), fin - 0.1, tolerance = 0.01)
+    expect_lt(min(punto$x), if (S > 5L) ml + 3.5 else ml + 1.6)      # con la tabla, solo cede lo que miden los nombres
+    expect_gt(max(punto$x), fin - 1.6)
+  }
+})
+
+test_that("los nombres de la tabla no parten una palabra ni tocan la primera cifra, y el gráfico conserva su alto", {
+  nombres <- list(c("Docentes", "Estudiantes", "Egresados", "Administrativos", "Empleadores", "Posgrado"), .ld_afirmaciones[1:6])
+  for (n in nombres) for (K in c(3L, 8L, 12L)) {
+    df <- data.frame(eje = rep(n, each = K), grupo = rep(2011 + seq_len(K), 6L), valor = 50 + (seq_len(6L * K) * 7) %% 30, n = 200L)
+    e <- attr(graficar_serie_temporal(df), "pulso_espec"); G <- .lam_serie_tabla_geo(e)
+    expect_gte(G$w_nom, max(.lam_ancho_tinta(unlist(strsplit(n, " ")), G$pt)))
+    expect_gte(G$XS[1] - G$w_cif / 2 - (G$x_nom + G$w_nom), 0.15)
+    expect_gte(G$ybot - G$ytop, 1.9)
+  }
+})
+
+test_that("la serie de dos mediciones ocupa la lámina de margen a margen", {
+  # Empezaba a 3.7 in del borde y terminaba a 3.6 del otro.
+  skip_if_not_installed("officer")
+  for (S in c("Servicios de tutoría", "Docentes")) {
+    e <- attr(graficar_serie_temporal(data.frame(eje = S, grupo = c("Estudiantes 2021", "Estudiantes"), valor = c(64, 83), n = 158L)), "pulso_espec")
+    expect_identical(e$tipo, "serie2")
+    doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+    o <- .lam_laminas_serie2(doc, e, "Tutoría"); out <- tempfile(fileext = ".pptx"); print(o$doc, target = out)
+    f <- .lam_geom_formas(xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc)))))
+    ml <- .std_geom("margen_izq"); fin <- .std_geom("ancho") - .std_geom("margen_der")
+    expect_equal(min(f$x[f$nombre == "serie2:cifra_inicial"]), ml, tolerance = 0.02)
+    expect_equal(max((f$x + f$w)[f$nombre == "serie2:cifra_final"]), fin, tolerance = 0.02)
+    expect_equal(nrow(.lam_verificar_geometria(out)), 0L)
+  }
+})

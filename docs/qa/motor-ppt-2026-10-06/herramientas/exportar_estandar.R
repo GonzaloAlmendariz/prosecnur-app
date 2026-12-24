@@ -181,7 +181,7 @@ composicion <- list(unidad = "in",
     forma = "categorias",            # "categorias": una barra por categoría con la llave del box; "apilada": una sola barra
     texto_pt = 20, alto_texto = 0.65, fila_max = 0.86, fila_min = 0.42, barra_frac = 0.62, columna_min = 1.6, columna_max = 0.4, llave = 0.32),
   serie_tabla = list(                # serie con más líneas de las que admiten cifras junto al punto (in; pt) (lamina_serie_tabla.R)
-    nombre_pt = c(12, 11.5, 11), nombre_max = c(4.8, 3.6), paso_comodo = 1.5, marca = 0.42, cifra_pt = 12, fila = 0.29, grafico_min = 1.6),
+    nombre_pt = c(12, 11.5, 11), nombre_max = 4.8, marca = 0.42, cifra_pt = 12, fila = 0.29, grafico_comodo = 2, grafico_min = 1.6),
   numericos_muchos = list(           # promedio por grupo en filas y reparto en láminas (in; pt) (lamina_numericos_muchos.R)
     laminas_max = 4, sobre_filas = 0.35, fila_max = 0.62, fila_min = 0.28, rotulo_pt = c(13, 12, 11), columna = c(0.3, 0.35, 0.4), columna_densa = 4.6,
     barra_max = 0.36, barra_frac = 0.62, barra_larga_min = 3),

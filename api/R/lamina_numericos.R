@@ -326,7 +326,7 @@
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue")
   pg <- .lam_serie2_periodos_geo(espec)   # períodos largos en dos líneas (lamina_serie_lineas.R)
-  x1 <- ml + 3.2; x2 <- W - mr - 3.6; yt_ <- yt + 0.6; hy <- yf - yt_ - 0.5 - pg$baja
+  sx <- .lam_serie2_x(espec, pg); x1 <- sx$x1; x2 <- sx$x2; yt_ <- yt + 0.6; hy <- yf - yt_ - 0.5 - pg$baja
   lo <- espec$eje[["lo"]]; hi <- espec$eje[["hi"]]; paso <- espec$eje[["paso"]]
   py <- function(v) yt_ + hy * (hi - v) / (hi - lo)
   doc <- officer::add_slide(doc, layout = layout, master = master)
@@ -341,7 +341,7 @@
     .lam_caja(lz, xk, yt_ - 0.05, 0.012, hy + 0.1, tenue, nombre = "serie2:periodo_linea")
     .lam_txt(lz, espec$periodos[k], xk - pg$w / 2, yt_ + hy + 0.12, pg$w, pg$h, 14, azul, bold = TRUE, align = "center", nombre = "serie2:periodo")
   }
-  if (!is.null(encabezado) && nzchar(encabezado)) .lam_txt(lz, encabezado, x1 - 0.75, yt_ - 0.45, 2, 0.26, 10, .std_color("texto_suave"), bold = TRUE,
+  if (!is.null(encabezado) && nzchar(encabezado)) .lam_txt(lz, encabezado, ml, yt_ - 0.45, 2, 0.26, 10, .std_color("texto_suave"), bold = TRUE,
                                                            nombre = "serie2:encabezado")
   for (i in seq_along(espec$series)) {
     col <- espec$colores[i]; a <- espec$v1[i]; b <- espec$v2[i]
@@ -349,8 +349,8 @@
     .lam_caja(lz, x1 - 0.13, py(a) - 0.13, 0.26, 0.26, col, nombre = "serie2:punto", geom = "ellipse")
     .lam_caja(lz, x2 - 0.13, py(b) - 0.13, 0.26, 0.26, col, nombre = "serie2:punto", geom = "ellipse")
     .lam_txt(lz, espec$cifras1[i], x1 - 1.55, py(a) - 0.16, 0.75, 0.32, 13, col, bold = TRUE, align = "right", nombre = "serie2:cifra_inicial")
-    .lam_txt(lz, paste(espec$series[i], espec$cifras2[i]), x2 + 0.2, py(b) - 0.16, 2.6, 0.32, 13, col, bold = TRUE, nombre = "serie2:cifra_final")
-    .lam_txt(lz, espec$textos_diferencia[i], x2 + 0.2, py(b) + 0.14, 2.6, 0.26, 11, .std_color("coral"), bold = TRUE, nombre = "serie2:diferencia")
+    .lam_txt(lz, paste(espec$series[i], espec$cifras2[i]), x2 + 0.2, py(b) - 0.16, sx$w_final, 0.32, 13, col, bold = TRUE, nombre = "serie2:cifra_final")
+    .lam_txt(lz, espec$textos_diferencia[i], x2 + 0.2, py(b) + 0.14, sx$w_final, 0.26, 11, .std_color("coral"), bold = TRUE, nombre = "serie2:diferencia")
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:serie2")
   doc <- .lam_pie(doc, base, folio)
