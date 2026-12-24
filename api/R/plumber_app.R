@@ -192,6 +192,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_publicar_ensayo(pr)
     pr <- mount_monitoreo_territorial_mapeo(pr)
     pr <- mount_monitoreo_territorial_dimensiones(pr)  # ADR 0147 §8: dimensión de cuota -> columna
+    pr <- mount_monitoreo_territorial_gps(pr)  # volver a medir las distancias del GPS
     pr <- mount_monitoreo_territorial_manzana_uso(pr)  # ADR 0149: manzana en uso y consulta de casos en ambas
     pr <- mount_monitoreo_territorial_casos_ump(pr)
     pr <- mount_monitoreo_territorial_asignacion_planificada(pr)

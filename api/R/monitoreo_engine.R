@@ -1956,6 +1956,7 @@ monitoreo_territorial_default_crosswalk <- function() {
     if (!col %in% names(df)) df[[col]] <- ""
     df[[col]] <- trimws(as.character(df[[col]]))
   }
+  df$distrito <- nombre_de_distrito_guardado(df$distrito, df$kobo_label)
   df$kobo_key <- vapply(df$kobo_code, .monitoreo_safe_name, character(1))
   df$distrito_key <- vapply(df$distrito, .monitoreo_safe_name, character(1))
   df <- df[nzchar(df$kobo_key) & nzchar(df$ubigeo), , drop = FALSE]
@@ -8051,7 +8052,7 @@ monitoreo_enrich_kobo_datetime_columns <- function(data) {
         ri <- grp_rows[k]
         dists <- if (is.null(dm)) rep(NA_real_, length(sel_idx)) else as.numeric(dm[k, ])
         if (!any(is.finite(dists))) {
-          out$geo_estado[ri] <- "geo_revision"
+          out$geo_estado[ri] <- "geo_sin_cruce"
           out$geometry_match[ri] <- "distance_unavailable"
           next
         }
@@ -14253,6 +14254,8 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   if (sin_manzanas_cuotas) {
     geo_para_observar[geo_para_observar %in% c("geo_sin_cruce", "geo_revision", "geo_no_defendible")] <- ""
   }
+  gps_sin_medir <- monitoreo_territorial_gps_sin_medir(geo) # se informa una vez en el corte, no por entrevista
+  geo_para_observar[gps_sin_medir] <- ""
   observation_reasons <- .monitoreo_territorial_observation_reasons(geo_para_observar, duration_status)
   has_observation <- advance_valid & (lengths(observation_reasons) > 0L)
   approval_reason <- rep("", n)
@@ -14277,7 +14280,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
   add_issue(geo$geo_estado == "geo_no_defendible", "gps_no_defendible")
   add_issue(geo$geo_estado == "geo_sin_gps", "gps_sin_gps")
   # Sin manzanas con las que cruzar, «sin cruce» tampoco es incidencia del caso.
-  add_issue(geo$geo_estado == "geo_sin_cruce" & !sin_manzanas_cuotas, "gps_sin_cruce")
+  add_issue(geo$geo_estado == "geo_sin_cruce" & !sin_manzanas_cuotas & !gps_sin_medir, "gps_sin_cruce")
   add_issue(geo$geo_estado == "geo_revision", "gps_revision")
   add_issue(geo$geo_estado == "geo_impreciso", "gps_impreciso")
   add_issue(duration_review, "duracion_revision")
@@ -14435,6 +14438,7 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
     geo_impreciso = as.integer(geo_counts[["geo_impreciso"]]),
     geo_sin_cruce = as.integer(geo_counts[["geo_sin_cruce"]]),
     geo_sin_gps = as.integer(geo_counts[["geo_sin_gps"]]),
+    gps_sin_medir = if (sin_manzanas_cuotas) 0L else as.integer(sum(gps_sin_medir & advance_valid, na.rm = TRUE)),
     duration_median = if (any(is.finite(visible_duration))) round(stats::median(visible_duration, na.rm = TRUE), 1) else NA_real_,
     duration_p95 = if (sum(is.finite(visible_duration)) > 1L) round(stats::quantile(visible_duration, 0.95, na.rm = TRUE, names = FALSE), 1) else NA_real_
   )

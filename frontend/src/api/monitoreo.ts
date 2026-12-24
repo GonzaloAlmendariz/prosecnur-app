@@ -4509,6 +4509,8 @@ export type MonitoreoTerritorialDashboard = {
     geo_impreciso?: number;
     geo_sin_cruce: number;
     geo_sin_gps?: number;
+    /** Válidas con GPS cuya distancia no se pudo medir: no están en observación por eso. */
+    gps_sin_medir?: number;
     duration_median: number | null;
     duration_p95: number | null;
   };

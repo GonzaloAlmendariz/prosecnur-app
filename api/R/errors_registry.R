@@ -181,6 +181,7 @@ errores_registrados <- function() {
     "E_MONITOREO_CUOTA_VARIABLE",                            "monitoreo_acreditacion_cuotas.R",   "400",
     # Monitoreo › Avance › Por segmento.
     "E_MONITOREO_PDF_SIN_CUOTAS",                            "monitoreo_reporte_territorial.R",   "409",
+    "E_MONITOREO_SIN_CORTE",                                 "monitoreo_territorial_gps_sin_medir.R", "409",
     "E_MONITOREO_SEGMENTO",                                  "router_monitoreo_segmentos.R",      "400",
     "E_MONITOREO_SEGMENTO_PREPARANDO",                       "router_monitoreo_segmentos.R",      "409",
     "E_MONITOREO_SEGMENTO_SIN_CORTES",                       "router_monitoreo_segmentos.R",      "409",
