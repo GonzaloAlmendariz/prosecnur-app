@@ -73,6 +73,7 @@ import { readinessDeAcreditacion, useLecturaCompleta, useNavegacionAcreditacion 
 import { chipsDeCabecera, pestanaConLienzo, rotuloEnTarjeta } from "./navegacion/chipsDeCabecera";
 import { CabeceraDeTarjeta, RotuloDePestanaContexto, RotuloEnBarra } from "./navegacion/rotuloDePestana";
 import { SubvistaConRotulo } from "./navegacion/SubvistaConRotulo";
+import { esFuenteTelefonica, estudioConTelefono } from "./navegacion/canalTelefonico";
 import { PorPublico } from "./avance/PorPublico";
 import { EmbudoDeRespuestas, Resumen } from "./avance/Resumen";
 import { PorResolver } from "./control/casos/PorResolver";
@@ -5581,7 +5582,7 @@ export function buildAcreditacionSourceActorRoster(
     const actor = String(source.dimensions?.actor ?? "").trim();
     const actorKey = normalizeSourceMatch(actor);
     if (!actorKey) return;
-    const phoneEnabled = normalizeSourceMatch(source.dimensions?.canal) === "telefonico";
+    const phoneEnabled = esFuenteTelefonica(source);
     const current = roster.get(actorKey);
     roster.set(actorKey, current
       ? {
@@ -13492,7 +13493,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
     vistaActiva,
     state,
     reports,
-    tieneBarrido: state ? hasAcreditacionPhoneSourceActors(state.sources ?? []) : null,
+    tieneBarrido: state ? estudioConTelefono(state.sources ?? [], (state.config?.monitoreo_profile?.units ?? []) as unknown as MonitoreoActorUnit[]) : null,
     internas: (vista) => localTabsForAcreditacionView(vista, state, reports, route),
     modo: modoIdDesdeFamily(route.family),
     ir: (vista) => navigateLocalTab(vista.seccion as MonitoreoSeccion, vista.pestana as AcreditacionLocalTabKey),
