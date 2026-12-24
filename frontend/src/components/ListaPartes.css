@@ -117,7 +117,7 @@
 }
 
 .pulso-lista-partes-fila.is-elegida .pulso-lista-partes-rotulo {
-  color: var(--lista-partes-acento);
+  color: color-mix(in srgb, var(--lista-partes-acento) 78%, var(--pulso-text));
   font-weight: var(--pulso-weight-semibold);
 }
 
