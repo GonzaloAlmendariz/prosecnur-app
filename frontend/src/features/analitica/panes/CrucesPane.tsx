@@ -34,8 +34,7 @@ import { ALFA_CRUCES } from "./crucesSignificancia";
 // el archivo y el archivo mismo. La pregunta elegida va en la dirección
 // (`foco`); sin ella se ve la primera.
 //
-// La config se guarda con el autosave de Analítica (`analitica_config`) y el
-// motor la lee al generar: el pedido del archivo va con el cuerpo vacío.
+// La config se guarda con el autosave (`analitica_config`): el pedido del archivo va con el cuerpo vacío.
 
 const SIN_VARIABLES: VariableInstrumento[] = [];
 const leerVariables = async () => (await apiAnaliticaVariables({ conTablas: true })).variables; // ADR 0157: con los grupos que se repiten
@@ -166,8 +165,7 @@ export function CrucesPane({ encabezado = encabezadoDelCatalogo("cruces"), datos
           ponderado={vista.hoja.datos?.ponderado ?? false}
           leyendo={vista.hoja.datos === null && vista.hoja.fase !== "error"}
           datos={datos}
-          base={baseQueLeeAnalitica(sesion) ?? ""}
-          onReleer={vista.hoja.reintentar}
+          base={baseQueLeeAnalitica(sesion) ?? ""} onReleer={vista.hoja.reintentar}
           onCambio={setCruces}
           onAgregar={addCruceVar}
           onQuitar={removeCruceVar}

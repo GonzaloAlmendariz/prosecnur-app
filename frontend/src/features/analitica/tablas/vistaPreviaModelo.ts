@@ -313,3 +313,11 @@ export function seccionesDeLaHoja<T extends ConSeccion = FrecuenciasPreviewTabla
   }
   return secciones;
 }
+
+/** Los valores fuera de la lista de respuestas que el archivo va a llevar, con su pregunta; `undefined` si no hay. */
+export function avisoFueraDeLista(tablas: readonly FrecuenciasPreviewTabla[]): string | undefined {
+  const casos = tablas.flatMap((t) => t.filas.filter((f) => f.fuera_de_lista).map((f) => `"${f.etiqueta}" en ${codigoDeLaTabla(t)}`));
+  if (casos.length === 0) return undefined;
+  const lista = casos.length > 4 ? `${casos.slice(0, 4).join(", ")} y ${casos.length - 4} más` : casos.join(", ");
+  return `Valores fuera de la lista de respuestas: ${lista}. El Excel los señala. Se corrigen en Validación.`;
+}
