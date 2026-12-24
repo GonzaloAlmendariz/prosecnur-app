@@ -31,6 +31,13 @@ describe("versión nueva de un cuestionario", () => {
     expect([r.preguntas, r.total]).toEqual([5, 4]);
   });
 
+  it("un cambio de orden en las opciones es un cambio", () => {
+    const opciones = (choices: string[][]) => libro([["select_one d", "distrito", "Distrito", ""]], choices);
+    const antes = opciones([["d", "1", "Lima"], ["d", "2", "Comas"]]);
+    expect(compararVersiones(antes, opciones([["d", "2", "Comas"], ["d", "1", "Lima"]])).cambios.map((c) => [c.clase, c.detalle])).toEqual([["Opciones", "Cambia el orden."]]);
+    expect(compararVersiones(antes, opciones([["d", "9", "Breña"], ["d", "1", "Lima"], ["d", "2", "Comas"]])).cambios[0]!.detalle).toBe("Se agrega Breña (9).");
+  });
+
   it("reconoce otra versión por su identificador o por la mayoría de sus códigos", () => {
     expect(esOtraVersion(base, base)).toEqual({ mismoId: true, parecido: 1 });
     expect(esOtraVersion(base, libro(base.survey.rows.slice(0, 3), [], "otro"))).toMatchObject({ mismoId: false });

@@ -52,8 +52,10 @@ function detalleOpciones(antes: Map<string, string>, ahora: Map<string, string>)
   const mas = [...ahora].filter(([c]) => !antes.has(c)).map(([c, t]) => nombre(t, c));
   const menos = [...antes].filter(([c]) => !ahora.has(c)).map(([c, t]) => nombre(t, c));
   const otras = [...ahora].filter(([c, t]) => antes.has(c) && antes.get(c) !== t).map(([c, t]) => `"${antes.get(c)}" pasa a "${t}" (${c})`);
+  const comunes = (de: Map<string, string>, en: Map<string, string>) => [...de.keys()].filter((c) => en.has(c)).join(" ");
+  const orden = comunes(antes, ahora) !== comunes(ahora, antes) ? "Cambia el orden." : "";
   const lista = (rotulo: string, xs: string[]) => (xs.length ? `${rotulo} ${xs.slice(0, 4).join(", ")}${xs.length > 4 ? ` y ${xs.length - 4} más` : ""}.` : "");
-  return [lista("Se agrega", mas), lista("Se elimina", menos), otras.length ? `${otras.slice(0, 3).join(". ")}${otras.length > 3 ? `. Y ${otras.length - 3} más` : ""}.` : ""].filter(Boolean).join(" ");
+  return [lista("Se agrega", mas), lista("Se elimina", menos), otras.length ? `${otras.slice(0, 3).join(". ")}${otras.length > 3 ? `. Y ${otras.length - 3} más` : ""}.` : "", orden].filter(Boolean).join(" ");
 }
 
 export function compararVersiones(antes: XlsformEditorWorkbook, ahora: XlsformEditorWorkbook): Comparacion {
