@@ -93,3 +93,5 @@
 .xfe-alta__propuesta mark { padding: 0 3px; border-radius: 4px; background: var(--pulso-surface); color: var(--pulso-text); }
 .xfe-alta__propuesta code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text); }
 .xfe-alta__propuesta:has(~ .xfe-alta__columnas .xfe-alta__item:focus) .xfe-alta__item[data-enter] { background: transparent; }
+
+.xfe-alta .xfe-alta__pegar { margin-right: auto; }

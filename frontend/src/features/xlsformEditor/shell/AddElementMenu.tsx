@@ -11,6 +11,7 @@ import "./addElementMenu.css";
 import { conTipoDeClave, leerBusqueda, pareceEnunciado, type Lectura } from "../state/lecturaEnunciado";
 import { entradaBanco } from "../banco/modeloBanco";
 import { typeLabel } from "../parsing/parseType";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
 // 2026-10-20: cada tipo con su sello solo (sin recuadro), agrupado por familia con un rótulo chico (familiasAlta.ts).
@@ -21,6 +22,7 @@ export function AddElementMenu({
   onClose,
   destino,
   onEnunciado,
+  onPegar,
 }: {
   items: AddMenuItem[];
   anchorElement: HTMLElement | null;
@@ -29,6 +31,8 @@ export function AddElementMenu({
   destino?: string;
   /** Agrega la pregunta leída de un enunciado escrito en el buscador. Sin él, el buscador solo reconoce tipos. */
   onEnunciado?: (lectura: Lectura) => void;
+  /** Abre "Pegar preguntas" con el texto, o vacío. También al pegar varias líneas en el buscador. */
+  onPegar?: (texto: string) => void;
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
@@ -164,6 +168,13 @@ export function AddElementMenu({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
+            onPaste={(event) => {
+              const pegado = event.clipboardData.getData("text/plain");
+              if (!onPegar || pegado.split(/[\r\n]+/).filter((l) => l.trim()).length < 2) return;
+              event.preventDefault();
+              onPegar(pegado);
+              onClose();
+            }}
             placeholder="Selección única, GPS o ¿Cuántos años tiene?"
             aria-label="Tipo de pieza o enunciado de la pregunta"
           />
@@ -234,6 +245,9 @@ export function AddElementMenu({
         )}
       </div>
       <div className="pulso-add-element-menu-footer" aria-label="Atajos del selector">
+        {onPegar ? (
+          <PulsoButton variant="secondary" size="sm" className="xfe-alta__pegar" onClick={() => { onPegar(""); onClose(); }}>Pegar varias preguntas</PulsoButton>
+        ) : null}
         <span>↑↓ recorre</span>
         <span>Enter añade</span>
         <span>Esc cierra</span>

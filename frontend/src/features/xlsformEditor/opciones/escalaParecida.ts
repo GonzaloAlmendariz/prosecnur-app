@@ -45,3 +45,9 @@ export function usarEscala(workbook: XlsformEditorWorkbook, listName: string, es
   const rows = choices.rows.flatMap((fila, i) => (i === primera ? nuevas : propia(fila) ? [] : [fila]));
   return { ...workbook, choices: { ...choices, rows } };
 }
+
+/** Las etiquetas son una escala del banco entera, en cualquier sentido. "Sí, No" no cuenta: no es una escala. */
+export function esEscalaDelBanco(textos: readonly string[]): boolean {
+  const escritas = new Set(textos.map(clave).filter(Boolean));
+  return ESCALAS.some((e) => e.claves.size >= 4 && e.claves.size === escritas.size && [...escritas].every((t) => e.claves.has(t)));
+}

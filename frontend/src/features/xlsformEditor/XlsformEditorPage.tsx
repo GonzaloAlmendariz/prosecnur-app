@@ -196,6 +196,9 @@ import { leerRespaldo } from "./conjoint/leerRespaldo";
 import { leerOrden } from "./conjoint/modeloOrden";
 import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { historialAlAbrir, recordarHistorial } from "./state/historialEntreModulos";
+import { PegarPreguntasDialog } from "./pegado/PegarPreguntasDialog";
+import { insertarPiezas, type PiezaRevisada } from "./pegado/modeloPegado";
+import { stripMarkdown } from "./helpers/markdown";
 import { insertarLectura, type Lectura } from "./state/lecturaEnunciado";
 import { useAvisoDeEliminado } from "./state/useAvisoDeEliminado";
 import { EditorCommandBar } from "./shell/EditorCommandBar";
@@ -223,7 +226,7 @@ import { SurveyOutline, type AvisoFila } from "./outline/SurveyOutline";
 import { TIPOS_INSERTABLES, itemsBloques } from "./outline/tiposInsertables";
 import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden, migrarTextosOrden } from "./ordenTabla/modeloOrdenTabla";
-import { subtituloEstructura } from "./outline/modeloEstructura";
+import { subtituloEstructura, textoDestino } from "./outline/modeloEstructura";
 import { moverDespuesDe } from "./state/moverDespuesDe";
 import { ETIQUETA_PREGUNTA_NUEVA, PARAMETROS_ESCALA, ALTA_LIKERT, codigoNuevo, filaTrasEliminar, indiceAlFinal, indiceInsercion, insertarEn, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
@@ -355,6 +358,7 @@ export default function XlsformEditorPage() {
   const [source, setSource] = useState<XlsformFormSource | null>(null);
   const [catalogFocus, setCatalogFocus] = useState<string | null>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [pegando, setPegando] = useState<{ destino: DestinoInsercion; texto: string } | null>(null);
   /** Pestaña del rail (Constructor, Hojas, Mapa de lógica, Impreso…): la
    *  dirección manda (`?pestana=`). Constructor y Hojas leen el mismo
    *  workbook, así que un cambio en una se ve en la otra. */
@@ -969,7 +973,8 @@ export default function XlsformEditorPage() {
       // ventana" — en Electron sí lo bloqueamos, en navegadores normales
       // puede que no.
       if (key === "n" && !event.shiftKey) {
-        if (!workbookRef.current) return;
+        // Con un diálogo abierto el atajo no abre otro encima.
+        if (!workbookRef.current || document.querySelector('.pulso-dialog[data-state="open"]')) return;
         event.preventDefault();
         irPestanaRef.current("constructor");
         setShowAddMenu(true);
@@ -2328,6 +2333,15 @@ export default function XlsformEditorPage() {
     selectBuilderFocus({ kind: "survey", rowIndex: indice });
   }
 
+  function agregarPegadas(piezas: PiezaRevisada[]) {
+    if (!workbook || !pegando) return;
+    const indice = structure ? indiceInsercion(structure, pegando.destino, workbook.survey.rows.length) : workbook.survey.rows.length;
+    updateWorkbook((draft) => { insertarPiezas(draft, indice, piezas); });
+    setPegando(null);
+    pedirFocoEnEstructura();
+    selectBuilderFocus({ kind: "survey", rowIndex: indice });
+  }
+
   function insertarDesdeEstructura(destino: DestinoInsercion, baseType: string) {
     if (!workbook || !structure) return;
     if (esBloque(baseType)) { void insertarBloque(cableadoBloque, baseType, destino); return; }
@@ -2961,6 +2975,7 @@ export default function XlsformEditorPage() {
                             anchorElement={addMenuButtonRef.current}
                             onClose={() => setShowAddMenu(false)}
                             onEnunciado={(l) => agregarLectura(l)}
+                            onPegar={(texto) => setPegando({ destino: selection?.kind === "survey" ? destinoDeSeleccion(selection) : { despuesDeFila: structure?.outline.filter((n) => n.sectionId === "root").at(-1)?.rowIndex ?? null, seccionFila: null }, texto })}
                           />
                         )}
                       </div>
@@ -2975,6 +2990,7 @@ export default function XlsformEditorPage() {
                         avisosPorFila={avisosPorFila}
                         onInsertar={insertarDesdeEstructura}
                         onEnunciado={(destino, l) => agregarLectura(l, destino)}
+                        onPegar={(destino, texto) => setPegando({ destino, texto })}
                         onMoverFila={(rowIndex, direccion) => moveSelection(direccion, rowIndex)}
                         formularioId={activeFormId}
                         tareaDeSorteo={tareaDeSorteo}
@@ -3258,6 +3274,15 @@ export default function XlsformEditorPage() {
 
       {usoYKoboAbierto && activeFormId ? (
         <UsoYKoboDialog formId={activeFormId} abierto onCerrar={() => setUsoYKoboAbierto(false)} onCambio={() => { void refreshBackendFormIndex().catch(() => undefined); }} onCorregir={(c) => corregirParaKobo(activeFormId, c)} />
+      ) : null}
+
+      {pegando ? (
+        <PegarPreguntasDialog
+          inicial={pegando.texto}
+          destino={structure ? textoDestino(structure, pegando.destino, (n) => (esMetadato(n.typeInfo.base) ? "" : stripMarkdown(n.label)) || previewKindLabel(n)) : "Se agrega al inicio del formulario"}
+          onAgregar={agregarPegadas}
+          onCerrar={() => setPegando(null)}
+        />
       ) : null}
 
       {ubicarEn != null && workbook ? (
