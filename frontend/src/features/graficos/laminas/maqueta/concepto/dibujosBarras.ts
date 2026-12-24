@@ -3,6 +3,7 @@
 
 import type { DibujoBarras, DibujoBrecha, DibujoDivergente, DibujoEscala, DibujoGrupos, DibujoHistograma, DibujoRango, FilaEscala } from "../../../../../api/graficosMaqueta";
 import { textoSobre } from "../../../estilo/modeloColoresRespuestas";
+import { claveDeBarra } from "../../editorGrafico/clavesDeBarra";
 import { altoLeyenda, figura, LETRA_MINIMA, MAX_FILAS, mayores, plural, suma, TINTA, type Caja, type Trazador } from "./piezas";
 
 /** Alto mínimo de una fila con su rótulo en un renglón. */
@@ -81,6 +82,7 @@ function escalaUna(t: Trazador, d: DibujoEscala, c: Caja): void {
     t.texto(c.x + c.w, y - Math.max(h / 2, z * 0.4) - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: Math.max(wCaja + 40, 120) });
   }
   if (alto < c.h) t.leyenda(ley, c.x, c.x + w, c.y + c.h - 3);
+  t.zona(claveDeBarra(t.bloqueActual, f), { x: c.x - 6, y: y - h / 2 - 6, w: c.w + 12, h: h + 12 });
 }
 
 /** Las filas que se dibujan: temas completos mientras quepan. */
@@ -106,11 +108,11 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   let y0 = c.y + (conCaja ? 18 : 0);
   const conLeyenda = leyenda && hl > 0 && c.h - hl - (y0 - c.y) >= FILA_MIN * Math.min(3, d.filas.length);
   const libre = c.h - (y0 - c.y) - (conLeyenda ? hl : 0);
-  const r = repartirFilas(d.filas.length, libre), filas = filasPorTema(d.filas, r.filas), resto = d.filas.length - filas.length;
+  const r = repartirFilas(d.filas.length, libre, t.maxFilas), filas = filasPorTema(d.filas, r.filas), resto = d.filas.length - filas.length;
   const paso = Math.min(PASO_MAX, (resto ? libre - 19 : libre) / filas.length), z = letraFila(paso), h = Math.min(26, paso * 0.6);
   const temas = [...new Set(filas.map((f) => f.tema))].filter((x): x is string => !!x);
   // Los temas van en su columna sólo si agrupan filas y hay ancho; si no, acompañan al rótulo.
-  const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(160, Math.max(90, c.w * 0.2)) : 0;
+  const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(210, Math.max(90, c.w * 0.27)) : 0;
   const rotulo = (f: FilaEscala) => (f.tema && !colTema && temas.length > 1 ? (f.rotulo ? `${f.tema}, ${f.rotulo}` : f.tema) : f.rotulo);
   const wCaja = conCaja ? (c.w >= 420 ? 64 : 50) : 0, wCaja2 = conCaja2 ? 64 : 0;
   const rotulos = rotulosDistintivos(filas.map(rotulo), (r) => dosRenglones(paso, z) || t.ancho(r, z) <= (c.w - colTema) * (c.w - colTema < 420 ? 0.5 : 0.42) - 16);
@@ -126,6 +128,7 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
     apilada(t, f, colores, xb, y, bw, h, i, !conCaja);
     if (conCaja2 && f.caja2) t.texto(xb - 10, y + 6, f.caja2, z, { ancla: "end", peso: 700, color: TINTA.peor, cifra: true });
     if (f.caja) t.texto(c.x + c.w, y + z * 0.36, f.caja, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
+    t.zona(claveDeBarra(t.bloqueActual, f), { x: c.x + colTema - 6, y: y - paso / 2 + 1, w: c.w - colTema + 12, h: paso - 2 });
   });
   if (colTema) {
     let desde = 0;
@@ -144,7 +147,7 @@ export function dibujarDivergente(t: Trazador, d: DibujoDivergente, c: Caja): vo
   const orden = [...d.ordenNeg].reverse().concat(d.categorias.flatMap((k, i) => (k.lado === "neu" ? [i] : [])), d.ordenPos);
   const ley = orden.map((k) => d.categorias[k]).filter(Boolean), hl = altoLeyenda(ley, c.x, c.x + c.w, t.familia);
   const conLeyenda = hl > 0 && c.h - hl >= FILA_MIN * 3, libre = c.h - (conLeyenda ? hl : 0);
-  const r = repartirFilas(d.filas.length, libre), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(24, paso * 0.6);
+  const r = repartirFilas(d.filas.length, libre, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(24, paso * 0.6);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), zc = Math.min(17, letraCifra(paso));
   const neu = d.categorias.findIndex((k) => k.lado === "neu");
   const lado = (f: (typeof filas)[number], ks: readonly number[]) => suma(ks.map((k) => f.u[k] ?? 0)) + (neu >= 0 ? (f.u[neu] ?? 0) / 2 : 0);
@@ -175,7 +178,7 @@ const colorBarra = (f: { color: string | null; destacada: boolean }, hayDestacad
 export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): { y0: number; paso: number; h: number; n: number } | null {
   if (d.orientacion === "columnas" && c.h >= 110 && c.w / d.filas.length >= 44) { columnas(t, d, c); return null; }
   const y0 = c.y + (d.encabezado ? 18 : 0), alto = c.h - (y0 - c.y);
-  const r = repartirFilas(d.filas.length, alto), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
+  const r = repartirFilas(d.filas.length, alto, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
   if (r.resto && c.h < 130) { barrasResumen(t, d, c); return null; }
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), wc = Math.max(...filas.map((f) => t.ancho(f.cifra, zc, 700))) + 12;
   const x = c.x + wRot, w = c.w - wRot - wc, h = Math.min(28, paso * 0.62), dest = filas.some((f) => f.destacada);
@@ -213,7 +216,7 @@ function columnas(t: Trazador, d: DibujoBarras, c: Caja): void {
 export function dibujarGrupos(t: Trazador, d: DibujoGrupos, c: Caja): void {
   const hl = altoLeyenda(d.series, c.x, c.x + c.w, t.familia), conLeyenda = hl > 0 && c.h - hl >= 60, libre = c.h - (conLeyenda ? hl : 0);
   // Cada fila lleva una barra por serie: caben menos filas, cada barra con su cifra.
-  const n = Math.max(1, d.series.length), max = Math.max(1, Math.min(MAX_FILAS, Math.floor(libre / (n * 15 + 6)))), filas = d.filas.slice(0, d.filas.length > max ? Math.max(1, Math.floor((libre - 19) / (n * 15 + 6))) : max);
+  const n = Math.max(1, d.series.length), max = Math.max(1, Math.min(t.maxFilas, Math.floor(libre / (n * 15 + 6)))), filas = d.filas.slice(0, d.filas.length > max ? Math.max(1, Math.floor((libre - 19) / (n * 15 + 6))) : max);
   const resto = d.filas.length - filas.length, paso = (libre - (resto ? 19 : 0)) / filas.length, hb = Math.min(20, (paso - 6) / n), z = letraFila(paso);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), x = c.x + wRot, w = c.w - wRot - 48;
   filas.forEach((f, i) => {
@@ -256,7 +259,7 @@ export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
     lx += w + 38;
   }
   if (conDif && c.w >= 420) t.texto(c.x + c.w, c.y + 12, d.encabezado, LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.suave, max: 86 });
-  const r = repartirFilas(d.filas.length, c.h - 24), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
+  const r = repartirFilas(d.filas.length, c.h - 24, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), wDif = conDif ? 52 : 0, x0 = c.x + wRot + 34, x1 = c.x + c.w - wDif - 36;
   const X = (v: number) => x0 + (Math.min(d.eje[1], Math.max(d.eje[0], v)) - d.eje[0]) / (d.eje[1] - d.eje[0]) * (x1 - x0), rad = Math.min(8, paso * 0.26);
   filas.forEach((f, i) => {
@@ -276,7 +279,7 @@ export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
 }
 
 export function dibujarRango(t: Trazador, d: DibujoRango, c: Caja): void {
-  const r = repartirFilas(d.filas.length, c.h), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
+  const r = repartirFilas(d.filas.length, c.h, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), wc = Math.max(...filas.map((f) => t.ancho(f.cifra, zc, 700))) + 16;
   const x0 = c.x + wRot, x1 = c.x + c.w - wc, X = (v: number) => x0 + ((v - d.eje[0]) / (d.eje[1] - d.eje[0])) * (x1 - x0), h = Math.min(22, paso * 0.5);
   filas.forEach((f, i) => {
