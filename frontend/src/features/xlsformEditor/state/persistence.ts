@@ -25,6 +25,7 @@ import {
   PAPER_COLUMNS,
 } from "../types";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
+import { getSession } from "../../../api/core";
 import { otrasHojas } from "../../../api/multiIntegrado";
 import {
   apiXlsformEditorStateClear,
@@ -377,15 +378,17 @@ export function loadForm(scope: ProjectScope, formId: string): PersistedSnapshot
 }
 
 /** Guarda el workbook de un formulario y actualiza (upsert) su entrada en el
- *  índice. Devuelve el timestamp, o null si falló la escritura. */
+ *  índice. Devuelve el timestamp, o null si falló la escritura. `fecha`
+ *  conserva la de la versión que se abre: abrir no la vuelve más reciente. */
 export function saveForm(
   scope: ProjectScope,
   formId: string,
   workbook: XlsformEditorWorkbook,
   meta: FormPersistenceMeta,
+  fecha?: number,
 ): number | null {
   try {
-    const savedAt = Date.now();
+    const savedAt = fecha ?? Date.now();
     localStorage.setItem(formWorkbookKey(scope, formId), JSON.stringify(workbook));
     const source = sourceFromMeta(meta);
     localStorage.setItem(
@@ -969,6 +972,8 @@ export type PersistenceScheduler = {
    *  guardar/duplicar proyecto lo esperan para que build_pulso serialice el
    *  último workbook y no el de hace un debounce (G-13). Nunca rechaza. */
   flushAndSync: () => Promise<void>;
+  /** El último envío al motor falló y el cambio solo está en este equipo. */
+  sinEnviar: () => boolean;
   /** Cancela el guardado pendiente sin escribir. */
   cancel: () => void;
 };
@@ -977,12 +982,16 @@ export type PersistenceScheduler = {
  * Crea un scheduler que debounceará llamadas a `saveSnapshot`. Default 2s
  * después de la última solicitud → escribe.
  *
- * El callback opcional `onSaved(savedAt)` se invoca tras cada guardado
- * exitoso (útil para actualizar el UI con "Guardado hace X").
+ * `onSaved(savedAt)` se invoca cuando el motor confirmó el envío: antes se
+ * daba por guardado con solo escribir la copia del equipo. `onError` avisa
+ * del primer fallo; el envío se repite cada `REINTENTO_MS` hasta que llegue.
  */
+const REINTENTO_MS = 5000;
+
 export function createPersistenceScheduler(
   onSaved?: (savedAt: number) => void,
   delayMs = 2000,
+  onError?: (error: unknown) => void,
 ): PersistenceScheduler {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pending: {
@@ -990,10 +999,14 @@ export function createPersistenceScheduler(
     workbook: XlsformEditorWorkbook;
     meta: FormPersistenceMeta;
     scope: ProjectScope;
+    /** Sesión en la que se escribió: el formulario no se envía a la de otro proyecto. */
+    sid: string | null;
   } | null = null;
   // POSTs al backend aún en vuelo. flushAndSync los espera para que un
   // guardado de proyecto no serialice la sesión antes de que aterricen.
   const inFlightSyncs = new Set<Promise<unknown>>();
+  let fallido = false;
+  let cancelado = false;
 
   const flush = (): number | null => {
     if (timer) {
@@ -1002,15 +1015,33 @@ export function createPersistenceScheduler(
     }
     if (!pending) return null;
     // Guardado local bajo la clave por-formulario + upsert del índice.
-    const ts = saveForm(pending.scope, pending.formId, pending.workbook, pending.meta);
+    const envio = pending;
+    const ts = saveForm(envio.scope, envio.formId, envio.workbook, envio.meta);
     // Al backend: upsert del formulario en la colección; si es el activo el
     // backend re-deriva el espejo que consume el .pulso. No bloqueante para
     // el editor, pero rastreado para que flushAndSync pueda esperarlo.
-    const sync = syncFormToBackend(pending.formId, pending.workbook, pending.meta).catch(() => {});
+    if (envio.sid !== getSession()) {
+      pending = null;
+      return ts;
+    }
+    const sync = guardarFormularioEnServidor(envio.formId, envio.workbook, envio.meta).then(
+      () => {
+        fallido = false;
+        // Con otra edición en espera todavía no está todo guardado.
+        if (!pending && onSaved) onSaved(ts ?? Date.now());
+      },
+      (error: unknown) => {
+        if (!fallido && onError) onError(error);
+        fallido = true;
+        // Un cambio posterior ya trae este contenido: solo se repite si no lo hay.
+        if (pending || cancelado) return;
+        pending = envio;
+        timer = setTimeout(flush, REINTENTO_MS);
+      },
+    );
     inFlightSyncs.add(sync);
     void sync.finally(() => inFlightSyncs.delete(sync));
     pending = null;
-    if (ts != null && onSaved) onSaved(ts);
     return ts;
   };
 
@@ -1020,7 +1051,8 @@ export function createPersistenceScheduler(
   };
 
   const schedule: PersistenceScheduler["schedule"] = (formId, workbook, meta, scope = null) => {
-    pending = { formId, workbook, meta, scope };
+    pending = { formId, workbook, meta, scope, sid: getSession() };
+    cancelado = false;
     if (timer) clearTimeout(timer);
     timer = setTimeout(flush, delayMs);
   };
@@ -1031,9 +1063,11 @@ export function createPersistenceScheduler(
       timer = null;
     }
     pending = null;
+    fallido = false;
+    cancelado = true;
   };
 
-  return { schedule, flush, flushAndSync, cancel };
+  return { schedule, flush, flushAndSync, sinEnviar: () => fallido, cancel };
 }
 
 // -----------------------------------------------------------------------------

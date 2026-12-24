@@ -198,6 +198,8 @@ import { useActivePublicationRefresh } from "./shell/useActivePublicationRefresh
 import { contarEscalasRepetidas, useListasOpcionesPanel } from "./listas";
 import { buildSuiteMetrics } from "./shell/editorMetrics";
 import { RestoreOfferBanner } from "./shell/RestoreOfferBanner";
+import { AvisoCopiaDelEquipo } from "./shell/AvisoCopiaDelEquipo";
+import { useCopiaDelEquipo } from "./state/useCopiaDelEquipo";
 import { OfertaInstrumentoDelEstudio } from "./shell/OfertaInstrumentoDelEstudio";
 import { ofrecerInstrumentoDelEstudio } from "./shell/instrumentoDelEstudio";
 import { avisoLlaveDelCaso } from "./shell/llaveDelCaso";
@@ -408,7 +410,14 @@ export default function XlsformEditorPage() {
   if (persistenceRef.current === null) {
     persistenceRef.current = createPersistenceScheduler((savedAt) => {
       dispatch({ type: "MARK_SAVED", savedAt });
-    }, 2000);
+    }, 2000, () => {
+      toasts.push({
+        kind: "danger",
+        title: "El último cambio no llegó al proyecto",
+        detail: "Queda guardado en este equipo y se vuelve a enviar cada 5 segundos.",
+        durationMs: 7000,
+      });
+    });
   }
   const persistence = persistenceRef.current;
 
@@ -418,9 +427,16 @@ export default function XlsformEditorPage() {
   // desmontar despachamos el pendiente y recién entonces des-registramos,
   // así un guardado inmediatamente posterior aún espera ese POST.
   useEffect(() => {
-    const unregister = registerPendingFlush(() => persistence.flushAndSync());
+    const unregister = registerPendingFlush(async () => {
+      await persistence.flushAndSync();
+      if (persistence.sinEnviar()) throw new Error("El formulario no llegó al proyecto.");
+    }, "Formularios");
     return () => {
-      void persistence.flushAndSync().finally(unregister);
+      void persistence.flushAndSync().finally(() => {
+        unregister();
+        // Fuera del editor no se repite el envío: lo que no llegó se ofrece al volver a abrir el formulario.
+        if (persistence.sinEnviar()) persistence.cancel();
+      });
     };
   }, [persistence]);
 
@@ -1321,7 +1337,7 @@ export default function XlsformEditorPage() {
       next: XlsformEditorWorkbook,
       nextSource: XlsformFormSource,
       nextStatus: string,
-      opts?: { formId?: string; register?: boolean; activate?: boolean; hallazgos?: Hallazgo[] },
+      opts?: { formId?: string; register?: boolean; activate?: boolean; hallazgos?: Hallazgo[]; savedAt?: number },
     ): string => {
       // LOAD_FORM resetea historia y dirty=false. Sellamos (flush) cualquier
       // autosave pendiente del formulario ANTERIOR antes de cargar el nuevo —
@@ -1353,7 +1369,7 @@ export default function XlsformEditorPage() {
       const nombreBiblioteca = opts?.register === false
         ? listForms(projectScope).find((f) => f.id === formId)?.name?.trim()
         : undefined;
-      const savedAt = saveForm(projectScope, formId, loadedWorkbook, sourceMeta);
+      const savedAt = saveForm(projectScope, formId, loadedWorkbook, sourceMeta, opts?.savedAt);
       if (nombreBiblioteca) {
         const guardada = listForms(projectScope).find((f) => f.id === formId);
         if (guardada && guardada.name !== nombreBiblioteca) {
@@ -1426,6 +1442,13 @@ export default function XlsformEditorPage() {
     [openWorkbookAsForm],
   );
 
+  const { oferta: copiaDelEquipo, revisar: revisarCopia, cerrar: cerrarCopia } = useCopiaDelEquipo(projectScope);
+  const recuperarCopia = useCallback(() => {
+    // Entra como una edición: el autosave la lleva al motor y el proyecto queda sin guardar.
+    if (copiaDelEquipo) dispatch({ type: "SET", workbook: cloneWorkbook(copiaDelEquipo.copia.workbook) });
+    cerrarCopia();
+  }, [cerrarCopia, copiaDelEquipo]);
+
   // Salta a otro formulario de la biblioteca: sella el actual (flush),
   // lo activa en el backend, baja su workbook (local + .pulso reconciliados)
   // y lo hidrata. El undo/redo del anterior se descarta (ya quedó persistido).
@@ -1457,7 +1480,8 @@ export default function XlsformEditorPage() {
       } catch {
         // ignore — reconciliamos solo con lo local.
       }
-      const reconciled = reconcileSnapshotWithBackend(local, remote) ?? local ?? remote;
+      const abreElProyecto = revisarCopia(id, local, remote);
+      const reconciled = reconcileSnapshotWithBackend(abreElProyecto ? null : local, remote);
       if (!reconciled) {
         toasts.push({
           kind: "danger",
@@ -1475,10 +1499,10 @@ export default function XlsformEditorPage() {
           original_name: reconciled.sourceName,
         },
         "Cambiaste de formulario.",
-        { formId: id, register: false },
+        { formId: id, register: false, savedAt: reconciled.savedAt },
       );
     },
-    [persistence, projectScope, openWorkbookAsForm, refreshForms, toasts],
+    [persistence, projectScope, openWorkbookAsForm, refreshForms, revisarCopia, toasts],
   );
 
   useEffect(() => {
@@ -1925,10 +1949,8 @@ export default function XlsformEditorPage() {
       { include_app_columns: includeAppColumns },
     ));
     if (!resultado.ok) return;
-    // Tras un export exitoso el workbook está "guardado" (en disco). Forzamos el flush del autosave también para
-    // sellar el snapshot local con el mismo timestamp.
-    const savedAt = persistence.flush() ?? Date.now();
-    dispatch({ type: "MARK_SAVED", savedAt });
+    // Exportar no espera los 2 s del autosave. Queda como guardado cuando el motor lo confirme.
+    persistence.flush();
   }
 
   // El impreso (PDF o Word) es un job: el kit lo sigue y pinta su avance en el bloque de la pestaña Impreso.
@@ -2725,6 +2747,9 @@ export default function XlsformEditorPage() {
         siguen controlando su propio scroll interno.
       */}
       {error && <ErrorBlock label="No pudimos abrir el editor" detail={error} />}
+      {workbook && copiaDelEquipo && copiaDelEquipo.formId === activeFormId ? (
+        <AvisoCopiaDelEquipo savedAt={copiaDelEquipo.copia.savedAt} onRecuperar={recuperarCopia} onDescartar={cerrarCopia} />
+      ) : null}
 
       {/* Input file oculto para "Importar XLSForm" — disponible siempre,
           tanto desde el espacio de formularios como desde la barra del
