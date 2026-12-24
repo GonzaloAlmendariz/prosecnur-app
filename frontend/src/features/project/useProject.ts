@@ -9,6 +9,7 @@
 // En navegador puro la API no existe → los métodos lanzan un error claro
 // que la UI puede atrapar para ofrecer fallback.
 
+import { fijarEstudioActivo } from "../../lib/estudioActivo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   apiCreateSession,
@@ -117,6 +118,7 @@ export function useProject(sessionId?: string) {
       const s = await apiProjectStatus();
       rememberProjectStatus(s);
       setStatus(s);
+      fijarEstudioActivo({ id: s.study_id ?? "", nombre: s.nombre_estudio ?? s.name ?? "" });
       return s;
     } catch (e) {
       // Falla silenciosa — el polling reintenta.

@@ -296,6 +296,17 @@ describe("Prueba de horarios", () => {
     expect(t).toContain("Aparecen cuando sale el primer recordatorio.");
   });
 
+  it("el remitente recordado de otro estudio no se aplica solo y el plan muestra cuál se usará", () => {
+    const guardado = JSON.stringify({ from_name: "Otro cliente", reply_to: "otro@ejemplo.org", estudio_id: "x", estudio: "Otro estudio" });
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "pulso.correos.mailchimp.remitente" ? guardado : null), setItem: () => undefined });
+    useSeguimientoStore.setState({ pasosAbiertos: { plan: true, borradores: true } });
+    useSeguimientoStore.setState({ estado: estado(2), carga: "lista", opciones: OPCIONES });
+    const html = renderToStaticMarkup(<MemoryRouter><PruebaDeHorarios /></MemoryRouter>);
+    vi.unstubAllGlobals();
+    expect(html).not.toContain('value="Otro cliente"');
+    expect(texto(html)).toContain("Remitente de los borradores: sin definir");
+  });
+
   it("un plan sin recordatorios lleva a Envíos", () => {
     useSeguimientoStore.setState({ pasosAbiertos: { plan: true } });
     const e = estado(1, { rondas: [], plan: [], avisos: [] });

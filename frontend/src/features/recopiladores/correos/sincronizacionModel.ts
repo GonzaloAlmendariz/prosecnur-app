@@ -1,6 +1,7 @@
 // Lo que dice la tarjeta de «Actualizar quién respondió»: una frase principal y
 // solo las líneas que traen algo. Sin correos: el backend devuelve conteos.
 
+import { estudioActivo } from "../../../lib/estudioActivo";
 import type { ResultadoDeSincronizacion } from "../../../api/mailchimpSync";
 
 const n = (v: number) => v.toLocaleString("es-PE");
@@ -59,12 +60,13 @@ export function segmentoEnMailchimp(tag: string): string {
   return `Tags › contact is not tagged › ${tag}`;
 }
 
-// Lo último elegido por campaña, en este equipo: comodidad, no estado del proyecto.
-const CLAVE = (campana: string) => `pulso.correos.sincronizacion.${campana}`;
+// Lo último elegido por campaña, en este equipo: comodidad, no estado del proyecto. La clave lleva el estudio: el id
+// de una campaña sale de su nombre y dos estudios con una campaña homónima compartían la encuesta.
+const CLAVE = (campana: string) => `pulso.correos.sincronizacion.${estudioActivo().id}.${campana}`;
 export type EleccionRecordada = { survey_id: string; list_id: string; tag: string; archivar?: boolean };
 
 export function leerEleccion(campana: string | null): EleccionRecordada | null {
-  if (!campana) return null;
+  if (!campana || !estudioActivo().id) return null;
   try {
     const raw = localStorage.getItem(CLAVE(campana));
     const v: unknown = raw ? JSON.parse(raw) : null;
@@ -77,7 +79,7 @@ export function leerEleccion(campana: string | null): EleccionRecordada | null {
 }
 
 export function guardarEleccion(campana: string | null, e: EleccionRecordada): void {
-  if (!campana) return;
+  if (!campana || !estudioActivo().id) return;
   try {
     localStorage.setItem(CLAVE(campana), JSON.stringify(e));
   } catch {

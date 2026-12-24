@@ -1,3 +1,4 @@
+import { fijarEstudioActivo } from "../../../lib/estudioActivo";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -18,7 +19,7 @@ import {
   guardarEleccionMailchimp,
   guardarRemitente,
   leerEleccionMailchimp,
-  leerRemitente,
+  leerRemitenteRecordado,
   mensajeDeError,
   resumenDeAudiencia,
   resumenDeBorrador,
@@ -182,9 +183,14 @@ describe("lo recordado en este equipo", () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it("guarda remitente y elección por campaña", () => {
-    expect(leerRemitente()).toEqual({ from_name: "", reply_to: "" });
-    guardarRemitente({ from_name: " PULSO PUCP ", reply_to: "pulso@enviospulso.pucp.edu.pe " });
-    expect(leerRemitente()).toEqual({ from_name: "PULSO PUCP", reply_to: "pulso@enviospulso.pucp.edu.pe" });
+    expect(leerRemitenteRecordado()).toBeNull();
+    fijarEstudioActivo({ id: "estudio-1", nombre: "Estudio uno" });
+    guardarRemitente({ from_name: " Equipo del estudio ", reply_to: "equipo@ejemplo.org " });
+    // El recuerdo dice de qué estudio viene: en otro se propone con ese nombre.
+    expect(leerRemitenteRecordado()).toEqual({
+      remitente: { from_name: "Equipo del estudio", reply_to: "equipo@ejemplo.org" },
+      estudio: { id: "estudio-1", nombre: "Estudio uno" },
+    });
     expect(leerEleccionMailchimp("c1")).toBeNull();
     guardarEleccionMailchimp("c1", { list_id: "l1", tag: "Docentes" });
     expect(leerEleccionMailchimp("c1")).toEqual({ list_id: "l1", tag: "Docentes" });
@@ -202,7 +208,7 @@ describe("lo recordado en este equipo", () => {
 
   it("sin almacenamiento no revienta", () => {
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } });
-    expect(leerRemitente()).toEqual({ from_name: "", reply_to: "" });
+    expect(leerRemitenteRecordado()).toBeNull();
     expect(() => guardarRemitente({ from_name: "a", reply_to: "b" })).not.toThrow();
   });
 });

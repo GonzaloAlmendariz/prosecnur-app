@@ -2958,6 +2958,7 @@ project_status <- function(sid) {
     # es el nombre por defecto al guardar como y en los recientes.
     nombre_estudio = if (has) .project_status_nombre_estudio(s) else NA_character_,
     color_proyecto = .proyecto_color(s),
+    study_id      = .proyecto_id_de_sesion(s),
     dirty         = isTRUE(s$project_dirty),
     dirty_reasons = if (isTRUE(s$project_dirty)) .project_dirty_reasons_payload(s) else list(),
     last_saved_at = s$project_last_saved_at %||% NA_character_,

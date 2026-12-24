@@ -22,6 +22,8 @@ export type ProjectStatus = {
   nombre_estudio?: string | null;
   /** Color del isotipo declarado en la Ficha del estudio (lib/coloresDeProyecto.ts). Ausente en backends viejos. */
   color_proyecto?: string | null;
+  /** Identificador del estudio dentro del `.pulso`. Ausente en backends viejos. */
+  study_id?: string | null;
   dirty: boolean;
   last_saved_at: string | null;
   /** Campañas de correo cuyos contactos viajan en el `.pulso` (ADR 0112 §5). Ausente en backends viejos. */
