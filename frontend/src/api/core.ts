@@ -3,6 +3,7 @@
 // importan del barrel ./client; este módulo no cambia el contrato.
 
 import type { RepeatGrain } from "../lib/repeatIdentity";
+import { lecturaDeLaApp, leerPorTurno } from "./colaDeLecturas";
 import { esFalloDeRed, notificarFallo, notificarRespuesta, SinRespuestaDelMotor } from "./motorDisponible";
 
 export type { RepeatGrain } from "../lib/repeatIdentity";
@@ -75,7 +76,7 @@ export function registrarGuardiaDeEscritura(fn: GuardiaDeEscritura | null) {
 }
 
 export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (["GET", "HEAD", "OPTIONS"].includes(String(init?.method ?? "GET").toUpperCase())) return pedir(input, init);
+  if (["GET", "HEAD", "OPTIONS"].includes(String(init?.method ?? "GET").toUpperCase())) return leer(input, init);
   escrituras += 1;
   const pedido = pedir(input, init);
   escriturasEnCurso.add(pedido);
@@ -84,6 +85,23 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   } finally {
     escriturasEnCurso.delete(pedido);
   }
+}
+
+// Las lecturas salen por turno (colaDeLecturas.ts). Al motor le llega una sola vez la misma lectura simultánea; la clave
+// lleva la sesión y las escrituras hechas, para no entregar un estado anterior a una escritura.
+function leer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (typeof input !== "string" || !/^\/?api\//.test(input) || lecturaDeLaApp(input)) return pedir(input, init);
+  const metodo = String(init?.method ?? "GET").toUpperCase();
+  const cabeceras = init?.headers ? JSON.stringify([...new Headers(init.headers)]) : "";
+  const clave = metodo === "GET" && !init?.signal ? `${input}|${cabeceras}|${escrituras}` : null;
+  const sesion = getSession();
+  return leerPorTurno(clave, async (espero) => {
+    // Mientras esperaba se abrió otro proyecto: la respuesta ya no es de nadie.
+    if (espero && sesion !== null && getSession() !== sesion) {
+      throw new DOMException("El proyecto abierto cambió", "AbortError");
+    }
+    return pedir(input, init);
+  }, init?.signal);
 }
 
 async function pedir(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {

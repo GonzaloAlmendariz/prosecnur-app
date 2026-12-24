@@ -14,6 +14,9 @@ export type ScopePrefetchCacheRefs = {
   scopeCacheEpochRef: MutableRefObject<number>;
 };
 
+// Perfiles ya desmontados: una vista que termina de leerse después de salir del módulo no pide las siguientes.
+const desmontados = new WeakSet<Set<number>>();
+
 // Guarda los ids de los setTimeout del prefetch y los cancela al desmontar
 // (unidad 1.5c): antes quedaban vivos y disparaban apiMonitoreoState pesados
 // contra el Plumber mono-hilo después de salir del módulo.
@@ -21,7 +24,9 @@ export function usePrefetchTimeouts(): MutableRefObject<Set<number>> {
   const timeoutsRef = useRef(new Set<number>());
   useEffect(() => {
     const timeouts = timeoutsRef.current;
+    desmontados.delete(timeouts);
     return () => {
+      desmontados.add(timeouts);
       timeouts.forEach((id) => window.clearTimeout(id));
       timeouts.clear();
     };
@@ -35,6 +40,7 @@ export function schedulePrefetchScopes(
   scopes: MonitoreoReportScope[],
   delayForIndex: (index: number) => number,
 ) {
+  if (desmontados.has(timeoutsRef.current)) return;
   scopes.forEach((scope, index) => {
     if (refs.stateByScopeRef.current.has(scope)) {
       refs.warmedScopesRef.current.add(scope);
