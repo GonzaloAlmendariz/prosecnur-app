@@ -337,6 +337,7 @@ errores_registrados <- function() {
     "E_HOJAS_RUTA_DIMENSION_PROPORCIONES",                   "hojas_ruta_dimensiones_cuota.R",    "422",
     "E_HOJAS_RUTA_DIMENSION_CENSO",                          "hojas_ruta_dimensiones_cuota.R",    "422",
     "E_HOJAS_RUTA_DIMENSION_AMBITO",                         "hojas_ruta_dimensiones_cuota.R",    "422",
+    "E_HOJAS_RUTA_MAPAS",                                    "hojas_ruta_mapas_preparacion.R",    "400",
     "E_HOJAS_RUTA_DIMENSION_FASE",                           "hojas_ruta_dimensiones_cuota.R",    "409",
     # Contornos por región del lienzo (paquete por regiones, R2).
     # ADR 0158: muestra rural por centros poblados.

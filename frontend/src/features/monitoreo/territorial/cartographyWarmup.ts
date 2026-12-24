@@ -7,6 +7,7 @@ import {
   type HojasRutaStreetMap,
   type HojasRutaZoneMap,
 } from "../../../api/client";
+import { esperarMapa } from "../../hojasRuta/mapa/preparacionDeMapas";
 
 type TerritorialRouteCartographyBundle = {
   blockMap: HojasRutaBlockMap | null;
@@ -115,6 +116,7 @@ function loadCartography(ubigeo: string): Promise<TerritorialRouteCartographyBun
       INFLIGHT.delete(normalized);
       return persisted;
     }
+    await esperarMapa(normalized);
     const [blockResult, zoneResult, contextResult] = await Promise.all([
       settleCartography(apiHojasRutaBlockMap(normalized, 0, false)),
       settleCartography(apiHojasRutaZoneMap(normalized)),

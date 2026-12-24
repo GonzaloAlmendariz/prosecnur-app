@@ -1,3 +1,4 @@
+import { esperarMapa } from "./preparacionDeMapas";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chipsDeFase, type ChipDeFase } from "../chrome/chipsDeFase";
 import { ReglaPiloto } from "./manzanas/ReglaPiloto";
@@ -276,6 +277,8 @@ export default function HojasRutaMapaPage() {
       for (const u of confirmados) {
         if (!vivo || geometrias[u]) continue;
         try {
+          await esperarMapa(u, true);
+          if (!vivo) return;
           const geo = await apiHojasRutaGeometria(u);
           if (vivo && geo.ok) setGeometrias((prev) => ({ ...prev, [u]: piezasDeGeometria(geo) }));
           else if (vivo) setSinGeometria((prev) => new Set(prev).add(u));

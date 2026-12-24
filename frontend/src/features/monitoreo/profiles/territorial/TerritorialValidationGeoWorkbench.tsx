@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, ClipboardCheck, Loader2, MapPin, Maximize2, Minus, Plus, Route, Save, Trash2, XCircle, Inbox } from "lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { esperarMapa } from "../../../hojasRuta/mapa/preparacionDeMapas";
 import {
   apiHojasRutaBlockMap,
   apiHojasRutaZoneMap,
@@ -1717,10 +1718,10 @@ async function loadTerritorialCartography(ubigeo: string): Promise<TerritorialCa
   const normalized = normalizeRouteBlockCode(ubigeo);
   const cached = CARTOGRAPHY_CACHE.get(normalized);
   if (cached) return cached;
-  const request = Promise.allSettled([
+  const request = esperarMapa(normalized).then(() => Promise.allSettled([
     apiHojasRutaBlockMap(normalized, 0, false),
     apiHojasRutaZoneMap(normalized),
-  ]).then((results) => ({
+  ])).then((results) => ({
     blockMap: results[0].status === "fulfilled" ? results[0].value : null,
     zoneMap: results[1].status === "fulfilled" ? results[1].value : null,
   }));

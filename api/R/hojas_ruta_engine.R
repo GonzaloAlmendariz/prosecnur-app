@@ -2063,13 +2063,12 @@ hojas_ruta_block_map_preview_json <- function(ubigeo, limit = 1200L, refresh = F
     refresh = refresh,
     allow_online = allow_online
   )
-  json <- jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null", digits = 8)
-  raw <- charToRaw(enc2utf8(json))
+  raw <- charToRaw(enc2utf8(.hojas_ruta_mapa_json(payload)))
   if (!isTRUE(refresh) && !isTRUE(allow_online)) {
     rm(list = ls(.hojas_ruta_block_map_response_cache), envir = .hojas_ruta_block_map_response_cache)
     .hojas_ruta_block_map_response_cache[[key]] <- raw
     cache_file <- .hojas_ruta_block_map_response_cache_file(key)
-    writeBin(raw, cache_file)
+    .hojas_ruta_mapa_guardar(raw, cache_file)
   }
   raw
 }
@@ -2407,11 +2406,10 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
     return(raw)
   }
   payload <- hojas_ruta_zone_map_preview(ubigeo)
-  json <- jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null", digits = 8)
-  raw <- charToRaw(enc2utf8(json))
+  raw <- charToRaw(enc2utf8(.hojas_ruta_mapa_json(payload)))
   rm(list = ls(.hojas_ruta_zone_map_response_cache), envir = .hojas_ruta_zone_map_response_cache)
   .hojas_ruta_zone_map_response_cache[[key]] <- raw
-  writeBin(raw, cache_file)
+  .hojas_ruta_mapa_guardar(raw, cache_file)
   raw
 }
 
@@ -2491,6 +2489,8 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
 }
 
 .hojas_ruta_geometry_bbox <- function(geometry) {
+  caja <- .hrmj_caja(geometry)
+  if (!is.null(caja)) return(caja)
   rings <- .hojas_ruta_geometry_rings(geometry)
   lines <- .hojas_ruta_geometry_line_parts(geometry)
   points <- .hojas_ruta_geometry_points(geometry)
@@ -2652,11 +2652,10 @@ hojas_ruta_street_map_preview_json <- function(ubigeo) {
     return(raw)
   }
   payload <- hojas_ruta_street_map_preview(ubigeo)
-  json <- jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null", digits = 8)
-  raw <- charToRaw(enc2utf8(json))
+  raw <- charToRaw(enc2utf8(.hojas_ruta_mapa_json(payload)))
   rm(list = ls(.hojas_ruta_street_map_response_cache), envir = .hojas_ruta_street_map_response_cache)
   .hojas_ruta_street_map_response_cache[[key]] <- raw
-  writeBin(raw, cache_file)
+  .hojas_ruta_mapa_guardar(raw, cache_file)
   raw
 }
 
@@ -2857,11 +2856,10 @@ hojas_ruta_context_map_preview_json <- function(ubigeo) {
     return(raw)
   }
   payload <- hojas_ruta_context_map_preview(ubigeo)
-  json <- jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null", digits = 8)
-  raw <- charToRaw(enc2utf8(json))
+  raw <- charToRaw(enc2utf8(.hojas_ruta_mapa_json(payload)))
   rm(list = ls(.hojas_ruta_context_map_response_cache), envir = .hojas_ruta_context_map_response_cache)
   .hojas_ruta_context_map_response_cache[[key]] <- raw
-  writeBin(raw, cache_file)
+  .hojas_ruta_mapa_guardar(raw, cache_file)
   raw
 }
 
