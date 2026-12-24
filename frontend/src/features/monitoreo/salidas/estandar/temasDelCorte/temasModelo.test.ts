@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoState } from "../../../../../api/client";
-import { rotuloDeTemas, temasDelCorte } from "./temasModelo";
+import { temasDelCorte } from "./cargarTemas";
+import { rotuloDeTemas } from "./temasModelo";
 
 const AHORA = new Date("2026-12-24T15:00:00Z");
 const estado = (dashboard: unknown, resto: Partial<MonitoreoState> = {}) => ({
@@ -21,9 +22,9 @@ const telefonico = (discrepancias: number) => ({
   },
 });
 
-describe("temas por revisar del corte (05-F4)", () => {
-  it("un corte telefónico completo dice sus diferencias, las cortas sin supervisar y su antigüedad", () => {
-    const temas = temasDelCorte("telefonico", {
+describe("temas por revisar del corte", () => {
+  it("un corte telefónico completo dice sus diferencias, las cortas sin supervisar y su antigüedad", async () => {
+    const temas = await temasDelCorte("telefonico", {
       consultas: estado(telefonico(14), { synced_at: "2026-11-17T12:00:00Z" }),
     }, AHORA);
     expect(temas.map((t) => [t.clave, t.cifra, t.destino?.pestana])).toEqual([
@@ -34,25 +35,25 @@ describe("temas por revisar del corte (05-F4)", () => {
     expect(rotuloDeTemas(temas.length)).toBe("3 temas por revisar");
   });
 
-  it("sin nada abierto no lista temas", () => {
-    expect(temasDelCorte("telefonico", { consultas: estado({ acreditacion_reports: { sheets: [] } }) }, AHORA)).toEqual([]);
+  it("sin nada abierto no lista temas", async () => {
+    expect(await temasDelCorte("telefonico", { consultas: estado({ acreditacion_reports: { sheets: [] } }) }, AHORA)).toEqual([]);
     expect(rotuloDeTemas(0)).toBe("");
   });
 
-  it("varios públicos: los que están bajo su mínimo, con su base", () => {
+  it("varios públicos: los que están bajo su mínimo, con su base", async () => {
     const actores = [{ Actor: "Docentes", Efectivas: 10, Universo: 50 }, { Actor: "Egresados", Efectivas: 40, Universo: 60 }];
     const goals = [
       { id: "a", scope: "actor", label: "Docentes", filters: { actor: "Docentes" }, meta: 20 },
       { id: "b", scope: "actor", label: "Egresados", filters: { actor: "Egresados" }, meta: 30 },
     ];
     const avance = estado({ acreditacion_reports: { client_report: { actors: actores } } }, { config: { goals } } as unknown as Partial<MonitoreoState>);
-    const temas = temasDelCorte("acreditacion", { consultas: null, avance }, AHORA);
+    const temas = await temasDelCorte("acreditacion", { consultas: null, avance }, AHORA);
     expect(temas.map((t) => [t.clave, t.cifra])).toEqual([["metas", "1 de 2"]]);
   });
 
-  it("territorial por cuotas: las encuestas que esperan un valor llevan a Reglas", () => {
+  it("territorial por cuotas: las encuestas que esperan un valor llevan a Reglas", async () => {
     const avance = estado({ territorial_reports: { advance: { cuotas_cabecera: { meta: 800, cuentan_para_la_meta: 710, efectivas: 716, sin_celda: 5, faltan: 90 } } } });
-    expect(temasDelCorte("territorial", { consultas: estado({}), avance }, AHORA)).toEqual([
+    expect(await temasDelCorte("territorial", { consultas: estado({}), avance }, AHORA)).toEqual([
       { clave: "sin-celda", rotulo: "Encuestas sin celda asignada", cifra: "5 encuestas", destino: { seccion: "insumos", pestana: "mapeo" } },
     ]);
   });

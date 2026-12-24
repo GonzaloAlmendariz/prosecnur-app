@@ -1,4 +1,4 @@
-# 05-F4: los temas por revisar de un corte, marcados en Entregas.
+# Los temas por revisar de un corte, marcados en Entregas.
 
 s_con <- function(corte, revisados = NULL) list(monitoreo_snapshot = list(synced_at = corte), monitoreo_temas_revisados = revisados)
 

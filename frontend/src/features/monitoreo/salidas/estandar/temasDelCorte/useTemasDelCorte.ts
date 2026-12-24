@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { apiMonitoreoState } from "../../../../../api/client";
 import type { MonitoreoReportScope } from "../../../profiles/types";
 import { apiMarcarTemaRevisado, apiTemasRevisados, type ClaveDeTema } from "../../../../../api/monitoreoTemasRevisados";
-import { temasDelCorte, type FamiliaConTemas, type TemaDelCorte } from "./temasModelo";
+import { temasDelCorte } from "./cargarTemas";
+import type { FamiliaConTemas, TemaDelCorte } from "./temasModelo";
 
 /** Los cortes que trae cada modo para contar sus temas: los mismos que piden sus vistas, así salen del caché. */
 const CORTES: Record<FamiliaConTemas, { consultas?: MonitoreoReportScope; avance?: MonitoreoReportScope }> = {
@@ -39,9 +40,10 @@ export function useTemasDelCorte(familia: FamiliaConTemas, corteId: string): Est
       leer(consultas),
       leer(avance),
       apiTemasRevisados(),
-    ]).then(([porConsultas, porAvance, yaRevisados]) => {
+    ]).then(async ([porConsultas, porAvance, yaRevisados]) => {
+      const contados = await temasDelCorte(familia, { consultas: porConsultas, avance: porAvance });
       if (!vigente) return;
-      setTemas(temasDelCorte(familia, { consultas: porConsultas, avance: porAvance }));
+      setTemas(contados);
       setRevisados(yaRevisados);
     }).catch((causa: unknown) => {
       if (vigente) setError(causa instanceof Error ? causa.message : String(causa));

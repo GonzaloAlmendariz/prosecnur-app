@@ -77,7 +77,8 @@ export function CargaMonitoringDiscovery({
   const sinModo = result !== null && result.profile === null;
 
   return (
-    <div className="carga-traslado-lectura" data-audit-ready={result ? "monitoring-reviewed" : undefined}>
+    <div className="carga-traslado-lectura">
+      {result ? <span data-audit-ready="monitoring-reviewed" hidden /> : null}
       <span>
         {!result
           ? "Lee el corte de campo guardado en el proyecto. No se contacta ninguna plataforma."

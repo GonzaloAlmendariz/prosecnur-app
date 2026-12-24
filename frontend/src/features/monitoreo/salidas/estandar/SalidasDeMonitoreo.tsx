@@ -95,7 +95,7 @@ export function SalidasDeMonitoreo({
   const elegida = filaElegida(todas.map((fila) => String(fila.clave)), foco);
   const { motor, accionDe, dialogo } = useAccionesDeSalidas(entrada, elegida === "sheets-interno" ? "internal" : "client");
   const { readiness } = motor;
-  // Un corte completo puede dejar temas abiertos: se listan aquí y no impiden generar (05-F4).
+  // Un corte completo puede dejar temas abiertos: se listan aquí y no impiden generar.
   const temas = useTemasDelCorte(familia, readiness.puedePublicarCliente ? entrada.corte.cutAt : "");
   const estadoDelCorte = readiness.puedePublicarCliente
     ? <LecturaDeTemas estado={temas} />
