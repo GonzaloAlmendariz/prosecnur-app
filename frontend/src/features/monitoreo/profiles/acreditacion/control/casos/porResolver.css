@@ -143,6 +143,18 @@
   min-width: 0;
 }
 
+.acr-pr-sin-casos {
+  margin: 0;
+  padding: 0 var(--pulso-space-2);
+  color: var(--pulso-text-soft);
+}
+
+.acr-pr-decidida {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
 .acr-pr-cola-vacia {
   padding: var(--pulso-space-4);
 }

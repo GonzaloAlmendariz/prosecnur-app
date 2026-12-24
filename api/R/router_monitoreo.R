@@ -4838,8 +4838,8 @@ mount_monitoreo <- function(pr) {
       response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
       action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
       if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decision.")
-      if (!action %in% c("keep_excluded", "include_with_caveat")) {
-        stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded o include_with_caveat.")
+      if (!action %in% .monitoreo_acreditacion_acciones_de_caso) {
+        stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded, include_with_caveat o undo.")
       }
 
       s <- session_get(sid)

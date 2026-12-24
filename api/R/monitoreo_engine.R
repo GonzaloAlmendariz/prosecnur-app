@@ -17406,7 +17406,9 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
       match_type = "email_similar",
       match_label = "Correo similar en pendiente",
       evidence_level = "possible",
-      evidence_label = paste0("Correo similar ", best_email_score, "%"),
+      # Qué coincide y qué no (monitoreo_acreditacion_cruce_escala.R): dos personas con el mismo nombre de pila
+      # no son un "correo compatible".
+      evidence_label = .monitoreo_email_coincidencia_label(declared_email_key, base_emails[[which.max(email_scores)]], best_email_score),
       evidence_score = as.integer(best_email_score),
       evidence_fields = "correo"
     ))

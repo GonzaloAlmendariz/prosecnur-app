@@ -926,6 +926,7 @@ errores_registrados <- function() {
     "E_MONITOREO_CASE_NOT_REVIEWABLE",                       "router_monitoreo.R",                "409",
     "E_MONITOREO_CASE_NOT_VALIDATABLE",                      "router_monitoreo.R",                "409",
     "E_MONITOREO_DECISION_ACTION",                           "router_monitoreo.R",                "400",
+    "E_MONITOREO_DECISION_NOT_FOUND",                        "monitoreo_router_acreditacion.R",   "409",
     "E_MONITOREO_EVIDENCE_EMPTY",                            "router_monitoreo.R",                "500",
     "E_MONITOREO_HANDOFF_NO_SOURCE",                         "carga_monitoreo_handoff_general.R", "409",
     "E_MONITOREO_HANDOFF_SOURCE_EMPTY",                      "carga_monitoreo_handoff_general.R", "409",

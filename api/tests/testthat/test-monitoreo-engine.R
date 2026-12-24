@@ -3096,6 +3096,43 @@ test_that("router acreditacion exige nota y aplica inclusion manual para parcial
   expect_true(isTRUE(.monitoreo_bool(reviewed$counts_in_advance)))
   expect_equal(resumen$Efectivas, 1L)
   expect_equal(resumen$Parciales, 0L)
+
+  # Deshacer vuelve el caso a lo que dice el cruce, sin rastro de la decisión.
+  undone <- .monitoreo_acreditacion_apply_case_reconciliation(data, applied$config, list(response_id = "r-parcial-validable", action = "undo"))
+  recon <- undone$config$monitoreo_profile$reconciliation_decisions
+  expect_length(recon$manual_case_reconciliations, 0L)
+  expect_false("r-parcial-validable" %in% unlist(recon$include_response_ids))
+  again <- .monitoreo_test_records_df(.monitoreo_acreditacion_internal_queries(data, undone$config$monitoreo_profile)$cases)
+  expect_equal(again$advancement[again$response_id == "r-parcial-validable"], "partial")
+  err <- tryCatch(.monitoreo_acreditacion_apply_case_reconciliation(data, undone$config, list(response_id = "r-parcial-validable", action = "undo")), error = identity)
+  expect_equal(err$code, "E_MONITOREO_DECISION_NOT_FOUND")
+})
+
+test_that("una parcial que ya cruzo no recibe a otras personas como parecidas", {
+  data <- data.frame(
+    CodPulso = c("A1", "A2", "", ""),
+    Nombre = c("Carla Palacios", "Carla Bustamante", "", ""),
+    correo = c("carla.palacios@example.test", "carla.bustamante@example.test", "", ""),
+    cv_id = c("", "", "A1", "ZZ9"),
+    correo_declarado = c("", "", "carla.palacios@example.test", "carla.paredes@example.test"),
+    response_id = c("", "", "r-parcial", "r-fuera"),
+    response_status = c("", "", "partial", "completed"),
+    date_modified = c("", "", "2026-06-12T10:00:00+00:00", "2026-06-12T11:00:00+00:00"),
+    .source_role = c("universo", "universo", "respuestas", "respuestas"),
+    .source_label = c(rep("Base Docentes", 2), rep("Encuesta Docentes", 2)),
+    dim_actor = "Docentes",
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  cases <- .monitoreo_test_records_df(.monitoreo_acreditacion_internal_queries(data, .monitoreo_test_assisted_review_profile())$cases)
+  parcial <- cases$assisted_review[[which(cases$response_id == "r-parcial")]]
+  ids <- vapply(c(parcial$candidates, parcial$assignment_candidates), function(x) x$candidate_id, character(1))
+  expect_identical(unique(ids), "codigo:A1")
+  expect_length(parcial$warnings, 0L)
+  expect_identical(parcial$assignment_pool_key, "")
+  # Sin cruce sí se proponen, y se dice qué coincide y qué no.
+  fuera <- cases$assisted_review[[which(cases$response_id == "r-fuera")]]
+  etiquetas <- vapply(fuera$assignment_candidates, function(x) x$evidence_label, character(1))
+  expect_true("Coincide: carla. Difiere: paredes, bustamante." %in% etiquetas)
 })
 
 test_that("perfil acreditacion ofrece pendientes del actor para asignacion manual", {

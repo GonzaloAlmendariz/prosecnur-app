@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
-import { CheckCircle2, Loader2, Search, X, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, Search, Undo2, X, XCircle } from "lucide-react";
 import { Alert } from "../../../../../../components/Alert";
 import { Switch } from "../../../../../../components/Switch";
 import type { MonitoreoInternalQueryCase } from "../../../../../../api/client";
@@ -9,8 +9,8 @@ import { motivoDeNoCruce } from "../../../../core/motivoDeNoCruce";
 import { internalCaseCrossingValue, internalCaseResponseStateLabel, internalCaseResponseStateValue } from "../../../../internalQueries";
 import { fechaCorta } from "../../avance/graficosDeAvance";
 import { fmt } from "../../formato";
-import { assistedCandidateEvidenceLabel, assistedCandidateEvidenceLevel, assistedCandidateId } from "./revisionAsistida";
-import { modeloDeDecision, payloadDeDecision, type FilaDeCola, type PayloadDeDecision } from "./porResolverModelo";
+import { assistedCandidateEvidenceLabel, assistedCandidateEvidenceLevel, assistedCandidateId, detalleDeEvidencia } from "./revisionAsistida";
+import { modeloDeDecision, payloadDeDecision, payloadParaDeshacer, type FilaDeCola, type PayloadDeDecision } from "./porResolverModelo";
 import { usePersonasAsignables } from "./personasAsignables";
 import { rotuloDeEncuesta } from "./respuestasModelo";
 
@@ -77,7 +77,10 @@ export function PanelCaso({
   const respuesta = caso ? internalCaseResponseStateValue(caso) : "";
   const motivo = caso ? motivoDeNoCruce(caso, respuesta, internalCaseCrossingValue(caso)) : null;
   const review = caso?.assisted_review;
-  const enviar = (accion: PayloadDeDecision["action"]) => {
+  // Ya tiene su persona del padrón y nadie decidió otra cosa: no se le busca otra.
+  const yaCruzo = !manual && motivo?.clave === "cruzo";
+  const deshacer = payloadParaDeshacer(fila);
+  const enviar = (accion: "keep_excluded" | "include_with_caveat") => {
     if (!caso || !modelo || !onDecision) return;
     const payload = payloadDeDecision(caso, accion, modelo, nota);
     if (payload) onDecision(payload);
@@ -126,10 +129,17 @@ export function PanelCaso({
                   ? manual.action === "include_with_caveat"
                     ? `Asignada a ${[manual.assigned_person_label, manual.assigned_case_key].filter(Boolean).join(", ") || "una persona del padrón"}`
                     : "Descartada, fuera del avance"
-                  : fila.grupo !== "espera" ? "Resuelto por regla, no pide decisión" : "Sin decisión"}
+                  : fila.grupo === "no_suma" ? "No pide decisión, queda fuera del avance" : fila.grupo !== "espera" ? "Resuelto por regla, no pide decisión" : "Sin decisión"}
               </span>
             </li>
           </ol>
+          {deshacer && onDecision ? (
+            <div className="acr-pr-acciones">
+              <button type="button" className="acr-av-boton" disabled={ocupado} onClick={() => onDecision(deshacer)}>
+                <Undo2 size={14} aria-hidden="true" /> Deshacer la decisión
+              </button>
+            </div>
+          ) : null}
           {manual?.note ? <Alert kind="info">{`Nota registrada: ${manual.note}`}</Alert> : null}
         </section>
 
@@ -148,7 +158,7 @@ export function PanelCaso({
           </section>
         ) : null}
 
-        {caso && modelo ? (
+        {caso && modelo && !yaCruzo && motivo?.clave !== "rechazo" ? (
           <section className="acr-pr-bloque" aria-label="Lo que encontró el motor">
             <span className="acr-av-antetitulo">Lo que encontró el motor</span>
             {modelo.evidencia.length ? (
@@ -158,19 +168,20 @@ export function PanelCaso({
                     <span>
                       <b>{nombreDe(candidato)}</b>
                       <small>{candidato.case_key || "Sin código"}</small>
+                      {detalleDeEvidencia(candidato) ? <small>{detalleDeEvidencia(candidato)}</small> : null}
                     </span>
                     <EstadoChip label={assistedCandidateEvidenceLabel(candidato)} tone={TONO_DE_EVIDENCIA[assistedCandidateEvidenceLevel(candidato)]} />
                   </li>
                 ))}
               </ul>
-            ) : <Alert kind="info">{motivo?.clave === "rechazo" ? "Un rechazo no se busca en el padrón: no suma al avance." : "No hay coincidencia por código, correo ni nombre."}</Alert>}
+            ) : <Alert kind="info">No hay coincidencia por código, correo ni nombre.</Alert>}
           </section>
         ) : null}
 
-        {caso && modelo && onDecision ? (
-          <section className="acr-pr-bloque acr-pr-asignar" aria-label="Asignar a una persona del padrón">
-            <span className="acr-av-antetitulo">Asignar a una persona del padrón</span>
-            <label className="acr-pr-buscador">
+        {caso && modelo && onDecision && modelo.asignable ? (
+          <section className="acr-pr-bloque acr-pr-asignar" aria-label={yaCruzo ? "Contar la parcial en el avance" : "Asignar a una persona del padrón"}>
+            <span className="acr-av-antetitulo">{yaCruzo ? "Contar la parcial en el avance" : "Asignar a una persona del padrón"}</span>
+            {yaCruzo ? null : <label className="acr-pr-buscador">
               <Search size={14} aria-hidden="true" />
               <input
                 type="search"
@@ -179,7 +190,7 @@ export function PanelCaso({
                 placeholder="Nombre, código o correo"
                 aria-label="Buscar en el padrón"
               />
-            </label>
+            </label>}
             {modelo.opcionesOcultas > 0 ? (
               <small className="acr-av-tenue">{`Se muestran ${fmt(modelo.opcionesVisibles.length)} de ${fmt(modelo.opciones.length)}; ${busqueda ? "afina la búsqueda" : "busca para encontrar al resto"}.`}</small>
             ) : null}
@@ -204,7 +215,7 @@ export function PanelCaso({
                           <b>{nombreDe(candidato)}</b>
                           <small>{[candidato.case_key || "Sin código", candidato.current_status || candidato.base_status].filter(Boolean).join(", ")}</small>
                         </span>
-                        <EstadoChip label={assistedCandidateEvidenceLabel(candidato)} tone={TONO_DE_EVIDENCIA[assistedCandidateEvidenceLevel(candidato)]} />
+                        <EstadoChip label={yaCruzo ? "Su código" : assistedCandidateEvidenceLabel(candidato)} tone={yaCruzo ? "success" : TONO_DE_EVIDENCIA[assistedCandidateEvidenceLevel(candidato)]} />
                       </button>
                     </li>
                   );
@@ -245,7 +256,7 @@ export function PanelCaso({
               </button>
               <button type="button" className="acr-av-boton is-primario" disabled={ocupado || !modelo.puedeAsignar} aria-describedby={modelo.motivoParaNoAsignar ? "acr-pr-motivo" : undefined} onClick={() => enviar("include_with_caveat")}>
                 {ocupado ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
-                Asignar a esta persona
+                {yaCruzo ? "Contar en el avance" : "Asignar a esta persona"}
               </button>
             </div>
           </section>

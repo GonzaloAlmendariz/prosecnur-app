@@ -15515,7 +15515,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
         tone: "success",
         message: result.decision.action === "include_with_caveat"
           ? "Caso incluido con salvedad y reporte actualizado."
-          : "Caso mantenido fuera del avance y reporte actualizado.",
+          : result.decision.action === "undo" ? "Decisión deshecha y reporte actualizado." : "Caso mantenido fuera del avance y reporte actualizado.",
       });
     } catch (e) {
       const message = (e as Error).message;

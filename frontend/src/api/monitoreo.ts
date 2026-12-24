@@ -6135,7 +6135,8 @@ export async function apiMonitoreoConfig(config: Partial<MonitoreoConfig>, opcio
 
 export async function apiMonitoreoAcreditacionCaseReconciliation(payload: {
   response_id: string;
-  action: "keep_excluded" | "include_with_caveat";
+  /** `undo` retira la decisión guardada: el caso vuelve a lo que dice el cruce. */
+  action: "keep_excluded" | "include_with_caveat" | "undo";
   candidate_id?: string;
   note?: string;
 }) {
