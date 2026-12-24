@@ -454,6 +454,32 @@
   gap: 2px;
 }
 
+/* El distintivo no cabe en la columna del código, que mide lo que el código:
+   va bajo la pregunta, en su columna. Con el código encima, va a su lado. */
+.tablas-pregunta > .tablas-recodificada {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  margin-inline-start: 0;
+}
+
+.tablas-pregunta:has(> .tablas-recodificada) {
+  row-gap: 2px;
+}
+
+.tablas-preguntas[data-codigos-largos] .tablas-pregunta:has(> .tablas-recodificada) {
+  grid-template-columns: fit-content(70%) minmax(0, 1fr);
+  column-gap: var(--pulso-space-2);
+}
+
+.tablas-preguntas[data-codigos-largos] .tablas-pregunta > .tablas-recodificada {
+  grid-row: 1;
+}
+
+.tablas-preguntas[data-codigos-largos] .tablas-pregunta:has(> .tablas-recodificada) > .tablas-pregunta-etiqueta {
+  grid-column: 1 / -1;
+}
+
 .tablas-pregunta:hover {
   background: var(--pulso-surface-2);
 }
@@ -466,6 +492,11 @@
 .tablas-pregunta[aria-current="true"] {
   background: color-mix(in srgb, var(--module-accent-soft, var(--pulso-primary-soft)) 80%, var(--pulso-surface));
   box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-primary-border));
+}
+
+/* El peso va en la pregunta y no en la fila: la columna del código se mide en
+   `ch` y con la fila en negrita se corría 3 px frente a las demás. */
+.tablas-pregunta[aria-current="true"] > .tablas-pregunta-etiqueta {
   font-weight: var(--pulso-weight-semibold);
 }
 
@@ -1293,6 +1324,19 @@
   .tablas-pregunta {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+  }
+
+  .tablas-pregunta:has(> .tablas-recodificada) {
+    grid-template-columns: fit-content(70%) minmax(0, 1fr);
+    column-gap: var(--pulso-space-2);
+  }
+
+  .tablas-pregunta > .tablas-recodificada {
+    grid-row: 1;
+  }
+
+  .tablas-pregunta:has(> .tablas-recodificada) > .tablas-pregunta-etiqueta {
+    grid-column: 1 / -1;
   }
 }
 

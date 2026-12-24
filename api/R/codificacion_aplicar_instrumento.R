@@ -593,8 +593,7 @@
   copied_original <- FALSE
 
   # copiar catálogo original si aplica (SM / SO padre)
-  if (copy_from_original && is.null(list_name_hint) && !is.na(ln_orig) &&
-      ln_orig %in% choices$list_name) {
+  if (copy_from_original && !is.na(ln_orig) && ln_orig %in% choices$list_name) {
     orig <- choices %>% dplyr::filter(.data$list_name == ln_orig)
     if (nrow(orig)) {
       copied_original <- TRUE
@@ -889,6 +888,10 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
   new_lists_int  <- character(0)   # list_name nuevas INTEGER
   integer_registry <- list()
 
+  # Los padres se reúnen primero y se agregan juntos: el nombre de la lista de
+  # cada uno depende de si comparte catálogo con otro.
+  padres <- list()
+
   # =======================
   # 1) SELECT MULTIPLE (padre)
   # =======================
@@ -923,24 +926,9 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
         )
       }
 
-      res <- .add_recoded_q(survey, choices,
-                            base_name      = pv,
-                            kind           = "multiple",
-                            list_name_hint = NULL,  # usa <ln_orig>_recod
-                            tokens_from_data = toks,
-                            labels_from_data = lab_map,
-                            lab_col_s      = lab_col_s,
-                            lab_col_c      = lab_col_c,
-                            choices_order  = choices_order,
-                            insert_below_original = TRUE,
-                            copy_from_original    = TRUE,
-                            new_name_override     = NULL)
-
-      survey  <- res$survey
-      choices <- res$choices
-
-      new_names_sm   <- c(new_names_sm,   res$new_name)
-      new_lists_sm   <- c(new_lists_sm,   res$list_name)
+      padres[[length(padres) + 1L]] <- list(
+        parent = pv, kind = "multiple", tokens = toks, labels = lab_map, known = known_codes
+      )
     }
   }
 
@@ -980,26 +968,19 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
         )
       }
 
-      res <- .add_recoded_q(survey, choices,
-                            base_name      = pv,
-                            kind           = "one",
-                            list_name_hint = NULL,  # usa <ln_orig>_recod
-                            tokens_from_data = toks,
-                            labels_from_data = lab_map,
-                            lab_col_s      = lab_col_s,
-                            lab_col_c      = lab_col_c,
-                            choices_order  = choices_order,
-                            insert_below_original = TRUE,
-                            copy_from_original    = TRUE,
-                            new_name_override     = NULL)
-
-      survey  <- res$survey
-      choices <- res$choices
-
-      new_names_so   <- c(new_names_so,   res$new_name)
-      new_lists_so   <- c(new_lists_so,   res$list_name)
+      padres[[length(padres) + 1L]] <- list(
+        parent = pv, kind = "one", tokens = toks, labels = lab_map, known = known_codes
+      )
     }
   }
+
+  res_padres <- .codif_agregar_padres_recod(survey, choices, padres, lab_col_s, lab_col_c, choices_order)
+  survey  <- res_padres$survey
+  choices <- res_padres$choices
+  new_names_sm <- c(new_names_sm, res_padres$new_names$multiple)
+  new_lists_sm <- c(new_lists_sm, res_padres$new_lists$multiple)
+  new_names_so <- c(new_names_so, res_padres$new_names$one)
+  new_lists_so <- c(new_lists_so, res_padres$new_lists$one)
 
   # =======================
   # 3) SELECT ONE (hijo)

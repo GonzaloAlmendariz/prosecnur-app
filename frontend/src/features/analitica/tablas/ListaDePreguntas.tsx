@@ -143,12 +143,8 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
                           title={p.codigo === p.etiqueta ? p.etiqueta : `${p.codigo}${p.recodificada ? ` recodificada: ${etiquetaSinRecodificada(p.etiqueta)}` : `: ${p.etiqueta}`}`}
                           onClick={() => onElegir(p.variable)}
                         >
-                          {p.codigo !== p.etiqueta ? (
-                            <code className="tablas-pregunta-codigo">
-                              {p.codigo}
-                              {p.recodificada ? <span className="tablas-recodificada">recodificada</span> : null}
-                            </code>
-                          ) : null}
+                          {p.codigo !== p.etiqueta ? <code className="tablas-pregunta-codigo">{p.codigo}</code> : null}
+                          {p.codigo !== p.etiqueta && p.recodificada ? <span className="tablas-recodificada">recodificada</span> : null}
                           <span className="tablas-pregunta-etiqueta">{p.recodificada ? etiquetaSinRecodificada(p.etiqueta) : p.etiqueta}</span>
                         </button>
                       </li>
