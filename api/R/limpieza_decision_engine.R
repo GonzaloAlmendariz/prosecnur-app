@@ -13,7 +13,7 @@
 # Histórico: una re-finalización de limpieza borraba `codif_por_base[[base]]`
 # entero, destruyendo silenciosamente todo el catálogo de codificación de esa
 # base (el usuario quedaba "descodificado" aunque su data adaptada seguía viva).
-.codif_applied_cache_keys <- c("aplicado", "inst", "data")
+.codif_applied_cache_keys <- c("aplicado", "codigos_aplicados", "inst", "data")
 
 .codif_strip_applied_state <- function(entry) {
   if (!is.list(entry) || !length(entry)) return(entry)

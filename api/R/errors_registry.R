@@ -547,6 +547,7 @@ errores_registrados <- function() {
     "E_BASE_VARIABLE_EN_USO",                                "base_variables_servicio.R",         "409",
     "E_BASE_VARIABLE_CALCULADA_EN_INDICADORES",              "base_variables_cierre.R",           "409,410",
     "E_CODIF_RESPUESTAS_CAMBIARON",                          "codificacion_readaptar.R",          "409",
+    "E_CODIF_SIN_APLICADOS",                                 "codificacion_codigos_aplicados.R",  "409",
     "E_CODIF_INSTRUMENTO_ADAPTADO_SIN_CHOICES",              "codificacion_rotulos_adaptados.R",  "409",
     "E_CODIF_ROTULOS_NO_ESCRITOS",                           "codificacion_rotulos_adaptados.R",  "500",
     "E_ANEXAR_BASE_SIN_DATOS",                              "carga_columnas_anexadas.R",       "409",

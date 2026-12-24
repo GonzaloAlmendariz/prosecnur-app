@@ -17,12 +17,14 @@ export function rotuloDeAplicar(nPreguntas: number, aplicadaAntes = false): stri
  * del panel, que toma el foco al pulsar (`onPulsado`). Con la base marcada "ya viene codificada" no hay
  * botón: el pie dice por qué.
  */
-export function BotonAplicar({ clave, nPreguntas, yaCodificada, aplicadaAntes = false, onPulsado }: {
+export function BotonAplicar({ clave, nPreguntas, yaCodificada, aplicadaAntes = false, conCambios = false, onPulsado }: {
   clave: string;
   nPreguntas: number;
   yaCodificada: boolean;
   /** La base ya está codificada por una aplicación anterior: el botón vuelve a aplicar. */
   aplicadaAntes?: boolean;
+  /** Los códigos cambiaron desde esa aplicación: volver a aplicar es lo que sigue. */
+  conCambios?: boolean;
   onPulsado: () => void;
 }) {
   const { aplicando, jobId } = useAplicarAvisosStore(selectAplicarEntrada(clave));
@@ -36,7 +38,7 @@ export function BotonAplicar({ clave, nPreguntas, yaCodificada, aplicadaAntes = 
         : "";
   return (
     <PulsoButton
-      variant={aplicadaAntes ? "secondary" : "primary"}
+      variant={aplicadaAntes && !conCambios ? "secondary" : "primary"}
       size="sm"
       onClick={() => {
         onPulsado();
@@ -47,7 +49,7 @@ export function BotonAplicar({ clave, nPreguntas, yaCodificada, aplicadaAntes = 
       title={motivo || undefined}
       data-testid="codificacion-adaptar-boton"
     >
-      <Play size={14} aria-hidden="true" /> {rotuloDeAplicar(nPreguntas, aplicadaAntes)}
+      <Play size={14} aria-hidden="true" /> {rotuloDeAplicar(nPreguntas, aplicadaAntes || conCambios)}
     </PulsoButton>
   );
 }
