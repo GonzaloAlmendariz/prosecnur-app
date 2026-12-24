@@ -218,6 +218,7 @@
 .xfe-aviso { display: grid; place-items: center; flex: none; width: 18px; height: 18px; }
 .xfe-aviso.is-error { color: var(--pulso-danger-fg); }
 .xfe-aviso.is-warn { color: var(--pulso-warn-fg); }
+.xfe-aviso.is-pendiente { color: var(--pulso-text-faint); }
 
 /* ── Vacíos y pie ───────────────────────────────────────────────────────── */
 .xfe-sin-resultados { margin: 0; padding: 18px 12px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-faint); text-align: center; }

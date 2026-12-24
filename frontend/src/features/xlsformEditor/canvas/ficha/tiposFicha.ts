@@ -3,7 +3,7 @@
 import type { DatosBanco, IdBanco } from "../../banco/modeloBanco";
 import type { LogicScope } from "../../logic";
 import type { EditorFormulariosPestanaId } from "../../shell/pestanaEditor";
-import type { BuilderDiagnostic, BuilderNode, BuilderStructure, CatalogSummary, ChoiceItem, XlsformEditorSheet, XlsformEditorWorkbook } from "../../types";
+import type { ArregloDiagnostico, BuilderDiagnostic, BuilderNode, BuilderStructure, CatalogSummary, ChoiceItem, XlsformEditorSheet, XlsformEditorWorkbook } from "../../types";
 
 export type AccionesFicha = {
   campo: (field: string, value: string) => void;
@@ -20,6 +20,8 @@ export type AccionesFicha = {
   seleccionarFila: (rowIndex: number) => void;
   irPestana: (pestana: EditorFormulariosPestanaId, foco: string | null) => void;
   ajuste: (field: string, value: string) => void;
+  /** Aplica la corrección que trae un aviso. */
+  arreglar?: (arreglo: ArregloDiagnostico) => void;
   editarFormulario: (mutar: (draft: XlsformEditorWorkbook) => void) => void;
 };
 

@@ -131,6 +131,7 @@ import {
   resolveInsertionIndex,
   indiceParaSeccionNueva,
 } from "./parsing/buildIndex";
+import { conPendientes } from "./parsing/pendientes";
 import { buildDiagnostics, expresionesLeidas, fusionarDiagnosticos } from "./parsing/diagnostics";
 import { detectMatrixCandidates } from "./parsing/detectMatrixCandidates";
 import { detectConsentQuestions } from "./parsing/detectConsentQuestions";
@@ -1130,6 +1131,7 @@ export default function XlsformEditorPage() {
   }, [selection, structure, workbook, sectionEndRows]);
 
   const selectBuilderFocus = useCallback((next: BuilderSelection) => {
+    setExportadaConAbierta(null);
     setSelection(next);
   }, []);
 
@@ -1260,17 +1262,22 @@ export default function XlsformEditorPage() {
 
   // Una sola lista para el punto de la Estructura, el filtro «Con aviso» y la cabecera (I1): lo que el servidor
   // repite de lo local (con otra lectura de las listas o con otro id) no entra dos veces.
+  // Lo que falta en la pregunta abierta en el Constructor es un pendiente hasta que se la deja o se exporta.
+  const [exportadaConAbierta, setExportadaConAbierta] = useState<number | null>(null);
+  const nodoAbierto = pestana === "constructor" && selection?.kind === "survey" && selection.rowIndex !== exportadaConAbierta
+    ? structure?.byRow.get(selection.rowIndex) ?? null
+    : null;
   const diagnostics = useMemo<BuilderDiagnostic[]>(
-    () => fusionarDiagnosticos(localDiagnostics, remoteDiagnostics, expresionesLeidas(xlsformIndex)),
-    [localDiagnostics, remoteDiagnostics, xlsformIndex],
+    () => conPendientes(fusionarDiagnosticos(localDiagnostics, remoteDiagnostics, expresionesLeidas(xlsformIndex)), nodoAbierto),
+    [localDiagnostics, remoteDiagnostics, xlsformIndex, nodoAbierto],
   );
   // Marca de aviso en cada fila de la Estructura (C22). Contrato con la ficha: no cambiar la forma.
   const avisosPorFila = useMemo(() => {
     const out = new Map<number, AvisoFila[]>();
     for (const d of diagnostics) {
-      if (d.rowIndex == null || d.level === "info") continue;
+      if (d.rowIndex == null || (d.level === "info" && !d.pendiente)) continue;
       const lista = out.get(d.rowIndex) ?? [];
-      lista.push({ nivel: d.level, titulo: d.title });
+      lista.push({ nivel: d.pendiente || d.level === "info" ? "pendiente" : d.level, titulo: d.title });
       out.set(d.rowIndex, lista);
     }
     return out as ReadonlyMap<number, AvisoFila[]>;
@@ -1944,6 +1951,7 @@ export default function XlsformEditorPage() {
   async function onExport() {
     if (!workbook) return;
     resetMessages();
+    if (selection?.kind === "survey") setExportadaConAbierta(selection.rowIndex);
     const exportableWorkbook = { ...workbook, diagnostico: null };
     const resultado = await exportacionXlsform.ejecutar(() => apiXlsformEditorExport(
       exportableWorkbook,
@@ -2104,7 +2112,7 @@ export default function XlsformEditorPage() {
   function avisarCodigoEnCitas(cambiadas: number, viejo: string, nuevo: string) {
     toasts.push({ kind: "info", ...avisoCodigoEnCitas(cambiadas, viejo, nuevo) });
   }
-  const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
+  const { sheetsUpdateCell, sheetsUpdateCells, aplicarArreglo, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
       toasts.push({
@@ -2491,7 +2499,7 @@ export default function XlsformEditorPage() {
       toasts.push({
         kind: "warn",
         title: "Eliminado con referencias rotas",
-        detail: `${rotas} ${rotas === 1 ? "celda" : "celdas"} ahora apuntan a un nombre inexistente. Revisa los diagnostics.`,
+        detail: `${rotas} ${rotas === 1 ? "celda" : "celdas"} ahora apuntan a un nombre inexistente. Revisa los avisos.`,
       });
     }
     setSelection(
@@ -2711,6 +2719,8 @@ export default function XlsformEditorPage() {
           onUndo={() => { recordarElegida.current(); dispatch({ type: "UNDO" }); }}
           onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
+          onArreglar={aplicarArreglo}
+          nombreDeFila={(fila) => structure?.byRow.get(fila)?.name ?? ""}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
           revisionAlDia={revisionAlDia}
           selection={selection}
@@ -2864,6 +2874,7 @@ export default function XlsformEditorPage() {
                 scope={logicScope}
                 structure={structure}
                 diagnostics={estadoCabecera.revision}
+                onArreglar={aplicarArreglo}
                 onUpdateCell={sheetsUpdateCell}
                 onUpdateCells={(hoja, cambios, omitidas) => {
                   sheetsUpdateCells(hoja, cambios);
@@ -3006,6 +3017,7 @@ export default function XlsformEditorPage() {
                       // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
                       irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
                       ajuste: updateSettingsField,
+                      arreglar: aplicarArreglo,
                       editarFormulario: updateWorkbook,
                     }}
                   />

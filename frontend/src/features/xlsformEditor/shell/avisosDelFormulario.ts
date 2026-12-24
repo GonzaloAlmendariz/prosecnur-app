@@ -10,7 +10,7 @@ import type { BuilderDiagnostic, XlsformEditorWorkbook } from "../types";
 import { avisoLlaveDelCaso } from "./llaveDelCaso";
 
 /** Lo que suma al número de avisos: lo que no impide publicar y pide revisar algo. Las notas se listan aparte. */
-export const cuentaComoAviso = (d: Pick<BuilderDiagnostic, "level" | "nota">) => d.level !== "error" && !d.nota;
+export const cuentaComoAviso = (d: Pick<BuilderDiagnostic, "level" | "nota" | "pendiente">) => d.level !== "error" && !d.nota && !d.pendiente;
 
 /**
  * Avisos que no impiden publicar (`warn` e `info`), con la misma fusión que la cabecera del editor: los del editor y

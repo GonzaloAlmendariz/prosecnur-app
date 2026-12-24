@@ -88,7 +88,7 @@ export type SurveyOutlineProps = {
   /** Aplica un arrastre concreto al workbook. */
   onApplyMove: (plan: RowMovePlan) => void;
   /** Avisos por fila, armados por la página desde los diagnósticos (contrato con la ficha: no cambiar la forma). */
-  avisosPorFila?: ReadonlyMap<number, { nivel: "error" | "warn"; titulo: string }[]>;
+  avisosPorFila?: ReadonlyMap<number, AvisoFila[]>;
   /** Inserta una pieza en el lugar del «+». */
   onInsertar?: (destino: { despuesDeFila: number | null; seccionFila: number | null }, baseType: string) => void;
   /** Mueve una fila cualquiera un lugar (Alt+↑ / Alt+↓). Sin esto, el teclado mueve solo la fila elegida. */
@@ -170,7 +170,7 @@ export function SurveyOutline({
         oblig: marcasNodo(nodo, null, reglas?.requiredRaw(nodo.rowIndex)).oblig !== null,
         regla: nodo.constraint.trim() !== "",
         sinLista: lista === "sin-lista" || lista === "sin-catalogo",
-        aviso: !!avisosPorFila?.get(nodo.rowIndex)?.length,
+        aviso: !!avisosPorFila?.get(nodo.rowIndex)?.some((a) => a.nivel !== "pendiente"),
       };
       cache.set(nodo.rowIndex, h);
       return h;

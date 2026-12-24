@@ -17,11 +17,12 @@
 //   - Filas rotas: todas las columnas de regla repiten el name de la fila.
 // =============================================================================
 
-import { COLUMNAS_EXPRESION, idComillas, tieneComillasTipograficas } from "./comillas";
+import { COLUMNAS_EXPRESION, idComillas, rectificarComillas, tieneComillasTipograficas } from "./comillas";
 import type {
   BuilderDiagnostic,
   BuilderNode,
   DependencyKind,
+  XlsformEditorSheet,
   XlsformEditorWorkbook,
   XlsformIndex,
 } from "../types";
@@ -32,6 +33,8 @@ import { absolutizarRutas } from "../reglas/motor/rutas";
 import { diagnosticosCodigosInexistentes } from "./codigosInexistentes";
 import { esMetadato } from "../kit/tiposPregunta";
 import { diagnosticosExpresionIncompleta } from "./expresionIncompleta";
+import { diagnosticosConversor } from "./reglasConversor";
+import { diagnosticosDeOrden } from "./ordenDeCondiciones";
 import { tipoReconocido } from "./tiposConocidos";
 
 /** Mismo patrón que el validador del servidor (`.xlsform_editor_name_is_valid`): el aviso sale igual con o sin él. */
@@ -205,6 +208,7 @@ export function buildDiagnostics(
           rowIndex: node.rowIndex,
           title: `Comillas tipográficas en ${columna}`,
           detail: "La expresión usa “ ” o ‘ ’ (las pone Word o Excel al escribir). ODK no las reconoce: hay que cambiarlas por comillas rectas.",
+          arreglo: { etiqueta: "Cambiar por comillas rectas", hoja: "survey", fila: node.rowIndex, columna, valor: rectificarComillas(valor) },
         });
       }
     }
@@ -345,10 +349,11 @@ export function buildDiagnostics(
           detail: `Dentro del catálogo "${catalog.listName}", los códigos deberían ser únicos.`,
         });
       }
-      if (!(item.label ?? "").trim()) {
+      if (!tieneTextoVisible(workbook.choices, item.rowIndex)) {
         diagnostics.push({
           id: `catalog-label-${item.rowIndex}`,
-          level: "warn",
+          // Sin texto ni imagen, el conversor rechaza la lista.
+          level: "error",
           catalogName: catalog.listName,
           title: `Hay una opción sin texto visible en "${catalog.listName}"`,
           detail: "El texto visible es lo que verá la persona encuestada en el formulario.",
@@ -372,64 +377,9 @@ export function buildDiagnostics(
     });
   });
 
-  // Referencias circulares — DFS sobre el grafo de dependencias.
-  // Para cada nombre `A` con dependencias salientes, exploramos el
-  // grafo siguiendo las flechas; si llegamos de vuelta a `A`, es un
-  // ciclo. Reportamos cada ciclo una sola vez (canonalizando por la
-  // permutación que arranca con el name lexicográficamente menor).
-  const reportedCycles = new Set<string>();
-  const detectCyclesFrom = (start: string) => {
-    // DFS iterativo con stack de paths para captuar el ciclo completo.
-    const stack: Array<{ node: string; path: string[] }> = [
-      { node: start, path: [start] },
-    ];
-    const visited = new Set<string>();
-    while (stack.length > 0) {
-      const { node, path } = stack.pop()!;
-      // Una restricción (constraint) no es una dependencia de cálculo: ODK la evalúa al responder y no la ordena en
-      // el grafo, así que dos filas que se citan en sus restricciones (cada fila de una grilla de orden no repite el
-      // lugar de las otras) no forman un ciclo. Contarlas así daba cientos de avisos falsos en un formulario publicado.
-      const deps = (index.dependenciesByName.get(node) ?? []).filter((d) => d.kind !== "constraint");
-      for (const dep of deps) {
-        const next = dep.toName;
-        if (next === start) {
-          // Ciclo cerrado.
-          const cycle = [...path, next];
-          // Canonicalizar: rotar para que arranque con el menor.
-          let minIdx = 0;
-          for (let i = 1; i < cycle.length - 1; i += 1) {
-            if (cycle[i]! < cycle[minIdx]!) minIdx = i;
-          }
-          const rotated = [
-            ...cycle.slice(minIdx, -1),
-            ...cycle.slice(0, minIdx),
-          ];
-          const key = rotated.join("→");
-          if (!reportedCycles.has(key)) {
-            reportedCycles.add(key);
-            const fromNode = structure.outline.find(
-              (n) => n.name === rotated[0],
-            );
-            diagnostics.push({
-              id: `cycle-${key}`,
-              level: "warn",
-              rowIndex: fromNode?.rowIndex,
-              title: "Ciclo detectado en la lógica",
-              detail: `Las variables se condicionan unas a otras formando un bucle: ${rotated.join(" → ")} → ${rotated[0]}. ODK no puede resolver dependencias circulares — alguna de estas referencias debe quitarse.`,
-            });
-          }
-          continue;
-        }
-        if (visited.has(next)) continue;
-        if (path.includes(next)) continue; // ya en el path actual
-        visited.add(next);
-        stack.push({ node: next, path: [...path, next] });
-      }
-    }
-  };
-  for (const name of index.dependenciesByName.keys()) {
-    detectCyclesFrom(name);
-  }
+  // Reglas del conversor oficial y orden de las condiciones, cada una en su archivo.
+  diagnostics.push(...diagnosticosConversor(workbook, index, (node) => seMuestraEnPantalla(node, rowToRecord(workbook.survey, node.rowIndex))));
+  diagnostics.push(...diagnosticosDeOrden(workbook, index));
 
   return diagnostics;
 }
@@ -453,7 +403,7 @@ function seMuestraEnPantalla(node: BuilderNode, record: Record<string, string>):
 }
 
 /** Texto, ayuda o imagen en cualquier idioma: con uno basta para mostrarla. */
-function tieneTextoVisible(survey: XlsformEditorWorkbook["survey"], rowIndex: number): boolean {
+function tieneTextoVisible(survey: XlsformEditorSheet, rowIndex: number): boolean {
   const fila = survey.rows[rowIndex] ?? [];
   return survey.columns.some((columna, i) =>
     /^(label|hint|image|big-image|audio|video|media::)/.test(columna) && (fila[i] ?? "").trim() !== "");
@@ -562,7 +512,8 @@ export function fusionarDiagnosticos(
     // La expresión que no cierra ya la marca el editor como error, con el motivo: el "no se pudo interpretar" y el
     // "Fórmula incompleta" del servidor dirían lo mismo otra vez.
     const fila = d.rowIndex;
-    const incompleta = (col: string) => fila != null && ids.has(`expresion-incompleta-${col}-${fila}`);
+    const incompleta = (col: string) => fila != null
+      && (ids.has(`expresion-incompleta-${col}-${fila}`) || ids.has(`expresion-invalida-${col}-${fila}`));
     if (id.startsWith("calc-desbalance-") && incompleta("calculation")) continue;
     const ilegibleCol = id.match(/^ast-unparseable-([a-z_]+)-\d+$/);
     if (ilegibleCol && incompleta(ilegibleCol[1]!)) continue;
