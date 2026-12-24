@@ -3366,6 +3366,8 @@ mount_monitoreo <- function(pr) {
           present_in_kobo = code %in% live_codes
         )
       }))
+      # Sin cruce declarado se reconocen los códigos habituales, y solo cuentan los que el formulario tiene.
+      if (!length(cfg$territorial$district_crosswalk)) schema$district_crosswalk <- Filter(function(d) isTRUE(d$present_in_kobo), schema$district_crosswalk)
       schema$assertions <- list(
         district_field = identical(schema$district_field, "Core/M5_district"),
         has_sjm = "sjm" %in% live_codes,

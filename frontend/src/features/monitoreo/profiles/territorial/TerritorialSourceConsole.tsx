@@ -52,7 +52,7 @@ import {
   type MonitoreoVariable,
 } from "../../../../api/client";
 import type { MonitoreoSeccion } from "../../core/monitoreoRegistry";
-import { cruceDeDistritos } from "./cruceDeDistritos";
+import { cruceDeDistritos, distritosDelEstudio, esElMismoDistrito } from "./cruceDeDistritos";
 import { describirFilasDeFase } from "./filasDeFase";
 import { useFormatoDelPadron } from "./formatoDelPadron";
 import { useWaitForSourceSyncJob } from "./sync/pollSourceSync";
@@ -648,16 +648,14 @@ function TerritorialSourceConsoleImpl({
   const notCountingCount = sourceNonEffectiveCount ?? (
     sourceEffectiveCount == null ? null : Math.max(0, responseCount - sourceEffectiveCount - (sourceMissingCount ?? 0))
   );
-  const liveDistricts = sourceCoherence?.district_choices ?? config.territorial.district_crosswalk.map((row) => ({ name: row.kobo_code, label: row.kobo_label }));
-  const routeDistricts = config.territorial.district_crosswalk;
-  const alignedDistricts = routeDistricts.filter((row) => (
-    liveDistricts.some((district) => district.name === row.kobo_code || district.label === row.kobo_label)
-  ));
+  const routeDistricts = distritosDelEstudio(config.territorial.district_crosswalk, reports?.district_progress);
+  const liveDistricts = sourceCoherence?.district_choices ?? routeDistricts.map((row) => ({ name: row.kobo_code, label: row.kobo_label }));
+  const alignedDistricts = routeDistricts.filter((row) => liveDistricts.some((district) => esElMismoDistrito(row, district)));
   const missingRouteDistricts = routeDistricts.filter((row) => !alignedDistricts.some((aligned) => aligned.kobo_code === row.kobo_code));
   const extraKoboDistricts = liveDistricts.filter((district) => (
-    !routeDistricts.some((row) => row.kobo_code === district.name || row.kobo_label === district.label)
+    !routeDistricts.some((row) => esElMismoDistrito(row, district))
   ));
-  const routeDistrictTotal = routeDistricts.length || liveDistricts.length;
+  const routeDistrictTotal = routeDistricts.length;
   const districtCrossPct = routeDistrictTotal ? Math.round((alignedDistricts.length / routeDistrictTotal) * 100) : null;
   const veredictoDistritos = cruceDeDistritos(alignedDistricts.length, routeDistrictTotal, fmt);
   const surveyQuestionCount = sourceCoherence?.survey_count ?? null;
@@ -1282,7 +1280,7 @@ function TerritorialSourceConsoleImpl({
             </label>
             <div className="mon-territorial-source-coverage-summary">
               {(sourceCoherence?.district_choices ?? []).slice(0, 12).map((district) => (
-                <span key={district.name} className={config.territorial.district_crosswalk.some((row) => row.kobo_code === district.name) ? "" : "is-warning"}>
+                <span key={district.name} className={routeDistricts.some((row) => esElMismoDistrito(row, district)) ? "" : "is-warning"}>
                   <strong>{district.name}</strong>
                   <em>{district.label}</em>
                 </span>

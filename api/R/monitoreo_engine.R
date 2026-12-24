@@ -1919,23 +1919,12 @@ monitoreo_acreditacion_cerrar <- function(acreditacion, plan_refuerzo = "", apro
   monitoreo_normalize_acreditacion(acr)
 }
 
-monitoreo_territorial_default_crosswalk <- function() {
-  list(
-    list(kobo_code = "smp", kobo_label = "San Martin de Porres", ubigeo = "150135", distrito = "SAN MARTIN DE PORRES"),
-    list(kobo_code = "sjl", kobo_label = "San Juan de Lurigancho", ubigeo = "150132", distrito = "SAN JUAN DE LURIGANCHO"),
-    list(kobo_code = "chorrillos", kobo_label = "Chorrillos", ubigeo = "150108", distrito = "CHORRILLOS"),
-    list(kobo_code = "olivos", kobo_label = "Los Olivos", ubigeo = "150117", distrito = "LOS OLIVOS"),
-    list(kobo_code = "ate", kobo_label = "Ate", ubigeo = "150103", distrito = "ATE"),
-    list(kobo_code = "sjm", kobo_label = "San Juan de Miraflores", ubigeo = "150133", distrito = "SAN JUAN DE MIRAFLORES")
-  )
-}
-
 .monitoreo_territorial_crosswalk_df <- function(crosswalk = NULL) {
-  rows <- crosswalk %||% monitoreo_territorial_default_crosswalk()
+  rows <- crosswalk %||% .monitoreo_territorial_codigos_conocidos()
   if (is.data.frame(rows)) {
     df <- rows
   } else {
-    if (!is.list(rows) || !length(rows)) rows <- monitoreo_territorial_default_crosswalk()
+    if (!is.list(rows) || !length(rows)) rows <- .monitoreo_territorial_codigos_conocidos()
     fields <- unique(unlist(lapply(rows, names), use.names = FALSE))
     fields <- fields[nzchar(fields)]
     df <- if (length(fields)) {
@@ -1950,7 +1939,7 @@ monitoreo_territorial_default_crosswalk <- function() {
     }
   }
   if (!nrow(df)) {
-    df <- do.call(rbind, lapply(monitoreo_territorial_default_crosswalk(), as.data.frame, stringsAsFactors = FALSE))
+    df <- do.call(rbind, lapply(.monitoreo_territorial_codigos_conocidos(), as.data.frame, stringsAsFactors = FALSE))
   }
   for (col in c("kobo_code", "kobo_label", "ubigeo", "distrito")) {
     if (!col %in% names(df)) df[[col]] <- ""
@@ -3430,7 +3419,7 @@ monitoreo_territorial_default_config <- function(data = NULL) {
     platform_effective_var = "",
     platform_effective_values = list(),
     valid_statuses = list("submitted_via_web", "submitted_via_kobocollect", "submitted_via_enketo", "submitted"),
-    district_crosswalk = monitoreo_territorial_default_crosswalk(),
+    district_crosswalk = list(), # los distritos salen del estudio: monitoreo_territorial_distritos.R
     geo_thresholds_m = list(cerca = 150, revision = 300),
     min_duration_seconds = 300,
     max_duration_seconds = 7200,
@@ -3698,7 +3687,7 @@ monitoreo_territorial_normalize_config <- function(config = list(), data = NULL,
     platform_effective_values = active_mapping$platform_effective_values,
     variable_refs = active_mapping$variable_refs %||% list(),
     valid_statuses = active_mapping$valid_statuses,
-    district_crosswalk = unname(lapply(seq_len(nrow(cw)), function(i) as.list(cw[i, intersect(c("kobo_code", "kobo_label", "ubigeo", "distrito"), names(cw)), drop = FALSE]))),
+    district_crosswalk = .monitoreo_territorial_distritos_declarados(cw),
     geo_thresholds_m = list(cerca = as.numeric(cerca), revision = as.numeric(revision)),
     # Hasta 2026-11 el mínimo territorial no lo leía ningún cálculo y se guardaba con su defecto (60 s): solo vale
     # si el estudio lo declaró. Sin declarar rige el umbral por defecto (5 min). checklist-calidad-duracion-2026-11-19.
@@ -13083,10 +13072,10 @@ monitoreo_territorial_occurrences_report <- function(data, cfg, context = NULL) 
         )
       }))
     } else {
-      data.frame(ubigeo = crosswalk$ubigeo, distrito = crosswalk$distrito, meta = NA_integer_)
+      .monitoreo_territorial_distritos_sin_meta(tcfg, response_ubigeo)
     }
   } else {
-    data.frame(ubigeo = crosswalk$ubigeo, distrito = crosswalk$distrito, meta = NA_integer_)
+    .monitoreo_territorial_distritos_sin_meta(tcfg, response_ubigeo)
   }
 
   district_progress <- lapply(seq_len(nrow(district_goals)), function(i) {
@@ -14464,10 +14453,10 @@ monitoreo_territorial_reportes <- function(data, cfg, hojas_ruta_context = NULL,
         )
       }))
     } else {
-      data.frame(ubigeo = crosswalk$ubigeo, distrito = crosswalk$distrito, entrevistas = NA_integer_)
+      .monitoreo_territorial_distritos_sin_meta(tcfg, ubigeo)
     }
   } else {
-    data.frame(ubigeo = crosswalk$ubigeo, distrito = crosswalk$distrito, entrevistas = NA_integer_)
+    .monitoreo_territorial_distritos_sin_meta(tcfg, ubigeo)
   }
   names(district_goals)[names(district_goals) == "entrevistas"] <- "meta"
   # Por cuotas, la meta de cada distrito es la N de su zona: así Resumen,

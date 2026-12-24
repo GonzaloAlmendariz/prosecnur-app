@@ -1,6 +1,7 @@
 import { memo, useMemo, useState, type CSSProperties } from "react";
 import { ChevronRight, Info, MapPin, Users } from "lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
@@ -147,8 +148,9 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
           <EstadoVacio
             tamano="normal"
             icono={<MapPin size={18} />}
-            titulo="Sin distritos en el corte"
-            descripcion="El avance por distrito aparece cuando la hoja de ruta de la fase declara distritos con meta."
+            titulo="Faltan los distritos del estudio"
+            descripcion="Los distritos y su meta salen de la muestra de Hojas de ruta."
+            accion={<AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" vista="la muestra" />}
           />
         </div>
       )}
