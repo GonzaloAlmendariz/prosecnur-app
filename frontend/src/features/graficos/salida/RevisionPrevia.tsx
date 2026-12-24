@@ -107,6 +107,26 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
         {coberturaMotor && <p className="pulso-salida-nota">{coberturaMotor}</p>}
       </Panel>
 
+      {revision.repartidas.length > 0 && (
+        <Panel title={<>Láminas repartidas <span className="pulso-salida-cuenta">{formatoConteo(revision.repartidas.length)}</span></>}
+          className="pulso-salida-bloque" aria-label="Láminas repartidas" data-qa-geometry-member>
+          <ol className="pulso-salida-laminas">
+            {revision.repartidas.map((l) => (
+              <li key={l.id} className="pulso-salida-lamina">
+                <div className="pulso-salida-lamina-cabeza is-repartida">
+                  <span className="pulso-salida-lamina-numero">{l.posicion}</span>
+                  <strong className="pulso-salida-lamina-titulo" title={l.titulo}>{l.titulo}</strong>
+                  <span className="pulso-salida-lamina-reparto">Sale en {laminas(l.salen)}</span>
+                  <PulsoButton variant="icon" aria-label={`Ir a la lámina ${l.posicion}`} title="Ir a la lámina" onClick={() => ir(l.id)}>
+                    <ArrowRight aria-hidden="true" />
+                  </PulsoButton>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
+
       {revision.informe.length > 0 && (
         <Panel title={<>Del informe <span className="pulso-salida-cuenta">{formatoConteo(revision.informe.length)}</span></>}
           className="pulso-salida-bloque" aria-label="Del informe" data-qa-geometry-member>

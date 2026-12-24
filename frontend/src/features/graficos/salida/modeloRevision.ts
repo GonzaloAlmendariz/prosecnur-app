@@ -6,6 +6,7 @@
 import type { Slide } from "../../../api/graficos";
 import type { ValidationIssue } from "../usePlanValidator";
 import type { ResumenLamina } from "../laminas/laminasStore";
+import { laminasDeReparto } from "../multiapiladas/topeBarras";
 import { avisoDentroDeLamina } from "../laminas/avisoEnLamina";
 import { avisoConLaminaActual } from "../laminas/resumenInforme";
 import { tituloDeLamina } from "../rotuloLamina";
@@ -22,8 +23,12 @@ export type PuntoRevision = { tipo: TipoPunto; texto: string };
 
 export type LaminaEnRevision = { id: string; posicion: number; titulo: string; puntos: PuntoRevision[] };
 
+/** Una lámina que el motor reparte en varias porque pasa de seis barras. Es un dato, no un pendiente. */
+export type LaminaRepartida = { id: string; posicion: number; titulo: string; salen: number };
+
 export type RevisionPrevia = {
   laminas: LaminaEnRevision[];
+  repartidas: LaminaRepartida[];
   /** Lo que no es de una lámina: cambios al abrir el plan, la matriz de equivalencias, avisos generales. */
   informe: string[];
   /** Láminas que no se dibujan: se omiten al exportar. */
@@ -90,8 +95,13 @@ export function revisionPrevia(e: EntradaRevision): RevisionPrevia {
     if (!puntos?.length) return [];
     return [{ id: s.id, posicion: k + 1, titulo: tituloDeLamina(s.payload) || "Sin título", puntos: [...puntos].sort((a, b) => ORDEN[a.tipo] - ORDEN[b.tipo]) }];
   });
+  // Con la vista previa manda lo que el motor dibujó; sin ella, la cuenta de barras.
+  const repartidas = e.slides.flatMap((s, k) => {
+    const salen = e.resumenes[s.id]?.partes ?? laminasDeReparto(s.payload);
+    return salen > 1 ? [{ id: s.id, posicion: k + 1, titulo: tituloDeLamina(s.payload) || "Sin título", salen }] : [];
+  });
   const omitidas = laminas.filter((l) => l.puntos.some((p) => p.tipo === "omite")).length;
-  return { laminas, informe, omitidas, total: laminas.length + informe.length };
+  return { laminas, repartidas, informe, omitidas, total: laminas.length + informe.length };
 }
 
 /** La cifra de la cabecera: "3 por revisar" o, sin nada, "Sin pendientes". */

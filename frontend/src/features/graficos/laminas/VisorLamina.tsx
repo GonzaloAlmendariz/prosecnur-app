@@ -145,13 +145,13 @@ export function VisorLamina({
   const conGraficosNoAplica = composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente === "estructura";
   // En maqueta no se muestra ninguna imagen; en "cómo queda", la del motor o, mientras llega, la del lote. Con un dato
   // obligatorio pendiente (Q4-4) no hay dibujo que mostrar: la maqueta dice qué falta.
-  const falta = faltaEnLamina(slide);
+  const { slidesById, graficadoresById } = useGraficosRegistry();
+  const falta = faltaEnLamina(slide, graficadoresById);
   // Hallazgo 7: mientras llega la imagen nueva, la anterior se queda nítida y la barra dice "Actualizando" (presentacionPreview.ts).
   const presentacion = presentacionPreview({ verComoQueda, falta, fase: vista.fase, imagenMotor: real, imagenLote, error: vista.error });
   // Gonzalo (21-12): sin "Previsualizar" la hoja es siempre la maqueta, aunque el lote tenga la lámina dibujada.
   const dibujando = useDibujoEnCurso(slide, lamina.antetituloHeredado);
   const src = presentacion.src;
-  const { slidesById } = useGraficosRegistry();
   const camposTexto = useMemo(
     () => camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente !== "estructura"),
     [slide.tipo, slidesById],

@@ -136,6 +136,13 @@
   min-width: 0;
 }
 
+.pulso-salida-lamina-cabeza.is-repartida { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+
+.pulso-salida-lamina-reparto {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
 .pulso-salida-lamina-numero {
   display: inline-grid;
   place-items: center;

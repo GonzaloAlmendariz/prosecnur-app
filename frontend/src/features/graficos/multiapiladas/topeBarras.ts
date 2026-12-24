@@ -106,6 +106,16 @@ export function laminasNecesarias(barras: number, tope: number = MAX_BARRAS_MULT
   return Math.max(1, Math.ceil(barras / tope));
 }
 
+/** Láminas que ocupa lo que lleva una lámina, por la multiapilada que más barras tiene; 1 si nada pasa del tope. */
+export function laminasDeReparto(payload: unknown): number {
+  const graficos = esObjeto(payload) ? Object.values(payload).filter(esObjeto) : [];
+  return Math.max(1, ...graficos.map((g) => {
+    if (g.graficador !== "p_barras_multiapiladas") return 1;
+    const c = conteoBarrasMultiapiladas(esObjeto(g.args) ? g.args : null);
+    return excedeTope(c) ? laminasNecesarias(c.barras, topeDe(c)) : 1;
+  }));
+}
+
 /** "N de 6 barras" (o de 9 con una sola premisa), o "Al menos N de 6 barras" si una parte abre por categorías. */
 export function rotuloConteoBarras(c: ConteoBarras): string {
   const base = `${c.barras} de ${topeDe(c)} barras`;
