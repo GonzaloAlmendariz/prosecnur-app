@@ -14,6 +14,17 @@
 .tb-celda[data-espera="si"] .tb-cmp-dibujo > .tb-bloque > .tb-bloque-cuerpo,
 .tb-cmp-lugar[aria-busy="true"] .tb-bloque-cuerpo { opacity: 0.55; }
 
+/* El gráfico que se queda con el total lo dice al pie de su lugar; la fila crece lo que mide la nota. */
+.tb-cmp-lugar:has(> .tb-cmp-nota) { flex-direction: column; }
+.tb-cmp-nota {
+  order: 1;
+  flex: none;
+  margin: 6px 4px 0;
+  color: var(--tb-texto-tenue);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 /* Comparado, el bloque crece lo que pide su gráfico (ítem 18 del checklist): su fila deja de ser fija
    (`filasComparadas.ts`) y el cuerpo no recorta, no se desplaza ni se desvanece. Al quitar la comparación vuelve al
    tamaño declarado. */
