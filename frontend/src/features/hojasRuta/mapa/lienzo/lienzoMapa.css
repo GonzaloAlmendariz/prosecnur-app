@@ -125,6 +125,8 @@
 }
 .hr-lienzo-miga b { color: var(--pulso-text); }
 .hr-lienzo-miga svg { flex: none; color: var(--pulso-module-routes); }
+/* Los distritos que faltan por llegar, junto al lugar. En angosto se queda aunque la ayuda se oculte. */
+.hr-avance-mapas { display: inline-flex; align-items: center; gap: 6px; flex: none; padding-left: 8px; border-left: 1px solid var(--pulso-border); font-weight: var(--pulso-weight-regular, 400); color: var(--pulso-text-soft); }
 .hr-lienzo-leyenda {
   left: 12px;
   bottom: 12px;

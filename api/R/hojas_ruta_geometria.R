@@ -177,6 +177,15 @@ HOJAS_RUTA_GEOMETRIA_ORIGEN <- c(lon = -76.99, lat = -12.03)
   nombre
 }
 
+# ¿La vía entra en el lienzo? Se pregunta sobre la calle tal como viene en el paquete. Los rangos 7 y 8 de INEI (calles
+# y pasajes) son la mayoría y se resuelven sin leer su nombre.
+.hojas_ruta_geometria_via_visible <- function(f) {
+  props <- f$properties %||% list()
+  if (.hojas_ruta_geometria_es_inei(props) && isTRUE(suppressWarnings(as.integer(props$rank)) >= 7L)) return(FALSE)
+  props$display_name <- props$display_name %||% props$name
+  .hojas_ruta_geometria_rango_via(props) > 0L
+}
+
 # Longitud en metros de la geometría completa de la fuente (antes de simplificar
 # y sin recortar al distrito), con la misma proyección local del lienzo.
 .hojas_ruta_geometria_longitud <- function(geom) {
@@ -248,7 +257,7 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
   })
   manzanas <- Filter(function(m) length(m[[5]]) > 0L, manzanas)
 
-  calles_src <- tryCatch(hojas_ruta_street_map_preview(ubigeo), error = function(e) list(geojson = list(features = list())))
+  calles_src <- tryCatch(hojas_ruta_street_map_preview(ubigeo, solo = .hojas_ruta_geometria_via_visible), error = function(e) list(geojson = list(features = list())))
   calles <- .hojas_ruta_geometria_calles(calles_src$geojson$features)
 
   zonas_src <- tryCatch(hojas_ruta_zone_map_preview(ubigeo), error = function(e) list(geojson = list(features = list())))
@@ -277,7 +286,9 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
 }
 
 # Firma de los paquetes de entrada: si cambia la cartografía empaquetada, cambia
-# el nombre del archivo de caché y el resultado se rearma.
+# el nombre del archivo de caché y el resultado se rearma. Se mira el contenido y
+# no la fecha: con cada actualización de la app los archivos se copian de nuevo y
+# todos los distritos se volvían a armar.
 .hojas_ruta_geometria_firma <- function(ubigeo) {
   perfil <- .hojas_ruta_cartografia_profile_for_ubigeo(ubigeo)
   entradas <- c(
@@ -285,9 +296,36 @@ hojas_ruta_geometria_compacta <- function(ubigeo) {
     .hojas_ruta_street_map_packaged_file(ubigeo, source = "inei"),
     .hojas_ruta_street_map_packaged_file(ubigeo, source = "osm")
   )
-  info <- file.info(entradas[file.exists(entradas)])
-  # "z3": zonas derivadas con cierre y código desde `zona`; invalida lo cacheado antes.
-  sprintf("%s_%d_z3", ubigeo, as.integer(sum(as.numeric(info$mtime), info$size) %% 1e9))
+  md5 <- unname(tools::md5sum(entradas[file.exists(entradas)]))
+  # "z4": zonas derivadas con cierre y código desde `zona`; invalida lo cacheado antes.
+  paste(c(ubigeo, substr(md5, 1L, 8L), "z4"), collapse = "_")
+}
+
+#' Centro de las manzanas pedidas, en los metros del lienzo
+#'
+#' Solo lee el archivo de manzanas de cada distrito: la ubicación de las
+#' titulares se muestra mientras se arma el mapa completo.
+#' @param ids Identificadores de manzana; los seis primeros dígitos son el ubigeo.
+#' @noRd
+hojas_ruta_geometria_puntos <- function(ids) {
+  ids <- unique(as.character(ids))
+  ids <- ids[grepl("^[0-9]{6}", ids)]
+  puntos <- list()
+  for (ubigeo in unique(substr(ids, 1L, 6L))) {
+    perfil <- .hojas_ruta_cartografia_profile_for_ubigeo(ubigeo)
+    archivo <- if (is.null(perfil)) "" else .hojas_ruta_block_map_packaged_file(perfil, ubigeo)
+    if (!file.exists(archivo)) next
+    for (f in tryCatch(.hojas_ruta_block_map_read_cached_json(archivo)$features, error = function(e) NULL) %||% list()) {
+      p <- f$properties %||% list()
+      id <- as.character(p$ID_MANZANA %||% p$IDMZNAR %||% p$cartografia_id %||% p$OBJECTID %||% "")
+      if (!id %in% ids) next
+      v <- suppressWarnings(as.numeric(unlist(f$geometry$coordinates, use.names = FALSE)))
+      if (!length(v) || length(v) %% 2L || anyNA(v)) next
+      xy <- .hojas_ruta_geometria_proyectar(cbind(mean(v[c(TRUE, FALSE)]), mean(v[c(FALSE, TRUE)])))
+      puntos[[length(puntos) + 1L]] <- list(id = id, ubigeo = ubigeo, x = xy[1, 1], y = xy[1, 2])
+    }
+  }
+  puntos
 }
 
 .hojas_ruta_geometria_archivo <- function(ubigeo) {

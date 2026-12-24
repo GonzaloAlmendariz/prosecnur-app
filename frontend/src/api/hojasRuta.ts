@@ -1439,6 +1439,21 @@ export async function apiHojasRutaGeometria(ubigeo: string): Promise<HojasRutaGe
   );
 }
 
+/** Centro de una manzana, en los metros del lienzo. */
+export type HojasRutaPuntoDeManzana = { id: string; ubigeo: string; x: number; y: number };
+
+/** La ubicación de las manzanas dadas, sin sus formas ni sus calles: llega antes que el mapa de sus distritos. */
+export async function apiHojasRutaPuntos(ids: readonly string[]): Promise<HojasRutaPuntoDeManzana[]> {
+  const r = await handle<{ puntos?: HojasRutaPuntoDeManzana[] }>(
+    await apiFetch("/api/hojas-ruta/geometria/puntos", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ ids }),
+    }),
+  );
+  return r.puntos ?? [];
+}
+
 // ---------- Contornos por región (paquete por ciudades, R2/R4) ----------
 
 /** Distritos de una región como FeatureCollection, del registro (no del estudio): sin sesión. */

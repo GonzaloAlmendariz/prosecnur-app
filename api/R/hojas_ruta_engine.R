@@ -2490,14 +2490,6 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
   })
 }
 
-.hojas_ruta_geometry_bbox <- function(geometry) {
-  rings <- .hojas_ruta_geometry_rings(geometry)
-  lines <- .hojas_ruta_geometry_line_parts(geometry)
-  points <- .hojas_ruta_geometry_points(geometry)
-  parts <- c(rings, lines, if (nrow(points)) list(points) else list())
-  .hojas_ruta_bbox_from_rings(parts)
-}
-
 .hojas_ruta_block_map_bbox_for_ubigeo <- function(ubigeo) {
   profile <- .hojas_ruta_cartografia_profile_for_ubigeo(ubigeo)
   if (is.null(profile)) return(NULL)
@@ -2528,26 +2520,7 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
   paste(as.character(props$osm_id %||% props$id %||% ""), bbox_key, sep = "|")
 }
 
-.hojas_ruta_street_neighbor_features <- function(ubigeo, bbox, source = "osm") {
-  source <- match.arg(as.character(source %||% "osm"), c("inei", "osm"))
-  if (is.null(bbox)) return(list(features = list(), ubigeos = character(0)))
-  files <- .hojas_ruta_calles_archivos_contexto(source, ubigeo) # en ciudades, solo la misma ciudad
-  if (!length(files)) return(list(features = list(), ubigeos = character(0)))
-  active_name <- sprintf("%s.geojson", ubigeo)
-  files <- files[!basename(files) %in% c(active_name, paste0(active_name, ".gz"))]
-  out <- list()
-  used <- character(0)
-  for (path in files) {
-    local <- tryCatch(.hojas_ruta_read_json_any(path), error = function(e) NULL)
-    features <- local$features %||% list()
-    if (!length(features)) next
-    keep <- vapply(features, .hojas_ruta_street_feature_intersects, logical(1), bbox = bbox)
-    if (!any(keep)) next
-    out <- c(out, features[keep])
-    used <- c(used, sub("[.]geojson([.]gz)?$", "", basename(path)))
-  }
-  list(features = out, ubigeos = unique(used))
-}
+# .hojas_ruta_geometry_bbox() y .hojas_ruta_street_neighbor_features(): hojas_ruta_calles_vecinas.R
 
 .hojas_ruta_street_map_active_features <- function(ubigeo) {
   ubigeo <- .pulso_ceros_izq(6L, as.character(ubigeo %||% ""))
@@ -2562,7 +2535,7 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
   .hojas_ruta_slim_street_features(local$features %||% list())
 }
 
-.hojas_ruta_street_map_preview_source <- function(ubigeo, source = "osm", fallback_used = FALSE) {
+.hojas_ruta_street_map_preview_source <- function(ubigeo, source = "osm", fallback_used = FALSE, solo = NULL) {
   source <- match.arg(as.character(source %||% "osm"), c("inei", "osm"))
   ubigeo <- .pulso_ceros_izq(6L, as.character(ubigeo %||% ""))
   meta <- .hojas_ruta_cartografia_calles_meta_source(source, ubigeo)
@@ -2588,10 +2561,10 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
   }
 
   local <- .hojas_ruta_read_json_any(packaged_file)
-  active_features <- local$features %||% list()
+  active_features <- .hojas_ruta_calles_solo(local$features %||% list(), solo)
   district_bbox <- .hojas_ruta_block_map_bbox_for_ubigeo(ubigeo)
   context_bbox <- .hojas_ruta_bbox_expand(district_bbox, pad = 0.10)
-  neighbor_pack <- .hojas_ruta_street_neighbor_features(ubigeo, context_bbox, source = source)
+  neighbor_pack <- .hojas_ruta_street_neighbor_features(ubigeo, context_bbox, source = source, solo = solo)
   merged <- c(active_features, neighbor_pack$features %||% list())
   if (length(merged)) {
     keys <- vapply(merged, .hojas_ruta_street_feature_key, character(1))
@@ -2624,17 +2597,18 @@ hojas_ruta_zone_map_preview_json <- function(ubigeo) {
 #' Cargar capa vial local por distrito; INEI 2017 es la fuente primaria.
 #'
 #' @param ubigeo UBIGEO de distrito.
+#' @param solo Función que dice qué calles conservar, o `NULL` para todas.
 #' @return Lista serializable con GeoJSON, metadatos y alertas.
 #' @export
-hojas_ruta_street_map_preview <- function(ubigeo) {
+hojas_ruta_street_map_preview <- function(ubigeo, solo = NULL) {
   ubigeo <- .pulso_ceros_izq(6L, as.character(ubigeo %||% ""))
   inei_file <- .hojas_ruta_street_map_packaged_file(ubigeo, source = "inei")
   if (file.exists(inei_file)) {
-    out <- .hojas_ruta_street_map_preview_source(ubigeo, source = "inei")
+    out <- .hojas_ruta_street_map_preview_source(ubigeo, source = "inei", solo = solo)
     out$source <- hojas_ruta_cartografia_calles_meta(ubigeo)
     return(out)
   }
-  out <- .hojas_ruta_street_map_preview_source(ubigeo, source = "osm", fallback_used = TRUE)
+  out <- .hojas_ruta_street_map_preview_source(ubigeo, source = "osm", fallback_used = TRUE, solo = solo)
   out$source <- hojas_ruta_cartografia_calles_meta(ubigeo)
   out
 }
