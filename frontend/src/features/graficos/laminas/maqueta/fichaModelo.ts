@@ -70,7 +70,7 @@ export function coloresDeEscala(opciones: readonly OpcionMaqueta[]): string[] {
   return opciones.map((o, k) => (o.color && k < 10 ? o.color : gris(Math.min(k, n - 1), n, esRespuestaResidual(o.rotulo))));
 }
 
-/** La lectura de multiapiladas, como la nombra su editor (`detectIntent` de MultiApiladasBuilder). */
+/** La lectura de multiapiladas, como la nombra su editor (multiapiladas/resumenBloque.ts). */
 export function lecturaMulti(args: Readonly<Record<string, unknown>>): string {
   if (args.modo === "multilista") return "Bloques";
   if (args.modo === "cruce") return "Una pregunta por grupos";
@@ -345,7 +345,7 @@ function fichaBase(r: RanuraMaqueta, nombreTipo: string | null, conteos?: readon
   const bloquesForma: BloqueForma[] = Array.from({ length: nBloques }, (_, i) => {
     const qs = r.preguntas.filter((q) => q.bloque === i);
     const opciones = qs[0]?.opciones ?? [];
-    return { titulo: r.bloques[i]?.titulo ?? null, colores: coloresDeEscala(opciones), ttb: qs.some((q) => q.ttb), temas: qs.map((q) => ({ filas: q.filas })) };
+    return { titulo: r.bloques[i]?.titulo ?? null, colores: coloresDeEscala(opciones), ttb: qs.some((q) => q.ttb && !q.ttbPendiente), temas: qs.map((q) => ({ filas: q.filas })) };
   }).filter((b) => b.temas.length);
   const { bloques: salen, partes } = primeraParte(bloquesForma);
   // La ficha describe la parte que se dibuja: sus preguntas y sus escalas; lo demás lo dice el aviso.
@@ -366,7 +366,7 @@ function fichaBase(r: RanuraMaqueta, nombreTipo: string | null, conteos?: readon
   const ajustes: string[] = [];
   const conTtb = salen.filter((b) => b.ttb).length;
   // M2 (catálogo del recetario): sin respuestas elegidas el motor omite la columna y avisa; la ficha no la promete.
-  const ttbSinRespuestas = conTtb > 0 && Array.isArray(r.twoBox.etiquetas) && r.twoBox.etiquetas.length === 0;
+  const ttbSinRespuestas = preguntasParte.some((q) => q.ttbPendiente) || conTtb > 0 && Array.isArray(r.twoBox.etiquetas) && r.twoBox.etiquetas.length === 0;
   if (conTtb) ajustes.push(conTtb === salen.length ? "Top Two Box" : "Top Two Box en un bloque");
   const btb = conTtb > 0 && r.twoBox.btb && !ttbSinRespuestas;
   if (btb) ajustes.push("Bottom Two Box");

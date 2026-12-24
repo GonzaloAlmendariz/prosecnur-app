@@ -45,9 +45,9 @@ export function Top2BoxSelector({ categorias, seleccion, onChange, nombre = "Top
           );
         })}
       </div>
-      <div style={{ ...mensajeStyle, color: estado.tono === "ok" ? "var(--pulso-success-fg)" : "var(--pulso-warn-fg)" }} data-qa="top2box-estado">
+      {seleccion.length > 0 && <div style={{ ...mensajeStyle, color: estado.tono === "ok" ? "var(--pulso-success-fg)" : "var(--pulso-warn-fg)" }} data-qa="top2box-estado">
         {estado.mensaje}
-      </div>
+      </div>}
     </div>
   );
 }

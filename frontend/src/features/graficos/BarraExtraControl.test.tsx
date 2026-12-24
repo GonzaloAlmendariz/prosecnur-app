@@ -45,7 +45,7 @@ describe("BarraExtraControl", () => {
   it("un box sin categorías: ofrece elegirlas y avisa que la columna no sale", () => {
     const html = pintar(["top2box"]);
     expect(html).toContain('data-qa="top2box-selector"');
-    expect(html).toContain("Sin categorías elegidas: la columna Top Two Box no sale hasta que elijas al menos una.");
+    expect(html).toContain("Sin categorías elegidas: la columna Top Two Box no sale en la lámina.");
   });
 
   it("con categorías elegidas no hay aviso y los chips de la escala quedan marcados", () => {
