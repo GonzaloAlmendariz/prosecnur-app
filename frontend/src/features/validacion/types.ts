@@ -528,8 +528,9 @@ export type InstrumentoOperationalConfig = {
 /** Candidatas que la app propone para declarar cada rol. Read-only. */
 export type RolesSugerencias = {
   identidad: {
-    llaves: Array<{ variable: string; distintos: number; porque: string }>;
-    agentes: Array<{ variable: string; distintos: number; porque: string }>;
+    /** `etiqueta`: el enunciado en el formulario; "" si no lo tiene. */
+    llaves: Array<{ variable: string; etiqueta?: string; distintos: number; porque: string }>;
+    agentes: Array<{ variable: string; etiqueta?: string; distintos: number; porque: string }>;
     /** Columnas que se leen como fecha (misma lectura que "Fecha fuera del operativo"). */
     fechas?: Array<{ variable: string; distintos: number; porque: string }>;
   };

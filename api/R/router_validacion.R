@@ -1888,7 +1888,10 @@ mount_validacion <- function(pr) {
         list(
           ok = TRUE,
           base_nombre = base %||% NA_character_,
-          identidad = tryCatch(identidad_candidatas(data), error = function(e) vacio$identidad),
+          identidad = tryCatch(identidad_candidatas(
+            data, survey = survey,
+            declarados = .roles_declarados_en_monitoreo(session_get(sid)$monitoreo_config)
+          ), error = function(e) vacio$identidad),
           periodo = if (length(periodo)) periodo[[1]]$semilla else NULL,
           caso_valido = cv,
           abiertas = abiertas
