@@ -10,11 +10,15 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import {
   apiSupervisionDesmarcar,
+  apiSupervisionDesmarcarVarios,
   apiSupervisionMarcados,
   apiSupervisionMarcar,
+  apiSupervisionMarcarVarios,
   type MarcadoDeSupervision,
   type SupervisadoEnRonda,
 } from "../../../../../api/monitoreoTelefonico";
+import { toast } from "../../../../../components/toasterStore";
+import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { claveDeCodigo, mensajeDeError } from "./rondasModel";
 
@@ -41,9 +45,14 @@ type EstadoDeMarcados = {
   /** Marca si no está marcado; si lo está, lo quita. */
   alternar: (codigo: string, nota?: string) => Promise<void>;
   quitar: (codigo: string) => Promise<void>;
+  /** Los casos elegidos en una tabla, en un solo pedido y con un solo aviso. */
+  marcarVarios: (codigos: readonly string[]) => Promise<void>;
+  quitarVarios: (codigos: readonly string[]) => Promise<void>;
   /** Lo que devuelve el motor al guardar una ronda: los marcados que quedan y los ya supervisados. */
   reemplazar: (marcados: MarcadoDeSupervision[], supervisados?: SupervisadoEnRonda[]) => void;
 };
+
+const casosDe = (cantidad: number) => `${formatoConteo(cantidad)} ${cantidad === 1 ? "caso" : "casos"}`;
 
 export const useMarcadosDeSupervisionStore = create<EstadoDeMarcados>()((set, get) => {
   const quitar = (codigo: string) => {
@@ -91,6 +100,39 @@ export const useMarcadosDeSupervisionStore = create<EstadoDeMarcados>()((set, ge
           { hecho: `Caso ${codigo} marcado para supervisar`, pedido: () => apiSupervisionDesmarcar(codigo) })
     ),
     quitar,
+    marcarVarios: async (codigos) => {
+      const antes = new Set(get().marcados.map((marcado) => claveDeCodigo(marcado.codigo)));
+      try {
+        const { marcados, omitidos } = await apiSupervisionMarcarVarios([...codigos]);
+        set({ marcados, cargado: true });
+        const pedidos = new Set(codigos.map(claveDeCodigo));
+        const nuevos = marcados.map((marcado) => marcado.codigo)
+          .filter((codigo) => pedidos.has(claveDeCodigo(codigo)) && !antes.has(claveDeCodigo(codigo)));
+        if (nuevos.length) {
+          avisarConDeshacer(`${casosDe(nuevos.length)} en supervisión`, async () => set({ marcados: await apiSupervisionDesmarcarVarios(nuevos) }));
+        }
+        if (omitidos.length) {
+          toast.error(`${casosDe(omitidos.length)} sin marcar`, { detalle: omitidos.slice(0, 3).map((item) => item.motivo).join(" ") });
+        }
+      } catch (error) {
+        toast.error("No se marcaron los casos", { detalle: mensajeDeError(error) });
+      }
+    },
+    quitarVarios: async (codigos) => {
+      const pedidos = new Set(codigos.map(claveDeCodigo));
+      const quitados = get().marcados.filter((marcado) => pedidos.has(claveDeCodigo(marcado.codigo)));
+      if (!quitados.length) return;
+      try {
+        set({ marcados: await apiSupervisionDesmarcarVarios(quitados.map((marcado) => marcado.codigo)), cargado: true });
+        avisarConDeshacer(`${casosDe(quitados.length)} fuera de la supervisión`, async () => {
+          let { marcados } = await apiSupervisionMarcarVarios(quitados.map((marcado) => marcado.codigo));
+          for (const { codigo, nota } of quitados) if (nota) marcados = await apiSupervisionMarcar({ codigo, nota });
+          set({ marcados });
+        });
+      } catch (error) {
+        toast.error("No se quitaron los casos", { detalle: mensajeDeError(error) });
+      }
+    },
     reemplazar: (marcados, supervisados) => set((estado) => ({ marcados, supervisados: supervisados ?? estado.supervisados, cargado: true })),
   };
 });

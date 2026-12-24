@@ -73,6 +73,8 @@ const KIT = new Set([
  * hoy: 79 en 53 archivos. Solo baja.
  */
 const SNAPSHOT_CASILLAS: Record<string, number> = {
+  // La casilla de selección múltiple de las tablas largas: una sola para toda la app.
+  "components/seleccion/CasillaDeSeleccion.tsx": 1,
   "features/analitica/panes/ComparativosLista.tsx": 2,
   "features/carga/ArmonizacionFilaEditor.tsx": 1,
   // L6: las 3 casillas de BasesPanel se fueron con el asistente independiente y su auditoría.

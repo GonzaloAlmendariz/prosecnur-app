@@ -183,6 +183,18 @@ test_that("marcar: idempotente, por clave, 422 si no está en el corte y 409 si 
   expect_false(monitoreo_supervision_desmarcar(list(), "DIR-003")$quitado)
 })
 
+test_that("marcar varios casos conserva los anteriores y dice cuáles no se pudieron marcar", {
+  conocidos <- .monitoreo_supervision_conocidos(dir_base(6L))
+  previos <- list(list(codigo = "DIR-001", nota = "Voz distinta", marcado_en = "t1"))
+  hecho <- monitoreo_supervision_marcar_varios(previos, c("DIR-001", "DIR-002", "DIR-003", "DIR-777"), conocidos,
+                                               ya = .monitoreo_nombre_clave("DIR-003"))
+  expect_identical(vapply(hecho$marcados, `[[`, "", "codigo"), c("DIR-001", "DIR-002"))
+  expect_identical(hecho$marcados[[1]]$nota, "Voz distinta")
+  expect_identical(vapply(hecho$omitidos, `[[`, "", "codigo"), c("DIR-003", "DIR-777"))
+  expect_match(hecho$omitidos[[1]]$motivo, "ya se supervisó")
+  expect_identical(.monitoreo_supervision_marcados_codigos_de(list(codigos = list("A", " A ", "", "B"))), c("A", "B"))
+})
+
 test_that("los marcados que entraron a la ronda salen de la lista; los demás quedan", {
   base <- dir_base(n = 20L)
   marcados <- list(list(codigo = "DIR-002", nota = "a", marcado_en = "t"), list(codigo = "DIR-901", nota = "", marcado_en = "t"))
