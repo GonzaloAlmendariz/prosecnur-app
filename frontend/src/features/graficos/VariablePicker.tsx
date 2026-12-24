@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Database, Plus, Search, X } from "lucide-react";
 import { useVariables, parseVarRef, formatVarRef } from "./useVariables";
@@ -64,6 +64,10 @@ type Props = {
   tituloDeLista?: string;
   /** El selector agrega a una lista: se muestra como acción, con "+". */
   agrega?: boolean;
+  /** Contenido propio del disparador: la celda de la tabla de variables (código, barra y casos). */
+  celda?: ReactNode;
+  /** Nombre accesible del disparador con `celda`. */
+  etiquetaCelda?: string;
   /** Título de la lista abierta, cuando la ranura nombra lo que pide ("Elegir la pregunta" en el catálogo). */
   tituloLista?: string;
 };
@@ -85,7 +89,7 @@ type Props = {
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
   admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false, portalEn, tituloLista,
-  excluir, escalaAncla, bloqueo, tituloDeLista, agrega = false,
+  excluir, escalaAncla, bloqueo, tituloDeLista, agrega = false, celda, etiquetaCelda,
 }: Props) {
   const admiteIndicadores = admiteIndicadoresProp || soloIndicadores;
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
@@ -260,6 +264,8 @@ export default function VariablePicker({
     // Una pregunta de la tabla lleva su fuente: es la que el motor lee.
     const deOtraFuente = !!fuente && fuente !== pickerSource;
     onChange(formatVarRef(fuente ?? pickerSource, newName, conPrefijo || deOtraFuente));
+    // El que agrega a una lista queda abierto: se eligen varias preguntas seguidas y se cierra con Esc o fuera.
+    if (agrega) return;
     setOpen(false);
     setQuery("");
   }
@@ -316,7 +322,7 @@ export default function VariablePicker({
 
   const repetida = !!selectedVar && !!tituloDeLista && textoPlano(tituloDeLista).trim() === String(selectedLabel).trim();
   return (
-    <div className={`pulso-gv2-variable-picker${agrega ? " is-agregar" : ""}${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
+    <div className={`pulso-gv2-variable-picker${agrega ? " is-agregar" : ""}${celda ? " is-celda" : ""}${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
       <button
         type="button"
         className={`pulso-gv2-variable-trigger ${selectedVar || indicadorElegido ? "has-value" : ""}`}
@@ -325,7 +331,10 @@ export default function VariablePicker({
         title={bloqueo ?? (repetida ? String(selectedLabel) : undefined)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={celda ? etiquetaCelda : undefined}
       >
+        {celda && <ChevronDown size={14} aria-hidden="true" className="pulso-gv2-variable-flecha" />}
+        {celda ?? <>
         <span className="pulso-gv2-variable-trigger-icon" aria-hidden="true">
           {agrega ? <Plus size={14} /> : <Database size={14} />}
         </span>
@@ -345,6 +354,7 @@ export default function VariablePicker({
           <span className="pulso-gv2-variable-trigger-source">{selectedSourceLabel}</span>
         ) : null}
         <ChevronDown size={14} className="pulso-gv2-variable-trigger-chevron" />
+        </>}
       </button>
 
       {allowEmpty && (selectedVar || idIndicador) && (

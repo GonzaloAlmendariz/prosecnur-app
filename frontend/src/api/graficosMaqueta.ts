@@ -10,7 +10,8 @@ import { apiFetch, handle, headers } from "./core";
 import type { Slide } from "./graficos";
 
 export type CategoriaEscala = { rotulo: string; color: string; leyenda: boolean };
-export type FilaEscala = { rotulo: string; tema: string | null; total: boolean; u: number[]; cifras: string[]; caja: string | null; caja2: string | null };
+/** `id` y `grupoId` ubican la barra en la tabla de variables del editor: la pregunta, o el tema y su público. */
+export type FilaEscala = { id?: string; grupoId?: string | null; n?: number | null; rotulo: string; tema: string | null; total: boolean; u: number[]; cifras: string[]; caja: string | null; caja2: string | null };
 export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null };
 export type DibujoDivergente = {
   forma: "divergente"; categorias: { rotulo: string; color: string; lado: string }[]; ordenNeg: number[]; ordenPos: number[];
@@ -80,7 +81,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       return conFilas({
         forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2),
         categorias: lista(r.categorias).map(obj).map((c) => ({ rotulo: texto(c.rotulo), color: texto(c.color), leyenda: c.leyenda !== false })),
-        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), tema: textoONulo(f.tema), total: f.total === true, u: numeros(f.u), cifras: textos(f.cifras), caja: textoONulo(f.caja), caja2: textoONulo(f.caja2) })),
+        filas: filas.map((f) => ({ id: texto(f.id), grupoId: textoONulo(f.grupo_id), n: numero(f.n), rotulo: texto(f.rotulo), tema: textoONulo(f.tema), total: f.total === true, u: numeros(f.u), cifras: textos(f.cifras), caja: textoONulo(f.caja), caja2: textoONulo(f.caja2) })),
       }, filas.length);
     case "divergente":
       return conFilas({

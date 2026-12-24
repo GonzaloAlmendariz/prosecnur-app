@@ -193,10 +193,6 @@
 }
 
 /* Lista de preguntas de un gráfico (ListaPreguntas.tsx, I1 del catálogo del recetario). */
-.pulso-f6-preguntas { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.pulso-f6-preguntas.is-temas li { display: grid; gap: 2px; padding: 6px 8px; border: 1px solid var(--pulso-border); border-radius: 8px; }
-.pulso-f6-preguntas-tema { font-weight: 600; color: var(--pulso-text); }
-.pulso-f6-preguntas-refs { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); overflow-wrap: anywhere; }
 
 /* «Destacar» del ranking con puntos (I4): las respuestas son ChipSeleccion del kit (W3). La ficha propia de abajo queda
    para las de una sola respuesta (`is-unica`: el centro de la dona, la significancia), que son radio/checkbox. */

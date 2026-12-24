@@ -2,12 +2,13 @@
 //
 // Antes no tenía control: el inspector de las barras divergentes decía «Elige una pregunta…» con seis preguntas en la
 // lámina, y la serie temporal y la tabla no decían qué preguntas tenían. Una lista se edita aquí (ordenar, quitar,
-// agregar); unos temas con sus preguntas por base se muestran. P21: la serie temporal, el radar entre públicos y la
+// agregar); unos temas con sus preguntas por base van en TemasDeLista. P21: la serie temporal, el radar entre públicos y la
 // brecha entre dos bases ya no pasan por aquí: se arman con temas por público (temasEquivalentes/).
 
 import VariablePicker from "../VariablePicker";
 import { parseVarRef, useVariables } from "../useVariables";
 import { FilasDePreguntas, filaDeVariable, type FilaDePregunta } from "../preguntas/FilasDePreguntas";
+import { TemasDeLista } from "./TemasDeLista";
 import type { TipoIndicador } from "../../../api/indicadores";
 import { baseDeRefIndicador, esRefIndicador, idDeRefIndicador } from "../refIndicador";
 import { useIndicadoresDeBase } from "../useIndicadoresDeBase";
@@ -19,9 +20,11 @@ type Props = {
   /** Sólo indicadores, sin preguntas de la base (las barras de indicadores). */
   soloIndicadores?: boolean;
   excluirTiposIndicador?: readonly TipoIndicador[];
+  /** Cómo ordena la lámina las preguntas, si no es en el orden de la lista. */
+  ordenLamina?: string | null;
 };
 
-export function ListaPreguntas({ valor, onCambio, describe, admiteIndicadores = false, soloIndicadores = false, excluirTiposIndicador }: Props) {
+export function ListaPreguntas({ valor, onCambio, describe, admiteIndicadores = false, soloIndicadores = false, excluirTiposIndicador, ordenLamina }: Props) {
   const { variables, baseActiva } = useVariables();
   const lista = (Array.isArray(valor) ? valor : []).map(String).filter(Boolean);
   // Un indicador se nombra como en Analítica, no por su id: se leen los de la base del primero citado.
@@ -43,29 +46,25 @@ export function ListaPreguntas({ valor, onCambio, describe, admiteIndicadores = 
   };
 
   if (valor && typeof valor === "object" && !Array.isArray(valor)) {
-    const temas = Object.entries(valor as Record<string, unknown>);
+    const temas = Object.entries(valor as Record<string, unknown>).map(([tema, refs]) => [tema, (Array.isArray(refs) ? refs : [refs]).map(String)] as const);
     return (
-      <ul className="pulso-f6-preguntas is-temas" aria-describedby={describe} data-qa-geometry-group="graficos/f6-preguntas" data-qa-geometry-contract="intrinsic">
-        {temas.map(([tema, refs]) => (
-          <li key={tema}>
-            <span className="pulso-f6-preguntas-tema">{tema}</span>
-            <span className="pulso-f6-preguntas-refs">{(Array.isArray(refs) ? refs : [refs]).map((r) => nombre(String(r))).join(", ")}</span>
-          </li>
-        ))}
-      </ul>
+      <div aria-describedby={describe}>
+        <TemasDeLista temas={temas} variables={variables} onChange={(s) => onCambio(Object.fromEntries(s))} />
+      </div>
     );
   }
 
   const publicos = new Set(variables.map((v) => v.source)).size;
   const filas = lista.map((ref): FilaDePregunta => {
     const r = parseVarRef(ref);
-    if (esRefIndicador(ref) || r.name === "*") return { ref, texto: nombre(ref), datos: [] };
+    if (esRefIndicador(ref) || r.name === "*") return { ref, texto: nombre(ref) };
     return filaDeVariable(ref, variables.find((x) => x.name === r.name && (!r.source || x.source === r.source)), publicos > 1);
   });
   return (
     <div aria-describedby={describe}>
-      <FilasDePreguntas filas={filas} onChange={onCambio} etiqueta={soloIndicadores ? "Indicadores del gráfico" : "Preguntas del gráfico"}>
-        <VariablePicker agrega value={null} onChange={(v) => v && onCambio([...lista, v])} placeholder={soloIndicadores ? "Agregar indicador" : "Agregar pregunta"}
+      <FilasDePreguntas ordenLamina={ordenLamina} filas={filas} onChange={onCambio} etiqueta={soloIndicadores ? "Indicadores del gráfico" : "Preguntas del gráfico"}
+        selector={{ admiteIndicadores, soloIndicadores, excluirTiposIndicador }}>
+        <VariablePicker agrega value={null} fuenteInicial={lista.length ? parseVarRef(lista[lista.length - 1]).source ?? undefined : undefined} onChange={(v) => v && onCambio([...lista, v])} placeholder={soloIndicadores ? "Agregar indicador" : "Agregar pregunta"}
           excluir={new Set(lista)}
           admiteIndicadores={admiteIndicadores} soloIndicadores={soloIndicadores} excluirTiposIndicador={excluirTiposIndicador} />
       </FilasDePreguntas>

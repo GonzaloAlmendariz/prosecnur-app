@@ -1,14 +1,8 @@
 /* Piezas compartidas para elegir preguntas y respuestas en el panel del gráfico. Superficie intrínseca: crece con sus
    filas y el scroll es del panel. Solo tokens. */
 .pulso-lpreg { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-lpreg-lista { list-style: none; margin: 0; padding: 0; min-width: 0; border-top: 1px solid var(--pulso-border); }
-.pulso-lpreg-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-2); padding-block: var(--pulso-space-2); border-bottom: 1px solid var(--pulso-border); }
-.pulso-lpreg-texto { display: grid; gap: 2px; min-width: 0; }
-.pulso-lpreg-enunciado { color: var(--pulso-text); font-size: var(--pulso-type-body-size); line-height: 1.35; overflow-wrap: anywhere; }
 .pulso-lpreg-datos { display: flex; flex-wrap: wrap; gap: 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
 .pulso-lpreg-datos.is-aviso, .pulso-lpreg-datos .is-aviso { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
-.pulso-lpreg-acciones { display: flex; align-items: center; gap: 2px; flex: none; }
-.pulso-lpreg-entre { grid-column: 1 / -1; min-width: 0; }
 .pulso-lpreg-fichas { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); min-width: 0; }
 
 /* El selector de preguntas, igual en todo el panel: una fila con el enunciado entero, sin ícono ni relleno. */
@@ -20,8 +14,6 @@
 /* Con pregunta elegida, la X de quitarla ocupa el lugar de la flecha: toda la fila sigue abriendo el selector. */
 .pulso-f6-panel-grafico .pulso-gv2-variable-picker.has-clear .pulso-gv2-variable-trigger { grid-template-columns: minmax(0, 1fr) auto; padding-right: 34px; }
 .pulso-f6-panel-grafico .pulso-gv2-variable-picker.has-clear .pulso-gv2-variable-trigger-chevron { display: none; }
-/* En las filas con rótulo a la izquierda, el público va bajo el enunciado para no estrecharlo. */
-.pulso-f6-panel-grafico .pulso-mapi-linea .pulso-gv2-variable-trigger-source { grid-column: 1; grid-row: 2; justify-self: start; }
 .pulso-f6-panel-grafico .pulso-gv2-variable-trigger:not(.has-value) .pulso-gv2-variable-trigger-copy strong { color: var(--pulso-text-soft); }
 
 /* El selector que agrega a la lista se ve como la acción que es: el mismo botón con "+" de "Agregar tema". */

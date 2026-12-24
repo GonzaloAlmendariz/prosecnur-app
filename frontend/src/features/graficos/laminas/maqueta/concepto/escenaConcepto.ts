@@ -23,6 +23,8 @@ export type EntradaConcepto = {
   w: number;
   h: number;
   familia: string;
+  /** Filas que se dibujan como máximo; la mesa de edición las muestra todas. */
+  maxFilas?: number;
 };
 
 /** ¿Tiene dibujo conceptual? Si no, la maqueta muestra la ficha del tipo. */
@@ -74,6 +76,7 @@ function partes(t: Trazador, d: DibujoPartes, c: Caja): void {
     // El rótulo de la columna de cifras comparte el último renglón del título del bloque.
     const sube = p.dibujo.forma === "escala" && p.dibujo.filas.length > 1 && !!p.dibujo.caja;
     const cab = L.length ? L.length * 17 + (sube ? -15 : 6) : 0;
+    t.bloqueActual = i;
     dibujar(t, p.dibujo, { ...caja, y: caja.y + cab, h: caja.h - cab }, p.titulo, !leyendas);
     if (vertical && altos[i]) t.leyenda(leyendas![i], c.x, c.x + c.w, a + q + altos[i] - 3);
     a += q + sep + (vertical ? altos[i] : 0);
@@ -142,7 +145,7 @@ function filtroConLlave(t: Trazador, d: DibujoMaqueta & { forma: "barras" }, c: 
 }
 
 export function escenaConcepto(e: EntradaConcepto): Pieza[] {
-  const t = new Trazador(e.familia), chica = e.h < 150, z = chica || e.w < 420 ? 14 : 15, peso = chica || e.w < 420 ? 700 : 400;
+  const t = new Trazador(e.familia, e.maxFilas), chica = e.h < 150, z = chica || e.w < 420 ? 14 : 15, peso = chica || e.w < 420 ? 700 : 400;
   // La cifra suelta lleva su rótulo debajo, no una cabecera.
   const cifra = e.dibujo?.forma === "cifra";
   // El rótulo de la columna de cifras comparte el último renglón de la pregunta: las filas ganan ese alto.

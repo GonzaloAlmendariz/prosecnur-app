@@ -126,4 +126,4 @@ export function cabeOtroTema(temas: readonly TemaConRefs[], publicos: number, cu
 }
 
 /** Texto breve para un «agregar» deshabilitado por el tope. */
-export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es una sola premisa por públicos.`;
+export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es un solo enunciado por públicos.`;

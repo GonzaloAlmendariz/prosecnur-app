@@ -14,7 +14,7 @@ import { AyudaGlobo } from "../laminas/AyudaGlobo";
 import { LECTURA_TEMAS, type TipoTemas } from "./lecturaTemas";
 import {
   argsATemas, basesAGuardar, basesDeBrecha, basesDeclaradas, basesDelPar, casillasDePublicos, codigosComunes, conBases, conCodigo, elegirEnPar, corteGuardado, avisoCriteriosRadar, faltaEnBrechaBases, faltaEnRadarPublicos, REGLA_CRITERIOS_RADAR,
-  faltaEnSerie, esSelectOne, temasAArgs,
+  faltaEnSerie, esSelectOne, medicionesDeSerie, temasAArgs,
 } from "./temasEquivalentesModel";
 import { useEquivalenciasDeTemas } from "./useEquivalenciasDeTemas";
 import { SeparadorEntreFilas } from "../laminas/brecha/SeparadorEntreFilas";
@@ -26,6 +26,8 @@ type Props = {
   tipo: TipoTemas;
   args: Readonly<Record<string, unknown>>;
   onCambio: (patch: Record<string, unknown>) => void;
+  /** Cómo ordena la lámina los temas, si no es en el orden de la tabla. */
+  ordenLamina?: string | null;
 };
 
 const ORDINAL_PUBLICO: readonly string[] = ["Primero", "Segundo", "Tercero", "Cuarto"];
@@ -34,7 +36,7 @@ const SIN_PUBLICO = "__ninguno";
 
 const nuevoTema = (n: number): TemaPublicos => ({ key: `tema_${n}`, title: "", vars: [] });
 
-export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
+export function EditorTemasEquivalentes({ tipo, args, onCambio, ordenLamina }: Props) {
   const id = useId();
   const { variables, sources } = useVariables();
   const eq = useEquivalenciasDeTemas(true);
@@ -53,13 +55,14 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
   const casillas = casillasDePublicos(basesEstudio.length, basesBrecha.length);
   const elegidasBrecha = basesBrecha.filter(Boolean);
   const separadores = separadoresDe(args);
-  const periodos = ordenEfectivo(eq.periodos, eq.bases.length ? eq.bases : basesEstudio);
+  const disponibles = ordenEfectivo(eq.periodos, eq.bases.length ? eq.bases : basesEstudio);
+  const periodos = medicionesDeSerie(args, temas, disponibles);
 
-  const publicos = tipo === "radar" ? basesEstudio : tipo === "brecha" ? basesBrecha.filter(Boolean) : periodos;
+  const publicos = tipo === "radar" ? basesEstudio : tipo === "brecha" ? basesBrecha.filter(Boolean) : [...periodos, ...disponibles.filter((p) => !periodos.includes(p))];
 
   const conTemas = (next: readonly TemaPublicos[]) => {
     const extra: Record<string, unknown> =
-      tipo === "brecha" ? { cruce: null, grupos: null } : tipo === "serie" ? { orden_periodos: periodos } : {};
+      tipo === "brecha" ? { cruce: null, grupos: null } : tipo === "serie" ? { orden_periodos: medicionesDeSerie(args, next, disponibles) } : {};
     onCambio({ ...temasAArgs(next), ...extra });
   };
 
@@ -89,7 +92,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
     : p1 && p2
       ? `La brecha es ${nombrePublico(p1)} menos ${nombrePublico(p2)}: si ${nombrePublico(p1)} está arriba, sale con signo +.`
       : "Con dos públicos, la brecha es el primero menos el segundo; con tres o cuatro, el mayor menos el menor.";
-  const faltanBases = tipo === "radar" ? basesEstudio.length < 2 : tipo === "serie" ? periodos.length < 2 : false;
+  const faltanBases = tipo === "radar" ? basesEstudio.length < 2 : tipo === "serie" ? disponibles.length < 2 : false;
 
   const avisoCriterios = tipo === "radar" ? avisoCriteriosRadar(temas.length) : null;
   return (
@@ -138,7 +141,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
       ) : publicos.length > 0 ? (
         <>
         <span className="pulso-f6-dato-rotulo">Temas <AyudaGlobo rotulo="Temas" detalle={tipo === "radar" ? `${LECTURA_TEMAS.radar} ${REGLA_CRITERIOS_RADAR}` : LECTURA_TEMAS[tipo]} /></span>
-        <TemasPorPublico temas={temas} publicos={publicos} variables={variables} matriz={eq.matriz} filtroTipo={esSelectOne} nuevoTema={nuevoTema} onChange={conTemas}
+        <TemasPorPublico ordenLamina={ordenLamina} temas={temas} publicos={publicos} variables={variables} matriz={eq.matriz} filtroTipo={esSelectOne} nuevoTema={nuevoTema} onChange={conTemas}
           // D4: un separador entre dos temas con un clic (el motor nunca lo pone solo). Ronda 20: en todo dumbbell, también
           // la versión base, que lo dibuja desde d2fb002ab.
           entreTemas={tipo === "brecha" ? (i) => (

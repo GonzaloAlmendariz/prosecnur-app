@@ -88,6 +88,9 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/carga/segmentos/SegmentosPanel.tsx": 1,
   "features/codificacion/AgruparCategoriasCodificador.tsx": 3,
   "features/graficos/estiloInforme/SeccionCalculos.tsx": 1,
+  // La tabla de variables del gráfico es un editor: cada celda es un selector con su barra y el alto sale del enunciado.
+  // PulsoTable es de una línea por celda, para leer.
+  "features/graficos/laminas/editorGrafico/TablaVariables.tsx": 1,
   "features/graficos/laminas/selectores/MedidasEstandar.tsx": 1,
   "features/procesamiento/ProcessingSheetViewer.tsx": 1,
   "features/recopiladores/AccessSection.tsx": 1,

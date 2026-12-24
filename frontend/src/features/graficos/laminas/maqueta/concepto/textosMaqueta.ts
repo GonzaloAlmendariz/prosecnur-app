@@ -18,6 +18,13 @@ export function lineaDelGrafico(p: { subtitulo: string | null; dibujo: DibujoMaq
   return dibujo?.subtitulo ?? (!conTitulo || !dibujo || dibujo.conPregunta ? pregunta : null);
 }
 
+/** ¿El motor ya dibujó la columna de Top Two Box en toda escala que la admite? Entonces no falta elegir sus respuestas. */
+export function dibujaLaCaja(dibujo: DibujoMaqueta | null | undefined): boolean {
+  const partes = !dibujo ? [] : dibujo.forma === "partes" ? dibujo.partes.map((p) => p.dibujo) : [dibujo];
+  const escalas = partes.flatMap((d) => (d.forma === "escala" && d.categorias.length >= 3 ? [d] : []));
+  return escalas.length > 0 && escalas.every((d) => d.filas.some((f) => f.caja !== null));
+}
+
 /** Por qué la ficha no trae cifras, cuando la causa no está ya a la vista. */
 export function avisoSinCifras(dibujo: DibujoMaqueta | null | undefined, faltaPregunta: boolean): string[] {
   if (!dibujo || faltaPregunta) return [];

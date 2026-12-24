@@ -22,6 +22,7 @@ import {
   Loader2,
   Plus,
   SlidersHorizontal,
+  ArrowLeft,
 } from "../../../vendor/lucide-react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -106,6 +107,8 @@ type Props = {
   formas?: PreviewFormas | null;
   /** Lleva a la parte de Formato donde se cambia esa pieza para todas las láminas (marcas bajo la hoja y guías). */
   onEditarEnFormato?: (pieza: ClavePieza) => void;
+  /** Se está editando un gráfico: la barra vuelve a la lámina y lleva el tipo del gráfico (editorGrafico/mesaEdicion.tsx). */
+  edicion?: { onVolver: () => void; zonaTipo: (el: HTMLElement | null) => void } | null;
 };
 
 
@@ -118,7 +121,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 export function VisorLamina({
   slide, verComoQueda, onAlternarComoQueda, previaTodas, onAlternarTodas, onTexto, onInsertarLamina,
   lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura,
-  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null, onEditarEnFormato,
+  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null, onEditarEnFormato, edicion = null,
 }: Props) {
   const descarga = useGeneracion({ titulo: "Lámina en PowerPoint", modulo: "Procesamiento", formato: "pptx", articulo: "la" });
   const descargando = descarga.estado.fase === "en_curso";
@@ -182,7 +185,12 @@ export function VisorLamina({
       <header ref={barraRef} className="pulso-f6-visor-barra" data-compacta={compacta}>
         {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); "+ Lámina" es EL primario; ‹ ›
             y la descarga son íconos quietos. */}
-        <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
+        {edicion ? (
+          <PulsoButton variant="secondary" data-volver-a-la-lamina="" onClick={edicion.onVolver}>
+            <ArrowLeft aria-hidden="true" />
+            Volver a la lámina
+          </PulsoButton>
+        ) : <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
           <PulsoButton
             variant="secondary"
             className="pulso-f6-visor-estructura"
@@ -193,21 +201,21 @@ export function VisorLamina({
             <ListTree aria-hidden="true" />
             <span className="pulso-f6-solo-ancho pulso-f6-rotulo-estrecho">Estructura</span>
           </PulsoButton>
-        </BotonConTecla>
+        </BotonConTecla>}
         <PulsoButton variant="icon" tone="quiet" aria-label="Lámina anterior" disabled={lamina.posicion <= 1} onClick={() => onIr(lamina.posicion - 1)}>
           <ChevronLeft aria-hidden="true" />
         </PulsoButton>
         <PulsoButton variant="icon" tone="quiet" aria-label="Lámina siguiente" disabled={lamina.posicion >= total} onClick={() => onIr(lamina.posicion + 1)}>
           <ChevronRight aria-hidden="true" />
         </PulsoButton>
-        <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
+        {!edicion && <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
           <PulsoButton variant="primary" className="pulso-f6-visor-insertar" aria-label="Insertar lámina" onClick={onInsertarLamina}>
             <Plus aria-hidden="true" />
             <span className="pulso-f6-rotulo-minimo">Lámina</span>
           </PulsoButton>
-        </BotonConTecla>
+        </BotonConTecla>}
         <DeshacerEnBarra />
-        <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} titulo={lamina.tipoLabel} className="pulso-f6-visor-tipo" />
+        {!edicion && <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} titulo={lamina.tipoLabel} className="pulso-f6-visor-tipo" />}
         <p className="pulso-f6-visor-pos" aria-live="polite">
           <strong><span className="pulso-f6-rotulo-angosto">Lámina </span>{lamina.posicion} de {total}</strong>
           {nPartes > 1 && <span className="pulso-sr-only">, parte {parteActiva} de {nPartes}</span>}
@@ -246,6 +254,7 @@ export function VisorLamina({
             <BotonesPartes lamina={l} activa={parteActiva} onParte={onParte} />
           </span>
         )}
+        {edicion && <span className="pulso-mesa-tipo" ref={edicion.zonaTipo} />}
         <span className="pulso-f6-col-sp" />
         {l && l.avisos.length > 0 && (
           <PulsoButton variant="secondary" className="pulso-f6-visor-avisos" onClick={onVerAvisos}>
@@ -291,7 +300,7 @@ export function VisorLamina({
           <span className="pulso-f6-rotulo-ajustable">Previsualizar</span>
         </PulsoButton>
         {/* "Todas" (Gonzalo, 21-12): dibuja el informe entero en segundo plano, así que se pide aparte y se apaga igual. */}
-        <PulsoButton
+        {!edicion && <PulsoButton
           variant="secondary"
           className="pulso-f6-previsualizar-todas"
           aria-pressed={previaTodas}
@@ -304,13 +313,14 @@ export function VisorLamina({
         >
           <Images aria-hidden="true" />
           <span className="pulso-f6-rotulo-ajustable">Todas</span>
-        </PulsoButton>
+        </PulsoButton>}
         {/* Las guías miden el dibujo del motor: sólo existen al previsualizar, no sobre la maqueta. */}
         {verComoQueda && (
           <span className="pulso-f6-guias">
             <BotonGuias onEditarLetra={onEditarEnFormato ? () => onEditarEnFormato("letra") : undefined} modelo={guias} roles={rolesGuias} disponible={!!formas?.disponible && !cargando} hayRanuras={(formas?.ranuras.length ?? 0) > 0} />
           </span>
         )}
+        {!edicion && <>
         <span className="pulso-f6-zoom">
           <PulsoSelect
             size="sm"
@@ -333,6 +343,7 @@ export function VisorLamina({
             <span className="pulso-f6-rotulo-angosto">Ajustes</span>
           </PulsoButton>
         </BotonConTecla>
+        </>}
       </header>
 
       {/* Ancla de la forma anclada: una franja sin alto bajo la barra; el contenedor flota sobre el lienzo, con su
@@ -381,7 +392,7 @@ export function VisorLamina({
           {/* Revamp del formato (escena 4): la pieza que piden las marcas de abajo, donde el formato la pone. */}
           <CapaPiezaFormato f={formato} formas={src ? formasDeLaParte : null} />
         </figure>
-        {!conGraficosNoAplica && <MarcasDelLienzo rotuloPie={rotuloMarcaPie(formato, src ? formasDeLaParte : null)} onEditar={onEditarEnFormato} />}
+        {!conGraficosNoAplica && !edicion && <MarcasDelLienzo rotuloPie={rotuloMarcaPie(formato, src ? formasDeLaParte : null)} onEditar={onEditarEnFormato} />}
         {/* Mientras se dibuja la primera vez ya lo dicen "Generando" en la barra (con su porcentaje) y la nota de la
             maqueta; una tercera píldora sobre el borde de la hoja repetía lo mismo. */}
         {presentacion.error && (

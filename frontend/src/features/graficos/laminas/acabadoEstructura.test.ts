@@ -233,7 +233,7 @@ describe("R9-1: sin F1/F2 en lo que Láminas abre fuera de laminas/", () => {
   });
   it("qué es cada barra se elige con RadioSegmentado; cada pregunta elegida dice su público", () => {
     expect(sinComentarios(leer("../multiapiladas/SelectorTipoBarra.tsx"))).toMatch(/<RadioSegmentado<TipoBarra>[\s\S]*ancho/);
-    expect(sinComentarios(leer("../preguntas/FilasDePreguntas.tsx"))).toMatch(/conPublico && source \? \[nombrePublico\(source\)\]/);
+    expect(sinComentarios(leer("../preguntas/FilasDePreguntas.tsx"))).toMatch(/conPublico && source \? nombrePublico\(source\)/);
   });
   it("las multiapiladas se editan en el panel, con la lámina a la vista: el panel ancho queda para los filtros", () => {
     expect(sinComentarios(leer("DatosGrafico.tsx"))).toMatch(/<EditorMultiapiladas\b/);

@@ -20,13 +20,14 @@ import type { LaminaEnEstructura } from "./modeloEstructura";
 import { baseAutomatica, nBaseDeLamina, ranurasDeMaqueta } from "./modeloMaqueta";
 import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { fichaDeRanura } from "./maqueta/fichaModelo";
+import { fichaDeRanura, TTB_SIN_RESPUESTAS } from "./maqueta/fichaModelo";
 import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha";
 import { FichaRanura } from "./maqueta/FichaRanura";
 import { ConceptoRanura } from "./maqueta/concepto/ConceptoRanura";
 import { tieneDibujo } from "./maqueta/concepto/escenaConcepto";
-import { avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
+import { avisoSinCifras, dibujaLaCaja, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
 import { useAnchoHoja } from "./maqueta/concepto/useAnchoHoja";
+import { usePublicarDibujos } from "./editorGrafico/graficoEnEdicion";
 import { useCifrasMaqueta } from "./maqueta/concepto/useCifrasMaqueta";
 import { AvisoMaqueta } from "./maqueta/AvisoMaqueta";
 import { ParrafoMaqueta, unionDeRects, zonaParrafo } from "./maqueta/ParrafoMaqueta";
@@ -133,6 +134,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const ranuras = useMemo(() => ranurasDeMaqueta(slide, variables, presets, { paletas, vinculos }), [slide, variables, presets, paletas, vinculos]);
   // Las cifras de la lámina final, sin armarla: con ellas la maqueta dibuja lo que dice cada gráfico (concepto/).
   const { cifras, composicion } = useCifrasMaqueta(slide, !estructura && prepOk !== false);
+  usePublicarDibujos(slide.id, cifras);   // la tabla de variables muestra las mismas barras
   const { refHoja, unidades } = useAnchoHoja();
   const { conteos, listos: conteosListos } = useConteosMaqueta(ranuras);
   // M3: cuántas elige la regla de cada gráfico de resumen, por la misma caché que el inspector (un solo pedido).
@@ -265,7 +267,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         const retirada = r.graficador ? fichaRetirado(r.graficador, registry) : null;
         const ficha = retirada
           ? { ...conDependencia, tipo: retirada.titulo_humano, preguntas: [], publicos: [], leyendas: [], ajustes: [], faltaPregunta: false, avisos: ["Tipo retirado: sale en blanco"], retirada: true }
-          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !a.startsWith("Sale en ")), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta)] };
+          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !(a.startsWith("Sale en ") || (a === TTB_SIN_RESPUESTAS && dibujaLaCaja(cifra.dibujo)))), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta)] };
         // El dibujo conceptual con las cifras, o sus pistas mientras llegan. Sin gráfico, sin pregunta, retirado o sin dibujo
         // propio, la ficha del tipo.
         const dibujo = cifra?.dibujo ?? null;
@@ -284,7 +286,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
             onDoubleClick={() => onCambiar(r.k as number)}
           >
             {conceptual ? (
-              <ConceptoRanura key={slide.id} clave={`${slide.id}|${r.slot}`} dibujo={dibujo} recalculando={cifra?.estado === "recalculando"}
+              <ConceptoRanura key={slide.id} clave={`${slide.id}|${r.slot}`} dibujo={dibujo} enEdicion={activa} recalculando={cifra?.estado === "recalculando"}
                 titulo={conGrafico === 1
                   ? lineaDelGrafico({ subtitulo, dibujo, pregunta: ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel, conTitulo: !!tituloDeLamina(slide.payload) })
                   : ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel}

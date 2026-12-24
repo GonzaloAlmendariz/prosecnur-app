@@ -5,10 +5,13 @@
 // Cálculo y Aspecto, gruposTarjeta.ts) y cada control con su rótulo y un «?» que guarda su descripción; ningún
 // párrafo de ayuda debajo. Lo que sigue visible bajo un control es estado (avisos), no ayuda.
 
-import { Fragment, useCallback, useEffect, useId, useRef, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowUpRight, Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
+import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
+import { ContextoGrafico } from "./editorGrafico/graficoEnEdicion";
+import { DatosDePregunta } from "./editorGrafico/DatosDePregunta";
 import type { GraficadorRef } from "../../../api/graficos";
 import { Switch } from "../../../components/Switch";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -39,6 +42,7 @@ import { OrdenCategoriasGrafico } from "./OrdenCategoriasGrafico";
 import { TwoBoxGrafico } from "./tarjetaGrafico/TwoBoxGrafico";
 import { CasosGrafico } from "./CasosGrafico";
 import { TopTwoBoxCruce } from "./heatmapCruce/TopTwoBoxCruce";
+import { ordenAutomatico } from "./editorGrafico/ordenAutomatico";
 import { ListaPreguntas } from "./ListaPreguntas";
 import { indicadoresDeRanura } from "../indicadoresEnLamina";
 import { PublicosGrafico } from "./publicosGrafico/PublicosGrafico";
@@ -253,11 +257,12 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
     }
     return undefined;
   };
+  const ordenLamina = ordenAutomatico(meta?.args ?? [], args);
   const filaDe = (c: CampoDato) => (
     <Fragment key={`${slideId}:${slot}:${c.arg.name}`}>
       {/* H2: la ayuda de «Pista gris» describe la opción elegida, no siempre «Automática». */}
       <Fila campo={{ ...c, ayuda: ayudaDeLaOpcion(c, alcance(c).valor) }} graficador={valor.graficador} valor={alcance(c).valor} sello={alcance(c).sello} categorias={categoriasDe(c.arg.name)}
-            args={args} scope={scope} basePregunta={basePregunta} variables={variables} slideId={slideId}
+            args={args} scope={scope} ordenLamina={ordenLamina} basePregunta={basePregunta} variables={variables} slideId={slideId}
             onCambio={(v) => set(valor.graficador === "p_radar" && c.arg.name === "modo" && typeof v === "string" ? patchModoRadar(args.modo, v)
               : c.arg.name === "tolerancia_pts" ? { tolerancia_pts: toleranciaAGuardar(v) }
               : c.arg.name === "referencia_barra" ? parcheDeReferencia(args, v, valor.graficador)
@@ -272,7 +277,9 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   );
   // Oleada I2, ítem 4: en la divergente, los tres args de los lados van en un solo control (LadosEscala).
   const deLados = (c: CampoDato) => llevaLados(valor.graficador) && ARGS_LADOS.has(c.arg.name);
-  const delGrupo = (g: SeccionTarjeta) => campos.filter((c) => grupoDeCampo(c.arg.name) === g && !deLados(c)).map(filaDe);
+  const delGrupo = (g: SeccionTarjeta) => campos.filter((c) => grupoDeCampo(c.arg.name) === g && !deLados(c) && !(g === "datos" && esDeVariables(c))).map(filaDe);
+  // Con qué se hace el gráfico: las preguntas y la variable de grupo van en la zona de variables, bajo la lámina.
+  const camposVariables = campos.filter((c) => grupoDeCampo(c.arg.name) === "datos" && !deLados(c) && esDeVariables(c));
   const delDetalle = (aLaVista: boolean) => campos
     .filter((c) => grupoDeCampo(c.arg.name) === "detalle" && !deLados(c) && detalleALaVista(c.arg.name) === aLaVista).map(filaDe);
   const masAbierto = useLaminasUi((s) => s.masAjustesAbierto);
@@ -284,6 +291,12 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   // ADR 0128: «Diferencias entre grupos» reemplaza al nivel de significancia de Cifras. El interruptor es el
   // `mostrar_significancia` del gráfico (guardado, del tipo o el default del registro); el nivel es de la regla del estudio.
   const tarjetaRef = useRef<HTMLDivElement>(null);
+  const mesa = useMesa();
+  const [vista, setVista] = useState<VistaPanel>("contenido");
+  const grafico = useMemo(() => ({ slideId, slot }), [slideId, slot]);
+  /** Un control del gráfico, esté en el panel o en la zona de variables. */
+  const buscarControl = (selector: string): HTMLElement | null =>
+    mesa?.variables?.querySelector<HTMLElement>(selector) ?? tarjetaRef.current?.querySelector<HTMLElement>(selector) ?? null;
   const idAgregados = useId();
   const argSig = (meta?.args ?? []).find((a) => a.name === "mostrar_significancia");
   const argCruce = argDeCruce((meta?.args ?? []).map((a) => a.name));
@@ -306,7 +319,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
     // H4: "Variable de grupo" vive en Datos; se marca como la reciente antes de llevar el foco.
     abrirSeccion("datos");
     requestAnimationFrame(() => {
-      const campo = argCruce ? tarjetaRef.current?.querySelector<HTMLElement>(`[data-campo="${argCruce}"]`) : null;
+      const campo = argCruce ? buscarControl(`[data-campo="${argCruce}"]`) : null;
       if (!campo?.querySelector("button, input, [tabindex]")) {
         toast.info('La pregunta que divide el gráfico se elige en "Variable de grupo", en Datos.');
         return;
@@ -318,7 +331,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   const irAlEmparejado = () => {
     abrirSeccion("datos");
     requestAnimationFrame(() => {
-      const campo = tarjetaRef.current?.querySelector<HTMLElement>('[data-campo="emparejado"], .pulso-teq');
+      const campo = buscarControl('[data-campo="emparejado"], .pulso-teq');
       if (campo) revelarYEnfocar(campo);
     });
   };
@@ -327,23 +340,34 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   // forma y, al pie, Lo heredado. Cada grupo se oculta si ese tipo no tiene nada en él (`.pulso-f6-grupo:not(:has(...))`).
   const conPregunta = variable && !sinBaseCompartido ? varCalificada(variable, baseActiva, scope) : "";
   return (
-    <div className="pulso-f6-datos pulso-f6-panel-grafico" ref={tarjetaRef} data-qa-geometry-group="graficos/f6-datos" data-qa-geometry-contract="intrinsic">
+    <ContextoGrafico.Provider value={grafico}>
+    <div className="pulso-f6-datos pulso-f6-panel-grafico" ref={tarjetaRef} data-vista={mesa ? vista : undefined} data-qa-geometry-group="graficos/f6-datos" data-qa-geometry-contract="intrinsic">
       {forma}
-      <IndicePlegables tarjeta={tarjetaRef} entradas={ENTRADAS_INDICE} etiqueta="Secciones del gráfico" onAbrir={() => undefined} seguir />
+      {mesa ? (
+        <div className="pulso-mesa-vistas">
+          <RadioSegmentado<VistaPanel> etiqueta="Ajustes del gráfico" ancho valor={vista} onCambiar={setVista}
+            opciones={[{ clave: "contenido", rotulo: "Contenido" }, { clave: "aspecto", rotulo: "Aspecto" }]} />
+        </div>
+      ) : (
+        <IndicePlegables tarjeta={tarjetaRef} entradas={ENTRADAS_INDICE} etiqueta="Secciones del gráfico" onAbrir={() => undefined} seguir />
+      )}
       <GrupoFijo seccion="datos">
-        {esMulti && <EditorMultiapiladas key={`${slideId}:${slot}`} memoriaKey={`${slideId}:${slot}`} args={args} onArgs={set} />}
-        {valor.graficador === "p_dumbbell" && <BrechaEntreGrupos args={args} onCambio={set} />}
-        {valor.graficador === "p_matriz_cuadrantes" && <MatrizCuadrantes args={args} onCambio={set} />}
-        {valor.graficador === "p_cuadrantes_indicadores" && <EjesIndicadores args={args} onCambio={set} />}
-        {serie && <EditorTemasEquivalentes tipo="serie" args={args} onCambio={set} />}
-        {/* ADR 0140: en la cobertura por categorías las bases van antes de la variable y su universo, sin padrón ni meta. */}
-        {coberturaCategorias && <PadronPublicos graficador={valor.graficador} args={args} scope={scope} onCambio={set} soloBases />}
+        <EnZona zona="variables">
+          {esMulti && <EditorMultiapiladas key={`${slideId}:${slot}`} memoriaKey={`${slideId}:${slot}`} args={args} onArgs={set} />}
+          {valor.graficador === "p_dumbbell" && <BrechaEntreGrupos ordenLamina={ordenLamina} args={args} onCambio={set} />}
+          {valor.graficador === "p_matriz_cuadrantes" && <MatrizCuadrantes args={args} onCambio={set} />}
+          {valor.graficador === "p_cuadrantes_indicadores" && <EjesIndicadores args={args} onCambio={set} />}
+          {serie && <EditorTemasEquivalentes tipo="serie" args={args} onCambio={set} />}
+          {/* ADR 0140: en la cobertura por categorías las bases van antes de la variable y su universo, sin padrón ni meta. */}
+          {coberturaCategorias && <PadronPublicos graficador={valor.graficador} args={args} scope={scope} onCambio={set} soloBases />}
+          {camposVariables.map(filaDe)}
+          {valor.graficador !== "p_dumbbell" && !coberturaCategorias && llevaPadronPublicos(valor.graficador, args) && (
+            <PadronPublicos graficador={valor.graficador} args={args} scope={scope} onCambio={set} />
+          )}
+          {citas && <CitasAprobadas args={args} variable={conPregunta} onCambio={set} />}
+        </EnZona>
         {delGrupo("datos")}
-        {valor.graficador !== "p_dumbbell" && !coberturaCategorias && llevaPadronPublicos(valor.graficador, args) && (
-          <PadronPublicos graficador={valor.graficador} args={args} scope={scope} onCambio={set} />
-        )}
         {cifra && <CifraGrafico args={args} variable={conPregunta} scope={scope} onCambio={set} />}
-        {citas && <CitasAprobadas args={args} variable={conPregunta} onCambio={set} />}
         {sinBaseCompartido && <NotaBaseCompartido />}
         {servicio && (
           <div className="pulso-f6-dato" data-campo="servicio">
@@ -371,7 +395,10 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
         <div className="pulso-f6-agregados" role="group" aria-labelledby={`${idAgregados}-titulo`} data-qa="agregados">
           <h5 className="pulso-f6-agregados-titulo" id={`${idAgregados}-titulo`}>{TITULO_AGREGADOS}</h5>
           <div className="pulso-f6-agregados-cuerpo">
-            <TwoBoxGrafico slideId={slideId} slot={slot} valor={valor} onAbrirBloques={() => irASeccion(tarjetaRef.current, "datos", { enfocar: false })} />
+            <TwoBoxGrafico slideId={slideId} slot={slot} valor={valor} onAbrirBloques={() => {
+              const bloques = mesa ? buscarControl(".pulso-mapi") : null;
+              if (bloques) revelarYEnfocar(bloques); else irASeccion(tarjetaRef.current, "datos", { enfocar: false });
+            }} />
             {/* ADR 0137: la columna Top Two Box del mapa de calor por cruce, que el motor lee de `overrides`. */}
             {valor.graficador === "p_heatmap_cruce" && (
               <TopTwoBoxCruce id={`${slideId}-${slot}-top2box`} args={args} scope={scope} variable={conPregunta} onCambio={set} />
@@ -443,8 +470,15 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
         </div>
       )}
     </div>
+    </ContextoGrafico.Provider>
   );
 }
+
+/** En la mesa de edición, el panel muestra lo que el gráfico cuenta o cómo se ve. */
+type VistaPanel = "contenido" | "aspecto";
+
+/** Los campos que eligen preguntas de la base. */
+const esDeVariables = (c: CampoDato): boolean => c.control === "variable" || c.control === "variable_opcional" || c.control === "variables" || c.control === "regla_preguntas" || c.arg.name === "modo";
 
 /** Los rótulos de `propiosDeAspecto` que el Detalle muestra a la vista: no se cuentan en la cabecera de "Más ajustes". */
 const ROTULOS_A_LA_VISTA: ReadonlySet<string> = new Set(["Orden", "Destacar"]);
@@ -496,10 +530,12 @@ type CategoriasFila = {
   filtros?: string;
 };
 
-function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, scope, sinCifra = false, basePregunta = null, variables = [], slideId }: {
+function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, scope, sinCifra = false, ordenLamina = null, basePregunta = null, variables = [], slideId }: {
   campo: CampoDato; graficador: string; valor: unknown; onCambio: (v: unknown) => void; sello?: ReactNode;
   /** La lámina, para que la regla no prometa su conteo si la vista previa falló (R9-2). */
   slideId?: string;
+  /** Cómo ordena la lámina las preguntas de una lista, si no es en el orden de la lista. */
+  ordenLamina?: string | null;
   /** La base de la pregunta del gráfico: «Dividir por» sólo ofrece las suyas (R7-1). */
   basePregunta?: string | null;
   /** Las preguntas del estudio, para saber si el cruce existe en la base de la pregunta (R7-18). */
@@ -556,6 +592,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
             {...indicadoresDeRanura(graficador, arg.name)}
           />
         </div>
+        <DatosDePregunta valor={valor} />
         {otraBase && (
           <span className="pulso-f6-dato-ayuda is-aviso" role={otraBase.existeEnBasePregunta ? "note" : "alert"} data-qa="cruce-otra-base">
             {textoCruceEnOtraBase(otraBase)}
@@ -585,7 +622,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
         <div id={id} className="pulso-f6-dato-control">
-          <ListaPreguntas valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
+          <ListaPreguntas ordenLamina={ordenLamina} valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
         </div>
       </div>
     );

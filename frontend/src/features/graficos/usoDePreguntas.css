@@ -5,3 +5,8 @@
   background: var(--pulso-module-processing-soft);
   color: var(--pulso-module-processing);
 }
+
+/* Los datos de una pregunta van en un renglón: en dos, el segundo quedaba montado sobre la pregunta siguiente. */
+.pulso-gv2-variable-list .pulso-gv2-variable-option-meta { flex-wrap: nowrap; }
+.pulso-gv2-variable-list .pulso-gv2-variable-option-meta em { flex: 0 0 auto; }
+.pulso-gv2-variable-list .pulso-gv2-variable-option-meta em:is(.is-usada, .is-muted) { flex-shrink: 1; min-width: 0; }

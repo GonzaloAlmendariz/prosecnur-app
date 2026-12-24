@@ -19,14 +19,14 @@ afterEach(() => { act(() => root?.unmount()); root = null; });
 const pulsar = (nombre: string) => act(() => host.querySelector<HTMLButtonElement>(`[aria-label="${nombre}"]`)?.click());
 
 describe("filas de preguntas", () => {
-  it("dice enunciado, código, público y respuestas con el número concordado", () => {
-    expect(filaDeVariable("docentes$p1", v, true)).toMatchObject({ texto: "La Unidad informa a tiempo", datos: ["p1", "Docentes", "1 respuesta"], ausente: false });
-    expect(filaDeVariable("docentes$p1", v, false).datos).toEqual(["p1", "1 respuesta"]);
+  it("dice enunciado, código, público y casos con el número concordado", () => {
+    expect(filaDeVariable("docentes$p1", v, true)).toMatchObject({ texto: "La Unidad informa a tiempo", codigo: "p1", publico: "Docentes", casos: "1 caso", ausente: false });
+    expect(filaDeVariable("docentes$p1", v, false).publico).toBeUndefined();
     expect(filaDeVariable("p9", undefined, true)).toMatchObject({ texto: "p9", ausente: true });
   });
   it("ordena y quita; con una sola fila no ofrece ordenar", () => {
     const onChange = vi.fn();
-    const f = (ref: string) => ({ ref, texto: ref.toUpperCase(), datos: [] });
+    const f = (ref: string) => ({ ref, texto: ref.toUpperCase() });
     montar(<FilasDePreguntas etiqueta="Preguntas" filas={[f("a"), f("b"), f("c")]} onChange={onChange} />);
     pulsar("Bajar A");
     expect(onChange).toHaveBeenLastCalledWith(["b", "a", "c"]);

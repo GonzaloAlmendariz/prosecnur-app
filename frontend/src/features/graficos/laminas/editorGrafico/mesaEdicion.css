@@ -1,0 +1,63 @@
+/* Mesa de edición de un gráfico: barra arriba, lámina, ajustes a la derecha y variables debajo a todo el ancho. Cada
+   zona es dueña de su desplazamiento. Con poca altura, las variables pasan a la izquierda y la lámina a la derecha,
+   encima de los ajustes, para que la tabla y la lámina se vean a la vez. */
+.pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) {
+  grid-template-columns: minmax(0, 1fr) 348px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "barra barra" "lienzo ajustes" "variables variables";
+}
+.pulso-f6-laminas.is-editando > .pulso-f6-estructura { display: none; }
+/* La barra y el lienzo son zonas de la mesa; la barra se compacta por su propio ancho. */
+.pulso-f6-laminas.is-editando > .pulso-f6-visor { display: contents; }
+.is-editando .pulso-f6-visor-barra { grid-area: barra; container: pulso-f6-visor / inline-size; }
+.is-editando .pulso-f6-visor-entrega { grid-area: barra; align-self: end; }
+.is-editando .pulso-f6-lienzo { --pulso-f6-marcas-alto: 0px; grid-area: lienzo; background: var(--pulso-bg); }
+/* El tipo ya está en la barra, y la base se achica con la lámina para no pisar el dibujo. */
+.is-editando .pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie { max-width: 72%; font-size: clamp(9px, 1.9cqw, 13px); }
+.is-editando .pulso-f6-maqueta-tipo:not(.is-aviso) { display: none; }
+.pulso-f6-laminas.is-editando > .pulso-f6-inspector-marco { grid-area: ajustes; position: static; width: auto; box-shadow: none; animation: none; }
+.is-editando .pulso-f6-inspector { width: 100%; }
+
+.pulso-mesa-variables { grid-area: variables; display: flex; flex-direction: column; min-width: 0; min-height: 0; max-height: 38vh; border-top: 1px solid var(--pulso-border); background: var(--pulso-surface); }
+.pulso-mesa-variables:not(:has(> .pulso-mesa-variables-cuerpo > *)) { display: none; }
+.pulso-mesa-variables-cuerpo.pulso-f6-datos { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; align-content: start; gap: 0 var(--pulso-space-6); padding: var(--pulso-space-2) var(--pulso-space-4) var(--pulso-space-3); scrollbar-width: thin; }
+.pulso-mesa-variables-cuerpo > :not(.pulso-f6-dato) { grid-column: 1 / -1; }
+.pulso-mesa-variables-cuerpo > .pulso-f6-dato { max-width: 560px; border-top: 0; }
+.pulso-mesa-variables-cuerpo > .pulso-f6-dato:has(.pulso-tv) { grid-column: 1 / -1; max-width: none; }
+
+/* La brecha: qué se compara y con qué públicos, en una fila cuando caben. */
+.pulso-mesa-variables .pulso-f6-brecha > .pulso-f6-dato > .pulso-gliding-tab-list { max-width: 460px; }
+.pulso-mesa-variables .pulso-f6-brecha-grupos { grid-template-columns: repeat(auto-fit, minmax(180px, 280px)); gap: var(--pulso-space-2) var(--pulso-space-3); }
+
+/* Barra: el tipo del gráfico con su cambio. */
+.pulso-mesa-tipo { display: inline-flex; min-width: 0; margin-left: var(--pulso-space-2); padding-left: var(--pulso-space-3); border-left: 1px solid var(--pulso-border); }
+.pulso-mesa-tipo .pulso-f6-forma-cabeza { display: flex; align-items: center; gap: var(--pulso-space-3); padding: 0; border: 0; min-width: 0; }
+.pulso-mesa-tipo .pulso-f6-ranura-cabeza { display: flex; align-items: center; gap: var(--pulso-space-2); min-height: 0; min-width: 0; padding: 0; }
+.pulso-mesa-tipo .pulso-f6-ranura-miniatura { width: 28px; }
+.pulso-mesa-tipo .pulso-f6-ranura-texto { min-width: 0; }
+.pulso-mesa-tipo .pulso-f6-ranura-texto > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-body-size); }
+
+/* Panel: lo que el gráfico cuenta o cómo se ve. */
+.pulso-mesa-vistas { position: sticky; top: 0; z-index: 2; padding-block: var(--pulso-space-2); background: var(--pulso-surface); }
+.pulso-f6-panel-grafico[data-vista="contenido"] > :is([data-seccion-tarjeta="detalle"], .pulso-f6-heredado),
+.pulso-f6-panel-grafico[data-vista="aspecto"] > :is([data-seccion-tarjeta="datos"], [data-seccion-tarjeta="forma"]) { display: none; }
+
+/* El bloque de la multiapilada a lo ancho: qué es cada barra y con qué se divide, en una fila, y su tabla. */
+.pulso-mapi-decisiones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-6); min-width: 0; }
+.pulso-mesa-variables .pulso-mapi-tipo { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-1) var(--pulso-space-3); }
+.pulso-mesa-variables .pulso-mapi-tipos.pulso-gliding-tab-list { width: auto; }
+.pulso-mesa-variables .pulso-mapi-tipos.pulso-gliding-tab-list > button { padding: 4px var(--pulso-space-3); }
+.pulso-mesa-variables .pulso-mapi-tipos .pulso-f6-segmento-rotulo { display: inline-flex; align-items: center; gap: var(--pulso-space-2); }
+.pulso-mesa-variables .pulso-mapi-tipos .pulso-mapi-mini { display: block; width: 36px; height: 20px; }
+.pulso-mesa-variables .pulso-mapi-decisiones > .pulso-mapi-campo { flex: 1 1 280px; max-width: 460px; flex-direction: row; align-items: center; gap: var(--pulso-space-3); }
+.pulso-mesa-variables .pulso-mapi-decisiones > .pulso-mapi-campo > :last-child { flex: 1; min-width: 0; }
+.pulso-mesa-variables .pulso-mapi-decisiones .pulso-f6-dato-rotulo { flex: none; }
+
+@media (max-height: 760px) {
+  .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector):has(.pulso-mesa-variables-cuerpo > *) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "barra barra" "variables lienzo" "variables ajustes";
+  }
+  .is-editando:has(.pulso-mesa-variables-cuerpo > *) .pulso-f6-lienzo { height: 212px; padding: var(--pulso-space-2); border-left: 1px solid var(--pulso-border); border-bottom: 1px solid var(--pulso-border); }
+  .is-editando .pulso-mesa-variables { max-height: none; border-top: 0; }
+}

@@ -5,6 +5,8 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import type { Pieza } from "./piezas";
 import { escenaConcepto, type EntradaConcepto } from "./escenaConcepto";
+import { escenaDeEdicion } from "../../editorGrafico/escenaDeEdicion";
+import { ZonaDeBarra } from "../../editorGrafico/ZonaDeBarra";
 import "./conceptoRanura.css";
 
 /** Gráficos ya vistos con sus cifras: no repiten la entrada. */
@@ -14,21 +16,26 @@ type Props = EntradaConcepto & {
   clave: string;
   /** Se están recalculando: el dibujo anterior sigue, atenuado. */
   recalculando?: boolean;
+  /** El gráfico se está editando: cada barra responde al cursor y se une con su celda de la tabla de variables. */
+  enEdicion?: boolean;
 };
 
-export function ConceptoRanura({ clave, recalculando = false, dibujo, titulo, nota, filas, circular, llave, quienes, w, h, familia }: Props) {
+export function ConceptoRanura({ clave, recalculando = false, enEdicion = false, dibujo, titulo, nota, filas, circular, llave, quienes, w, h, familia }: Props) {
   const conLlave = !!llave;
-  const piezas = useMemo(() => escenaConcepto({ dibujo, titulo, nota, filas, circular, llave: conLlave ? { k: llave.k, x: llave.x, y: llave.y } : null, quienes, w, h, familia }),
+  const escena = useMemo(() => {
+    const entrada = { dibujo, titulo, nota, filas, circular, llave: conLlave ? { k: llave.k, x: llave.x, y: llave.y } : null, quienes, w, h, familia };
+    return enEdicion ? escenaDeEdicion(entrada) : { piezas: escenaConcepto(entrada), w, h };
+  },
     // La llave llega como objeto nuevo en cada render: entra por sus medidas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dibujo, titulo, nota, filas, circular, conLlave, llave?.k, llave?.x, llave?.y, quienes, w, h, familia]);
+    [dibujo, titulo, nota, filas, circular, conLlave, llave?.k, llave?.x, llave?.y, quienes, w, h, familia, enEdicion]);
   const [nuevo] = useState(() => !vistos.has(clave));
   const hay = !!dibujo;
   useEffect(() => { if (hay) vistos.add(clave); }, [hay, clave]);
   return (
-    <svg className={`pulso-concepto${nuevo && hay ? " is-entrada" : ""}${recalculando ? " is-recalculando" : ""}`} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet"
+    <svg className={`pulso-concepto${nuevo && hay ? " is-entrada" : ""}${recalculando ? " is-recalculando" : ""}`} viewBox={`0 0 ${escena.w} ${escena.h}`} preserveAspectRatio="xMidYMid meet"
       aria-hidden="true" focusable="false" data-concepto={dibujo?.forma ?? "espera"}>
-      {piezas.map((p, i) => <PiezaConcepto key={`${p.tipo}-${i}`} p={p} />)}
+      {escena.piezas.map((p, i) => p.tipo === "zona" ? (enEdicion ? <ZonaDeBarra key={`zona-${p.fila}`} zona={p} /> : null) : <PiezaConcepto key={`${p.tipo}-${i}`} p={p} />)}
     </svg>
   );
 }

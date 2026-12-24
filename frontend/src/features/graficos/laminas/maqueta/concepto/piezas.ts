@@ -32,6 +32,8 @@ export type Pieza =
   | { tipo: "trazo"; d: string; color: string; grosor: number; relleno?: string; opacidad?: number; dato?: boolean }
   | { tipo: "punto"; x: number; y: number; r: number; color: string; mitad?: boolean }
   | { tipo: "torta"; x: number; y: number; r: number; hueco: number; partes: { v: number; color: string }[] }
+  /** El área de una barra con su rótulo: une la barra con su celda en la tabla de variables. */
+  | ({ tipo: "zona"; fila: string } & Caja)
   | { tipo: "mapa"; caja: Caja; vista: [number, number]; areas: { d: string; color: string }[]; entero?: boolean };
 
 type OpcionesTexto = { color?: string; peso?: number; ancla?: "start" | "middle" | "end"; cifra?: boolean; max?: number;
@@ -40,7 +42,11 @@ type OpcionesTexto = { color?: string; peso?: number; ancla?: "start" | "middle"
 
 export class Trazador {
   readonly piezas: Pieza[] = [];
-  constructor(readonly familia: string) {}
+  /** El bloque que se dibuja, en una lámina de varios: entra a la clave de cada barra. */
+  bloqueActual = 0;
+  constructor(readonly familia: string, readonly maxFilas: number = MAX_FILAS) {}
+
+  zona(fila: string, c: Caja): void { this.piezas.push({ tipo: "zona", fila, ...c }); }
 
   ancho(t: string, z: number, peso = 400): number { return medirTexto(t, z, peso, this.familia); }
 

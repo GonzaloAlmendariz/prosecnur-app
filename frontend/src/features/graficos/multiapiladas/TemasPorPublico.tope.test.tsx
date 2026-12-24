@@ -28,11 +28,11 @@ describe("«Públicos por tema» respeta el tope de seis barras", () => {
   });
   it("con seis barras, «Agregar tema» se apaga y dice por qué", () => {
     const html = render([lleno(1), lleno(2)], 0);
-    expect(html).toMatch(/<button disabled="" title="Una multiapilada lleva hasta 6 barras, o 9 si es una sola premisa por públicos\." type="button" class="[^"]*pulso-mapi-agregar"/);
+    expect(html).toMatch(/<button disabled="" title="Una multiapilada lleva hasta 6 barras, o 9 si es un solo enunciado por públicos\." type="button" class="[^"]*pulso-mapi-agregar"/);
   });
   it("sin cupo, una línea vacía no ofrece selector, sugerencia ni lote", () => {
     const html = render([{ key: "tema_2", title: "Tema 2", vars: ["docentes$p2"] }, lleno(1)], 0);
-    expect(html).toContain("Ya hay 6 barras.");
+    expect(html).toContain("6 de 6 barras: quita una para agregar otra.");
     expect(html).not.toContain("pulso-mapi-sugerencia");
     expect(html).toMatch(/<button disabled=""[^>]*class="[^"]*pulso-mapi-completar"/);
   });

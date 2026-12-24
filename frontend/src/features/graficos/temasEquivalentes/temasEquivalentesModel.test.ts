@@ -22,6 +22,7 @@ import {
   faltaEnBrechaBases,
   faltaEnRadarPublicos,
   faltaEnSerie,
+  medicionesDeSerie,
   patchModoRadar,
   temasAArgs,
 } from "./temasEquivalentesModel";
@@ -98,6 +99,22 @@ describe("faltaEnBrechaBases", () => {
     const temas = [tema("tema_1", "Clima", ["docentes$p1", "estudiantes$p9"])];
     expect(faltaEnBrechaBases(temas, bases, variables).length).toBeGreaterThan(0);
   });
+});
+
+describe("medicionesDeSerie", () => {
+  const estudio = ["ola1", "ola2", "ola3", "ola4"];
+  const dos = [tema("tema_1", "Clima", ["ola3$p1", "ola1$p1"])];
+
+  it("sólo las que usan los temas, en el orden que dibuja el motor", () => {
+    expect(medicionesDeSerie({}, dos, estudio)).toEqual(["ola3", "ola1"]);
+    expect(medicionesDeSerie({ orden_periodos: ["ola1", "ola3"] }, dos, estudio)).toEqual(["ola1", "ola3"]);
+  });
+  it("una medición nueva entra en su lugar, y un orden propio se respeta", () => {
+    const tres = [tema("tema_1", "Clima", ["ola1$p1", "ola2$p1", "ola3$p1"])];
+    expect(medicionesDeSerie({ orden_periodos: ["ola1", "ola3"] }, tres, estudio)).toEqual(["ola1", "ola2", "ola3"]);
+    expect(medicionesDeSerie({ orden_periodos: ["ola3", "ola1"] }, tres, estudio)).toEqual(["ola3", "ola1", "ola2"]);
+  });
+  it("sin temas, todas las del estudio", () => expect(medicionesDeSerie({}, [], estudio)).toEqual(estudio));
 });
 
 describe("faltaEnSerie", () => {

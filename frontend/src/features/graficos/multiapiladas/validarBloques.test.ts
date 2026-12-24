@@ -26,12 +26,12 @@ describe("problemas por bloque", () => {
   });
   it("dice lo que falta", () => {
     expect(mensajes({ modo: "cruce" })).toEqual([["Falta al menos una pregunta.", "Falta la variable de grupo."]]);
-    expect(mensajes({ modo: "var_cruce", vars: { t: [] }, titulos_grupo: { t: "Trámites" } })).toEqual([['El tema "Trámites" no tiene preguntas.']]);
+    expect(mensajes({ modo: "var_cruce", vars: { t: [] }, titulos_grupo: { t: "Trámites" } })).toEqual([['El enunciado "Trámites" no tiene preguntas.']]);
   });
 });
 
 it("el resumen de un bloque contraído nombra lo que compara, con el número concordado", () => {
   expect(resumenDeBloque({ modo: "var", vars: ["a"] })).toBe("1 pregunta");
   expect(resumenDeBloque({ modo: "var_cruce", vars: ["a", "b"], cruces: "sexo" })).toBe("2 preguntas por grupos");
-  expect(resumenDeBloque({ modo: "var_cruce", vars: { t: ["d$a", "e$a"] } })).toBe("1 tema, 2 barras");
+  expect(resumenDeBloque({ modo: "var_cruce", vars: { t: ["d$a", "e$a"] } })).toBe("1 enunciado, 2 barras");
 });

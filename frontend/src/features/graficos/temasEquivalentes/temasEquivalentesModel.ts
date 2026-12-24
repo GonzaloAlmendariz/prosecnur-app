@@ -152,6 +152,22 @@ export function faltaEnBrechaBases(
   return [...out, ...faltaComun(temas, variables, false)];
 }
 
+/**
+ * Las mediciones que la serie dibuja, en su orden: las bases que sus temas usan. El motor exige que `orden_periodos` las
+ * nombre todas y ninguna más (graficos_serie_temporal_plan.R). Sin temas todavía, todas las del estudio.
+ */
+export function medicionesDeSerie(args: Readonly<Record<string, unknown>>, temas: readonly TemaPublicos[], disponibles: readonly string[]): string[] {
+  const usadas = [...new Set(temas.flatMap((t) => t.vars.map((r) => parseVarRef(r).source ?? "")).filter(Boolean))];
+  if (!usadas.length) return [...disponibles];
+  const declarado = (Array.isArray(args.orden_periodos) ? args.orden_periodos.map(texto) : usadas).filter((p) => usadas.includes(p));
+  const nuevas = usadas.filter((p) => !declarado.includes(p));
+  if (!nuevas.length) return declarado;
+  // Una medición nueva entra en su lugar de Carga, salvo que la lámina ya tuviera un orden propio.
+  const enCarga = disponibles.filter((p) => usadas.includes(p));
+  const conserva = enCarga.length === usadas.length && enCarga.filter((p) => declarado.includes(p)).join("|") === declarado.join("|");
+  return conserva ? enCarga : [...declarado, ...nuevas];
+}
+
 /** Serie temporal: dos mediciones o más, y cada tema con su pregunta en todas. */
 export function faltaEnSerie(temas: readonly TemaPublicos[], periodos: readonly string[], variables: readonly VarWithSource[]): string[] {
   const out: string[] = [];

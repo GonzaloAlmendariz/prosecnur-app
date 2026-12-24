@@ -31,7 +31,7 @@ import { conSeparador, separadoresDe } from "./separadoresFilas";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 
-type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void };
+type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void; /** Cómo ordena la lámina las filas, si no es en el orden de la lista. */ ordenLamina?: string | null };
 
 const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto"];
 /** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
@@ -39,7 +39,7 @@ const SIN_GRUPO = "__ninguno";
 
 const esSelectOne = (tipo: string) => /^select_one/.test(tipo) || tipo === "so";
 
-export function BrechaEntreGrupos({ args, onCambio }: Props) {
+export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   const id = useId();
   const { variables } = useVariables();
   const grupos = esEntreGrupos(args);
@@ -94,7 +94,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           opciones={[{ clave: "bases", rotulo: "Bases distintas" }, { clave: "grupos", rotulo: "Grupos de una base" }]} />
       </div>
 
-      {!grupos && <EditorTemasEquivalentes tipo="brecha" args={args} onCambio={onCambio} />}
+      {!grupos && <EditorTemasEquivalentes tipo="brecha" ordenLamina={ordenLamina} args={args} onCambio={onCambio} />}
       {!grupos && resumen && <EntradaEmparejado args={args} scope={scope} onCambio={onCambio} />}
       {!grupos && resumen && args.base_en === "tabla" && <PadronPublicos graficador="p_dumbbell" args={args} scope={scope} onCambio={onCambio} />}
 
@@ -141,7 +141,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           ) : (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">Preguntas</span>
-              <FilasDePreguntas etiqueta="Preguntas del gráfico" onChange={(refs) => onCambio(conPreguntas(variables, refs))}
+              <FilasDePreguntas ordenLamina={ordenLamina} etiqueta="Preguntas del gráfico" selector={{ filter: esSelectOne }} onChange={(refs) => onCambio(conPreguntas(variables, refs))}
                 filas={preguntas.map((ref) => {
                   const r = parseVarRef(ref);
                   return {

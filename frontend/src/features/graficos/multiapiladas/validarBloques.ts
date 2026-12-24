@@ -20,8 +20,8 @@ export function problemasDeBloque(b: Readonly<Registro>, { resolver, varios }: C
   const falta = (mensaje: string) => salida.push({ tipo: "falta", mensaje });
   if (tipo === "publico") {
     const vacios = temasDe(b.vars, b.titulos_grupo).filter((t) => !t.vars.length);
-    if (vacios.length === 1) falta(`El tema "${vacios[0].title}" no tiene preguntas.`);
-    else if (vacios.length > 1) falta(`${formatoConteo(vacios.length)} temas no tienen preguntas.`);
+    if (vacios.length === 1) falta(`El enunciado "${vacios[0].title}" no tiene preguntas.`);
+    else if (vacios.length > 1) falta(`${formatoConteo(vacios.length)} enunciados no tienen preguntas.`);
   } else if (!preguntasDeBloque(b).length) {
     falta("Falta al menos una pregunta.");
   }
