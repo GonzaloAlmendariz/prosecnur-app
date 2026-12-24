@@ -160,7 +160,7 @@ export type DataReviewVariable = {
 };
 
 export async function apiAnaliticaDataReview() {
-  return handle<{ ok: true; variables: DataReviewVariable[] }>(
+  return handle<{ ok: true; variables: DataReviewVariable[]; variable_publico?: string }>(
     await apiFetch("/api/analitica/data-review", { headers: headers() })
   );
 }

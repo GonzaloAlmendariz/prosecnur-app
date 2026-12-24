@@ -3811,7 +3811,8 @@ mount_analitica <- function(pr) {
 	      cfg <- .analitica_get_config(sid)
 	      # ADR 0157: la encuesta muestra también las preguntas de sus tablas (analitica_tablas_dependientes.R).
 	      propias <- .analitica_data_review_payload(ctx$rp_data, ctx$rp_inst, cfg)
-	      list(ok = TRUE, variables = analitica_variables_de_la_encuesta(sid, propias))
+	      list(ok = TRUE, variables = analitica_variables_de_la_encuesta(sid, propias),
+	           variable_publico = .analitica_variable_de_publico(session_get(sid), propias))
 	    })) |>
 	    plumber::pr_get("/api/analitica/reconciliacion", wrap_endpoint(function(req, res) {
 	      # Reconciliación data↔XLSForm de la base activa. Lista las variables extra
