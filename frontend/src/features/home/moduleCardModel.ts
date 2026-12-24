@@ -382,7 +382,7 @@ export function buildModuleCardView(
         sub: warningStep
           ? `${warningStep.label} requiere revisión`
           : done >= total
-            ? "Flujo completo; revisa las salidas"
+            ? "Flujo completo. Revisa las salidas"
             : `Sigue: ${next.label}`,
         facts: cardFacts,
         action: warningStep

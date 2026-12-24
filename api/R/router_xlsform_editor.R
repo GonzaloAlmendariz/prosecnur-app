@@ -1182,7 +1182,7 @@ mount_xlsform_editor <- function(pr) {
       s <- .xlsform_forms_set_active(s, entry$id)
       # Marcar dirty solo si hay proyecto activo.
       if (!is.null(s$project_path) && nzchar(s$project_path)) {
-        s$project_dirty <- TRUE
+        s <- .mark_project_dirty(s, "xlsform_forms")
       }
       .session_env[[sid]] <- s
       list(ok = TRUE, saved_at = now)
@@ -1202,7 +1202,7 @@ mount_xlsform_editor <- function(pr) {
         s$xlsform_state <- NULL
       }
       if (!is.null(s$project_path) && nzchar(s$project_path)) {
-        s$project_dirty <- TRUE
+        s <- .mark_project_dirty(s, "xlsform_forms")
       }
       .session_env[[sid]] <- s
       list(ok = TRUE, active_form_id = s$xlsform_active_form_id %||% NULL)
@@ -1279,7 +1279,7 @@ mount_xlsform_editor <- function(pr) {
       )
       s <- .xlsform_forms_upsert(s, entry, cliente = TRUE)
       if (!is.null(s$project_path) && nzchar(s$project_path)) {
-        s$project_dirty <- TRUE
+        s <- .mark_project_dirty(s, "xlsform_forms")
       }
       .session_env[[sid]] <- s
       list(ok = TRUE, id = entry$id, saved_at = entry$saved_at,
@@ -1338,7 +1338,7 @@ mount_xlsform_editor <- function(pr) {
       previo <- s$xlsform_active_form_id %||% ""
       s <- .xlsform_forms_set_active(s, form_id)
       if (!identical(as.character(previo), form_id) && !is.null(s$project_path) && nzchar(s$project_path)) {
-        s$project_dirty <- TRUE
+        s <- .mark_project_dirty(s, "xlsform_forms")
       }
       .session_env[[sid]] <- s
       list(ok = TRUE, active_form_id = s$xlsform_active_form_id %||% NULL)
@@ -1354,7 +1354,7 @@ mount_xlsform_editor <- function(pr) {
       }
       s <- .xlsform_forms_delete(s, form_id)
       if (!is.null(s$project_path) && nzchar(s$project_path)) {
-        s$project_dirty <- TRUE
+        s <- .mark_project_dirty(s, "xlsform_forms")
       }
       .session_env[[sid]] <- s
       list(ok = TRUE, active_form_id = s$xlsform_active_form_id %||% NULL)

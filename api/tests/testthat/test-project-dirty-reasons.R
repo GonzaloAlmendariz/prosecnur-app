@@ -47,3 +47,24 @@ test_that("sin proyecto abierto no se anota nada", {
   session_set(setup$sid, "codif_source_active", "a")
   expect_null(session_get(setup$sid)$project_dirty_reasons)
 })
+
+test_that("un cambio en un formulario deja su motivo", {
+  sid <- session_create()
+  on.exit(session_delete(sid))
+  tmp <- tempfile(fileext = ".pulso")
+  on.exit(unlink(tmp, force = TRUE), add = TRUE)
+  build_pulso(sid, tmp)
+  pr <- mount_xlsform_editor(plumber::pr())
+  guardar <- NULL
+  for (ruta in unlist(pr$endpoints)) {
+    if (identical(ruta$path, "/api/xlsform-editor/forms") && "POST" %in% ruta$verbs) guardar <- ruta
+  }
+  libro <- list(survey = list(name = "survey", columns = list("type", "name", "label"), rows = list(list("text", "p1", "Nombre"))))
+  cuerpo <- jsonlite::toJSON(list(id = "f1", name = "Uno", workbook = libro), auto_unbox = TRUE)
+  req <- new.env()
+  req$HTTP_X_PULSO_SESSION <- sid
+  req$postBody <- as.character(cuerpo)
+  guardar$getFunc()(req = req, res = plumber:::PlumberResponse$new())
+  motivos <- vapply(project_status(sid)$dirty_reasons, `[[`, "", "motivo")
+  expect_true("xlsform_forms" %in% motivos)
+})
