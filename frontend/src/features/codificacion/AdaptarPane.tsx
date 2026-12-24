@@ -8,7 +8,7 @@
 // su fila y el desglose por código en el detalle. Todas salen del plan del motor
 // (`aplicar/modeloAplicar.ts`).
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Alert } from "../../components/Alert";
 import { EstadoVacio } from "../../components/EstadoVacio";
@@ -72,6 +72,13 @@ function PantallaDeAplicar({ base, onBackToCodificar, baseActual, onRestaurados 
   const clave = claveAplicar(sessionId, base);
   const yaCodificada = useBaseYaCodificada(base);
   const entrada = useAplicarAvisosStore(selectAplicarEntrada(clave));
+  // Al terminar una aplicación el plan se vuelve a leer: los códigos de la base ya son los de Codificar.
+  const salidaLeida = useRef(entrada.salida);
+  useEffect(() => {
+    if (entrada.salida === salidaLeida.current) return;
+    salidaLeida.current = entrada.salida;
+    if (entrada.salida) recargar();
+  }, [entrada.salida, recargar]);
   // Una aplicación anterior (otra sesión, el proyecto reabierto) también cuenta: la dice el estudio.
   const aplicadaAntes = useAplicadaEnElEstudio(base, entrada.salida);
   const iconoDePreguntas = <Database size={16} />;
