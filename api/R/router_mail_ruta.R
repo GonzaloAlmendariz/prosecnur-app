@@ -8,6 +8,9 @@
 #   GET  /api/recopiladores/mail-sync/audience/cambios      quiénes entran y salen de la etiqueta antes de cargar
 #   PUT  /api/recopiladores/mail-sync/audience/publico      qué público recibe un correo que está en dos
 #   PUT  /api/recopiladores/mail-sync/audience/rechazos     incluir o dejar fuera a quienes rechazaron
+#   GET  /api/recopiladores/mail-sync/destinatarios         la lista frente a quienes recibirían el envío
+#   POST /api/recopiladores/mail-sync/destinatarios/corregir y /deshacer
+#   POST /api/recopiladores/mail-sync/borrador/eliminar     borrar un borrador que creó la app
 #   POST /api/recopiladores/mail-contacts/kobo-anonimo       el formulario de Kobo acepta respuestas sin iniciar sesión
 #
 # Fuera del modo público: plumber_app.R lo monta solo en la app local.
@@ -40,6 +43,23 @@ mount_mail_ruta <- function(pr) {
     plumber::pr_handle("PUT", "/api/recopiladores/mail-sync/audience/rechazos", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_mail_rechazos_put(session_header(req), campaign_id = body$campaign_id, incluir = body$incluir)
+    })) |>
+    plumber::pr_get("/api/recopiladores/mail-sync/destinatarios", wrap_endpoint(function(req, res, campaign_id = NULL, send_id = NULL,
+                                                                                        list_id = NULL, ...) {
+      collection_mail_destinatarios(session_header(req), campaign_id = campaign_id, send_id = send_id, list_id = list_id)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-sync/destinatarios/corregir", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_destinatarios_corregir(session_header(req), body$campaign_id, body$send_id, body$list_id)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-sync/destinatarios/deshacer", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_destinatarios_deshacer(session_header(req), body$campaign_id, body$send_id, body$list_id)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-sync/borrador/eliminar", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_borrador_eliminar(session_header(req), body$campaign_id, body$send_id, body$mailchimp_campaign_id,
+                                        programado = isTRUE(body$programado))
     })) |>
     plumber::pr_post("/api/recopiladores/mail-contacts/kobo-anonimo", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

@@ -230,3 +230,13 @@ describe("la carga cuenta a quienes se cargan", () => {
     expect(carga?.resumen).toBe("2 correos están en dos públicos y falta elegir su encuesta.");
   });
 });
+
+test("un borrador que ya no coincide con el correo deja el paso por revisar", () => {
+  const con = (borrador: Record<string, unknown>) => pasosDeLaRuta(cargada({
+    envios: [{ send_id: "s1", kind: "invitacion", label: "Invitación", borrador: { mailchimp_campaign_id: "mc1", at: "2026-12-09T10:00:00Z", ...borrador } }],
+  })).find((p) => p.id === "envios");
+  const diferencias = [{ campo: "asunto", antes: "A", ahora: "B" }];
+  expect(con({ mailchimp: { estado: "save" } })?.estado).toBe("hecho");
+  expect(con({ mailchimp: { estado: "save" }, diferencias })).toMatchObject({ estado: "aviso", resumen: "1 de 1 envío con borrador, 1 desactualizado." });
+  expect(con({ mailchimp: { estado: "sent" }, diferencias })?.estado).toBe("hecho");
+});

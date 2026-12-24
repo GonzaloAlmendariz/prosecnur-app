@@ -46,6 +46,7 @@
       if (is.null(e$campanas_[[id]])) return(ok(list(detail = "no existe"), 404L))
       if (method == "DELETE") { e$campanas_[[id]] <- NULL; return(ok(status = 204L)) }
       if (method == "PUT") { e$campanas_[[id]]$html <- body$html; return(ok()) }
+      if (identical(seg[4], "unschedule")) { e$campanas_[[id]]$status <- "save"; return(ok(status = 204L)) }
       if (method == "PATCH") { for (k in names(body)) e$campanas_[[id]][[k]] <- body[[k]]; return(ok()) }
       return(ok(list(web_id = e$campanas_[[id]]$web_id, status = e$campanas_[[id]]$status,
                      recipients = list(recipient_count = length(e$destinatarios(id))))))

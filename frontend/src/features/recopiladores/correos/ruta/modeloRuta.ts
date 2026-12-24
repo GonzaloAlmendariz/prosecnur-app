@@ -226,7 +226,11 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
   else {
     const partes = [`${conBorrador} de ${e.envios.length} ${uno(e.envios.length, "envío", "envíos")} con borrador`];
     if (enviados) partes.push(`${enviados} ${uno(enviados, "enviado", "enviados")}`);
-    push("envios", conBorrador === e.envios.length ? "hecho" : "falta", `${partes.join(", ")}.`);
+    const repetidos = e.envios.filter((s) => s.borrador?.anteriores.length).length;
+    const viejos = e.envios.filter((s) => (["save", "paused", "schedule"].includes(s.borrador?.mailchimp?.estado ?? "") && (s.borrador?.diferencias.length ?? 0) > 0) || borradorConOtraEtiqueta(s)).length;
+    if (viejos) partes.push(`${viejos} ${uno(viejos, "desactualizado", "desactualizados")}`);
+    if (repetidos) partes.push(`${repetidos} con más de un borrador`);
+    push("envios", viejos || repetidos ? "aviso" : conBorrador === e.envios.length ? "hecho" : "falta", `${partes.join(", ")}.`);
   }
 
   // 9. Quién respondió (solo con recordatorios)

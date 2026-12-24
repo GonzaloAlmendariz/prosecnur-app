@@ -4,6 +4,7 @@
 // participantes: solo conteos.
 
 import { apiFetch, handle, headers } from "./core";
+import { normalizarAnteriores, normalizarDiferencias, type BorradorAnterior, type DiferenciaDelBorrador } from "./mailchimpBorradores";
 import { normalizarRevisionDeFormularioKobo, type RevisionDeFormularioKobo } from "./mailContactos";
 
 type Registro = Record<string, unknown>;
@@ -27,6 +28,10 @@ export type BorradorRegistrado = {
   at: string;
   /** Se creó para otra etiqueta que la de hoy: no se dirige a la lista cargada ahora. */
   otra_etiqueta: boolean;
+  /** En qué se diferencia del correo de hoy; vacío si está al día. */
+  diferencias: DiferenciaDelBorrador[];
+  /** Otros borradores de este envío que siguen en Mailchimp y se pueden enviar. */
+  anteriores: BorradorAnterior[];
   /** Leído de Mailchimp al abrir la pestaña; null si no hay conexión. */
   mailchimp: { estado: EstadoEnMailchimp; send_time: string; emails_sent: number | null; revision: RevisionDeMailchimp | null } | null;
 };
@@ -151,6 +156,8 @@ function normalizarBorrador(v: unknown): BorradorRegistrado | null {
     recipient_count: numONulo(v.recipient_count),
     at: str(v.at),
     otra_etiqueta: v.otra_etiqueta === true,
+    diferencias: normalizarDiferencias(v.diferencias),
+    anteriores: normalizarAnteriores(v.anteriores),
     mailchimp: mc
       ? {
           estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",

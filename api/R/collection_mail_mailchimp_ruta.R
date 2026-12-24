@@ -106,6 +106,8 @@
     mailchimp_campaign_id = .mruta_txt(out$mailchimp_campaign_id), web_id = .mruta_txt(out$web_id),
     edit_url = .mruta_txt(out$edit_url), list_id = .mruta_txt(list_id), subject = .mruta_txt(out$subject),
     etiqueta = .mruta_txt(etiqueta),
+    # Con qué se creó, para saber después si quedó desactualizado (collection_mail_borradores.R).
+    from_name = .mruta_txt(out$from_name), reply_to = .mruta_txt(out$reply_to), huella = out$huella,
     recipient_count = if (is.na(out$recipient_count %||% NA)) NULL else as.integer(out$recipient_count),
     at = .mruta_ahora()
   )
@@ -331,6 +333,13 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     # Un borrador creado con otra etiqueta (versión anterior, estudio con otro nombre) no se dirige a la lista de hoy.
     if (is.list(b)) b$otra_etiqueta <- !identical(.mruta_txt(b$etiqueta), etiqueta)
     if (is.list(b) && conectado && isTRUE(red)) b$mailchimp <- .mruta_estado_borrador(key, b)
+    if (is.list(b)) {
+      if (!(.mruta_txt(b$mailchimp$estado) %in% c("sent", "sending", "borrado")) && !is.null(tpl)) {
+        b$diferencias <- .mborr_diferencias_de_hoy(session, campaign, tpl, s, b, remitente)
+      }
+      b$anteriores <- if (conectado && isTRUE(red)) .mborr_anteriores(key, cfg, cid, sid_envio, .mruta_txt(b$mailchimp_campaign_id)) else list()
+      b$huella <- NULL
+    }
     list(
       send_id = sid_envio, kind = .mruta_txt(s$kind), label = .mruta_txt(s$label), date = .mruta_txt(s$date),
       audience = .mruta_txt(s$audience),

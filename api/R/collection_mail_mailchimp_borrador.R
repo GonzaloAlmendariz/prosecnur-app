@@ -173,7 +173,10 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
   )
   # El borrador de un envío (no el de una lista de prueba ni el de un grupo de horario) queda en el proyecto
   # para el recorrido de Envío por Mailchimp (collection_mail_mailchimp_ruta.R).
-  if (isTRUE(registrar)) .mruta_registrar_borrador(sid, campaign$campaign_id, send$send_id, out, list_id, tag)
+  if (isTRUE(registrar)) {
+    .mruta_registrar_borrador(sid, campaign$campaign_id, send$send_id,
+                              c(out, list(from_name = from_name, reply_to = reply_to, huella = .mborr_huella(r$rendered))), list_id, tag)
+  }
   # Toda campaña creada queda atada a su envío del plan, para que Monitoreo la nombre igual.
   .mc_envios_registrar(sid, mc_id, campaign, send, uso = uso, grupo = grupo, etiqueta = tag, excluye = exclude)
   .mcint_cerrar(sid, title)
