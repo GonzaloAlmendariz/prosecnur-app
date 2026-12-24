@@ -43,7 +43,7 @@ function SubsanacionesTabImpl({
 }) {
   const { rechazos, rechazar } = useRechazos(phase);
   const modelo = useMemo(() => construirSubsanaciones(reports, rechazos), [rechazos, reports]);
-  const [foco] = useFocoMonitoreo();
+  const [foco, escribirFoco] = useFocoMonitoreo();
   const porCuotas = useEnvioPorCuotas();
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [enCurso, setEnCurso] = useState<string | null>(null);
@@ -85,7 +85,7 @@ function SubsanacionesTabImpl({
   }
 
   // N52: por cuotas no hay UMP entre las que mover casos; sin nada que mostrar, la pestaña lo dice una vez.
-  if (porCuotas && !modelo.umps.length && !modelo.sugerencias.length && !modelo.historial.length) {
+  if ((porCuotas || modelo.sinManzanas) && !modelo.umps.length && !modelo.sugerencias.length && !modelo.historial.length) {
     return (
       <section className="mon-sub mon-sub--vacio" data-audit-ready="vacio:subsanaciones-sin-ump" aria-label="Subsanaciones">
         <div className="mon-sub-panel">
@@ -93,8 +93,12 @@ function SubsanacionesTabImpl({
           <EstadoVacio
             tamano="normal"
             icono={<Scale size={18} />}
-            titulo="Sin subsanaciones en un envío por cuotas"
-            descripcion="Una subsanación mueve casos de una UMP con excedente a otra vecina con déficit; el envío por cuotas no tiene UMP."
+            titulo="No se aplica: el estudio no tiene manzanas"
+            accion={(
+              <PulsoButton variant="secondary" size="sm" nav onClick={() => escribirFoco(null, { seccion: "avance", pestana: "faltante", panel: null })}>
+                Abrir Faltante
+              </PulsoButton>
+            )}
           />
         </div>
       </section>
