@@ -87,6 +87,7 @@ function manualChunks(id: string) {
   // motorDisponible.ts tampoco importa nada y bootClient lo usa para avisar que
   // el motor no responde: viaja con él (en api-client cerraría el ciclo).
   if (normalized.includes("/src/api/motorDisponible.ts")) return "app-core";
+  if (normalized.includes("/src/api/detalleParaSoporte.ts")) return "app-core";
   if (normalized.includes("/src/api/")) return "api-client";
   if (
     normalized.includes("/src/vendor/lucide-react.ts") ||
