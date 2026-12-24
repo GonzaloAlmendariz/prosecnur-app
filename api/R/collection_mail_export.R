@@ -305,6 +305,9 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
   rep <- .cmail_subject_repeat_check(campaign, send, tpl)
   if (!is.null(rep)) push(rep)
   push(.cmail_contraction_check(tpl))
+  # Fechas del texto que pasan del cierre del campo (collection_mail_fecha_campo.R).
+  fechas <- .cmail_field_dates_check(session, tpl, campaign)
+  if (!is.null(fechas)) push(fechas)
   # Enlaces que no dicen adónde llevan (collection_mail_enlaces.R).
   push(.cmail_link_text_check(tpl))
   if (identical(send$kind, "recordatorio")) {

@@ -897,6 +897,8 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                 cargando={st.revisionCargando}
                 onIrAlBloque={irAlBloque}
                 template={template}
+                onEditar={editar}
+                onRevisar={() => { void acciones.revisar(st.borrador); }}
                 resaltar={zonaDeRevision}
                 onResaltado={() => setZonaDeRevision(null)}
               />

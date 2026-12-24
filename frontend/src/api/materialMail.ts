@@ -558,6 +558,8 @@ export const MAIL_CHECK_CODES = [
   "link_text",
   // Logo oscuro con fondo transparente sobre la franja oscura de la cabecera (aviso).
   "logo_franja_oscura",
+  // Una fecha del texto posterior al cierre del campo (aviso).
+  "field_dates",
 ] as const;
 export type MailCheckCode = (typeof MAIL_CHECK_CODES)[number];
 

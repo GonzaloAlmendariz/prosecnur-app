@@ -151,6 +151,7 @@ errores_registrados <- function() {
     "E_MAIL_APROBACION_EVENTO_NO_EXISTE",                    "collection_mail_aprobacion.R",      "404",
     "E_MAIL_PRUEBA_LISTA",                                   "collection_mail_prueba.R",          "422",
     "E_MAIL_PRUEBA_SIN_PERSONAS",                            "collection_mail_prueba.R",          "409",
+    "E_COLLECTION_MAIL_FECHA",                               "collection_mail_fecha_campo.R",     "422",
     "E_COLLECTION_MAIL_REVIEW_BLOCKING",                     "collection_mail_export.R",          "422",
     "E_COLLECTION_MAIL_EXPORT_TOO_LARGE",                    "collection_mail_export.R",          "413",
     "E_COLLECTION_MAIL_NO_RECIPIENTS",                       "collection_mail_recipients.R",      "409",

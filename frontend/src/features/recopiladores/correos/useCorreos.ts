@@ -509,7 +509,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
   }, [guardar]);
 
   return {
-    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, importar, usarRonda, mapear, olvidar, subirImagen,
+    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, revisar, importar, usarRonda, mapear, olvidar, subirImagen,
     /** El guardado automático de este borrador falló: la barra ofrece "Guardar" para ver la causa. */
     autoguardadoFallido: falloAutomatico !== null && falloAutomatico === clave,
   };
