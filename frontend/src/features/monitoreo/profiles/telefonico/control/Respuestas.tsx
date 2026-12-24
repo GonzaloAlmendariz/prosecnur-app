@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import type { CSSProperties } from "react";
 import { Search } from "../../../../../vendor/lucide-react";
@@ -64,8 +65,11 @@ export function Respuestas({
   reglas: readonly ReglaQueCuenta[];
   segmento: string;
 }) {
-  const [filtro, setFiltro] = useState<FiltroDeRespuestas>(modelo.porRevisar ? "por-revisar" : "todas");
-  const [busqueda, setBusqueda] = useState("");
+  // `foco` trae el código del caso que se buscó en el buscador general.
+  const [foco] = useFocoMonitoreo();
+  const [filtro, setFiltro] = useState<FiltroDeRespuestas>(modelo.porRevisar && !foco ? "por-revisar" : "todas");
+  const [busqueda, setBusqueda] = useState(foco ?? "");
+  useEffect(() => { if (foco) { setFiltro("todas"); setBusqueda(foco); } }, [foco]);
   const visibles = useMemo(() => filtrarEnvios(modelo.envios, filtro, busqueda), [modelo.envios, filtro, busqueda]);
   const maximoTramo = Math.max(1, ...modelo.tramos.map((tramo) => tramo.casos));
   const maximoDuracion = Math.max(1, ...modelo.envios.map((envio) => Math.min(envio.segundos ?? 0, DOS_HORAS)));

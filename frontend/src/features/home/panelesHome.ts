@@ -19,10 +19,10 @@ export const PANEL_CONFIGURACION: PanelDeclarado = {
   alias: [{ param: "settings" }],
 };
 
-/** Paleta de comandos (L30): ⌘K en macOS, Ctrl+K en Windows, o `?panel=paleta`. */
+/** Buscador general (L30): ⌘K en macOS, Ctrl+K en Windows, o `?panel=paleta`. */
 export const PANEL_PALETA: PanelDeclarado = {
   id: "paleta",
-  label: "Ir a una vista",
+  label: "Buscador",
   clase: "dialogo",
 };
 

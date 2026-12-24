@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MonitoreoInternalQueries, MonitoreoInternalQueryCase } from "../../../../../../api/client";
@@ -30,7 +31,7 @@ describe("Control › Respuestas", () => {
 
   it("la vista no muestra claves crudas", () => {
     const consultas = { schema: "t", cases: CASOS, issues: [], pending_exit: [], totals: { actor: [], date: [], channel: [], source: [], collector: [] }, flow: { nodes: [], links: [] } } as unknown as MonitoreoInternalQueries;
-    const html = renderToStaticMarkup(<Respuestas consultas={consultas} />);
+    const html = renderToStaticMarkup(<MemoryRouter><Respuestas consultas={consultas} /></MemoryRouter>);
     expect(html).toContain("cuentan en el avance");
     expect(html).not.toMatch(/>[a-z0-9]+([_-][a-z0-9]+)+</);
   });
