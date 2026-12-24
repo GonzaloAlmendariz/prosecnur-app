@@ -40,7 +40,7 @@
     ),
     objeciones = list(
       .mtg_objecion("tiempo", "No tengo tiempo ahora",
-                    "Entiendo. ¿Le parece si le llamo en otro momento? ¿Qué día y a qué hora le acomoda? (Status \"Contactar después\" y la hora en Observación)."),
+                    "Entiendo. ¿Le parece si le llamo en otro momento? ¿Qué día y a qué hora le acomoda? (Status \"Contactar después\", con la fecha y la hora de rellamada)."),
       .mtg_objecion("numero", "¿Cómo consiguieron mi número?",
                     "Su número forma parte de la base que nos entregó la institución que encarga el estudio, solo para esta encuesta."),
       .mtg_objecion("obligatoria", "¿Es obligatorio responder?",

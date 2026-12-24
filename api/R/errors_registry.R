@@ -982,6 +982,7 @@ errores_registrados <- function() {
     "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_EXACT",          "router_monitoreo.R",                "409",
     "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_INCOMPATIBLE",   "router_monitoreo.R",                "409",
     "E_MONITOREO_PUBLIC_PROFILE",                            "router_monitoreo.R",                "409",
+    "E_MONITOREO_RELLAMADA",                                 "monitoreo_rellamadas.R",            "422",
     "E_MONITOREO_RESPONSE_ID",                               "router_monitoreo.R",                "400",
     "E_MONITOREO_ROUTE_PHASE",                               "router_monitoreo.R",                "400",
     # ADR 0147 §8: mapeo de una dimensión de cuota que no está en el envío.

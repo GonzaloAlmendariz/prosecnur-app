@@ -9,6 +9,10 @@ import { FichaDelCaso } from "./colaDeInsistencia/FichaDelCaso";
 import { FiltrosDeCola } from "./colaDeInsistencia/FiltrosDeCola";
 import { ResponsablesDeCola } from "./colaDeInsistencia/ResponsablesDeCola";
 import { TablaDeCola, type ColumnasDeCola } from "./colaDeInsistencia/TablaDeCola";
+import { AgendaDeCola } from "./colaDeInsistencia/AgendaDeCola";
+import { agendaDeRellamadas, casosDeLaFranja, conteoPorFranja, notaDeLaCita, type FaltantePorCuota } from "./rellamadas/agenda";
+import { ETIQUETA_DE_FRANJA, horaDeLaAgenda, type Franja } from "./rellamadas/momentoDeRellamada";
+import { useRellamadas } from "./rellamadas/useRellamadas";
 import "./colaDeInsistencia/colaDeInsistencia.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { copiarTexto } from "../../../lib/portapapeles";
@@ -16,6 +20,8 @@ import { Clipboard } from "../../../vendor/lucide-react";
 
 /** La ficha del caso es un panel direccionable: `panel=caso&foco=<código>`. */
 export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Ficha del caso", clase: "inspector", requiereElemento: true };
+
+const SIN_FALTANTES: FaltantePorCuota = new Map();
 
 function unicos(valores: readonly string[]) {
   return [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
@@ -35,6 +41,8 @@ export function ColaDeInsistencia({
   columnas,
   reparto,
   corte,
+  corteIso,
+  faltantes = SIN_FALTANTES,
   bajoLosResponsables,
   antesDeLosFiltros,
 }: {
@@ -44,6 +52,10 @@ export function ColaDeInsistencia({
   reparto: { porLlamarAsignados: number; repartidos: number | null; equipo: number };
   /** Fecha del corte, corta («27/07»). */
   corte: string;
+  /** El corte completo: con él se decide qué rellamada ya toca. */
+  corteIso?: string | null;
+  /** Lo que falta en cada cuota: ordena la agenda de rellamadas. */
+  faltantes?: FaltantePorCuota;
   /** Panel condicional bajo la lista de responsables (teléfonos por caso). */
   bajoLosResponsables?: ReactNode;
   /**
@@ -62,17 +74,29 @@ export function ColaDeInsistencia({
   const panel = usePanelDireccionable(PANEL_CASO);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const conBaja = useBajasDelCorreo();
-  const visibles = useMemo(() => filtrarCola(casos, filtros), [casos, filtros]);
+  const ahora = useMemo(() => horaDeLaAgenda(corteIso), [corteIso]);
+  const { corregidas, cambiar: cambiarRellamada, error: errorDeRellamada } = useRellamadas(ahora);
+  const agenda = useMemo(() => agendaDeRellamadas(casos, corregidas, ahora), [casos, corregidas, ahora]);
+  const [franjaElegida, setFranja] = useState<Franja | null>(null);
+  const filtrados = useMemo(() => filtrarCola(casos, filtros), [casos, filtros]);
+  const franjas = useMemo(() => conteoPorFranja(filtrados, agenda), [filtrados, agenda]);
+  // Una franja que se quedó sin casos (se corrigió el último, cambió un filtro) devuelve a la cola entera.
+  const franja = franjas.some((f) => f.id === franjaElegida) ? franjaElegida : null;
+  const visibles = useMemo(
+    () => (franja ? casosDeLaFranja(filtrados, agenda, franja, faltantes) : filtrados),
+    [franja, filtrados, agenda, faltantes],
+  );
   // Con la ficha cerrada, la columna de la derecha muestra el primer caso de
   // la cola a la vista: es la ficha implícita. Sólo un caso ELEGIDO es
   // dirección; en ventana angosta la ficha es un panel y se abre al elegir.
   const elegido = (panel.abierto && foco ? casos.find((caso) => caso.codigo === foco) : null) ?? null;
   const enFicha = elegido ?? visibles[0] ?? null;
-  const titulo = filtros.responsable ? `Cola de ${filtros.responsable}` : "Cola";
+  const nombre = franja ? `Rellamadas, ${ETIQUETA_DE_FRANJA[franja].toLocaleLowerCase("es")}` : "Cola";
+  const titulo = filtros.responsable ? `${nombre}${franja ? "," : ""} de ${filtros.responsable}` : nombre;
   const [copia, setCopia] = useState<{ de: string; tono: "exito" | "error"; texto: string } | null>(null);
   const copiarCola = async () => {
     try {
-      await copiarTexto(mensajeDeLaCola(titulo, visibles, corte, conBaja));
+      await copiarTexto(mensajeDeLaCola(titulo, visibles, corte, conBaja, (codigo) => notaDeLaCita(agenda.get(codigo))));
       setCopia({ de: titulo, tono: "exito", texto: "Copiada" });
     } catch {
       setCopia({ de: titulo, tono: "error", texto: "No se pudo copiar" });
@@ -114,7 +138,10 @@ export function ColaDeInsistencia({
             ) : null}
             {copia && copia.de === titulo ? <em className={`mon-cola-copia is-${copia.tono}`} role="status">{copia.texto}</em> : null}
           </header>
+          <AgendaDeCola franjas={franjas} total={filtrados.length} elegida={franja} onElegir={setFranja} />
           <TablaDeCola
+            agenda={agenda}
+            faltantes={franja ? faltantes : undefined}
             casos={visibles}
             conBaja={conBaja}
             columnas={columnas}
@@ -129,6 +156,10 @@ export function ColaDeInsistencia({
         <FichaDelCaso
           caso={enFicha}
           conBaja={enFicha ? conBaja(enFicha.codigo) : false}
+          cita={enFicha ? agenda.get(enFicha.codigo) ?? null : null}
+          ahora={ahora}
+          onCambiarFranja={(valor) => { if (enFicha) void cambiarRellamada(enFicha, valor); }}
+          errorDeRellamada={errorDeRellamada}
           etiquetaCategoria={columnas.categoria}
           plataforma={columnas.plataforma}
           corte={corte}

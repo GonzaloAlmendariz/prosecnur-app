@@ -180,6 +180,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_telefonico_discrepancias(pr)
     pr <- mount_monitoreo_supervision_rondas(pr)
     pr <- mount_monitoreo_supervision_lotes(pr)      # ADR 0125 A3: el lote que Material convierte en campaña
+    pr <- mount_monitoreo_rellamadas(pr)             # momento de una rellamada corregido a mano
     pr <- mount_monitoreo_supervision_marcados(pr)   # casos que el analista guarda para la próxima ronda
     pr <- mount_monitoreo_temas_revisados(pr)        # temas del corte ya revisados antes de entregar
     pr <- mount_monitoreo_lecturas(pr)               # historial de lecturas del campo, los cuatro modos

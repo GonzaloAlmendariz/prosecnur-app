@@ -14745,7 +14745,7 @@ function renderAcreditacionView(
     return <Equipo reports={reports} state={options.state} />; // Control › Equipo (T5).
   }
   if (view === "telefonico" && options.activePhoneTab === "incidencia" && isTelefonicoMonitoreoState(options.state)) {
-    return <Insistencia reports={reports} state={options.state} onActualizar={options.onActualizar} />; // Control › Insistencia (T4).
+    return <Insistencia reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} onActualizar={options.onActualizar} />; // Control › Insistencia (T4).
   }
   if (view === "telefonico") {
     return renderPhoneView(

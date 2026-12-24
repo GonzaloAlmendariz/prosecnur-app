@@ -1,6 +1,8 @@
 import { ROTULO_DE_BAJA } from "../bajasDelCorreo";
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { diasDesde, fechaDeCola, siglaDeCuota } from "../colaDeInsistenciaModel";
+import { faltaEnLaCuota, type AgendaDeRellamadas, type FaltantePorCuota } from "../rellamadas/agenda";
+import { ETIQUETA_DE_FRANJA } from "../rellamadas/momentoDeRellamada";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
 
@@ -47,6 +49,8 @@ export function TablaDeCola({
   casos,
   conBaja,
   columnas,
+  agenda,
+  faltantes,
   elegido,
   onElegir,
   vacia = "Ningún caso de la cola cumple los filtros.",
@@ -55,6 +59,10 @@ export function TablaDeCola({
   /** Si la persona del caso se dio de baja del correo. */
   conBaja: (codigo: string) => boolean;
   columnas: ColumnasDeCola;
+  /** El momento de rellamada de cada caso que lo pide. */
+  agenda: AgendaDeRellamadas;
+  /** Lo que falta en cada cuota; solo con una franja elegida, que se ordena por eso. */
+  faltantes?: FaltantePorCuota;
   elegido: string | null;
   onElegir: (codigo: string) => void;
   /** Qué decir sin filas: no es lo mismo una cola vacía que filtros sin resultado. */
@@ -64,7 +72,7 @@ export function TablaDeCola({
   const anchoDelCodigo = anchoDeColumnaDeCodigo(casos);
   return (
     <div className="mon-cola-tabla-marco" data-scroll-reset="">
-      <table className="mon-cola-tabla">
+      <table className={faltantes ? "mon-cola-tabla is-agenda" : "mon-cola-tabla"}>
         <thead>
           <tr>
             <th scope="col" style={{ width: anchoDelCodigo }}>Código</th>
@@ -79,6 +87,8 @@ export function TablaDeCola({
         <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
           {casos.map((caso) => {
             const activo = caso.codigo === elegido;
+            const franja = agenda.get(caso.codigo)?.franja ?? "sin";
+            const falta = faltantes ? faltaEnLaCuota(caso, faltantes) : null;
             return (
               <tr key={caso.codigo} className={activo ? "is-activo" : undefined} aria-current={activo ? "true" : undefined}>
                 <th scope="row">
@@ -98,11 +108,13 @@ export function TablaDeCola({
                   {caso.observacion || !conBaja(caso.codigo) ? <span className={caso.observacion ? "mon-cola-observacion" : "mon-cola-observacion is-vacia"}>
                     {caso.observacion || "Sin observación"}
                   </span> : null}
+                  {franja !== "sin" && !faltantes ? <small className="mon-cola-franja">{ETIQUETA_DE_FRANJA[franja]}</small> : null}
                 </td>
                 <td>
                   {columnas.telefono ? telefonoDelCaso(caso) || "—" : caso.cuota ? (
                     <span className="mon-cola-cuota" title={caso.cuota}>{siglaDeCuota(caso.cuota) ?? caso.cuota}</span>
                   ) : "—"}
+                  {falta != null ? <small className="mon-cola-falta">{`${falta === 1 ? "falta" : "faltan"} ${formatoConteo(falta)}`}</small> : null}
                 </td>
                 {/* N46: la fecha en una línea ("09/11, hace 7 días") y la plataforma solo marca la excepción. */}
                 <td className="mon-cola-fecha">

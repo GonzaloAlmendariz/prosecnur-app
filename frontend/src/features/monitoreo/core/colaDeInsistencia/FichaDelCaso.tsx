@@ -3,6 +3,9 @@ import { X } from "lucide-react";
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { fechaDeCola } from "../colaDeInsistenciaModel";
 import { telefonoDelCaso } from "./TablaDeCola";
+import { RellamadaDelCaso } from "./RellamadaDelCaso";
+import type { CitaDelCaso } from "../rellamadas/agenda";
+import type { Franja } from "../rellamadas/momentoDeRellamada";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -23,6 +26,10 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 export function FichaDelCaso({
   caso,
   conBaja,
+  cita,
+  ahora,
+  onCambiarFranja,
+  errorDeRellamada,
   etiquetaCategoria,
   corte,
   cerrable,
@@ -36,6 +43,13 @@ export function FichaDelCaso({
   caso: CasoDeCola | null;
   /** La persona se dio de baja del correo: no la saca de las llamadas, pero quien llama debe saberlo. */
   conBaja: boolean;
+  /** El momento de rellamada del caso; `null` si no pide ninguna. */
+  cita: CitaDelCaso | null;
+  /** La hora con la que se arma la agenda. */
+  ahora: Date;
+  /** Cambia la franja; con `null` vuelve a regir lo que dice la hoja. */
+  onCambiarFranja: (franja: Franja | null) => void;
+  errorDeRellamada: string | null;
   /** Qué decir sin caso en la ficha. */
   vacia?: string;
   etiquetaCategoria: string;
@@ -94,6 +108,7 @@ export function FichaDelCaso({
           {caso.observacion ? `“${caso.observacion}”` : "Sin observación"}
         </p>
       </section>
+      {caso.efectivaKobo ? null : <RellamadaDelCaso cita={cita} ahora={ahora} onCambiar={onCambiarFranja} error={errorDeRellamada} />}
       <section className="mon-cola-ficha-bloque">
         <span className="mon-cola-antetitulo">{`${plataforma ?? "Plataforma"} y tiempos`}</span>
         <dl>

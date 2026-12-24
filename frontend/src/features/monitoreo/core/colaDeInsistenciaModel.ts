@@ -31,6 +31,9 @@ export type CasoDeCola = {
   numTelefonos: number | null;
   telefonosIntentados: string | null;
   origen: string | null;
+  /** Columnas de rellamada de la hoja, si las trae: fecha ISO y hora como se escribió. */
+  fechaRellamada?: string | null;
+  horaRellamada?: string | null;
 };
 
 export type ResponsableDeCola = {
@@ -333,12 +336,12 @@ export function fraseDelReparto(reparto: { porLlamarAsignados: number; repartido
  * Con la cola filtrada por un responsable es su lista de rellamadas; la app no
  * reparte casos (se asignan en la hoja), así que esto es lo que se le manda.
  */
-export function mensajeDeLaCola(titulo: string, casos: readonly CasoDeCola[], corte = "", conBaja: (codigo: string) => boolean = () => false): string {
+export function mensajeDeLaCola(titulo: string, casos: readonly CasoDeCola[], corte = "", conBaja: (codigo: string) => boolean = () => false, notaDe: (codigo: string) => string = () => ""): string {
   const alCorte = corte ? ` al ${corte}` : "";
   const cuantos = `${formatoConteo(casos.length)} ${casos.length === 1 ? "caso" : "casos"}`;
   const lineas = casos.map((caso) => {
     const intentos = caso.intentos == null ? "" : `${formatoConteo(caso.intentos)} ${caso.intentos === 1 ? "intento" : "intentos"}`;
-    const detalle = [intentos, caso.status, fechaDeCola(caso.fecha), conBaja(caso.codigo) ? "pidió no recibir correos" : ""].filter(Boolean).join(", ");
+    const detalle = [intentos, caso.status, fechaDeCola(caso.fecha), notaDe(caso.codigo), conBaja(caso.codigo) ? "pidió no recibir correos" : ""].filter(Boolean).join(", ");
     const quien = caso.sinAsignar ? " (sin asignar)" : "";
     return `- ${caso.codigo}${quien}${detalle ? `: ${detalle}` : ""}`;
   });

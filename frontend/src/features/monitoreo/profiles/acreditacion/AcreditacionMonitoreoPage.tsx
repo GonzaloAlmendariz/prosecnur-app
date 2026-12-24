@@ -12674,7 +12674,7 @@ function renderAcreditacionView(
     // (384) sobre un barrido que estaba en cero. Sin fuente propia se pasa 0 y
     // la vista dice S/D, nunca otro denominador.
     const esEstudioTelefonico = isTelefonicoMonitoreoState(options.state);
-    if ((options.activePhoneTab ?? "resumen") === "incidencia") return <Reintentos reports={reports} state={options.state} />; // Control › Reintentos (A4).
+    if ((options.activePhoneTab ?? "resumen") === "incidencia") return <Reintentos reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} />; // Control › Reintentos (A4).
     if ((options.activePhoneTab ?? "resumen") === "resumen" && !esEstudioTelefonico) return <Barrido reports={reports} state={options.state} />; // Control › Barrido (A5).
     if (options.activePhoneTab === "responsables" && !esEstudioTelefonico) return <Equipo reports={reports} state={options.state} />; // Control › Equipo (A5).
     if (options.activePhoneTab === "alertas" && !esEstudioTelefonico) return <Calidad reports={reports} state={options.state} />; // Control › Calidad (A5).
