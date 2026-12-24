@@ -193,7 +193,11 @@
     }
   }
   fuzzy <- nzchar(email_key) || nzchar(.monitoreo_text_key(declared_name))
-  evidence_idx <- if (isTRUE(fuzzy)) actor_idx else key_idx
+  evidence_idx <- key_idx
+  if (isTRUE(fuzzy)) {
+    parecidos <- .monitoreo_parecidos_posibles(ctx, actor_idx, email_key, declared_name) # monitoreo_acreditacion_parecidos.R
+    evidence_idx <- actor_idx[actor_idx %in% c(key_idx, parecidos)]
+  }
   for (i in evidence_idx) {
     base <- ctx$base_records[[i]]
     ev <- evidence_for(base)
