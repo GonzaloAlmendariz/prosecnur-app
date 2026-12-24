@@ -668,7 +668,7 @@ describe("Frecuencias: lo que cada control escribe y lo que se envía", () => {
     expect(document.getElementById(grupoDeOrden?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Orden de las respuestas");
     expect(Array.from(ajustes?.querySelectorAll('[role="radio"]') ?? []).map((r) => r.textContent)).toEqual(["Mayor a menor", "Formulario", "Menor a mayor"]);
     // Por defecto rige la regla de Gráficos y la nota la dice; no hay nada que devolver.
-    expect(ajustes?.textContent).toContain("Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario; Otros y No sabe, al final.");
+    expect(ajustes?.textContent).toContain("Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario. Otros y No sabe, al final.");
     expect(ajustes?.textContent).not.toContain("Usar el recomendado");
     await pulsar("Menor a mayor");
     expect((await config()).frecuencias.orden).toBe("asc");

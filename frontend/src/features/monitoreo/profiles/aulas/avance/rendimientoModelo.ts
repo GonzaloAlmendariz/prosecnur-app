@@ -150,7 +150,7 @@ function porDiaDe(dashboard: MonitoreoAulasDashboard): PorDia {
   const media = numeroONulo(dashboard.ritmo_diario?.media_diaria);
   return {
     tipo: "barras",
-    sub: media != null ? `volumen. Media de ${unDecimalPerfil(media)} por día con campo` : `volumen de ${fmt(dias.length)} días`,
+    sub: media != null ? `volumen, con media de ${unDecimalPerfil(media)} por día con campo` : `volumen de ${fmt(dias.length)} días`,
     barras: dias.map((d) => {
       const dia = diaDeLaSemana(d.fecha);
       const nombre = dia == null ? "" : DIAS_CORTOS[dia];

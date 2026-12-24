@@ -67,7 +67,7 @@ describe("superficie Aulas — causa compartida por etapa", () => {
     } as unknown as Partial<ClassroomLabModel>), stage);
 
     expect(notice?.kind).toBe("stored-unaccredited");
-    expect(notice?.title).toBe("La selección existe; falta acreditar el objetivo");
+    expect(notice?.title).toBe("La selección existe. Falta acreditar el objetivo");
     expect(notice?.detail).toContain("30 titulares");
     expect(notice?.detail).toContain("no se publica como vigente");
     expect(notice?.detail.toLowerCase()).not.toContain("no hay selección");

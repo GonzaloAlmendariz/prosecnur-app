@@ -182,7 +182,7 @@ describe("sección Datos", () => {
     act(() => root.render(<Seccion pestana="minimo" />));
     expect(host.textContent).not.toContain("Mostrar el número de casos");
     expect(host.textContent).toContain("menos de 30 casos");
-    expect(host.textContent).toContain("por ejemplo, Otros (¿Cuál es su sexo?) tiene 2 casos.");
+    expect(host.textContent).toContain("Por ejemplo, Otros (¿Cuál es su sexo?) tiene 2 casos.");
     // Cada categoría de base pequeña, con su pregunta y sus casos de R.
     expect(host.querySelector(".tablero-datos-chica")?.textContent).toContain("2 casos");
     expect(host.textContent).not.toContain("Sin cifra");

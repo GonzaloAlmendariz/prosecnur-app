@@ -1,6 +1,6 @@
 {
   "hallazgos_alcance-dicho": {
-    "marcado": "df0109e4cf0a5b1bea70bbc69a986b6948c784d0038fe702a27d7a505382c005",
+    "marcado": "94346aef234f962a215d2c9d2504d2d59d028144ed1ba1ed7017837321e7e06d",
     "pedidos": "a269f9bbfefa2ea11d1f8151e7f0ae408aa525b39a7a79141d3fb732b282fb31",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",
@@ -60,7 +60,7 @@
     ]
   },
   "hallazgos_incluir-casos-nuevos": {
-    "marcado": "3afb129a7494bef29dadca6b2c10c821c5871bccfc6fad581dac828c31de4369",
+    "marcado": "508742b0557108e63c7cd2600a2959f980359bec2f5b0e23b93d8096fe3e33e4",
     "pedidos": "fb7457d34fd5156372ab6c179f544e206dcd2b81456b085e8bf245228ce77397",
     "guardado": [
       "POST /api/validacion/v2/instrumento/regla [base=default]\n{\"id_regla\":\"R_REQ_EDAD\"}",

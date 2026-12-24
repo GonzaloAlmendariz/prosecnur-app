@@ -72,7 +72,7 @@ describe("ListaPartes: la elegida sin franja lateral (G9)", () => {
 
   test("la elegida se marca con el fondo y el color del rótulo", () => {
     expect(reglas(css, /^\.pulso-lista-partes-fila\.is-elegida$/)[0].cuerpo).toMatch(/background:\s*var\(--lista-partes-acento-suave\)/);
-    expect(reglas(css, /is-elegida \.pulso-lista-partes-rotulo/)[0].cuerpo).toMatch(/color:\s*var\(--lista-partes-acento\)/);
+    expect(reglas(css, /is-elegida \.pulso-lista-partes-rotulo/)[0].cuerpo).toMatch(/color:\s*color-mix\(in srgb, var\(--lista-partes-acento\)/);
   });
 });
 

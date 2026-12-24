@@ -267,7 +267,7 @@ export function construirFuentes(
   const rol = dashboard?.course_status_rol_y_estado;
   return {
     filas,
-    pie: `${fmt(filas.length)} ${filas.length === 1 ? "fuente" : "fuentes"}, ${fmt(conectadas)} de respuestas ${conectadas === 1 ? "conectada" : "conectadas"}. Leer es de aquí. Publicar, de Avance › Salidas.`,
+    pie: `${fmt(filas.length)} ${filas.length === 1 ? "fuente" : "fuentes"}, ${fmt(conectadas)} de respuestas ${conectadas === 1 ? "conectada" : "conectadas"}. Se leen aquí y se publican en Avance › Salidas.`,
     recibo: reciboDe(dashboard),
     libro: libroDe(config),
     union: unionDe(dashboard),

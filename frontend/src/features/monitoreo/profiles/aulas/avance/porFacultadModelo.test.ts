@@ -194,7 +194,7 @@ describe("construirPorFacultad · CCSS (eje nivel)", () => {
       ["Nivel 5", "Sin meta", "—", "Fuera del diseño"],
       ["Nivel 10", "Sin meta", "—", "Fuera del diseño"],
     ]);
-    expect(m.cuota.sub).toBe("1 de 2 niveles con meta ya cumplen; el nivel sale del padrón con el código del alumno");
+    expect(m.cuota.sub).toBe("1 de 2 niveles con meta ya cumplen, según el nivel del padrón con el código del alumno");
   });
 
   it("a quién se está alcanzando: padrón frente a efectivas, por sexo", () => {

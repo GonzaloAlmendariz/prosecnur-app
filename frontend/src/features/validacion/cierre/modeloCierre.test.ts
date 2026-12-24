@@ -302,7 +302,7 @@ describe("lista y archivos", () => {
     expect(lineaDeArchivo({ ...base, estado: "al_dia" }).tono).toBe("ok");
     expect(lineaDeArchivo({ ...base, estado: "al_dia" }).texto).toMatch(/^Al día, 12 nov \d\d:\d\d$/);
     expect(lineaDeArchivo({ ...base, estado: "desactualizado", causas: ["cambiaron_las_decisiones"] })).toEqual({ texto: "Desactualizado: cambiaron las decisiones", tono: "aviso" });
-    expect(lineaDeArchivo({ ...base, estado: "al_dia", disponible: false }).texto).toMatch(/; no se guardó con el proyecto$/);
+    expect(lineaDeArchivo({ ...base, estado: "al_dia", disponible: false }).texto).toMatch(/\. No se guardó con el proyecto$/);
     expect(lineaDeArchivo({ ...base, estado: "no_generado" }).texto).toBe("Se genera al cerrar la base");
     expect(lineaDeArchivo({ ...base, clave: "paquete_metodologico", estado: "no_generado" }).texto).toBe("Sin generar");
     expect(lineaDeArchivo({ ...base, estado: null, causa_estado: "La base se cerró antes de que se anotara el estado." }).texto).toBe("La base se cerró antes de que se anotara el estado.");

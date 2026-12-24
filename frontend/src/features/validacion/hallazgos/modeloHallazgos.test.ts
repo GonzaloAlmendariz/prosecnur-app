@@ -382,7 +382,7 @@ describe("la decisión", () => {
     expect(lineaDeAlcance({ accion: "ignore_rule", todos: true, n: 7, marcados: 0, alcance: "caso", unidad: "casos" }))
       .toBe("Cubre los casos que la regla marque, también los de una auditoría nueva.");
     expect(lineaDeAlcance({ accion: "nullify_fields", todos: true, n: 7, marcados: 0, alcance: "caso", unidad: "casos" }))
-      .toBe("Se aplica a los 7 casos que la regla marca hoy; los que marque una auditoría nueva quedan por decidir.");
+      .toBe("Se aplica a los 7 casos que la regla marca hoy. Los que marque una auditoría nueva quedan por decidir.");
     expect(lineaDeAlcance({ accion: "exclude_cases", todos: false, n: 7, marcados: 1, alcance: "encuestado", unidad: "casos" }))
       .toBe("Se aplica solo al caso marcado. La regla es de un grupo repetido: sale el encuestado entero, con todos sus registros.");
   });
