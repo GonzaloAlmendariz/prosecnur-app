@@ -12,6 +12,8 @@ type Cambio = { mensaje: string; modulo: string; deshacer: () => Promise<unknown
 
 const DURACION_MS = 10_000;
 const MAX_CAMBIOS = 20;
+/** Si la vuelta tarda más que esto, se dice que está en curso. */
+const ESPERA_SIN_AVISO_MS = 600;
 
 let cambios: Cambio[] = [];
 let escuchando = false;
@@ -20,19 +22,30 @@ let escuchando = false;
 const moduloAbierto = () => window.location.pathname.split("/").filter(Boolean)[0] ?? "";
 
 function seEscribe(destino: EventTarget | null): boolean {
-  const el = destino as { tagName?: unknown; isContentEditable?: unknown } | null;
+  const el = destino as { tagName?: unknown; type?: unknown; isContentEditable?: unknown } | null;
   const tag = String(el?.tagName ?? "").toLowerCase();
-  return tag === "input" || tag === "textarea" || tag === "select" || el?.isContentEditable === true;
+  if (tag === "input") return el?.type !== "checkbox" && el?.type !== "radio";
+  return tag === "textarea" || tag === "select" || el?.isContentEditable === true;
 }
 
 async function deshacer(cambio: Cambio): Promise<void> {
   if (!cambios.includes(cambio)) return;
   cambios = cambios.filter((c) => c !== cambio);
   toast.cerrar(cambio.aviso);
+  let enCurso = "";
+  const espera = setTimeout(() => {
+    enCurso = toast.info("Deshaciendo el cambio", { detalle: cambio.mensaje, duracion: 0 });
+  }, ESPERA_SIN_AVISO_MS);
+  const terminar = () => {
+    clearTimeout(espera);
+    if (enCurso) toast.cerrar(enCurso);
+  };
   try {
     await cambio.deshacer();
+    terminar();
     toast.info("Cambio deshecho", { detalle: cambio.mensaje });
   } catch (e) {
+    terminar();
     toast.error("No se pudo deshacer", { detalle: e instanceof Error && e.message ? e.message : cambio.mensaje });
   }
 }

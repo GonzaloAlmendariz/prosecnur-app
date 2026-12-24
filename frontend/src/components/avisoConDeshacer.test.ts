@@ -61,6 +61,28 @@ describe("avisarConDeshacer", () => {
     expect(revertir).not.toHaveBeenCalled();
   });
 
+  it("el atajo actúa desde una casilla, que no recibe texto", () => {
+    const revertir = vi.fn(async () => undefined);
+    avisarConDeshacer("A", revertir);
+    const casilla = document.body.appendChild(document.createElement("input"));
+    casilla.type = "checkbox";
+    atajo(casilla);
+    expect(revertir).toHaveBeenCalledOnce();
+  });
+
+  it("si la vuelta tarda, dice que está en curso hasta que termina", async () => {
+    vi.useFakeTimers();
+    let soltar = () => {};
+    avisarConDeshacer("A", () => new Promise<void>((r) => { soltar = r; }));
+    avisos()[0].accion?.onSelect();
+    await vi.advanceTimersByTimeAsync(700);
+    expect(avisos().map((a) => a.mensaje)).toEqual(["Deshaciendo el cambio"]);
+    soltar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(avisos().map((a) => a.mensaje)).toEqual(["Cambio deshecho"]);
+    vi.useRealTimers();
+  });
+
   it("si no se puede deshacer, dice la causa", async () => {
     avisarConDeshacer("A", async () => { throw new Error("El caso ya salió en una ronda."); });
     avisos()[0].accion?.onSelect();
