@@ -1295,6 +1295,11 @@ export default function XlsformEditorPage() {
   // 2026-10-16: el catálogo es la pestaña «Listas de opciones». Lo que abría el panel lateral o el diálogo lleva ahí,
   // y un enlace viejo con `?panel=catalogos` o `?panel=listas-opciones` aterriza en la pestaña.
   const abrirPestanaListas = useCallback(() => irPestana("opciones"), [irPestana]);
+  // Pregunta desde cuya ficha se abrió Listas de opciones: vale mientras se esté ahí.
+  const [preguntaDeLista, setPreguntaDeLista] = useState<string | null>(null);
+  useEffect(() => {
+    if (pestana === "constructor") setPreguntaDeLista(null);
+  }, [pestana]);
   useEffect(() => {
     if (catalogosPanel.abierto || listasPanel.abierto) irPestana("opciones", { replace: true });
   }, [catalogosPanel.abierto, listasPanel.abierto, irPestana]);
@@ -2476,6 +2481,11 @@ export default function XlsformEditorPage() {
     moveSectionBoundary(selectedNode.rowIndex, "release-last");
   }
 
+  function abrirListaDePregunta(lista: string) {
+    setPreguntaDeLista(selectedNode?.name || null);
+    pestanaEditor.irConFoco("opciones", lista);
+  }
+
   function deleteCurrentSelection() {
     if (!workbook || !selection || selection.kind !== "survey") return;
     const currentRow = selection.rowIndex;
@@ -3029,11 +3039,11 @@ export default function XlsformEditorPage() {
                       tipo: (base) => selectedNode && updateQuestionType(selectedNode.rowIndex, base),
                       obligatoria: (si) => selectedNode && toggleRequired(selectedNode.rowIndex, si),
                       asignarLista: (lista) => selectedNode && assignCatalogToQuestion(selectedNode.rowIndex, lista),
-                      ...accionesNuevasFicha({ structure, workbook, selection, updateWorkbook, seleccionar: selectBuilderFocus, irALista: (l) => pestanaEditor.irConFoco("opciones", l) }),
+                      ...accionesNuevasFicha({ structure, workbook, selection, updateWorkbook, seleccionar: selectBuilderFocus, irALista: abrirListaDePregunta }),
                       eliminar: () => { pedirFocoEnEstructura(); deleteCurrentSelection(); },
                       seleccionarFila: (rowIndex) => selectBuilderFocus({ kind: "survey", rowIndex }),
                       // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
-                      irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
+                      irPestana: (p, foco) => (p === "opciones" && foco ? abrirListaDePregunta(foco) : p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
                       ajuste: updateSettingsField,
                       arreglar: aplicarArreglo,
                       editarFormulario: updateWorkbook,
@@ -3122,6 +3132,7 @@ export default function XlsformEditorPage() {
                 onChoiceMove={moveChoice}
                 onDeleteCatalog={deleteCatalogAction}
                 onIrAPregunta={irAPregunta}
+                preguntaDeOrigen={preguntaDeLista}
                 onFiltrar={pestanaEditor.irANuevoFiltro}
               />
             )}
