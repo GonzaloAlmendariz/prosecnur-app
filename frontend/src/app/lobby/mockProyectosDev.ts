@@ -100,7 +100,7 @@ function simularProgreso(p: ProyectoAbierto, ahora: number, totalMs: number): Pr
 function escenarioInicial(escenario: EscenarioLobby): ProyectoAbierto[] {
   const [a, b, c, d] = RECIENTES.map((r) => r.path);
   if (escenario === "preparando") return [proyecto(c, "preparando", 58_000, 8787)];
-  if (escenario === "dos") return [proyecto(a, "listo", 300_000, 8787), proyecto(b, "preparando", 9_000, 8788)];
+  if (escenario === "dos") return [{ ...proyecto(a, "listo", 300_000, 8787), sinGuardar: true }, proyecto(b, "preparando", 9_000, 8788)];
   if (escenario === "tope") return [proyecto(a, "listo", 300_000, 8787), proyecto(c, "preparando", 141_000, 8788), proyecto(d, "espera", 0, 8789)];
   if (escenario === "dentro") return [proyecto(a, "listo", 300_000, 8787), proyecto(b, "preparando", 24_000, 8788)];
   return [];
@@ -158,6 +158,11 @@ export function crearApiSimulada(escenario: EscenarioLobby, opciones: { sidActua
       const sid = (await opciones.sidActual?.()) ?? null;
       const propio = vista()[0];
       return propio ? { ...propio, sid: sid ?? propio.sid } : null;
+    },
+    save: async (id) => {
+      lista = lista.map((p) => (p.id === id ? { ...p, sinGuardar: false } : p));
+      emitir();
+      return { ok: true };
     },
     showLobby: async () => undefined,
   };

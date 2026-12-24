@@ -33,6 +33,7 @@ export function SelectorProyectos({
   onAbrirReciente,
   onQuitarReciente,
   onEntrar,
+  onGuardar,
   onCerrar,
 }: {
   version: string;
@@ -47,6 +48,7 @@ export function SelectorProyectos({
   onAbrirReciente: (path: string) => void;
   onQuitarReciente: (path: string) => void;
   onEntrar: (id: string) => void;
+  onGuardar?: (id: string) => void;
   onCerrar: (id: string) => void;
 }) {
   const [editando, setEditando] = useState(false);
@@ -128,6 +130,7 @@ export function SelectorProyectos({
                   desplegada={desplegado?.id === p.id}
                   textoEspera={espera}
                   onEntrar={() => onEntrar(p.id)}
+                  onGuardar={onGuardar ? () => onGuardar(p.id) : undefined}
                   onCerrar={() => onCerrar(p.id)}
                 />
               ))}
