@@ -199,6 +199,7 @@ import { ToastDeck, useToastDeck } from "./shell/ToastDeck";
 import { historialAlAbrir, recordarHistorial } from "./state/historialEntreModulos";
 import { UsosEnModulosProvider } from "./usos/UsosEnModulos";
 import { VersionNuevaDialog } from "./versiones/VersionNuevaDialog";
+import { CompartidasProvider } from "./compartidas/Compartidas";
 import { useVersionNueva, type ArchivoImportado } from "./versiones/useVersionNueva";
 import { PegarPreguntasDialog } from "./pegado/PegarPreguntasDialog";
 import { insertarPiezas, type PiezaRevisada } from "./pegado/modeloPegado";
@@ -1581,6 +1582,11 @@ export default function XlsformEditorPage() {
     [workbook, cerrarExportXlsform],
   );
 
+  const tieneRespuestas = useCallback((id: string) => publicationUi.byFormId[id]?.con_respuestas ?? true, [publicationUi.byFormId]);
+  const alGuardarOtros = useCallback(() => {
+    refreshForms();
+    void refreshBackendFormIndex().catch(() => undefined);
+  }, [refreshForms, refreshBackendFormIndex]);
   const versionNueva = useVersionNueva({
     forms,
     activo: { id: activeFormId, workbook },
@@ -2938,6 +2944,7 @@ export default function XlsformEditorPage() {
 
       {workbook && (
         <UsosEnModulosProvider formId={activeFormId} workbook={workbook} toasts={toasts} onDeshacer={deshacer}>
+        <CompartidasProvider scope={projectScope} formId={activeFormId} workbook={workbook} forms={forms} conRespuestas={tieneRespuestas} alGuardar={alGuardarOtros} toasts={toasts}>
           {/* Antes acá iba `BuilderToolsDeck` con catálogos + diagnostics +
               índice en una grilla de 3 columnas que competía por ancho con
               el constructor. En el revamp Sub-PR 4b:
@@ -3270,6 +3277,7 @@ export default function XlsformEditorPage() {
           {/* "Índice del instrumento" eliminado — la información que ofrece
               (variables, dependencias, referencias faltantes) ya está
               disponible en el Mapa de lógica y los avisos. */}
+        </CompartidasProvider>
         </UsosEnModulosProvider>
       )}
 
