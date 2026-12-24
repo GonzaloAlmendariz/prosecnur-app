@@ -3,7 +3,7 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 import { fechaCorta } from "../../../../../lib/formatoFecha";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { fmt } from "../kpisDeAulas";
-import { fraseDelRendimiento, fraseDeEsperadas, type EsperadasDelGrupo, type LecturaDeEsperadas } from "./efectivasEsperadas";
+import { fraseDelRendimiento, fraseDeEsperadas, type EsperadasDelGrupo, type LecturaDeEsperadas } from "./efectivasEsperadasModelo";
 import "./efectivasEsperadas.css";
 
 const CHIP: Record<LecturaDeEsperadas, { label: string; tone: "success" | "warn" | "danger" | "neutral" }> = {

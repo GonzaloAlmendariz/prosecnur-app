@@ -79,6 +79,7 @@ export function ColaDeInsistencia({
   const agenda = useMemo(() => agendaDeRellamadas(casos, corregidas, ahora), [casos, corregidas, ahora]);
   const [franjaElegida, setFranja] = useState<Franja | null>(null);
   const filtrados = useMemo(() => filtrarCola(casos, filtros), [casos, filtros]);
+  const totalFiltrados = filtrados.length;
   const franjas = useMemo(() => conteoPorFranja(filtrados, agenda), [filtrados, agenda]);
   // Una franja que se quedó sin casos (se corrigió el último, cambió un filtro) devuelve a la cola entera.
   const franja = franjas.some((f) => f.id === franjaElegida) ? franjaElegida : null;
@@ -138,7 +139,7 @@ export function ColaDeInsistencia({
             ) : null}
             {copia && copia.de === titulo ? <em className={`mon-cola-copia is-${copia.tono}`} role="status">{copia.texto}</em> : null}
           </header>
-          <AgendaDeCola franjas={franjas} total={filtrados.length} elegida={franja} onElegir={setFranja} />
+          <AgendaDeCola franjas={franjas} total={totalFiltrados} elegida={franja} onElegir={setFranja} />
           <TablaDeCola
             agenda={agenda}
             faltantes={franja ? faltantes : undefined}

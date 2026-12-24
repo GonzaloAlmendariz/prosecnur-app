@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
-import { efectivasEsperadas, fraseDeEsperadas, fraseDelRendimiento } from "./efectivasEsperadas";
+import { efectivasEsperadas, fraseDeEsperadas, fraseDelRendimiento } from "./efectivasEsperadasModelo";
 
 const EJE = { clave: "facultad", columna: "faculty", etiqueta: "Facultad", plural: "Facultades", sin: "Sin facultad" };
 const aula = (codigo: string, eligible_n: number, respuestas_validas: number, extra: Record<string, unknown> = {}) => ({

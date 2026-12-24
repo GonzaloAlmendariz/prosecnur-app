@@ -87,6 +87,8 @@ const SNAPSHOT_CASILLAS: Record<string, number> = {
   // Elegir a qué campañas aplicar (L16): selección múltiple, no un booleano.
   "features/recopiladores/correos/AplicarAHermanas.tsx": 1,
   "features/recopiladores/correos/ImportarSecciones.tsx": 1,
+  // Elegir los casos que van a supervisión: selección múltiple en una tabla.
+  "features/recopiladores/telefonica/CasosDelCorte.tsx": 1,
   "features/recopiladores/editor/AjustesDelBloque.tsx": 1,
 };
 

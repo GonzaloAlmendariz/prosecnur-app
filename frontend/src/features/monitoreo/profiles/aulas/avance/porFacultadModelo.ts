@@ -6,7 +6,7 @@ import { fmt, pctPerfil } from "../kpisDeAulas";
 import { readinessDeAulas } from "../navegacion/readinessDeAulas";
 import { personasProyectadas } from "../redondeoConservador";
 import { sexoEnPalabra } from "../tresLecturasDeCuota";
-import { efectivasEsperadas, type EsperadasDelGrupo } from "./efectivasEsperadas";
+import { efectivasEsperadas, type EsperadasDelGrupo } from "./efectivasEsperadasModelo";
 import { etiquetaDeVariable, gruposPorCruce, variablesDeCuota, type GrupoDeCruce } from "./cuotaPorCruce";
 import { nombreDelGrupo, type EjeDelResumen } from "./resumenAulasModelo";
 

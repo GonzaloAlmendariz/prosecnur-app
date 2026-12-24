@@ -10,7 +10,7 @@
 .rec-momento-barras small { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); padding-bottom: 4px; }
 .rec-momento-texto { flex: 1 1 320px; min-width: 0; }
 .rec-momento-cifra { color: var(--pulso-text); margin: 0 0 var(--pulso-space-3); }
-.rec-momento-cifra strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.25; }
+.rec-momento-cifra strong { display: block; font-size: var(--pulso-type-kpi-size); font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.25; }
 .rec-momento-texto dl { display: grid; font-size: var(--pulso-type-caption-size); gap: 4px var(--pulso-space-4); grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
 .rec-momento-texto dt { color: var(--pulso-text-muted); }
 .rec-momento-texto dd { margin: 0; }

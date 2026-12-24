@@ -7,7 +7,7 @@ import type { MailCheck, MailTemplate } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { fechaCorta } from "../../../lib/formatoFecha";
 import { APERTURA } from "./estructuraCorreo";
-import { apiDejarFecha, conFechaDelCierre, fechasPosteriores } from "./fechasDelCampo";
+import { apiDejarFecha, conFechaDelCierre, fechasPosteriores } from "./fechasDelCampoModelo";
 import { useCorreosStore } from "./store";
 
 type Props = { check: MailCheck; onEditar: (update: (t: MailTemplate) => MailTemplate) => void; onDejada: () => void };

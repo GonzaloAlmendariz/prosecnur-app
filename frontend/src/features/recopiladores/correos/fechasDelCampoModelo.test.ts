@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import type { MailTemplate } from "../../../api/materialMail";
-import { conFechaDelCierre, fechasPosteriores } from "./fechasDelCampo";
+import { conFechaDelCierre, fechasPosteriores } from "./fechasDelCampoModelo";
 
 const item = { block_id: "p1", fecha: "2026-12-18", cierre: "2026-12-11", texto: "viernes 18 de diciembre", propuesta: "viernes 11 de diciembre" };
 
