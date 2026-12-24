@@ -10,6 +10,9 @@
 // tanto espera; como el PUT reemplaza la asignación entera, de lo que espera sólo sale lo último. Si R lo
 // rechaza, se descarta lo que esperaba, el error queda a la vista y la configuración se relee.
 //
+// Con un reparto en uso (la base ya se descargó o Monitoreo leyó la hoja), un cambio no se guarda al hacerlo: queda en
+// CambioDeReparto con los casos que cambian de operador y se aplica o se cancela.
+//
 // Contrato de Superficie: los dos bloques son miembros del grupo `material-campo/telefonica/entrega/asignacion`
 // (intrinsic, declarado en el shell); Reparto va a todo el ancho. Mientras se lee
 // la configuración, CargaDeBloque (kit) detiene el QA; con el dato o el error, la marca desaparece. C5: sin selección de Cálculo, el vacío
@@ -25,6 +28,7 @@ import {
   type AsignacionTelefonica as Asignacion,
   type ConfigDelReparto,
 } from "../../../api/materialTelefonicaReparto";
+import { apiVolverAlRepartoAnterior } from "../../../api/materialTelefonicaRepartoVigente";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { errorLegible } from "../../../components/entregables/generacionModelo";
@@ -43,6 +47,8 @@ import {
   filasDelReparto,
   hayCasosAsignados,
   marcarOperador,
+  mismaAsignacion,
+  operadoresEfectivos,
   otraSemilla,
   quitarOperador,
 } from "./modeloAsignacion";
@@ -50,6 +56,10 @@ import { OperadoresPorCuota } from "./OperadoresPorCuota";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
 import { useFichasDeOperador } from "../impreso/useFichasDeOperador";
+import { CambioDeReparto } from "./CambioDeReparto";
+import { tituloDelCambio } from "./modeloCambioDeReparto";
+import { useRepartoPrevio } from "./useRepartoPrevio";
+import { VueltaAlReparto } from "./VueltaAlReparto";
 import { RepartoDeLaHojaAviso } from "./RepartoDeLaHojaAviso";
 import { RepartoPorCuota } from "./RepartoPorCuota";
 import "./asignacion.css";
@@ -72,7 +82,7 @@ export function useAsignacionTelefonica(campaignId: string, revisionDelShell: nu
   const [error, setError] = useState("");
   const [pendiente, setPendiente] = useState<Asignacion | null>(null);
   const revision = useRef(0);
-  const deseada = useRef<{ asignacion: Asignacion; responsables?: readonly string[] } | null>(null);
+  const deseada = useRef<{ asignacion: Asignacion; responsables?: readonly string[]; deLaHoja?: boolean } | null>(null);
   const enVuelo = useRef(false);
   const vivo = useRef(true);
   const leida = useRef(false);
@@ -111,12 +121,12 @@ export function useAsignacionTelefonica(campaignId: string, revisionDelShell: nu
 
   const bombear = useCallback(async (): Promise<void> => {
     if (enVuelo.current || !deseada.current) return;
-    const { asignacion, responsables } = deseada.current;
+    const { asignacion, responsables, deLaHoja } = deseada.current;
     deseada.current = null;
     enVuelo.current = true;
     let ok = true;
     try {
-      aceptar(await apiMaterialTelefonicaGuardarAsignacion(campaignId, asignacion, revision.current, responsables));
+      aceptar(await apiMaterialTelefonicaGuardarAsignacion(campaignId, asignacion, revision.current, responsables, deLaHoja));
     } catch (e: unknown) {
       ok = false;
       deseada.current = null;
@@ -134,21 +144,41 @@ export function useAsignacionTelefonica(campaignId: string, revisionDelShell: nu
     if (ok) releerShell.current?.();
   }, [aceptar, campaignId]);
 
-  const pedir = useCallback((asignacion: Asignacion, responsables?: readonly string[]) => {
-    deseada.current = { asignacion, responsables };
+  const pedir = useCallback((asignacion: Asignacion, responsables?: readonly string[], deLaHoja?: boolean) => {
+    deseada.current = { asignacion, responsables, deLaHoja };
     setPendiente(asignacion);
     setError("");
     void bombear();
   }, [bombear]);
 
+  /** El reparto de antes del último cambio, con sus operadores y sus cargas. */
+  const volver = useCallback(async () => {
+    if (enVuelo.current) return;
+    enVuelo.current = true;
+    setError("");
+    try {
+      aceptar(await apiVolverAlRepartoAnterior(campaignId, revision.current));
+      releerShell.current?.();
+    } catch (e: unknown) {
+      if (vivo.current) setError(mensaje(e, "No se pudo volver al reparto anterior."));
+    } finally {
+      enVuelo.current = false;
+    }
+  }, [aceptar, campaignId]);
+
   const vigente = pendiente ?? datos?.asignacion ?? null;
-  return { datos, vigente, guardando: pendiente !== null, error, pedir };
+  return { datos, vigente, guardando: pendiente !== null, error, pedir, leer, volver };
 }
 
 export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props) {
   const navigate = useNavigate();
   const campaignId = config.campaign_id;
-  const { datos, vigente, guardando, error, pedir } = useAsignacionTelefonica(campaignId, config.revision, onCambio);
+  const { datos, vigente: guardada, guardando, error, pedir, leer, volver } = useAsignacionTelefonica(campaignId, config.revision, onCambio);
+  // Con un reparto en uso, lo que se cambia queda sin aplicar hasta ver qué casos cambian de operador.
+  const enUso = Boolean(datos?.en_uso.desde);
+  const [borrador, setBorrador] = useState<Asignacion | null>(null);
+  const vigente = (enUso ? borrador : null) ?? guardada;
+  const cambio = useRepartoPrevio(campaignId, enUso ? borrador : null);
   const gen = useGeneracion({ titulo: "Base de barrido", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
   const estudio = useNombreOficial()?.trim() ?? "";
   // Fichas de operador: se lee el guion guardado (o el de partida) y se imprime una hoja por operador con casos.
@@ -167,7 +197,7 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
     );
   }
 
-  if (!datos || !vigente) {
+  if (!datos || !vigente || !guardada) {
     return (
       <Panel
         className="rec-tel-tarjeta rec-tel-asg-bloque"
@@ -185,13 +215,18 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
   // Las columnas de la tabla son las cuotas con casos, en el orden del backend.
   const columnas = reparto.cuotas.map((q) => q.valor);
   const bloqueoDeAsignar = !reparto.disponible ? reparto.causa
+    : borrador ? "Hay un cambio de reparto sin aplicar."
     : !hayCasosAsignados(reparto) ? "Ninguna cuota tiene operadores marcados."
     : null;
-  const aplicar = (siguiente: Asignacion | null) => { if (siguiente) pedir(siguiente); };
+  const editar = (siguiente: Asignacion) => {
+    if (enUso) setBorrador(mismaAsignacion(datos, siguiente, guardada) ? null : siguiente);
+    else pedir(siguiente);
+  };
+  const aplicar = (siguiente: Asignacion | null) => { if (siguiente) editar(siguiente); };
 
   return (
     <>
-      <RepartoDeLaHojaAviso campaignId={campaignId} datos={datos} vigente={vigente} guardando={guardando} pedir={pedir} />
+      <RepartoDeLaHojaAviso campaignId={campaignId} datos={datos} vigente={guardada} guardando={guardando || borrador !== null} pedir={pedir} />
       <OperadoresPorCuota
         cuotas={cuotas}
         responsables={datos.responsables}
@@ -204,6 +239,21 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
         onVariable={(v) => aplicar(cambiarVariable(vigente, v))}
       />
       {error ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{error}</p> : null}
+      {borrador && enUso ? (
+        <CambioDeReparto
+          titulo={tituloDelCambio(
+            operadoresEfectivos(datos, guardada), operadoresEfectivos(datos, borrador),
+            borrador.semilla !== guardada.semilla, borrador.variable_cuota !== guardada.variable_cuota,
+          )}
+          previa={cambio.previa}
+          error={cambio.error}
+          aplicando={guardando}
+          onCancelar={() => setBorrador(null)}
+          onAplicar={() => { pedir(borrador); setBorrador(null); }}
+        />
+      ) : datos.en_uso.se_puede_volver ? (
+        <VueltaAlReparto desde={datos.en_uso.desde} ocupado={guardando} onVolver={() => { void volver(); }} />
+      ) : null}
       {fichas.error ? <p className="rec-terr-error rec-tel-asg-bloque" role="alert">{fichas.error}</p> : null}
       <div className="rec-tel-asg-par rec-tel-asg-bloque" data-entra="sube">
         <RepartoPorCuota
@@ -217,8 +267,8 @@ export function AsignacionTelefonica({ config, hrefOperadores, onCambio }: Props
           asignando={gen.estado.fase === "en_curso"}
           cargaDe={(o) => cargaDe(vigente, o)}
           onCarga={(o, c) => aplicar(cambiarCarga(vigente, o, c))}
-          onSortear={() => pedir(otraSemilla(vigente))}
-          onAsignar={() => { void gen.ejecutar(() => apiMaterialTelefonicaBaseBarrido(campaignId)); }}
+          onSortear={() => editar(otraSemilla(guardada))}
+          onAsignar={() => { void gen.ejecutar(() => apiMaterialTelefonicaBaseBarrido(campaignId)).then(leer); }}
           salida={<ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />}
           onImprimirFichas={() => { void fichas.imprimir(); }}
           imprimiendo={fichas.ocupado}

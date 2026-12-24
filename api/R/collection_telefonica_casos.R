@@ -109,7 +109,8 @@
   .mtca_problema(casos, vapply(casos$llave, function(k) any(.monitoreo_code_keys(k) %in% llaves), NA, USE.NAMES = FALSE))
 }
 
-# La hoja de llamadas según la última lectura de Monitoreo: llave del caso y Responsable.
+# La hoja de llamadas según la última lectura de Monitoreo: llave del caso, Responsable y si ya tiene llamadas (un
+# intento anotado o un status distinto de "No barrido").
 .mtca_hoja <- function(data, publico, cfg) {
   if (is.null(data)) return(NULL)
   h <- data[.monitoreo_report_role_mask(data, "barrido"), , drop = FALSE]
@@ -119,7 +120,12 @@
   }
   llave <- .mbb_columna_marco(names(h), cfg$llave)
   if (!nrow(h) || is.na(llave) || !"Responsable" %in% names(h)) return(NULL)
-  out <- data.frame(id = trimws(as.character(h[[llave]])), responsable = trimws(as.character(h$Responsable)), stringsAsFactors = FALSE)
+  columna <- function(k) if (k %in% names(h)) { v <- trimws(as.character(h[[k]])); v[is.na(v)] <- ""; v } else rep("", nrow(h))
+  intentos <- suppressWarnings(as.integer(columna("Intentos"))); intentos[is.na(intentos)] <- 0L
+  status <- columna("Status")
+  out <- data.frame(id = trimws(as.character(h[[llave]])), responsable = trimws(as.character(h$Responsable)),
+                    llamado = intentos > 0L | (nzchar(status) & !.monitoreo_text_key(status) %in% c("no barrido", "no barrida")),
+                    intentos = intentos, status = status, stringsAsFactors = FALSE)
   out <- out[!is.na(out$id) & nzchar(out$id) & !is.na(out$responsable) & nzchar(out$responsable), , drop = FALSE]
   out <- out[!.monitoreo_text_key(out$responsable) %in% c("sin responsable", "sin asignar"), , drop = FALSE]
   out[!duplicated(out$id), , drop = FALSE]
@@ -161,7 +167,7 @@
 collection_telefonica_casos_revision <- function(sid, campaign_id = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  cfg <- .mtel_config(s, hit$entry$id)
+  cfg <- .mtrv_config(sid, s, hit$entry)
   casos <- tryCatch(.mtca_casos(sid, s, hit$entry$id, cfg), api_error = function(e) e)
   if (inherits(casos, "api_error")) {
     # Lo que no deja armar el libro ya lo dicen Casos y Asignación con la misma causa.

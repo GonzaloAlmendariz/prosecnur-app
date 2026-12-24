@@ -59,7 +59,11 @@ export type ConfigDelReparto = {
   responsables: string[];
   asignacion: AsignacionTelefonica;
   reparto: RepartoTelefonico;
+  en_uso: RepartoEnUso;
 };
+
+/** Desde cuándo hay un reparto en uso ("" si la campaña no empezó) y si se puede volver al anterior. */
+export type RepartoEnUso = { desde: string; se_puede_volver: boolean };
 
 type Registro = Record<string, unknown>;
 
@@ -173,6 +177,10 @@ export function normalizarConfigDelReparto(valor: unknown): ConfigDelReparto {
     responsables: textos(o.responsables),
     asignacion: normalizarAsignacion(o.asignacion),
     reparto: normalizarReparto(o.reparto),
+    en_uso: {
+      desde: esRegistro(o.reparto_en_uso) ? texto(o.reparto_en_uso.desde) : "",
+      se_puede_volver: esRegistro(o.reparto_en_uso) && escalar(o.reparto_en_uso.se_puede_volver) === true,
+    },
   };
 }
 
@@ -189,13 +197,15 @@ export async function apiMaterialTelefonicaGuardarAsignacion(
   expectedRevision: number,
   /** Solo si la asignación nombra a quien todavía no está en la lista de operadores. */
   responsables?: readonly string[],
+  /** Los casos quedan con quien los tiene en la hoja de llamadas. */
+  repartoDeLaHoja = false,
 ): Promise<ConfigDelReparto> {
   return normalizarConfigDelReparto(
     await handle<unknown>(
       await apiFetch("/api/recopiladores/campaigns/telefonica/config", {
         method: "PUT",
         headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId, asignacion, expected_revision: expectedRevision, ...(responsables ? { responsables } : {}) }),
+        body: JSON.stringify({ id: campaignId, asignacion, expected_revision: expectedRevision, ...(responsables ? { responsables } : {}), ...(repartoDeLaHoja ? { reparto_de_la_hoja: true } : {}) }),
       }),
     ),
   );

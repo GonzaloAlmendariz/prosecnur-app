@@ -14,10 +14,12 @@ type Props = {
   datos: ConfigDelReparto;
   vigente: AsignacionTelefonica;
   guardando: boolean;
+  /** Con un reparto en uso, la propuesta se muestra caso por caso antes de aplicarse. */
+  enUso: boolean;
   pedir: (asignacion: AsignacionTelefonica) => void;
 };
 
-export function CargaPareja({ datos, vigente, guardando, pedir }: Props) {
+export function CargaPareja({ datos, vigente, guardando, enUso, pedir }: Props) {
   const [anterior, setAnterior] = useState<AsignacionTelefonica | null>(null);
   if (anterior) {
     return (
@@ -37,7 +39,7 @@ export function CargaPareja({ datos, vigente, guardando, pedir }: Props) {
     <Alert
       kind="warn"
       acciones={p ? (
-        <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={() => { setAnterior(vigente); pedir(p.asignacion); }}>Aplicar propuesta</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={() => { if (!enUso) setAnterior(vigente); pedir(p.asignacion); }}>{enUso ? "Ver el cambio" : "Aplicar propuesta"}</PulsoButton>
       ) : undefined}
     >
       {solas.length ? (

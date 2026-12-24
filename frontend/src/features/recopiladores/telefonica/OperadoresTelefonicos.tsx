@@ -17,7 +17,10 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useState, type FormEvent } from "react";
 
+import type { AsignacionTelefonica } from "../../../api/materialTelefonicaReparto";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import { apiRepartoPrevio, type RepartoPrevio } from "../../../api/materialTelefonicaRepartoVigente";
+import { errorLegible } from "../../../components/entregables/generacionModelo";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -29,8 +32,11 @@ import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLis
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
 import "./origen.css";
+import "./asignacion.css";
 import "../campanas/panelAccionEnFila.css";
 import { useAsignacionTelefonica } from "./AsignacionTelefonica";
+import { CambioDeReparto } from "./CambioDeReparto";
+import { VueltaAlReparto } from "./VueltaAlReparto";
 import { CargaPareja } from "./CargaPareja";
 import { parteDelTotal, rotuloDeCarga } from "./cargaDelOperador";
 import { compararConElPromedio, promedioPorOperador } from "./modeloCargaPareja";
@@ -50,6 +56,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: 
   const [nuevo, setNuevo] = useState("");
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
+  const [cambio, setCambio] = useState<{ titulo: string; aplicar: () => Promise<boolean>; previa: RepartoPrevio } | null>(null);
   const asignacion = useAsignacionTelefonica(config.campaign_id, config.revision, onCambio);
   const reparto = asignacion.datos?.reparto ?? null;
   const delOperador = new Map((reparto?.disponible ? reparto.por_operador : []).map((p) => [p.operador, p]));
@@ -66,9 +73,27 @@ export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: 
     return guardar({ responsables: r.lista });
   };
 
+  // Con un reparto en uso, quitar o agregar a alguien que cambia casos de operador se muestra antes de guardarlo.
+  const enUso = Boolean(asignacion.datos?.en_uso.desde);
+  const mostrar = async (titulo: string, pedido: { responsables?: string[]; asignacion?: AsignacionTelefonica }, alAplicar: () => Promise<boolean>): Promise<boolean> => {
+    try {
+      const previa = await apiRepartoPrevio(config.campaign_id, pedido);
+      if (previa.cambian === 0) return await alAplicar();
+      setAviso("");
+      setCambio({ titulo, aplicar: alAplicar, previa });
+      return true;
+    } catch (e: unknown) {
+      setAviso(e instanceof Error ? errorLegible(e).causa : "No se pudo calcular el cambio de reparto.");
+      return false;
+    }
+  };
+
+  const cambiarLista = (r: ResultadoDeLista, titulo: string): Promise<boolean> =>
+    "error" in r || !enUso ? aplicar(r) : mostrar(titulo, { responsables: r.lista }, () => aplicar(r));
+
   const alAgregar = (e: FormEvent) => {
     e.preventDefault();
-    void aplicar(agregarOperador(lista, nuevo)).then((ok) => { if (ok) setNuevo(""); });
+    void cambiarLista(agregarOperador(lista, nuevo), `Ingreso de ${nuevo.trim()}`).then((ok) => { if (ok) setNuevo(""); });
   };
 
   return (
@@ -90,8 +115,24 @@ export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: 
           : "Quiénes llaman. Sus nombres son las opciones de la columna Responsable del libro de barrido."}
       </p>
       {reparto && !reparto.disponible && reparto.causa ? <p className="rec-terr-nota">Sin reparto de casos todavía. {reparto.causa}</p> : null}
-      {asignacion.datos && asignacion.vigente ? (
-        <CargaPareja datos={asignacion.datos} vigente={asignacion.vigente} guardando={guardando || asignacion.guardando} pedir={asignacion.pedir} />
+      {asignacion.datos && asignacion.vigente && !cambio ? (
+        <CargaPareja datos={asignacion.datos} vigente={asignacion.vigente} guardando={guardando || asignacion.guardando} enUso={enUso}
+          pedir={(a) => {
+            if (enUso) void mostrar("Propuesta de reparto", { asignacion: a }, () => { asignacion.pedir(a); return Promise.resolve(true); });
+            else asignacion.pedir(a);
+          }}
+        />
+      ) : null}
+      {cambio ? (
+        <CambioDeReparto
+          titulo={cambio.titulo}
+          previa={cambio.previa}
+          aplicando={guardando}
+          onCancelar={() => setCambio(null)}
+          onAplicar={() => { void cambio.aplicar().then((ok) => { if (ok) setCambio(null); }); }}
+        />
+      ) : asignacion.datos?.en_uso.se_puede_volver ? (
+        <VueltaAlReparto desde={asignacion.datos.en_uso.desde} ocupado={guardando || asignacion.guardando} onVolver={() => { void asignacion.volver(); }} />
       ) : null}
       {asignacion.error ? <p className="rec-terr-error" role="alert">{asignacion.error}</p> : null}
       {lista.length ? (
@@ -114,7 +155,7 @@ export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: 
                     nombre={nombre}
                     deshabilitado={guardando}
                     onRenombrar={() => { setAviso(""); setRenombrando(nombre); }}
-                    onQuitar={() => { void aplicar({ lista: quitarOperador(lista, nombre) }); }}
+                    onQuitar={() => { void cambiarLista({ lista: quitarOperador(lista, nombre) }, `Retiro de ${nombre}`); }}
                   />
                 </>
               )}

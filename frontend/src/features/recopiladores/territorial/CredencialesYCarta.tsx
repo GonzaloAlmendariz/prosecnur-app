@@ -90,7 +90,7 @@ export function CredencialesYCarta({ campaignId, asignacion }: Props) {
           <h2 id="rec-terr-cred-titulo">Impresión</h2>
           <p className="rec-terr-nota">
             {pieza === "credenciales"
-              ? "Ocho por hoja A4, de 85.6 x 54 mm, con marcas de corte. Lleva foto, firma de la coordinación y el teléfono de confirmación; nunca el DNI."
+              ? "Ocho por hoja A4, de 85.6 x 54 mm, con marcas de corte. Lleva foto, firma de la coordinación y el teléfono de confirmación. Nunca lleva el DNI."
               : "Una por persona. El lugar y la fecha quedan en blanco para llenar a mano."}
           </p>
         </div>

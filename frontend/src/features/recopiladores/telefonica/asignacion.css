@@ -207,3 +207,9 @@
   .rec-tel-asg-tabla[aria-busy="true"] { transition: none; }
 }
 .rec-tel-asg-aviso-icono { color: var(--pulso-warn-fg); }
+
+/* ---- Cambio de reparto sin aplicar -------------------------------------------------------------------- */
+
+.rec-tel-cambio-resumen { margin: 0; font-size: var(--pulso-type-body-size); }
+.rec-tel-cambio-cuerpo { display: grid; gap: var(--pulso-space-3); min-width: 0; }
+.rec-tel-cambio .rec-tel-asg-acciones { display: flex; }

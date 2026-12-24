@@ -1,6 +1,6 @@
 // Salida a campo › Asignación: el reparto de Material frente al que ya trae la hoja de llamadas según la última lectura
-// de Monitoreo (collection_telefonica_casos.R). Se toma el de la hoja o se conserva el de Material; las dos decisiones
-// se deshacen aquí mismo.
+// de Monitoreo (collection_telefonica_casos.R). Se toma el de la hoja (se deshace con la vuelta al reparto
+// anterior) o se conserva el de Material.
 
 import { useEffect, useState } from "react";
 
@@ -21,7 +21,7 @@ type Props = {
   datos: ConfigDelReparto;
   vigente: AsignacionTelefonica;
   guardando: boolean;
-  pedir: (asignacion: AsignacionTelefonica, responsables?: readonly string[]) => void;
+  pedir: (asignacion: AsignacionTelefonica, responsables?: readonly string[], deLaHoja?: boolean) => void;
 };
 
 const COLUMNAS: PulsoTableColumna<DiferenciaConLaHoja>[] = [
@@ -33,7 +33,6 @@ const COLUMNAS: PulsoTableColumna<DiferenciaConLaHoja>[] = [
 
 export function RepartoDeLaHojaAviso({ campaignId, datos, vigente, guardando, pedir }: Props) {
   const [reparto, setReparto] = useState<RepartoDeLaHoja | null>(null);
-  const [antes, setAntes] = useState<{ asignacion: AsignacionTelefonica; responsables: string[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     const ctl = new AbortController();
@@ -49,15 +48,6 @@ export function RepartoDeLaHojaAviso({ campaignId, datos, vigente, guardando, pe
       .catch((e: unknown) => setError(e instanceof Error ? errorLegible(e).causa : "No se pudo guardar la decisión."));
   };
 
-  if (antes) {
-    return (
-      <Alert kind="info" acciones={(
-        <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={() => { pedir(antes.asignacion, antes.responsables); setAntes(null); }}>Deshacer</PulsoButton>
-      )}>
-        Los operadores de cada cuota son los de la hoja de llamadas.
-      </Alert>
-    );
-  }
   if (!reparto?.disponible || reparto.casos === 0) return null;
   const cuenta = `${conteoDe(reparto.casos, "caso lo trabaja", "casos los trabaja", formatoConteo)} otra persona en la hoja de llamadas`;
   if (reparto.conservado) {
@@ -68,10 +58,10 @@ export function RepartoDeLaHojaAviso({ campaignId, datos, vigente, guardando, pe
     );
   }
   const tomar = () => {
-    setAntes({ asignacion: vigente, responsables: datos.responsables });
     pedir(
       { ...vigente, operadores_por_cuota: { ...vigente.operadores_por_cuota, ...reparto.propuesta } },
       reparto.nuevos.length ? [...datos.responsables, ...reparto.nuevos] : undefined,
+      true,
     );
   };
   return (
