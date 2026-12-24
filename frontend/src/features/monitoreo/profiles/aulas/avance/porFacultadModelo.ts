@@ -6,6 +6,7 @@ import { fmt, pctPerfil } from "../kpisDeAulas";
 import { readinessDeAulas } from "../navegacion/readinessDeAulas";
 import { personasProyectadas } from "../redondeoConservador";
 import { sexoEnPalabra } from "../tresLecturasDeCuota";
+import { efectivasEsperadas, type EsperadasDelGrupo } from "./efectivasEsperadas";
 import { etiquetaDeVariable, gruposPorCruce, variablesDeCuota, type GrupoDeCruce } from "./cuotaPorCruce";
 import { nombreDelGrupo, type EjeDelResumen } from "./resumenAulasModelo";
 
@@ -152,6 +153,8 @@ export type ModeloPorFacultad = {
   /** Por qué ninguna respuesta va a caer en su celda, dicho antes del campo. */
   avisoDelEje: string | null;
   lateral: Lateral;
+  /** Lo que darían las aulas agendadas de los grupos a los que les falta. */
+  esperadas: EsperadasDelGrupo[];
 };
 
 function texto(valor: unknown): string {
@@ -591,6 +594,7 @@ export function construirPorFacultad(dashboard: MonitoreoAulasDashboard | null):
     procedencia: conPlanner && conPlanner.chip ? conPlanner : null,
     avisoDelEje,
     lateral,
+    esperadas: efectivasEsperadas(dashboard, eje),
   };
 }
 

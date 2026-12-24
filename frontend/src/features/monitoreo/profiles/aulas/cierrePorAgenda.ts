@@ -91,7 +91,7 @@ function fechaDe(valor: unknown): string {
  * agenda, así que ningún test lo vio. Ahora los hay de las dos formas.
  */
 /** Su desenlace ya no es aplicarse por esta vía. */
-const FUERA = new Set(["reemplazada", "rechazo", "rechazada", "retirada", "cancelada"]);
+export const FUERA = new Set(["reemplazada", "rechazo", "rechazada", "retirada", "cancelada"]);
 
 const clave = (v: unknown) => texto(v).toLowerCase().replace(/\s+/g, "_");
 

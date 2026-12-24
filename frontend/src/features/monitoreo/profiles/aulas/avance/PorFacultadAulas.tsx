@@ -17,6 +17,7 @@ import {
   type Vacio,
   personasDeCuota,
 } from "./porFacultadModelo";
+import { EfectivasEsperadas } from "./EfectivasEsperadas";
 import "./porFacultad.css";
 
 /**
@@ -76,6 +77,7 @@ function PorFacultadAulasImpl({ dashboard, cargando, vacioSinTablero }: {
           enFoco={enFoco}
           onFoco={alternarFoco}
         />
+        <EfectivasEsperadas grupos={modelo.esperadas} />
       </div>
       <div className="aulas-pf-derecha" data-qa-geometry-member="lateral">
         <LateralDeLaPestana lateral={modelo.lateral} etiquetaEje={modelo.eje.etiqueta} enFoco={enFoco} />
