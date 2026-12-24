@@ -48,3 +48,12 @@ test_that("ronda 6: verificar_mazo ve la barra Sí/No y la cuenta en la firma de
   expect_match(.verif_grosores_de_lamina(c(esc, si_no), 1L)$firma, "-si_no:1$")
   expect_false(grepl("si_no", .verif_grosores_de_lamina(esc, 2L)$firma))
 })
+
+test_that("la escala de un solo público, con una barra por categoría, no es gemela de una apilada (ADR 0165)", {
+  una <- function(x, y, w, col) list(x = x, y = y, w = w, h = 0.5, col = col, texto = "", n = "")
+  verdes <- c("70AD47", "ADD493", "FFD965", "F4B183")
+  categorias <- lapply(1:4, function(i) una(3, i, 2 + i / 2, verdes[i]))
+  expect_match(.verif_grosores_de_lamina(categorias, 1L)$firma, "-categorias$")
+  apilada <- unlist(lapply(1:4, function(i) lapply(1:4, function(k) una(3 + 1.6 * (k - 1), i, 1.6, verdes[k]))), recursive = FALSE)
+  expect_no_match(.verif_grosores_de_lamina(apilada, 1L)$firma, "categorias")
+})

@@ -69,7 +69,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   residuales_gris: DETALLE, max_palabras: DETALLE, min_chars: DETALLE, mostrar_leyenda: DETALLE, mostrar_bajo_umbral: DETALLE,
   mostrar_valores: DETALLE, max_series_con_cifras: DETALLE, pista_barras: DETALLE, referencia_barra: DETALLE, colorear_por_opcion: DETALLE,
   marca_mediana: DETALLE, mostrar_frecuencia: DETALLE, titulo_seccion: DETALLE, publico: DETALLE,
-  nombre_nivel: DETALLE, lectura: DETALLE, rotulo_total: DETALLE, encuadre: DETALLE, puntos: DETALLE,
+  casos_leyenda: DETALLE, nombre_nivel: DETALLE, lectura: DETALLE, rotulo_total: DETALLE, encuadre: DETALLE, puntos: DETALLE,
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
 };
 
@@ -80,7 +80,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
  */
 export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "orden_barras", "orden", "orden_periodos", "max_categorias", "top_k", "top_n", "primeros", "agrupar_resto_en_otros", "etiqueta_otros",
-  "mostrar_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
+  "mostrar_leyenda", "casos_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
 ]);
 

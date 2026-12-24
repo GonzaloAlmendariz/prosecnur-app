@@ -29,8 +29,8 @@
 #' Cuerpo y líneas de los rótulos de las preguntas para que cada uno quepa en su fila
 #' @return `list(size, lineas)` o `NULL` si ni a 9 pt caben.
 #' @keywords internal
-.lam_sint_rotulos <- function(rot, w, h_fila) {
-  for (s in .LAM_SINT_PT) {
+.lam_sint_rotulos <- function(rot, w, h_fila, cuerpos = .LAM_SINT_PT) {
+  for (s in cuerpos) {
     nl <- .lam_lineas_tinta(rot, w, s, FALSE)
     if (all(nl * s * 1.2 / 72 + 0.04 <= h_fila)) return(list(size = s, lineas = nl))
   }
@@ -51,14 +51,20 @@
 #'
 #' @param enc Alto del encabezado (nombres de público) sobre las filas.
 #' @param pie Alto reservado bajo las filas (eje y leyenda de los puntos).
+#' @param w_resto Ancho mínimo (in) de lo que va a la derecha: la columna de rótulos crece hasta dejar ese ancho antes de
+#'   que baje la letra (regla de las láminas que no son de escala).
 #' @keywords internal
-.lam_sint_filas <- function(espec, frac_rotulo, enc = 0, pie = 0, h_max = 0.6) {
+.lam_sint_filas <- function(espec, frac_rotulo, enc = 0, pie = 0, h_max = 0.6, w_resto = Inf) {
   z <- .lam_sint_zona(); n <- length(espec$items)
   if (n < 1L) return(NULL)
   wr <- min(3.8, (z$x1 - z$x0) * frac_rotulo)
   h <- min(h_max, (z$y1 - z$y0 - enc - pie) / n)
   if (h < 0.24) return(NULL)
-  r <- .lam_sint_rotulos(espec$rotulos, wr, h)
+  r <- NULL; w0 <- wr; tope <- max(w0, min(5.6, z$x1 - z$x0 - 0.2 - w_resto))
+  for (s in .LAM_SINT_PT) {
+    for (wr in unique(c(seq(w0, tope, by = 0.2), tope))) { r <- .lam_sint_rotulos(espec$rotulos, wr, h, s); if (!is.null(r)) break }
+    if (!is.null(r)) break
+  }
   if (is.null(r)) return(NULL)
   # Con pocas preguntas el bloque se centra en la zona de datos.
   y0 <- z$y0 + max(0, (z$y1 - z$y0) - enc - pie - h * n) / 2
@@ -71,7 +77,7 @@
   k <- length(espec$publicos)
   switch(sub("^sintesis_", "", espec$tipo %||% ""),
     premisas = {
-      g <- .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0)
+      g <- .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0, w_resto = 2.4 * k + 0.3 * (k - 1))
       # Cada público lleva su panel con pista y cifra: con muchos públicos la barra no tendría ancho para comparar.
       if (!is.null(g)) {
         g$wp <- (g$z$x1 - (g$z$x0 + g$wr + 0.2) - 0.3 * (k - 1)) / max(1L, k)
@@ -80,7 +86,7 @@
       g
     },
     calor = {
-      g <- .lam_sint_filas(espec, 0.42, enc = 0.55, h_max = 0.5)
+      g <- .lam_sint_filas(espec, 0.42, enc = 0.55, h_max = 0.5, w_resto = 1.1 * k)
       if (!is.null(g)) {
         g$wc <- min(1.5, (g$z$x1 - g$z$x0 - g$wr - 0.15) / max(1L, k))
         if (g$wc < 0.6) g <- NULL
@@ -89,7 +95,7 @@
       }
       g
     },
-    puntos = .lam_sint_filas(espec, 0.38, pie = 0.75),
+    puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, w_resto = 6),
     pendiente = .lam_sint_pendiente_geom(espec),
     NULL)
 }

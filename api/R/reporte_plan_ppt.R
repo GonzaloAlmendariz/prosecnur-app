@@ -3054,9 +3054,8 @@ reporte_ppt_plan <- function(
       src <- trimws(as.character(src %||% "")[1])
       if (!nzchar(src) || identical(src, "default") || .base_fuente_sin_nombre(src)) return(.base_pie_parte_default(n_txt, sufijo_auto))   # CCSS-15; tabla repetida: graficos_base_tabla_repetida.R
       # Una lámina filtrada a un solo público lo nombra a él, no a la base entera (graficos_base_por_base.R).
-      pub <- .base_publico_filtrado(filtros, instrument_sources[[src]])
-      if (!is.null(pub)) return(paste(n_txt, pub))
-      paste(n_txt, .base_sufijo_de_fuente(src))   # graficos_base_por_base.R
+      sufijo <- .base_sufijo_de_fuente(src)
+      .base_parte_filtrada(n_txt, sufijo, filtros, instrument_sources[[src]]) %||% paste(n_txt, sufijo)
     }
 
     ctxs <- lapply(refs, .resolve_ref, arg_name = "var")

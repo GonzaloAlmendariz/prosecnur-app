@@ -1,5 +1,5 @@
 # =============================================================================
-# lamina_radar_costado.R — el radar con la tabla al costado, hasta 5 públicos
+# lamina_radar_costado.R — el radar con la tabla al costado
 # =============================================================================
 #
 # G11 (2026-12-19) mandaba la tabla debajo o a la lámina siguiente con más de 4 públicos, porque sus columnas no cabían
@@ -8,9 +8,13 @@
 # aparte (G11). Desde el 2026-12-22 la tabla lleva una franja de color por público y la leyenda debajo, sin el nombre en
 # cada columna (lamina_radar_tabla_franja.R): las columnas miden lo que piden las cifras y la letra sube de 11 a 12-15 pt
 # sin achicar el radar. El radar toma lo que queda a la izquierda y sus ejes llevan el nombre entero, partido por palabras.
+#
+# Desde el 2026-12-23 el número de públicos no decide: con la franja en vez del nombre, seis columnas caben al lado con la
+# misma letra. Va al costado mientras la tabla no baje de 12 pt ni el radar de `.LAM_RADAR_R_COSTADO`; si no, la tabla va
+# debajo o en la lámina siguiente (G11, lamina_radar_tabla_aparte.R).
 
-.LAM_RADAR_COSTADO_ANGOSTA <- 5L   # públicos con la tabla al costado
-.LAM_RADAR_U_MIN <- 1.0            # pulgadas por unidad de radio: por debajo, el radar no se lee
+.LAM_RADAR_R_COSTADO <- 1.25       # radio (in) y cuerpo de los rótulos (pt) por debajo de los que el radar va solo en su lámina
+.LAM_RADAR_PT_COSTADO <- 10.5
 .LAM_RADAR_ROT_ANGOSTA <- 1.45     # ancho de un rótulo de eje de lado con la tabla al costado (in)
 # Ancho mínimo de la zona del radar con la tabla al costado: el que deja la tabla con 4 públicos. Con 5, la tabla baja su
 # letra y angosta sus columnas antes que achicar el radar (Gonzalo, 2026-12-20: "4 públicos
@@ -34,7 +38,10 @@
   M <- .std_comp("tabla_radar"); g_ <- .std_geom; fin <- x1; k <- length(espec$grupos)
   ejes <- .lam_radar_ejes_tabla(espec); K <- length(ejes)
   if (is.null(disp)) disp <- g_("contenido_y1") - g_("zona_datos_y0") - M$bajo_titulo
-  for (p in M$pasos) {
+  # Si con ningún cuerpo de letra caben los criterios en dos líneas, el gráfico cede hasta `zona_piso` antes que la tabla.
+  intentos <- c(lapply(M$pasos, function(p) c(p, list(zona = zona_min))), lapply(M$pasos, function(p) c(p, list(zona = zona_piso))))
+  for (p in intentos) {
+    zona_min <- p$zona
     col <- max(p$col, .lam_ancho_tinta(as.character(espec$cifras), p$pt, TRUE) + 0.2)
     zona <- function(c1) fin - (c1 + k * col) - hueco - x0
     c1 <- p$col1; lineas <- function(w) max(.lam_lineas_tinta(ejes, w, p$pt, FALSE))
@@ -64,15 +71,17 @@
     .LAM_RADAR$x_tabla + sum(.lam_radar_anchos(espec)) <= .std_geom("ancho") - .std_geom("margen_der") + 0.01
 }
 
-#' ¿Caben el radar y la tabla lado a lado? (hasta 5 públicos)
+#' ¿Caben el radar y la tabla lado a lado?
+#'
+#' Se mide con la geometría que dibuja (`.lam_radar_nat_geom`) y, sin conocer el título de la lámina, con uno de tres
+#' líneas y subtítulo: así la decisión no cambia entre la compuerta y el dibujo.
 #' @keywords internal
 .lam_radar_angosta_cabe <- function(espec) {
-  k <- length(espec$grupos)
-  if (k < 1L || k > .LAM_RADAR_COSTADO_ANGOSTA) return(FALSE)
-  if (!isTRUE(.lam_radar_tabla_lugar(espec)$cabe)) return(FALSE)
-  e <- espec; e$con_tabla <- TRUE
-  geo <- .lam_radar_geom(e)
-  geo$unidad >= .LAM_RADAR_U_MIN && all(geo$lineas <= 4L)
+  if (!length(espec$grupos) || length(espec$ejes) < 3L || !isTRUE(.lam_radar_tabla_lugar(espec)$cabe)) return(FALSE)
+  e <- espec; e$con_tabla <- TRUE; e$alto_radar <- NULL
+  y0 <- .lam_radar_nat_y0(strrep("Titulo de prueba largo ", 6), "Subtitulo")
+  G <- .lam_radar_nat_geom(e, .lam_radar_nat_caja(e, y0, .std_geom("contenido_y1") - 0.05 - y0))
+  isTRUE(G$r >= .LAM_RADAR_R_COSTADO) && G$pt >= .LAM_RADAR_PT_COSTADO
 }
 
 # Con la tabla en la lámina siguiente o debajo (G11), el radar va solo y antes conservaba la caja del recetario (6.6 in de

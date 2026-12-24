@@ -129,6 +129,11 @@ describe("ítem 9 · el glifo refleja los ajustes de su tipo", () => {
     expect(dibujo(d)).toBe(dibujo(a));   // el dibujo de la lámina no cambia
   });
 
+  it.each(["p_pie", "p_donut"])("%s: los casos en la leyenda se nombran solo si se encienden", (g) => {
+    expect(ficha(slide(g, { var: "estudiantes$mision", casos_leyenda: true })).ajustes).toContain("Casos en la leyenda");
+    expect(ficha(slide(g, { var: "estudiantes$mision" })).ajustes).not.toContain("Casos en la leyenda");
+  });
+
   it("la dona nombra la respuesta y la frase de su centro (recetario p70)", () => {
     const f = ficha(slide("p_donut", { var: "estudiantes$mision", al_centro: "No", frase_centro: "no conoce la misión" }));
     expect(f.ajustes).toEqual(expect.arrayContaining(["Al centro: No", "“no conoce la misión”"]));

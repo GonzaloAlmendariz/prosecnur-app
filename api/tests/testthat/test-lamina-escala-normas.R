@@ -18,7 +18,8 @@
 .nor_firma <- function(laminas) lapply(laminas, function(f) round(as.matrix(f[f$nombre == "segmento", c("x", "y", "w", "h")]), 3))
 
 test_that("toda combinación de afirmaciones, públicos, cifras chicas y largo del texto cumple las normas", {
-  casos <- rbind(expand.grid(n = c(1:7, 9), publicos = 0L, chica = c(FALSE, TRUE), largo = c(FALSE, TRUE)),
+  # Una afirmación de un público va por categorías y tiene sus propias normas (test-lamina-un-solo-publico.R).
+  casos <- rbind(expand.grid(n = c(2:7, 9), publicos = 0L, chica = c(FALSE, TRUE), largo = c(FALSE, TRUE)),
                  expand.grid(n = 1L, publicos = c(2L, 5:9), chica = c(FALSE, TRUE), largo = FALSE),
                  merge(data.frame(n = c(2L, 3L, 2L, 4L, 2L), publicos = c(2L, 2L, 3L, 2L, 5L)), expand.grid(chica = TRUE, largo = c(FALSE, TRUE))))
   mal <- unlist(lapply(seq_len(nrow(casos)), function(i) {
