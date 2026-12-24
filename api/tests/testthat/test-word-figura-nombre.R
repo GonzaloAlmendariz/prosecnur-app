@@ -3,6 +3,7 @@ source("setup-load-all.R")
 test_that("una cobertura de un solo público sin padrón va como texto y no como figura", {
   uno <- graficar_cobertura(data.frame(publico = "docentes", casos = 1420))
   expect_match(.word_cobertura_en_texto(uno), "^Docentes: 1,420 casos\\.$")
+  expect_identical(.word_cobertura_en_texto(graficar_cobertura(data.frame(publico = "Casos", casos = 420))), "El estudio tiene 420 casos.")
   expect_null(.word_cobertura_en_texto(graficar_cobertura(data.frame(publico = c("docentes", "estudiantes"), casos = c(420, 80)))))
   expect_null(.word_cobertura_en_texto(graficar_cobertura(data.frame(publico = "docentes", casos = 420), universos = "Docentes: 900")))
   expect_null(.word_cobertura_en_texto(ggplot2::ggplot()))
