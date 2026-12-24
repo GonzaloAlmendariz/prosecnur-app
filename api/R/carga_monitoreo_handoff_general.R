@@ -120,6 +120,7 @@
 #   status_var       -> `status_var` configurado y con senal en el subset.
 #   status_candidate -> `status_var` vacio pero hay una columna cuyos valores casan
 #                       con `valid_statuses` (p.ej. `Status`).
+#   monitoreo        -> aulas y telefónico: la regla del modo (carga_monitoreo_handoff_criterio.R).
 #   all_rows         -> no hay status resoluble: toda fila de la fuente cuenta.
 # Devuelve list(column, validity). Nota clave: una columna de status que existe en
 # el frame pero esta 100% vacia PARA ESTA fuente (p.ej. `Status` de barrido en las
@@ -156,8 +157,18 @@
 }
 
 # Conteos por fuente: filas procesables (validas) y total de filas de la fuente.
-.carga_handoff_source_counts <- function(data, src, status_var, valid_statuses) {
+.carga_handoff_source_counts <- function(s, data, src, status_var, valid_statuses) {
   mask <- .carga_handoff_source_row_mask(data, src)
+  motivos <- .carga_handoff_motivos(s, data, mask)
+  if (!is.null(motivos)) {
+    return(list(
+      processable = as.integer(sum(!nzchar(motivos))),
+      total = length(motivos),
+      validity = "monitoreo",
+      status_column = "",
+      excluidas = .carga_handoff_excluidas(motivos)
+    ))
+  }
   sub <- data[mask, , drop = FALSE]
   total <- nrow(sub)
   vres <- .carga_handoff_resolve_validity(sub, status_var, valid_statuses)
@@ -171,7 +182,12 @@
     processable = as.integer(processable),
     total = as.integer(total),
     validity = vres$validity,
-    status_column = vres$column
+    status_column = vres$column,
+    excluidas = if (processable < total) {
+      list(list(motivo = "Con otro estado de respuesta", respuestas = as.integer(total - processable)))
+    } else {
+      list()
+    }
   )
 }
 
@@ -214,7 +230,7 @@
 
 # Elige la fuente objetivo del promote: `parsed$source_id`/`parsed$source`
 # (por id o asset_uid) o, por defecto, la de mas filas en el snapshot.
-.carga_handoff_pick_target <- function(srcs, parsed, data, status_var, valid_statuses) {
+.carga_handoff_pick_target <- function(srcs, parsed, data) {
   target_id <- .carga_chr1(parsed$source_id %||% parsed$source %||% parsed$sourceId, "")
   if (nzchar(target_id)) {
     for (src in srcs) {
@@ -223,9 +239,7 @@
     stop_api(404, "E_MONITOREO_HANDOFF_SOURCE_NOT_FOUND",
              sprintf("No hay una fuente promovible con id/asset '%s'.", target_id))
   }
-  totals <- vapply(srcs, function(src) {
-    .carga_handoff_source_counts(data, src, status_var, valid_statuses)$total
-  }, integer(1))
+  totals <- vapply(srcs, function(src) sum(.carga_handoff_source_row_mask(data, src)), integer(1))
   srcs[[order(-totals)[1]]]
 }
 
@@ -271,7 +285,7 @@
   }
 
   enriched <- lapply(srcs, function(src) {
-    c(src, .carga_handoff_source_counts(data, src, status_var, valid_statuses))
+    c(src, .carga_handoff_source_counts(s, data, src, status_var, valid_statuses))
   })
   ord <- order(
     -vapply(enriched, function(e) e$processable, integer(1)),
@@ -310,7 +324,8 @@
       kind = "kobo",
       kobo_asset_uid = e$asset_uid,
       validity = e$validity,
-      counts = list(processable = as.integer(e$processable), total = as.integer(e$total))
+      counts = list(processable = as.integer(e$processable), total = as.integer(e$total)),
+      excluidas = e$excluidas
     )),
     already_promoted = already,
     existing_base = .carga_handoff_existing_base_payload(sid, s),
@@ -332,29 +347,36 @@
     stop_api(409, "E_MONITOREO_HANDOFF_NO_SOURCE",
              "No hay una fuente Kobo promovible en el snapshot de Monitoreo.")
   }
-  target <- .carga_handoff_pick_target(srcs, parsed, data_all, status_var, valid_statuses)
+  target <- .carga_handoff_pick_target(srcs, parsed, data_all)
 
-  data_src <- data_all[.carga_handoff_source_row_mask(data_all, target), , drop = FALSE]
+  mask_src <- .carga_handoff_source_row_mask(data_all, target)
+  data_src <- data_all[mask_src, , drop = FALSE]
   if (!nrow(data_src)) {
     stop_api(409, "E_MONITOREO_HANDOFF_SOURCE_EMPTY",
              sprintf("La fuente '%s' no tiene filas en el snapshot de Monitoreo.", target$label))
   }
 
-  vres <- .carga_handoff_resolve_validity(data_src, status_var, valid_statuses)
+  motivos <- .carga_handoff_motivos(s, data_all, mask_src)
+  vres <- if (is.null(motivos)) {
+    .carga_handoff_resolve_validity(data_src, status_var, valid_statuses)
+  } else {
+    list(column = "", validity = "monitoreo")
+  }
   validity <- vres$validity
-  if (identical(validity, "all_rows") || !nzchar(vres$column)) {
+  if (!is.null(motivos)) {
+    data_valid <- data_src[!nzchar(motivos), , drop = FALSE]
+  } else if (identical(validity, "all_rows") || !nzchar(vres$column)) {
     data_valid <- data_src
     validity <- "all_rows"
   } else {
     v <- as.character(data_src[[vres$column]])
     keep <- !is.na(v) & v %in% valid_statuses
     data_valid <- data_src[keep, , drop = FALSE]
-    if (!nrow(data_valid)) {
-      # Ninguna fila casa el universo valido: degradamos a todas las filas de la
-      # fuente con aviso, en vez de crear una base vacia.
-      data_valid <- data_src
-      validity <- "all_rows"
-    }
+  }
+  if (!nrow(data_valid)) {
+    stop_api(409, "E_MONITOREO_HANDOFF_SIN_EFECTIVAS",
+             sprintf("Ninguna respuesta de \"%s\" cuenta en Monitoreo. Revisa el criterio de efectivas en Monitoreo, Modelo.",
+                     target$label))
   }
 
   downloads_dir <- file.path(s$dir, "downloads")
@@ -471,6 +493,7 @@
       validada = 0L, revision = 0L, no_defendible = 0L,
       total = as.integer(nrow(data_src))
     ),
+    excluidas = .carga_handoff_excluidas(motivos %||% character(0)),
     source = list(
       source_id = target$id,
       label = target$label,
