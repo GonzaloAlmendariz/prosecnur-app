@@ -1,5 +1,5 @@
 // Fila "Nombre de cada público" de la tarjeta de datos (C44): una caja por base del estudio, con el nombre del público como
-// rótulo y el técnico como placeholder. Mismo valor y formato que el Editor anterior (BaseLabelsField); el vacío lo contiene la fila.
+// rótulo y, en la caja vacía, el nombre que escribe el motor (`.radar_mb_capitalizar`). Mismo valor y formato que el Editor anterior (BaseLabelsField); el vacío lo contiene la fila.
 
 import { useId, useMemo } from "react";
 import { useVariables } from "../../useVariables";
@@ -38,7 +38,7 @@ export function NombresPorBase({ argName, rotulo, ayuda, valor, onCambio }: Prop
               <input
                 className="pulso-f6-input"
                 value={mapa[clave] ?? ""}
-                placeholder={clave}
+                placeholder={nombrePublico(clave)}
                 aria-label={`Nombre del público ${clave}`}
                 onChange={(e) => onCambio(patchNombreDeBase(argName, valor, bases, clave, e.target.value))}
               />
