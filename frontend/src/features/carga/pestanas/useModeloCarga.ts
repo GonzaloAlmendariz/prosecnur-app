@@ -43,16 +43,6 @@ export function useModeloCarga({
   const hasData = !!state?.data && !!state.data_previewed;
   const pendingChoiceMapping = !!dataPreview?.normalizacion?.choice_code_maps?.requires_confirmation;
   const allReady = hasXlsform && hasData && !pendingChoiceMapping;
-  // El puente de trabajo de campo es el camino primario cuando aún no hay una
-  // base de procesamiento cargada. Deja al banner Kobo remoto como secundario.
-  // Nos apoyamos en `already_promoted` (autoritativo: hay base real/activa) y no
-  // en `hasData`, porque un archivo `data` heredado de otro módulo (p.ej. la
-  // lista de encuestadores de Monitoreo) lo vuelve true en falso y ocultaría la
-  // tarjeta justo en el proyecto que la necesita.
-  const showFieldWorkHandoff =
-    !!handoffStatus &&
-    handoffStatus.detected &&
-    !handoffStatus.already_promoted;
   // ¿Está el usuario en modo multi-base? Dos formas de activarse:
   // 1) Demo/preset cargó ≥1 base real (Acreditación) → has_estudio
   //    true + n_bases ≥ 1 con nombres reales.
@@ -184,7 +174,6 @@ export function useModeloCarga({
     hasData,
     pendingChoiceMapping,
     allReady,
-    showFieldWorkHandoff,
     declaredTopology,
     isMultiBase,
     estudio,

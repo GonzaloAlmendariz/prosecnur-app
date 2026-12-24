@@ -1762,7 +1762,24 @@ export type CargaMonitoreoHandoffValidity =
   | "status_var"
   | "status_candidate"
   | "all_rows"
+  /** Aulas y telefónico: la regla del modo en Monitoreo, no una columna de estado. */
+  | "monitoreo"
   | "";
+
+/** Respuestas que no entran a la base, con la causa. */
+export type RespuestasExcluidas = { motivo: string; respuestas: number };
+
+/** Un público del estudio multiactor con todos sus canales reunidos. */
+export type PublicoDelTraslado = {
+  actor_key: string;
+  actor: string;
+  canales: string[];
+  respuestas: number;
+  efectivas: number;
+  excluidas: RespuestasExcluidas[];
+  /** Versiones publicadas que no declaran la encuesta de SurveyMonkey de este público. */
+  formularios_sin_vinculo?: string[];
+};
 
 export type CargaMonitoreoHandoffSource = {
   source_id: string;
@@ -1771,6 +1788,7 @@ export type CargaMonitoreoHandoffSource = {
   kobo_asset_uid: string;
   validity: CargaMonitoreoHandoffValidity | string;
   counts: { processable: number; total: number };
+  excluidas?: RespuestasExcluidas[];
 };
 
 export type CargaMonitoreoHandoffStatus = {
@@ -1805,6 +1823,10 @@ export type CargaMonitoreoHandoffStatus = {
   };
   // Fuentes promovibles del snapshot (camino general); vacio en territorial.
   sources?: CargaMonitoreoHandoffSource[];
+  /** Modo multiactor: una fila por público. */
+  publicos?: PublicoDelTraslado[];
+  /** Fecha y hora del corte de Monitoreo. */
+  corte?: string;
   already_promoted: boolean;
   existing_base:
     | { present: false }

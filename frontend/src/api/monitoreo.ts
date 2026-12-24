@@ -2800,6 +2800,7 @@ export type MonitoreoProcessingHandoffPromoteResult = {
   filter_report?: MonitoreoProcessingHandoffFilterReport;
   xlsform?: { file_id: string; source?: string };
   data?: { file_id: string; n_filas?: number; n_columnas?: number };
+  excluidas?: Array<{ motivo: string; respuestas: number }>;
   would_mutate_pulso?: boolean;
   // Camino general (schema carga_monitoreo_handoff_general_v1): como se resolvio
   // "valido", fuente promovida y bases hija de repeat creadas.
