@@ -107,6 +107,7 @@
   line-height: 1.3;
   overflow-wrap: anywhere;
   /* Hasta dos líneas y puntos suspensivos: sin tope, el nombre largo pasaba por debajo del borde. */
+  white-space: normal;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

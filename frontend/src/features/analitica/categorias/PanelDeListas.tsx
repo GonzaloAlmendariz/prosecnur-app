@@ -63,7 +63,7 @@ export function PanelDeListas({ total, listas, elegida, consulta, onBuscar, onEl
           data-qa-geometry-contract="intrinsic"
         >
           {listas.map((e) => {
-            const recodificada = etiquetaDiceRecodificada(e.primeraPregunta);
+            const recodificada = etiquetaDiceRecodificada(e.primeraPregunta) || e.listName.endsWith("_recod");
             const nombre = e.nVariables === 1 && e.primeraPregunta ? etiquetaSinRecodificada(e.primeraPregunta) : e.listName;
             return (
             <li key={e.listName}>
