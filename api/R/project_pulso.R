@@ -2660,8 +2660,9 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s_clean$project_last_saved_at <- NULL
   s_clean$project_huella <- NULL
   s_clean$project_id <- .proyecto_id_para_guardar(s, dest_path)   # project_identidad.R
-  saveRDS(s_clean, file = file.path(stage_dir, "state.rds"),
-          version = 3, compress = "xz")
+  # gzip y no xz: el motor no atiende nada más mientras guarda, y xz tardaba seis veces más por 1 o 2 MB menos.
+  # `readRDS` reconoce los dos, así que lo guardado antes se abre igual.
+  saveRDS(s_clean, file = file.path(stage_dir, "state.rds"), version = 3, compress = TRUE)
 
   # 3) Manifest JSON
   app_version <- tryCatch(
