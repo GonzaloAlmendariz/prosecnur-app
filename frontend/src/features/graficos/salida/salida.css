@@ -305,3 +305,26 @@
 @media (max-width: 1280px) {
   :is(.pulso-f6-w-partes, .pulso-informe-partes) .pulso-lista-partes-rotulo { white-space: normal; }
 }
+
+/* Título de una figura del Word, alineado con el de su lámina. */
+.pulso-salida-titulo {
+  display: grid;
+  gap: var(--pulso-space-1);
+  padding-left: calc(26px + var(--pulso-space-3));
+}
+
+.pulso-salida-titulo label {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-salida-titulo > div {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-salida-titulo input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
