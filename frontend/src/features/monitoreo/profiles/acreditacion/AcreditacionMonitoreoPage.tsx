@@ -12726,7 +12726,7 @@ function renderAcreditacionView(
   const controlRows = client?.controls?.length ? client.controls : rowsFromSheets(reports.sheets, ["control", "segmento", "meta"]);
   const tarjetasDeAvance = advanceCardsFromRows(actorRows as Array<Record<string, unknown>>, options.state?.config?.goals ?? []);
   if (view === "avance" && options.activeAdvanceTab === "actores") { // Avance › Por público (A2).
-    return <PorPublico tarjetas={tarjetasDeAvance} diarioGeneral={dailyRows} diarioPorPublico={client?.daily_actor ?? []} fuentes={sourceRows} />;
+    return <PorPublico tarjetas={tarjetasDeAvance} diarioGeneral={dailyRows} diarioPorPublico={client?.daily_actor ?? []} fuentes={sourceRows} fases={options.state?.config?.strategy_phases ?? []} />;
   }
   if (view === "avance" && options.activeAdvanceTab === "encuestas") {
     const porFuente = (
