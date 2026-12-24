@@ -37,6 +37,7 @@ import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
 import { refDeCorreo } from "./modeloRegistro";
 import { EmbudoDeEnvios } from "../seguimiento/EmbudoDeEnvios";
+import { MomentoDelEnvio } from "../seguimiento/MomentoDelEnvio";
 import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
 import { CargaDeSeguimiento, PanelDeSeguimiento, recargarSeguimiento, useSeguimientoListo } from "../seguimiento/PanelDeSeguimiento";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
@@ -205,7 +206,14 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                 aria-labelledby={`rec-correo-tab-${pestana}`}
                 {...grupo}
               >
-                {esSeguimiento ? <PanelDeSeguimiento pestana={pestanaDeSeguimiento} /> : (
+                {esSeguimiento ? (
+                  <PanelDeSeguimiento
+                    pestana={pestanaDeSeguimiento}
+                    inicio={pestanaDeSeguimiento === "respondieron" ? (
+                      <MomentoDelEnvio campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id)} />
+                    ) : null}
+                  />
+                ) : (
                   <CabeceraDeMaterial modo="correo" seccion={seccion} pestana={pestana} />
                 )}
                 {esSeguimiento && pestanaDeSeguimiento === "flujo" ? <EmbudoDeEnvios campanaId={campana} /> : null}

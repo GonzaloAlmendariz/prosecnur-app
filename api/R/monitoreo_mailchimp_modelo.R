@@ -355,7 +355,7 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
                                 if (length(muestra)) paste0(": ", paste(sprintf("\"%s\"", muestra), collapse = ", ")) else ""))
   }
 
-  list(
+  out <- list(
     publicos = publicos,
     envios = envios_out,
     invalidos = list(
@@ -366,4 +366,8 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
     umbrales = umbrales,
     avisos = as.list(avisos)
   )
+  # Envío de cada efectiva, por persona: lo lee el momento del recordatorio (collection_mail_momento.R). Va como
+  # atributo porque son llaves de personas y la salida de este modelo llega a la interfaz.
+  attr(out, "atribucion") <- atribucion
+  out
 }
