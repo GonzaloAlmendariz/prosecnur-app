@@ -270,7 +270,7 @@ function DiagnosticsContenido({
             {agruparNotas(notas).map((g) => g.notas.length === 1 ? (
               <DiagnosticItem key={g.clave} diag={g.notas[0]!} selection={selection} onSelectRow={onSelectRow} onFocusCatalog={onFocusCatalog} />
             ) : (
-              <details key={g.clave} className="pulso-diagnostics-popover-item pulso-diagnostics-popover-notas">
+              <details key={g.clave} className="pulso-diagnostics-popover-notas">
                 <summary>
                   <Info size={14} aria-hidden="true" />
                   <span>

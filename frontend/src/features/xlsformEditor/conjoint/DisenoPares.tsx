@@ -2,6 +2,7 @@
 // pares C8, 2026-11-07; antes era un panel lateral, E7b). Se arma en tres bloques, a la derecha se ve un par sorteado
 // tal como lo verá el encuestado, y se inserta en el formulario o, si ya existe, se reemplaza con sus mismos nombres.
 
+import { formatoDecimalFijo } from "../../../lib/formatoNumero";
 import { useMemo, useReducer, useState } from "react";
 import { Shuffle } from "../../../vendor/lucide-react";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
@@ -25,7 +26,7 @@ function parDeMuestra(d: DisenoConjoint, semilla: number): string | null {
   return conTablasHtml(par.tabla.replace(/\$\{([^}]+)\}/g, (_m, n: string) => par.valores[n] ?? ""), renderMarkdownInline);
 }
 
-const pct = (x: number) => `${(x * 100).toFixed(1)} %`;
+const pct = (x: number) => `${formatoDecimalFijo(x * 100, 1)} %`;
 
 /** Cuántos pares saldrían iguales con los perfiles elegidos por separado y qué hace "Evitar". */
 export function textoParesIguales(parte: number, pares: number, evitar: boolean): string {

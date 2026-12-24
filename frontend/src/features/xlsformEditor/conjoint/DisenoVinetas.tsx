@@ -2,6 +2,7 @@
 // texto con sus huecos, los atributos que los llenan, la pregunta y su escala. A la derecha, una viñeta sorteada tal
 // como la verá el encuestado, y se inserta o, si ya existe, se reemplaza con sus mismos nombres.
 
+import { formatoDecimalFijo } from "../../../lib/formatoNumero";
 import { useMemo, useReducer, useRef, useState } from "react";
 import { Shuffle } from "../../../vendor/lucide-react";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
@@ -35,7 +36,7 @@ export function textoVinetasRepetidas(d: Pick<DisenoVinetas, "vinetas" | "atribu
   const { combinaciones, parteConRepetidas } = repeticionDeVinetas(d);
   const posibles = `${combinaciones} ${combinaciones === 1 ? "combinación posible" : "combinaciones posibles"}`;
   if (d.vinetas > combinaciones) return `Las combinaciones no alcanzan: hay ${posibles} para ${d.vinetas} viñetas por persona, y todas las personas verán alguna repetida.`;
-  return `Con ${posibles} y ${d.vinetas} ${d.vinetas === 1 ? "viñeta" : "viñetas"} por persona, el ${(parteConRepetidas * 100).toFixed(1)} % de las personas verá alguna repetida.`;
+  return `Con ${posibles} y ${d.vinetas} ${d.vinetas === 1 ? "viñeta" : "viñetas"} por persona, el ${formatoDecimalFijo(parteConRepetidas * 100, 1)} % de las personas verá alguna repetida.`;
 }
 
 export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {

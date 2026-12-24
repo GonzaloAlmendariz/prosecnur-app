@@ -410,7 +410,7 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
 .proy-archivo-cambiado {
   display: grid;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--pulso-type-body-size);
   line-height: 1.5;
   color: var(--pulso-text);
 }
