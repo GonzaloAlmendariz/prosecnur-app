@@ -103,6 +103,11 @@ export type ProsecnurNavigationLeafMeta = {
   variantes?: readonly string[];
   /** Rótulo según la variante del modo; la dirección no cambia. */
   labelsPorVariante?: Readonly<Record<string, string>>;
+  /**
+   * Pestañas que el rail reúne en una sola entrada y que se eligen dentro de ella. Cada una conserva su
+   * dirección y su nombre: en Material territorial, las cuatro hojas que se imprimen por UMP.
+   */
+  entradaDelRail?: Readonly<{ id: string; label: string }>;
 };
 
 export type ProsecnurModuleSectionMeta = ProsecnurNavigationLeafMeta & {
@@ -628,10 +633,10 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "manzanas", label: "Origen de la muestra", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=manzanas", layoutPolicy: "viewport", variantes: ["ump"] },
               { id: "zonas", label: "Zonas y cuotas", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
-              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "zona", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
+              { id: "zona", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
+              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
+              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
               { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
               { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=codigos", layoutPolicy: "viewport" },
               { id: "credenciales", label: "Credenciales y carta", icon: ContactRound, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=credenciales", layoutPolicy: "viewport" },
@@ -654,7 +659,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=territorial&seccion=salida",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=salida&pestana=paquetes", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=salida&pestana=paquetes", layoutPolicy: "viewport" },
               { id: "plan", label: "Plan de campo", icon: CalendarDays, to: "/material-campo?modo=territorial&seccion=salida&pestana=plan", layoutPolicy: "viewport", labelsPorVariante: { cuotas: "Encuestador por zona" } },
             ],
           },

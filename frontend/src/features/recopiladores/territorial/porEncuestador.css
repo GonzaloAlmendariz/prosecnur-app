@@ -1,0 +1,71 @@
+/* Territorial › Paquetes: material por encuestador y reemplazos puntuales (ADR 0170). */
+
+.rec-terr-material-estado {
+  color: var(--pulso-text-soft);
+}
+.rec-terr-material-estado[data-estado="al_dia"] { color: var(--pulso-success-fg); }
+.rec-terr-material-estado[data-estado="cambio"] {
+  color: var(--pulso-warn-fg);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-terr-material-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--pulso-space-3) var(--pulso-space-5);
+}
+.rec-terr-material-opciones fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rec-terr-material-opciones legend {
+  margin-bottom: var(--pulso-space-2);
+  padding: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+}
+.rec-terr-material-piezas,
+.rec-terr-material-impresion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+}
+.rec-terr-material-piezas label {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  cursor: pointer;
+}
+.rec-terr-material-piezas input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--pulso-module-fieldkit);
+}
+.rec-terr-material-acciones { align-items: center; }
+
+.rec-terr-puntuales-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+.rec-terr-puntuales-barra > :first-child { flex: 0 1 320px; }
+.rec-terr-puntuales-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+}
+.rec-terr-puntuales-pedido > .rec-terr-campo { flex: 0 0 auto; min-width: 0; }
+.rec-terr-puntuales-pedido > .rec-terr-campo.is-cantidad { width: 96px; }
+.rec-terr-puntuales-pedido > .rec-terr-campo.is-motivo { flex: 1 1 260px; max-width: 460px; }
+.rec-terr-puntuales-pedido > .pulso-button { align-self: flex-end; }

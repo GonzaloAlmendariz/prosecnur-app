@@ -1297,6 +1297,8 @@ export async function apiHojasRutaManualReplacementsPdf(
   sample: HojasRutaSamplePreview,
   titularIds: string[],
   replacementsPerTitular: number,
+  /** Por qué se piden: queda en el registro de reemplazos entregados de Material de campo. */
+  motivo = "",
 ) {
   return handle<JobStart>(
     await apiFetch("/api/hojas-ruta/manual-replacements-pdf", {
@@ -1307,6 +1309,7 @@ export async function apiHojasRutaManualReplacementsPdf(
         sample,
         titular_ids: titularIds,
         replacements_per_titular: replacementsPerTitular,
+        motivo,
       }),
     }),
   );
