@@ -5,6 +5,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { apiContactoTerritorialGuardar, SIN_CONTACTO, type ContactoDeConfirmacion as Contacto } from "../../../api/contactoTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
@@ -37,7 +38,7 @@ export function ContactoDeConfirmacion({ campaignId, guardado, propuesto, onGuar
     setError("");
     apiContactoTerritorialGuardar(campaignId, contacto)
       .then(onGuardado)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo guardar el contacto."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo guardar el contacto.")))
       .finally(() => setOcupado(false));
   };
   const enviar = (e: FormEvent) => { e.preventDefault(); guardar(borrador); };

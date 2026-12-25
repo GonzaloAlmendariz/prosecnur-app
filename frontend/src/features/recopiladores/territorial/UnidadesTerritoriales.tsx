@@ -242,6 +242,7 @@ export function UnidadesTerritoriales({ campaignId, unidades, onUnidades, sinFue
           <Search size={14} aria-hidden />
           <PulsoInput
             type="search"
+            size="sm"
             aria-label="Buscar UMP"
             placeholder="UMP, distrito, zona o manzana"
             value={busqueda}

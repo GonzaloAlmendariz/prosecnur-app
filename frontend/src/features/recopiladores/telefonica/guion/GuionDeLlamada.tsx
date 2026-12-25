@@ -1,7 +1,7 @@
 // Telefónica › Material › Guion de llamada: lo que el operador dice en cada llamada, paso por paso, y cómo responde
 // a las objeciones frecuentes. A la izquierda se edita; a la derecha, la vista del operador con un caso de ejemplo
 // (los campos con su valor) y el catálogo de Status con el que registra el resultado. "Imprimir" saca el guion en A4
-// para la sala de operadores; la ficha por operador se imprime desde Entrega › Asignación.
+// para la sala de operadores; la ficha por operador se imprime desde Salida a campo › Entrega al equipo.
 //
 // Guardado explícito con la revisión leída (409 si otra pestaña guardó antes). Sin guion guardado, la campaña lee el
 // guion de partida y lo dice.
@@ -27,14 +27,16 @@ import {
   type ObjecionDelGuion,
   type PasoDelGuion,
 } from "../../../../api/materialTelefonicaGuion";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../../components/PulsoTextarea";
 import { SaveStatusIndicator, type SaveState } from "../../../../components/SaveStatusIndicator";
 import { fechaConHora } from "../../../../lib/formatoFecha";
-import { ArrowDown, ArrowUp, MessageSquare, Plus, Printer, RotateCcw, ScrollText } from "../../../../vendor/lucide-react";
+import { ArrowDown, ArrowUp, MessageSquare, Plus, Printer, RotateCcw, ScrollText, X } from "../../../../vendor/lucide-react";
 import { ImpresionDelGuion } from "../../impreso/ImpresionDelGuion";
 import {
   estudioEnLaLlamada,
@@ -53,13 +55,13 @@ import "./guion.css";
 type Props = {
   campaignId: string;
   config: ConfigTelefonica;
-  /** Nombre del estudio para {{Estudio}}. */
+  /** Nombre del estudio para {{Estudio}}; vacío si la Ficha no lo declara. */
   estudio: string;
   onListo?: (listo: boolean) => void;
 };
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) {
@@ -207,7 +209,8 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
           {faltaCompletar} Son los datos del estudio que el guion de partida deja entre corchetes.
         </p>
       ) : null}
-      {sucio && problemas.length ? (
+      {/* También sin cambios: un campo deja de existir si su estrato sale de la campaña. */}
+      {problemas.length ? (
         <p className="rec-guion-aviso" role="status">{problemas[0]}{problemas.length > 1 ? ` (y ${problemas.length - 1} más)` : ""}</p>
       ) : null}
 
@@ -229,7 +232,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                 size="sm"
                 value={borrador.estudio ?? ""}
                 maxLength={GUION_ESTUDIO_MAX}
-                placeholder={estudio}
+                placeholder={estudio || "Nombre con que se menciona el estudio"}
                 onChange={(e) => { const v = e.target.value; setRecienGuardado(false); setBorrador((b) => ({ ...b, estudio: v })); }}
               />
             </label>
@@ -256,7 +259,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                       placeholder="Lo que dice el operador"
                       value={p.texto}
                       maxLength={GUION_TEXTO_MAX}
-                      lineas={3}
+                      lineas={2}
                       lineasMaximas={8}
                       onChange={(e) => cambiarPaso(p.id, { texto: e.target.value })}
                     />
@@ -267,6 +270,9 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                           {c}
                         </button>
                       ))}
+                      <span className="rec-guion-indicacion">
+                        <PulsoSwitch size="sm" label="Indicación, no se lee" checked={Boolean(p.indicacion)} onCheckedChange={(v) => cambiarPaso(p.id, { indicacion: v })} />
+                      </span>
                     </div> : null}
                   </div>
                   <div className="rec-guion-paso-acciones">
@@ -280,7 +286,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                     </PulsoButton>
                     <PulsoButton variant="icon" size="sm" intent="remove" aria-label={`Quitar el paso ${i + 1}`} disabled={borrador.pasos.length === 1}
                       onClick={() => { setRecienGuardado(false); setBorrador((b) => ({ ...b, pasos: b.pasos.filter((x) => x.id !== p.id) })); }}>
-                      <span aria-hidden>×</span>
+                      <X size={14} aria-hidden />
                     </PulsoButton>
                   </div>
                 </li>
@@ -322,7 +328,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                     </label>
                     <PulsoButton variant="icon" size="sm" intent="remove" aria-label={`Quitar la objeción ${i + 1}`}
                       onClick={() => { setRecienGuardado(false); setBorrador((b) => ({ ...b, objeciones: b.objeciones.filter((x) => x.id !== o.id) })); }}>
-                      <span aria-hidden>×</span>
+                      <X size={14} aria-hidden />
                     </PulsoButton>
                   </li>
                 ))}

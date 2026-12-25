@@ -43,10 +43,10 @@ export function CargaPareja({ datos, vigente, guardando, enUso, pedir }: Props) 
       ) : undefined}
     >
       {solas.length ? (
-        <p>{enumerar(solas.map((s) => `${s.cuota} (${conteoDe(s.casos, "caso", "casos", formatoConteo)}, ${s.operador})`))} {solas.length === 1 ? "depende" : "dependen"} de una sola persona.</p>
+        <p className="rec-tel-pareja-causa">{enumerar(solas.map((s) => `${s.cuota} (${conteoDe(s.casos, "caso", "casos", formatoConteo)}, ${s.operador})`))} {solas.length === 1 ? "depende" : "dependen"} de una sola persona.</p>
       ) : null}
       {p ? (
-        <p>
+        <p className="rec-tel-pareja-propuesta">
           Propuesta: {enumerar([...porOperador].map(([o, qs]) => `${o} también atiende ${enumerar(qs)}`))}.
           {p.mayorDespues < p.mayorAntes ? ` La carga más alta pasa de ${formatoConteo(p.mayorAntes)} a ${conteoDe(p.mayorDespues, "caso", "casos", formatoConteo)}.` : ""}
         </p>

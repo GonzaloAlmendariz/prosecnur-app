@@ -12,12 +12,12 @@
 import { Link } from "react-router-dom";
 
 import type { CampanaMaterial, RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
-import { TiposDeCampana } from "./DialogoNuevaCampana";
+import { EnviarLaMuestra, soloFaltaLaMuestra, TiposDeCampana } from "./DialogoNuevaCampana";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { TabHeading } from "../../../components/TabHeading";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { AlertTriangle, ClipboardCheck, Copy, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
+import { AlertTriangle, ClipboardCheck, FolderOpen, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import { campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
@@ -112,7 +112,7 @@ export function ListaDeCampanas({
               <span className="rec-campanas-cabeza-acciones">
                 {onTraer && registro ? (
                   <PulsoButton variant="secondary" size="sm" onClick={onTraer} data-retorno="traer-de-otro-estudio">
-                    <Copy size={14} aria-hidden /> Importar de otro estudio
+                    <FolderOpen size={14} aria-hidden /> Importar de otro estudio
                   </PulsoButton>
                 ) : null}
                 {onFormulariosDeControl && registro && visibles.length ? (
@@ -120,11 +120,13 @@ export function ListaDeCampanas({
                     <ClipboardCheck size={14} aria-hidden /> Formularios de control
                   </PulsoButton>
                 ) : null}
-                {/* D8 (checklist visual 2/11): sin campañas el primario es el del vacío. Con campañas, lo que toca hacer
-                    está en Pendientes: crear otra es una acción más. */}
-                <PulsoButton variant="secondary" size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
-                  <Plus size={14} aria-hidden /> Nueva campaña
-                </PulsoButton>
+                {/* Sin campañas, los tipos del vacío ya crean la primera. Con campañas, lo que toca hacer está en Pendientes:
+                    crear otra es una acción más. */}
+                {!registro || visibles.length ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
+                    <Plus size={14} aria-hidden /> Nueva campaña
+                  </PulsoButton>
+                ) : null}
               </span>
             )}
           />
@@ -172,6 +174,16 @@ export function ListaDeCampanas({
               ocupado={ocupado}
             />
           </section>
+        ) : soloFaltaLaMuestra(registro) ? (
+          <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
+            <EstadoVacio
+              tamano="normal"
+              icono={<Layers size={18} />}
+              titulo="Todavía no hay campañas"
+              descripcion="La campaña territorial se crea al enviar la muestra."
+              accion={<EnviarLaMuestra />}
+            />
+          </div>
         ) : (
           <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
             {/* 5 nov 2026 (pulido de UI): el vacío ya muestra los tipos que el estudio admite, con su qué-es, y
@@ -183,7 +195,7 @@ export function ListaDeCampanas({
               titulo="Todavía no hay campañas"
               descripcion="Elige el tipo para empezar."
             />
-            <TiposDeCampana registro={registro} elegido={null} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
+            <TiposDeCampana registro={registro} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
           </div>
         )}
 

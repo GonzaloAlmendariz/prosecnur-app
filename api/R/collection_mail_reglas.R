@@ -152,7 +152,7 @@
 
 # ---- estado ----------------------------------------------------------------------
 
-.mreg_estado_de <- function(session, campaign, r) {
+.mreg_estado_de <- function(session, campaign, r, cuenta = NULL) {
   store <- .cmail_recipients_load(session, campaign$campaign_id)
   fr <- if (is.null(store)) NULL else .cmail_contact_frame(store)
   efectivos <- if (is.null(fr)) 0L else as.integer(sum(fr$efectivo))
@@ -163,6 +163,7 @@
   control <- if (is.null(store)) character(0) else .mreg_control_claves(store)
   en_sorteo <- if (is.null(store)) 0L else length(.mreg_personas_sorteo(store))
   n_control <- if (isTRUE(r$control_activo)) length(control) else 0L
+  cuenta <- cuenta %||% .cmail_cuenta_de(session, campaign, store, r)
   # Un control sorteado antes de cambiar la lista o "Siempre reciben" ya no calza.
   desfasado <- isTRUE(r$control_activo) && nzchar(r$sorteado_en) &&
     (length(setdiff(control, if (is.null(fr)) character(0) else fr$key[fr$efectivo])) > 0L || any(control %in% siempre))
@@ -191,7 +192,8 @@
       personas = as.integer(n_control),
       desfasado = isTRUE(desfasado)
     ),
-    reciben_invitacion = as.integer(efectivos - n_control)
+    cuenta = cuenta,
+    reciben_invitacion = as.integer(cuenta$reciben %||% 0L)
   )
 }
 

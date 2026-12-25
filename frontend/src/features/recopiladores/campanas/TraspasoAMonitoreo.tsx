@@ -17,7 +17,7 @@ import { Link, useInRouterContext } from "react-router-dom";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import type { MonitoreoModoId } from "../../../lib/navegacion/catalogos/monitoreo";
-import { ArrowUpRight, CheckCircle2, Database, RefreshCw, Search, Table2 } from "../../../vendor/lucide-react";
+import { ArrowUpRight, CheckCircle2, RefreshCw, Table2 } from "../../../vendor/lucide-react";
 import { destinoEnMonitoreo } from "./destinoEnMonitoreo";
 import { COMO_LLEGA, ESTADOS_DEL_TRASPASO, rotuloDelEstado, type ComoLlega, type FilaDelTraspaso } from "./filasDelTraspaso";
 import "./traspasoAMonitoreo.css";
@@ -25,9 +25,7 @@ import "./traspasoAMonitoreo.css";
 const ICONO_DE_COMO: Readonly<Record<ComoLlega, typeof Table2>> = {
   toma: Table2,
   recibo: CheckCircle2,
-  consulta: Search,
   vuelve: RefreshCw,
-  lee: Database,
 };
 
 type Props = {

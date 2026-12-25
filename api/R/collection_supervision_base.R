@@ -5,12 +5,17 @@
 # fijo porque las lee Monitoreo, las tres de la supervisión (MATERIAL_SUPERVISION_COLUMNAS_FIJAS).
 #
 # Una fila por caso del lote de Monitoreo: la llave del barrido, quién lo llamó y cuándo salen del lote.
-# Material no tiene los valores del barrido ni de los resultados —nombres y teléfonos viven sólo en el
-# Sheets del operativo— así que esas columnas salen con su encabezado y vacías, para completarlas desde
-# el barrido. La elección se guarda por campaña en `material_supervision_config`.
+# En la base de un corte, lo elegido del barrido sale con sus valores (collection_telefonica_supervision_valores.R).
+# En la de un lote de antes, y siempre en los resultados, sale con su encabezado y vacío, para completarlo.
+# La elección se guarda por campaña en `material_supervision_config`.
 
 MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
 .MSUP_POR_DEFECTO_BARRIDO <- c("Responsable", "Status")
+# La telefónica ya trae al operador en "Enumerador": por defecto lleva a quién se vuelve a llamar y en qué quedó.
+.msup_por_defecto <- function(entry, columnas) {
+  if (!identical(entry$tipo, "telefonica")) return(intersect(.MSUP_POR_DEFECTO_BARRIDO, columnas))
+  columnas[columnas %in% c("Nombre", "Status") | grepl("^Teléfono [0-9]+$", columnas)]
+}
 .MSUP_TIPOS_FUERA <- c("note", "begin group", "end group", "begin_group", "end_group", "begin repeat", "end repeat",
                       "begin_repeat", "end_repeat", "calculate", "start", "end", "today", "deviceid", "username",
                       "audit", "phonenumber", "simserial", "subscriberid")
@@ -97,7 +102,7 @@ collection_supervision_columnas_get <- function(sid, campaign_id = NULL) {
     ok = TRUE, campaign_id = hit$entry$id, llave = barrido$llave,
     disponibles = list(barrido = as.list(barrido$columnas), resultados = resultados),
     elegidas = list(
-      barrido = as.list(if (is.null(g)) intersect(.MSUP_POR_DEFECTO_BARRIDO, barrido$columnas) else intersect(g$barrido, barrido$columnas)),
+      barrido = as.list(if (is.null(g)) .msup_por_defecto(hit$entry, barrido$columnas) else intersect(g$barrido, barrido$columnas)),
       resultados = as.list(if (is.null(g)) character(0) else intersect(g$resultados, nombres_res))
     ),
     fijas = as.list(.msup_fijas(hit$entry)),
@@ -180,13 +185,14 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
 
 # Las columnas de la base, en orden: la identidad del caso (sale del lote), lo elegido del barrido y de los
 # resultados, y las del supervisor al final. Una sola cuenta para el Excel y el Sheets, de lote o de corte.
-.msup_columnas_de_la_base <- function(col) {
-  ident <- c(col$llave, "Enumerador", "Fecha de la llamada")
+# `llave`: la columna del barrido con que se nombraron los casos, si no es la del caso.
+.msup_columnas_de_la_base <- function(col, llave = col$llave) {
+  ident <- c(llave, "Enumerador", "Fecha de la llamada")
   # Un rótulo del barrido que se llama como uno de la identidad no se repite.
   barrido <- setdiff(unlist(col$elegidas$barrido) %||% character(0), ident)
   resultados <- unlist(col$elegidas$resultados) %||% character(0)
   fijas <- unlist(col$fijas) %||% character(0)
-  list(llave = col$llave, ident = ident, barrido = barrido, resultados = resultados, fijas = fijas,
+  list(llave = llave, ident = ident, barrido = barrido, resultados = resultados, fijas = fijas,
        todas = c(ident, barrido, resultados, fijas))
 }
 
@@ -201,7 +207,8 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
 
 # El libro de la base: la hoja de casos, Léeme, Links (si se pasa) y Control oculto. `fijos`: valor con que salen
 # columnas del supervisor que ya se saben (en un corte, "¿Entra en supervisión?" en Sí: Monitoreo eligió el caso).
-.msup_libro_excel <- function(hoja, cb, casos, listas, leeme, control, links = NULL, fijos = list()) {
+# `valores`: columna → un valor por caso.
+.msup_libro_excel <- function(hoja, cb, casos, listas, leeme, control, links = NULL, fijos = list(), valores = list()) {
   columnas <- cb$todas
   n <- length(casos)
   tabla <- as.data.frame(matrix(NA_character_, nrow = n, ncol = length(columnas)), stringsAsFactors = FALSE)  # celdas vacías, no texto vacío: ahí se pega
@@ -211,13 +218,14 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
     tabla[["Enumerador"]] <- vapply(casos, `[[`, "", "responsable")
     tabla[["Fecha de la llamada"]] <- vapply(casos, `[[`, "", "fecha_llamada")
     for (k in names(fijos)) tabla[[k]] <- rep(fijos[[k]], n)
+    for (k in names(valores)) tabla[[k]] <- ifelse(nzchar(valores[[k]]), valores[[k]], NA_character_)
   }
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, hoja, gridLines = TRUE)
   openxlsx::writeData(wb, hoja, tabla, headerStyle = openxlsx::createStyle(textDecoration = "bold", fgFill = "#1F3A5F",
                                                                            fontColour = "#FFFFFF", wrapText = TRUE, valign = "center"))
   k_fijas <- match(cb$fijas, columnas)
-  k_completar <- match(c(cb$barrido, cb$resultados), columnas)
+  k_completar <- match(setdiff(c(cb$barrido, cb$resultados), names(valores)), columnas)
   openxlsx::addStyle(wb, hoja, openxlsx::createStyle(textDecoration = "bold", fgFill = "#B7791F", fontColour = "#FFFFFF", wrapText = TRUE),
                      rows = 1, cols = k_fijas, gridExpand = TRUE)
   if (length(k_completar)) {
@@ -227,13 +235,19 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
   openxlsx::addStyle(wb, hoja, openxlsx::createStyle(numFmt = "@"), rows = seq_len(max(1L, n)) + 1L, cols = 1, stack = TRUE)
   openxlsx::freezePane(wb, hoja, firstRow = TRUE, firstCol = TRUE)
   openxlsx::pageSetup(wb, hoja, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE, printTitleRows = 1)
-  openxlsx::setColWidths(wb, hoja, cols = seq_along(columnas), widths = pmin(40, pmax(14, nchar(columnas) + 4)))
+  openxlsx::setColWidths(wb, hoja, cols = seq_along(columnas), widths = vapply(columnas, function(k) {
+    # El ancho del dato, no solo del rótulo: un nombre cortado contra el teléfono no se puede leer.
+    min(40, max(14, nchar(k) + 4, nchar(tabla[[k]][!is.na(tabla[[k]])]) + 2))
+  }, 0))
   openxlsx::addWorksheet(wb, "Léeme", gridLines = FALSE)
   openxlsx::writeData(wb, "Léeme", data.frame(x = leeme), colNames = FALSE)
   openxlsx::addStyle(wb, "Léeme", openxlsx::createStyle(fontSize = 14, textDecoration = "bold", fontColour = "#002457"), rows = 1, cols = 1)
+  openxlsx::addStyle(wb, "Léeme", openxlsx::createStyle(wrapText = TRUE, valign = "top"), rows = seq_along(leeme)[-1L], cols = 1)
   openxlsx::setColWidths(wb, "Léeme", cols = 1, widths = 110)
+  openxlsx::pageSetup(wb, "Léeme", orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE)
   if (!is.null(links)) {
     openxlsx::addWorksheet(wb, "Links", gridLines = TRUE)
+    links <- links[nzchar(links)] # un enlace sin declarar no deja una fila vacía
     openxlsx::writeData(wb, "Links", data.frame(Enlace = names(links), `Dirección` = unname(links), check.names = FALSE))
     openxlsx::setColWidths(wb, "Links", cols = 1:2, widths = c(28, 90))
   }

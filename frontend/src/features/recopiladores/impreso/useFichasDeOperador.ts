@@ -1,9 +1,10 @@
 // useFichasDeOperador: lee el guion de llamada (el guardado o el de partida) para imprimir las fichas de operador.
-// Lo usan Origen › Operadores y Entrega › Asignación de la campaña telefónica.
+// Lo usa Salida a campo › Entrega al equipo de la campaña telefónica.
 
 import { useCallback, useState } from "react";
 
 import { apiGuionTelefonico, type GuionTelefonico } from "../../../api/materialTelefonicaGuion";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export function useFichasDeOperador(campaignId: string) {
   const [guion, setGuion] = useState<GuionTelefonico | null>(null);
@@ -15,7 +16,7 @@ export function useFichasDeOperador(campaignId: string) {
     try {
       setGuion(await apiGuionTelefonico(campaignId));
     } catch (e: unknown) {
-      setError(e instanceof Error && e.message ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo leer el guion de llamada.");
+      setError(mensajeDeError(e, "No se pudo leer el guion de llamada."));
     } finally {
       setLeyendo(false);
     }

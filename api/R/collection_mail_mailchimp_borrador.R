@@ -81,13 +81,14 @@
 #'   horarios) o "prueba" (lista de prueba). Queda en el registro de
 #'   collection_mail_mailchimp_envios.R.
 #' @param grupo grupo de la prueba de horarios ("A" o "B"), con `uso = "grupo"`.
+#' @param ingresos la invitación para quienes entraron a la lista después (collection_mail_ingresos.R).
 #' @return list(ok, mailchimp_campaign_id, web_id, edit_url, recipient_count,
 #'   subject, title, images_uploaded). Sin correos.
 #' @keywords internal
 collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, send_id = NULL, list_id,
                                                      from_name, reply_to, tag = NULL, exclude_tag = NULL,
                                                      group_tag = NULL, title_suffix = NULL, registrar = FALSE,
-                                                     uso = "envio", grupo = NULL) {
+                                                     uso = "envio", grupo = NULL, ingresos = FALSE) {
   session <- session_get(sid)
   list_id <- .mc_text_arg(list_id)
   from_name <- .mc_text_arg(from_name)
@@ -178,7 +179,8 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
                               c(out, list(from_name = from_name, reply_to = reply_to, huella = .mborr_huella(r$rendered))), list_id, tag)
   }
   # Toda campaña creada queda atada a su envío del plan, para que Monitoreo la nombre igual.
-  .mc_envios_registrar(sid, mc_id, campaign, send, uso = uso, grupo = grupo, etiqueta = tag, excluye = exclude)
+  .mc_envios_registrar(sid, mc_id, campaign, send, uso = uso, grupo = grupo, etiqueta = tag, excluye = exclude,
+                       ingresos = ingresos)
   .mcint_cerrar(sid, title)
   out
 }

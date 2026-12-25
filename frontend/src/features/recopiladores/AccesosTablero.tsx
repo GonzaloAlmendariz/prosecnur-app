@@ -52,7 +52,7 @@ export function ChequeosDelOrigen({ ocupado, hechos, onComprobar }: { ocupado: b
               <small>{c.detalle}</small>
             </span>
             {hechos[c.id]
-              ? <EstadoChip label={hechos[c.id]!} tone="success" />
+              ? <EstadoChip label={hechos[c.id]!} tone="neutral" />
               : <span className="rec-acc-estado">Sin comprobar</span>}
           </li>
         ))}

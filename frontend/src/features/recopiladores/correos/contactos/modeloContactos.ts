@@ -12,7 +12,6 @@ import type {
   ColumnaDeContactos,
   CruceDelPerfil,
   EnlacesGenerados,
-  EstadoDeContacto,
   FilaDeContacto,
   FiltrosDeContactos,
   PerfilDeContactos,
@@ -239,7 +238,7 @@ export function intensidadesDelCruce(cruce: CruceDelPerfil, vista: "casos" | "fi
 // ---- Resumen ------------------------------------------------------------------
 
 export type TarjetaDeResumen = {
-  id: "importados" | "efectivos" | "fuera" | "enlace" | "a-medias";
+  id: "importados" | "reciben" | "fuera" | "enlace" | "a-medias";
   titulo: string;
   valor: string;
   detalle: string;
@@ -253,12 +252,9 @@ export type TarjetaDeResumen = {
  * recibiendo recordatorios (checklist de correos A/B, 11 nov 2026, ítem 1a).
  */
 export function tarjetasDeResumen(r: ResumenDeContactos): TarjetaDeResumen[] {
-  const fuera = r.sin_correo + r.correo_invalido + r.repetidos;
-  const partesFuera = [
-    r.sin_correo ? `${formatoConteo(r.sin_correo)} sin correo` : "",
-    r.correo_invalido ? `${formatoConteo(r.correo_invalido)} con correo inválido` : "",
-    r.repetidos ? `${formatoConteoDe(r.repetidos, "repetido")}` : "",
-  ].filter(Boolean);
+  const reciben = r.cuenta?.reciben ?? r.efectivos;
+  const fuera = r.importados - reciben;
+  const deCorreos = (n: number) => (r.efectivos ? `${formatoPorcentaje(proporcion(n, r.efectivos))} de ${formatoConteoDe(r.efectivos, "correo válido", "correos válidos")}` : "Sin correos válidos");
   return [
     {
       id: "importados",
@@ -268,35 +264,31 @@ export function tarjetasDeResumen(r: ResumenDeContactos): TarjetaDeResumen[] {
       tono: "neutro",
     },
     {
-      id: "efectivos",
-      titulo: "Efectivos",
-      valor: formatoConteo(r.efectivos),
-      detalle: r.importados ? `${formatoPorcentaje(proporcion(r.efectivos, r.importados))} de ${formatoConteo(r.importados)} importados` : "Sin lista",
+      id: "reciben",
+      titulo: "Reciben la invitación",
+      valor: formatoConteo(reciben),
+      detalle: r.importados ? `${formatoPorcentaje(proporcion(reciben, r.importados))} de ${formatoConteo(r.importados)} importados` : "Sin lista",
       tono: "acento",
     },
     {
       id: "fuera",
-      titulo: "Fuera del envío",
+      titulo: "No reciben",
       valor: formatoConteo(fuera),
-      detalle: partesFuera.length ? partesFuera.join(", ") : "Ninguno",
-      tono: fuera ? "aviso" : "neutro",
+      detalle: fuera ? `${formatoPorcentaje(proporcion(fuera, r.importados))} de ${formatoConteo(r.importados)} importados` : "Ninguno",
+      tono: "neutro",
     },
     {
       id: "enlace",
       titulo: "Con enlace",
       valor: formatoConteo(r.con_enlace),
-      detalle: r.con_enlace
-        ? `${formatoPorcentaje(proporcion(r.con_enlace, r.efectivos))} de ${formatoConteo(r.efectivos)} efectivos`
-        : "Todavía sin enlaces",
+      detalle: r.con_enlace ? deCorreos(r.con_enlace) : "Todavía sin enlaces",
       tono: r.efectivos > 0 && r.con_enlace >= r.efectivos ? "exito" : "neutro",
     },
     ...(r.a_medias === null ? [] : [{
       id: "a-medias" as const,
       titulo: "A medias",
       valor: formatoConteo(r.a_medias),
-      detalle: r.efectivos
-        ? `${formatoPorcentaje(proporcion(r.a_medias, r.efectivos))} de ${formatoConteo(r.efectivos)} efectivos`
-        : "Sin efectivos",
+      detalle: deCorreos(r.a_medias),
       tono: "neutro" as const,
     }]),
   ];
@@ -318,13 +310,6 @@ export function textoDeRespuesta(fila: Pick<FilaDeContacto, "respondio" | "a_med
   if (fila.respondio) return "Sí";
   return fila.a_medias ? "A medias" : "No";
 }
-
-export const ETIQUETA_DE_ESTADO: Record<EstadoDeContacto, string> = {
-  efectivo: "Efectivo",
-  sin_correo: "Sin correo",
-  correo_invalido: "Correo inválido",
-  repetido: "Repetido",
-};
 
 /** Columnas que ya tienen su propia celda (correo, nombre y enlace) no se repiten. */
 const COLUMNAS_PROPIAS = new Set(["email", "correo", "nombre", "name", "enlace_encuesta"]);
@@ -421,14 +406,13 @@ export function textoDelResultado(r: EnlacesGenerados): string {
 }
 
 /**
- * Cuántos contactos hay en la lista y, si difiere, cuántos de ellos son
- * efectivos: el tablero cuenta solo efectivos y la lista todos los estados, y
- * las dos cifras tienen que leerse juntas sin parecer contradictorias.
+ * Cuántos contactos hay en la lista y, si difiere, cuántos tienen un correo
+ * válido: el perfil cuenta solo esos y la lista, todas las filas.
  */
 export function cifraDeLaLista(total: number, efectivos: number | null, conFiltros: boolean): string {
   const base = `${formatoConteoDe(total, "contacto")}${conFiltros ? " con los filtros" : ""}`;
   if (efectivos === null || efectivos === total) return base;
-  return `${base} (${formatoConteoDe(efectivos, "efectivo")})`;
+  return `${base} (${formatoConteoDe(efectivos, "correo válido", "correos válidos")})`;
 }
 
 // ---- Vacíos -------------------------------------------------------------------------

@@ -4,9 +4,8 @@
    Este archivo se importa antes que correos.css: los selectores van con dos
    clases para no perder contra las reglas base de `.rec-mail-chk`. */
 
-/* — Lo que falla: una tarjeta sobria por chequeo. La gravedad la dicen el
-   ícono y una franja recta de 3 px (sombra inset, que no se dobla con el
-   radio); el fondo es la superficie del inspector, sin tinte lleno. — */
+/* — Lo que falla: una tarjeta sobria por chequeo. La gravedad la dice el
+   ícono; el fondo es la superficie del inspector, sin tinte lleno. — */
 .rec-mail-chks:has(> .rec-mail-rev-falla) {
   gap: var(--pulso-space-2);
 }
@@ -16,25 +15,10 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-control-radius);
   column-gap: var(--pulso-space-2);
-  position: relative;
   font-size: var(--pulso-type-body-size);
   grid-template-columns: 16px minmax(0, 1fr) auto;
-  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-3) calc(var(--pulso-space-3) + 3px);
+  padding: var(--pulso-space-3);
 }
-
-/* La franja va dentro del borde y lejos de las esquinas: recta, sin doblarse con el radio. */
-.rec-mail-chk.rec-mail-rev-falla::before {
-  background: var(--pulso-border);
-  bottom: var(--pulso-space-3);
-  content: "";
-  left: 0;
-  position: absolute;
-  top: var(--pulso-space-3);
-  width: 3px;
-}
-
-.rec-mail-chk.rec-mail-rev-falla.is-error::before { background: var(--pulso-danger-fg); }
-.rec-mail-chk.rec-mail-rev-falla.is-warning::before { background: var(--pulso-warn-fg); }
 
 .rec-mail-chk.rec-mail-rev-falla .rec-mail-chk-icono {
   align-self: center;

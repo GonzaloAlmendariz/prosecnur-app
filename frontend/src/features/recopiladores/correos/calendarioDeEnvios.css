@@ -1,17 +1,6 @@
 /* Calendario de envíos de una campaña de correo: semanas de lunes a domingo y el detalle del día elegido.
    Copia la geometría del Cronograma del estudio (cronograma.css): mismo borde, mismos grises de fin de semana. */
 
-.rec-calenv {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: var(--pulso-space-3);
-  align-items: start;
-}
-@media (max-width: 1100px) {
-  .rec-calenv { grid-template-columns: minmax(0, 1fr); }
-}
-
-.rec-calenv-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2) var(--pulso-space-4); margin-bottom: var(--pulso-space-2); }
 .rec-calenv-nota { margin: var(--pulso-space-2) 0 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
 
 .rec-calenv-grilla {
@@ -46,11 +35,11 @@
   border-left: 1px solid var(--pulso-surface-3);
   border-top: 1px solid var(--pulso-surface-3);
   background: var(--pulso-surface);
-  cursor: pointer;
 }
+button.rec-calenv-dia { cursor: pointer; }
 .rec-calenv-semana > .rec-calenv-dia:first-child { border-left: 0; }
 .rec-calenv-semana:first-of-type > .rec-calenv-dia { border-top: 0; }
-.rec-calenv-dia:hover { background: var(--pulso-surface-2); }
+button.rec-calenv-dia:hover { background: var(--pulso-surface-2); }
 .rec-calenv-dia.is-fin { background: color-mix(in srgb, var(--pulso-surface-3) 55%, var(--pulso-surface)); }
 /* Una fecha del calendario académico (feriado, exámenes) lleva el tinte de aviso, como en el Cronograma. */
 .rec-calenv-dia.is-evento { background: color-mix(in srgb, var(--pulso-warn-bg) 80%, transparent); }
@@ -118,10 +107,6 @@
 .rec-calenv-leyenda li { display: inline-flex; align-items: center; gap: var(--pulso-space-1); }
 .rec-calenv-muestra { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
 
-.rec-calenv-envios { display: flex; flex-direction: column; gap: var(--pulso-space-3); margin: 0; padding: 0; list-style: none; }
-.rec-calenv-ficha { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-.rec-calenv-ficha + .rec-calenv-ficha { padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-surface-3); }
-.rec-calenv-ficha-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
 .rec-calenv-datos {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -131,33 +116,3 @@
 }
 .rec-calenv-datos dt { color: var(--pulso-text-soft); }
 .rec-calenv-datos dd { margin: 0; font-variant-numeric: tabular-nums; }
-.rec-calenv-aviso { margin: 0; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
-
-/* El gap de la grilla separa los paneles: su margen inferior global sobra aquí. */
-.rec-calenv > .pulso-panel { margin-bottom: 0; }
-.rec-calenv-detalle.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-
-/* Revamp 2026-12-08: el día elegido y, debajo, los envíos de la campaña en orden. */
-.rec-calenv-columna { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; }
-.rec-calenv-lista { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.rec-calenv-item {
-  all: unset;
-  align-items: center;
-  border: 1px solid transparent;
-  border-radius: var(--pulso-radius);
-  box-sizing: border-box;
-  cursor: pointer;
-  display: grid;
-  gap: var(--pulso-space-2);
-  grid-template-areas: "nombre estado" "fecha estado";
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 0;
-  padding: 6px 8px;
-  width: 100%;
-}
-.rec-calenv-item:hover { background: var(--pulso-surface-2); }
-.rec-calenv-item:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: 1px; }
-.rec-calenv-item.is-elegido { background: var(--pulso-module-fieldkit-soft); border-color: color-mix(in srgb, var(--pulso-module-fieldkit) 30%, transparent); }
-.rec-calenv-item-fecha { grid-area: fecha; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); font-variant-numeric: tabular-nums; }
-.rec-calenv-item-nombre { grid-area: nombre; color: var(--pulso-text); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-calenv-item > .pulso-estado-chip, .rec-calenv-item > :last-child:not(.rec-calenv-item-nombre):not(.rec-calenv-item-fecha) { grid-area: estado; }

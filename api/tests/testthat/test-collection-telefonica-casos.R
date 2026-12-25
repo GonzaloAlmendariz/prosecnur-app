@@ -17,6 +17,25 @@ test_that("un caso sin teléfono válido y dos con el mismo número se nombran, 
   expect_identical(r$repetidos$lista[[1]]$telefonos, list("900 100 001"))
 })
 
+test_that("un caso de muestra de una cuota sin operadores se cuenta; uno de respaldo, no", {
+  x <- .tca_casos(rep("900100001", 4), cuota = c("Norte", "Norte", "Sur", NA))
+  x$df$Responsable <- c("", NA, "Ana", "")
+  r <- .mtca_sin_asignar(x, list(responsables = list("Ana")))
+  expect_identical(vapply(r$lista, `[[`, "", "caso"), c("U-001", "U-002"))
+  expect_null(.mtca_sin_asignar(x, list(responsables = list())))
+})
+
+test_that("las primeras filas salen con los nombres del libro y sin NA", {
+  x <- .tca_casos(c("900100001", NA, "900100003"))
+  x$df$Responsable[[2]] <- NA
+  r <- .mtca_primeras(x$df, 2L)
+  expect_length(r, 2L)
+  expect_identical(names(r[[1]]), names(x$df))
+  expect_identical(r[[1]][["Teléfono 1"]], "900100001")
+  expect_identical(r[[2]]$Responsable, "")
+  expect_identical(.mtca_primeras(x$df[0, ]), list())
+})
+
 test_that("sin columnas de teléfono en el libro no se afirma nada", {
   x <- .tca_casos("900100001"); x$telefonos <- character(0)
   expect_false(.mtca_telefonos(x)$sin_telefono$disponible)

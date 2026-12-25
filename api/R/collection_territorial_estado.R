@@ -33,6 +33,14 @@
   if (is.na(hit)) NA_character_ else .MTX_ESTADOS[[hit]]
 }
 
+# Lo que campo escribe en Observaciones: texto libre, en una línea y con tope.
+.MTE_OBSERVACION_MAX <- 500L
+.mte_observacion <- function(x) {
+  v <- if (is.null(x) || !length(x)) "" else as.character(unlist(x)[[1]])
+  if (length(v) != 1L || is.na(v)) return("")
+  substr(trimws(gsub("[[:space:]]+", " ", v)), 1L, .MTE_OBSERVACION_MAX)
+}
+
 # Lo guardado, limpio: sólo UMP con algo declarado y con forma.
 .mte_limpiar <- function(estados) {
   filas <- Filter(is.list, estados %||% list())
@@ -62,9 +70,11 @@
     sup <- enteros(e$supervision); sup <- sup[intersect(names(sup), c("aprobadas", "no_aprobadas"))]
     tr <- suppressWarnings(as.integer(unlist(e$total_reportado)[1])); if (length(tr) != 1L || is.na(tr) || tr < 0L) tr <- NA_integer_
     hay_registro <- length(efectivas$sexo) || length(efectivas$edad) || nzchar(fv) || nzchar(sr) || length(sup) || !is.na(tr)
-    if (!nzchar(est) && !nzchar(fs) && !nzchar(fe) && !length(conteos) && !hay_registro) return(NULL)
+    obs <- .mte_observacion(e$observaciones); obs_reg <- .mte_observacion(e$observaciones_registro)
+    if (!nzchar(est) && !nzchar(fs) && !nzchar(fe) && !length(conteos) && !hay_registro && !nzchar(obs) && !nzchar(obs_reg)) return(NULL)
     list(id_manzana = id, estado_declarado = est, fecha_salida = fs, fecha_entrega = fe, conteos = conteos,
-         efectivas = efectivas, fecha_visita = fv, se_reemplaza = sr, supervision = sup, total_reportado = tr)
+         efectivas = efectivas, fecha_visita = fv, se_reemplaza = sr, supervision = sup, total_reportado = tr,
+         observaciones = obs, observaciones_registro = obs_reg)
   })
   Filter(Negate(is.null), out)
 }
@@ -93,6 +103,7 @@ collection_territorial_estado_get <- function(sid, campaign_id = NULL) {
          # anotó campo. Monitoreo lo cruza con Kobo; aquí no se calcula Estado ni avance.
          efectivas = list(sexo = if (length(d$efectivas$sexo)) d$efectivas$sexo else structure(list(), names = character(0)),
                           edad = if (length(d$efectivas$edad)) d$efectivas$edad else structure(list(), names = character(0))),
+         observaciones = d$observaciones %||% "", observaciones_registro = d$observaciones_registro %||% "",
          fecha_visita = d$fecha_visita %||% "", se_reemplaza = d$se_reemplaza %||% "",
          supervision = if (length(d$supervision)) d$supervision else structure(list(), names = character(0)),
          # Conveniencia (1A): el total que reporta coordinación, al lado del declarado por celda.

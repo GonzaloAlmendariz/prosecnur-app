@@ -1,6 +1,7 @@
 // El plan del estudio (`GET campaigns/conjunto`), leído una vez para toda la portada: el calendario ubica sus fechas y
 // los pendientes toman de aquí los públicos con envíos por emparejar. Sin campañas de correo no se lee.
 
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { useCallback, useEffect, useState } from "react";
 
 import { apiPlanDelEstudio, type PlanDelEstudio } from "../../../api/materialPlanDelEstudio";
@@ -15,7 +16,7 @@ export function usePlanDelEstudio(revision: string, conCorreo: boolean): { lectu
     apiPlanDelEstudio(ctl.signal)
       .then((plan) => setLectura({ fase: "lista", plan }))
       .catch((e: unknown) => {
-        if (!ctl.signal.aborted) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer el plan del estudio." });
+        if (!ctl.signal.aborted) setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el plan del estudio.") });
       });
     return () => ctl.abort();
   }, [revision, conCorreo]);

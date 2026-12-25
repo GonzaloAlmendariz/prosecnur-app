@@ -194,13 +194,16 @@ collection_mail_publico_elegido_put <- function(sid, campaign_id, decisiones) {
 # ---- a quiénes se carga -------------------------------------------------------------------------------------------
 
 #' De estos correos de la campaña, los que no se cargan y por qué.
-#' @return list(sin_decidir, otro_publico, rechazo), sin repetir a nadie.
+#' @return list(no_contactar, sin_decidir, otro_publico, rechazo), sin repetir a nadie.
 #' @keywords internal
-.metq_fuera <- function(session, campaign, claves) {
-  comp <- .metq_compartidos(session, campaign)
+.metq_fuera <- function(session, campaign, claves, store = NULL) {
+  store <- store %||% .cmail_recipients_load(session, campaign$campaign_id)
+  sin_contacto <- intersect(claves, .mnoc_claves(store))
+  claves <- setdiff(claves, sin_contacto)
+  comp <- .metq_compartidos(session, campaign, store)
   sin <- comp$correo[!nzchar(comp$elegido)]
   otro <- comp$correo[nzchar(comp$elegido) & comp$elegido != comp$publico]
-  fuera <- list(sin_decidir = intersect(claves, sin), otro_publico = intersect(claves, otro))
+  fuera <- list(no_contactar = sin_contacto, sin_decidir = intersect(claves, sin), otro_publico = intersect(claves, otro))
   fuera$rechazo <- intersect(claves, setdiff(.metq_rechazos(session, campaign), unlist(fuera)))
   fuera
 }
@@ -295,6 +298,7 @@ collection_mail_publico_elegido_put <- function(sid, campaign_id, decisiones) {
   session <- session_get(sid)
   store <- .cmail_recipients_load(session, campaign_id)
   if (is.null(store)) return(invisible(NULL))
+  store$primera_carga <- .ming_primera_carga(store, emails)
   store$cargado <- list(etiqueta = etiqueta, emails = emails, merge = merge)
   .cmail_recipients_save(session, campaign_id, store)
   .cmail_contactos_touch(sid)
@@ -343,7 +347,7 @@ collection_mail_audiencia_cambios <- function(sid, campaign_id = NULL, list_id =
     leido_en_mailchimp = leido, personas = as.integer(aud$n),
     entran = grupo(entran), salen = grupo(salen), campos = d$campos %||% list(),
     ya_respondieron = length(.metq_ya_respondieron(session, campaign, store, aud$emails)),
-    otro_publico = length(aud$fuera$otro_publico),
+    otro_publico = length(aud$fuera$otro_publico), no_contactar = length(aud$fuera$no_contactar),
     rechazos = c(grupo(aud$fuera$rechazo), list(incluidos = .metq_incluye_rechazos(sid, campaign$campaign_id))),
     compartidos = lapply(seq_len(nrow(comp)), function(i) list(correo = comp$correo[[i]], publico = comp$publico[[i]],
                                                                otros = I(comp$otros[[i]]), elegido = comp$elegido[[i]]))

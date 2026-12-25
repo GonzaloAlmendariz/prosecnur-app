@@ -451,8 +451,9 @@ collection_telefonica_supervision_elegir <- function(sid, campaign_id = NULL, co
              sprintf("Ningún caso del %s quedó elegido para supervisar.", k$nombre), details = list(corte = k$id))
   }
   col <- collection_supervision_columnas_get(sid, hit$entry$id)
-  list(s = s, id = hit$entry$id, name = hit$entry$name, cfg = cfg, k = k, lote = lote, col = col,
-       fuera = length(fuera), cb = .msup_columnas_de_la_base(col), pestana = paste("Supervisión", k$nombre))
+  cb <- .msup_columnas_de_la_base(col, .mtsv_columna_del_codigo(s, hit$entry, col$llave, lote$casos))
+  list(s = s, entry = hit$entry, id = hit$entry$id, name = hit$entry$name, cfg = cfg, k = k, lote = lote, col = col,
+       fuera = length(fuera), cb = cb, pestana = paste("Supervisión", k$nombre))
 }
 
 .mts_links <- function(cfg) c(`Formulario del supervisor` = cfg$formulario, Encuesta = cfg$encuesta)
@@ -473,22 +474,28 @@ collection_telefonica_supervision_elegir <- function(sid, campaign_id = NULL, co
 collection_telefonica_supervision_excel <- function(sid, campaign_id = NULL, corte = NULL) {
   x <- .mts_contexto_base(sid, campaign_id, corte)
   n <- length(x$lote$casos)
-  completar <- c(x$cb$barrido, x$cb$resultados)
+  valores <- .mts_valores_del_barrido(sid, x$s, x$entry, x$cb$barrido, x$lote$casos, x$cb$llave)
+  completar <- setdiff(c(x$cb$barrido, x$cb$resultados), names(valores))
   leeme <- c(
     sprintf("Supervisión de %s, %s, encuestas %s", x$name, x$k$nombre, .mts_fechas(x$k)),
     sprintf("%d %s elegidos por Monitoreo: %s.", n, if (n == 1L) "caso" else "casos", x$lote$criterio),
     if (x$fuera) sprintf("%d %s de esa selección no %s en la base, por decisión tomada en Material de campo.", x$fuera,
                          if (x$fuera == 1L) "sospechoso" else "sospechosos", if (x$fuera == 1L) "entra" else "entran"),
     sprintf("%s, Enumerador y Fecha de la llamada salen de la selección de Monitoreo: no se cambian.", x$cb$llave),
+    if (length(valores)) sprintf("%s %s con los datos %s.", paste(names(valores), collapse = ", "),
+                                 if (length(valores) == 1L) "va" else "van", attr(valores, "origen")),
     if (length(completar)) sprintf("Las columnas en gris (%s) se completan desde el barrido y los resultados, buscando por %s.",
                                    paste(completar, collapse = ", "), x$cb$llave),
     sprintf("Las columnas en ámbar las llena el supervisor y Monitoreo lee tres: %s.",
-            paste(names(MATERIAL_SUPERVISION_LECTURA), collapse = ", "))
+            paste(names(MATERIAL_SUPERVISION_LECTURA), collapse = ", ")),
+    # Los dos status se confunden: uno es de la llamada y el otro, de la encuesta.
+    if ("Status de la supervisión" %in% x$cb$fijas) "Status de la supervisión es el resultado de la llamada del supervisor, con los mismos status del barrido.",
+    if ("Status final" %in% x$cb$fijas) sprintf("Status final dice cómo queda la encuesta: %s.", paste(MATERIAL_SUPERVISION_VEREDICTOS, collapse = ", "))
   )
   wb <- .msup_libro_excel(x$pestana, x$cb, x$lote$casos, listas = .msup_listas(x$col), leeme = leeme,
                           control = c(campaign_id = x$id, corte_id = x$k$id, desde = x$k$desde, hasta = x$k$hasta,
                                       lote_id = x$lote$lote_id),
-                          links = .mts_links(x$cfg), fijos = .MTS_ENTRA)
+                          links = .mts_links(x$cfg), fijos = .MTS_ENTRA, valores = valores)
   path <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   meta <- .register_output_file(sid, "supervision_base", path, detalle = x$k$nombre)

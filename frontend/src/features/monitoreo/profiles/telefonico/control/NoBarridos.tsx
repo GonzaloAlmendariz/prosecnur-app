@@ -1,4 +1,4 @@
-import { ROTULO_DE_BAJA, useBajasDelCorreo } from "../../../core/bajasDelCorreo";
+import { useBajasDelCorreo } from "../../../core/bajasDelCorreo";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { useIrA } from "../../../core/useIrA";
 import { useMemo, useState } from "react";
@@ -133,7 +133,7 @@ function FichaDelOperador({ operador, corte, segmento }: { operador: OperadorNoB
                   <span className="mon-nb-caso">
                     <b>{caso.codigo}</b>
                     {caso.cuota ? <small>{caso.cuota}</small> : null}
-                    {conBaja(caso.codigo) ? <small className="mon-nb-baja">{ROTULO_DE_BAJA}</small> : null}
+                    {conBaja(caso.codigo) ? <small className="mon-nb-baja">{conBaja(caso.codigo)}</small> : null}
                   </span>
                 </th>
                 <td className="is-num" title={rotuloDeReferencia(caso.tipo)}>{fechaCorta(caso.referencia)}</td>

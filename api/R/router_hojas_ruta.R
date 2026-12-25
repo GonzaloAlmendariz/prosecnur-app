@@ -957,6 +957,10 @@ mount_hojas_ruta <- function(pr) {
       # ADR 0115 §5: los reemplazos puntuales salen del marco elegible con el que se sorteó.
       marco_muestra <- hojas_ruta_marco_elegible_de_la_muestra(cfg, sample_override)
       cfg <- marco_muestra$config
+      # Con los puntuales ya entregados en la muestra, una segunda petición no repite sus manzanas (ADR 0170).
+      sample_override <- material_territorial_con_puntuales(session_get(sid), active$phase, sample_override)
+      fase_puntuales <- active$phase
+      motivo_puntuales <- .hojas_ruta_envio_chr(parsed$motivo)
       titular_ids <- .hojas_ruta_chr_vec(
         parsed$titular_ids %||%
           parsed$titularIds %||%
@@ -1013,6 +1017,7 @@ mount_hojas_ruta <- function(pr) {
         ),
         result_filename = .export_filename(sid, "hojas_ruta_reemplazos_puntuales", "pdf"),
         on_complete = function(j) {
+          material_territorial_reemplazos_registrar(j$sid, fase_puntuales, j$result_data$replacement_blocks, motivo_puntuales)
           meta <- .register_output_file(j$sid, "hojas_ruta_reemplazos_puntuales", j$result_path)
           entregable_respuesta(list(
             ok = TRUE,

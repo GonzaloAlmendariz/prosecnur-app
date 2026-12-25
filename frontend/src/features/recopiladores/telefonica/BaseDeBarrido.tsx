@@ -1,13 +1,10 @@
-// Barrido › Plantilla: la base de barrido llena con la selección de Cálculo de muestra
-// (collection_barrido_base.R). Junto a la plantilla vacía, la acción dice cuántos casos salen y cómo se
-// reparten; sin selección, el botón queda deshabilitado con la causa que manda el backend.
+// La base de barrido llena con los casos de la campaña (collection_barrido_base.R): cuántos salen y cómo se reparten o,
+// si no se puede armar, la causa que manda el backend.
 
 import { useEffect, useState } from "react";
 
 import { apiMaterialTelefonicaBaseBarridoResumen, type ResumenBaseDeBarrido } from "../../../api/materialTelefonica";
 import { errorLegible } from "../../../components/entregables/generacionModelo";
-import { PulsoButton } from "../../../components/PulsoButton";
-import { FileSpreadsheet } from "../../../vendor/lucide-react";
 
 const fmt = (n: number) => n.toLocaleString("es-PE");
 const plural = (n: number, uno: string, varios: string) => `${fmt(n)} ${n === 1 ? uno : varios}`;
@@ -36,26 +33,4 @@ export function useResumenBaseDeBarrido(campaignId: string, revision: number): R
     return () => { vivo = false; };
   }, [campaignId, revision]);
   return resumen;
-}
-
-type Props = {
-  resumen: ResumenBaseDeBarrido | null;
-  enCurso: boolean;
-  onGenerar: () => void;
-};
-
-export function AccionBaseDeBarrido({ resumen, enCurso, onGenerar }: Props) {
-  const listo = resumen?.disponible === true;
-  return (
-    <span className="rec-tel-base">
-      <PulsoButton variant="secondary" size="sm" disabled={!listo || enCurso} onClick={onGenerar}>
-        <FileSpreadsheet size={14} aria-hidden /> Base de barrido con la selección
-      </PulsoButton>
-      {resumen ? (
-        <small className="rec-tel-base-conteo" data-estado={resumen.disponible ? "lista" : "bloqueada"}>
-          {resumen.disponible ? textoBaseDeBarrido(resumen) : resumen.motivo}
-        </small>
-      ) : null}
-    </span>
-  );
 }

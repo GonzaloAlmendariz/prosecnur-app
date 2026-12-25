@@ -1,8 +1,8 @@
 // Impresos de la campaña telefónica, en A4 vertical, con el diálogo del sistema (que también guarda como PDF):
 //
-// - Guion de llamada: los pasos numerados, las respuestas a las objeciones y el catálogo de Status por clase.
+// - Guion de llamada: los pasos numerados, las respuestas a las objeciones y el catálogo de status por clase.
 // - Fichas de operador (con `operadores`): una hoja por operador con sus casos por cuota, dónde trabaja, el guion
-//   con su nombre ya puesto y el catálogo de Status. Sin datos personales: los casos viven en el libro de barrido.
+//   con su nombre ya puesto y el catálogo de status. Sin datos personales: los casos viven en el libro de barrido.
 //
 // Mismo mecanismo que la copia para imprimir del Dashboard: un portal fuera de la pantalla que, al imprimir, es lo
 // único que se ve (`useImpresion.ts`).
@@ -51,8 +51,8 @@ function Pasos({ borrador, valores }: { borrador: BorradorDelGuion; valores: Rec
         <li key={p.id} className="rec-imp-paso">
           <span className="rec-imp-num">{i + 1}</span>
           <div>
-            <h3 className="rec-imp-paso-titulo">{p.titulo}</h3>
-            <p className="rec-imp-paso-texto"><TextoConCampos texto={p.texto} valores={valores} /></p>
+            <h3 className="rec-imp-paso-titulo">{p.titulo}{p.indicacion ? ", no se lee" : ""}</h3>
+            <p className={`rec-imp-paso-texto${p.indicacion ? " is-indicacion" : ""}`}><TextoConCampos texto={p.texto} valores={valores} /></p>
           </div>
         </li>
       ))}
@@ -88,22 +88,23 @@ function MensajeDeWhatsapp({ config }: { config: ConfigTelefonica }) {
 }
 
 function CatalogoDeStatus({ config }: { config: ConfigTelefonica }) {
-  const grupos = statusPorClase(config.status);
-  if (!grupos.length) return null;
+  // En el orden de la lista desplegable del libro, que es donde el operador los busca.
+  const filas = statusPorClase(config.status).flatMap((g) => g.status.map((s) => ({ ...s, clase: g.clase }))).sort((a, b) => a.orden - b.orden);
+  if (!filas.length) return null;
   return (
     <section className="rec-imp-bloque">
-      <h2 className="rec-imp-h2">Catálogo de Status</h2>
+      <h2 className="rec-imp-h2">Catálogo de status</h2>
       <table className="rec-imp-tabla rec-imp-status">
         <thead><tr><th>N.º</th><th>Status</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
         <tbody>
-          {grupos.flatMap((g) => g.status.map((s) => (
-            <tr key={s.codigo} className={`is-${g.clase}`}>
+          {filas.map((s) => (
+            <tr key={s.codigo} className={`is-${s.clase}`}>
               <td className="rec-imp-codigo">{s.orden}</td>
               <td>{s.status}</td>
               <td>{s.definicion}</td>
-              <td>{ROTULO_DE_CLASE[g.clase]}</td>
+              <td>{ROTULO_DE_CLASE[s.clase]}</td>
             </tr>
-          )))}
+          ))}
         </tbody>
       </table>
     </section>
@@ -116,6 +117,14 @@ function Pie({ campana }: { campana: string }) {
 
 function Hoja({ children }: { children: ReactNode }) {
   return <section className="rec-imp-hoja">{children}</section>;
+}
+
+const RELLAMADA = ["Fecha de rellamada", "Hora de rellamada"] as const;
+
+/** Dónde anota el operador la llamada acordada: las dos columnas de rellamada que el libro lleva o, sin ellas, la observación. */
+export function dondeSeAnotaLaRellamada(config: Pick<ConfigTelefonica, "columnas" | "observacion">): string {
+  const lleva = RELLAMADA.filter((n) => config.columnas.some((c) => c.nombre === n && c.incluida));
+  return lleva.length ? `anótala en ${lleva.join(" y ")}` : `anota la fecha y la hora en ${config.observacion}`;
 }
 
 export function ImpresionDelGuion({ campana, estudio, borrador, config, operadores, variableDeCuota, alTerminar, imprimir }: Props) {
@@ -140,7 +149,8 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
             </table>
           </div>
           <p className="rec-imp-nota">
-            Tus casos están en el libro de barrido, filtrados por Responsable{sheets ? `: ${sheets}` : "."} Registra cada intento con su Status; si acuerdas otra llamada, anota la hora en {config.observacion}.
+            Tus casos están en el libro de barrido, filtrados por Responsable. Registra cada intento con su status. Si acuerdas otra llamada, {dondeSeAnotaLaRellamada(config)}.
+            {sheets ? <><br />Libro de barrido: {sheets}</> : null}
           </p>
           <section className="rec-imp-bloque">
             <h2 className="rec-imp-h2">Guion de llamada</h2>

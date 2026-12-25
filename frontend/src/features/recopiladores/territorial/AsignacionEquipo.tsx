@@ -1,9 +1,8 @@
-// Material › Traspaso a Monitoreo: qué encuestador de la lista de Monitoreo va a cada columna del
-// calendario del plan (decisión I3, «la de Monitoreo»). Elegir asigna todas las UMP de
-// esa columna; «Guardar asignación» lo persiste por UMP. Contrato en
+// Material › Plan de campo: la asignación del equipo, con las personas de la lista de Monitoreo (decisión I3, «la de
+// Monitoreo»). Se llena con el Excel de campo o pasando UMP de una persona a otra. Contrato en
 // docs/qa/contrato-equipo-territorial-2026-10-31.md.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   apiMaterialTerritorialAsignacion,
@@ -13,23 +12,22 @@ import {
   type EstadoDeclarado,
   type SupervisoresTerritoriales,
 } from "../../../api/materialTerritorial";
-import { PulsoButton } from "../../../components/PulsoButton";
-import { PulsoSelect } from "../../../components/PulsoSelect";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { AlertTriangle } from "../../../vendor/lucide-react";
 import { ExcelDeAsignacion } from "./ExcelDeAsignacion";
-import { asignarColumna, borradorDe, codigoDeColumna, cuerpoDelBorrador, hayCambios, motivoDeBloqueo, type Borrador, type FilaDeAsignacion } from "./modeloAsignacion";
+import { motivoDeBloqueo, type FilaDeAsignacion } from "./modeloAsignacion";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { AvisoReemplazoOtroEncuestador } from "./AvisoReemplazoOtroEncuestador";
 
-const SIN_ASIGNAR = "__sin_asignar";
-
-/** Lee la asignación de la campaña y mantiene el borrador del calendario. */
+/** Lee y guarda la asignación de la campaña. */
 export function useAsignacionEquipo(campaignId: string | null) {
   const [datos, setDatos] = useState<AsignacionTerritorial | null>(null);
-  const [borrador, setBorrador] = useState<Borrador>({});
   const [estado, setEstado] = useState<"" | "guardando" | "guardado">("");
   const [error, setError] = useState("");
+  // La revisión vigente al guardar: "Deshacer" se pulsa cuando el guardado anterior ya la cambió.
+  const revision = useRef(0);
+  revision.current = datos?.revision ?? 0;
 
   // Reintentar una lectura fallida sin salir de la pestaña.
   const [intento, setIntento] = useState(0);
@@ -37,7 +35,6 @@ export function useAsignacionEquipo(campaignId: string | null) {
 
   useEffect(() => {
     setDatos(null);
-    setBorrador({});
     setEstado("");
     setError("");
     if (!campaignId) return;
@@ -46,40 +43,37 @@ export function useAsignacionEquipo(campaignId: string | null) {
       .then((a) => {
         if (!vivo) return;
         setDatos(a);
-        setBorrador(borradorDe(a));
       })
-      .catch((e: unknown) => vivo && setError(e instanceof Error ? e.message : "No se pudo leer la asignación"));
+      .catch((e: unknown) => vivo && setError(mensajeDeError(e, "No se pudo leer la asignación")));
     return () => {
       vivo = false;
     };
   }, [campaignId, intento]);
 
-  /** Guarda una asignación entera (la del calendario o la leída del Excel de campo). */
+  /** Guarda una asignación entera (la leída del Excel de campo o la de un pase). */
   const guardarCuerpo = useCallback(
     (cuerpo: FilaDeAsignacion[], estados?: EstadoDeclarado[]): Promise<boolean> => {
       if (!campaignId || !datos) return Promise.resolve(false);
       setEstado("guardando");
       setError("");
-      return apiMaterialTerritorialGuardarAsignacion(campaignId, cuerpo, datos.revision, estados)
+      return apiMaterialTerritorialGuardarAsignacion(campaignId, cuerpo, revision.current, estados)
         .then((a) => {
           setDatos(a);
-          setBorrador(borradorDe(a));
-          setEstado("guardado");
+            setEstado("guardado");
           // La barra de la campaña cuenta las asignadas: que se entere sin recargar.
           window.dispatchEvent(new CustomEvent("pulso:material-asignacion-guardada"));
           return true;
         })
         .catch((e: unknown) => {
-          setError(e instanceof Error ? e.message : "No se pudo guardar la asignación");
+          setError(mensajeDeError(e, "No se pudo guardar la asignación"));
           setEstado("");
-          // Tras un 409/422 se relee lo guardado (revisión, bloqueo) sin perder el borrador.
+          // Tras un 409/422 se relee lo guardado (revisión, bloqueo).
           apiMaterialTerritorialAsignacion(campaignId).then(setDatos).catch(() => undefined);
           return false;
         });
     },
     [campaignId, datos],
   );
-  const guardar = useCallback(() => void guardarCuerpo(cuerpoDelBorrador(borrador)), [guardarCuerpo, borrador]);
 
   /** Etapa 9: sólo los supervisores; la asignación guardada no cambia, pero la revisión sube y se relee. */
   const [guardandoSupervisores, setGuardandoSupervisores] = useState(false);
@@ -96,7 +90,7 @@ export function useAsignacionEquipo(campaignId: string | null) {
           return true;
         })
         .catch((e: unknown) => {
-          setErrorSupervisores(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudieron guardar los supervisores");
+          setErrorSupervisores(mensajeDeError(e, "No se pudieron guardar los supervisores"));
           apiMaterialTerritorialAsignacion(campaignId).then(setDatos).catch(() => undefined);
           return false;
         })
@@ -106,38 +100,18 @@ export function useAsignacionEquipo(campaignId: string | null) {
   );
 
   const bloqueo = motivoDeBloqueo(datos);
-  const cabeza = (k: number, umps: string[]) => {
-    if (!datos || bloqueo) return null;
-    const actual = codigoDeColumna(umps, borrador);
-    return (
-      <PulsoSelect
-        size="sm"
-        className="rec-asig-selector"
-        ariaLabel={`Quién hace las jornadas del encuestador ${k + 1}`}
-        value={actual === null ? undefined : actual || SIN_ASIGNAR}
-        placeholder="Varios"
-        disabled={!umps.length || estado === "guardando"}
-        options={[
-          { value: SIN_ASIGNAR, label: "Sin asignar" },
-          ...datos.equipo.map((e) => ({ value: e.codigo, label: e.nombre ? `${e.nombre} (${e.codigo})` : e.codigo, textValue: `${e.codigo} ${e.nombre}` })),
-        ]}
-        onValueChange={(v) => {
-          setBorrador((b) => asignarColumna(b, umps, v === SIN_ASIGNAR ? "" : v));
-          setEstado("");
-        }}
-      />
-    );
-  };
 
   return {
-    campaignId, datos, releer, borrador, bloqueo, cabeza, estado, error, guardar, aplicar: guardarCuerpo, cambiado: hayCambios(borrador, datos),
+    campaignId, datos, releer, bloqueo, estado, error, aplicar: guardarCuerpo,
     guardarSupervisores, guardandoSupervisores, errorSupervisores,
   };
 }
 
-type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "borrador" | "releer" | "guardarSupervisores" | "guardandoSupervisores" | "errorSupervisores"> & {
+type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "releer" | "guardarSupervisores" | "guardandoSupervisores" | "errorSupervisores"> & {
   /** Qué se asigna: UMP (envío aleatorio), zona (envío por cuotas, ADR 0125 A1) o ficha (ADR 0147 §6). */
   unidad?: "ump" | "zona" | "ficha";
+  /** Acción de la cabecera: pasar UMP o fichas de una persona a otra. */
+  accion?: ReactNode;
 };
 
 const ROTULO_UNIDAD = {
@@ -147,7 +121,7 @@ const ROTULO_UNIDAD = {
 } as const;
 
 /** Encabezado de la asignación: el motivo de bloqueo, lo que quedó fuera y el guardado. */
-export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, guardar, aplicar, cambiado, unidad = "ump" }: Props) {
+export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, aplicar, unidad = "ump", accion }: Props) {
   if (error && !datos) return <p className="rec-terr-nota" role="alert">{error}</p>;
   // Revisión con ojo de usuario (1 nov 2026): la lista llegaba tarde y empujaba el plan bajo el cursor.
   // Mientras se lee, la tarjeta ya ocupa su lugar.
@@ -180,11 +154,7 @@ export function BarraAsignacion({ campaignId, datos, bloqueo, estado, error, gua
                 : `${formatoConteo(datos.equipo.length)} en la lista de Monitoreo y ${formatoConteo(titularesAsignadas)} ${titularesAsignadas === 1 ? "titular asignada" : "titulares asignadas"}; cada reemplazo va con el encuestador de su titular. Campo asigna en el Excel.`}
           </small>
         </span>
-        {!bloqueo ? (
-          <PulsoButton size="sm" variant="primary" disabled={!cambiado || estado === "guardando"} onClick={guardar}>
-            {estado === "guardando" ? "Guardando" : estado === "guardado" && !cambiado ? "Asignación guardada" : "Guardar asignación"}
-          </PulsoButton>
-        ) : null}
+        {!bloqueo ? accion : null}
       </div>
       {bloqueo ? <p className="rec-asig-aviso" role="status"><AlertTriangle size={14} aria-hidden /> {bloqueo}</p> : null}
       {!bloqueo ? <ExcelDeAsignacion campaignId={campaignId} deshabilitado={estado === "guardando"} aplicar={aplicar} /> : null}

@@ -10,6 +10,6 @@ import type { PanelDeclarado } from "../../../lib/navegacion/paneles";
  */
 export const PANEL_EDITOR_BLOQUE: PanelDeclarado = {
   id: "bloque",
-  label: "Bloque de la receta",
+  label: "Bloque de la ficha",
   clase: "inspector",
 };

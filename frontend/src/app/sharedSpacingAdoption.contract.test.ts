@@ -77,7 +77,7 @@ describe("adopción de spacing en el kit compartido", () => {
     ["theme", theme, ".pulso-main--processing .pulso-page-frame", "gap: var(--pulso-space-2)"],
     ["chrome", chrome, '.pulso-module-command-bar > .pulso-command-bar-zone[data-zone="contexto"]', "gap: var(--pulso-space-1)"],
     ["chrome", chrome, ".pulso-chrome-indicator", "padding: 0 var(--pulso-space-2)"],
-    ["context-rail", contextRail, ".pulso-context-tab-rail--labeled .pulso-context-tab-item", "padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-1) 2px"],
+    ["context-rail", contextRail, ".pulso-context-tab-rail--labeled .pulso-context-tab-item", "padding: var(--pulso-space-1) var(--pulso-space-2)"],
     ["states", states, ".pulso-empty-state--panel", "gap: var(--pulso-space-2)"],
     ["states", states, ".pulso-empty-state--panel", "padding: var(--pulso-space-8) var(--pulso-space-5)"],
     ["states", states, ".pulso-empty-state-cta", "margin-top: var(--pulso-space-1)"],

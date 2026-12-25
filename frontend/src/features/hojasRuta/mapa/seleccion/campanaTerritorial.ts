@@ -7,7 +7,7 @@ import { apiMaterialCampanaCrear, apiMaterialCampanas } from "../../../../api/ma
  * Devuelve si quedó una campaña territorial. Un fallo no deshace el envío: Material sigue ofreciendo
  * crearla a mano.
  */
-export const NOMBRE_CAMPANA_TERRITORIAL = "Campaña territorial";
+export const NOMBRE_CAMPANA_TERRITORIAL = "Campo territorial";
 
 export async function asegurarCampanaTerritorial(): Promise<boolean> {
   try {

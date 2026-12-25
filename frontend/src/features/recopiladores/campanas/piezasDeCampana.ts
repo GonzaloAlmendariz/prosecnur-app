@@ -115,10 +115,10 @@ function textoDeMaterial(c: CampanaMaterial, p: Pieza): Texto {
       detalle: p.estado === "cambio" ? "Los enlaces cambiaron: se preparan otra vez" : p.estado === "listo" ? "Una ficha por aula" : "Falta preparar los enlaces",
       href: p.estado === "listo" ? aEtapa(c, "salida", "paquetes") : aEtapa(c, "preparacion", "vinculacion"),
     };
-    case "hoja": return { valor: "Libro de barrido", detalle: cuando ? `En Google Sheets desde el ${cuando}` : "En Google Sheets", href: aEtapa(c, "preparacion", "plantilla") };
-    case "hoja_del_cliente": return { valor: "Hoja del cliente", detalle: "La que lee Monitoreo", href: aEtapa(c, "preparacion", "plantilla") };
-    case "hoja_de_monitoreo": return { valor: "Hoja de llamadas", detalle: "Conectada desde Monitoreo", href: aEtapa(c, "preparacion", "plantilla") };
-    case "excel": return { valor: "Libro de barrido", detalle: cuando ? `Descargado el ${cuando}` : "Descargado", href: aEtapa(c, "preparacion", "plantilla") };
+    case "hoja": return { valor: "Libro de barrido", detalle: cuando ? `En Google Sheets desde el ${cuando}` : "En Google Sheets", href: aEtapa(c, "salida", "entrega") };
+    case "hoja_del_cliente": return { valor: "Hoja del cliente", detalle: "La que lee Monitoreo", href: aEtapa(c, "salida", "entrega") };
+    case "hoja_de_monitoreo": return { valor: "Hoja de llamadas", detalle: "Conectada desde Monitoreo", href: aEtapa(c, "salida", "entrega") };
+    case "excel": return { valor: "Libro de barrido", detalle: cuando ? `Descargado el ${cuando}` : "Descargado", href: aEtapa(c, "salida", "entrega") };
     case "sin_hoja": return { valor: "Sin libro de barrido", detalle: "Falta generarlo", href: aEtapa(c, "salida", "asignacion") };
     case "aprobado": return { valor: "Correo aprobado", detalle: cuando ? `Por el cliente, el ${cuando}` : "Por el cliente", href: aEtapa(c, "preparacion", "editor") };
     case "cambio_despues": return { valor: "Correo modificado", detalle: `${formatoConteoDe(n(p.extra), "cambio")} después de la aprobación`, href: aEtapa(c, "revision", "aprobacion") };
@@ -189,7 +189,8 @@ function textoDeEntrega(c: CampanaMaterial, p: Pieza): Texto {
     };
   }
   switch (p.clave) {
-    case "lectura_directa": return { valor: "Conectado", detalle: "Sin entrevistas todavía", href: traspaso() };
+    // La muestra llega sola a Monitoreo; que haya un formulario conectado es otra cosa y se ve allá.
+    case "lectura_directa": return { valor: "Lee la muestra", detalle: "Sin entrevistas todavía", href: traspaso() };
     case "recibo": return {
       valor: "Entregado",
       detalle: p.estado === "cambio" ? "Cambió después: se entrega otra vez" : p.fecha ? `El ${fechaCorta(p.fecha)}` : "",
@@ -251,7 +252,7 @@ export type Pendiente = {
 /** El rótulo del botón que resuelve cada pieza; sin entrada, el pendiente no se lista. */
 const ACCION: Readonly<Record<string, string>> = {
   sin_envio: "Ir a Hojas de ruta", ump: "Asignar", ficha: "Asignar", zona: "Asignar",
-  sin_plan: "Traer la lista", aulas: "Revisar cambios", accesos: "Preparar enlaces",
+  sin_plan: "Cargar la lista", aulas: "Revisar cambios", accesos: "Preparar enlaces",
   sin_casos: "Cargar casos", sin_contactos: "Cargar contactos", contactos: "Completar enlaces",
   sin_hoja: "Generar libro", cambio_despues: "Revisar aprobación", sin_aprobar: "Anotar aprobación",
   textos_por_completar: "Completar correo", sin_equipo: "Cargar equipo", sin_operadores: "Agregar operadores",

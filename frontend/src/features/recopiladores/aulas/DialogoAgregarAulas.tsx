@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 
 import { apiAgregarAulasFueraDeMuestra, type AulaFueraDeMuestra } from "../../../api/aulasFueraDeMuestra";
 import type { CollectionStatePayload } from "../../../api/recopiladores";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PistaDeCierre } from "../../../components/Dialog";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -76,7 +77,7 @@ export function DialogoAgregarAulas({ panel, revision, conAccesos, onState, onAv
       onAviso(avisoTrasAgregar(out.agregadas ?? porAgregar.length, cubierto));
       panel.cerrar();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron agregar las aulas.");
+      setError(mensajeDeError(cause, "No se pudieron agregar las aulas."));
     } finally {
       setOcupado(false);
     }

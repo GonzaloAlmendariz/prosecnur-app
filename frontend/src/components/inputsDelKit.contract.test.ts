@@ -72,17 +72,7 @@ const KIT = new Set([
  * la rama sobre main (2026-10-26) la foto se tomó de nuevo sobre el árbol de
  * hoy: 79 en 53 archivos. Solo baja.
  */
-const SNAPSHOT_CASILLAS: Record<string, number> = {
-  // La casilla de selección múltiple de las tablas largas: una sola para toda la app.
-  "components/seleccion/CasillaDeSeleccion.tsx": 1,
-  "features/recopiladores/AccessSection.tsx": 1,
-  // Elegir a qué campañas aplicar (L16): selección múltiple, no un booleano.
-  "features/recopiladores/correos/AplicarAHermanas.tsx": 1,
-  "features/recopiladores/correos/ImportarSecciones.tsx": 1,
-  // Elegir los casos que van a supervisión: selección múltiple en una tabla.
-  "features/recopiladores/telefonica/CasosDelCorte.tsx": 1,
-  "features/recopiladores/editor/AjustesDelBloque.tsx": 1,
-};
+const SNAPSHOT_CASILLAS: Record<string, number> = {};
 
 const CASILLA = /type=\{?["']checkbox["']\}?/g;
 const INPUT_CRUDO = /<input[\s/>]/g;

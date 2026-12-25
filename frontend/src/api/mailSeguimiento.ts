@@ -76,6 +76,8 @@ export type CampanaSeguimiento = {
   /** `null`: todavía no se leyó quién respondió. */
   respondieron: number | null;
   a_medias: number | null;
+  /** Contactos con enlace que entraron a la lista después de la última lectura. */
+  sin_leer?: number;
   leido_en: string;
   archivados: boolean;
   grupos: { A: number; B: number };
@@ -159,6 +161,7 @@ function normalizeCampana(r: Record<string, unknown>): CampanaSeguimiento | null
     personas: num(r.personas),
     con_enlace: num(r.con_enlace),
     respondieron: numOrNull(r.respondieron),
+    sin_leer: num(r.sin_leer),
     a_medias: numOrNull(r.a_medias),
     leido_en: str(r.leido_en),
     archivados: bool(r.archivados),

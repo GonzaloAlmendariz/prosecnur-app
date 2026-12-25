@@ -23,6 +23,7 @@
 # Ficha y zona se dibujan desde la muestra guardada de Hojas de ruta, como `/api/hojas-ruta/ficha-ump`.
 .mtvi_bloque <- function(sid, unidad) {
   guardada <- .hojas_ruta_vp_requiere_muestra(sid)
+  guardada$sample <- .mtrp_muestra_guardada(sid, guardada$sample)
   found <- hojas_ruta_vp_buscar_bloque(guardada$sample, unidad)
   if (is.null(found)) {
     stop_api(404, "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD", "Esa UMP no está entre las titulares ni los reemplazos de la muestra.",

@@ -52,6 +52,13 @@ vi.mock("../../../../api/dashboardTableroDiferencias", async (original) => {
   };
 });
 
+// El guardado automático queda en curso: sin motor, su petición fallaba al cabo de la pausa y, en una máquina lenta, la
+// tarjeta pasaba a "no se pudo guardar" antes de la comprobación. Cada prueba pone a mano el estado que necesita.
+vi.mock("../../../../api/dashboardTablero", async (original) => ({
+  ...(await original<typeof import("../../../../api/dashboardTablero")>()),
+  apiTableroGuardar: () => new Promise<Tablero>(() => undefined),
+}));
+
 const BASE: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };
 const D: DiferenciasDeEscena = { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "1", por: "E_niv", otra: null };
 /** El tablero con la tarjeta guardada en la escena `id`. */

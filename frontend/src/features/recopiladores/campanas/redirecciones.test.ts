@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizarRegistroDeCampanas, type RegistroDeCampanas } from "../../../api/materialCampanas";
 import { REGISTRO_CRUDO, REGISTRO_VACIO_CRUDO } from "../../../api/materialCampanas.fixture";
+import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 import { resolverVistaDeCampanas, type EntradaDeCampanas } from "./redirecciones";
 
 const CON_LAS_DOS = normalizarRegistroDeCampanas(REGISTRO_CRUDO);
@@ -41,9 +42,12 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     // Sin pestaña o con una que no existe: aterriza en Quién respondió.
     expect(ir({ modo: "correo", seccion: "seguimiento" }).reescribir).toEqual({ modo: "correo", seccion: "seguimiento", pestana: "respondieron" });
     expect(ir({ modo: "correo", seccion: "seguimiento", pestana: "otra" }).reescribir).toEqual({ modo: "correo", seccion: "seguimiento", pestana: "respondieron" });
-    // Dentro de un correo abierto es su etapa Seguimiento (ADR 0161): la campaña se queda.
-    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "horarios" })).toEqual({
+    // Dentro de un correo abierto queda solo Quién respondió; las del estudio sueltan la campaña (ADR 0168).
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "respondieron" })).toEqual({
       vista: "campana", campana: "correo.egresados", reescribir: null,
+    });
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "flujo", panel: "ajustes-lectura" })).toEqual({
+      vista: "seguimiento", campana: null, reescribir: { modo: "correo", seccion: "seguimiento", pestana: "flujo", panel: "ajustes-lectura" },
     });
     expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento" }).reescribir).toEqual({
       modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "respondieron",
@@ -213,5 +217,11 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     expect(ir({ panel: "correo-identidad" }).reescribir).toEqual({});
     expect(ir({ seccion: "campanas" }).reescribir).toEqual({});
     expect(ir({ modo: "territorial" }).vista).toBe("lista");
+  });
+
+  it("los paneles de toda la app se abren sobre la lista", () => {
+    for (const { id } of PANELES_POR_MODULO.global ?? []) {
+      expect(ir({ panel: id }), id).toEqual({ vista: "lista", campana: null, reescribir: null });
+    }
   });
 });

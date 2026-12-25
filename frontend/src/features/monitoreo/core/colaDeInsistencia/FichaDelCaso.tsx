@@ -1,4 +1,3 @@
-import { ROTULO_DE_BAJA } from "../bajasDelCorreo";
 import { X } from "lucide-react";
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { fechaDeCola } from "../colaDeInsistenciaModel";
@@ -42,7 +41,7 @@ export function FichaDelCaso({
   plataforma?: string;
   caso: CasoDeCola | null;
   /** La persona se dio de baja del correo: no la saca de las llamadas, pero quien llama debe saberlo. */
-  conBaja: boolean;
+  conBaja: string;
   /** El momento de rellamada del caso; `null` si no pide ninguna. */
   cita: CitaDelCaso | null;
   /** La hora con la que se arma la agenda. */
@@ -82,7 +81,7 @@ export function FichaDelCaso({
           ) : null}
         </span>
         {caso.cuota ? <span className="mon-cola-ficha-sub">{caso.cuota}</span> : null}
-        {conBaja ? <span className="mon-cola-baja">{ROTULO_DE_BAJA}</span> : null}
+        {conBaja ? <span className="mon-cola-baja">{conBaja}</span> : null}
         {cerrable ? (
           <button type="button" className="mon-cola-ficha-cerrar" aria-label="Cerrar la ficha" onClick={onCerrar}>
             <X size={16} aria-hidden="true" />

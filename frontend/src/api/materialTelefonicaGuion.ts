@@ -8,7 +8,8 @@
 
 import { apiFetch, handle, headers } from "./core";
 
-export type PasoDelGuion = { id: string; titulo: string; texto: string };
+/** `indicacion`: el paso es para el operador y no se lee en voz alta. */
+export type PasoDelGuion = { id: string; titulo: string; texto: string; indicacion?: boolean };
 export type ObjecionDelGuion = { id: string; objecion: string; respuesta: string };
 
 export type GuionTelefonico = {
@@ -18,7 +19,7 @@ export type GuionTelefonico = {
   propio: boolean;
   revision: number;
   actualizado_en: string | null;
-  /** Los campos que admite el texto, sin llaves: Nombre, Operador, Estudio. */
+  /** Los campos que admite el texto, sin llaves: Nombre, Operador, Estudio y los estratos que el operador ve en su hoja. */
   campos: string[];
   pasos: PasoDelGuion[];
   objeciones: ObjecionDelGuion[];
@@ -59,7 +60,7 @@ export function normalizarGuion(valor: unknown): GuionTelefonico {
     revision: Number.isFinite(revision) && revision >= 0 ? Math.floor(revision) : 0,
     actualizado_en: texto(o.actualizado_en) || null,
     campos: campos.length ? campos : ["Nombre", "Operador", "Estudio"],
-    pasos: lista(o.pasos).filter(esRegistro).map((p, i) => ({ id: texto(p.id) || `paso-${i + 1}`, titulo: texto(p.titulo), texto: texto(p.texto) })),
+    pasos: lista(o.pasos).filter(esRegistro).map((p, i) => ({ id: texto(p.id) || `paso-${i + 1}`, titulo: texto(p.titulo), texto: texto(p.texto), indicacion: escalar(p.indicacion) === true })),
     objeciones: lista(o.objeciones).filter(esRegistro).map((p, i) => ({
       id: texto(p.id) || `objecion-${i + 1}`,
       objecion: texto(p.objecion),

@@ -208,7 +208,7 @@ mount_recopiladores <- function(pr) {
     # siembra las pestañas que faltan; una que existe es del equipo y no se toca.
     plumber::pr_post("/api/recopiladores/campaigns/telefonica/sheets", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
-      collection_telefonica_sheets_sembrar(session_header(req), body[["id"]], body[["enlace"]])
+      collection_telefonica_sheets_sembrar(session_header(req), body[["id"]], body[["enlace"]], body[["con_casos"]])
     })) |>
     # La base de supervisión de un lote de Monitoreo (collection_supervision_base.R, ADR 0125 A3): qué
     # columnas lleva y el Excel con una fila por caso del lote.
@@ -445,8 +445,12 @@ mount_recopiladores <- function(pr) {
       input <- .cmail_import_request(req)
       collection_mail_recipients_import(
         session_header(req), file_raw = input$file_raw, file_name = input$file_name,
-        content_base64 = input$content_base64, mapping = input$mapping, campaign_id = input$campaign_id
+        content_base64 = input$content_base64, mapping = input$mapping, campaign_id = input$campaign_id,
+        hoja = input$hoja
       )
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-recipients/restaurar", wrap_endpoint(function(req, res, ...) {
+      collection_mail_recipients_restaurar(session_header(req), campaign_id = .collection_parse_body(req)$campaign_id)
     })) |>
     plumber::pr_get("/api/recopiladores/mail-recipients", wrap_endpoint(function(req, res, ...) {
       collection_mail_recipients_get(session_header(req), campaign_id = .cmail_query_campaign(req))
@@ -525,8 +529,14 @@ mount_recopiladores <- function(pr) {
         format = body$format,
         page = body$page %||% 1L,
         resolved_access = body$resolved_access,
-        audience = body$audience %||% "field_team"
+        audience = body$audience %||% "field_team",
+        unit_refs = body$unit_refs,
+        agrupar = body$agrupar %||% "facultad"
       )
+    })) |>
+    # Aulas › Paquetes: agenda, aplicador y estado de la ficha de cada unidad, para elegir qué se imprime (ADR 0170).
+    plumber::pr_get("/api/recopiladores/materials/fichas", wrap_endpoint(function(req, res, ...) {
+      collection_material_fichas_get(session_header(req))
     })) |>
     # B6(b): subir al Drive del operativo un artefacto YA renderizado (por su
     # file_id del recibo). Escritura de estado: exige expected_revision.

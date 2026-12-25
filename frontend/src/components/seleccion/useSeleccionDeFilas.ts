@@ -9,6 +9,8 @@ export type SeleccionDeFilas = {
   todas: boolean;
   alternarTodas: () => void;
   limpiar: () => void;
+  /** Reemplaza lo marcado, para abrir con una propuesta. */
+  fijar: (claves: readonly string[]) => void;
 };
 
 /**
@@ -43,6 +45,10 @@ export function useSeleccionDeFilas(claves: readonly string[]): SeleccionDeFilas
     ultima.current = null;
     setMarcadas(new Set());
   }, []);
+  const fijar = useCallback((nuevas: readonly string[]) => {
+    ultima.current = null;
+    setMarcadas(new Set(nuevas));
+  }, []);
 
-  return { elegidas, esta: (clave) => marcadas.has(clave), alternar, todas, alternarTodas, limpiar };
+  return { elegidas, esta: (clave) => marcadas.has(clave), alternar, todas, alternarTodas, limpiar, fijar };
 }

@@ -45,6 +45,8 @@
 .CMAIL_PERFIL_MUCHAS <- 30L
 .CMAIL_CONTROL_MAX <- 12L
 .CMAIL_CONTACT_ESTADOS <- c("efectivo", "sin_correo", "correo_invalido", "repetido")
+# Los demás renglones de la cuenta de destinatarios (collection_mail_cuenta.R), que también filtran la lista.
+.CMAIL_CONTACT_RENGLONES <- c("no_contactar", "sin_decidir", "otro_publico", "rechazo", "ya_respondio", "control", "reciben")
 
 # ---- resguardos y utilidades ------------------------------------------------
 
@@ -165,11 +167,15 @@
 
 .cmail_no_store_resumen <- function() {
   list(importados = 0L, efectivos = 0L, sin_correo = 0L, correo_invalido = 0L, repetidos = 0L,
-       con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, leido_en = NA_character_, enlace_url = NA_character_,
+       con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, sin_leer = 0L, leido_en = NA_character_, enlace_url = NA_character_,
        enlace_variable = NA_character_) |> c(.cmail_enlace_publico(NULL))
 }
 
+# Quien entró a la lista después de la última lectura todavía no se cruzó con las respuestas (`sin_leer`). Si son todos,
+# la lectura es de otra lista: no hay cifra, en vez de un cero.
 .cmail_contact_resumen <- function(store, fr) {
+  sin_leer <- if (fr$leidas) sum(fr$tiene_enlace & is.na(fr$respondio)) else 0L
+  leida <- fr$leidas && (sin_leer == 0L || sin_leer < sum(fr$tiene_enlace))
   list(
     importados = as.integer(fr$n),
     efectivos = as.integer(sum(fr$efectivo)),
@@ -177,8 +183,9 @@
     correo_invalido = as.integer(sum(fr$estado == "correo_invalido")),
     repetidos = as.integer(sum(fr$estado == "repetido")),
     con_enlace = as.integer(sum(fr$efectivo & fr$tiene_enlace)),
-    respondieron = if (fr$leidas) as.integer(sum(fr$efectivo & fr$respondio %in% TRUE)) else NA_integer_,
-    a_medias = if (fr$leidas) as.integer(sum(fr$parcial)) else NA_integer_,
+    respondieron = if (leida) as.integer(sum(fr$efectivo & fr$respondio %in% TRUE)) else NA_integer_,
+    a_medias = if (leida) as.integer(sum(fr$parcial)) else NA_integer_,
+    sin_leer = as.integer(sin_leer),
     leido_en = if (fr$leidas) as.character(store$lectura$leido_en %||% NA_character_) else NA_character_,
     # El enlace del recopilador y la variable de la encuesta con que se
     # generaron los enlaces (store$enlace, collection_mail_enlace.R); null si
@@ -197,7 +204,7 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
   .cmail_contactos_assert_local()
   session <- session_get(sid)
   pick <- .cmail_campaign_for(session, .collection_current(session), campaign_id)
-  estado <- .cmail_choice_arg(estado, c(.CMAIL_CONTACT_ESTADOS, "todos"), "todos", "estado")
+  estado <- .cmail_choice_arg(estado, c(.CMAIL_CONTACT_ESTADOS, .CMAIL_CONTACT_RENGLONES, "fuera", "todos"), "todos", "estado")
   respondio <- .cmail_choice_arg(respondio, c("si", "no", "parcial", "todos"), "todos", "respondio")
   page <- .cmail_int_arg(page, 1L, 1L, .Machine$integer.max, "page")
   per_page <- .cmail_int_arg(per_page, .CMAIL_CONTACTS_PER_PAGE, 1L, .CMAIL_CONTACTS_PER_PAGE_MAX, "per_page")
@@ -210,7 +217,12 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
   cols <- .cmail_list_columns(store)
   labels <- .cmail_column_labels(store, .cmail_contactos_template(pick$campaign), cols)
   mask <- .cmail_contact_filter_mask(store, filtros)
-  if (!identical(estado, "todos")) mask <- mask & fr$estado == estado
+  renglones <- .cmail_renglones_de(session, pick$campaign, store)
+  if (identical(estado, "fuera")) {
+    mask <- mask & renglones != "reciben"
+  } else if (estado %in% .CMAIL_CONTACT_RENGLONES) {
+    mask <- mask & renglones == estado
+  } else if (!identical(estado, "todos")) mask <- mask & fr$estado == estado
   if (identical(respondio, "si")) mask <- mask & fr$respondio %in% TRUE
   if (identical(respondio, "no")) mask <- mask & fr$respondio %in% FALSE
   if (identical(respondio, "parcial")) mask <- mask & fr$parcial
@@ -227,12 +239,14 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
   take <- if (from >= length(idx)) integer(0) else idx[seq.int(from + 1L, min(length(idx), from + per_page))]
   values <- lapply(stats::setNames(cols, cols), function(c) .cmail_value(store$rows[[c]]))
   na_if_empty <- function(x) if (nzchar(x)) x else NA_character_
+  marcas <- .mnoc_de(store)
+  motivo <- marcas$motivo[match(fr$key, marcas$correo)]
   rows <- lapply(take, function(i) {
     vals <- lapply(values, function(v) na_if_empty(v[[i]]))
     if (!length(vals)) vals <- structure(list(), names = character(0))
     list(fila = fr$fila[[i]], email = na_if_empty(fr$email[[i]]), nombre = na_if_empty(fr$nombre[[i]]),
-         estado = fr$estado[[i]], tiene_enlace = isTRUE(fr$tiene_enlace[[i]]), codigo = na_if_empty(fr$codigo[[i]]),
-         respondio = fr$respondio[[i]],
+         estado = fr$estado[[i]], renglon = renglones[[i]], tiene_enlace = isTRUE(fr$tiene_enlace[[i]]), codigo = na_if_empty(fr$codigo[[i]]),
+         respondio = fr$respondio[[i]], no_contactar = if (fr$efectivo[[i]]) motivo[[i]] else NA_character_,
          a_medias = isTRUE(fr$parcial[[i]]), valores = vals)
   })
   list(
@@ -240,7 +254,7 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
     total = length(idx), page = page, per_page = per_page,
     columnas = lapply(cols, function(c) list(key = c, label = labels[[c]])),
     rows = rows,
-    resumen = .cmail_contact_resumen(store, fr)
+    resumen = c(.cmail_contact_resumen(store, fr), list(cuenta = .cmail_cuenta(renglones)))
   )
 }
 

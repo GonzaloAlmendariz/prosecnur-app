@@ -5,7 +5,14 @@
 
 import { apiFetch, handle, headers } from "./core";
 
-export type CasoRevisado = { caso: string; nombre: string; telefonos: string[]; responsable: string };
+export type CasoRevisado = {
+  caso: string;
+  nombre: string;
+  telefonos: string[];
+  responsable: string;
+  /** Solo en el ejemplo: el valor de cada campo del guion que sale de una columna del libro. */
+  datos?: Record<string, string>;
+};
 export type RevisionDeCasos = {
   /** Falso si no se pudo comprobar; `causa` dice por qué. */
   disponible: boolean;
@@ -29,17 +36,35 @@ export type RepartoDeLaHoja = {
   conservado: boolean;
   leidaEn: string;
 };
+/** Lo que cambió en los casos desde la última entrega al equipo (collection_telefonica_entrega.R). */
+export type CambiosSinEntregar = {
+  desde: string;
+  total: number;
+  nuevos: number;
+  retirados: number;
+  retiradosConLlamadas: number;
+  otroOperador: number;
+  corregidos: number;
+};
+/** Una fila del libro: columna y valor. */
+export type FilaDelLibro = Record<string, string>;
 export type RevisionTelefonica = {
   disponible: boolean;
   causa: string;
   total: number;
+  /** Las primeras filas del libro, en su orden. */
+  primeras: FilaDelLibro[];
   /** Un caso con nombre y teléfono, para la vista previa del guion. */
   ejemplo: CasoRevisado | null;
   sinTelefono: RevisionDeCasos;
   repetidos: RevisionDeCasos;
+  /** Casos de muestra de una cuota sin operadores; `null` si la campaña no tiene operadores. */
+  sinAsignar: RevisionDeCasos | null;
   /** `null` en un estudio sin otro canal. */
   respondieron: RevisionDeCasos | null;
   reparto: RepartoDeLaHoja;
+  /** `null` si la base de esta ronda todavía no se entregó. */
+  sinEntregar: CambiosSinEntregar | null;
 };
 
 type Registro = Record<string, unknown>;
@@ -53,6 +78,22 @@ const textos = (v: unknown): string[] => (typeof v === "string" ? [v] : lista(v)
 function caso(v: unknown): CasoRevisado {
   const c = registro(v);
   return { caso: texto(c.caso), nombre: texto(c.nombre), telefonos: textos(c.telefonos), responsable: texto(c.responsable) };
+}
+
+function ejemplo(v: unknown): CasoRevisado | null {
+  const o = registro(v);
+  if (!texto(o.nombre)) return null;
+  const datos = lista(o.datos).map(registro).map((d) => [texto(d.campo), texto(d.valor)] as const).filter(([campo]) => campo);
+  return { ...caso(v), datos: Object.fromEntries(datos) };
+}
+
+function sinEntregar(v: unknown): CambiosSinEntregar | null {
+  const o = registro(v);
+  if (!("total" in o)) return null;
+  return {
+    desde: texto(o.desde), total: entero(o.total), nuevos: entero(o.nuevos), retirados: entero(o.retirados),
+    retiradosConLlamadas: entero(o.retirados_con_llamadas), otroOperador: entero(o.otro_operador), corregidos: entero(o.corregidos),
+  };
 }
 
 function revision(v: unknown): RevisionDeCasos {
@@ -72,10 +113,12 @@ export function normalizarRevisionTelefonica(v: unknown): RevisionTelefonica {
     disponible: o.disponible === true,
     causa: texto(o.causa),
     total: entero(o.total),
-    ejemplo: texto(registro(o.ejemplo).nombre) ? caso(o.ejemplo) : null,
+    primeras: lista(o.primeras).map((f) => Object.fromEntries(Object.entries(registro(f)).map(([k, x]) => [k, texto(x)]))),
+    ejemplo: ejemplo(o.ejemplo),
     sinTelefono: revision(o.sin_telefono),
     repetidos: revision(o.repetidos),
     // R escribe un `NULL` como `{}`: sin `disponible` no hay comprobación.
+    sinAsignar: "disponible" in registro(o.sin_asignar) ? revision(o.sin_asignar) : null,
     respondieron: "disponible" in registro(o.respondieron) ? revision(o.respondieron) : null,
     reparto: {
       disponible: r.disponible === true,
@@ -91,6 +134,7 @@ export function normalizarRevisionTelefonica(v: unknown): RevisionTelefonica {
       conservado: r.conservado === true,
       leidaEn: texto(r.leida_en),
     },
+    sinEntregar: sinEntregar(o.sin_entregar),
   };
 }
 

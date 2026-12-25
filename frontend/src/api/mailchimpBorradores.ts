@@ -26,7 +26,7 @@ export function normalizarAnteriores(v: unknown): BorradorAnterior[] {
   }).filter((b) => b.mailchimp_campaign_id);
 }
 
-export type MotivoDeDiferencia = "respondio" | "control" | "otro_publico" | "rechazo" | "fuera_de_lista" | "sin_etiqueta" | "excluidos";
+export type MotivoDeDiferencia = "respondio" | "control" | "otro_publico" | "rechazo" | "no_contactar" | "fuera_de_lista" | "sin_etiqueta" | "excluidos";
 export type GrupoDeDiferencia = { motivo: MotivoDeDiferencia; personas: number; correos: string[] };
 
 export type DestinatariosDelEnvio = {

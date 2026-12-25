@@ -86,11 +86,11 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
     <Panel
       className="rec-aul-origen-flujo"
       data-qa-geometry-member
-      title={<><Database size={16} aria-hidden /> Cadena de entrega</>}
+      title={<><Database size={16} aria-hidden /> Recorrido de la lista</>}
     >
       <ol
         className="rec-aul-flujo"
-        aria-label="De dónde sale la lista y a quién se entrega"
+        aria-label="Origen y destino de la lista"
         data-qa-geometry-group="material-campo/aulas/origen/fuente/flujo"
         data-qa-geometry-contract="equal"
       >

@@ -88,6 +88,7 @@
 /* En el panel el campo no se estira: las acciones van pegadas al selector de UMP. */
 .rec-terr-ficha-panel .rec-terr-campo { flex: none; min-width: 0; }
 .rec-terr-ficha-prueba .rec-terr-opciones.pulso-gliding-tab-list { width: 100%; }
+.rec-terr-ficha-panel h2 + .rec-terr-nota { margin-top: var(--pulso-space-1); }
 .rec-terr-ficha-panel h2 svg { flex: none; color: var(--pulso-module-fieldkit); }
 
 /* Pastilla para pasar de UMP (anterior, posición, siguiente): un solo control, no dos flechas sueltas. */

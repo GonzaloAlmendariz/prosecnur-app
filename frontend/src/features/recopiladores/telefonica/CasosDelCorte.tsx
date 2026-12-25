@@ -6,12 +6,14 @@
 import { useId, useMemo, useState } from "react";
 
 import { apiTelefonicaSupervisionElegir, type CasoDeSupervision, type CasosDelCorte } from "../../../api/materialTelefonicaSupervision";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, PULSO_TABLE_ALTO_FILA, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ChevronDown, ChevronRight } from "../../../vendor/lucide-react";
 import { agruparSospechosos, type GrupoDeSospechosos } from "./modeloCortes";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 
 const CASO: PulsoTableColumna<CasoDeSupervision> = { id: "caso", encabezado: "Caso", ancho: 150, celda: (c) => <b>{c.llave}</b>, valor: (c) => c.llave };
 const FECHA: PulsoTableColumna<CasoDeSupervision> = { id: "fecha", encabezado: "Encuesta", ancho: 130, celda: (c) => fechaDia(c.fecha) || "Sin fecha", valor: (c) => c.fecha };
@@ -60,7 +62,7 @@ export function CasosDelCortePorMotivo({ campaignId, corteId, nombre, casos, bas
     setError("");
     apiTelefonicaSupervisionElegir(campaignId, corteId, llaves, supervisar)
       .then((r) => { onCambio(r); setCambio(true); })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo guardar la selección."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo guardar la selección.")))
       .finally(() => setOcupado(false));
   };
 
@@ -104,14 +106,7 @@ function GrupoDeOperador({ grupo, abiertoAlEntrar, fijo, ocupado, onElegir }: {
       encabezado: "Supervisar",
       ancho: 104,
       celda: (c) => (
-        <input
-          type="checkbox"
-          className="rec-sup-casilla"
-          aria-label={`Supervisar ${c.llave}`}
-          checked={c.supervisar}
-          disabled={fijo || ocupado}
-          onChange={() => onElegir([c.llave], !c.supervisar)}
-        />
+        <PulsoSwitch size="sm" ariaLabel={`Supervisar ${c.llave}`} checked={c.supervisar} disabled={fijo || ocupado} onCheckedChange={(v) => onElegir([c.llave], v)} />
       ),
     },
     CASO,

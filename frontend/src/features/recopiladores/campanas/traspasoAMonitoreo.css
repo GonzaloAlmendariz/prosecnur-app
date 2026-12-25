@@ -169,8 +169,8 @@
   color: var(--pulso-text-soft);
 }
 
-/* Marco medio (1024 de ventana): Cómo y Estado ceden ancho a Insumo sin partir "Lo lee del módulo de
-   origen" ni el chip más largo; Dónde conserva el suyo por "Insumos › Fuentes, Entrega de Material". */
+/* Marco medio (1024 de ventana): Cómo y Estado ceden ancho a Insumo sin partir "Con el botón
+   Entregar" ni el chip más largo; Dónde conserva el suyo por "Insumos › Fuentes, Entrega de Material". */
 @container (max-width: 960px) {
   .rec-traspaso-tabla {
     --rec-traspaso-como: 200px;

@@ -113,7 +113,7 @@
 .rec-terr .rec-terr-tarjetas > .rec-tel-recorrido { grid-column: 1 / -1; }
 .rec-terr .rec-terr-tarjetas:has(> .rec-tel-recorrido) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* ADR 0161, Revisión: lo que falta antes de repartir los casos, una fila por punto con su enlace. */
+/* ADR 0161, Revisión: lo que falta antes de salir a campo, una fila por punto con su enlace. */
 .rec-terr .rec-terr-tarjetas > .rec-tel-revision { grid-column: 1 / -1; }
 .rec-tel-comprobaciones {
   border: 1px solid var(--pulso-border);

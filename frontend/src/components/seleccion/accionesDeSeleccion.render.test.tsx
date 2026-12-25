@@ -31,7 +31,7 @@ function Tabla({ claves }: { claves: string[] }) {
   );
 }
 
-const casilla = (nombre: string) => host.querySelector<HTMLInputElement>(`input[aria-label="${nombre}"]`)!;
+const casilla = (nombre: string) => host.querySelector<HTMLButtonElement>(`[role="switch"][aria-label="${nombre}"]`)!;
 const campo = () => document.querySelector<HTMLInputElement>('[role="combobox"]');
 const opciones = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent);
 const clic = (nombre: string, shiftKey = false) => act(() => { casilla(nombre).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey })); });
@@ -76,12 +76,16 @@ describe("acciones sobre las filas elegidas", () => {
     expect(document.activeElement).toBe(casilla("B"));
     expect(host.textContent).toContain("1 caso seleccionado");
     tecla(casilla("B"), "Escape");
-    expect(casilla("B").checked).toBe(false);
+    expect(casilla("B").getAttribute("aria-checked")).toBe("false");
   });
 
   test("un filtro deja fuera de la acción lo que ya no se ve", () => {
     pintar(["A", "B", "C"]);
+    clic("A");
+    expect(casilla("Todas").getAttribute("aria-checked")).toBe("mixed");
     clic("Todas");
+    expect(casilla("Todas").getAttribute("aria-checked")).toBe("true");
+    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
     expect(host.textContent).toContain("3 casos seleccionados");
     pintar(["B"]);
     expect(host.textContent).toContain("1 caso seleccionado");

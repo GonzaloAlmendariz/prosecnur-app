@@ -37,6 +37,8 @@ type Props = {
    * supervisiones de antes). Si no está entre los cortes, se abre el de siempre.
    */
   foco?: string | null;
+  /** Multiactor: el público de la campaña telefónica. */
+  publico?: string | null;
 };
 
 /** El corte que se abre primero: el que espera la base, el que corre hoy o el último. */
@@ -49,7 +51,7 @@ function corteInicial(cortes: readonly { id: string; estadoVigente: string }[]):
   );
 }
 
-export function CortesDeSupervision({ campaignId, sup, hoy, foco = null }: Props) {
+export function CortesDeSupervision({ campaignId, sup, hoy, foco = null, publico = null }: Props) {
   const ids = useId();
   const { datos, guardando, error, guardar } = sup;
   // Los estados los calcula el backend con su fecha; el cronograma marca ese mismo día.
@@ -137,8 +139,8 @@ export function CortesDeSupervision({ campaignId, sup, hoy, foco = null }: Props
       >
         {vacioConAccion ? null : (
           <p className="rec-terr-nota">
-            Cada corte cubre las encuestas de unos días; aquí se definen sus fechas. Al cerrarse, Monitoreo elige los casos y aquí se
-            genera la base del supervisor.
+            Un corte es un tramo de días de encuestas. De las efectivas de esos días, Monitoreo elige los casos que el supervisor vuelve
+            a llamar y aquí se genera su base. Cada corte sigue cuatro pasos: fechas, casos, base del supervisor y resultados.
           </p>
         )}
 
@@ -192,7 +194,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy, foco = null }: Props
               tamano="compacto"
               icono={<CalendarDays size={20} />}
               titulo="Sin cortes de supervisión"
-              descripcion="Todavía no hay cortes. El primero se crea con sus fechas de encuestas."
+              descripcion="Un corte es un tramo de días de encuestas: de sus efectivas se eligen los casos que el supervisor vuelve a llamar. El primero se crea con sus fechas."
               accion={abierto ? undefined : (
                 <PulsoButton variant="secondary" size="sm" disabled={guardando} onClick={abrir}>
                   <Plus size={14} aria-hidden /> Nuevo corte
@@ -210,6 +212,7 @@ export function CortesDeSupervision({ campaignId, sup, hoy, foco = null }: Props
           corte={vigente}
           estado={vigente.estadoVigente}
           libro={datos.libro}
+          publico={publico}
           edicion={sePuedeEditar(vigente, vigente.estadoVigente) && !sinBackend ? {
             ocupado: guardando,
             onCambiarFechas: () => abrirEdicion(vigente.id),

@@ -1,10 +1,10 @@
-// Revisión de la campaña telefónica (ADR 0161): lo que debe estar listo antes de repartir los casos, cada
-// punto con su enlace a la pestaña de Preparación que lo resuelve.
+// Revisión de la campaña telefónica (ADR 0161): lo que debe estar listo antes de salir a campo, cada
+// punto con su enlace a la pestaña que lo resuelve.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { apiRevisionTelefonica, type CasoRevisado, type RevisionTelefonica } from "../../../api/materialTelefonicaCasos";
+import type { CasoRevisado } from "../../../api/materialTelefonicaCasos";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { Dialog } from "../../../components/Dialog";
@@ -14,10 +14,13 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { AlertTriangle, CheckCircle2, ListChecks, Phone } from "../../../vendor/lucide-react";
 import type { Etapa } from "../campanas/etapas";
-import { comprobacionesDeCasos, comprobacionesTelefonicas, type Comprobacion } from "./modeloComprobaciones";
+import type { Comprobacion } from "./modeloComprobaciones";
+import type { RevisionDeLaCampana } from "./useRevisionDeLaCampana";
 
 type Props = {
   config: ConfigTelefonica | null;
+  /** La revisión de la campaña, que también da la marca de la barra. */
+  lectura: RevisionDeLaCampana;
   hrefDe: (seccion: Etapa, pestana: string) => string;
 };
 
@@ -28,47 +31,30 @@ const COLUMNAS: PulsoTableColumna<CasoRevisado>[] = [
   { id: "responsable", encabezado: "Operador", ancho: 170, celda: (c) => c.responsable || "Sin asignar", valor: (c) => c.responsable },
 ];
 
-/** La revisión de los casos, que cruza el libro con la última lectura de Monitoreo: llega después de la configuración. */
-function useRevisionDeCasos(config: ConfigTelefonica | null) {
-  const [revision, setRevision] = useState<RevisionTelefonica | null>(null);
-  const [fase, setFase] = useState<"leyendo" | "lista" | "error">("leyendo");
-  const [intento, setIntento] = useState(0);
-  const id = config?.campaign_id ?? "";
-  const rev = config?.revision ?? 0;
-  useEffect(() => {
-    if (!id) return undefined;
-    const ctl = new AbortController();
-    setFase("leyendo");
-    apiRevisionTelefonica(id, ctl.signal)
-      .then((r) => { setRevision(r); setFase("lista"); })
-      .catch(() => { if (!ctl.signal.aborted) setFase("error"); });
-    return () => ctl.abort();
-  }, [id, rev, intento]);
-  return { revision, fase, reintentar: () => setIntento((n) => n + 1) };
-}
-
-export function ComprobacionesTelefonicas({ config, hrefDe }: Props) {
-  const { revision, fase, reintentar } = useRevisionDeCasos(config);
+export function ComprobacionesTelefonicas({ config, lectura, hrefDe }: Props) {
+  const { revision, fase, puntos: filas, faltan, completa, reintentar } = lectura;
+  // Con la base ya entregada, la revisión es de una campaña en marcha.
+  const enCampo = Boolean(revision?.sinEntregar);
   const [abierta, setAbierta] = useState<Comprobacion | null>(null);
   if (!config) {
     return (
-      <Panel data-qa-geometry-member title={<><ListChecks size={16} aria-hidden /> Antes de repartir los casos</>}>
+      <Panel data-qa-geometry-member title={<><ListChecks size={16} aria-hidden /> Antes de salir a campo</>}>
         <CargaDeBloque label="Leyendo la campaña" />
       </Panel>
     );
   }
-  const filas = [...comprobacionesTelefonicas(config), ...(revision ? comprobacionesDeCasos(revision) : [])];
-  const faltan = filas.filter((f) => !f.ok).length;
   return (
     <Panel
       data-qa-geometry-member
       className="rec-tel-revision"
-      title={<><ListChecks size={16} aria-hidden /> Antes de repartir los casos</>}
+      title={<><ListChecks size={16} aria-hidden /> {enCampo ? "Puntos por revisar" : "Antes de salir a campo"}</>}
     >
       <p className="rec-terr-nota">
-        {faltan === 0
-          ? "La campaña tiene lo necesario para asignar los casos a los operadores."
-          : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} antes de asignar los casos.`}
+        {faltan === 0 && !completa
+          ? fase === "error" ? "Falta revisar los casos." : "Revisando la campaña"
+          : faltan === 0
+          ? enCampo ? "La campaña no tiene puntos pendientes." : "La campaña tiene lo necesario para salir a campo."
+          : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} ${enCampo ? "por resolver" : "antes de salir a campo"}.`}
       </p>
       <ul className="rec-tel-comprobaciones" aria-label="Comprobaciones de la campaña">
         {filas.map((f) => (

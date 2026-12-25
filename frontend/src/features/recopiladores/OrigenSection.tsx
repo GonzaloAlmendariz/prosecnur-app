@@ -118,7 +118,7 @@ export function OrigenVista({ origen, filtro, onFiltro, onActualizar, dialogoAbi
       <div className="rec-origen-principal">
         <section className="rec-origen-fuente" aria-labelledby="rec-origen-fuente-titulo" data-qa-geometry-member>
           <div className="rec-origen-fuente-texto">
-            <span className="xfk-over">De dónde salen</span>
+            <span className="xfk-over">Fuente de la lista</span>
             <h2 id="rec-origen-fuente-titulo">{tituloDeLaFuente(origen)}</h2>
             <span className="rec-origen-suave">{detalleDeLaFuente(origen)}</span>
           </div>

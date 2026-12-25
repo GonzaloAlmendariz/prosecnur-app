@@ -1,23 +1,31 @@
-/* Selección múltiple en una tabla: casilla, fila elegida, barra al pie y menú de acciones. */
-.pulso-seleccion-casilla {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  margin-block: calc((1lh - 24px) / 2);
-  place-items: center;
-  cursor: pointer;
+/* Selección múltiple en una tabla: interruptor, fila elegida, barra al pie y menú de acciones. */
+.pulso-switch.pulso-seleccion-interruptor {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-primary));
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-switch-accent) 16%, transparent);
+  display: block;
+  width: 28px;
+  min-width: 28px;
+  height: 16px;
+  min-height: 16px;
+  margin-block: calc((1lh - 16px) / 2);
 }
 
-.pulso-seleccion-casilla input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--module-accent, var(--pulso-primary));
-  cursor: pointer;
+.pulso-switch.pulso-seleccion-interruptor[aria-checked="false"] { background: transparent; }
+
+.pulso-switch.pulso-seleccion-interruptor .pulso-switch-thumb {
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  box-shadow: none;
 }
+
+.pulso-switch.pulso-seleccion-interruptor[aria-checked="false"] .pulso-switch-thumb { background: var(--pulso-text-faint); }
+.pulso-switch.pulso-seleccion-interruptor[aria-checked="mixed"] .pulso-switch-thumb { background: var(--pulso-switch-accent); transform: translateX(6px); }
+.pulso-switch.pulso-seleccion-interruptor[aria-checked="true"] .pulso-switch-thumb { transform: translateX(12px); }
 
 :is(th, td).is-casilla {
-  width: 40px;
+  width: 46px;
   padding-inline: 10px 0;
 }
 

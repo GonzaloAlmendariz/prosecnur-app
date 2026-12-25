@@ -118,7 +118,7 @@ export function ImportarArchivo({ etiqueta, disabled, onArchivo, primario }: { e
         id={id}
         ref={entrada}
         type="file"
-        accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="pulso-sr-only"
         disabled={disabled}
         onChange={alElegir}

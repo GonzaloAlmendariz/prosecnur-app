@@ -1,7 +1,7 @@
 // Un envío en el paso de borradores: su estado frente al correo de hoy, la comparación de destinatarios que se hace
 // antes de crear, y reemplazar o eliminar borradores. Reemplazar crea el nuevo y borra el anterior en Mailchimp.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   apiCorregirDestinatarios, apiDeshacerDestinatarios, apiDestinatarios, apiEliminarBorrador,
@@ -22,9 +22,9 @@ import { borradorConOtraEtiqueta, destinatariosDelEnvio, detalleDelBorrador, env
 import { textoDeError } from "./useAccion";
 
 type Tarea = "comparando" | "creando" | "corrigiendo" | "eliminando" | null;
-type Props = { envio: EnvioDeLaRuta; estado: EstadoDeLaRuta; bloqueado: string; onCambio: () => void };
+type Props = { envio: EnvioDeLaRuta; estado: EstadoDeLaRuta; bloqueado: string; onCambio: () => void; children?: ReactNode };
 
-export function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: Props) {
+export function FilaDeEnvio({ envio, estado, bloqueado, onCambio, children }: Props) {
   const [tarea, setTarea] = useState<Tarea>(null);
   const [error, setError] = useState("");
   const [recuperado, setRecuperado] = useState(false);
@@ -103,7 +103,7 @@ export function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: Props) {
         {envio.date ? <span className="rec-ruta-envio-fecha">{fechaCorta(envio.date)}</span> : null}
         <EstadoChip {...chipDelBorrador(envio)} />
       </div>
-      <p className="rec-ruta-nota">{destinatarios.texto}</p>
+      {situacion === "salio" ? null : <p className="rec-ruta-nota">{destinatarios.texto}</p>}
       {detalle ? <p className="rec-ruta-nota">{detalle}</p> : null}
       {b?.diferencias.length && situacion !== "salio" && situacion !== "borrado" ? (
         <dl className="rec-borrador-diferencias" aria-label="Diferencia con el correo de hoy">
@@ -178,6 +178,7 @@ export function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: Props) {
         <p className="rec-ruta-nota" role="status">Mailchimp ya había creado este borrador en un intento anterior sin respuesta. Se usa ese y no hay otro.</p>
       ) : null}
       {error || alDia.error ? <p className="rec-ruta-error" role="alert">{error || alDia.error}</p> : null}
+      {children}
     </li>
   );
 }

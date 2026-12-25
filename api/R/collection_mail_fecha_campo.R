@@ -62,7 +62,7 @@
 
 #' Chequeo `field_dates`; NULL si el estudio no tiene fecha de cierre o el correo no nombra fechas.
 #' @keywords internal
-.cmail_field_dates_check <- function(session, tpl, campaign) {
+.cmail_field_dates_check <- function(session, tpl, campaign, hoy = Sys.Date()) {
   if (is.null(campaign)) return(NULL)
   cierre <- .cmfc_cierre(session, .cmail_one(campaign$actor))
   if (is.null(cierre)) return(NULL)
@@ -82,7 +82,8 @@
   }
   if (!hay) return(NULL)
   if (!length(items)) return(.cmail_check("field_dates", "ok", 0L, "Las fechas del texto no pasan del cierre del campo."))
-  .cmail_check("field_dates", "warning", length(items), sprintf("El campo cierra el %s.", .cmfc_escribir("dia", cierre)),
+  .cmail_check("field_dates", "warning", length(items), sprintf("El correo dice %s y el campo %s el %s.", .clt_enumerar(sprintf("\"%s\"", unique(vapply(items, `[[`, "", "texto")))),
+                                                                  if (cierre < hoy) "cerró" else "cierra", .cmfc_escribir("dia", cierre)),
                extra = items, targets = targets)
 }
 

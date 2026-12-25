@@ -1,7 +1,7 @@
 // La campaña de correo abierta (ADR 0161): Preparación, Revisión, Salida a campo, Seguimiento y Cierre, con sus
 // pestañas en el rail de la casa. Preparación junta los contactos (ADR 0112 §4), las reglas, el editor
 // (identidad, destinatarios, plataforma, envíos, revisión e importar son sus paneles) y el calendario de envíos.
-// Seguimiento obra sobre todas las campañas de Mailchimp del estudio, pero se mira sin salir de la campaña.
+// Seguimiento es quién respondió en esta campaña; lo que compara campañas está en Seguimiento de correos (ADR 0168).
 //
 // Revamp 2026-12-08 (decisiones de Gonzalo): la barra es `BarraDeCampana`, la misma de las otras campañas, con la
 // miga de la campaña a la izquierda en todas las secciones (antes bajaba a una segunda banda dentro de cada
@@ -25,7 +25,7 @@ import type { MailPlatform } from "../../../api/materialMail";
 import { AprobacionDelCliente } from "../correos/AprobacionDelCliente";
 import { ReglasDeDestinatarios } from "../correos/ReglasDeDestinatarios";
 import { ListaDePrueba } from "../correos/ListaDePrueba";
-import { CalendarioDeEnvios } from "../correos/CalendarioDeEnvios";
+import { EnviosDeLaCampana } from "../correos/envios/EnviosDeLaCampana";
 import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
@@ -36,17 +36,17 @@ import { EnvioPorMailchimp } from "../correos/ruta/EnvioPorMailchimp";
 import type { AccionesDeCampanas } from "../correos/useCampanas";
 import { searchDeCampanas } from "./direccionDeCampanas";
 import { refDeCorreo } from "./modeloRegistro";
-import { EmbudoDeEnvios } from "../seguimiento/EmbudoDeEnvios";
-import { MomentoDelEnvio } from "../seguimiento/MomentoDelEnvio";
-import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
-import { CargaDeSeguimiento, PanelDeSeguimiento, recargarSeguimiento, useSeguimientoListo } from "../seguimiento/PanelDeSeguimiento";
+import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
+import { CargaDeSeguimiento, recargarSeguimiento } from "../seguimiento/PanelDeSeguimiento";
+import { RespuestasDeLaCampana } from "../seguimiento/RespuestasDeLaCampana";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { BarraDeCampana } from "./BarraDeCampana";
 import "../styles/recopiladores-shell.css";
 import "../styles/botonesPlanos.css";
 
 function railDe(seccion: SeccionCorreo): readonly ContextTabRailItem<string>[] {
-  return (SECCIONES_DEL_CORREO.find((s) => s.id === seccion)?.tabs ?? []).map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon }));
+  const propias = PESTANAS_DEL_CORREO_POR_SECCION[seccion];
+  return (SECCIONES_DEL_CORREO.find((s) => s.id === seccion)?.tabs ?? []).filter((tab) => propias.includes(tab.id)).map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon }));
 }
 
 type Props = {
@@ -82,8 +82,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
   const clave = `${seccion}/${pestana}`;
   const esEditor = pestana === "editor";
   const esSeguimiento = seccion === SECCION_SEGUIMIENTO;
-  const pestanaDeSeguimiento = resolverPestanaDeSeguimiento(pestana);
-  const seguimientoListo = useSeguimientoListo(pestanaDeSeguimiento);
+  const [seguimientoListo, setSeguimientoListo] = useState(false);
   const listo = pestana === "contactos" ? !cargandoContactos
     : esEditor ? !cargandoEditor
       : pestana === "traspaso" ? traspasoListo
@@ -101,8 +100,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
     seccion: sec,
     pestana: pes,
     ...(panel ? { panel } : {}),
-    ...(direccion?.foco ? { foco: direccion.foco } : {}),
-  })}`, [campana, direccion?.foco, location.pathname, location.search]);
+  })}`, [campana, location.pathname, location.search]);
 
   const irA = useCallback(
     (sec: SeccionCorreo, pes: string, panel?: string, llegada?: Llegada) => navigate(hrefA(sec, pes, panel), llegada ? { state: llegada } : undefined),
@@ -152,6 +150,8 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
       className="rec-page"
       chrome={(
         <BarraDeCampana
+          tipo="correo"
+          etapa={seccion}
           cabecera={cabecera}
           secciones={secciones}
           onActualizar={actualizar}
@@ -160,7 +160,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
         />
       )}
     >
-      {/* Seguimiento lee lo del estudio (Quién respondió, la medición de envíos) mientras está a la vista. */}
+      {/* La encuesta de la campaña y el archivado se guardan con el seguimiento del estudio. */}
       {esSeguimiento ? <CargaDeSeguimiento /> : null}
       <div className="rec-workbench rec-workbench--rail">
         <AdaptiveSplitView
@@ -169,6 +169,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
           className="rec-workbench-split pulso-context-tab-layout"
           rail={(
             <ContextTabRail
+              showLabels
               ariaLabel="Pestañas del correo"
               activeKey={pestana}
               items={pestanas}
@@ -206,18 +207,14 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                 aria-labelledby={`rec-correo-tab-${pestana}`}
                 {...grupo}
               >
+                <CabeceraDeMaterial modo="correo" seccion={seccion} pestana={pestana} />
                 {esSeguimiento ? (
-                  <PanelDeSeguimiento
-                    pestana={pestanaDeSeguimiento}
-                    inicio={pestanaDeSeguimiento === "respondieron" ? (
-                      <MomentoDelEnvio campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id)} />
-                    ) : null}
+                  <RespuestasDeLaCampana
+                    campaignId={refDeCorreo(campana) ?? campana}
+                    hrefs={{ envios: hrefA("preparacion", "calendario"), contactos: hrefA("preparacion", "contactos") }}
+                    onListo={setSeguimientoListo}
                   />
-                ) : (
-                  <CabeceraDeMaterial modo="correo" seccion={seccion} pestana={pestana} />
-                )}
-                {esSeguimiento && pestanaDeSeguimiento === "flujo" ? <EmbudoDeEnvios campanaId={campana} /> : null}
-                {esSeguimiento ? null : pestana === "contactos" ? (
+                ) : pestana === "contactos" ? (
                   <ContactosVista
                     campaignId={refDeCorreo(campana)}
                     onCargando={setCargandoContactos}
@@ -229,7 +226,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       <ReglasDeDestinatarios
                         campaignId={refDeCorreo(campana) ?? campana}
                         hrefContactos={hrefA("preparacion", "contactos")}
-                        hrefHorarios={`${location.pathname}${searchDeCampanas(location.search, { modo: "correo", campana, seccion: SECCION_SEGUIMIENTO, pestana: "horarios" })}`}
+                        hrefHorarios={`${location.pathname}${searchDeCampanas(location.search, { modo: "correo", seccion: SECCION_SEGUIMIENTO, pestana: "horarios" })}`}
                         onListo={setReglasListas}
                       />
                     ) : null}
@@ -240,12 +237,11 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       <AprobacionDelCliente campaignId={refDeCorreo(campana) ?? campana} nombre={nombre} onListo={setAprobacionLista} />
                     ) : null}
                     {pestana === "calendario" ? (
-                      <CalendarioDeEnvios
+                      <EnviosDeLaCampana
                         campaignId={refDeCorreo(campana) ?? campana}
                         exportados={exportados}
-                        hrefEnvios={hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id)}
                         hrefs={{
-                          fecha: hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id),
+                          editor: hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id),
                           revision: hrefA("preparacion", "editor", PANEL_CORREO_REVISION.id),
                           enlaces: hrefA("preparacion", "contactos"),
                           aprobacion: hrefA("revision", "aprobacion"),
@@ -255,7 +251,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                         onListo={setCalendarioListo}
                       />
                     ) : null}
-                    {pestana === "traspaso" ? <TraspasoCorreo onListo={setTraspasoListo} /> : null}
+                    {pestana === "traspaso" ? <TraspasoCorreo campaignId={refDeCorreo(campana) ?? campana} onListo={setTraspasoListo} /> : null}
                     {pestana === "mailchimp" ? (
                       <EnvioPorMailchimp campaignId={refDeCorreo(campana) ?? campana} plataforma={plataforma} irA={irA} onListo={setMailchimpListo} />
                     ) : null}

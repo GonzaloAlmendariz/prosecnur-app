@@ -152,7 +152,7 @@ describe("motivos y base del supervisor", () => {
   it("la llave primero, luego barrido y plataforma, y al final las siete del supervisor sin proteger", () => {
     const cols = columnasDeLaBase("Código de usuario", ["Nombre", "Responsable", "Status"], ["Duración"], (c) => c === "Nombre");
     expect(cols.map((c) => [c.nombre, c.grupo])).toEqual([
-      ["Código de usuario", "cliente"], ["Nombre", "cliente"], ["Responsable", "barrido"], ["Status", "barrido"], ["Duración", "plataforma"],
+      ["Código de usuario", "cliente"], ["Enumerador", "barrido"], ["Fecha de la llamada", "barrido"], ["Nombre", "cliente"], ["Responsable", "barrido"], ["Status", "barrido"], ["Duración", "plataforma"],
       ...COLUMNAS_DEL_SUPERVISOR.map((n) => [n, "supervisor"]),
     ]);
     expect(cols.filter((c) => !c.protegida).map((c) => c.nombre)).toEqual([...COLUMNAS_DEL_SUPERVISOR]);

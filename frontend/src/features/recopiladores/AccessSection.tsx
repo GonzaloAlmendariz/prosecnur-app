@@ -12,8 +12,10 @@ import {
   type CollectionStatePayload,
   type CollectionTarget,
 } from "../../api/recopiladores";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { CheckCircle2, Eye, Link2, Loader2, Save, ShieldCheck } from "../../vendor/lucide-react";
 import {
   CAMPO_ACTIVO_DERIVADO,
@@ -41,7 +43,7 @@ import { FormularioDeCaptura } from "./aulas/FormularioDeCaptura";
 import { filaDeFormulario, hechosDelCanal } from "./aulas/modeloFormularioDeCaptura";
 import { EnlaceDeAula } from "./aulas/EnlaceDeAula";
 import { filasDeVinculacion } from "./aulas/accesosDeVinculacion";
-import { BotonExcelDeAccesos, CuerpoDeVinculacion, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
+import { BotonExcelDeAccesos, CuerpoDeVinculacion, useFiltroDeEnlaces, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
 import { TableScroll } from "./TableScroll";
 import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
 
@@ -217,6 +219,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
   const formulario = filaDeFormulario(payload, aulasDelPlan, conAcceso);
   // Vinculación con el enlace que va en cada QR (prototipo v42): curso-horario, código, enlace y QR.
   const filasVinculacion = useMemo(() => filasDeVinculacion(plan, candidate), [plan, candidate]);
+  const filtro = useFiltroDeEnlaces(filasVinculacion);
   const qrDeFila = useQrDeVinculacion();
   const backendBlocking = preflight?.blocking ?? [];
   const blocked = localBlocking.length > 0 || backendBlocking.length > 0;
@@ -265,7 +268,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         target_ref: targetParaEnviar(target, pendientes),
       }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo comprobar la conexión.");
+      setError(mensajeDeError(cause, "No se pudo comprobar la conexión."));
     } finally {
       setBusy(null);
     }
@@ -281,7 +284,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
       // comprobación, así que la vista previa salía y no se veía. Se muestra donde vive: Vinculación.
       if (activeTab === "canales") onVerVinculacion?.();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo construir la vista previa.");
+      setError(mensajeDeError(cause, "No se pudo construir la vista previa."));
     } finally {
       setBusy(null);
     }
@@ -295,7 +298,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
     try {
       onState(await apiRecopiladoresDeploymentPut(payload.state_revision, deployment));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron guardar los accesos.");
+      setError(mensajeDeError(cause, "No se pudieron guardar los accesos."));
     } finally {
       setBusy(null);
     }
@@ -308,7 +311,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
     try {
       onState(await apiRecopiladoresDeploymentPrepare(payload.state_revision, candidate));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron preparar los accesos.");
+      setError(mensajeDeError(cause, "No se pudieron preparar los accesos."));
     } finally {
       setBusy(null);
     }
@@ -347,15 +350,13 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         {adapterId === "kobo_existing_v1" ? (
           <>
             <label>Identificador del formulario en Kobo<input value={remoteId} onChange={(event) => setRemoteId(event.target.value)} /></label>
-            <label className="rec-check">
-              <input
-                type="checkbox"
-                aria-label="El formulario acepta respuestas"
-                aria-describedby={activoDeducido ? "rec-activo-deducido" : undefined}
-                checked={active}
-                onChange={(event) => { tocar(CAMPO_ACTIVO_DERIVADO); setActive(event.target.checked); }}
-              /> El formulario acepta respuestas
-            </label>
+            <PulsoSwitch
+              size="sm"
+              label="El formulario acepta respuestas"
+              describedBy={activoDeducido ? "rec-activo-deducido" : undefined}
+              checked={active}
+              onCheckedChange={(v) => { tocar(CAMPO_ACTIVO_DERIVADO); setActive(v); }}
+            />
             {/* H27: el visto lo dedujo el backend del último chequeo guardado;
                 no es una observación nueva y no se reenvía hasta confirmarlo. */}
             {activoDeducido ? (
@@ -419,7 +420,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
             </PulsoButton>
           ) : null}
           <PulsoButton variant="primary" size="sm" onClick={() => { void runPreview(); }} disabled={Boolean(busy) || blocked}>
-            {busy === "preview" ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />} Vista previa local
+            {busy === "preview" ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />} Ver los enlaces
           </PulsoButton>
         </div>
         {/* La garantía es real —el motor declara `remote_write` deshabilitada en
@@ -432,12 +433,12 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
       <Panel
         className="rec-access-result"
         data-qa-geometry-capacity="owned"
-        title={activeTab === "canales" ? "Comprobación del canal" : "Accesos por aula"}
+        title={activeTab === "canales" ? "Comprobación del formulario" : "Enlace y QR"}
         actions={activeTab === "canales" ? undefined : (
           <div className="rec-result-actions">
-            <BotonExcelDeAccesos filas={filasVinculacion} />
+            <BotonExcelDeAccesos filas={filtro.vistas} />
             <PulsoButton variant="secondary" size="sm" onClick={() => { void save(); }} disabled={!deploymentFromPreview(preview) || Boolean(busy)}><Save size={14} /> Guardar borrador</PulsoButton>
-            <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar</PulsoButton>
+            <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar enlaces</PulsoButton>
           </div>
         )}
       >
@@ -464,12 +465,13 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
           <>
             {filasVinculacion.length ? (
               <>
+                {filtro.controles}
                 {qrDeFila.contenedor}
-                <TableScroll>
+                {filtro.vistas.length ? <TableScroll>
                   <table className="rec-vinculacion-tabla">
-                    <CuerpoDeVinculacion filas={filasVinculacion} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
+                    <CuerpoDeVinculacion filas={filtro.vistas} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
                   </table>
-                </TableScroll>
+                </TableScroll> : null}
               </>
             ) : (
               // El vacío decía «la vista previa no produjo enlaces», que es
@@ -478,7 +480,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
               aulasDelPlan > 0 ? (
                 <AulasSinAcceso codigos={titulares.map((u) => codigosDeUnidad.get(u.unit_id) || u.label)} />
               ) : (
-                <EstadoVacio icono={<Link2 size={16} aria-hidden />} titulo="Todavía no hay plan del que colgar accesos" />
+                <EstadoVacio icono={<Link2 size={16} aria-hidden />} titulo="Falta el plan de aulas para preparar los accesos" />
               )
             )}
           </>

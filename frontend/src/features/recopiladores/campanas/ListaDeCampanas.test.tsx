@@ -2,10 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { normalizarRegistroDeCampanas, type RegistroDeCampanas, type TipoDeCampana } from "../../../api/materialCampanas";
+import { normalizarRegistroDeCampanas, type RegistroDeCampanas } from "../../../api/materialCampanas";
 import { REGISTRO_CRUDO, REGISTRO_VACIO_CRUDO } from "../../../api/materialCampanas.fixture";
 import { accionesDeCampana } from "./accionesDeCampana";
-import { TiposDeCampana } from "./DialogoNuevaCampana";
+import { soloFaltaLaMuestra, TiposDeCampana } from "./DialogoNuevaCampana";
 import { hrefDeCampana } from "./direccionDeCampanas";
 import { ListaDeCampanas } from "./ListaDeCampanas";
 
@@ -128,8 +128,8 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
 });
 
 describe('"Nueva campaña"', () => {
-  function tipos(registro: RegistroDeCampanas, elegido: TipoDeCampana | null = null) {
-    return renderToStaticMarkup(<MemoryRouter><TiposDeCampana registro={registro} elegido={elegido} ocupado={false} onElegir={noop} /></MemoryRouter>);
+  function tipos(registro: RegistroDeCampanas) {
+    return renderToStaticMarkup(<MemoryRouter><TiposDeCampana registro={registro} ocupado={false} onElegir={noop} /></MemoryRouter>);
   }
 
   it("muestra los cuatro tipos, sin supervisión; territorial deshabilitada con su motivo", () => {
@@ -143,20 +143,28 @@ describe('"Nueva campaña"', () => {
     expect(html.match(/disabled=""/g)).toHaveLength(1);
   });
 
-  it("el enlace a Hojas de ruta sólo acompaña la elección, no a otro tipo ya elegido", () => {
+  it("el enlace a Hojas de ruta sólo aparece si el estudio ofrece el territorial", () => {
     const sinEnvio: RegistroDeCampanas = {
       ...VACIO,
       tipos: VACIO.tipos.map((t) => (t.tipo === "territorial" ? { ...t, motivo: "Primero envía la muestra desde Hojas de ruta" } : t)),
     };
     const enlace = "Enviar la muestra desde Hojas de ruta";
     expect(tipos(sinEnvio)).toContain(enlace);
-    expect(tipos(sinEnvio, "telefonica")).not.toContain(enlace);
     // En un estudio que no ofrece el territorial (telefónico, correo), el enlace tampoco aparece.
     const sinTerritorial: RegistroDeCampanas = {
       ...sinEnvio,
       tipos: sinEnvio.tipos.map((t) => (t.tipo === "territorial" ? { ...t, del_estudio: false } : t)),
     };
     expect(tipos(sinTerritorial)).not.toContain(enlace);
+  });
+
+  it("con solo el territorial y sin muestra, el vacío no pide elegir un tipo", () => {
+    const soloTerritorial: RegistroDeCampanas = {
+      ...VACIO,
+      tipos: VACIO.tipos.map((t) => (t.tipo === "territorial" ? { ...t, motivo: "Primero envía la muestra desde Hojas de ruta" } : { ...t, del_estudio: false })),
+    };
+    expect(soloFaltaLaMuestra(soloTerritorial)).toBe(true);
+    expect(soloFaltaLaMuestra({ ...soloTerritorial, tipos: soloTerritorial.tipos.map((t) => ({ ...t, del_estudio: true })) })).toBe(false);
   });
 
   it("aulas se deshabilita si el proyecto ya tiene la suya", () => {

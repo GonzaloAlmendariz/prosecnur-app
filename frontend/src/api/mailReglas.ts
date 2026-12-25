@@ -7,6 +7,7 @@
 // el normalizador lee todo eso como ausente.
 
 import { apiFetch, handle, headers } from "./core";
+import { normalizarCuenta, type CuentaDeDestinatarios } from "./mailDestinatarios";
 
 const BASE = "/api/recopiladores/mail-reglas";
 
@@ -70,6 +71,8 @@ export type ReglasDeCampana = {
   siempre: SiempreReciben;
   control: GrupoDeControl;
   reciben_invitacion: number;
+  /** Quiénes reciben y quiénes no, y por qué; `null` sin lista. */
+  cuenta: CuentaDeDestinatarios | null;
 };
 
 export function normalizeReglasDeCampana(raw: unknown): ReglasDeCampana {
@@ -100,6 +103,7 @@ export function normalizeReglasDeCampana(raw: unknown): ReglasDeCampana {
       desfasado: bool(c.desfasado),
     },
     reciben_invitacion: num(r.reciben_invitacion),
+    cuenta: normalizarCuenta(r.cuenta),
   };
 }
 

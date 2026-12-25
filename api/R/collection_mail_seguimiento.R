@@ -85,7 +85,7 @@
                encuesta = .mseg_encuesta_de(cfg, campaign$campaign_id, store),
                plataforma = .cmail_enlace_plataforma_of(store),
                encuesta_nombre = as.character(.cmail_enlace_kobo_of(store)$nombre %||% "")[1],
-               contactos = FALSE, personas = 0L, con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_,
+               contactos = FALSE, personas = 0L, con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, sin_leer = 0L,
                leido_en = "", archivados = FALSE, grupos = list(A = 0L, B = 0L),
                segundo_correo = list(personal = 0L, control = 0L, cargados = 0L, rechazados = 0L))
   if (is.null(store)) return(base)
@@ -98,6 +98,7 @@
   base$con_enlace <- res$con_enlace
   base$respondieron <- res$respondieron
   base$a_medias <- res$a_medias
+  base$sin_leer <- res$sin_leer
   base$leido_en <- .mseg_chr(res$leido_en)
   base$archivados <- isTRUE(store$lectura$archivados)
   base$grupos <- list(A = sum(gh == "A"), B = sum(gh == "B"))

@@ -20,7 +20,11 @@
 .mcamp_territorial_habilitada <- function() isTRUE(.MCAMP_TERRITORIAL_HABILITADA)
 
 # Foto normalizada del envío de una fase; NULL si no hay.
-.mcamp_territorial_envio <- function(s, fase) {
+.mcamp_territorial_envio <- function(s, fase) .mtrp_en_envio(s, fase, .mcamp_territorial_envio_foto(s, fase))
+
+# La foto tal como la envió Hojas de ruta, sin los reemplazos puntuales entregados después (ADR 0170): solo para
+# compararla con la muestra viva.
+.mcamp_territorial_envio_foto <- function(s, fase) {
   runs <- s$hojas_ruta_runs
   if (!is.list(runs) || !is.character(fase) || length(fase) != 1L || !fase %in% names(runs)) return(NULL)
   run <- runs[[fase]]

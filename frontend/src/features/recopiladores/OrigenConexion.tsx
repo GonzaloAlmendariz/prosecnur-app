@@ -55,7 +55,7 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
         data-qa-geometry-contract="intrinsic"
       >
         <section className="rec-origen-bloque" aria-labelledby="rec-origen-entrega">
-          <h4 id="rec-origen-entrega" className="rec-origen-k">Qué entrega</h4>
+          <h4 id="rec-origen-entrega" className="rec-origen-k">Datos que entrega</h4>
           <ul className="rec-origen-entrega">
             {queEntrega(origen).map((linea) => (
               <li key={linea}><ArrowRight size={14} aria-hidden /> <span>{linea}</span></li>
@@ -67,9 +67,9 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
             <h4 id="rec-origen-huella" className="rec-origen-k">Selección de la lista</h4>
             {cuando ? <p className="rec-origen-huella-linea">{cuando}</p> : null}
             <DetalleTecnico datos={[
-              ...(huella ? [{ rotulo: "Huella guardada", valor: huella, completo: origen.fingerprint_plan ?? undefined }] : []),
+              ...(huella ? [{ rotulo: "Versión guardada", valor: huella, completo: origen.fingerprint_plan ?? undefined }] : []),
               ...(origen.stale && huellaFuente && huellaFuente !== huella
-                ? [{ rotulo: "Huella actual de la fuente", valor: huellaFuente, completo: origen.fingerprint_actual ?? undefined }] : []),
+                ? [{ rotulo: "Versión actual de la fuente", valor: huellaFuente, completo: origen.fingerprint_actual ?? undefined }] : []),
             ]} />
           </section>
         ) : null}
@@ -86,7 +86,7 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
           <p>{SI_LA_FUENTE_CAMBIA}</p>
         </section>
         <section className="rec-origen-bloque" aria-labelledby="rec-origen-otro-lado">
-          <h4 id="rec-origen-otro-lado" className="rec-origen-k">Y del otro lado</h4>
+          <h4 id="rec-origen-otro-lado" className="rec-origen-k">Estado en Cálculo de muestra</h4>
           <p>{delOtroLado(origen)}</p>
         </section>
       </div>

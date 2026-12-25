@@ -7,6 +7,7 @@
 import type { EstadoDeLaRuta, EnvioDeLaRuta, EstadoEnMailchimp } from "../../../../api/mailchimpRuta";
 import { fechaConHora } from "../../../../lib/formatoFecha";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { horaDeSalida, yaSalio } from "../estadoDelEnvio";
 
 export type IdDePaso = "conexion" | "audiencia" | "remitente" | "contactos" | "encuesta" | "revision" | "carga" | "envios" | "respuestas";
 export type EstadoDePaso = "hecho" | "falta" | "aviso" | "espera";
@@ -84,8 +85,9 @@ const ROTULO_MC: Readonly<Record<EstadoEnMailchimp, string>> = {
 /** La línea que acompaña al estado del borrador: cuántos correos salieron, cuándo sale o cuándo se creó. */
 export function detalleDelBorrador(s: EnvioDeLaRuta): string {
   const b = s.borrador;
+  const st = b?.mailchimp?.estado ?? null;
+  if (yaSalio(s) && st !== "sent") return horaDeSalida(s) ? `Salió el ${fechaConHora(horaDeSalida(s))}` : "";
   if (!b) return "";
-  const st = b.mailchimp?.estado ?? null;
   if (st === "sent") return `${b.mailchimp?.emails_sent != null ? `${formatoConteo(b.mailchimp.emails_sent)} correos, ` : ""}${b.mailchimp?.send_time ? fechaConHora(b.mailchimp.send_time) : ""}`;
   if (st === "schedule" && b.mailchimp?.send_time) return `Sale el ${fechaConHora(b.mailchimp.send_time)}`;
   if (st === "borrado") return "Se borró en Mailchimp: créalo de nuevo.";
@@ -93,6 +95,7 @@ export function detalleDelBorrador(s: EnvioDeLaRuta): string {
 }
 
 export function rotuloDelBorrador(s: EnvioDeLaRuta): string {
+  if (yaSalio(s) && s.borrador?.mailchimp?.estado !== "sending") return ROTULO_MC.sent;
   if (!s.borrador) return "Sin borrador";
   return ROTULO_MC[s.borrador.mailchimp?.estado ?? "desconocido"];
 }
@@ -126,8 +129,8 @@ export function destinatariosDelEnvio(e: EstadoDeLaRuta, s: EnvioDeLaRuta, ahora
   }
   const leido = Date.parse(e.contactos.leido_en);
   const salidas = e.envios
-    .filter((x) => x.send_id !== s.send_id && x.borrador?.mailchimp?.estado === "sent")
-    .map((x) => Date.parse(x.borrador?.mailchimp?.send_time ?? ""))
+    .filter((x) => x.send_id !== s.send_id && yaSalio(x))
+    .map((x) => Date.parse(horaDeSalida(x)))
     .filter(Number.isFinite);
   const ultimaSalida = salidas.length ? Math.max(...salidas) : null;
   const viejo = Number.isFinite(leido)
@@ -143,19 +146,25 @@ export function destinatariosDelEnvio(e: EstadoDeLaRuta, s: EnvioDeLaRuta, ahora
 /** El borrador se creó para una etiqueta anterior y todavía puede salir: no se dirige a la lista cargada hoy. */
 export function borradorConOtraEtiqueta(s: EnvioDeLaRuta): boolean {
   const st = s.borrador?.mailchimp?.estado;
-  return Boolean(s.borrador?.otra_etiqueta) && st !== "sent" && st !== "sending" && st !== "borrado";
+  return Boolean(s.borrador?.otra_etiqueta) && !yaSalio(s) && st !== "borrado";
 }
 
 /** El envío ya salió o está por salir en Mailchimp: no hay que volver a crear su borrador. */
 export function envioEnCamino(s: EnvioDeLaRuta): boolean {
-  const st = s.borrador?.mailchimp?.estado;
-  return st === "schedule" || st === "sending" || st === "sent";
+  return s.borrador?.mailchimp?.estado === "schedule" || yaSalio(s);
+}
+
+/** Todos los envíos salieron y nadie de la lista quedó sin la invitación: no hay nada que cargar ni que crear en Mailchimp. */
+export function campanaEnviada(e: EstadoDeLaRuta): boolean {
+  return e.envios.length > 0 && e.envios.every(yaSalio) && !e.ingresos;
 }
 
 export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
   const pasos: Paso[] = [];
   const push = (id: IdDePaso, estado: EstadoDePaso, resumen: string) => pasos.push({ id, titulo: TITULOS[id], estado, resumen });
   const mc = conectado(e);
+  const salieron = e.envios.filter(yaSalio).length;
+  const terminada = campanaEnviada(e);
 
   // 1. Conexión
   if (e.conexiones.mailchimp.error) push("conexion", "falta", "Mailchimp no acepta la clave guardada: pega una vigente.");
@@ -185,7 +194,7 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
     push("contactos", e.reglas.control_desfasado ? "aviso" : "hecho",
       e.reglas.control_desfasado
         ? "La lista cambió después de elegir el grupo de control: vuelve a elegirlo en Reglas."
-        : `${personas(e.contactos.efectivos)} con la etiqueta "${e.etiqueta_publico}"${control}.`);
+        : `${e.contactos.se_cargan < e.contactos.efectivos ? `${formatoConteo(e.contactos.se_cargan)} de ` : ""}${personas(e.contactos.efectivos)}${control}.`);
   }
 
   // 5. Enlace a la encuesta
@@ -205,11 +214,12 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
     push("revision", "falta", `El correo tiene ${errores ?? "algún"} ${uno(errores ?? 2, "punto", "puntos")} por corregir en la Revisión del editor.`);
   } else if (apr === "aprobado") push("revision", "hecho", "Revisado y aprobado por el cliente.");
   else if (apr === "cambio_despues") push("revision", "aviso", "El correo cambió después de la aprobación del cliente.");
-  else push("revision", "aviso", "Revisado; falta anotar la aprobación del cliente.");
+  else push("revision", "aviso", "Falta anotar la aprobación del cliente.");
 
   // 7. Carga
   const listaParaCargar = mc && audienciaLista(e) && e.contactos.efectivos > 0 && enlacesListos(e);
-  if (!listaParaCargar) push("carga", "espera", "Se sube con la audiencia elegida, los contactos y sus enlaces.");
+  if (terminada) push("carga", "hecho", e.carga ? `${personas(e.carga.recipients)} en Mailchimp. Los envíos ya salieron.` : "Los envíos ya salieron.");
+  else if (!listaParaCargar) push("carga", "espera", "Se sube con la audiencia elegida, los contactos y sus enlaces.");
   else if (!e.carga || e.carga.list_id !== e.audiencia.list_id) push("carga", "falta", `Sube ${personas(e.contactos.se_cargan)} con sus campos y etiquetas.`);
   else if (e.carga_desfasada) push("carga", "aviso", "Desactualizada: la lista o los datos del correo cambiaron después de la carga.");
   else if (e.contactos.sin_decidir > 0) push("carga", "aviso", `${formatoConteo(e.contactos.sin_decidir)} ${uno(e.contactos.sin_decidir, "correo está", "correos están")} en dos públicos y falta elegir su encuesta.`);
@@ -219,33 +229,42 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
   }
 
   // 8. Borradores
-  const conBorrador = e.envios.filter((s) => s.borrador && s.borrador.mailchimp?.estado !== "borrado").length;
-  const enviados = e.envios.filter((s) => s.borrador?.mailchimp?.estado === "sent").length;
-  if (!cargaVigente(e)) push("envios", "espera", "Se crean después de subir los contactos.");
-  else if (conBorrador === 0) push("envios", "falta", `Crea el borrador de la invitación${e.envios.length > 1 ? " y, en su fecha, el de cada recordatorio" : ""}.`);
+  const conBorrador = e.envios.filter((s) => yaSalio(s) || (s.borrador && s.borrador.mailchimp?.estado !== "borrado")).length;
+  if (terminada) push("envios", "hecho", `${salieron} de ${e.envios.length} ${uno(e.envios.length, "envío enviado", "envíos enviados")}.`);
+  else if (!cargaVigente(e)) {
+    push("envios", "espera", salieron
+      ? `${salieron} de ${e.envios.length} ${uno(salieron, "enviado", "enviados")}. El siguiente se crea después de subir los contactos.`
+      : "Se crean después de subir los contactos.");
+  } else if (conBorrador === 0 && !salieron) push("envios", "falta", `Crea el borrador de la invitación${e.envios.length > 1 ? " y, en su fecha, el de cada recordatorio" : ""}.`);
   else {
     const partes = [`${conBorrador} de ${e.envios.length} ${uno(e.envios.length, "envío", "envíos")} con borrador`];
-    if (enviados) partes.push(`${enviados} ${uno(enviados, "enviado", "enviados")}`);
+    if (salieron) partes.push(`${salieron} ${uno(salieron, "enviado", "enviados")}`);
     const repetidos = e.envios.filter((s) => s.borrador?.anteriores.length).length;
     const viejos = e.envios.filter((s) => (["save", "paused", "schedule"].includes(s.borrador?.mailchimp?.estado ?? "") && (s.borrador?.diferencias.length ?? 0) > 0) || borradorConOtraEtiqueta(s)).length;
     if (viejos) partes.push(`${viejos} ${uno(viejos, "desactualizado", "desactualizados")}`);
     if (repetidos) partes.push(`${repetidos} con más de un borrador`);
-    push("envios", viejos || repetidos ? "aviso" : conBorrador === e.envios.length ? "hecho" : "falta", `${partes.join(", ")}.`);
+    const ingresos = e.ingresos?.personas ?? 0;
+    if (ingresos) partes.push(`${personas(ingresos)} sin la invitación`);
+    push("envios", viejos || repetidos || ingresos ? "aviso" : conBorrador === e.envios.length ? "hecho" : "falta", `${partes.join(", ")}.`);
   }
 
   // 9. Quién respondió (solo con recordatorios)
   if (recordatorios(e).length) {
-    if (!cargaVigente(e)) push("respuestas", "espera", "Se actualiza antes de cada recordatorio.");
+    if (terminada) {
+      push("respuestas", "hecho", e.contactos.respondieron == null ? "No queda ningún recordatorio por salir."
+        : `${personas(e.contactos.respondieron)} ${uno(e.contactos.respondieron, "respondió", "respondieron")}. No queda ningún recordatorio por salir.`);
+    } else if (!cargaVigente(e)) push("respuestas", "espera", "Se actualiza antes de cada recordatorio.");
     else if (e.contactos.respondieron == null) push("respuestas", "falta", "Antes de cada recordatorio, marca en Mailchimp a quienes ya respondieron.");
     else push("respuestas", "hecho", `${personas(e.contactos.respondieron)} ${uno(e.contactos.respondieron, "respondió", "respondieron")} y no reciben los recordatorios.`);
   }
   return pasos;
 }
 
-/** El paso que se abre: el pedido si existe, si no el primero que falta, si no el último. */
-export function pasoAbierto(pasos: readonly Paso[], pedido: string | null): IdDePaso {
+/** El paso que se abre: el pedido si existe; con la campaña enviada, los envíos; si no, el primero que falta o el último. */
+export function pasoAbierto(pasos: readonly Paso[], pedido: string | null, enviada = false): IdDePaso {
   const p = pasos.find((x) => x.id === pedido);
   if (p) return p.id;
+  if (enviada) return "envios";
   return (pasos.find((x) => x.estado === "falta" || x.estado === "aviso") ?? pasos[pasos.length - 1]).id;
 }
 

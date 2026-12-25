@@ -323,7 +323,7 @@ export function resumenDeTarjeta(campana: CampanaMaterial, asignadasTerritorial:
   const estado = campana.estado;
   if (campana.tipo === "aulas") {
     if (!estado || estado.tipo !== "aulas" || estado.unidades === 0) {
-      return { estado: "Por iniciar", tono: "neutral", avance: null, hechos: ["Siembra las unidades desde la muestra decidida"], cifras: [], envios: [] };
+      return { estado: "Por iniciar", tono: "neutral", avance: null, hechos: ["Falta cargar los cursos-horario de la muestra"], cifras: [], envios: [] };
     }
     // El avance se mide sobre titulares, como en el inicio del proyecto. Sin
     // titulares en el plan no hay denominador honesto: no se dibuja barra.

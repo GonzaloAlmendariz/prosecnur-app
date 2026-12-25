@@ -193,7 +193,10 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_RUTA_LIMITE",                         "collection_mail_mailchimp_ruta.R",  "409",
     "E_COLLECTION_MAIL_KOBO_PERMISO",                        "collection_mail_kobo.R",            "409",
     "E_COLLECTION_MAIL_SYNC_NO_AUDIENCE_TAG",                "collection_mail_mailchimp_borrador.R", "409",
+    "E_COLLECTION_MAIL_INGRESOS",                            "collection_mail_ingresos.R",        "409",
     "E_COLLECTION_MAIL_RONDA",                               "collection_mail_ronda.R",           "409",
+    "E_COLLECTION_MAIL_NO_CONTACTAR",                        "collection_mail_no_contactar.R",    "422",
+    "E_COLLECTION_MAIL_PERSONA",                             "collection_mail_persona.R",         "404",
     "E_COLLECTION_MAIL_BORRADOR_AJENO",                      "collection_mail_borradores.R",      "404",
     "E_COLLECTION_MAIL_BORRADOR_ENVIADO",                    "collection_mail_borradores.R",      "409",
     "E_COLLECTION_MAIL_BORRADOR_PROGRAMADO",                 "collection_mail_borradores.R",      "409",
@@ -228,12 +231,12 @@ errores_registrados <- function() {
     "E_MAIL_MEDICION_SURVEYMONKEY",                         "collection_mail_medicion_lectura.R", "502",
     "E_COLLECTION_MAIL_MAPPING_INVALID",                     "collection_mail_recipients.R",      "422",
     "E_COLLECTION_MAIL_RECIPIENTS_FILE",                     "collection_mail_recipients.R",      "400",
-    "E_COLLECTION_MAIL_RECIPIENTS_FORMAT",                   "collection_mail_recipients.R",      "415",
+    "E_COLLECTION_MAIL_RECIPIENTS_FORMAT",                   "collection_mail_lectura.R",        "415",
     "E_COLLECTION_MAIL_RECIPIENTS_UNREADABLE",               "collection_mail_recipients.R",      "422",
-    "E_COLLECTION_MAIL_RECIPIENTS_EMPTY",                    "collection_mail_recipients.R",      "422",
-    "E_COLLECTION_MAIL_RECIPIENTS_TOO_MANY",                 "collection_mail_recipients.R",      "413",
+    "E_COLLECTION_MAIL_RECIPIENTS_EMPTY",                    "collection_mail_lectura.R",        "422",
+    "E_COLLECTION_MAIL_RECIPIENTS_TOO_MANY",                 "collection_mail_lectura.R",        "413",
     "E_COLLECTION_MAIL_RECIPIENTS_ENCODING",                 "collection_mail_recipients.R",      "422",
-    "E_COLLECTION_MAIL_RECIPIENTS_NO_HEADER",                "collection_mail_recipients.R",      "422",
+    "E_COLLECTION_MAIL_RECIPIENTS_NO_HEADER",                "collection_mail_lectura.R",        "422",
     "E_COLLECTION_MAIL_TEMPLATE_STORED_INVALID",             "collection_mail_template.R",        "409",
     # Campañas de correo (ADR 0110, E1h).
     "E_COLLECTION_MAIL_CAMPAIGN_NOT_FOUND",                  "collection_mail_campaigns.R",       "404",
@@ -279,6 +282,9 @@ errores_registrados <- function() {
     # Pieza que no existe; también la lanza collection_territorial_leeme.R cuando el LEEME se pide por UMP (422).
     "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA",                  "collection_territorial_papel.R",    "422",
     "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD",                 "collection_territorial_papel.R",    "404",
+    # Material por encuestador y reemplazos puntuales (ADR 0170).
+    "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR",              "collection_territorial_por_encuestador.R", "422",
+    "E_COLLECTION_TERRITORIAL_REEMPLAZO",                    "collection_territorial_reemplazos.R", "404",
     # Dimensión de la cuota en columnas de la hoja de conteo (etapa 10).
     "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS",           "collection_territorial_papel.R",    "422",
     # Hojas de conteo pendientes: sin corte de Monitoreo o sin cuotas por completar.
@@ -326,6 +332,11 @@ errores_registrados <- function() {
     # Guion de llamada de la campaña telefónica.
     "E_COLLECTION_TELEFONICA_GUION_STALE",                   "collection_telefonica_guion.R",     "409",
     "E_COLLECTION_TELEFONICA_GUION_INVALIDO",                "collection_telefonica_guion.R",     "422",
+    # Traer de otro estudio (ADR 0167).
+    "E_COLLECTION_TRAER_INVALIDO",                           "collection_traer.R",                "422",
+    "E_COLLECTION_TRAER_NO_ESTA",                            "collection_traer.R",                "404",
+    "E_COLLECTION_TRAER_SIN_DESHACER",                       "collection_traer.R",                "404",
+    "E_COLLECTION_TRAER_CAMBIO",                             "collection_traer.R",                "409",
     # Campaña telefónica (P10, etapa 4).
     "E_COLLECTION_CAMPAIGN_TELEFONICA_UNICA",                "collection_campaigns_telefonica.R", "409",
     "E_COLLECTION_TELEFONICA_CONFIG_STALE",                  "collection_campaigns_telefonica.R", "409",
@@ -703,6 +714,7 @@ errores_registrados <- function() {
     "E_COLLECTION_MATERIAL_INSTANCE_NOT_FOUND",              "collection_materials.R",            "404",
     "E_COLLECTION_MATERIAL_INSTANCE_STALE",                  "collection_materials.R",            "409",
     "E_COLLECTION_MATERIAL_RENDER_INVALID",                  "collection_materials.R",            "422",
+    "E_COLLECTION_MATERIAL_SIN_REPARTO",                     "collection_materials_seleccion.R",  "409",
     "E_COLLECTION_MATERIAL_TEMPLATE_INVALID",                "collection_materials.R",            "422",
     "E_COLLECTION_PLAN_INVALID",                             "collection_engine.R",               "422",
     "E_COLLECTION_PLAN_REQUIRED",                            "collection_engine.R",               "409",
@@ -809,6 +821,9 @@ errores_registrados <- function() {
     "E_COLLECTION_TELEFONICA_DRIVE",                         "collection_drive.R",                "502",
     "E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO",             "collection_drive.R",                "422",
     "E_COLLECTION_TELEFONICA_SIN_REPARTO",                   "collection_telefonica_reparto_vigente.R", "409",
+    "E_COLLECTION_TELEFONICA_RONDA_EN_USO",                  "collection_telefonica_base_cliente.R", "409",
+    "E_COLLECTION_TELEFONICA_SIN_ENTREGA",                   "collection_telefonica_entrega.R",   "409",
+    "E_COLLECTION_TELEFONICA_SIN_CAMBIOS",                   "collection_telefonica_entrega.R",   "409",
     "E_GOOGLE_SHEETS",                                       "router_monitoreo.R",                "400",
     # Gráficos › Cobertura por categorías de una variable (ADR 0140).
     "E_COBERTURA_CAT_BASE",                                  "graficos_cobertura_categorias.R",   "400",

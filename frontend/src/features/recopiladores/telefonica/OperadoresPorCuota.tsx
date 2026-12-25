@@ -115,11 +115,11 @@ export function OperadoresPorCuota({ cuotas, responsables, estratos, variable, c
         </span>
       )}
     >
-      <p className="rec-terr-nota">
+      {causa === null ? <p className="rec-terr-nota">
         {unaSola
           ? "Sin variable de cuota, todos los casos se reparten entre los operadores de la lista; quien se quita con su × deja de recibir casos."
           : "Se arrastra a cada operador a la cuota que atiende; sus casos se reparten solo entre los operadores de esa cuota. Un operador puede atender más de una."}
-      </p>
+      </p> : null}
       <DndContext
         sensors={sensores}
         collisionDetection={colision}
@@ -136,7 +136,7 @@ export function OperadoresPorCuota({ cuotas, responsables, estratos, variable, c
           },
         }}
       >
-        {libres.length ? (
+        {libres.length && causa === null ? (
         <div className="rec-tel-asg-pool">
           <span className="rec-tel-asg-pool-titulo" id="rec-tel-asg-pool">{unaSola ? "Sin casos" : "Operadores"}</span>
           <ul

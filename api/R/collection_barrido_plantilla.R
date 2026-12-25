@@ -108,7 +108,7 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v2"
   if (length(ajenas)) problemas <- c(problemas, sprintf("\"%s\" no es una columna del estudio: sólo un estrato se marca sensible", ajenas[[1]]))
   catalogo <- if (is.null(status) || !length(status)) .MBP_STATUS else lapply(Filter(is.list, status), function(s) {
     list(codigo = .mtf_txt(s$codigo), status = .mtf_txt(s$status %||% s$etiqueta), clase = .mtf_txt(s$clase),
-         definicion = .mtf_txt(s$definicion))
+         definicion = .mbp_definicion(s$definicion))
   })
   if (!length(catalogo)) problemas <- c(problemas, "El catálogo de Status está vacío")
   for (s in catalogo) {
@@ -176,6 +176,12 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                             version = COLLECTION_BARRIDO_PLANTILLA_VERSION, columnas = as.list(col$todas),
                             sensibles = as.list(p$sensibles), status = length(p$status), filas = p$filas), meta)
+}
+
+# "Sin definición" escrito como definición es un texto de relleno: el status no tiene una y así se cuenta en Revisión.
+.mbp_definicion <- function(x) {
+  x <- .mtf_txt(x)
+  if (grepl("^sin definici(o|ó)n\\.?$", trimws(x), ignore.case = TRUE)) "" else x
 }
 
 # Las definiciones estándar, por código: el frontend las ofrece para completar un catálogo propio.

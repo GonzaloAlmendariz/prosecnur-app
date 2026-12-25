@@ -783,10 +783,23 @@ export type EstadoDeclarado = {
   fecha_entrega: string;
   /** P2: totales de la hoja de consolidados transcritos por campo, por código de resultado. */
   conteos: Record<string, number>;
+  /** Lo que escribió campo en Observaciones, en la hoja Asignación y en el Registro del coordinador. */
+  observaciones?: string;
+  observaciones_registro?: string;
+  /** Registro del coordinador: vuelve al guardar tal como lo leyó el motor, que es quien lo valida. */
+  efectivas?: { sexo: Record<string, number>; edad: Record<string, number> };
+  fecha_visita?: string;
+  se_reemplaza?: string;
+  supervision?: Record<string, number>;
+  total_reportado?: number | null;
 };
 
+const conteosDe = (valor: unknown): Record<string, number> => (esRegistro(valor)
+  ? Object.fromEntries(Object.entries(valor).flatMap(([k, v]) => { const n = enteroONulo(v); return n === null || n < 0 ? [] : [[k, n]]; }))
+  : {});
+
 export type ImportacionAsignacion = {
-  propuesta: { id_manzana: string; codigo: string }[];
+  propuesta: { id_manzana: string; codigo: string; parte?: number }[];
   estados: EstadoDeclarado[];
   /** UMP con un Estado distinto de «Pendiente». */
   estados_declarados: number;
@@ -809,7 +822,11 @@ export function normalizarImportacionAsignacion(valor: unknown): ImportacionAsig
   const resumen = esRegistro(valor.resumen) ? valor.resumen : {};
   const propuesta = lista(valor.propuesta)
     .filter(esRegistro)
-    .map((p) => ({ id_manzana: texto(p.id_manzana), codigo: texto(p.codigo) }))
+    .map((p) => {
+      // En cuotas, la parte de la zona que lleva cada persona.
+      const parte = enteroONulo(p.parte);
+      return { id_manzana: texto(p.id_manzana), codigo: texto(p.codigo), ...(parte === null ? {} : { parte }) };
+    })
     .filter((p) => p.id_manzana && p.codigo);
   const problemas = lista(valor.problemas)
     .filter(esRegistro)
@@ -825,9 +842,17 @@ export function normalizarImportacionAsignacion(valor: unknown): ImportacionAsig
       estado_declarado: texto(e.estado_declarado),
       fecha_salida: texto(e.fecha_salida),
       fecha_entrega: texto(e.fecha_entrega),
-      conteos: esRegistro(e.conteos)
-        ? Object.fromEntries(Object.entries(e.conteos).flatMap(([k, v]) => { const n = enteroONulo(v); return n === null || n < 0 ? [] : [[k, n]]; }))
-        : {},
+      conteos: conteosDe(e.conteos),
+      observaciones: texto(e.observaciones),
+      observaciones_registro: texto(e.observaciones_registro),
+      efectivas: {
+        sexo: conteosDe(esRegistro(e.efectivas) ? e.efectivas.sexo : null),
+        edad: conteosDe(esRegistro(e.efectivas) ? e.efectivas.edad : null),
+      },
+      fecha_visita: texto(e.fecha_visita),
+      se_reemplaza: texto(e.se_reemplaza),
+      supervision: conteosDe(e.supervision),
+      total_reportado: enteroONulo(e.total_reportado),
     }))
     .filter((e) => e.id_manzana);
   return {

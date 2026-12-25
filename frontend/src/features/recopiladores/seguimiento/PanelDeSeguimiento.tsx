@@ -1,8 +1,8 @@
 // El panel de una pestaña de Seguimiento (Quién respondió, Flujo de respuesta, Prueba de horarios y Correo
-// personal) con su cabecera de cifras. Obra sobre todas las campañas de Mailchimp del estudio, así que es el
-// mismo dentro de una campaña de correo (etapa Seguimiento, ADR 0161) y en el seguimiento de la lista.
+// personal) con su cabecera de cifras. Obra sobre todas las campañas de Mailchimp del estudio. El seguimiento de una
+// sola campaña es `RespuestasDeLaCampana`.
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { Activity } from "../../../vendor/lucide-react";
@@ -68,8 +68,7 @@ export function useSeguimientoListo(pestana: PestanaDeSeguimiento): boolean {
     && (pestana !== "flujo" || cargaMedicion === "lista" || cargaMedicion === "error");
 }
 
-/** `inicio` es lo propio de una campaña y va bajo las cifras del estudio. */
-export function PanelDeSeguimiento({ pestana, inicio }: { pestana: PestanaDeSeguimiento; inicio?: ReactNode }) {
+export function PanelDeSeguimiento({ pestana }: { pestana: PestanaDeSeguimiento }) {
   return (
     <>
       <CabeceraDeSeguimiento
@@ -77,7 +76,6 @@ export function PanelDeSeguimiento({ pestana, inicio }: { pestana: PestanaDeSegu
         titulo={COPIA_DE_SEGUIMIENTO[pestana].title}
         icono={RAIL_DE_SEGUIMIENTO.find((t) => t.key === pestana)?.icon ?? Activity}
       />
-      {inicio}
       {pestana === "respondieron" ? <QuienRespondio /> : null}
       {pestana === "flujo" ? <FlujoDeRespuesta /> : null}
       {pestana === "horarios" ? <PruebaDeHorarios /> : null}

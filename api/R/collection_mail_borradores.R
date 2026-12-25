@@ -78,7 +78,7 @@
 .mborr_anteriores_ids <- function(cfg, campaign_id, send_id, vigente) {
   reg <- if (is.list(cfg$envios_mc)) cfg$envios_mc else list()
   propios <- Filter(function(r) identical(.mseg_chr(r$campaign_id), campaign_id) && identical(.mseg_chr(r$send_id), send_id) &&
-                      identical(.mseg_chr(r$uso), "envio") && !isTRUE(r$eliminado), reg)
+                      identical(.mseg_chr(r$uso), "envio") && !isTRUE(r$eliminado) && !isTRUE(r$ingresos), reg)
   propios[setdiff(names(propios), vigente)]
 }
 
@@ -130,7 +130,7 @@ collection_mail_borrador_eliminar <- function(sid, campaign_id, send_id, mailchi
 #' @param excluidos_app,control_app de esa lista, quienes no deben recibir: ya respondieron, grupo de control.
 #' @param con_publico,con_excluye,con_control correos con cada etiqueta en Mailchimp.
 #' @param equivale vector con nombre: correo personal cargado -> correo de la lista de la misma persona.
-#' @param motivos lista con nombre de correos fuera de la lista con causa conocida (`otro_publico`, `rechazo`).
+#' @param motivos lista con nombre de correos fuera de la lista con causa conocida (`otro_publico`, `rechazo`, `no_contactar`).
 #' @keywords internal
 .mborr_comparar <- function(lista, excluidos_app, control_app, con_publico, con_excluye, con_control,
                             equivale = character(0), motivos = list()) {
@@ -146,10 +146,12 @@ collection_mail_borrador_eliminar <- function(sid, campaign_id, send_id, mailchi
   resto <- setdiff(sobran, c(respondio, control))
   otro <- intersect(resto, motivos$otro_publico); resto <- setdiff(resto, otro)
   rechazo <- intersect(resto, motivos$rechazo); resto <- setdiff(resto, rechazo)
+  no_contactar <- intersect(resto, motivos$no_contactar); resto <- setdiff(resto, no_contactar)
   sin_etiqueta <- setdiff(faltan, persona(con_publico))
   marcados <- setdiff(faltan, sin_etiqueta)
   list(lista = esperados, reciben = reciben, coinciden = intersect(esperados, reciben), correos = reciben_correos,
-       de_mas = Filter(length, list(respondio = respondio, control = control, otro_publico = otro, rechazo = rechazo, fuera_de_lista = resto)),
+       de_mas = Filter(length, list(respondio = respondio, control = control, otro_publico = otro, rechazo = rechazo,
+                                no_contactar = no_contactar, fuera_de_lista = resto)),
        de_menos = Filter(length, list(sin_etiqueta = sin_etiqueta, excluidos = marcados)))
 }
 
@@ -183,7 +185,8 @@ collection_mail_borrador_eliminar <- function(sid, campaign_id, send_id, mailchi
     if (nzchar(excluye)) .metq_ya_respondieron(session, campaign, store, aud$emails) else character(0),
     if (nzchar(control)) tolower(.mreg_control_claves(store)) else character(0),
     e$publico$correos, e$excluye$correos, e$control$correos, equivale,
-    list(otro_publico = unlist(aud$fuera[c("otro_publico", "sin_decidir")], use.names = FALSE), rechazo = aud$fuera$rechazo))
+    list(otro_publico = unlist(aud$fuera[c("otro_publico", "sin_decidir")], use.names = FALSE), rechazo = aud$fuera$rechazo,
+         no_contactar = aud$fuera$no_contactar))
   e$equivale <- equivale
   e
 }
@@ -238,7 +241,7 @@ collection_mail_destinatarios_corregir <- function(sid, campaign_id, send_id = N
     movs <- c(movs, list(list(accion = "poner", tag_id = if (nzchar(e$control$id)) e$control$id else .mc_tag_id(e$key, e$list_id, e$control$tag),
                               correos = correos_de(m$control))))
   }
-  resto <- unlist(m[c("otro_publico", "rechazo", "fuera_de_lista")], use.names = FALSE)
+  resto <- unlist(m[c("otro_publico", "rechazo", "no_contactar", "fuera_de_lista")], use.names = FALSE)
   if (length(resto)) movs <- c(movs, list(list(accion = "quitar", tag_id = e$publico$id, correos = correos_de(resto))))
   if (!length(movs)) return(.mborr_respuesta(e, corregido = 0L))
   personas <- length(unlist(m, use.names = FALSE))

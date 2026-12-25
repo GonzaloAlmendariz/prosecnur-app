@@ -1,5 +1,5 @@
 // La vista del operador del guion de llamada: la llamada como la lee quien llama, con un caso de ejemplo (los campos
-// con su valor), las respuestas a las objeciones y el catálogo de Status con el que registra el resultado. Se dibuja
+// con su valor), las respuestas a las objeciones y el catálogo de status con el que registra el resultado. Se dibuja
 // con el borrador, así que lo que se escribe a la izquierda se ve aquí al instante. El paso que se edita se resalta.
 
 import { useEffect, useState } from "react";
@@ -47,7 +47,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
     if (caso.responsable) setOperador((o) => (o === (operadores[0] ?? SIN_OPERADOR) ? caso.responsable : o));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caso]);
-  const valores = { Nombre: nombre, Operador: operador, Estudio: estudio };
+  const valores = { ...caso?.datos, Nombre: nombre, Operador: operador, Estudio: estudio };
   const grupos = statusPorClase(config.status);
 
   return (
@@ -93,8 +93,8 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
               <button type="button" className="rec-guion-linea-boton" onClick={() => onElegirPaso(p.id)} aria-label={`Editar el paso ${i + 1}`}>
                 <span className="rec-guion-linea-num" aria-hidden>{i + 1}</span>
                 <span className="rec-guion-linea-cuerpo">
-                  <span className="rec-guion-linea-titulo">{p.titulo || "Paso sin título"}</span>
-                  <span className="rec-guion-linea-texto">
+                  <span className="rec-guion-linea-titulo">{p.titulo || "Paso sin título"}{p.indicacion ? ", no se lee" : ""}</span>
+                  <span className={`rec-guion-linea-texto${p.indicacion ? " is-indicacion" : ""}`}>
                     {p.texto.trim() ? <TextoConCampos texto={p.texto} valores={valores} /> : <em>Sin texto</em>}
                   </span>
                 </span>
@@ -125,8 +125,8 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
         </section>
       ) : null}
 
-      <section className="rec-guion-vista-bloque" aria-label="Catálogo de Status">
-        <h4 className="rec-guion-eyebrow">Catálogo de Status</h4>
+      <section className="rec-guion-vista-bloque" aria-label="Catálogo de status">
+        <h4 className="rec-guion-eyebrow">Catálogo de status</h4>
         {grupos.length ? (
           <div className="rec-guion-status">
             {grupos.map((g) => (
@@ -141,7 +141,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
             ))}
           </div>
         ) : (
-          <p className="rec-guion-vacio">El catálogo de Status está vacío: se declara en Preparación › Status del barrido.</p>
+          <p className="rec-guion-vacio">El catálogo de status está vacío: se declara en Preparación › Status del barrido.</p>
         )}
       </section>
     </aside>

@@ -63,11 +63,11 @@ describe("Telefónica › Cierre del barrido", () => {
     expect(post[0].cuerpo).toEqual({ id: "telefonica.principal" });
     expect(contenedor.textContent).toContain("1,200 casos, 30 sin llamar.");
     expect(contenedor.textContent).toContain("1 caso tiene intentos o fecha y no status");
-    expect(contenedor.textContent).toContain("2 filas con datos no tienen llave");
+    expect(contenedor.textContent).toContain("2 filas con datos no tienen código");
   });
 
   it("un fallo muestra la causa y ningún conteo", async () => {
-    const causa = "La llave \"A-1\" está en más de una fila del libro de barrido.";
+    const causa = "El código \"A-1\" está en más de una fila del libro de barrido.";
     await montar(true, () => json({ error: { code: "E_COLLECTION_TELEFONICA_CIERRE_LLAVE_REPETIDA", message: causa } }, 422));
     await pulsar();
     expect(contenedor.textContent).toContain(causa);

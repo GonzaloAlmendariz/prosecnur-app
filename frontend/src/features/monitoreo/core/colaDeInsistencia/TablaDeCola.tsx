@@ -1,4 +1,4 @@
-import { ROTULO_DE_BAJA } from "../bajasDelCorreo";
+import type { NotaDeBaja } from "../bajasDelCorreo";
 import type { CasoDeCola } from "../colaDeInsistenciaModel";
 import { diasDesde, fechaDeCola, siglaDeCuota } from "../colaDeInsistenciaModel";
 import { faltaEnLaCuota, type AgendaDeRellamadas, type FaltantePorCuota } from "../rellamadas/agenda";
@@ -57,7 +57,7 @@ export function TablaDeCola({
 }: {
   casos: readonly CasoDeCola[];
   /** Si la persona del caso se dio de baja del correo. */
-  conBaja: (codigo: string) => boolean;
+  conBaja: NotaDeBaja;
   columnas: ColumnasDeCola;
   /** El momento de rellamada de cada caso que lo pide. */
   agenda: AgendaDeRellamadas;
@@ -104,7 +104,7 @@ export function TablaDeCola({
                   <span className={`mon-cola-resultado ${tonoDeResultado(caso.status)}`}>{caso.status || "—"}</span>
                 </td>
                 <td title={caso.observacion || undefined}>
-                  {conBaja(caso.codigo) ? <span className="mon-cola-baja">{ROTULO_DE_BAJA}</span> : null}
+                  {conBaja(caso.codigo) ? <span className="mon-cola-baja">{conBaja(caso.codigo)}</span> : null}
                   {caso.observacion || !conBaja(caso.codigo) ? <span className={caso.observacion ? "mon-cola-observacion" : "mon-cola-observacion is-vacia"}>
                     {caso.observacion || "Sin observación"}
                   </span> : null}

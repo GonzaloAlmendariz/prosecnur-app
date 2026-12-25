@@ -10,7 +10,7 @@ const con = (extra: object, status = "handed_off") => ({
 describe("formulario de captura", () => {
   it("una fila con nombre, plataforma, enlaces listos y última lectura", () => {
     expect(filaDeFormulario(con({}), 30, 30)).toMatchObject({
-      nombre: "Aplicación en aulas", plataforma: "Kobo", listos: "30 de 30", estado: { rotulo: "Listo", tono: "success" },
+      nombre: "Aplicación en aulas", plataforma: "Kobo", listos: "30 de 30 titulares", estado: { rotulo: "Listo", tono: "success" },
     });
   });
   it("sin fuente que lo lea, el identificador y la falta de lectura", () => {
@@ -21,7 +21,7 @@ describe("formulario de captura", () => {
   it("con los enlaces listos y entregados no queda nada sin comprobar", () => {
     const h = hechosDelCanal(con({}), 30, 30);
     expect(h.plataforma).toMatch(/^Leído el /);
-    expect(h).toMatchObject({ pulso: "30 de 30 listos", version: "Entregado a Monitoreo" });
+    expect(h).toMatchObject({ pulso: "30 de 30 titulares con enlace", version: "Entregado a Monitoreo" });
   });
   it("lo que no consta sigue sin comprobar", () => {
     expect(hechosDelCanal(con({ ultima_lectura: "" }, "draft"), 30, 12)).toEqual({});
