@@ -20,6 +20,7 @@ export type FilaDeImpresion = {
   hora: string;
   aula: string;
   aplicador: string;
+  visita: FichaImprimible["visita"];
   estado: FichaImprimible["estado"];
   generadaEn: string;
   cambios: FichaImprimible["cambios"];
@@ -32,6 +33,8 @@ export const TODAS = "todas";
 export const CON_FECHA = "con_fecha";
 export const SIN_FECHA = "sin_fecha";
 export const DESDE_HOY = "desde_hoy";
+/** Las aulas que falta visitar: ni aplicadas, ni reemplazadas, ni con rechazo. */
+export const POR_APLICAR = "por_aplicar";
 export const PENDIENTES = "pendientes";
 export const TITULAR = "Titular";
 
@@ -52,14 +55,15 @@ export function filasDeImpresion(unidades: readonly CollectionUnit[], fichas: re
     return {
       id: l.unitId, codigo: l.codigo, curso: l.curso, facultad: l.facultad,
       rol: u ? rolDeLaUnidad(u) : l.rol, reemplazaA: l.reemplazaA,
-      fecha: f?.fecha ?? "", hora: f?.hora ?? "", aula: f?.aula ?? "", aplicador: f?.aplicador ?? "",
+      fecha: f?.fecha ?? "", hora: f?.hora ?? "", aula: f?.aula ?? "", aplicador: f?.aplicador ?? "", visita: f?.visita ?? "",
       estado: f?.estado ?? "sin_generar", generadaEn: f?.generada_en ?? "", cambios: f?.cambios ?? [],
     };
   });
 }
 
-/** La que ya tiene día y no tiene ficha, o la que se imprimió y cambió: lo que hay que llevar de nuevo al campo. */
-export function porActualizar(f: Pick<FilaDeImpresion, "estado" | "fecha">): boolean {
+/** La que ya tiene día y no tiene ficha, o la que se imprimió y cambió, si su visita sigue pendiente. */
+export function porActualizar(f: Pick<FilaDeImpresion, "estado" | "fecha" | "visita">): boolean {
+  if (f.visita) return false;
   return f.estado === "cambio" || (f.estado === "sin_generar" && f.fecha !== "");
 }
 
@@ -91,7 +95,8 @@ export function opcionesDeFiltro(filas: readonly FilaDeImpresion[], hoy: string 
   const dias = [...cuentas(filas.map((f) => f.fecha))].sort((a, b) => a[0].localeCompare(b[0]));
   const conFecha = filas.filter((f) => f.fecha).length;
   const desdeHoy = filas.filter((f) => f.fecha >= hoy).length;
-  const pendientes = filas.filter((f) => f.estado !== "al_dia").length;
+  const pendientes = filas.filter((f) => f.estado !== "al_dia" && !f.visita).length;
+  const porAplicar = filas.filter((f) => !f.visita).length;
   return {
     rol: opcionesDeMuestra(filas.map((f) => f.rol)),
     facultad: [{ value: TODAS, label: "Todas las facultades" }, ...facultades.map(([f, c]) => ({ value: f, label: `${f} (${n(c)})` }))],
@@ -102,7 +107,7 @@ export function opcionesDeFiltro(filas: readonly FilaDeImpresion[], hoy: string 
       { value: SIN_FECHA, label: `Sin fecha (${n(filas.length - conFecha)})` },
       ...dias.map(([d, c]) => ({ value: d, label: `${fechaDia(d)} (${n(c)})` })),
     ],
-    estado: [{ value: TODAS, label: "Generadas o no" }, { value: PENDIENTES, label: `Sin generar o cambiadas (${n(pendientes)})` }],
+    estado: [{ value: TODAS, label: "Generadas o no" }, ...(porAplicar < filas.length ? [{ value: POR_APLICAR, label: `Por aplicar (${n(porAplicar)})` }] : []), { value: PENDIENTES, label: `Sin generar o cambiadas (${n(pendientes)})` }],
   };
 }
 
@@ -115,6 +120,7 @@ export function filtrarFilas(filas: readonly FilaDeImpresion[], f: FiltrosDeImpr
     if (f.rol !== TODAS && x.rol !== f.rol) return false;
     if (f.facultad !== TODAS && x.facultad !== f.facultad) return false;
     if (f.dia === DESDE_HOY ? !(x.fecha >= hoy) : f.dia === CON_FECHA ? !x.fecha : f.dia === SIN_FECHA ? Boolean(x.fecha) : f.dia !== TODAS && x.fecha !== f.dia) return false;
+    if ((f.estado === PENDIENTES || f.estado === POR_APLICAR) && x.visita) return false;
     if (f.estado === PENDIENTES && x.estado === "al_dia") return false;
     if (!partes.length) return true;
     const t = plano(`${x.codigo} ${x.curso} ${x.facultad} ${x.aula} ${x.aplicador}`);
@@ -130,6 +136,8 @@ export function enOrden(filas: readonly FilaDeImpresion[], porFecha: boolean): s
 }
 
 const CAUSA: Record<FichaImprimible["cambios"][number], string> = { aula: "el aula", plantilla: "la plantilla", enlace: "el enlace" };
+
+export const VISITA: Record<FichaImprimible["visita"], string> = { "": "Pendiente", aplicada: "Aplicada", reemplazada: "Reemplazada", rechazo: "Rechazo" };
 
 /** "Cambió el aula y la plantilla". */
 export function causaDelCambio(fila: Pick<FilaDeImpresion, "cambios">): string {

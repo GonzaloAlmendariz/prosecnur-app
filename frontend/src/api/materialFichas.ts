@@ -14,6 +14,8 @@ export type FichaImprimible = {
   hora: string;
   aula: string;
   aplicador: string;
+  /** Por qué el aula ya no se visita, según Monitoreo; vacío si falta visitarla. */
+  visita: "" | "aplicada" | "reemplazada" | "rechazo";
   estado: EstadoDeFicha;
   generada_en: string;
   cambios: CausaDeCambio[];
@@ -22,6 +24,7 @@ export type FichaImprimible = {
 export type FichasImprimibles = { fichas: FichaImprimible[]; con_agenda: boolean; con_reparto: boolean };
 
 const ESTADOS: readonly EstadoDeFicha[] = ["sin_generar", "al_dia", "cambio"];
+const VISITAS: readonly FichaImprimible["visita"][] = ["aplicada", "reemplazada", "rechazo"];
 const CAUSAS: readonly CausaDeCambio[] = ["aula", "plantilla", "enlace"];
 
 const registro = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -38,6 +41,7 @@ export function normalizarFichasImprimibles(crudo: unknown): FichasImprimibles {
       hora: texto(uno(f.hora)),
       aula: texto(uno(f.aula)),
       aplicador: texto(uno(f.aplicador)),
+      visita: VISITAS.find((v) => v === uno(f.visita)) ?? "",
       estado: ESTADOS.find((e) => e === uno(f.estado)) ?? "sin_generar",
       generada_en: texto(uno(f.generada_en)),
       cambios: CAUSAS.filter((c) => cambios.includes(c)),

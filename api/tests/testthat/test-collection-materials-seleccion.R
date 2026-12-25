@@ -108,6 +108,19 @@ test_that("una ficha generada pasa a cambiada si la agenda mueve el aula", {
   expect_identical(collection_material_fichas_get(fx$sid)$fichas[[1]]$cambios, list("aula"))
 })
 
+test_that("dice qué aulas ya no se visitan: las aplicadas según su parte o sus respuestas, las reemplazadas y las que rechazaron", {
+  fx <- .cmsel_seed(5L); on.exit(session_delete(fx$sid), add = TRUE)
+  visitas <- function() vapply(collection_material_fichas_get(fx$sid)$fichas, `[[`, "", "visita")
+  expect_identical(visitas(), rep("", 5L))
+  # El estado del circuito no prueba que se aplicó: lo prueba el parte.
+  .cmsel_agendar(fx, list(`CH 2` = list(sample_status = "reemplazada"), `CH 3` = list(sample_status = "RECHAZO"),
+                          `CH 4` = list(sample_status = "agendada", operational_status = "aplicada")))
+  session_set(fx$sid, "monitoreo_aulas_partes_campo", list(list(
+    operational_code = "CH 1", application_status = "APLICADA", applied_date = "2026-12-01", applied_by = "Ana Díaz"
+  )))
+  expect_identical(visitas(), c("aplicada", "reemplazada", "rechazo", "", ""))
+})
+
 test_that("la columna Observaciones de las relaciones de entrega da para escribir a mano", {
   ancho <- 1 - 2 * pulso_pdf_geo("portrait")$margin
   for (w in list(.cmsel_columnas(ancho), .mtpe_columnas(FALSE, TRUE, ancho), .mtpe_columnas(TRUE, FALSE, ancho))) {

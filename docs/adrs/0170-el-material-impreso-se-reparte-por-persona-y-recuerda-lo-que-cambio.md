@@ -70,5 +70,5 @@ lo que entra a cada persona, con una relación que dice también qué debe devol
 ## Consecuencias
 
 - Las capturas de la Sesión 2 y del capítulo 02 del libro cambian en Paquetes, Seguimiento y los nombres de las pestañas.
-- El motor no sabe si un aula ya se aplicó: una visita pasada sin ficha generada sigue en la lista hasta que se genera, y
-  el filtro "Desde hoy" la deja fuera.
+- Un aula aplicada, reemplazada o con rechazo ya no pide ficha. Que se aplicó lo dice Monitoreo, por el parte de campo o
+  por sus respuestas; una visita pasada sin parte ni respuestas sigue en la lista.

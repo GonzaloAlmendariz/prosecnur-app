@@ -11,6 +11,12 @@
   if (is.na(v)) "" else v
 }
 
+.cmsel_filas_de_monitoreo <- function(session) {
+  plan <- session[["monitoreo_aulas_plan"]]
+  if (is.data.frame(plan)) plan <- lapply(seq_len(nrow(plan)), function(i) as.list(plan[i, , drop = FALSE]))
+  Filter(is.list, plan %||% list())
+}
+
 .cmsel_codigo <- function(unit) .cmsel_txt((unit$dimensions %||% list())$legacy_ref %||% unit$operational_code)
 
 #' Agenda de cada unidad: fecha, hora, aula y aplicador, por `unit_id`.
@@ -19,21 +25,22 @@
 #' vino de una versión que no lo guardaba, por el código operativo.
 #' @keywords internal
 .cmsel_agenda <- function(session, units, con_reparto = TRUE) {
-  plan <- session[["monitoreo_aulas_plan"]]
-  if (is.data.frame(plan)) plan <- lapply(seq_len(nrow(plan)), function(i) as.list(plan[i, , drop = FALSE]))
-  plan <- Filter(is.list, plan %||% list())
+  plan <- .cmsel_filas_de_monitoreo(session)
   if (!length(plan)) return(list())
   cfg <- (session[["monitoreo_config"]] %||% list())[["aulas_universitarias"]] %||% list()
   reparto <- if (con_reparto) tryCatch(
     aulas_libro_asignados_por_codigo(plan, session[["monitoreo_aulas_disponibilidad"]], cfg = cfg),
     error = function(e) list()
   )
+  visitas <- if (con_reparto) .cmsel_visitas(session, plan, cfg) else character(length(plan))
   por_id <- new.env(parent = emptyenv()); por_codigo <- new.env(parent = emptyenv())
-  for (fila in plan) {
+  for (i in seq_along(plan)) {
+    fila <- plan[[i]]
     id <- .cmsel_txt(fila$collection_unit_id); codigo <- .cmsel_txt(fila$operational_code)
     dato <- list(
       fecha = .cmsel_fecha(fila$scheduled_date), hora = .cmsel_txt(fila$scheduled_time),
-      aula = .cmsel_txt(fila$scheduled_venue), aplicador = .cmsel_txt(if (nzchar(codigo)) reparto[[codigo]])
+      aula = .cmsel_txt(fila$scheduled_venue), aplicador = .cmsel_txt(if (nzchar(codigo)) reparto[[codigo]]),
+      visita = visitas[[i]]
     )
     if (nzchar(id)) assign(id, dato, envir = por_id)
     if (nzchar(codigo)) assign(codigo, dato, envir = por_codigo)
@@ -46,6 +53,22 @@
     if (!is.null(dato)) out[[id]] <- dato
   }
   out
+}
+
+# Las aulas que ya no se van a visitar: "aplicada", "reemplazada" o "rechazo"; vacío si la visita sigue pendiente. Que
+# se aplicó lo decide `monitoreo_aulas_aula_aplicada()`, la misma respuesta que dan Monitoreo y el libro.
+.cmsel_visitas <- function(session, plan, cfg) {
+  partes <- session[["monitoreo_aulas_partes_campo"]] %||% cfg[["partes_campo"]] %||% list()
+  efectivas <- tryCatch(
+    monitoreo_aulas_efectivas_por_aula(plan, (session[["monitoreo_snapshot"]] %||% list())$data, cfg),
+    error = function(e) NULL
+  )
+  aplicadas <- monitoreo_aulas_aula_aplicada(plan, partes = partes, efectivas = efectivas)
+  vapply(seq_along(plan), function(i) {
+    if (isTRUE(aplicadas[[i]])) return("aplicada")
+    muestra <- monitoreo_aulas_estado_muestra(plan[[i]]$sample_status)
+    if (muestra %in% c("reemplazada", "rechazo")) muestra else ""
+  }, "")
 }
 
 .cmsel_fecha <- function(x) {
@@ -120,7 +143,7 @@ collection_material_fichas_get <- function(sid) {
     cambios <- if (is.null(g)) character(0) else .cmsel_cambios(g, aula, plantilla, deployment)
     list(
       unit_id = id, fecha = .cmsel_txt(cita$fecha), hora = .cmsel_txt(cita$hora), aula = aula,
-      aplicador = .cmsel_txt(cita$aplicador),
+      aplicador = .cmsel_txt(cita$aplicador), visita = .cmsel_txt(cita$visita),
       estado = if (is.null(g)) "sin_generar" else if (length(cambios)) "cambio" else "al_dia",
       generada_en = if (is.null(g)) "" else g$en, cambios = as.list(cambios)
     )
