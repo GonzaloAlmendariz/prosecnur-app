@@ -387,9 +387,9 @@ collection_traer_peek <- function(sid, path = NULL) {
       for (campo in c("subject", "preheader", "opening")) aqui[[i]][[campo]] <- sends[[i]][[campo]]
     } else if (i <= 10L) {
       k <- k + 1L
-      nuevo <- sends[[i]]
-      nuevo$send_id <- sprintf("recordatorio-%d", k)
-      aqui[[i]] <- nuevo
+      envio <- sends[[i]]
+      envio$send_id <- sprintf("recordatorio-%d", k)
+      aqui[[i]] <- envio
     }
   }
   campaign$sends <- aqui
