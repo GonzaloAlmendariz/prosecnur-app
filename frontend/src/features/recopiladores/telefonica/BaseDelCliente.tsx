@@ -396,7 +396,8 @@ function FilasLeidas({ base }: { base: Base }) {
   const tabla: PulsoTableColumna<FilaDeVista>[] = columnas.map((c) => ({
     id: c,
     encabezado: c,
-    ancho: Math.min(240, Math.max(120, c.length * 9 + 32)),
+    // El nombre de la persona es más largo que su encabezado.
+    ancho: c === "Nombre" ? 190 : Math.min(240, Math.max(120, c.length * 9 + 32)),
     celda: (f) => f.valores[c] ?? "",
   }));
   const datos = filas.map((valores, i) => ({ id: String(i), valores }));
