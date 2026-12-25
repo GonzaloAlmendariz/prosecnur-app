@@ -104,7 +104,7 @@ collection_plan_con_agenda <- function(session, plan, agenda = NULL) {
 }
 
 #' Las fichas del plan con lo que permite elegir cuáles imprimir. Lectura pura.
-#' @export
+#' @keywords internal
 collection_material_fichas_get <- function(sid) {
   session <- session_get(sid)
   state <- .collection_current(session)
@@ -192,17 +192,21 @@ collection_material_fichas_get <- function(sid) {
   sprintf("%s %d %s", dias[[p$wday + 1L]], p$mday, meses[[p$mon + 1L]])
 }
 
+# Columnas de la relación. Observaciones se escribe a mano: se lleva el ancho que dejan las demás.
+.cmsel_columnas <- function(ancho) {
+  w <- c(Fecha = 0.09, Hora = 0.055, `Código` = 0.075, `Curso y facultad` = 0.185, Aula = 0.115, Elegibles = 0.075, Entregada = 0.085)
+  c(w, Observaciones = ancho - sum(w))
+}
+
 # Relación de entrega de un aplicador: qué fichas lleva, en qué día, hora y aula, y las firmas.
 .cmsel_relacion_pdf <- function(proyecto, entrega, out_pdf) {
   ctx <- list(estudio = .cmsel_txt(proyecto$name))
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   m <- geo$margin; ancho <- 1 - 2 * m
   filas <- entrega$filas
-  rot <- c("Fecha", "Hora", "Código", "Curso y facultad", "Aula", "Elegibles", "Entregada", "Observaciones")
-  anchos <- c(0.095, 0.065, 0.085, NA, 0.13, 0.085, 0.085, 0.13)
-  anchos[is.na(anchos)] <- ancho - sum(anchos, na.rm = TRUE)
+  anchos <- .cmsel_columnas(ancho); rot <- names(anchos)
   xs <- m + c(0, cumsum(anchos))
-  fila_h <- .mtp_py(26, geo); cab_h <- .mtp_py(18, geo); firmas_h <- .mtp_py(98, geo)
+  fila_h <- .mtp_py(32, geo); cab_h <- .mtp_py(18, geo); firmas_h <- .mtp_py(98, geo)
   pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   dias <- length(unique(Filter(nzchar, vapply(filas, `[[`, "", "fecha"))))

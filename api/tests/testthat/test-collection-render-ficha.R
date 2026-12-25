@@ -753,3 +753,13 @@ test_that("un texto ya limpio no se mueve, y el vacio sigue cayendo al fallback"
   expect_identical(prosecnurapp:::.crf_txt(""), "Por confirmar")
   expect_identical(prosecnurapp:::.crf_txt("", ""), "")
 })
+
+test_that("Observaciones trae tres renglones en la ficha de fábrica y no le quita filas a los datos", {
+  res <- .crf_log_plan_item(collection_material_builtin_template())
+  L <- res$L; log <- res$item
+  renglones <- length(collection_material_application_log_labels()) + .CRF_LOG_RENGLONES_PROSA
+  expect_gte(log$height + 1e-9, 0.028 + (renglones - 1L) * L$log_row_step_prosa + .CRF_LOG_AIRE_PIE)
+  expect_true(.crf_log_en_prosa(collection_material_application_log_labels()))
+  expect_false(.crf_log_en_prosa(list("Observaciones: | Aula:")))
+  expect_false(.crf_log_en_prosa(list("Observaciones:", "Aplicador:")))
+})

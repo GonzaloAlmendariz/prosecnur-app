@@ -56,6 +56,8 @@
     y_log_rows = 0.168,
     log_row_step = 0.032,
     log_row_step_min = 0.020,
+    # Paso mínimo para escribir a mano una observación de varios renglones: 7 mm en A4.
+    log_row_step_prosa = 0.0236,
     # Suelo del registro: por debajo empieza el pie. `application_log` admite
     # hasta 6 renglones por contrato y la banda no da para seis al paso comodo,
     # asi que reparte igual que el grid en vez de escribir sobre el logo.
@@ -659,7 +661,9 @@ collection_material_draw_page <- function(page, page_no = 1L, total_pages = 1L,
 .crf_flow_plan <- function(blocks, L, type, geo, payload = "") {
   flow_types <- c("body", "field_grid", "divider", "instructions", "application_log")
   items <- .crf_flow_unicos(Filter(function(b) b$type %in% flow_types, blocks %||% list()))
-  gap <- 0.018
+  # Con «Observaciones» de varios renglones, los bloques se acercan un poco: ese alto es el que se escribe a mano.
+  en_prosa <- any(vapply(items, function(b) identical(b$type, "application_log") && .crf_log_en_prosa(b$labels), TRUE))
+  gap <- if (en_prosa && isTRUE(L$qr_full_width)) 0.014 else 0.018
   # **El enlace pide lo que ocupa, no un alto de catalogo.**
   #
   # 0.085 era el sitio de tres lineas de URL, y el dibujante de mas abajo ya
@@ -714,7 +718,7 @@ collection_material_draw_page <- function(page, page_no = 1L, total_pages = 1L,
       return(if (n > 1L) (n - 1L) * L$row_step else L$row_step * 0.6)
     }
     if (identical(b$type, "application_log")) {
-      n <- as.integer(b$rows %||% 3L)
+      n <- as.integer(b$rows %||% 3L) + if (.crf_log_en_prosa(b$labels)) .CRF_LOG_RENGLONES_PROSA else 0L
       return(if (n > 1L) (n - 1L) * L$log_row_step else L$log_row_step * 0.6)
     }
     0
@@ -757,15 +761,20 @@ collection_material_draw_page <- function(page, page_no = 1L, total_pages = 1L,
   # mas apretado que el propio bloque admite antes de recortar. Por debajo de
   # eso el bloque no se aprieta, pierde filas.
   elastic <- Filter(function(b) b$type %in% c("field_grid", "application_log"), items)
-  min_h <- function(b) {
+  min_h <- function(b, prosa = TRUE) {
     if (identical(b$type, "field_grid")) {
       n <- length(.crf_emparejar(b$rows %||% list(), .crf_hueco_medio(L), type$body, geo))
       return(if (n > 1L) (n - 1L) * L$row_step_min else 0)
     }
     n <- as.integer(b$rows %||% 3L)
+    if (prosa && .crf_log_en_prosa(b$labels)) {
+      return(0.028 + (n + .CRF_LOG_RENGLONES_PROSA - 1L) * L$log_row_step_prosa + .CRF_LOG_AIRE_PIE)
+    }
     0.028 + (if (n > 1L) (n - 1L) * L$log_row_step_min else 0)
   }
+  # Los renglones extra de «Observaciones» se piden solo si no le quitan filas a los datos del aula.
   minimos <- vapply(elastic, min_h, numeric(1))
+  if (sum(minimos) > available) minimos <- vapply(elastic, min_h, numeric(1), prosa = FALSE)
   nats <- vapply(elastic, nat_h, numeric(1))
   elastic_h <- list()
   if (sum(minimos) <= available && length(elastic)) {
@@ -904,6 +913,15 @@ collection_material_draw_page <- function(page, page_no = 1L, total_pages = 1L,
   # truncar el nombre. Es el unico caso en que el bloque crece, y `fixed_h`
   # cuenta las lineas que este mismo calculo devuelve, no un supuesto.
   list(lines = .crf_wrap(texto, as.integer(round(chars / minimo)), 3L), size = size * minimo)
+}
+
+# «Observaciones» es la única casilla que se llena con frases: si cierra el registro, le siguen dos renglones en blanco.
+.CRF_LOG_RENGLONES_PROSA <- 2L
+# Aire entre el último renglón y la línea del pie de página.
+.CRF_LOG_AIRE_PIE <- 0.008
+.crf_log_en_prosa <- function(labels) {
+  etiquetas <- trimws(as.character(unlist(labels %||% list(), use.names = FALSE)))
+  length(etiquetas) > 0L && grepl("^observaciones\\b[^|]*$", tolower(etiquetas[[length(etiquetas)]]))
 }
 
 #' Casillas del registro, quitando la que la ficha ya responde impresa.
@@ -1225,10 +1243,18 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
         )
         rows_n <- max_log
       }
-      log_step <- if (rows_n > 1L) min(L$log_row_step, banda_log / (rows_n - 1L)) else 0
+      # Los renglones extra de «Observaciones» entran mientras quede alto para escribir en todos.
+      extra <- 0L
+      if (.crf_log_en_prosa(utils::head(etiquetas, rows_n))) {
+        caben <- as.integer(floor((banda_log - .CRF_LOG_AIRE_PIE) / L$log_row_step_prosa + 1e-6)) + 1L
+        extra <- max(0L, min(.CRF_LOG_RENGLONES_PROSA, caben - rows_n))
+        if (extra > 0L) banda_log <- banda_log - .CRF_LOG_AIRE_PIE
+      }
+      renglones <- rows_n + extra
+      log_step <- if (renglones > 1L) min(L$log_row_step, banda_log / (renglones - 1L)) else 0
       # El rotulo va centrado en `y_top`; el ultimo renglon termina en su raya,
       # 0.006 por debajo de la linea de texto.
-      y_ultimo <- y0 - (max(1L, rows_n) - 1L) * log_step
+      y_ultimo <- y0 - (max(1L, renglones) - 1L) * log_step
       zones[[length(zones) + 1L]] <- .cmz_zone(
         log_block$block_id, "application_log", L$x_left, item$right_edge,
         min(y_ultimo - 0.007, y_ultimo - em(type$caption) / 2),
@@ -1255,7 +1281,8 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
             x = L$x_left, y = y, just = "left", default.units = "npc",
             gp = grid::gpar(col = if (con_etiqueta) tokens$soft else tokens$faint, fontsize = type$caption)
           )
-          inicio <- if (con_etiqueta) L$x_left + L$log_label_w else L$x_left + 0.03
+          # El renglón entero arranca donde los de su columna, no más a la derecha.
+          inicio <- if (con_etiqueta) L$x_left + L$log_label_w * 0.72 else L$x_left + 0.03
           pulso_pdf_hairline(inicio, item$right_edge, y - 0.006, tokens = tokens, lwd = 0.5)
         } else {
           medio <- L$x_left + (item$right_edge - L$x_left) / 2
@@ -1274,6 +1301,9 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
             )
           }
         }
+      }
+      for (k in seq_len(extra)) {
+        pulso_pdf_hairline(L$x_left, item$right_edge, y0 - (rows_n + k - 1L) * log_step - 0.006, tokens = tokens, lwd = 0.5)
       }
     } else if (identical(item$type, "link")) {
       # `item$y_top` es el punto mas alto que ocupa el bloque -igual que
