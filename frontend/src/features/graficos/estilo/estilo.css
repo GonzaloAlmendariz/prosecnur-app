@@ -222,11 +222,6 @@
   outline-offset: 1px;
 }
 
-.pulso-f6-estilo-opcion input {
-  margin: 2px 0 0;
-  accent-color: var(--module-accent);
-}
-
 .pulso-f6-estilo-opcion-texto {
   display: flex;
   flex-direction: column;

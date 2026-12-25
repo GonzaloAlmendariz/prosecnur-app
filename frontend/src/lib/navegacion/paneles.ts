@@ -112,6 +112,16 @@ export function searchConPanel(search: string, panel: PanelDeclarado): string {
   return comoSearch(params);
 }
 
+/**
+ * URL que abre el panel en su inicio, sin `foco`: el de la dirección es de la
+ * vista de atrás (la fila elegida) y el panel lo leería como uno de los suyos.
+ */
+export function searchConPanelEnInicio(search: string, panel: PanelDeclarado): string {
+  const params = comoParams(searchConPanel(search, panel));
+  params.delete(PARAMS_DIRECCION.foco);
+  return comoSearch(params);
+}
+
 /** URL que cierra el panel, preservando todo lo demás. */
 export function searchSinPanel(search: string, panel: PanelDeclarado): string {
   const params = comoParams(search);
@@ -137,7 +147,7 @@ export type ControlPanel = {
  */
 export function usePanelDireccionable(
   panel: PanelDeclarado,
-): ControlPanel {
+): ControlPanel & { /** Sin el `foco` de la vista de atrás, para un panel que usa `foco` en lo suyo. */ abrirEnInicio: () => void } {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -161,6 +171,10 @@ export function usePanelDireccionable(
     escribir(searchConPanel(location.search, panel));
   }, [escribir, location.search, panel]);
 
+  const abrirEnInicio = useCallback(() => {
+    escribir(searchConPanelEnInicio(location.search, panel));
+  }, [escribir, location.search, panel]);
+
   const cerrar = useCallback(() => {
     escribir(searchSinPanel(location.search, panel));
   }, [escribir, location.search, panel]);
@@ -173,6 +187,7 @@ export function usePanelDireccionable(
   return {
     abierto,
     abrir,
+    abrirEnInicio,
     cerrar,
     alternar,
     props: { "data-pulso-panel": panel.id },

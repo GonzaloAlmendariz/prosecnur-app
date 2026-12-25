@@ -265,16 +265,7 @@
 }
 
 .pulso-sig-opcion-rotulo {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--pulso-space-2);
   cursor: pointer;
-}
-
-.pulso-sig-opcion-rotulo input {
-  margin: 2px 0 0;
-  accent-color: var(--pulso-module-processing);
 }
 
 .pulso-sig-opcion-texto {

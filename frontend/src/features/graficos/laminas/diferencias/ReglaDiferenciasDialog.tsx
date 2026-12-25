@@ -4,6 +4,7 @@
 // paso a paso libre. «Aplicar al informe» guarda la regla en el proyecto.
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { RadioDeTarjeta } from "../../../../components/RadioDeTarjeta";
 import { AlertCircle, AlertTriangle, Scale } from "../../../../vendor/lucide-react";
 import {
   getDiferenciasRegla,
@@ -314,7 +315,7 @@ function OpcionRadio<K extends string>({ nombre, valor, actual, recomendada, tit
   return (
     <Panel className={`pulso-sig-opcion${elegida ? " is-elegida" : ""}`}>
       <label className="pulso-sig-opcion-rotulo">
-        <input type="radio" name={nombre} value={valor} checked={elegida} onChange={() => onElegir(valor)} />
+        <RadioDeTarjeta name={nombre} value={valor} checked={elegida} onChange={() => onElegir(valor)} />
         <span className="pulso-sig-opcion-texto">
           <span className="pulso-sig-opcion-titulo">{titulo}{recomendada && <span className="pulso-sig-recomendada">Recomendada</span>}</span>
           <span className="pulso-sig-opcion-detalle">{detalle}</span>

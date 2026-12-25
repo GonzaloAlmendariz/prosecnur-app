@@ -12,6 +12,7 @@
 // =============================================================================
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { RadioDeTarjeta } from "../../../components/RadioDeTarjeta";
 import { createPortal } from "react-dom";
 import { Check, GripVertical, Search, X } from "../../../vendor/lucide-react";
 import { compactTitle, nodeDisplayName } from "./DetalleNodo";
@@ -423,12 +424,14 @@ export function ConnectionConditionPicker({
             <fieldset className="xfc-ops">
               <legend className="xfc-oculto">Cómo combinar</legend>
               <label className={combiner === "and" ? "xfc-op is-on" : "xfc-op"}>
-                <input type="radio" name={`${tituloId}-comb`} checked={combiner === "and"} onChange={() => setCombiner("and")} />
+                <RadioDeTarjeta name={`${tituloId}-comb`} checked={combiner === "and"} onChange={() => setCombiner("and")} />
                 <span><strong>Y</strong>, deben cumplirse las dos</span>
+                {combiner === "and" ? <Check size={13} className="xfc-op__ok" aria-hidden="true" /> : null}
               </label>
               <label className={combiner === "or" ? "xfc-op is-on" : "xfc-op"}>
-                <input type="radio" name={`${tituloId}-comb`} checked={combiner === "or"} onChange={() => setCombiner("or")} />
+                <RadioDeTarjeta name={`${tituloId}-comb`} checked={combiner === "or"} onChange={() => setCombiner("or")} />
                 <span><strong>O</strong>, basta con una</span>
+                {combiner === "or" ? <Check size={13} className="xfc-op__ok" aria-hidden="true" /> : null}
               </label>
             </fieldset>
           </>

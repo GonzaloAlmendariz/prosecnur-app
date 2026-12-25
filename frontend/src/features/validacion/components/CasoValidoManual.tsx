@@ -6,6 +6,7 @@
 // condiciones puestas, cuántos casos cuentan en total.
 
 import { useEffect, useId, useRef, useState } from "react";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import {
   apiV2CasoValidoColumnas,
   apiV2CasoValidoEfecto,
@@ -19,6 +20,8 @@ import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import { Plus, X } from "../../../vendor/lucide-react";
 import { casosQueCumplen, condicionDesdeBorrador, textoCondicion, type Sentido } from "../casoValidoManualModel";
 import { LoadingBlock } from "../../../components/States";
+
+const SENTIDOS: readonly { id: Sentido; rotulo: string }[] = [{ id: "es", rotulo: "Es" }, { id: "no_es", rotulo: "No es" }];
 
 export function CasoValidoManual({
   baseNombre,
@@ -159,10 +162,11 @@ export function CasoValidoManual({
               </div>
               {col ? (
                 <>
-                  <div className="pulso-cvm-fila" role="radiogroup" aria-label="Sentido de la condición">
+                  <div className="pulso-cvm-fila">
                     <span>Cuenta si</span>
-                    <label><input type="radio" name={`${id}-sentido`} checked={sentido === "es"} onChange={() => setSentido("es")} /> es</label>
-                    <label><input type="radio" name={`${id}-sentido`} checked={sentido === "no_es"} onChange={() => setSentido("no_es")} /> no es</label>
+                    <GlidingRadioGroup value={sentido} options={SENTIDOS} getOptionValue={(o) => o.id} onValueChange={setSentido} className="pulso-segmentado is-compacto" aria-label="Sentido de la condición">
+                      {(o) => o.rotulo}
+                    </GlidingRadioGroup>
                   </div>
                   <ul className="pulso-cvm-valores" aria-label={`Valores de ${col.variable}`}>
                     {col.valores.map((v) => {

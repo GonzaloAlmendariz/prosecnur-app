@@ -52,16 +52,8 @@
   clear: both;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pulso-space-2) var(--pulso-space-4);
+  gap: var(--pulso-space-2);
 }
-.pulso-cv2-pal-union-opcion {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  font-size: var(--pulso-type-body-size);
-  color: var(--pulso-text);
-}
-
 .pulso-cv2-pal-aviso {
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3);

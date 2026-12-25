@@ -11,6 +11,7 @@
 // La lógica vive en `armonizacionModel`; aquí sólo hay render y eventos.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { GlidingRadioGroup } from "../../components/GlidingRadioGroup";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useInRouterContext, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -740,6 +741,8 @@ function EscalaComun({
 
 // ---- Mapa de una base -----------------------------------------------------------
 
+const COMPARABLE = [{ valor: true, rotulo: "Comparable" }, { valor: false, rotulo: "No comparable" }] as const;
+
 function MapaDeBase({
   anclaId,
   base,
@@ -783,7 +786,6 @@ function MapaDeBase({
   const opciones = codigos
     .filter((c) => c.etiqueta)
     .map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta ?? c.codigo }));
-  const nombreGrupo = `pulso-armon-comparable-${base}`;
 
   return (
     <section
@@ -795,26 +797,16 @@ function MapaDeBase({
         <h3 id={anclaId} tabIndex={-1}>
           {base} <small>{rotulo}</small>
         </h3>
-        <div className="pulso-armon-comparable" role="radiogroup" aria-label={`¿${base} es comparable?`}>
-          <label>
-            <input
-              type="radio"
-              name={nombreGrupo}
-              checked={comparable === true}
-              onChange={() => despachar({ tipo: "comparable", base, valor: true })}
-            />
-            Comparable
-          </label>
-          <label>
-            <input
-              type="radio"
-              name={nombreGrupo}
-              checked={comparable === false}
-              onChange={() => despachar({ tipo: "comparable", base, valor: false })}
-            />
-            No comparable
-          </label>
-        </div>
+        <GlidingRadioGroup<(typeof COMPARABLE)[number], boolean | "">
+          value={comparable ?? ""}
+          options={COMPARABLE}
+          getOptionValue={(o) => o.valor}
+          onValueChange={(valor) => { if (valor !== "") despachar({ tipo: "comparable", base, valor }); }}
+          className="pulso-segmentado is-compacto"
+          aria-label={`¿${base} es comparable?`}
+        >
+          {(o) => o.rotulo}
+        </GlidingRadioGroup>
       </div>
 
       <label className="pulso-armon-nota-campo">

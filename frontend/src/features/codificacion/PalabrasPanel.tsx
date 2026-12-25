@@ -7,6 +7,7 @@
 // «Guardar» van en la barra, fuera del scroll, para que sigan a mano en una lista larga.
 
 import { useId } from "react";
+import { RadioDeTarjeta } from "../../components/RadioDeTarjeta";
 import { useInRouterContext } from "react-router-dom";
 import type { FraseDetectada, PalabraReconocida } from "../../api/textoAbierto";
 import { EstadoVacio } from "../../components/EstadoVacio";
@@ -52,9 +53,9 @@ export function readinessPalabras(estado: EstadoPalabras): string {
 export function PalabrasBoton() {
   const panel = usePanelDireccionable(PANEL_PALABRAS);
   return (
-    <PulsoButton variant="secondary" size="sm" onClick={panel.abrir} aria-haspopup="dialog" data-plf-abrir="palabras">
+    <PulsoButton variant="secondary" size="sm" onClick={panel.abrir} aria-haspopup="dialog" title="Palabras" data-plf-abrir="palabras">
       <Tags size={14} aria-hidden="true" />
-      Palabras
+      <span className="pulso-cc-palabras-rotulo">Palabras</span>
     </PulsoButton>
   );
 }
@@ -128,9 +129,8 @@ export function PalabrasBarra({ estado, despachar, onGuardar }: BarraProps) {
           <legend>¿Cuál se muestra?</legend>
           <div className="pulso-cv2-pal-union-opciones">
             {estado.union.opciones.map((o) => (
-              <label key={o} className="pulso-cv2-pal-union-opcion">
-                <input
-                  type="radio"
+              <label key={o} className="pulso-tarjeta-de-opcion">
+                <RadioDeTarjeta
                   name={idRadios}
                   value={o}
                   checked={estado.union?.mostrar === o}
