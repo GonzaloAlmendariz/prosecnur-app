@@ -1,5 +1,5 @@
 /**
- * ADR 0166 §4: un traspaso entre módulos enlaza a una vista que existe.
+ * ADR 0169 §4: un traspaso entre módulos enlaza a una vista que existe.
  *
  * Material de campo recibe la muestra de Cálculo de muestra y de Hojas de ruta y le entrega el campo a Monitoreo. Cada
  * traspaso es un enlace a la vista exacta del otro módulo: si esa vista cambia de sección, el enlace abre otra cosa sin

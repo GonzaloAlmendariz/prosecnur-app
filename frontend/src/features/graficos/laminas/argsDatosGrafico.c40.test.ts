@@ -215,7 +215,7 @@ describe("C40 · ASIGNAR", () => {
     expect(nombres(mapa, { scope: "overview_koica" }, "p_mapa_cobertura_territorial")).not.toContain("ubigeo");
   });
   it("mapa distrital: casos mínimos y cortes, con su guarda; sin cortes escritos las clases salen de los datos", () => {
-    expect(nombres(distrital, {}, "p_mapa_resultado_distrital")).toEqual(["var", "cruces", "corte", "min_n", "cortes"]);
+    expect(nombres(distrital, {}, "p_mapa_resultado_distrital")).toEqual(["var", "rotulo", "cruces", "corte", "min_n", "cortes"]);
     expect(campo(distrital, {}, "p_mapa_resultado_distrital", "min_n")?.ayuda).toBe(AYUDA_MIN_N);
     const cortes = campo(distrital, {}, "p_mapa_resultado_distrital", "cortes");
     // Mapas por la pregunta de lugar (2026-12-19): ya no hay 55, 65 y 75 de fábrica; el motor saca las clases de los datos.
@@ -393,5 +393,24 @@ describe("cuántos públicos tiene una lámina por temas (loop UI, Arte lámina 
     const { publicosDistintos } = await import("./argsDatosGrafico");
     expect(publicosDistintos({ t1: ["docentes$a", "administrativos$a"], t2: ["docentes$b", "estudiantes$b"] })).toBe(3);
     expect(publicosDistintos({ t1: ["docentes$a", "estudiantes$a"] })).toBe(2);
+  });
+});
+
+describe("opciones del motor que ganaron control (25-12)", () => {
+  const suelto = (g: string, arg: string, v: Record<string, unknown> = {}) => nombres([a(arg, "string")], v, g);
+  it("cada una sale en su tipo y no en otro", () => {
+    for (const [g, arg] of [
+      ["p_sintesis_calor", "orden"], ["p_sintesis_premisas", "orden_por"], ["p_sintesis_pendiente", "etiqueta_anterior"],
+      ["p_sintesis_pendiente", "etiqueta_actual"], ["p_citas", "max_citas"], ["p_lineas_nivel", "leyenda_series"],
+      ["p_mapa_distribucion", "ancho_mapa"], ["p_mapa_resultado_distrital", "rotulo"], ["p_tabla_indicadores", "decimales"],
+    ] as const) {
+      expect(suelto(g, arg), `${g} ${arg}`).toHaveLength(1);
+      expect(suelto("p_barras_categoricas", arg), arg).toEqual([]);
+    }
+  });
+  it("con su guarda: ordenar por un público no aplica al orden declarado, ni la numeración sin grupos", () => {
+    expect(suelto("p_sintesis_premisas", "orden_por", { orden: "declarado" })).toEqual([]);
+    expect(suelto("p_barras_multiapiladas", "prefijo_grupos", { modo: "var" })).toEqual([]);
+    expect(suelto("p_barras_multiapiladas", "prefijo_grupos", { modo: "cruce" })).toEqual(["prefijo_grupos"]);
   });
 });

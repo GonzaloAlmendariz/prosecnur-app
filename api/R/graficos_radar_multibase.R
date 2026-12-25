@@ -1251,6 +1251,7 @@ p_radar_publicos <- function(
     }
     attr(grafico, "pulso_espec") <- espec
   }
+  if (.solo_espec()) return(grafico)
   if (!requireNamespace("gridExtra", quietly = TRUE) ||
       !requireNamespace("cowplot", quietly = TRUE)) {
     return(grafico)

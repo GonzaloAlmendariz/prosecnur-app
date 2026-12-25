@@ -117,14 +117,18 @@
   ring <- do.call(rbind, lapply(espec$anillos, function(v) data.frame(r = v, x = rr(v) * cos(c(ang, ang[1])), y = rr(v) * sin(c(ang, ang[1])))))
   serie <- do.call(rbind, lapply(espec$grupos, function(a) {
     v <- pmin(hi, pmax(lo, 100 * espec$valores[, a]))
-    data.frame(a = a, x = rr(v) * cos(ang), y = rr(v) * sin(ang))
+    data.frame(a = a, x = rr(v) * cos(ang), y = rr(v) * sin(ang), ok = .radar_con_dato(espec, a))
   }))
   serie$a <- factor(serie$a, levels = espec$grupos)
   # La línea de cada serie es un trazo cerrado, no un polígono: una serie entera en el piso colapsa en el centro y
   # `rvg` revienta en C_polygon con un polígono degenerado (segfault medido por el verificador de N6). La serie que no
   # tiene extensión se queda sólo con sus puntos.
   con_area <- vapply(split(serie, serie$a), function(s0) diff(range(s0$x)) > 1e-6 || diff(range(s0$y)) > 1e-6, TRUE)
-  trazo <- do.call(rbind, lapply(split(serie, serie$a)[con_area], function(s0) rbind(s0, s0[1, ])))
+  trazo <- do.call(rbind, lapply(split(serie, serie$a)[con_area], function(s0) {
+    tramos <- .radar_tramos(s0$ok)
+    do.call(rbind, lapply(seq_along(tramos), function(i) cbind(s0[tramos[[i]], ], tramo = paste(s0$a[1], i))))
+  }))
+  serie <- serie[serie$ok, , drop = FALSE]
   labr <- data.frame(t = geo$rot, x = 1.2 * cos(ang), y = 1.12 * sin(ang), h = ifelse(abs(cos(ang)) < 0.1, 0.5, ifelse(cos(ang) > 0, 0, 1)))
   # Las cifras de los anillos, entre los dos primeros ejes y con fondo: no pisan el rótulo del eje de arriba.
   mid <- (ang[1] + ang[2]) / 2; half <- (ang[1] - ang[2]) / 2
@@ -137,12 +141,12 @@
   if (K <= 5L) {
     h_niv <- 1
     d_lado <- vapply(espec$grupos, function(a) {
-      v <- pmax(lo, 100 * espec$valores[, a])
+      v <- pmax(lo, 100 * .radar_valores(espec)[, a])
       p <- (rr(v[1]) * c(cos(ang[1]), sin(ang[1])) + rr(v[2]) * c(cos(ang[2]), sin(ang[2]))) / 2
       sum(p * c(cos(mid), sin(mid)))
     }, numeric(1))
     rho <- rr(niv$v) * cos(half)
-    niv <- niv[rho + 0.07 < min(d_lado), , drop = FALSE]
+    niv <- niv[rho + 0.07 < min(d_lado, Inf, na.rm = TRUE), , drop = FALSE]
     niv$x <- niv$x - 0.04
     # En la diagonal de un rombo los anillos quedan a 0.1 u y el texto de 10 pt mide casi lo mismo: se leían montados.
     # Una de cada dos, empezando por la más externa que cabe.
@@ -150,7 +154,7 @@
   }
   ggplot2::ggplot() +
     ggplot2::geom_path(data = ring, ggplot2::aes(.data$x, .data$y, group = .data$r), colour = .std_color("anillo_radar"), linewidth = 0.4) +
-    (if (!is.null(trazo) && nrow(trazo)) ggplot2::geom_path(data = trazo, ggplot2::aes(.data$x, .data$y, group = .data$a, colour = .data$a),
+    (if (!is.null(trazo) && nrow(trazo)) ggplot2::geom_path(data = trazo, ggplot2::aes(.data$x, .data$y, group = .data$tramo, colour = .data$a),
                                                              linewidth = 1.1, linejoin = "round")) +
     ggplot2::geom_point(data = serie, ggplot2::aes(.data$x, .data$y, colour = .data$a), size = 2.4) +
     ggplot2::geom_text(data = labr, ggplot2::aes(.data$x, .data$y, label = .data$t, hjust = .data$h), size = 12 / ggplot2::.pt,

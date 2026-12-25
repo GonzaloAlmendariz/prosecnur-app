@@ -13,11 +13,14 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { avisoDentroDeLamina } from "./avisoEnLamina";
 import { faltaEnLamina } from "./faltaLamina";
 import { DatosGrafico } from "./DatosGrafico";
+import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
+import { ResumenDelGrafico } from "./editorGrafico/ResumenDelGrafico";
 import { AvisosLamina } from "./AvisosLamina";
 import { UnaLaminaSalida } from "./UnaLaminaSalida";
 import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
+import { nombreTipo } from "../catalogoGraficos";
 import { conSlideMeta, leerSlideMeta } from "../slideMeta";
 import { IconoTipo } from "../iconos/IconoTipo";
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
@@ -58,6 +61,11 @@ type Props = {
   onCambiarGrafico: (k: number) => void;
 };
 
+/** La ranura cuyo gráfico se edita, o null si lo seleccionado es la lámina. */
+export function ranuraEditada(cuantas: number, ranura: number | null, seccion: string): number | null {
+  return ranura !== null && ranura >= 1 && ranura <= cuantas && seccion !== "contenido" && seccion !== "composicion" ? ranura : null;
+}
+
 export function InspectorLamina({
   slide, lamina, ranura, onRanura, visor, onCerrar, onCambiarLamina, onCambiarGrafico,
 }: Props) {
@@ -68,8 +76,8 @@ export function InspectorLamina({
   const conGraficos = slots.length > 0;
   // GI4: el panel del gráfico sólo con un gráfico seleccionado; "contenido" (un clic en un texto o en el fondo) manda la
   // lámina aunque la dirección siga nombrando la ranura.
-  const activo = conGraficos && ranura !== null && ranura >= 1 && ranura <= slots.length && seccionGuardada !== "contenido" && seccionGuardada !== "composicion"
-    ? ranura : null;
+  const activo = ranuraEditada(slots.length, ranura, seccionGuardada);
+  const mesa = useMesa();
   const { issues } = usePlanValidator();
   // Dentro de la lámina, sin repetir "Lámina N · “título”" ni el mismo aviso dos veces (U4 de CCSS: cuatro casi iguales).
   // H12: dentro de la lámina, sin su rótulo "Lámina N · “…”" ni punto medio (avisoEnLamina.ts).
@@ -91,14 +99,16 @@ export function InspectorLamina({
   useLayoutEffect(() => {
     const anterior = anteriorRef.current;
     anteriorRef.current = activo;
-    if (!pasoDesdePanel.current || anterior === activo) return;
+    // "Volver a la lámina" se desmonta con la mesa de edición y deja el foco en la nada: también se repone.
+    const perdido = activo === null && document.activeElement === document.body;
+    if (!(pasoDesdePanel.current || perdido) || anterior === activo) return;
     pasoDesdePanel.current = false;
     const raiz = document.getElementById("pulso-f6-inspector");
     const destino = activo !== null
-      ? raiz?.querySelector<HTMLElement>("#pulso-f6-inspector-titulo")
+      ? raiz?.querySelector<HTMLElement>("#pulso-f6-inspector-titulo") ?? document.querySelector<HTMLElement>("[data-volver-a-la-lamina]")
       : raiz?.querySelector<HTMLElement>(`[data-ajustar-ranura="${anterior}"]`);
     if (!destino) return;
-    if (activo !== null) destino.setAttribute("tabindex", "-1");
+    if (activo !== null && !destino.matches("button")) destino.setAttribute("tabindex", "-1");
     destino.focus({ preventScroll: true });
   }, [activo]);
 
@@ -121,7 +131,7 @@ export function InspectorLamina({
           Acabado W2-A: la cabecera de toda superficie con X es CabeceraPanel; la X cierra el panel y devuelve el foco a
           "Ajustes" (useSideoverModal). GI4: con un gráfico seleccionado la cabecera es la del gráfico, con la lámina
           como antetítulo y "Lámina" para volver a sus ajustes. */}
-      {activo !== null ? (
+      {activo !== null && mesa ? null : activo !== null ? (
         <CabeceraPanel
           className="pulso-f6-inspector-cabecera"
           tituloId="pulso-f6-inspector-titulo"
@@ -159,7 +169,7 @@ export function InspectorLamina({
       )}
 
       {/* H4: los avisos, plegados en un chip que se despliega. */}
-      <AvisosLamina avisos={avisos} />
+      <EnZona zona="avisos"><AvisosLamina avisos={avisos} /></EnZona>
 
       <div
         ref={cuerpoRef}
@@ -266,6 +276,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
 }) {
   const { registry, graficadoresById } = useGraficosRegistry();
   const formato = useFormatoVigente();
+  const mesa = useMesa();
   const { variables } = useVariables();
   const nFiltrada = useNBaseFiltrada(slide);   // la lámina de un servicio: su base es la del filtro, no la tabla entera
   const nBase = nBaseDeLamina(slide, variables, nFiltrada);
@@ -285,7 +296,20 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
-  const cabezaForma = (
+  // En la mesa de edición el tipo encabeza el panel, sobre sus pestañas.
+  const cabezaForma = mesa ? (
+    <EnZona zona="tipo">
+      {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
+      <span className="pulso-mesa-tipo-texto">
+        <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}</strong>
+        <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
+      </span>
+      <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"
+        aria-label={`Cambiar el tipo del ${rotulo}`} onClick={() => onCambiarGrafico(k)}>
+        {tecnico ? "Cambiar" : "Elegir"}
+      </PulsoButton>
+    </EnZona>
+  ) : (
     <div className="pulso-f6-ranura-fila pulso-f6-forma-cabeza" data-qa="forma-del-grafico">
       <div className="pulso-f6-ranura-cabeza">
         {tecnico && <span className="pulso-f6-ranura-miniatura"><GlifoGrafico tipo={tecnico} /></span>}
@@ -346,7 +370,9 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   return (
     <DatosGrafico slideId={slide.id} slot={slot} valor={valor} forma={cabezaForma}
       // Revamp del formato (escena 4): cómo dibuja el formato vigente este gráfico, en cuatro rasgos; ahora en Lo heredado.
-      rasgos={<RasgosDelFormato f={formato} n={nBase !== null ? formatoConteo(nBase) : null} graficador={tecnico} />}
+      rasgos={<RasgosDelFormato f={formato} n={nBase !== null ? formatoConteo(nBase) : null} graficador={tecnico}
+        decimalesPropios={[valor.args?.decimales, (valor.args?.overrides as Record<string, unknown> | undefined)?.decimales].some((d) => d !== undefined && d !== null)
+          || !!graficadoresById[tecnico]?.args?.some((a) => a.name === "decimales")} />}
       onIrInforme={() => irA("pestana", "reglas")}
       onIrFormato={() => irA("pestana", "identidad")} />
   );

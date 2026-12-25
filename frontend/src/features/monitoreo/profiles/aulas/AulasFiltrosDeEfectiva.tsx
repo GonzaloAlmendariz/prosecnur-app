@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import AulasFacultadDeclarada, { type AulasFacultadDeclaradaProps } from "./AulasFacultadDeclarada";
 import { AulasSexoYDescartes, type ValoresDeSexo } from "./AulasSexoYDescartes";
 
@@ -174,15 +175,10 @@ export function AulasFiltrosDeEfectiva({
                 <ul className={`aulas-efectiva-opciones${haciaArriba ? " es-arriba" : ""}`}>
                   {valoresDe(f.var).map((v) => (
                     <li key={v}>
-                      <label>
-                        <input type="checkbox" checked={f.values.includes(v)}
-                          onChange={(e) => cambiar(i, {
-                            values: e.target.checked
-                              ? [...f.values, v]
-                              : f.values.filter((x) => x !== v),
-                          })} />
-                        {v}
-                      </label>
+                      <PulsoSwitch size="sm" label={v} checked={f.values.includes(v)}
+                        onCheckedChange={(cuenta) => cambiar(i, {
+                          values: cuenta ? [...f.values, v] : f.values.filter((x) => x !== v),
+                        })} />
                     </li>
                   ))}
                   {!valoresDe(f.var).length ? (

@@ -9,6 +9,7 @@ import { LoadingBlock } from "../../../../components/States";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { pctDecimal } from "../../core/formatoComun";
 import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
   apiConnectionCheck,
   apiConnectionTokenLoad,
@@ -1562,15 +1563,13 @@ function AcreditacionModelWorkbench({
                     placeholder="Plan de refuerzo o justificación de cierre"
                   />
                 </div>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={aprobarBrechas}
-                    disabled={saving || acreditacion.modo_trabajo === "cierre_campo"}
-                    onChange={(event) => setAprobarBrechas(event.target.checked)}
-                  />
-                  Aprobación metodológica
-                </label>
+                <PulsoSwitch
+                  size="sm"
+                  label="Aprobación metodológica"
+                  checked={aprobarBrechas}
+                  disabled={saving || acreditacion.modo_trabajo === "cierre_campo"}
+                  onCheckedChange={setAprobarBrechas}
+                />
                 <button type="button" disabled={cierreDisabled || !onCerrar} onClick={() => void onCerrar?.(planRefuerzo, aprobarBrechas)}>
                   <FileCheck2 size={14} />
                   {acreditacion.modo_trabajo === "cierre_campo" ? "Cierre marcado" : "Marcar cierre"}
@@ -3014,7 +3013,7 @@ function AcreditacionEventsEditor({
               </select>
             </label>
             <label><span>Resultado</span><input value={event.outcome} onChange={(e) => update(index, { outcome: e.target.value })} /></label>
-            <label className="mon-switch-line"><input type="checkbox" checked={event.counts_complete} onChange={(e) => update(index, { counts_complete: e.target.checked })} /><span>Completa</span></label>
+            <PulsoSwitch size="sm" label="Completa" checked={event.counts_complete} onCheckedChange={(valor) => update(index, { counts_complete: valor })} />
           </article>
         ))}
         {!events.length ? <p className="mon-profile-muted">Sin eventos configurados.</p> : null}
@@ -6946,10 +6945,11 @@ function AcreditacionCollectorsSourceView({
                 </div>
                 <div className="mon-collector-controls mon-acr-collector-controls">
                   <label className="mon-switch-line">
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={row.enabled}
-                      onChange={(event) => updateCollector(row, { enabled: event.currentTarget.checked })}
+                      ariaLabel={`Incluir ${row.platformName}`}
+                      onCheckedChange={(valor) => updateCollector(row, { enabled: valor })}
                     />
                     <span>
                       <strong>{row.enabled ? "Incluido" : "Excluido"}</strong>
@@ -8625,10 +8625,11 @@ function AcreditacionAssistedReviewBlock({
       ) : null}
       {selectedCandidate ? (
         <label className="mon-assisted-confirm">
-          <input
-            type="checkbox"
+          <PulsoSwitch
+            size="sm"
             checked={assignmentConfirmed}
-            onChange={(event) => setAssignmentConfirmed(event.target.checked)}
+            ariaLabel="Confirmar esta asignación"
+            onCheckedChange={setAssignmentConfirmed}
           />
           <span>Confirmo esta asignación. La evidencia por correo/código solo orienta; no decide automáticamente.</span>
         </label>

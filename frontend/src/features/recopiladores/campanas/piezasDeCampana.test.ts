@@ -1,4 +1,4 @@
-// Las piezas de una campaña y los pendientes de la portada (ADR 0166): textos, enlaces, orden y lo que no se repite.
+// Las piezas de una campaña y los pendientes de la portada (ADR 0169): textos, enlaces, orden y lo que no se repite.
 import { describe, expect, it } from "vitest";
 
 import { normalizarCampana, type CampanaMaterial } from "../../../api/materialCampanas";

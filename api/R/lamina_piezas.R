@@ -180,11 +180,27 @@
 #' cuenta por caracteres (0.52 em), sobraba más de un 10 % en rótulos y ahora mide lo mismo.
 #' @keywords internal
 .LAM_MEDIDA_RES <- 7200
+#' Medidas ya hechas en este proceso: fuente, cuerpo, negrita y texto
+#' @keywords internal
+.LAM_MEDIDAS <- new.env(parent = emptyenv())
 .lam_ancho_tinta <- function(s, size, bold = FALSE) {
   # Sin textos no hay tinta que medir: systemfonts no admite un vector vacío (o NULL) y abortaba la lámina vacía.
   if (!length(s)) return(numeric(0))
   s <- as.character(s); s[is.na(s)] <- ""
-  systemfonts::string_width(s, family = .std_pt("fuente"), size = size, res = .LAM_MEDIDA_RES, bold = bold) / .LAM_MEDIDA_RES
+  medir <- function(s, size, bold)
+    systemfonts::string_width(s, family = .std_pt("fuente"), size = size, res = .LAM_MEDIDA_RES, bold = bold) / .LAM_MEDIDA_RES
+  if (any(nchar(s) > 2000L)) return(medir(s, size, bold))
+  # Componer una lámina mide los mismos rótulos miles de veces (cuatro gráficos: 9 de sus 20 s): cada medida se guarda.
+  size <- rep_len(size, length(s)); bold <- rep_len(bold, length(s))
+  clave <- paste(.std_pt("fuente"), size, bold, s, sep = "|")
+  ancho <- vapply(mget(clave, envir = .LAM_MEDIDAS, ifnotfound = NA_real_), as.numeric, 0, USE.NAMES = FALSE)
+  k <- which(is.na(ancho))
+  if (length(k)) {
+    ancho[k] <- medir(s[k], size[k], bold[k])
+    if (length(.LAM_MEDIDAS) > 20000L) rm(list = ls(.LAM_MEDIDAS, all.names = TRUE), envir = .LAM_MEDIDAS)
+    for (i in k) assign(clave[i], ancho[i], envir = .LAM_MEDIDAS)
+  }
+  ancho
 }
 .lam_ancho_txt <- function(s, size, bold = FALSE) .lam_ancho_tinta(as.character(s), size, bold)
 .lam_lineas <- function(s, w, size, bold = FALSE) max(1, ceiling(.lam_ancho_txt(s, size, bold) / (w - 0.2)))

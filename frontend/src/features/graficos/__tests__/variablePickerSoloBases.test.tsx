@@ -27,7 +27,7 @@ describe("VariablePicker con `soloBases`", () => {
       createElement(VariablePicker, { value: null, onChange, soloBases: ["estudiantes", "egresados"], fuenteInicial: "estudiantes" }))));
     act(() => host.querySelector<HTMLButtonElement>(".pulso-gv2-variable-trigger")?.click());
     const bases = [...document.querySelectorAll('[aria-label="Bases disponibles"] button span')].map((b) => b.textContent);
-    expect(bases).toEqual(["estudiantes", "egresados"]);
+    expect(bases).toEqual(["Estudiantes", "Egresados"]);
     const opcion = [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Preguntas disponibles"] button')].find((b) => b.textContent?.includes("Ciclo"));
     expect(opcion).toBeTruthy();
     act(() => opcion?.click());

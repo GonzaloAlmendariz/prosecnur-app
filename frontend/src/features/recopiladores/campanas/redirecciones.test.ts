@@ -94,7 +94,7 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     const r = ir({ panel: "envios-por-campana" });
     expect(r.vista).toBe("lista");
     expect(r.reescribir).toBeNull();
-    // El rendimiento por envío se ve en Monitoreo (ADR 0166): ya no es un diálogo de la portada.
+    // El rendimiento por envío se ve en Monitoreo (ADR 0169): ya no es un diálogo de la portada.
     expect(ir({ panel: "rendimiento-por-envio" }).reescribir).toEqual({});
   });
 

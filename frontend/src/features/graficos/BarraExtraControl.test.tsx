@@ -27,25 +27,25 @@ describe("BarraExtraControl", () => {
   it("encendida: tres chips con aria-pressed y los marcados según el valor", () => {
     const html = pintar(["top2box", "bottom2box"], { etiquetas: { top2box: ["Bastante", "Mucho"], bottom2box: ["Nada", "Poco"] } });
     expect(html).toContain('aria-checked="true"');
-    expect(html.match(/class="pulso-barra-extra-chip"[^>]*aria-pressed="true"/g)).toHaveLength(2);
-    for (const nombre of ["Top Two Box", "Bottom Two Box", "Conteos"]) expect(html).toContain(`>${nombre}</button>`);
+    expect(html.match(/class="pulso-od-boton"[^>]*aria-pressed="true"/g)).toHaveLength(2);
+    for (const nombre of ["Top Two Box", "Bottom Two Box", "Conteos"]) expect(html).toContain(`>${nombre}</span></button>`);
   });
 
   it("Conteos va solo: con Conteos los boxes quedan deshabilitados con su nota, y al revés", () => {
     const conConteos = pintar(["conteos"]);
-    expect(conConteos).toMatch(/disabled=""[^>]*>Top Two Box<\/button>/);
-    expect(conConteos).toMatch(/disabled=""[^>]*>Bottom Two Box<\/button>/);
+    expect(conConteos).toMatch(/disabled=""[^>]*><svg(?:(?!<\/button>).)*>Top Two Box<\/span>/);
+    expect(conConteos).toMatch(/disabled=""[^>]*><svg(?:(?!<\/button>).)*>Bottom Two Box<\/span>/);
     expect(conConteos).toContain("Conteos va solo");
     expect(conConteos).toContain("El n de casos de cada barra o fila.");
     const conBox = pintar(["top2box"], { etiquetas: { top2box: ["Bastante", "Mucho"], bottom2box: [] } });
-    expect(conBox).toMatch(/disabled=""[^>]*>Conteos<\/button>/);
-    expect(conBox).not.toMatch(/disabled=""[^>]*>Top Two Box<\/button>/);
+    expect(conBox).toMatch(/disabled=""[^>]*><svg(?:(?!<\/button>).)*>Conteos<\/span>/);
+    expect(conBox).not.toMatch(/disabled=""[^>]*><svg(?:(?!<\/button>).)*>Top Two Box<\/span>/);
   });
 
   it("un box sin categorías: ofrece elegirlas y avisa que la columna no sale", () => {
     const html = pintar(["top2box"]);
     expect(html).toContain('data-qa="top2box-selector"');
-    expect(html).toContain("Sin categorías elegidas: la columna Top Two Box no sale hasta que elijas al menos una.");
+    expect(html).toContain("Sin categorías elegidas: la columna Top Two Box no sale en la lámina.");
   });
 
   it("con categorías elegidas no hay aviso y los chips de la escala quedan marcados", () => {
@@ -55,7 +55,7 @@ describe("BarraExtraControl", () => {
 
   it("Bottom Two Box bloqueado por la composición: chip inactivo y la razón visible", () => {
     const html = pintar(["top2box"], { bottomBloqueado: "En esta composición el Bottom Two Box todavía no sale en la lámina.", etiquetas: { top2box: ["Bastante", "Mucho"] } });
-    expect(html).toMatch(/disabled=""[^>]*>Bottom Two Box<\/button>/);
+    expect(html).toMatch(/disabled=""[^>]*><svg(?:(?!<\/button>).)*>Bottom Two Box<\/span>/);
     expect(html).toContain("todavía no sale en la lámina");
   });
 

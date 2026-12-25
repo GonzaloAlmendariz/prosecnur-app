@@ -8,10 +8,13 @@ import { useLocation } from "react-router-dom";
 import { Rows3 } from "../../../../vendor/lucide-react";
 import type { GraficadorRef } from "../../../../api/graficos";
 import { useSession } from "../../../../lib/SessionContext";
-import { resumenDeBloques, type BarraExtra } from "../../barraExtra";
+import { type BarraExtra } from "../../barraExtra";
 import { BarraExtraControl, type EscalaBarraExtra } from "../../BarraExtraControl";
 import { useGraficosReportScope } from "../../reportScope";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { usePlanStore } from "../../store";
+import { useVariables } from "../../useVariables";
+import { columnaPorBloque } from "../ttbSinRespuestas";
 import { varCalificada } from "../ordenCategorias";
 import { useCategoriasGrafico } from "../useCategoriasGrafico";
 import {
@@ -32,9 +35,11 @@ import { opcionesActivas } from "../../barraExtra";
 import "./tarjetaGrafico.css";
 import { PulsoButton } from "../../../../components/PulsoButton";
 
+const listaEnFrase = (n: readonly number[]) => new Intl.ListFormat("es").format(n.map(String));
+
 type Props = { slideId: string; slot: string; valor: GraficadorRef; onAbrirBloques: () => void };
 
-const NOTA_HEREDADA = "Viene del estilo del informe; cambiarla aquí solo afecta a este gráfico.";
+const NOTA_HEREDADA = "Según el estilo del informe.";
 
 export function TwoBoxGrafico({ slideId, slot, valor, onAbrirBloques }: Props) {
   const tipoLamina = usePlanStore((s) => s.plan.slides.find((x) => x.id === slideId)?.tipo);
@@ -54,32 +59,37 @@ function BarraExtraPorBloque({ slideId, slot, valor, composicion, onAbrirBloques
   const updateSlotArgs = usePlanStore((s) => s.updateSlotArgs);
   const args = (valor.args ?? {}) as Record<string, unknown>;
   const estado = leerTwoBox(valor.graficador, args, presets);
+  const { variables } = useVariables();
   if (!estado) return null;
   const bottom = bottomDisponible(valor.graficador, args, presets, composicion);
-  const resumen = resumenDeBloques(args.bloques, estado.valor);
-  const sinCategorias = resumen.sinCategorias + resumen.conBottomSinCategorias;
-  const heredada = estado.origen === "lamina" ? undefined : NOTA_HEREDADA;
+  const columnas = columnaPorBloque(args.bloques, estado.valor, variables);
+  const salen = columnas.filter((c) => c === "sale").length;
+  const faltan = columnas.flatMap((c, i) => (c === "falta" ? [i + 1] : []));
   return (
     <div className="pulso-f6-twobox" data-qa-geometry-group="graficos/f6-twobox" data-qa-geometry-contract="intrinsic" data-qa="twobox-por-bloque">
       <BarraExtraControl
         valor={estado.valor}
         onChange={(v: BarraExtra) => updateSlotArgs(slideId, slot, patchTwoBox(valor.graficador, args, presets, { valor: v }, composicion))}
-        escala={{ fase: "externa", nota: "Las categorías de cada box se eligen en su bloque." }}
+        escala={{ fase: "externa", nota: "" }}
         etiquetas={{}}
-        heredada={heredada}
         bottomBloqueado={bottom.editable ? undefined : bottom.nota}
         ariaLabel="Columna de Top Two Box o de media de todos los bloques"
-        ayuda="Muestra una columna a la derecha de cada barra. Cada bloque puede tener la suya."
+        ayuda="Muestra una columna a la derecha de cada barra. Las categorías se eligen en cada bloque, y un bloque puede tener su propia columna."
       />
-      {resumen.conBarra > 0 && <ColorTopTwoBox args={args} onCambio={(p) => updateSlotArgs(slideId, slot, p)} />}
+      {salen > 0 && <ColorTopTwoBox args={args} onCambio={(p) => updateSlotArgs(slideId, slot, p)} />}
       {/* Estado de los bloques, no ayuda (ADR 0135 §8): sigue visible. */}
-      <p className="pulso-f6-dato-ayuda" role="status">
-        {resumen.total === 0 ? "Aún no hay bloques." : `${resumen.conBarra} de ${resumen.total} ${resumen.total === 1 ? "bloque lleva" : "bloques llevan"} barra extra${resumen.propios > 0 ? `; ${resumen.propios} ${resumen.propios === 1 ? "tiene" : "tienen"} la suya propia` : ""}. `}
-        {sinCategorias > 0 ? `Falta elegir categorías en ${sinCategorias} ${sinCategorias === 1 ? "bloque" : "bloques"}. ` : ""}
-        <PulsoButton variant="secondary" size="sm" onClick={onAbrirBloques}>
-          <Rows3 size={13} aria-hidden="true" /> Ajustar por bloque
-        </PulsoButton>
-      </p>
+      {columnas.length > 0 && opcionesActivas(estado.valor).includes("top2box") && (
+        <div className={`pulso-f6-estado-accion${faltan.length ? " is-aviso" : ""}`}>
+          <span role="status">
+            {faltan.length
+              ? `${faltan.length === 1 ? `El bloque ${faltan[0]} no lleva` : `Los bloques ${listaEnFrase(faltan)} no llevan`} la columna: faltan las respuestas del Top Two Box.`
+              : `${salen} de ${formatoConteo(columnas.length)} bloques ${salen === 1 ? "lleva" : "llevan"} la columna.`}
+          </span>
+          <PulsoButton variant="secondary" size="sm" onClick={onAbrirBloques}>
+            <Rows3 size={14} aria-hidden="true" /> Ver bloques
+          </PulsoButton>
+        </div>
+      )}
     </div>
   );
 }

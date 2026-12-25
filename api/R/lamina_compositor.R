@@ -83,7 +83,7 @@
   if (!en_filas) .lam_escala_ensanche_fijar(list(.lam_escala_bloque(espec, premisas)), encabezar)   # lamina_escala_ensanche_justo.R
   # Con fila Total o Bottom Two Box el recetario compone filas bajo cada pregunta (lámina 77); se parte por
   # bloques y, si hace falta, por filas repitiendo la Total (verificador de N2).
-  partes <- if (en_filas) .lam_filas_planear(espec, premisas) else .lam_escala_partes(espec, premisas)
+  partes <- .lam_escala_planear(espec, premisas, en_filas)   # lamina_cuantas.R
   .lam_aviso_partes(titulo, list(premisas), length(partes))
   arriba_ok <- !en_filas && .lam_escala_arriba_partes(espec, partes)   # v7.23, ítem 7: todas las partes con tarjetas, o ninguna
   for (k in seq_along(partes)) {

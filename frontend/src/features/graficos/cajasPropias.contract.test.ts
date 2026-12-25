@@ -31,7 +31,6 @@ const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
 
 /** Foto del 2 nov 2026. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
-  "BarraExtraControl.css": 1,
   "armarDesde/armarDesde.css": 1,
   "avisosExportacion/avisosExportacion.css": 3,
   "compartir/compartir.css": 2,
@@ -47,19 +46,21 @@ const SNAPSHOT: Record<string, number> = {
   "laminas/colores/coloresGrafico.css": 1,
   "laminas/colores/paletaDelGrafico.css": 3,
   "laminas/contenidoEspecial/contenidoEspecial.css": 2,
-  "laminas/datosGrafico.css": 6,
+  "laminas/datosGrafico.css": 5,
   "laminas/estructuraInforme.css": 2,
   "laminas/guias/guias.css": 3,
   "laminas/inspectorLamina.css": 4,
   "laminas/laminasWorkbench.css": 1,
+  // El botón de una opción con dibujo, en su grupo de una sola elección y suelto (antes, la ficha de BarraExtraControl.css).
+  "laminas/opcionesDibujadas/opcionesDibujadas.css": 2,
   "laminas/ordenCategorias.css": 2,
   "laminas/panelAvisos.css": 1,
   "laminas/selectores/selectores.css": 5,
   "laminas/visorLamina.css": 3,
   "lineaFijadaRecetario.css": 2,
-  "multiapiladas/multiapiladas.css": 3,
+  "multiapiladas/multiapiladas.css": 2,
   "subpestanas/subpestanas.css": 1,
-  "temasEquivalentes/temasEquivalentes.css": 3,
+  "temasEquivalentes/temasEquivalentes.css": 1,
   "v2/styles/editor-v2.css": 311,
   "v2/timeline/slidePicker.css": 5,
   // El marco del lienzo de la tarjeta venía de laminas/tiraMiniaturas.css (3), que salió con la tira (GI3, 19-12).

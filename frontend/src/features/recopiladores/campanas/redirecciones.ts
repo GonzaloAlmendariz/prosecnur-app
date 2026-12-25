@@ -66,7 +66,7 @@ export { PANEL_NUEVA_CAMPANA_ID };
 export const PANEL_CAMPANAS_LEGADO = "correo-campanas";
 
 /**
- * "Rendimiento por envío" fue un diálogo de la portada hasta el ADR 0166: el rendimiento de los envíos se ve en
+ * "Rendimiento por envío" fue un diálogo de la portada hasta el ADR 0169: el rendimiento de los envíos se ve en
  * Monitoreo. El shell lleva allí la dirección guardada.
  */
 export const PANEL_RENDIMIENTO_LEGADO = "rendimiento-por-envio";

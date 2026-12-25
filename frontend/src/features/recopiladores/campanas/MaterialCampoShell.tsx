@@ -53,7 +53,7 @@ import "./movimiento.css";
 
 /** Donde Monitoreo calcula y sigue los lotes de supervisión (ADR 0125 A3). */
 const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
-/** El rendimiento de los envíos de correo (ADR 0166). */
+/** El rendimiento de los envíos de correo (ADR 0169). */
 const A_MONITOREO_CORREO = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "control", pestana: "correo" });
 import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_TRAER_DE_OTRO_ESTUDIO } from "./panelesCampanas";
 import { TraerDeOtroEstudio } from "../traer/TraerDeOtroEstudio";
@@ -156,7 +156,7 @@ export function MaterialCampoShell() {
     navigate({ pathname: location.pathname, search }, { replace: true });
   }, [location.pathname, location.search, navigate, resolucion, direccion?.modo, registro]);
 
-  // "Rendimiento por envío" se ve en Monitoreo (ADR 0166): una dirección guardada llega a su vista de hoy.
+  // "Rendimiento por envío" se ve en Monitoreo (ADR 0169): una dirección guardada llega a su vista de hoy.
   useEffect(() => {
     if (direccion?.panel === PANEL_RENDIMIENTO_LEGADO) navigate(A_MONITOREO_CORREO, { replace: true });
   }, [direccion?.panel, navigate]);

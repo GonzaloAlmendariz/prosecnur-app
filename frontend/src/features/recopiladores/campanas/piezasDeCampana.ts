@@ -1,4 +1,4 @@
-// piezasDeCampana.ts: cómo se dice y a dónde lleva cada pieza de una campaña (ADR 0166), sin React.
+// piezasDeCampana.ts: cómo se dice y a dónde lleva cada pieza de una campaña (ADR 0169), sin React.
 //
 // Material le da a cada unidad de la muestra su material con su acceso, su responsable y su fecha, y se lo entrega a
 // Monitoreo. El motor publica el estado de esas cinco piezas (`api/materialPreparacion.ts`); aquí se redactan y se

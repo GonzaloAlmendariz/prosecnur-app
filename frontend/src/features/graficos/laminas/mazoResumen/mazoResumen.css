@@ -265,8 +265,8 @@
   gap: var(--pulso-space-1);
 }
 
-/* La tarjeta es la zona de clic de su casilla: el `::after` de la casilla la cubre entera (position: relative aquí).
-   Lo que se pulsa por separado (Editar, el asa) sube por encima con z-index. */
+/* La tarjeta es la zona de clic de su interruptor: su etiqueta la cubre entera (position: relative aquí). Lo que se pulsa
+   por separado (Editar, el asa) sube por encima con z-index. */
 .pulso-f6-mazo-tarjeta.pulso-panel {
   position: relative;
   display: flex;
@@ -282,32 +282,10 @@
   box-shadow: inset 0 0 0 1px var(--module-accent);
 }
 
-.pulso-f6-mazo-elegir {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: -3px -3px 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--pulso-control-radius);
-  background: transparent;
-  color: var(--pulso-surface);
-  cursor: pointer;
-}
-
-.pulso-f6-mazo-elegir::after {
-  content: "";
+.pulso-f6-mazo-zona {
   position: absolute;
   inset: 0;
-}
-
-/* Un transform en la casilla la volvería el bloque de su `::after` y la zona de clic se encogería a 28 px: la presión
-   la toma la tarjeta entera. */
-.pulso-f6-mazo-elegir:active {
-  transform: none;
+  cursor: pointer;
 }
 
 /* El foco se ve en la tarjeta entera: es lo que alterna. */
@@ -318,22 +296,6 @@
 .pulso-f6-mazo-tarjeta.pulso-panel:has(.pulso-f6-mazo-elegir:focus-visible) {
   outline: var(--mov-foco);
   outline-offset: 2px;
-}
-
-.pulso-f6-mazo-elegir-caja {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid var(--pulso-border-strong);
-  border-radius: calc(var(--pulso-control-radius) / 2);
-  background: var(--pulso-surface);
-}
-
-.pulso-f6-mazo-elegir[aria-checked="true"] .pulso-f6-mazo-elegir-caja {
-  border-color: var(--module-accent);
-  background: var(--module-accent);
 }
 
 .pulso-f6-mazo-acciones {

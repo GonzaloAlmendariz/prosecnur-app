@@ -88,7 +88,7 @@ export function PaletaDelGrafico({ valor }: Props) {
 
   return (
     <div className="pulso-f6-dato is-apilado pulso-pg" role="group" aria-labelledby={`${id}-rot`} data-qa="paleta-del-grafico">
-      <span id={`${id}-rot`} className="pulso-f6-dato-rotulo">Colores</span>
+      <span id={`${id}-rot`} className="pulso-f6-dato-rotulo">Colores de las respuestas</span>
       {visibles.map((h) => {
         const { fila, grupo } = h;
         const otras = fila.preguntas.length - 1;
@@ -103,6 +103,7 @@ export function PaletaDelGrafico({ valor }: Props) {
                 {destino ? `Vista previa: ${destino.nombre}` : fila.nombre}
               </span>
               {fila.clave ? <span className="pulso-cr-sello">Paleta con nombre</span> : null}
+              <PulsoButton variant="secondary" size="sm" className="pulso-pg-editar" aria-label="Editar colores" onClick={irAIdentidad}><Palette size={14} aria-hidden="true" /> Editar</PulsoButton>
             </div>
             <Barra fila={mostrada} vista={!!destino} />
             {/* Con la vista previa nada cambia de alto: la muestra bajo el cursor no se mueve. */}
@@ -121,7 +122,6 @@ export function PaletaDelGrafico({ valor }: Props) {
             ) : null}
             {/* Estado (a qué más alcanza la paleta) con su acción, no ayuda: sigue visible (ADR 0135 §8). */}
             <p className="pulso-f6-dato-ayuda" role="note">{fraseOtrasPreguntas(otras)}</p>
-            <PulsoButton variant="secondary" size="sm" className="pulso-pg-editar" onClick={irAIdentidad}><Palette size={14} aria-hidden="true" /> Editar colores</PulsoButton>
           </div>
         );
       })}

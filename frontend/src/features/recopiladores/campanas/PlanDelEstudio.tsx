@@ -3,7 +3,7 @@
 //
 // Una fila por público con sus envíos (lo que Mailchimp ya envió según la última lectura de Monitoreo, lo listo, lo
 // previsto y lo que pasó de fecha sin envío registrado) y las rondas enviadas fuera del plan; después, una por campaña
-// telefónica con sus cortes. Lo que falta resolver está en Pendientes, arriba en la portada (ADR 0166).
+// telefónica con sus cortes. Lo que falta resolver está en Pendientes, arriba en la portada (ADR 0169).
 //
 // Contrato de Superficie: C1 `material-campo/plan-del-estudio` (intrinsic); C2 la línea tiene el ancho del panel
 // y cada fila su alto fijo; C3 mientras se lee, el panel ya tiene una fila por público y el error va en ese mismo

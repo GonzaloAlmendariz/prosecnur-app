@@ -1,4 +1,4 @@
-// Pendientes del estudio: lo primero de la portada de Material de campo (ADR 0166). Cada renglón es un paso que falta
+// Pendientes del estudio: lo primero de la portada de Material de campo (ADR 0169). Cada renglón es un paso que falta
 // o algo que dejó de corresponder a su origen, con el botón que lo resuelve. Salen de `piezasDeCampana.ts`.
 //
 // Contrato de Superficie: C1 `material-campo/pendientes` (intrinsic); C2 un renglón de alto fijo por pendiente; C3 seis

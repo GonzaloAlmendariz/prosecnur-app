@@ -4,6 +4,8 @@
 // (`useCategoriasGrafico`, el mismo de Orden). Sin pregunta se pide elegirla; el campo de texto de códigos queda sólo
 // para la pregunta sin lista (oleada I2, ítem 1): con error se dice y se ofrece reintentar.
 //
+// Para excluir (25-12), las categorías van en lista: interruptor, rótulo, barra y cifra. Para elegir, en fichas.
+//
 // Oleada I2 del inspector: quien lo monta puede dar la cifra de cada ficha (`cifraDe`), una línea de estado junto al
 // resumen (`estado`, «Base 412 → 380») y otra debajo con el efecto de la ficha bajo el cursor o el foco (`efecto`, que
 // sigue a `onSondear`).
@@ -14,9 +16,12 @@ import { codigosATexto, textoACodigos } from "./argsDatosGrafico";
 import { useCategoriasGrafico } from "./useCategoriasGrafico";
 import { rotuloVisible } from "./rotuloCortoDeLista";
 import { useRotulosCortos } from "./useRotulosCortos";
-import { fichaBloqueada, marcadas, RESPUESTA, resumenFichas, trasPulsar, type Sustantivo } from "./modeloSelectorCategorias";
+import { formatoConteo } from "../../../lib/formatoNumero";
+import { fichaBloqueada, largosDeBarra, marcadas, RESPUESTA, resumenFichas, trasPulsar, type Sustantivo } from "./modeloSelectorCategorias";
 import { ChipSeleccion } from "../../../components/ChipSeleccion";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { InterruptorDeFila } from "./InterruptorDeFila";
+import "./respuestasEnLista.css";
 
 type Props = {
   id: string;
@@ -51,14 +56,17 @@ type Props = {
   efecto?: ReactNode;
   /** Los filtros de la lámina como texto (`filtrosDeLaLamina`): la cifra de cada ficha sale sobre la base de la lámina. */
   filtros?: string;
+  /** Las respuestas valen para varias preguntas: el conteo de la primera no es el del gráfico, y no se dice. */
+  variasPreguntas?: boolean;
 };
 
 /** R7-12: una categoría sin casos lo dice así, no con un «0» suelto junto a otras cifras. */
 export const SIN_CASOS = "0 casos";
+const textoCasos = (n: number) => `${formatoConteo(n)} ${n === 1 ? "caso" : "casos"}`;
 
 export function SelectorCategorias({
   id, etiqueta, variable, scope, graficador, valor, modo, porEtiqueta = false, vacioEsTodos = false, sustantivo = RESPUESTA, onCambio, nota, textoRespaldo,
-  cifraDe, onSondear, estado: estadoCifra, efecto, filtros = "",
+  cifraDe, onSondear, estado: estadoCifra, efecto, filtros = "", variasPreguntas = false,
 }: Props) {
   const estado = useCategoriasGrafico(variable, scope, graficador, filtros);
   // U14: con el rótulo corto del estudio la ficha dice lo que dirá la lámina; el completo queda en el title.
@@ -93,7 +101,9 @@ export function SelectorCategorias({
     );
   }
   if (estado.fase !== "lista" || !estado.datos.categorias.length) return <>{textoRespaldo}</>;
-  const cats = estado.datos.categorias;
+  // Un ordenamiento guarda todos los lugares en una celda: sus opciones no tienen un conteo propio y la cifra no se dice.
+  const conCasos = estado.datos.tipo !== "rank" && !variasPreguntas;
+  const cats = estado.datos.categorias.map((c) => (conCasos ? c : { ...c, n: Number.NaN }));
   const claveDe = (c: (typeof cats)[number]) => (porEtiqueta ? c.etiqueta || c.codigo : c.codigo);
   const claves = cats.map(claveDe);
   const todos = vacioEsTodos && modo === "elegir";
@@ -105,6 +115,14 @@ export function SelectorCategorias({
   const n = cats.filter((c) => elegidos.has(claveDe(c))).length;
   const ajenas = porEtiqueta ? [...elegidos].filter((e) => !cats.some((c) => claveDe(c) === e)) : [];
   const resumen = resumenFichas(n, cats.length, modo, sustantivo, todos);
+  const filas = cats.map((c) => {
+    const activo = visibles.has(claveDe(c));
+    const bloqueada = fichaBloqueada(claveDe(c), visibles, todos);
+    const r = rotuloVisible(cortos, c.etiqueta || c.codigo);
+    const detalle = `Código ${c.codigo}${Number.isFinite(c.n) ? `, ${c.n} casos` : ""}${bloqueada ? `. Al menos ${sustantivo.femenino ? "una" : "uno"} queda` : ""}`;
+    return { c, activo, bloqueada, rotulo: r.texto, title: r.completo ? `${r.completo}. ${detalle}` : detalle, cifra: cifraDe?.(c.codigo, c.etiqueta, c.n) ?? null };
+  });
+  const largos = modo === "excluir" ? largosDeBarra(filas.map((f) => ({ fuera: f.activo, n: f.c.n, cifra: f.cifra?.texto ?? null }))) : [];
   return (
     <div className="pulso-f6-dato is-apilado">
       <span className="pulso-f6-cats-cabeza">{etiqueta}<span className="pulso-f6-cats-resumen">{resumen}{estadoCifra}</span></span>
@@ -112,21 +130,25 @@ export function SelectorCategorias({
         data-qa-geometry-group="graficos/f6-cats" data-qa-geometry-contract="intrinsic"
         onMouseLeave={onSondear ? () => onSondear(null) : undefined}
         onBlur={onSondear ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onSondear(null); } : undefined}>
-        {cats.map((c) => {
-          const activo = visibles.has(claveDe(c));
-          const bloqueada = fichaBloqueada(claveDe(c), visibles, todos);
-          const r = rotuloVisible(cortos, c.etiqueta || c.codigo);
-          const detalle = `Código ${c.codigo}${Number.isFinite(c.n) ? `, ${c.n} casos` : ""}${bloqueada ? `. Al menos ${sustantivo.femenino ? "una" : "uno"} queda` : ""}`;
-          const cifra = cifraDe?.(c.codigo, c.etiqueta, c.n) ?? null;
+        {filas.map(({ c, activo, bloqueada, rotulo, title, cifra }, i) => {
+          const sondear = onSondear ? () => onSondear(claveDe(c)) : undefined;
+          const cola = cifra ? cifra.texto : Number.isFinite(c.n) ? (c.n === 0 ? SIN_CASOS : modo === "excluir" ? textoCasos(c.n) : formatoConteo(c.n)) : null;
+          // Lo que se quita del gráfico se ve en lista: el interruptor encendido es lo que sale, con su cifra y su barra.
+          if (modo === "excluir") return (
+            <button key={c.codigo} type="button" role="switch" aria-checked={!activo} className={`pulso-lr-fila${c.residual ? " is-residual" : ""}`}
+              title={title} onClick={() => alternar(claveDe(c))} onMouseEnter={sondear} onFocus={sondear}>
+              <InterruptorDeFila />
+              <span className="pulso-lr-rotulo">{rotulo}</span>{" "}
+              {cola !== null && <span className="pulso-lr-pista" aria-hidden="true"><span style={{ width: `${largos[i]}%` }} /></span>}
+              {cola !== null && <span className={`pulso-lr-cifra${cifra && !cifra.vigente ? " is-anterior" : ""}`} data-qa={cifra ? "cifra-ficha" : undefined}>{cola}</span>}
+            </button>
+          );
           return (
-            // W3: la ficha es ChipSeleccion del kit (cifra o n en la cola, tachada al excluir, discontinua si es
-            // residual, bloqueada pero enfocable si es la última que queda, rótulo que parte línea).
-            <ChipSeleccion key={c.codigo} etiqueta={r.texto} activo={activo} onAlternar={() => alternar(claveDe(c))}
-              excluye={modo === "excluir"} residual={c.residual} bloqueado={bloqueada} envuelve
-              onMouseEnter={onSondear ? () => onSondear(claveDe(c)) : undefined} onFocus={onSondear ? () => onSondear(claveDe(c)) : undefined}
-              title={r.completo ? `${r.completo}. ${detalle}` : detalle}
-              cifra={cifra ? cifra.texto : Number.isFinite(c.n) ? (c.n === 0 ? SIN_CASOS : c.n) : undefined}
-              cifraAnterior={cifra ? !cifra.vigente : false} cifraQa={cifra ? "cifra-ficha" : undefined} />
+            // W3: la ficha es ChipSeleccion del kit (cifra o n en la cola, discontinua si es residual, bloqueada pero
+            // enfocable si es la última que queda, rótulo que parte línea).
+            <ChipSeleccion key={c.codigo} etiqueta={rotulo} activo={activo} onAlternar={() => alternar(claveDe(c))}
+              residual={c.residual} bloqueado={bloqueada} envuelve onMouseEnter={sondear} onFocus={sondear} title={title}
+              cifra={cola ?? undefined} cifraAnterior={cifra ? !cifra.vigente : false} cifraQa={cifra ? "cifra-ficha" : undefined} />
           );
         })}
       </div>

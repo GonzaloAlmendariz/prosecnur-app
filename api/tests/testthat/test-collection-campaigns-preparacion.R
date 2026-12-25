@@ -1,4 +1,4 @@
-# Material de campo › Campañas: las cinco piezas de cada campaña (collection_campaigns_preparacion.R, ADR 0166).
+# Material de campo › Campañas: las cinco piezas de cada campaña (collection_campaigns_preparacion.R, ADR 0169).
 # Fixtures sintéticos.
 
 .cpp_de <- function(r, id) Filter(function(c) identical(c$id, id), r$campanas)[[1]]$piezas
