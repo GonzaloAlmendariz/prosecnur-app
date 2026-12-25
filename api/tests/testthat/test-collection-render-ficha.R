@@ -763,3 +763,15 @@ test_that("Observaciones trae tres renglones en la ficha de fábrica y no le qui
   expect_false(.crf_log_en_prosa(list("Observaciones: | Aula:")))
   expect_false(.crf_log_en_prosa(list("Observaciones:", "Aplicador:")))
 })
+
+test_that("rótulo y valor comparten línea de base, el código no pisa la facultad y el pie lleva un solo número", {
+  skip_if_not_installed("pdftools")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  collection_render_ficha_receipt(ficha_demo(), f, device = "pdf")
+  d <- pdftools::pdf_data(f)[[1]]
+  pie_de <- function(palabra, sobre = 0) { r <- d[d$text == palabra & d$y > sobre, ][1, ]; r$y + r$height * 0.8 }
+  expect_lte(abs(pie_de("Docente") - pie_de("prueba")), 2)
+  expect_false(any(grepl("^P[aá]g", d$text)))
+  codigo <- d[d$text == "AULA", ][1, ]; facultad <- d[d$text == "Facultad", ][1, ]
+  expect_gte((facultad$y + facultad$height) - (codigo$y + codigo$height), 15)
+})

@@ -67,7 +67,7 @@
     # Cabecera propia del kit Pulso cuando no hay careta encima.
     y_brand = NA_real_,
     y_header = 0.968,
-    y_header_sub = 0.952,
+    y_header_sub = 0.945,
     y_header_rule = 0.918
   )
   if (!branded) return(base)
@@ -77,7 +77,7 @@
   # termino con una franja muerta: ese aire era el hueco.
   base$y_brand <- 0.950
   base$y_header <- 0.898
-  base$y_header_sub <- 0.882
+  base$y_header_sub <- 0.875
   base$y_header_rule <- 0.852
   base$y_title <- 0.802
   base$y_rows_top <- 0.712
@@ -982,6 +982,9 @@ collection_material_draw_page <- function(page, page_no = 1L, total_pages = 1L,
   max(14L, as.integer(round(full_chars * span / full_span)))
 }
 
+# Alto sobre la `y` del renglón donde arranca el valor: con él, el valor y su rótulo comparten línea de base.
+.CRF_VALOR_DY <- 0.0045
+
 #' Dibuja una pagina con el layout `single_sheet` (ficha de aplicacion).
 #'
 #' @param page pagina de `collection_material_compile`.
@@ -1169,9 +1172,9 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
       }
       row_step <- if (length(pares) > 1L) min(L$row_step, band / (length(pares) - 1L)) else 0
       medio <- L$x_left + (row_right - L$x_left) / 2
-      # Tinta del bloque: el valor arranca 0.008 por encima de su renglon y el
+      # Tinta del bloque: el valor arranca un poco por encima de su renglon y el
       # ultimo renglon cuelga por debajo de la banda reservada.
-      tinta_top <- item$y_top + 0.008
+      tinta_top <- item$y_top + .CRF_VALOR_DY
       tinta_bottom <- item$y_top
       for (i in seq_along(pares)) {
         y <- item$y_top - (i - 1L) * row_step
@@ -1179,7 +1182,7 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
         tinta_bottom <- min(tinta_bottom, y - em(type$caption) / 2, y - 0.005)
         for (campo in par_i) {
           n_val <- if (isTRUE(campo$blank)) 0L else max(1L, length(campo$lines %||% 1L))
-          tinta_bottom <- min(tinta_bottom, y + 0.008 - .cmz_alto_lineas(n_val, type$body, 1.05, geo))
+          tinta_bottom <- min(tinta_bottom, y + .CRF_VALOR_DY - .cmz_alto_lineas(n_val, type$body, 1.05, geo))
         }
         # Un campo solo en su renglon se queda con la hoja entera; dos la parten.
         arranques <- if (length(par_i) < 2L) L$x_left else c(L$x_left, medio + 0.012)
@@ -1200,7 +1203,7 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
           ancho_valor <- max(0.05, topes[[k]] - arranques[[k]] - L$label_w)
           .crf_draw_lines(
             campo$lines %||% .crf_wrap(campo$value, .crf_flow_chars(ancho_valor + L$x_left, L$x_left, 55L), 2L),
-            arranques[[k]] + L$label_w, y + 0.008,
+            arranques[[k]] + L$label_w, y + .CRF_VALOR_DY,
             grid::gpar(col = tokens$ink, fontsize = type$body), lineheight = 1.05
           )
         }
@@ -1343,10 +1346,11 @@ collection_material_draw_sheet <- function(page, page_no = 1L, total_pages = 1L,
   }
 
   period <- .crf_txt(footer$value %||% page$project$period, "")
-  pulso_pdf_footer(page_no, periodo = period, tokens = tokens, geo = geo)
+  # Un solo número: el lugar de la ficha en su juego. Una ficha suelta no lleva ninguno.
+  pulso_pdf_footer(page_no, periodo = period, tokens = tokens, geo = geo, pagina = FALSE)
   if (total_pages > 1L) {
     grid::grid.text(
-      sprintf("%d / %d", page_no, total_pages), x = 0.88, y = 0.038,
+      sprintf("%d de %d", page_no, total_pages), x = 1 - geo$margin, y = 0.038,
       just = "right", default.units = "npc",
       gp = grid::gpar(col = tokens$faint, fontsize = type$caption)
     )
