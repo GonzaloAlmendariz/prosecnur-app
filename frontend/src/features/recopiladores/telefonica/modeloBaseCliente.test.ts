@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   cambiosEnLaCampana,
+  telefonosPorCaso,
   elegirUso,
   faltaEnLosUsos,
   estadoDeRonda,
@@ -36,6 +37,10 @@ describe("modelo de la base del cliente", () => {
     expect(cambiosEnLaCampana({ llave: "Código", estratos: ["Región"], telefonos: 2, muestra: 10, backup: 0 }, usos)).toEqual([
       'Código del caso: "ID" en lugar de "Código"', 'Estrato retirado: "Región"', 'Estrato nuevo: "Sede"', "Teléfonos por caso: 1 en lugar de 2",
     ]);
+    // "Celular" trae hasta tres números por celda: el aviso dice los teléfonos que tendrá el caso, no las columnas.
+    const col = (columna: string, numeros: number) => ({ columna, uso: "telefono" as const, motivo: "", ejemplos: [], numeros });
+    expect(telefonosPorCaso({ Celular: "telefono", Fijo: "telefono", Nota: "ninguno" }, { columnas: [col("Celular", 3), col("Nota", 2)], telefonosMax: 4 })).toBe(3);
+    expect(telefonosPorCaso({ Celular: "telefono", Fijo: "telefono" }, { columnas: [col("Celular", 3), col("Fijo", 2)], telefonosMax: 4 })).toBe(4);
     expect(cambiosEnLaCampana({ llave: "ID", estratos: ["Sede"], telefonos: 1, muestra: 10, backup: 0 }, usos)).toEqual([]);
   });
 

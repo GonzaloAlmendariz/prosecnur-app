@@ -168,6 +168,19 @@ describe("Telefónica › Base del cliente", () => {
     expect(contenedor.textContent).toContain("Filas leídas");
   });
 
+  it("con una hoja por público se elige la hoja, y esa es la que se lee", async () => {
+    simularBackend(() => json({ ronda: 2, filas: 0 }));
+    columnas = { ...POR_CONFIRMAR, hoja: "Docentes", hojas: ["Docentes", "Estudiantes"], avisos: ["El encabezado está en la fila 4."] };
+    await montar();
+    await elegirExcel();
+    const dialogo = () => document.querySelector("[role=dialog]")?.textContent ?? "";
+    expect(dialogo()).toContain("Hoja con la base");
+    expect(dialogo()).toContain("El encabezado está en la fila 4.");
+    await act(async () => { boton("Leer la base").click(); });
+    await esperar();
+    expect(llamadas.find((l) => l.metodo === "POST" && l.url.endsWith("/telefonica/base-cliente"))?.cuerpo).toMatchObject({ hoja: "Docentes" });
+  });
+
   it("corregir columnas trabaja sobre la base leída, sin archivo", async () => {
     simularBackend(() => json(RESUMEN));
     columnas = POR_CONFIRMAR;

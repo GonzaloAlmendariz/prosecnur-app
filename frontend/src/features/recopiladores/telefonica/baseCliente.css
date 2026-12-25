@@ -206,3 +206,23 @@
 }
 .rec-tel-usos-cambios > ul { margin: var(--pulso-space-1) 0 0; padding-left: 18px; }
 .rec-tel-usos-cambios > p { margin: var(--pulso-space-2) 0 0; }
+
+.rec-tel-usos-hoja {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  margin-bottom: var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-tel-usos-hoja > b { white-space: nowrap; }
+.rec-tel-usos-hoja > :not(b) { flex: 0 1 280px; }
+
+/* Lo que se decidió al leer el archivo, en el diálogo y en la tarjeta de la base. */
+.rec-tel-lectura {
+  margin: 0 0 var(--pulso-space-3);
+  padding-left: 18px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+.rec-tel-kv + .rec-tel-lectura { margin: var(--pulso-space-3) 0 0; }

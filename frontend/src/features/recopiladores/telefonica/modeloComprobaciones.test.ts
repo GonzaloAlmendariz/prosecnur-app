@@ -9,7 +9,7 @@ function config(parcial: Partial<ConfigTelefonica>): ConfigTelefonica {
   return {
     muestra: 1001, backup: 400, responsables: ["Ana", "Luis"], fecha_campo: "2026-12-12", enlace_encuesta: "https://x",
     status: [{ codigo: "1", status: "Contesta", clase: "efectiva", definicion: "Atiende la llamada" }],
-    barrido: { construido: true, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null },
+    barrido: { construido: true, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null, diferencia: null },
     ...parcial,
   } as ConfigTelefonica;
 }
@@ -26,13 +26,23 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
     const filas = comprobacionesTelefonicas(config({
       muestra: 0, backup: 0, responsables: [], fecha_campo: "", enlace_encuesta: " ",
       status: [{ codigo: "1", status: "Contesta", clase: "efectiva", definicion: "" }],
-      barrido: { construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null },
+      barrido: { construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null, diferencia: null },
     }));
     expect(filas.filter((f) => !f.ok).map((f) => [f.id, f.pestana])).toEqual([
       ["casos", "casos"], ["operadores", "operadores"], ["status", "estados"], ["informacion", "plantilla"],
     ]);
     expect(filas.find((f) => f.id === "informacion")?.detalle).toBe("Falta la fecha de campo y el enlace de la encuesta");
     expect(filas.every((f) => f.seccion === "preparacion")).toBe(true);
+  });
+
+  it("un Sheets que se quedó atrás de la base nueva pide revisarlo, con lo que le falta", () => {
+    const { barrido } = config({});
+    const fila = (d: NonNullable<typeof barrido.diferencia>) => comprobacionesTelefonicas(config({ barrido: { ...barrido, diferencia: d } })).find((f) => f.id === "sheets");
+    expect(comprobacionesTelefonicas(config({})).some((f) => f.id === "sheets")).toBe(false);
+    expect(fila({ columnas: ["Sede", "Teléfono 2"], filas: 60, casos: 200, otra_base: false })).toMatchObject({
+      ok: false, seccion: "salida", pestana: "entrega", detalle: 'No tiene las columnas "Sede" y "Teléfono 2" y tiene 60 filas para 200 casos',
+    });
+    expect(fila({ columnas: [], filas: 0, casos: 0, otra_base: true })?.detalle).toBe("Sus casos son de un Excel anterior");
   });
 
   it("un catálogo de Status vacío no pasa por bueno", () => {

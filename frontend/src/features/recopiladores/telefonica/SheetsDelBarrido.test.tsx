@@ -114,7 +114,7 @@ describe("Sheets del barrido › Crear en Drive", () => {
     simularBackend(() => json(RESPUESTA_DRIVE));
     await montar();
     const interruptor = () => contenedor.querySelector<HTMLButtonElement>('[role="switch"]');
-    expect(contenedor.textContent).toContain("El Sheets se crea sin casos");
+    expect(contenedor.textContent).toContain("La hoja se crea sin casos");
     await act(async () => { interruptor()?.click(); });
     expect(contenedor.textContent).toContain("120 filas con el código, el nombre, los teléfonos y el operador de cada caso");
     await act(async () => { boton("Crear en Drive").click(); });
@@ -133,6 +133,19 @@ describe("Sheets del barrido › Crear en Drive", () => {
     const abrir = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Abrir el Sheets"));
     expect(abrir?.getAttribute("href")).toBe("https://docs.google.com/spreadsheets/d/lib-1/edit");
     expect(boton("Crear las pestañas que falten")).toBeTruthy();
+  });
+
+  it("si el Sheets quedó atrás de la base, dice en qué y la pestaña nueva puede llevar los casos", async () => {
+    simularBackend(() => json(RESPUESTA_DRIVE));
+    const creado = { construido: true, url: "https://docs.google.com/spreadsheets/d/lib-1/edit", pestana: "Barrido" };
+    await montar(creado);
+    expect(contenedor.querySelector('[role="switch"]')).toBeNull();
+    await montar({ ...creado, diferencia: { columnas: "Sede", otra_base: [false] } });
+    expect(contenedor.textContent).toContain('No tiene la columna "Sede".');
+    await act(async () => { contenedor.querySelector<HTMLButtonElement>('[role="switch"]')?.click(); });
+    await act(async () => { boton("Crear las pestañas que falten").click(); });
+    await esperar();
+    expect(llamadas.find((l) => l.url.includes("/telefonica/sheets/drive"))?.cuerpo).toEqual({ id: "telefonica.principal", con_casos: true });
   });
 
   it("E_DRIVE_SCOPE muestra el mensaje del backend y Reconectar Google abre Conexiones", async () => {

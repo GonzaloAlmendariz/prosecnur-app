@@ -12,7 +12,7 @@
 .MTBC_USOS <- c("llave", "origen", "nombre", "telefono", "estrato", "ninguno")
 .MTBC_ESTRATOS_PROPUESTOS <- 4L
 .MTBC_ESTRATO_VALORES_MAX <- 30L
-.MTBC_RX_TELEFONO <- "(telefono|celular|movil|fono|whatsapp)"
+.MTBC_RX_TELEFONO <- "(telefono|telf|celular|movil|fono|fijo|whatsapp|^tel|^cel)"
 .MTBC_RX_LLAVE <- "^(codigo|cod|id|llave|clave|nro|n?expediente)"
 .MTBC_RX_PERSONAL <- "(dni|documento|pasaporte|carne|ruc|correo|mail|direccion|domicilio|nacimiento|estatuslegal|diagnostico|salud|cuenta|tarjeta)"
 .MTBC_RX_NOMBRE_ENTERO <- "^(nombrecompleto|nombresyapellidos?|nombreyapellidos?|apellidosynombres?|nombresapellidos|apellidosnombres|razonsocial)"
@@ -27,11 +27,12 @@
 .mtbc_perfil <- function(v) {
   con <- v[!is.na(v)]
   distintos <- unique(con)
-  tel <- .mtbc_telefono_limpio(con)
-  list(n = length(v), vacias = sum(is.na(v)), distintos = length(distintos), repetidas = sum(duplicated(con)),
+  numeros <- .mtbc_telefonos_de_celda(con)
+  tel <- .mtbc_telefono_limpio(vapply(numeros, `[[`, "", 1L))
+  list(n = length(v), numeros = max(1L, lengths(numeros)), vacias = sum(is.na(v)), distintos = length(distintos), repetidas = sum(duplicated(con)),
        ejemplos = as.list(utils::head(distintos, 3L)),
        numerica = length(con) > 0L && all(grepl("^-?[0-9]+([.,][0-9]+)?$", con)),
-       digitos = length(con) > 0L && mean(grepl("^[0-9]{6,12}$", tel)) >= 0.6,
+       digitos = length(con) > 0L && mean(grepl("^[0-9]{6,15}$", tel)) >= 0.6,
        celular = length(con) > 0L && mean(grepl("^9[0-9]{8}$", tel)) >= 0.8,
        origen = length(con) > 0L && !anyNA(.mtbc_origen(con)))
 }
@@ -49,7 +50,9 @@
     if (length(cols)) { uso[cols] <<- que; motivo[cols] <<- por }
   }
   libres <- function(si) nombres[is.na(uso) & si]
-  nueva <- .mtbc_sin_configurar(cfg)
+  # La campaña no está configurada, o lo está para otra base: ni su código ni sus estratos vienen en este archivo.
+  pedidas <- vapply(c(cfg$llave, .mbp_textos(cfg$estratos)), function(k) .mbb_columna_marco(nombres, k), "")
+  nueva <- .mtbc_sin_configurar(cfg) || all(is.na(pedidas))
   ya <- "La campaña ya la usa"
 
   # 1. Lo que la campaña ya pide con ese nombre.
@@ -60,7 +63,10 @@
   # 3. Teléfonos, hasta los que admite el libro.
   tel <- libres((grepl(.MTBC_RX_TELEFONO, clave) & (dato("digitos", NA) | dato("distintos", 0L) == 0L)) | dato("celular", NA))
   tel <- c(tel[grepl("^telefono[0-9]+$", .mbb_clave_col(tel))], tel[!grepl("^telefono[0-9]+$", .mbb_clave_col(tel))])
-  poner(utils::head(tel, .MBP_TELEFONOS_MAX), "telefono", "Números de teléfono")
+  for (k in utils::head(tel, .MBP_TELEFONOS_MAX)) {
+    cuantos <- perfil[[k]]$numeros
+    poner(k, "telefono", if (cuantos > 1L) sprintf("Hasta %d números por celda", cuantos) else "Números de teléfono")
+  }
   poner(utils::tail(tel, -.MBP_TELEFONOS_MAX), "ninguno", sprintf("El libro admite %d teléfonos por caso", .MBP_TELEFONOS_MAX))
   # 4. El nombre: la columna que lo trae entero o, si viene partido, todas sus partes.
   entero <- libres(grepl(.MTBC_RX_NOMBRE_ENTERO, clave))
@@ -102,7 +108,7 @@
     poner(k, "ninguno", if (d == 0L) "Vacía" else .mtbc_plural(d, "valor distinto", "valores distintos"))
   }
   lapply(nombres, function(k) list(columna = k, uso = uso[[k]], motivo = motivo[[k]], ejemplos = perfil[[k]]$ejemplos,
-                                   distintos = perfil[[k]]$distintos, vacias = perfil[[k]]$vacias))
+                                   distintos = perfil[[k]]$distintos, vacias = perfil[[k]]$vacias, numeros = perfil[[k]]$numeros))
 }
 
 # Los usos que manda la pantalla (columna del Excel -> uso), completos y en el orden del Excel.
@@ -134,12 +140,19 @@
 .mtbc_aplicar_usos <- function(df, usos, cfg, nueva = TRUE) {
   usos <- .mtbc_usos_entrada(usos, names(df))
   de <- function(u) names(usos)[usos == u]
+  # El código numerado solo se guarda si es el del caso.
+  if (!identical(usos[.MTBC_CODIGO_NUMERADO][[1]], "llave")) {
+    df <- df[setdiff(names(df), .MTBC_CODIGO_NUMERADO)]; usos <- usos[names(df)]
+  }
   tel <- de("telefono"); origen <- de("origen"); nombre <- de("nombre")
+  sep <- .mtbc_separar_telefonos(df, tel)
+  df <- sep$df
+  n_tel <- length(tel) + length(sep$extra)
   destino <- stats::setNames(names(df), names(df))
   destino[tel] <- paste("Teléfono", seq_along(tel))
   destino[origen] <- .MTBC_ORIGEN
   if (length(nombre) == 1L) destino[nombre] <- "Nombre"
-  ocupados <- .mbb_clave_col(c(paste("Teléfono", seq_along(tel)), .MTBC_ORIGEN, "Nombre"))
+  ocupados <- .mbb_clave_col(c(paste("Teléfono", seq_len(n_tel)), .MTBC_ORIGEN, "Nombre"))
   libre <- names(usos)[usos == "ninguno" | (usos == "nombre" & length(nombre) > 1L)]
   choca <- libre[.mbb_clave_col(libre) %in% ocupados | grepl("^telefono[0-9]+$", .mbb_clave_col(libre))]
   destino[choca] <- paste(choca, "(Excel)")
@@ -150,14 +163,21 @@
   }
   names(df) <- unname(destino)
   if (length(nombre) > 1L) df[["Nombre"]] <- junto
+  otros <- paste("Teléfono", length(tel) + seq_along(sep$extra))[seq_along(sep$extra)]
+  for (i in seq_along(otros)) df[[otros[[i]]]] <- sep$extra[[i]]
   respaldo <- length(origen) > 0L &&
     (isTRUE(cfg$reemplazo) || (nueva && any(.mtbc_origen(df[[.MTBC_ORIGEN]]) %in% "respaldo")))
-  cambio <- list(llave = de("llave"), estratos = as.list(de("estrato")), telefonos = length(tel), reemplazo = respaldo,
+  cambio <- list(llave = de("llave"), estratos = as.list(de("estrato")), telefonos = n_tel, reemplazo = respaldo,
                  sensibles = as.list(intersect(.mbp_textos(cfg$sensibles), de("estrato"))))
   pares <- list(if (length(nombre) > 1L) list(columna = "Nombre", del_excel = paste(nombre, collapse = " + ")))
   movidas <- setdiff(names(destino)[destino != names(destino)], choca)
-  emparejadas <- c(Filter(Negate(is.null), pares), lapply(movidas, function(k) list(columna = destino[[k]], del_excel = k)))
-  list(df = df, cambio = cambio, emparejadas = emparejadas)
+  emparejadas <- c(Filter(Negate(is.null), pares), lapply(movidas, function(k) list(columna = destino[[k]], del_excel = k)),
+                   Map(function(k, x) list(columna = k, del_excel = x), otros, sep$del_excel) |> unname())
+  avisos <- c(
+    if (length(otros)) sprintf("%s trae más de un número por celda: cada uno ocupa un teléfono.", paste0("\"", unique(sep$del_excel), "\"", collapse = ", ")),
+    if (sep$fuera) sprintf("%s fuera del libro, que admite %d por caso.", .mtbc_plural(sep$fuera, "teléfono queda", "teléfonos quedan"), .MBP_TELEFONOS_MAX)
+  )
+  list(df = df, cambio = cambio, emparejadas = emparejadas, avisos = avisos)
 }
 
 # Las cantidades declaradas salieron de una base (o no hay ninguna): la base nueva las reemplaza. Lo que el analista

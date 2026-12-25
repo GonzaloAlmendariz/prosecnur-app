@@ -1,7 +1,7 @@
 // Telefónica › Origen › Casos (ADR 0156): los textos que salen de la base del cliente y de las rondas.
 // Lógica pura; la vista la pinta BaseDelCliente y RondasTelefonicas.
 
-import type { BaseDelCliente, ColumnaDelExcel, ConfigTelefonica, RondaTelefonica, UsoDeColumna } from "../../../api/materialTelefonica";
+import type { BaseDelCliente, ColumnaDelExcel, ColumnasDelExcel, ConfigTelefonica, RondaTelefonica, UsoDeColumna } from "../../../api/materialTelefonica";
 
 const fmt = (n: number) => n.toLocaleString("es-PE");
 
@@ -20,6 +20,7 @@ export const ROTULO_DE_PROBLEMA: Readonly<Record<string, string>> = {
   origen_desconocido: "Origen no reconocido",
   sin_telefono: "Fila sin teléfono",
   telefono_no_numerico: "Teléfono con caracteres que no son dígitos",
+  telefono_incompleto: "Teléfono con dígitos de menos o de más",
   telefono_repetido: "Teléfono en más de un caso",
   estrato_faltante: "Columna de estrato faltante",
 };
@@ -95,10 +96,16 @@ export function elegirUso(usos: Usos, columna: string, uso: UsoDeColumna): Usos 
   return { ...libre, [columna]: uso };
 }
 
+/** Los teléfonos que tendrá cada caso: dos números en una celda son dos teléfonos, hasta los que admite el libro. */
+export function telefonosPorCaso(usos: Usos, excel: Pick<ColumnasDelExcel, "columnas" | "telefonosMax">): number {
+  const suma = excel.columnas.reduce((n, c) => n + (usos[c.columna] === "telefono" ? c.numeros : 0), 0);
+  return Math.min(suma, excel.telefonosMax);
+}
+
 const comillas = (xs: readonly string[]) => xs.map((x) => `"${x}"`).join(", ");
 
 /** Lo que estos usos cambian en una campaña que ya tenía código y estratos. Vacío si no cambia nada. */
-export function cambiosEnLaCampana(config: Pick<ConfigTelefonica, "llave" | "estratos" | "telefonos" | "muestra" | "backup">, usos: Usos): string[] {
+export function cambiosEnLaCampana(config: Pick<ConfigTelefonica, "llave" | "estratos" | "telefonos" | "muestra" | "backup">, usos: Usos, telefonos = conUso(usos, "telefono").length): string[] {
   if (config.muestra + config.backup === 0 && !config.estratos.length) return [];
   const out: string[] = [];
   const llave = conUso(usos, "llave")[0];
@@ -108,7 +115,6 @@ export function cambiosEnLaCampana(config: Pick<ConfigTelefonica, "llave" | "est
   const entran = estratos.filter((e) => !config.estratos.includes(e));
   if (salen.length) out.push(`${salen.length === 1 ? "Estrato retirado" : "Estratos retirados"}: ${comillas(salen)}`);
   if (entran.length) out.push(`${entran.length === 1 ? "Estrato nuevo" : "Estratos nuevos"}: ${comillas(entran)}`);
-  const telefonos = conUso(usos, "telefono").length;
   if (telefonos && telefonos !== config.telefonos) out.push(`Teléfonos por caso: ${telefonos} en lugar de ${config.telefonos}`);
   return out;
 }

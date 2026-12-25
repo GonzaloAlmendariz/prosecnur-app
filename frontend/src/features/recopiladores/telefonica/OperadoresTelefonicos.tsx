@@ -163,12 +163,16 @@ export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: 
   );
 }
 
+/** El nombre que da R al reparto sin variable de cuota (`.MBR_UNA_CUOTA`). */
+const UNA_CUOTA = "Todos los casos";
+
 /** Los casos del operador en el reparto vigente, su carga y sus cuotas. Sin reparto, nada. */
 function RepartoDeLaTarjeta({ reparto, totalDeCasos, promedio, maximo }: {
   reparto: { total: number; carga: number; casos: Record<string, number> } | null; totalDeCasos: number; promedio: number; maximo: number;
 }) {
   if (!reparto) return null;
-  const cuotas = Object.entries(reparto.casos).filter(([, n]) => n > 0);
+  // Sin variable de cuota R manda una sola, "Todos los casos", que repite el total de la tarjeta.
+  const cuotas = Object.entries(reparto.casos).filter(([cuota, n]) => n > 0 && cuota !== UNA_CUOTA);
   const parte = parteDelTotal(reparto.total, totalDeCasos);
   const comparado = compararConElPromedio(reparto.total, promedio);
   return (
