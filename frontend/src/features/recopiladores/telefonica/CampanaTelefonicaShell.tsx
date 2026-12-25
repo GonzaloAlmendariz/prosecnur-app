@@ -25,6 +25,7 @@ import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
 import { AsignacionDeLaCampana, CasosTelefonicos, EntregaDeLaCampana, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
 import { SupervisionTelefonica } from "./SupervisionTelefonica";
+import { lecturaDelBarrido } from "./filasDelTraspasoTelefonico";
 import { useConfigTelefonica } from "./useConfigTelefonica";
 import { ComprobacionesTelefonicas } from "./ComprobacionesTelefonicas";
 import { comprobacionesTelefonicas } from "./modeloComprobaciones";
@@ -87,9 +88,8 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           } : { origen: "monitoreo", rotulo: "Modelo de Monitoreo", detalle: "Las rondas y las cuotas las define el Modelo de Monitoreo" };
   const entregaDeCampana: ChromeStatusChip[] = config ? [{
             id: "telefonica-entrega",
-            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Sheets del barrido sin crear",
-            tone: config.barrido.conectado_en_monitoreo ? "success" : config.barrido.construido ? "warn" : "neutral",
-            detail: "Lo que Monitoreo lee de esta campaña: el Sheets del barrido, conectado en Insumos › Fuentes",
+            ...lecturaDelBarrido(config.barrido),
+            detail: "Lo que Monitoreo lee de esta campaña: el Sheets del barrido, en Insumos › Fuentes",
           }] : [];
 
   const panel = (

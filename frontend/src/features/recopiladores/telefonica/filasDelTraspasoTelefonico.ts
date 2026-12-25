@@ -19,6 +19,18 @@ const DETALLE_DEL_LIBRO = "Status, intentos y responsable de cada caso";
 export const CAUSA_OTRO_DOCUMENTO = "Monitoreo lee otro documento como barrido, conectado a mano en Insumos › Fuentes.";
 export const CAUSA_OTRO_PAPEL = "Monitoreo tiene esta pestaña conectada como otra fuente, no como barrido.";
 
+/** Lo que la cabecera de la campaña dice de su barrido; sale de la misma lectura que la fila del traspaso. */
+export function lecturaDelBarrido(barrido: ConfigTelefonica["barrido"]): { label: string; tone: "success" | "warn" | "neutral" } {
+  if (!barrido.construido) return { label: "Sheets del barrido sin crear", tone: "neutral" };
+  if (barrido.del_cliente) return { label: "Conectado en Monitoreo", tone: "success" };
+  if (barrido.monitoreo_lo_toma === "otro_documento") return { label: "Monitoreo lee otro documento", tone: "warn" };
+  if (barrido.monitoreo_lo_toma === "otro_papel") return { label: "Conectado como otra fuente", tone: "warn" };
+  if (barrido.conectado_en_monitoreo || barrido.monitoreo_lo_toma === "material") {
+    return { label: "Conectado en Monitoreo", tone: "success" };
+  }
+  return { label: "Sin conectar en Monitoreo", tone: "warn" };
+}
+
 function filaDelLibro({ barrido }: ConfigTelefonica): FilaDelTraspaso {
   const base = { id: "libro", que: "Libro de barrido", como: "toma" as const, donde: "Insumos › Fuentes" };
   if (!barrido.construido) {

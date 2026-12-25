@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarConfigTelefonica } from "../../../api/materialTelefonica";
 import { normalizarSupervisionTelefonica } from "../../../api/materialTelefonicaSupervision";
 import { rotuloDelEstado } from "../campanas/filasDelTraspaso";
-import { CAUSA_OTRO_DOCUMENTO, filasDelTraspasoTelefonico, rotuloDeCortesSubidos } from "./filasDelTraspasoTelefonico";
+import { CAUSA_OTRO_DOCUMENTO, filasDelTraspasoTelefonico, lecturaDelBarrido, rotuloDeCortesSubidos } from "./filasDelTraspasoTelefonico";
 
 const URL_LIBRO = "https://docs.google.com/spreadsheets/d/lib-1/edit";
 const config = (barrido: Record<string, unknown> = {}) => normalizarConfigTelefonica({ campaign_id: "telefonica.principal", llave: "Código", barrido });
@@ -16,6 +16,15 @@ const enSheets = (id: string) => ({ tipo: "sheets", spreadsheet_id: id, pestana:
 const resumen = (filas: ReturnType<typeof filasDelTraspasoTelefonico>) => filas.map((f) => [f.que, f.como, f.donde, rotuloDelEstado(f)]);
 
 describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
+  it("la cabecera dice conectado cuando Monitoreo toma el libro de Material, aunque nadie lo haya conectado a mano", () => {
+    const rotulo = (x: Record<string, unknown>) => lecturaDelBarrido(config({ construido: true, url: URL_LIBRO, pestana: "Barrido", ...x }).barrido).label;
+    expect(rotulo({ monitoreo_lo_toma: "material", conectado_en_monitoreo: false })).toBe("Conectado en Monitoreo");
+    expect(rotulo({ monitoreo_lo_toma: "otro_documento" })).toBe("Monitoreo lee otro documento");
+    expect(rotulo({ monitoreo_lo_toma: "otro_papel", conectado_en_monitoreo: true })).toBe("Conectado como otra fuente");
+    expect(rotulo({})).toBe("Sin conectar en Monitoreo");
+    expect(lecturaDelBarrido(config().barrido).label).toBe("Sheets del barrido sin crear");
+  });
+
   it("las tres filas del prototipo, en su orden, con Monitoreo tomando el libro de Material", () => {
     const filas = filasDelTraspasoTelefonico(
       config({ construido: true, url: URL_LIBRO, pestana: "Barrido", monitoreo_lo_toma: "material" }),
