@@ -34,7 +34,7 @@ export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLe
   const usoDe = (c: ColumnaDelExcel) => usos[c.columna] ?? "ninguno";
   const columnas: PulsoTableColumna<ColumnaDelExcel>[] = [
     { id: "columna", encabezado: "Columna", ancho: 160, celda: (c) => <span className={usoDe(c) === "ninguno" ? "rec-tel-usos-sin-uso" : "rec-tel-usos-columna"}>{c.columna}</span> },
-    { id: "valores", encabezado: "Valores", ancho: 215, celda: (c) => c.ejemplos.length ? c.ejemplos.join(", ") : "Vacía" },
+    { id: "valores", encabezado: "Valores", ancho: 250, celda: (c) => c.ejemplos.length ? c.ejemplos.join(", ") : "Vacía" },
     {
       id: "uso", encabezado: "Uso", ancho: 185,
       celda: (c) => (
@@ -49,7 +49,7 @@ export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLe
       ),
     },
     // El motivo es de la propuesta: si se eligió otro uso, ya no corresponde.
-    { id: "motivo", encabezado: "Motivo de la propuesta", ancho: 330, celda: (c) => usoDe(c) === c.uso ? c.motivo : "" },
+    { id: "motivo", encabezado: "Motivo de la propuesta", ancho: 300, celda: (c) => usoDe(c) === c.uso ? c.motivo : "" },
   ];
   const accion = corrige ? "Guardar columnas" : "Leer la base";
   return (
