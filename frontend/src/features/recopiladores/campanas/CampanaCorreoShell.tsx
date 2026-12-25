@@ -152,6 +152,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
       className="rec-page"
       chrome={(
         <BarraDeCampana
+          tipo="correo"
           cabecera={cabecera}
           secciones={secciones}
           onActualizar={actualizar}

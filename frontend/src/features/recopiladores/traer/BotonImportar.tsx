@@ -17,7 +17,7 @@ export function BotonImportar({ pieza }: { pieza: TipoDePieza }) {
     navigate({ pathname: location.pathname, search }, { replace: true });
   };
   return (
-    <PulsoButton variant="secondary" size="sm" onClick={abrir} data-retorno={PANEL_TRAER_DE_OTRO_ESTUDIO.id}>
+    <PulsoButton variant="secondary" size="sm" onClick={abrir} data-ayuda="importar" data-retorno={PANEL_TRAER_DE_OTRO_ESTUDIO.id}>
       <FolderOpen size={14} aria-hidden="true" /> Importar de otro estudio
     </PulsoButton>
   );

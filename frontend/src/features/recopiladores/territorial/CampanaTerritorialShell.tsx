@@ -297,6 +297,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       className="rec-page"
       chrome={(
         <BarraDeCampana
+          tipo="territorial"
           cabecera={cabecera}
           secciones={(
             <SectionPillbar

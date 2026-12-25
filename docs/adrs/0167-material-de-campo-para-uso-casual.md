@@ -48,6 +48,19 @@ campo, la primera etapa que nadie cerró. Una campaña recién creada abre en Pr
 - Con dos campañas telefónicas, el mismo diálogo copia de una a otra.
 - Se abre desde la lista de campañas o desde la pestaña del elemento, que llega marcado.
 
+### 4. "Ver cómo funciona" en cada campaña
+
+El botón "?" de la barra abre un recorrido de cinco pasos como máximo sobre la pantalla real: etapas, cierre, menú,
+importar y pestañas. Se abre solo cuando la persona lo pide y no ejecuta acciones. Los textos están en
+`recorridoDeCampana.ts` y la pieza es del kit (`components/recorrido`). La lleva una pantalla con etapas, de uso
+esporádico y con efectos en otro módulo; una lista o un formulario claro no la necesitan.
+
+### 5. Un término por concepto y errores sin código
+
+En aulas, la "receta" es la ficha y la "huella" es la versión. `vocabularioDeMaterial.contract.test.ts` busca las variantes
+retiradas en todo el módulo. Un error se muestra con `mensajeDeError`: la causa, sin el código del motor; un error interno
+conserva su referencia.
+
 ## Alternativas descartadas
 
 - **Biblioteca del equipo fuera de los estudios.** Pide un segundo lugar donde guardar, con sus permisos y su versión, y

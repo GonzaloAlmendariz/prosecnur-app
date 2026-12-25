@@ -149,6 +149,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       className="rec-page"
       chrome={(
         <BarraDeCampana
+          tipo="telefonica"
           cabecera={cabecera}
           secciones={(
             <SectionPillbar
