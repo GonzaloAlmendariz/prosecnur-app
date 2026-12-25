@@ -82,8 +82,8 @@
   }
   if (!hay) return(NULL)
   if (!length(items)) return(.cmail_check("field_dates", "ok", 0L, "Las fechas del texto no pasan del cierre del campo."))
-  .cmail_check("field_dates", "warning", length(items), sprintf(if (cierre < hoy) "El texto pasa del cierre del campo, que fue el %s." else "El texto pasa del cierre del campo, el %s.",
-                                                                          .cmfc_escribir("dia", cierre)),
+  .cmail_check("field_dates", "warning", length(items), sprintf("El correo dice %s y el campo %s el %s.", .clt_enumerar(sprintf("\"%s\"", unique(vapply(items, `[[`, "", "texto")))),
+                                                                  if (cierre < hoy) "cerró" else "cierra", .cmfc_escribir("dia", cierre)),
                extra = items, targets = targets)
 }
 

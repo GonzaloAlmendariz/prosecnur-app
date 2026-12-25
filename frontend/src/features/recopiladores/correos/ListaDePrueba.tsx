@@ -25,10 +25,11 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { AlertTriangle, Plus, Send, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Plus, Send, Users, X } from "../../../vendor/lucide-react";
 import { fechaDelHito } from "./AprobacionDelCliente";
 import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
 import { remitenteListo } from "./ruta/modeloRuta";
+import { fechasTrasElCierre } from "./estadoDelEnvio";
 import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
 import { useConsumirLlegada } from "./llegada";
 import "./listaDePrueba.css";
@@ -148,7 +149,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
     <div className="rec-apr-columna">
     <Panel
       className="rec-pru"
-      aria-label="Lista de prueba"
+      title={<><Users size={16} aria-hidden /> Personas de la prueba</>}
       // Sin personas la tabla ya lo dice; "0 de 0" no agrega nada.
       actions={l.personas.length ? <EstadoChip label={`${formatoConteo(l.incluidas)} de ${formatoConteoDe(l.personas.length, "persona")} en esta campaña`} tone="neutral" /> : null}
       data-qa-geometry-group="material-campo/correo/revision/prueba"
@@ -208,13 +209,14 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
-    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} conEnlace={false} />
+    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} leyendo={!rutaLeida} conEnlace={false} />
     </div>
     {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. Pinta el envío elegido (2026-12-10): un
         recordatorio llega con su asunto y su apertura, no con los de la invitación. */}
     <PreviaDelCorreoGuardado
       campaignId={campaignId}
       sendId={envioElegido || null}
+      avisos={fechasTrasElCierre(ruta.estado, envioElegido || null)}
       titulo={`El correo que recibe la lista${envioRotulo ? `: ${envioRotulo}` : ""}`}
     />
     </div>

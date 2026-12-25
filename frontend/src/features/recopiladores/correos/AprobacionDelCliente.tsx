@@ -25,10 +25,12 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { AlertTriangle, Check, Download, Eye, Printer, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Check, Download, Eye, ListChecks, Printer, X } from "../../../vendor/lucide-react";
 import { PruebaParaAprobacion } from "../impreso/PruebaParaAprobacion";
 import { MODULO_MATERIAL, archivoParaElKit } from "../entregas/modeloEntrega";
 import { fechaCorta, fechaLocal } from "./modeloCalendarioDeEnvios";
+import { fechasTrasElCierre } from "./estadoDelEnvio";
+import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
 import "./aprobacionDelCliente.css";
 import { pasosDeLaAprobacion, siguienteHito } from "./pasosDeLaAprobacion";
 import { fechaConHora } from "../../../lib/formatoFecha";
@@ -63,6 +65,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
   const [falla, setFalla] = useState<string | null>(null);
   const gen = useGeneracion({ titulo: "Correo para el cliente", modulo: MODULO_MATERIAL, formato: "html", articulo: "el" });
   const [imprimiendo, setImprimiendo] = useState(false);
+  const ruta = useEstadoDeLaRuta(campaignId);
   // Los envíos de la campaña, para ver en la vista previa y en la bandeja el que el cliente revisa (2026-12-10).
   const [envios, setEnvios] = useState<{ send_id: string; label: string }[]>([]);
   const [envioVisto, setEnvioVisto] = useState<string | null>(null);
@@ -135,26 +138,15 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
       <div className="rec-apr-columna">
       <Panel
         className="rec-apr-historial"
-        aria-label="Aprobación del cliente"
+        title={<><ListChecks size={16} aria-hidden /> Historial de la aprobación</>}
         actions={<EstadoChip label={ROTULO_DE_ESTADO[a.estado]} tone={TONO_DE_ESTADO[a.estado]} />}
         data-qa-geometry-member
       >
-        <ol className="rec-apr-pasos" aria-label="Pasos de la aprobación">
-          {pasosDeLaAprobacion(a.eventos).map((p, i) => (
-            <li key={p.tipo} className="rec-apr-paso" data-estado={p.estado} aria-current={p.estado === "siguiente" ? "step" : undefined}>
-              <span className="rec-apr-paso-num" aria-hidden>{p.estado === "hecho" ? <Check size={12} /> : i + 1}</span>
-              <span className="rec-apr-paso-texto">
-                <b>{p.rotulo}</b>
-                <span>{p.fecha ? fechaDelHito(p.fecha) : p.estado === "siguiente" ? "Siguiente" : "Pendiente"}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        {a.eventos.length ? (
-          <ol className="rec-apr-linea" aria-label="Historial de la aprobación">
+        {/* Lo anotado y, a continuación, los pasos que faltan: cada hito aparece una vez. */}
+        <ol className="rec-apr-linea" aria-label="Historial de la aprobación">
             {a.eventos.map((e) => (
               <li key={e.id} className="rec-apr-hito" data-tipo={e.tipo}>
-                <span className="rec-apr-punto" aria-hidden />
+                <span className="rec-apr-punto" aria-hidden><Check size={12} /></span>
                 <div className="rec-apr-hito-cuerpo">
                   <div className="rec-apr-hito-cabeza">
                     <b>{e.rotulo}</b>
@@ -167,10 +159,16 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
                 </PulsoButton>
               </li>
             ))}
-          </ol>
-        ) : (
-          <p className="rec-apr-nota">Sin hitos todavía. Se anota el envío del HTML, el correo de prueba y la aprobación.</p>
-        )}
+            {pasosDeLaAprobacion(a.eventos).filter((p) => p.estado !== "hecho").map((p) => (
+              <li key={p.tipo} className="rec-apr-hito" data-estado={p.estado} aria-current={p.estado === "siguiente" ? "step" : undefined}>
+                <span className="rec-apr-punto" aria-hidden />
+                <div className="rec-apr-hito-cabeza">
+                  <b>{a.tipos.find((t) => t.id === p.tipo)?.rotulo ?? p.rotulo}</b>
+                  <span className="rec-apr-fecha">{p.estado === "siguiente" ? "Siguiente" : "Pendiente"}</span>
+                </div>
+              </li>
+            ))}
+        </ol>
         {a.estado === "cambio_despues" ? (
           <p className="rec-apr-aviso" role="status">
             <AlertTriangle size={14} aria-hidden /> El correo cambió después de la aprobación: conviene mandar otra prueba al cliente antes del próximo envío.
@@ -178,15 +176,14 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         ) : null}
         <div className="rec-apr-form" role="group" aria-label="Anotar un hito">
           <PulsoSelect
-            size="sm"
             ariaLabel="Hito"
             value={tipo}
             onValueChange={(v) => setTipo(v as TipoDeHito)}
             options={a.tipos.map((t) => ({ value: t.id, label: t.rotulo }))}
           />
           <CampoFechaHora aria-label="Fecha y hora" value={fecha} onChange={setFecha} />
-          <PulsoInput size="sm" aria-label="Detalle" placeholder="Quién o qué (sin correos)" maxLength={200} value={detalle} onChange={(ev) => setDetalle(ev.target.value)} />
-          <PulsoButton variant="primary" size="sm" disabled={guardando || !fecha} onClick={() => { void anotar(); }}>Anotar</PulsoButton>
+          <PulsoInput aria-label="Detalle" placeholder="Detalle, por ejemplo quién lo recibió o lo aprobó" maxLength={200} value={detalle} onChange={(ev) => setDetalle(ev.target.value)} />
+          <PulsoButton variant="primary" disabled={guardando || !fecha} onClick={() => { void anotar(); }}>Anotar</PulsoButton>
         </div>
         {falla ? <p className="rec-apr-falla" role="alert">{falla}</p> : null}
       </Panel>
@@ -220,7 +217,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         </div>
         <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} />
       </Panel>
-      <BandejaDeEntrada campaignId={campaignId} sendId={envioVisto} />
+      <BandejaDeEntrada campaignId={campaignId} sendId={envioVisto} remitente={ruta.estado?.remitente.from_name ?? null} leyendo={!ruta.estado && !ruta.error} />
       </div>
       {/* Revamp 2026-12-08: lo que el cliente aprueba, a la vista junto a su historial. El cliente aprueba cada envío,
           no solo la invitación: la tarjeta deja elegir cuál se ve (2026-12-10). */}
@@ -230,6 +227,7 @@ export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {
         sendId={envioVisto}
         envios={envios}
         onSendId={setEnvioVisto}
+        avisos={fechasTrasElCierre(ruta.estado, envioVisto)}
       />
       {imprimiendo ? (
         <PruebaParaAprobacion campaignId={campaignId} nombre={nombre} aprobacion={a} alTerminar={terminarImpresion} alFallar={fallarImpresion} />

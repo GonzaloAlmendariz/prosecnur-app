@@ -24,11 +24,13 @@ type Props = {
   sendId?: string | null;
   /** El nombre del remitente del estudio, si quien la monta ya lo leyó; `undefined` la hace leerlo. */
   remitente?: string | null;
+  /** Quien la monta todavía lee el remitente: no se dice que falta. */
+  leyendo?: boolean;
   /** Con `false` no pone el botón al paso Remitente (quien la monta ya lo ofrece). */
   conEnlace?: boolean;
 };
 
-export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, conEnlace = true }: Props) {
+export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, leyendo = false, conEnlace = true }: Props) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   const ruta = useEstadoDeLaRuta(campaignId, dado === undefined);
   const remitente = ((dado === undefined ? ruta.estado?.remitente.from_name : dado) ?? "").trim();
@@ -42,7 +44,7 @@ export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, c
     return () => { vivo = false; };
   }, [campaignId, sendId]);
 
-  const nombre = remitente || "Falta el remitente";
+  const nombre = remitente || (leyendo ? "Leyendo" : "Falta el remitente");
   const inicial = (remitente || "?").slice(0, 1).toUpperCase();
 
   return (
