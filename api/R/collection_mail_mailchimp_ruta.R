@@ -317,15 +317,15 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
   store <- .cmail_recipients_load(session, cid)
   res_contactos <- if (is.null(store)) .cmail_no_store_resumen() else .cmail_contact_resumen(store, .cmail_contact_frame(store))
   reglas_cfg <- .mreg_cfg(cfg, cid)
-  reglas <- .mreg_estado_de(session, campaign, reglas_cfg)
-
   tpl <- tryCatch(.cmail_campaign_template_checked(campaign), error = function(e) NULL)
   sends <- .cmail_sends_of(campaign)
   carga <- ruta$carga
   borradores <- ruta$borradores %||% list()
   es_mc <- identical(plataforma, "mailchimp") && !is.null(store)
-  fuera <- if (es_mc) .metq_fuera(session, campaign, .metq_claves(store)) else list()
+  fuera <- .cmail_fuera(session, campaign, store)
   previas <- if (es_mc) as.character(.cmail_respondieron_en_otras_rondas(session, cid, store)) else character(0)
+  cuenta <- .cmail_cuenta_de(session, campaign, store, reglas_cfg, fuera, previas)
+  reglas <- .mreg_estado_de(session, campaign, reglas_cfg, cuenta)
   etiqueta <- tryCatch(.mc_audience_tag(session, campaign), error = function(e) "")
   envios <- lapply(sends, function(s) {
     sid_envio <- .mruta_txt(s$send_id)
@@ -379,7 +379,9 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
                      leido_en = res_contactos$leido_en,
                      se_cargan = res_contactos$efectivos - length(unlist(fuera)),
                      sin_decidir = length(fuera$sin_decidir), otro_publico = length(fuera$otro_publico),
-                     rechazaron = length(fuera$rechazo)),
+                     rechazaron = length(fuera$rechazo),
+                     no_contactar = length(fuera$no_contactar)),
+    cuenta = cuenta,
     encuesta = list(plataforma = res_contactos$enlace_plataforma, formulario = res_contactos$enlace_formulario,
                     perfil = .mruta_txt((.cmail_enlace_kobo_of(store) %||% list())$perfil),
                     nombre = res_contactos$enlace_formulario_nombre, variable = res_contactos$enlace_variable,

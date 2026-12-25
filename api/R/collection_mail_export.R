@@ -676,8 +676,8 @@ collection_mail_export <- function(sid, expected_revision = NULL, campaign_id = 
   columns <- character(0)
   tres <- if (completo) .cmail_trato_resolve(r$store, tpl, r$resolved)
   if (completo) {
-    # El grupo de control no entra a audiencia.csv (collection_mail_reglas.R).
-    r$resolved <- .mreg_resolved_sin_control(sid, campaign, r$store, r$resolved)
+    # Al archivo van solo quienes reciben (collection_mail_no_contactar.R).
+    r$resolved <- .cmail_resolved_reciben(sid, campaign, r$store, r$resolved)
     columns <- .cmail_write_audience(file.path(work, "audiencia.csv"), r$store, r$resolved, r$tag_rows, tres)
     entries <- c(entries, "audiencia.csv")
   }
