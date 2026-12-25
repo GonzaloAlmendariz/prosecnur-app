@@ -280,43 +280,15 @@
 }
 
 .rec-imp-plataforma {
-  align-items: center;
-  border: 0;
-  display: flex;
-  gap: var(--pulso-space-2);
-  margin: 0;
-  padding: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
 }
 
-.rec-imp-plataforma legend {
+.rec-imp-plataforma > span {
   color: var(--pulso-text-soft);
-  float: left;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);
-  margin-right: var(--pulso-space-1);
-}
-
-.rec-imp-plataforma-op {
-  align-items: center;
-  background: var(--pulso-surface);
-  border: 1px solid var(--pulso-border);
-  border-radius: 999px;
-  cursor: pointer;
-  display: inline-flex;
-  font-size: var(--pulso-type-body-size);
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px 0 8px;
-}
-
-.rec-imp-plataforma-op.is-on {
-  border-color: var(--pulso-module-fieldkit);
-  box-shadow: 0 0 0 1px var(--pulso-module-fieldkit-border);
-}
-
-.rec-imp-plataforma-op input {
-  accent-color: var(--pulso-module-fieldkit);
-  margin: 0;
 }
 
 /* Compacto: una sola columna; el cuerpo es el único dueño del scroll y la

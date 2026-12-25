@@ -103,7 +103,7 @@ export function DialogoRenombrarCampana({ panel, campana, campanas, ocupado, onG
             {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
             {esCorreo ? (
               <fieldset className="rec-nueva-plataformas">
-                <legend>Sale por</legend>
+                <legend>Plataforma de envío</legend>
                 <span className="rec-nueva-plataformas-opciones">
                   {MAIL_PLATFORMS.map((p) => (
                     <label key={p} className={`rec-nueva-plataforma${plataforma === p ? " is-on" : ""}`}>

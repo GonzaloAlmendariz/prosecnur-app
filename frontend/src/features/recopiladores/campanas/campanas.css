@@ -716,8 +716,27 @@
   border-radius: var(--pulso-radius-card);
   cursor: pointer;
   display: flex;
-  gap: 8px;
-  padding: 8px 10px;
+  padding: var(--pulso-space-3);
+  position: relative;
+}
+
+/* La tarjeta entera es la opción y la elegida se marca con su fondo y su borde, igual que "Contenido inicial": el
+   círculo del radio nativo sobraba (Gonzalo, 25-12). El radio queda para el teclado y el lector de pantalla. */
+.rec-nueva-plataforma input {
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.rec-nueva-plataforma:hover:not(.is-on) {
+  border-color: var(--pulso-border-strong);
+}
+
+.rec-nueva-plataforma:has(input:focus-visible) {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: 2px;
 }
 
 .rec-nueva-plataforma.is-on {

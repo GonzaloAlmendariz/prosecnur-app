@@ -53,6 +53,15 @@ describe("vocabulario de Material de campo", () => {
     expect(deOpcion.test('<input type="checkbox" checked />')).toBe(true);
   });
 
+  it("una opción única es una tarjeta o un segmentado: el círculo del radio nativo no se dibuja", () => {
+    // Las tarjetas conservan el radio para el teclado; su hoja lo oculta con opacidad 0.
+    const conRadio = archivos(RAIZ).filter((f) => /type="radio"/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(RAIZ, f)).sort();
+    expect(conRadio).toEqual(["campanas/DialogoNuevaCampana.tsx", "campanas/DialogoRenombrarCampana.tsx", "correos/ruta/PasoAudiencia.tsx"]);
+    for (const [hoja, tarjeta] of [["campanas/campanas.css", "rec-nueva-plataforma"], ["correos/ruta/ruta.css", "rec-ruta-modo-opcion"]]) {
+      expect(fs.readFileSync(path.join(RAIZ, hoja), "utf8")).toMatch(new RegExp(`\\.${tarjeta} input \\{[^}]*opacity: 0;`));
+    }
+  });
+
   it("reconoce una variante cuando vuelve", () => {
     expect(hallazgosEn('<Panel title="Huella del plan" />')).toHaveLength(1);
     expect(hallazgosEn("<b>Quitar de esta receta</b>")).toHaveLength(1);
