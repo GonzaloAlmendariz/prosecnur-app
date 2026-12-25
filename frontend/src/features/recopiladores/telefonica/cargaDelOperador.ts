@@ -16,5 +16,5 @@ export function rotuloDeCarga(carga: number): string {
 export function parteDelTotal(casos: number, total: number): { pct: number; texto: string } | null {
   if (!total || total <= 0) return null;
   const pct = Math.round((casos / total) * 100);
-  return { pct, texto: `${pct} % de los casos` };
+  return { pct, texto: `${pct} % del total` };
 }

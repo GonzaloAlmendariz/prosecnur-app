@@ -24,7 +24,7 @@ import { errorLegible } from "../../../components/entregables/generacionModelo";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { MoreHorizontal, Plus, Users } from "../../../vendor/lucide-react";
+import { MoreHorizontal, Plus } from "../../../vendor/lucide-react";
 import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLista } from "./modeloOrigen";
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
@@ -126,7 +126,6 @@ export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: 
         <ul className="rec-tel-op-tarjetas" data-qa-geometry-group="material-campo/telefonica/operadores" data-qa-geometry-contract="equal">
           {lista.map((nombre) => (
             <li key={nombre} className="rec-tel-op-tarjeta" data-qa-geometry-member>
-              <span className="rec-tel-op-icono" aria-hidden><Users size={16} /></span>
               {renombrando === nombre ? (
                 <RenombrarOperador
                   nombre={nombre}
@@ -177,23 +176,27 @@ function RepartoDeLaTarjeta({ reparto, totalDeCasos, promedio, maximo }: {
   const comparado = compararConElPromedio(reparto.total, promedio);
   return (
     <div className="rec-tel-op-reparto">
-      <span className="rec-tel-op-casos"><b>{fmt(reparto.total)}</b> {reparto.total === 1 ? "caso" : "casos"}</span>
+      <div className="rec-tel-op-cifra">
+        <span className="rec-tel-op-casos"><b>{fmt(reparto.total)}</b> {reparto.total === 1 ? "caso" : "casos"}</span>
+        {/* Auditoría M18: todas las tarjetas llevan sus cuotas. Con una sola, su conteo es el de la tarjeta. */}
+        {cuotas.length ? (
+          <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">
+            {cuotas.map(([cuota, n]) => <li key={cuota}>{cuotas.length === 1 ? cuota : `${cuota}: ${fmt(n)}`}</li>)}
+          </ul>
+        ) : null}
+      </div>
       {parte ? (
-        <span className="rec-tel-op-parte" title={`${fmt(reparto.total)} de ${fmt(totalDeCasos)} casos repartidos`}>
-          <span className="rec-tel-op-parte-barra" aria-hidden><span style={{ width: `${maximo ? Math.round((reparto.total / maximo) * 100) : 0}%` }} /></span>
-          {parte.texto}
-        </span>
+        <span className="rec-tel-op-parte-barra" aria-hidden><span style={{ width: `${maximo ? Math.round((reparto.total / maximo) * 100) : 0}%` }} /></span>
       ) : null}
-      {comparado ? <span className={`rec-tel-op-comparado is-${comparado.tono}`}>{comparado.texto}</span> : null}
+      {parte || comparado ? (
+        <div className="rec-tel-op-pie">
+          {parte ? <span title={`${fmt(reparto.total)} de ${fmt(totalDeCasos)} casos repartidos`}>{parte.texto}</span> : null}
+          {comparado ? <span className={`rec-tel-op-comparado is-${comparado.tono}`}>{comparado.texto}</span> : null}
+        </div>
+      ) : null}
       {reparto.carga !== 1 ? <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Salida a campo, Asignación">
         {rotuloDeCarga(reparto.carga)}
       </span> : null}
-      {/* Auditoría M18: todas las tarjetas llevan sus cuotas, también la que atiende una sola. */}
-      {cuotas.length ? (
-        <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">
-          {cuotas.map(([cuota, n]) => <li key={cuota}>{cuota}: {fmt(n)}</li>)}
-        </ul>
-      ) : null}
     </div>
   );
 }

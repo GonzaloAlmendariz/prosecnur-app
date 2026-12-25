@@ -31,6 +31,9 @@
 }
 /* Una pregunta larga ocupa dos líneas en su columna. */
 .rec-sup-preguntas .pulso-switch-field-label { white-space: normal; }
+/* El interruptor queda a la altura de la primera línea en todas las filas. */
+.rec-sup-preguntas .pulso-switch-field { align-items: flex-start; }
+.rec-sup-preguntas .pulso-switch-field-label { padding-top: 2px; }
 
 .rec-sup-grupo-columnas {
   display: flex;
