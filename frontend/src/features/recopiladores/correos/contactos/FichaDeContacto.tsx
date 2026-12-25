@@ -17,6 +17,7 @@ import { copiarTexto } from "../../../../lib/portapapeles";
 import { Copy, CircleUserRound } from "../../../../vendor/lucide-react";
 import { CAUSA_DEL_RENGLON, ROTULO_DEL_RENGLON } from "../cuentaDeDestinatarios";
 import "./fichaDeContacto.css";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 
 type Props = {
   campaignId: string;
@@ -58,7 +59,7 @@ export function FichaDeContacto({ campaignId, fila, refresco, hrefMonitoreo, gua
     const corte = new AbortController();
     apiFichaDePersona(campaignId, fila, corte.signal)
       .then((f) => { if (!corte.signal.aborted) { setFicha(f); setError(""); } })
-      .catch((e: unknown) => { if (!corte.signal.aborted) setError(e instanceof Error && e.message ? e.message : "No se pudo leer la ficha."); });
+      .catch((e: unknown) => { if (!corte.signal.aborted) setError(mensajeDeError(e, "No se pudo leer la ficha.")); });
     return () => corte.abort();
   }, [campaignId, fila, refresco]);
 

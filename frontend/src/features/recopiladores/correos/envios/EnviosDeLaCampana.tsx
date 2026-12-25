@@ -28,6 +28,7 @@ import { DetalleDeEnvio } from "./DetalleDeEnvio";
 import { DialogoPlanDeEnvios } from "./DialogoPlanDeEnvios";
 import { conEnviosDelEditor, enviosDeLaVista, salidasDe } from "./enviosDeLaVista";
 import "./enviosDeLaCampana.css";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 
 type Props = {
   /** `campaign_id` de la campaña (sin el prefijo `correo.`). */
@@ -52,7 +53,7 @@ export function EnviosDeLaCampana({ campaignId, exportados = SIN_EXPORTAR, hrefs
     let vivo = true;
     apiMaterialCorreoCronograma()
       .then((c) => { if (vivo) { setCronograma(c); setErrorDelCalendario(""); } })
-      .catch((e: unknown) => { if (vivo) setErrorDelCalendario(e instanceof Error && e.message ? e.message : "No se pudo leer el calendario."); });
+      .catch((e: unknown) => { if (vivo) setErrorDelCalendario(mensajeDeError(e, "No se pudo leer el calendario.")); });
     return () => { vivo = false; };
   }, []);
 
@@ -64,7 +65,7 @@ export function EnviosDeLaCampana({ campaignId, exportados = SIN_EXPORTAR, hrefs
       setRuta(await apiEstadoDeLaRuta(campaignId));
       setErrorDeLaRuta("");
     } catch (e) {
-      setErrorDeLaRuta(e instanceof Error && e.message ? e.message : "No se pudo leer el estado de los envíos.");
+      setErrorDeLaRuta(mensajeDeError(e, "No se pudo leer el estado de los envíos."));
     }
   }, [campaignId]);
   const guardada = cargado ? huellaDeEnvios(st.enviosGuardados) : "";

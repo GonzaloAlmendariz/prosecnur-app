@@ -39,6 +39,7 @@ import "../../../app/tokens-datos.css";
 import "../correos/correosSincronizacion.css";
 import "./seguimiento.css";
 import "./respuestasDeLaCampana.css";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 type Props = {
   /** `campaign_id` de la campaña (sin el prefijo `correo.`). */
@@ -61,7 +62,7 @@ export function RespuestasDeLaCampana({ campaignId, hrefs, onListo }: Props) {
       setRuta(await apiEstadoDeLaRuta(campaignId));
       setErrorDeLaRuta("");
     } catch (e) {
-      setErrorDeLaRuta(e instanceof Error && e.message ? e.message : "No se pudo leer la campaña.");
+      setErrorDeLaRuta(mensajeDeError(e, "No se pudo leer la campaña."));
     }
   }, [campaignId]);
   useEffect(() => { void leerRuta(); }, [leerRuta]);

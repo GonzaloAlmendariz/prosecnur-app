@@ -6,6 +6,7 @@ import { apiNoContactar, type MotivoNoContactar } from "../../../../api/mailDest
 import { avisarConDeshacer } from "../../../../components/avisoConDeshacer";
 import { toast } from "../../../../components/toasterStore";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 
 /** Lo que había antes, agrupado para reponerlo: una escritura por motivo y otra para quienes no tenían marca. */
 export function repuestaDe(correos: readonly string[], previas: readonly { correo: string; motivo: MotivoNoContactar }[]): { motivo: MotivoNoContactar | null; correos: string[] }[] {
@@ -33,7 +34,7 @@ export function useNoContactar(campaignId: string | null, onCambio: () => void) 
         onCambio();
       });
     } catch (e) {
-      toast.error("No se guardó el cambio", { detalle: e instanceof Error && e.message ? e.message : undefined });
+      toast.error("No se guardó el cambio", { detalle: mensajeDeError(e, "El motor no respondió.") });
     } finally {
       setGuardando(false);
     }
