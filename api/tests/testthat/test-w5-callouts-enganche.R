@@ -28,6 +28,7 @@
 # siempre; el reparto nuevo entra sólo cuando la anterior cruza codos (cadenas como «5% 3% 5%», fila Instagram).
 
 test_that("CCSS-14 escala: una cadena de tres cifras chicas («1% 1% 1%») ya no cruza codos y sus tintas no se tocan", {
+  .escala_sola_apilada()
   niv <- c(t1 = "No la uso", t2 = "Algunas veces", t3 = "Uno o dos días", t4 = "Tres o más", t5 = "Puntuales", t6 = "Todo el día")
   # Con la barra pegada al margen (pregunta sola sin actor, 22-12) los segmentos de 2 % ya no cruzan codos: la cadena
   # se arma con cifras de 1 %.
@@ -52,6 +53,7 @@ test_that("CCSS-14 escala: una cadena de tres cifras chicas («1% 1% 1%») ya no
 })
 
 test_that("CCSS-14 escala: un par sin cruce («1% ⌐1%») conserva la colocación aprobada", {
+  .escala_sola_apilada()
   niv <- c(t1 = "No la uso", t2 = "Algunas veces al mes", t3 = "Puntuales", t4 = "Todo el día")
   d <- data.frame(item = "wa", N = 397, t1 = 0.01, t2 = 0.01, t3 = 0.19, t4 = 0.79, rotulo = "WhatsApp")
   e <- preparar_escala(d, "item", "N", paste0("t", 1:4), niv, var_etiqueta_categoria = "rotulo")

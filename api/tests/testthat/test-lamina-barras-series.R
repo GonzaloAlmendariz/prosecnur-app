@@ -44,8 +44,9 @@ test_that("seis públicos por tres criterios salen en piezas nativas, sin choque
 
 test_that("lo que no cabe a lo alto no se compone nativo", {
   e <- .bs_espec()
-  muchas <- preparar_barras_series(paste("Criterio", 1:20), e$series, matrix(0.5, 20, 6), matrix("50%", 20, 6), e$colores)
-  expect_false(.lam_barras_series_cabe(muchas))
+  con <- function(K) preparar_barras_series(paste("Criterio", 1:K), e$series, matrix(0.5, K, 6), matrix("50%", K, 6), e$colores)
+  expect_true(.lam_barras_series_cabe(con(14L)))    # un panel por serie (lamina_barras_series_paneles.R)
+  expect_false(.lam_barras_series_cabe(con(40L)))
 })
 
 test_that("el radar de públicos con menos de cinco criterios deja la espec de barras nativas", {

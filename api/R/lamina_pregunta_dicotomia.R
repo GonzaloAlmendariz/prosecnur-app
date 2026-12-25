@@ -16,12 +16,15 @@
 #'
 #' @param el_plot Elemento del plan (`ppt_element`).
 #' @param titulo_de_var Función `(ref)` -> enunciado de la variable.
+#' @param espec Especificación del gráfico: una apilada de una sola pregunta declara `vars` y no `var`, y su enunciado es el
+#'   rótulo de su única fila.
 #' @return Texto, o `NULL` si no hay nada que mostrar.
 #' @keywords internal
-.lam_pregunta_dicotomia <- function(el_plot, titulo_de_var) {
+.lam_pregunta_dicotomia <- function(el_plot, titulo_de_var, espec = NULL) {
   texto <- function(x) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x) || !nzchar(x)) NULL else x }
   propio <- texto((el_plot$overrides %||% list())$titulo) %||% texto(el_plot$title_slide)
   if (!is.null(propio)) return(texto(.lam_quitar_sufijo_recodificada(propio)))
+  if (is.null(el_plot$var) && identical(espec$tipo, "escala") && NROW(espec$filas) == 1L) return(texto(.lam_quitar_sufijo_recodificada(espec$filas$rotulo)))
   if (!is.function(titulo_de_var) || is.null(el_plot$var)) return(NULL)
   q <- tryCatch(texto(.plan_titulo_corto(titulo_de_var, el_plot)), error = function(e) NULL)
   texto(.lam_quitar_sufijo_recodificada(q))

@@ -142,6 +142,7 @@
   if (!is.null(ml)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_multilista_cabe(ml)))
   espec <- if (inherits(p, "ggplot")) attr(p, "pulso_espec") else NULL
   if (is.null(espec) && !is.null(.lam_bs_de(p))) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_barras_series_cabe(.lam_bs_de(p), p))   # varias series (lamina_barras_series.R)
+  if (!is.null(.lam_cifra_sola_de(p))) return(!identical((slide$meta %||% list())$motor_nativo, FALSE))   # una sola cifra (lamina_cifra_sola.R)
   if (is.null(espec)) return(FALSE)
   if (identical(espec$tipo, "total_y_cruce")) return(.lam_total_y_cruce_aplica(espec, slide))   # total arriba y cruce abajo (lamina_total_y_cruce.R)
   if (.lam_dif_es(p)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE))   # resumen de diferencias y hallazgos (lamina_resumen_diferencias.R)
@@ -149,7 +150,7 @@
   # N4: los gráficos de números son nativos cuando caben (rótulos, cifras, series que no se encimen); lo que no
   # cabe sigue por la ruta anterior (verificador de N4).
   if (espec$tipo %in% c("histograma", "numerico", "boxplot", "media_rango", "pesas", "serie2")) {
-    return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_numericos_cabe(espec)))
+    return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && !is.null(.lam_numericos_laminas(espec)))   # filas u otra lámina si son muchos grupos (lamina_numericos_muchos.R)
   }
   # N5: el mapa de calor por cruce, si cabe (lamina_heatmap_cruce.R).
   if (identical(espec$tipo, "heatmap_dim")) {
@@ -178,7 +179,7 @@
   # N6: torta y dona (láminas 69 y 70), si caben.
   if (identical(espec$tipo, "pie")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_circular_cabe(espec)))
   # N3: barras divergentes (lámina 71) y ranking con puntos (lámina 72), si caben.
-  if (identical(espec$tipo, "divergentes")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_divergentes_cabe(espec)))
+  if (identical(espec$tipo, "divergentes")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && !is.null(.lam_divergentes_laminas(espec)))
   # ADR 0134: el contraste de públicos y el panorama del resumen ejecutivo, si caben.
   if (identical(espec$tipo, "contraste")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_contraste_cabe_avisa(espec))   # si no cabe, lo dice
   if (identical(espec$tipo, "panorama")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_panorama_cabe(espec)))
@@ -273,6 +274,10 @@
     base <- .lam_base_con_publico(texto(base), base_var)   # CCSS-15: también el pie sin sufijo (graficos_base_pie_forma.R)
   }
   op_der <- .lam_base_derecha_fijar(slide, .lam_unir_base(texto(base), texto(pie)), p); on.exit(options(op_der), add = TRUE)   # base a la derecha (formato)
+  if (!is.null(.lam_cifra_sola_de(p))) {   # una sola cifra (lamina_cifra_sola.R)
+    return(.lam_laminas_cifra_sola(doc, .lam_cifra_sola_de(p), texto(titulo) %||% "", ante = texto(antetitulo), base = .lam_unir_base(texto(base), texto(pie)),
+                                   folio = length(doc) + 1L, sub = texto(subtitulo), layout = layout, master = master, por_lamina = por_lamina)$doc)
+  }
   if (identical(espec$tipo, "heatmap_dim")) {   # el mapa de calor por cruce (lamina_heatmap_cruce.R)
     comunes <- list(doc = doc, espec = espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                     base = paste(c(texto(base), texto(pie)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
@@ -299,17 +304,22 @@
     # Sin unidad de edad, el eje dice lo que mide con la etiqueta corta de la pregunta («Meses hasta conseguir el primer
     # empleo»): un eje de números sin nombre no se lee (Gonzalo, 2026-10-15, media y rango «muy simplón»).
     encabezado_eje <- if (identical(unidad_valor, "años")) "Edad, en años" else if (nzchar(etiqueta_var %||% "")) etiqueta_var else NULL
-    comunes <- list(doc = doc, espec = espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
-                    base = paste(c(texto(base), texto(pie)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
-                    layout = layout, master = master, por_lamina = por_lamina)
-    o <- switch(espec$tipo,
-      histograma = do.call(.lam_laminas_histograma, comunes),
-      numerico = do.call(.lam_laminas_numerico, c(comunes, list(unidad_n = unidad, encabezado = espec$etiqueta))),
-      boxplot = do.call(.lam_laminas_boxplot, c(comunes, list(unidad = unidad_valor, encabezado = encabezado_eje))),
-      media_rango = do.call(.lam_laminas_media_rango, c(comunes, list(unidad_n = unidad, encabezado = encabezado_eje))),
-      pesas = do.call(.lam_laminas_pesas, c(comunes, list(unidad_n = unidad))),
-      serie2 = do.call(.lam_laminas_serie2, comunes))
-    return(o$doc)
+    laminas <- .lam_numericos_laminas(espec) %||% list(espec)
+    for (z in seq_along(laminas)) {
+      espec <- laminas[[z]]
+      comunes <- list(doc = doc, espec = espec, titulo = (if (z == 1L) texto(titulo) else .particion_titulo_cont(texto(titulo))) %||% "", ante = texto(antetitulo),
+                      base = paste(c(texto(base), texto(pie)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
+                      layout = layout, master = master, por_lamina = por_lamina)
+      o <- switch(espec$tipo,
+        histograma = do.call(.lam_laminas_histograma, comunes),
+        numerico = do.call(.lam_laminas_numerico, c(comunes, list(unidad_n = unidad, encabezado = espec$etiqueta))),
+        boxplot = do.call(.lam_laminas_boxplot, c(comunes, list(unidad = unidad_valor, encabezado = encabezado_eje))),
+        media_rango = do.call(.lam_laminas_media_rango, c(comunes, list(unidad_n = unidad, encabezado = encabezado_eje))),
+        pesas = do.call(.lam_laminas_pesas, c(comunes, list(unidad_n = unidad))),
+        serie2 = do.call(.lam_laminas_serie2, comunes))
+      doc <- o$doc
+    }
+    return(doc)
   }
   if (identical(espec$tipo, "total_y_cruce")) {   # total arriba y cruce abajo (lamina_total_y_cruce.R)
     return(.lam_laminas_total_y_cruce(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo), base = .lam_unir_base(texto(base), texto(pie)),
@@ -408,7 +418,7 @@
   if (.lam_dicotomia_cabe(espec, .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der"))) {
     # Dos categorías que reparten el 100 % de un público: la dicotomía partida a todo el ancho (lámina 74). La
     # pregunta encabeza el panel cuando la lámina tiene su propio título; si no, el título ya es la pregunta.
-    pregunta <- if (!is.null(slide$title)) .lam_pregunta_dicotomia(el_plot, titulo_de_var)   # lamina_pregunta_dicotomia.R
+    pregunta <- if (!is.null(slide$title)) .lam_pregunta_dicotomia(el_plot, titulo_de_var, espec)   # lamina_pregunta_dicotomia.R
     # B6 (CCSS 2026, láminas 73 y 78): la pregunta que ya es el título de la lámina no se repite encima de la barra.
     if (.lam_mismo_texto(pregunta, texto(titulo))) pregunta <- NULL
     n_pub <- .espec_n_base(espec)

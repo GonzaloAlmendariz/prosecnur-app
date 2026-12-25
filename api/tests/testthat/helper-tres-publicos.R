@@ -32,14 +32,16 @@
 }
 
 #' Formas y textos de cada lámina del mazo que produce la ruta real
-.tp_mazo <- function(slides, presets = .ola2_presets()) {
-  fx <- .tp_fuente(); pth <- tempfile("tp-", fileext = ".pptx")
+.tp_mazo <- function(slides, presets = .ola2_presets(), fx = .tp_fuente()) {
+  pth <- tempfile("tp-", fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = fx$data, instrumento = fx$inst, presets = presets, plan = p_plan(slides = slides),
                                                      path_ppt = pth, mensajes_progreso = FALSE)))
-  lapply(seq_len(length(officer::read_pptx(pth))), function(k) {
+  laminas <- lapply(seq_len(length(officer::read_pptx(pth))), function(k) {
     x <- xml2::read_xml(unzip(pth, sprintf("ppt/slides/slide%d.xml", k), exdir = tempfile()))
     list(xml = x, formas = .lam_geom_formas(x), textos = xml2::xml_text(xml2::xml_find_all(x, ".//a:t")))
   })
+  attr(laminas, "archivo") <- pth
+  laminas
 }
 
 #' Colores (hex) de la letra de las formas con ese nombre

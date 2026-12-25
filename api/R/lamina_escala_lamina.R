@@ -127,7 +127,9 @@
   titulo_lamina <- c(titulo_lamina, getOption("prosecnur.lam_panel_titulo"))   # gráfico achicado en un panel (lamina_miniatura_nativa.R)
   b1 <- bloques[[1]]
   if (isTRUE(solo) && length(bloques) == 1L && length(b1$premisas) == 1L && length(b1$premisas[[1]]$filas) == 1L && is.null(b1$espec$box2$unidades) && !nzchar(b1$titulo %||% "")) {
-    return(.lam_escala_dibujar_sola(lz, b1$espec, b1$premisas[[1]], titulo_lamina))
+    p1 <- b1$premisas[[1]]
+    if (.lam_escala_categorias_aplica(b1$espec, p1$filas[[1]]$i)) return(.lam_escala_categorias_dibujar(lz, b1$espec, p1, titulo_lamina))   # lamina_escala_categorias.R
+    return(.lam_escala_dibujar_sola(lz, b1$espec, p1, titulo_lamina))
   }
   plan <- .lam_escala_plan(bloques, encabezar); R <- plan$reparto; lz$escala_plan <- plan
   eje <- (.std_geom("ancho") - .std_reserva_derecha()) / 2   # la leyenda va centrada a la lámina, no a las barras

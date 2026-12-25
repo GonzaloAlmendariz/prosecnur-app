@@ -70,7 +70,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     ok <- !is.na(i) & !is.na(j)
     V <- matrix(NA_real_, length(cats), length(series)); C <- matrix("", length(cats), length(series))
     V[cbind(i[ok], j[ok])] <- d$valor[ok] / 100; C[cbind(i[ok], j[ok])] <- as.character(d$etiqueta[ok])
-    preparar_barras_series(cats, series, V, C, colores, escala_completa = TRUE, marcas_eje = TRUE)
+    c(preparar_barras_series(cats, series, V, C, colores, escala_completa = TRUE, marcas_eje = TRUE), list(publicos = TRUE))
   }, error = function(e) { message("[espec barras_series] ", conditionMessage(e)); NULL })
 }
 
@@ -93,7 +93,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   gap_g <- min(B$gap_grupo, H * 0.06)
   grosor <- function(gap) min(B$b_max, (H - (K - 1) * gap - K * (S - 1) * B$gap_barra) / (K * S))
   # Con muchos criterios cede el aire entre grupos antes que el gráfico (o su tabla) quede fuera de la lámina.
-  while (grosor(gap_g) < B$b_min && gap_g - 0.02 >= B$gap_grupo_min - 1e-9) gap_g <- gap_g - 0.02
+  while (grosor(gap_g) < .std_comp("barras_paneles", "barra_min") && gap_g - 0.02 >= B$gap_grupo_min - 1e-9) gap_g <- gap_g - 0.02
   b <- grosor(gap_g)
   if (b < B$b_min) return(list(cabe = FALSE))
   alto_grupo <- S * b + (S - 1) * B$gap_barra
@@ -107,8 +107,8 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     if (all(n <= 3L) && all(n * pt * 1.2 / 72 <= alto_grupo + gap_g * 0.8)) { rot <- list(pt = pt, wlab = wlab, txt = r, n = n); break }
   }
   if (is.null(rot)) return(list(cabe = FALSE))
-  # La cifra cabe en el alto de su barra (más el hueco con la vecina): no se monta sobre la barra de al lado.
-  pt_c <- floor(min(B$pt_cifra_max, (b + 2 * B$gap_barra + 0.05) * 72 / 1.15) * 2) / 2
+  # La cifra cabe entre su barra y la vecina, con aire: no se monta sobre la de al lado (lamina_barras_series_paneles.R).
+  pt_c <- .lam_bs_cuerpo_cifra(b + B$gap_barra)
   if (pt_c < B$pt_cifra_min) return(list(cabe = FALSE))
   cifras <- vapply(seq_len(K * S), function(z) { i <- (z - 1L) %% K + 1L; j <- (z - 1L) %/% K + 1L; .lam_bs_cifra(espec, i, j) }, "")
   w_cifra <- max(c(0, .lam_ancho_tinta(cifras[nzchar(cifras)], pt_c, FALSE))) + 0.15
@@ -174,7 +174,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
 #' @keywords internal
 .lam_barras_series_cabe <- function(espec, p = NULL) {
   is.list(espec) && identical(espec$tipo, "barras_series") &&
-    isTRUE(.lam_barras_series_geom(espec, .lam_barras_series_caja_tabla(p, !.lam_leyenda_va_arriba(espec$series))$caja)$cabe)
+    !is.null(.lam_barras_series_forma(espec, .lam_barras_series_caja_tabla(p, !.lam_leyenda_va_arriba(espec$series))$caja, .lam_barras_series_caja(FALSE)))
 }
 
 #' La espec de barras de varias series de un gráfico, o `NULL`
@@ -200,6 +200,12 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   .lam_con_nota_sig(.lam_nota_sig_de(p), por_lamina, function(por_lamina) {
     doc <- officer::add_slide(doc, layout = layout, master = master)
     arriba <- .lam_leyenda_va_arriba(espec$series)
+    if (identical(.lam_barras_series_forma(espec, .lam_barras_series_caja_tabla(p, !arriba)$caja, .lam_barras_series_caja(FALSE)), "paneles")) {
+      # Un panel por serie: el encabezado de cada uno hace de leyenda y la cifra de cada barra hace de tabla.
+      doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
+      lz <- .lam_lienzo(); .lam_bs_paneles_dibujar(lz, espec, .lam_barras_series_caja(FALSE))
+      return(por_lamina(.lam_pie(.lam_agrupar(doc, lz, nombre = "prosecnur:grafico:barras_series"), base, folio)))
+    }
     ct <- .lam_barras_series_caja_tabla(p, !arriba, avisar = TRUE); caja <- ct$caja   # la tabla de datos, si la lleva
     en_tabla <- !is.null(ct$publicos)   # la leyenda va bajo la tabla, como en el radar (lamina_tabla_publicos.R)
     doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub, leyenda = if (arriba && !en_tabla) espec$colores)

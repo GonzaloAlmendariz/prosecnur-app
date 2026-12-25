@@ -183,7 +183,7 @@ test_that("N en la leyenda es una opción del analista: encendida y apagada con 
     }
   }
   el2 <- p_dumbbell(vars = lapply(.d3_vars(3), `[`, 1:2), corte = c("3", "4"), leyenda_con_n = TRUE)
-  expect_identical(attr(.d3_render(.render_dumbbell, el2, src), "pulso_espec")$leyenda, c("docentes (115)", "estudiantes (279)"))   # el recetario rotula la base tal cual
+  expect_identical(attr(.d3_render(.render_dumbbell, el2, src), "pulso_espec")$leyenda, c("Docentes (115)", "Estudiantes (279)"))   # con mayúscula inicial, como las demás leyendas
   ap <- p_dumbbell(vars = list("b$p1"), corte = "4", cruce = "b$c", grupos = c("1", "2"), estilo = "resumen", leyenda_con_n = FALSE)
   expect_identical(ap$overrides$leyenda_con_n, FALSE)
   # Declarada en el registro con su rótulo.

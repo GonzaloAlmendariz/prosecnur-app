@@ -516,6 +516,10 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   disposicion: { rotulo: "Disposición", soloEn: ["p_filtro_subpregunta"], cuando: (v) => v.grafico_filtro !== "torta" && v.grafico_filtro !== "dona" },
   // Inventario de configuraciones, ítem 3 (recetario p74–p75): formal de p_barras_agrupadas() → overrides.
   marcas_eje: { rotulo: "Marcas del eje", ayuda: "0, 25, 50, 75 y 100 % bajo las barras.", soloEn: ["p_barras_agrupadas"] },
+  // Gonzalo, 2026-12-24: los casos en gris bajo cada respuesta van apagados de fábrica.
+  casos_leyenda: {
+    rotulo: "Casos en la leyenda", ayuda: 'Por ejemplo, "150 de 178 egresados". Solo en láminas de un gráfico con leyenda.', soloEn: ["p_pie", "p_donut"],
+  },
   mostrar_brecha: { rotulo: "Mostrar la brecha", ayuda: AYUDA_BRECHA, soloEn: ["p_dumbbell"] },
   // Formal de p_dumbbell (e93c51d): sólo se escribe junto a la brecha, así que sin brecha no hay qué rotular.
   etiqueta_brecha: { rotulo: "Unidad de la brecha", placeholder: "pts", siActivo: "mostrar_brecha", soloEn: ["p_dumbbell"] },

@@ -33,6 +33,7 @@ source("setup-load-all.R")
 
 # `respuestas` sólo se dibuja con mostrar_respuestas encendido (apagado por defecto desde N3b+).
 test_that("lámina de escala con antetítulo: título, antetítulo, cifra, leyenda, base y folio llevan su token", {
+  .escala_sola_apilada()   # la escala de un público con su barra apilada; una barra por categoría está en test-lamina-un-solo-publico.R
   formas <- .pe_formas(list(a = p_slide_1_grafico(grafico = p_barras_apiladas("p1", mostrar_respuestas = TRUE), titulo = "Una escala",
                                                  meta = list(antetitulo = "Sección uno"))))
   esperado <- c("Titulo lamina" = "titulo", "Antetitulo lamina" = "antetitulo", cifra = "cifra", "leyenda:texto" = "leyenda_escala",

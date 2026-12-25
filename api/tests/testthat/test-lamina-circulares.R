@@ -17,7 +17,7 @@ test_that("graficar_pie adjunta su espec con las cifras del redondeo del gráfic
 })
 
 # Gonzalo, 2026-12-23 (galería, G6): "los porcentajes tienen que ser más grandes y en la leyenda que vaya la categoría, no
-# el porcentaje". El porcentaje va una sola vez, sobre su porción; la leyenda dice la categoría y sus casos.
+# el porcentaje". El porcentaje va una sola vez, sobre su porción; la leyenda dice solo la categoría.
 test_that("la torta nativa dibuja un sector por porción, la cifra grande dentro o fuera y la leyenda sin porcentaje", {
   e <- attr(graficar_pie(data.frame(c = c("Sí", "No", "NS"), p = c(.6, .33, .07), n = c(60, 33, 7)), "c", "p", var_n = "n", tipo_pie = "pie"), "pulso_espec")
   o <- .lam_laminas_dona_grande(.ci_doc(), e, "Torta", folio = 69, unidad_n = "egresados")
@@ -29,7 +29,7 @@ test_that("la torta nativa dibuja un sector por porción, la cifra grande dentro
   expect_identical(.ci_txt(xml, "torta:rotulo_leyenda"), c("Sí", "No", "NS"))
   textos <- xml2::xml_text(xml2::xml_find_all(xml, "//a:t"))
   for (cf in c("60%", "33%", "7%")) expect_identical(sum(textos == cf), 1L, info = cf)   # cada porcentaje, una sola vez
-  expect_identical(.ci_txt(xml, "torta:casos"), c("60 de 100 egresados", "33 de 100 egresados", "7 de 100 egresados"))
+  expect_length(.ci_txt(xml, "torta:casos"), 0L)
   sz <- xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:cifra']]"), ".//a:rPr"), "sz")
   # Dentro van 60% y 33%, a más cuerpo que la cifra de una barra. El umbral de lo que sale es el de las barras apiladas (la
   # cifra a 14 pt no cabe en el arco de su porción, lamina_circular_guia.R): crecer la letra no saca a ninguna.
@@ -41,6 +41,28 @@ test_that("la torta nativa dibuja un sector por porción, la cifra grande dentro
   fuera <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='torta:cifra_fuera']]")
   expect_identical(xml2::xml_text(fuera), "7%")
   expect_identical(xml2::xml_attr(xml2::xml_find_first(fuera, ".//a:rPr"), "sz"), as.character(.LAM_CIRCULAR_SIZE_FUERA * 100))
+})
+
+# Gonzalo, 2026-12-24 (galería, G7): los textos grises bajo cada respuesta "deberían ser opcionales, con un interruptor para
+# encenderlos (apagados de fábrica)".
+test_that("los casos bajo cada respuesta de la leyenda van apagados de fábrica y se encienden con `casos_leyenda`", {
+  d <- function(k) data.frame(c = c("Sí", "No", paste("Opción", seq_len(k)))[seq_len(k)], p = rep(1 / k, k), n = rep(10, k))
+  espec <- function(k, forma, ...) attr(graficar_pie(d(k), "c", "p", var_n = "n", tipo_pie = forma, ...), "pulso_espec")
+  casos <- function(e) {
+    pre <- if (identical(e$forma, "pie")) "torta" else "dona"
+    .ci_txt(.ci_xml(.lam_laminas_dona_grande(.ci_doc(), e, "Título", unidad_n = "egresados")$doc), paste0(pre, ":casos"))
+  }
+  for (forma in c("pie", "donut")) {
+    expect_length(casos(espec(4, forma)), 0L)
+    expect_identical(casos(espec(4, forma, casos_leyenda = TRUE)), rep("10 de 40 egresados", 4L), info = forma)
+  }
+  # Sin los casos la categoría no pierde cuerpo; con ellos y muchas categorías, cede la letra y no se callan.
+  expect_identical(.lam_dona_grande_geo(espec(4, "donut"))$rotulo, 16)
+  largo <- .lam_dona_grande_geo(espec(8, "donut", casos_leyenda = TRUE))
+  expect_gte(largo$casos, 10)
+  # Encendidos sobre un resumen sin conteos, no se inventa ninguno.
+  sin_n <- espec(4, "donut", casos_leyenda = TRUE); sin_n$n <- NULL; sin_n$n_casos <- NULL; sin_n$total_n <- NULL
+  expect_true(is.na(.lam_dona_grande_geo(sin_n)$casos))
 })
 
 test_that("la dona nativa usa arcos, la cifra clave al centro y la lectura con las cifras en negrita", {

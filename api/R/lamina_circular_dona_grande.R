@@ -5,12 +5,19 @@
 # los azules de la marca (`.lam_colores_pie`), la cifra de la primera porción al centro, la de las demás en su aro o, si no
 # cabe, fuera con su guía (lamina_circular_guia.R). La torta es esta misma lámina sin hueco y sin cifra al centro.
 #
-# El porcentaje va una sola vez y grande, sobre su porción; la leyenda lleva la categoría y sus casos ("los porcentajes
-# tienen que ser más grandes y en la leyenda que vaya la categoría, no el porcentaje"), la misma regla que ya tenían los
-# paneles (lamina_circular_leyenda.R). La figura y su leyenda se centran juntas en la lámina.
+# El porcentaje va una sola vez y grande, sobre su porción; la leyenda lleva solo la categoría ("los porcentajes tienen que
+# ser más grandes y en la leyenda que vaya la categoría, no el porcentaje"), la misma regla que ya tenían los paneles
+# (lamina_circular_leyenda.R). Los casos en gris bajo cada una los enciende el analista (`casos_leyenda`, apagado de
+# fábrica; Gonzalo, 2026-12-24). La figura y su leyenda se centran juntas en la lámina.
 
 .LAM_CIRCULAR_HUECO_LEYENDA <- 0.9    # de la figura a su leyenda (in): entra la cifra que sale por la derecha con su guía
 .LAM_CIRCULAR_SIZE_FUERA <- 14        # la cifra que no cabe en su porción, en lámina completa
+
+#' ¿La leyenda lleva los casos de cada categoría? Si el analista los encendió y la especificación los trae
+#' @keywords internal
+.lam_circular_con_casos <- function(espec) {
+  isTRUE(espec$casos_leyenda) && any(is.finite(.espec_casos(espec))) && is.finite(.espec_total_casos(espec))
+}
 
 #' Medidas de la torta o la dona de lámina completa: figura, leyenda y sus cuerpos, o `NULL` si la leyenda no cabe
 #' @return `cx`, `cy`, `r`, `x_ley`, `w_rot`, `y_ley`, `fila` y los cuerpos `rotulo` y `casos` (`NA`, sin casos).
@@ -21,7 +28,9 @@
   g_ <- .std_geom; yt <- g_("zona_datos_y0"); x0 <- g_("margen_izq"); x1 <- g_("ancho") - g_("margen_der")
   alto <- g_("contenido_y1") - yt - 0.1; lado <- 0.6   # `lado`: la cifra que sale por la izquierda
   sangria <- 0.4
-  escalas <- list(c(16, 12, 0.8), c(14, 11, 0.62), c(14, NA, 0.42), c(13, NA, 0.36), c(12, NA, 0.32), c(11, NA, 0.28))
+  # Encendidos, los casos ceden letra antes de desaparecer; sin alto ni a 10 pt, la leyenda queda con las categorías.
+  escalas <- c(if (.lam_circular_con_casos(espec)) list(c(16, 12, 0.8), c(14, 11, 0.62), c(13, 10, 0.54), c(12, 10, 0.48)),
+               list(c(16, NA, 0.56), c(14, NA, 0.42), c(13, NA, 0.36), c(12, NA, 0.32), c(11, NA, 0.28)))
   for (s in escalas) for (w_max in c(3.6, 5)) {
     w_rot <- min(w_max, max(.lam_ancho_tinta(rotulos, s[1], TRUE)) + 0.24)
     r <- min(2, (alto - 0.9) / 2, (x1 - x0 - lado - .LAM_CIRCULAR_HUECO_LEYENDA - sangria - w_rot) / 2)
