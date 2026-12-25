@@ -111,7 +111,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
             cifras={[
               { id: "muestra", rotulo: "Casos de muestra", valor: formatoConteo(config.muestra), nota: "los que se llaman primero" },
               { id: "backup", rotulo: "Respaldo", valor: formatoConteo(config.backup), nota: "para reponer los que no contestan" },
-              { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: `código en "${config.llave}"` },
+              { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: "columnas de teléfono del libro" },
             ]}
           />
         ) : null}
@@ -165,7 +165,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
                   : id === "preparacion" ? Number(config.muestra + config.backup === 0) + Number(config.responsables.length === 0)
                   : id === "revision" ? faltanEnRevision ?? comprobacionesTelefonicas(config).filter((c) => !c.ok).length
                   : 0;
-                const lista = Boolean(config) && pendientes === 0 && (id === "preparacion" || (id === "revision" && faltanEnRevision === 0) || (id === "salida" && Boolean(config?.barrido.construido)));
+                const lista = Boolean(config) && pendientes === 0 && (id === "preparacion" || (id === "revision" && faltanEnRevision === 0) || (id === "salida" && Boolean(config?.barrido.construido) && Boolean(config && config.muestra + config.backup > 0 && config.responsables.length > 0)));
                 return { id, label: s.label, href: hrefDe(id, PESTANAS_TELEFONICAS[id][0]), pendientes, lista };
               })}
             />

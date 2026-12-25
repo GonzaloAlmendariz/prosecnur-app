@@ -75,11 +75,11 @@ export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, gua
           >
             <RefreshCw size={14} aria-hidden /> Nueva asignación aleatoria
           </PulsoButton>
-          <Link className="pulso-button pulso-button--primary pulso-button--sm" to={hrefEntrega}>Entrega al equipo</Link>
+          {disponible ? <Link className="pulso-button pulso-button--primary pulso-button--sm" to={hrefEntrega}>Entrega al equipo</Link> : null}
         </span>
       )}
     >
-      <p className="rec-terr-nota">La carga es la proporción de casos dentro de cada cuota: con 2.0 un operador recibe el doble que uno con 1.0. Los casos concretos salen de una selección aleatoria dentro de la cuota.</p>
+      {disponible ? <p className="rec-terr-nota">La carga es la proporción de casos dentro de cada cuota: con 2.0 un operador recibe el doble que uno con 1.0. Los casos concretos salen de una selección aleatoria dentro de la cuota.</p> : null}
       {aviso ? <Alert kind="warn">{aviso}</Alert> : null}
       {disponible ? (
         <div className="rec-tel-asg-tabla" aria-busy={guardando}>

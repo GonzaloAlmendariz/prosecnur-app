@@ -57,12 +57,12 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar, esDelCaso 
   );
   return (
     <div className="rec-sup-columnas" data-qa-geometry-member>
-      {/* Las preguntas del formulario son la lista larga y llevan su propia columna; el barrido y la supervisión se
-          apilan a la izquierda, cada una con su alto. */}
+      {/* Las preguntas del formulario son la lista larga y van debajo, a todo el ancho; el barrido y la supervisión
+          comparten la primera fila. */}
       <div className="rec-sup-columnas-lado">
         <article className="rec-terr-tarjeta rec-tel-tarjeta rec-sup-columnas-barrido" data-qa-geometry-group="material-campo/supervision/tarjeta-1" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
           <h3><PhoneCall size={15} aria-hidden /> Del barrido</h3>
-          <p className="rec-terr-nota">Lo que el supervisor necesita del barrido para volver a llamar. Se guarda al elegir.</p>
+          <p className="rec-terr-nota">El código, el enumerador y la fecha de la llamada van siempre. Lo que se elige se guarda al momento.</p>
           {columnas.disponibles.barrido.length ? (
             gruposDelBarrido(columnas.disponibles.barrido, esDelCaso).map((g) => (
               <section key={g.titulo || "todas"} className="rec-sup-grupo-columnas" aria-label={g.titulo || "Columnas del barrido"}>
@@ -101,16 +101,18 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar, esDelCaso 
               <Search size={14} aria-hidden />
               <PulsoInput type="search" aria-label="Buscar variable" placeholder="Variable o pregunta" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
             </label>
-            {variables.map((v) => (
-              <PulsoSwitch
-                key={v.nombre}
-                size="sm"
-                label={v.etiqueta ? `${v.etiqueta} (${v.nombre})` : v.nombre}
-                checked={elegidas.resultados.includes(v.nombre)}
-                disabled={guardando}
-                onCheckedChange={(on) => onGuardar({ ...elegidas, resultados: alternar(elegidas.resultados, v.nombre, on) })}
-              />
-            ))}
+            <div className="rec-sup-preguntas">
+              {variables.map((v) => (
+                <PulsoSwitch
+                  key={v.nombre}
+                  size="sm"
+                  label={v.etiqueta ? `${v.etiqueta} (${v.nombre})` : v.nombre}
+                  checked={elegidas.resultados.includes(v.nombre)}
+                  disabled={guardando}
+                  onCheckedChange={(on) => onGuardar({ ...elegidas, resultados: alternar(elegidas.resultados, v.nombre, on) })}
+                />
+              ))}
+            </div>
             {!variables.length ? <p className="rec-terr-nota">Ninguna variable coincide con "{busqueda}".</p> : null}
           </>
         ) : <SinFormulario />}

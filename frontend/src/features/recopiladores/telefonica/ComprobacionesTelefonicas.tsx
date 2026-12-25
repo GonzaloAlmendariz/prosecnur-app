@@ -89,7 +89,9 @@ export function ComprobacionesTelefonicas({ config, hrefDe, onFaltan }: Props) {
       title={<><ListChecks size={16} aria-hidden /> Antes de salir a campo</>}
     >
       <p className="rec-terr-nota">
-        {faltan === 0
+        {faltan === 0 && !completa
+          ? fase === "error" ? "Falta revisar los casos." : "Revisando la campaña"
+          : faltan === 0
           ? "La campaña tiene lo necesario para salir a campo."
           : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} antes de salir a campo.`}
       </p>

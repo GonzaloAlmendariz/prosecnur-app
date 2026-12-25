@@ -1,7 +1,7 @@
 /* Campaña de supervisión: Columnas (M39) y Entrega › Base del lote (M38, M40). La usa también la Base del
    supervisor de la telefónica, que monta las mismas tarjetas de columnas. */
 
-/* ---- Columnas: barrido y supervisión apilados a la izquierda; las preguntas del formulario a la derecha. */
+/* ---- Columnas: barrido y supervisión en una fila; debajo, las preguntas del formulario a todo el ancho, en columnas. */
 .rec-terr-tarjetas > .rec-sup-columnas { grid-column: 1 / -1; }
 
 .rec-sup-columnas {
@@ -12,16 +12,25 @@
   min-width: 0;
 }
 
-@media (min-width: 1100px) {
-  .rec-sup-columnas { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-}
-
 .rec-sup-columnas-lado {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pulso-space-3);
   min-width: 0;
 }
+
+@media (min-width: 1100px) {
+  .rec-sup-columnas-lado { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+.rec-sup-preguntas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+}
+/* Una pregunta larga ocupa dos líneas en su columna. */
+.rec-sup-preguntas .pulso-switch-field-label { white-space: normal; }
 
 .rec-sup-grupo-columnas {
   display: flex;
