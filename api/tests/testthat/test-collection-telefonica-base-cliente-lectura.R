@@ -108,7 +108,7 @@ test_that("una columna sin encabezado o repetida se lee con un nombre propio", {
   t <- .tbl_leer(.tbl_xlsx(list(H = function(poner) { poner(.tbl_base()); poner("Celular", col = 4L); poner(rep("x", 30L), 2L, 5L) })))
   expect_identical(names(t$df), c("Expediente", "Nombres", "Celular", "Celular (2)", "Columna E"))
   expect_identical(t$avisos, c("La columna E no tiene encabezado.", "\"Celular\" es el nombre de 2 columnas: se distinguen con un número."))
-  expect_identical(.mtbc_letra_de_columna(28L), "AB")
+  expect_identical(.clt_letra(28L), "AB")
 })
 
 test_that("dos números en una celda ocupan dos teléfonos, sin pasar los que admite el libro", {
