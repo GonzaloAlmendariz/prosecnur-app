@@ -91,6 +91,8 @@ const SNAPSHOT_CASILLAS: Record<string, number> = {
   "features/recopiladores/correos/ImportarSecciones.tsx": 1,
   // Elegir los casos que van a supervisión: selección múltiple en una tabla.
   "features/recopiladores/telefonica/CasosDelCorte.tsx": 1,
+  // Elegir qué documentos lleva el PDF de cada encuestador: selección múltiple.
+  "features/recopiladores/territorial/MaterialPorEncuestador.tsx": 1,
   "features/recopiladores/editor/AjustesDelBloque.tsx": 1,
 };
 

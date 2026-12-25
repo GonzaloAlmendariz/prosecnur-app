@@ -411,7 +411,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                             aria-label={cadena.reservas.length === 1 ? "1 reemplazo" : `${cadena.reservas.length} reemplazos`}
                             onClick={() => alternar(unit.unit_id)}
                           >
-                            {cadena.reservas.length}
+                            {formatoConteo(cadena.reservas.length)}
                           </button>
                         ) : <span className="rec-plan-sin-reservas">sin reemplazos</span>}
                       </td>

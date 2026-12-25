@@ -132,7 +132,7 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
               {formatoConteo(reparto.sin_encuestador)} de {formatoConteo(reparto.titulares)} {cuotas ? "unidades" : "UMP titulares"} sin encuestador: no salen en ningún PDF. <Link to={hrefPlan}>Asignar en {plan}</Link>
             </p>
           ) : null}
-          <PulsoTable columnas={columnas} filas={personas} idDeFila={(p) => p.codigo} ariaLabel="Material por encuestador" densidad="compacta" altoMaximo={396} />
+          <PulsoTable columnas={columnas} filas={personas} idDeFila={(p) => p.codigo} ariaLabel="Material por encuestador" densidad="compacta" altoMaximo={460} />
           <div className="rec-terr-material-opciones" data-qa-geometry-group="material-campo/territorial/por-encuestador/contenido" data-qa-geometry-contract="intrinsic">
             <fieldset disabled={generando}>
               <legend>Contenido de cada PDF</legend>
@@ -150,10 +150,10 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
               </div>
             </fieldset>
             <div className="rec-terr-material-impresion">
-              <span className="rec-terr-material-rotulo" aria-hidden>Impresión</span>
               {cuotas ? null : (
                 <PulsoSwitch size="sm" label="Con las UMP de reemplazo" checked={opciones?.con_reemplazos ?? true} disabled={generando} onCheckedChange={(v) => setOpciones((o) => (o ? { ...o, con_reemplazos: v } : o))} />
               )}
+              <span className="rec-terr-material-rotulo" aria-hidden>Impresión</span>
               <GlidingRadioGroup
                 value={opciones?.doble_cara ?? true}
                 options={CARAS}
