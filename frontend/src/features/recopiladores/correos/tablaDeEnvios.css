@@ -1,9 +1,8 @@
 /* Envíos de la campaña como tabla (Preparación > Envíos), con la tabla del kit (PulsoTable). */
 
-.rec-tabenv { margin-bottom: var(--pulso-space-3); }
-/* PulsoTable pinta una línea por celda; la última columna (lo que falta) es la única que envuelve y crece hacia abajo. */
+/* PulsoTable pinta una línea por celda; el nombre lleva a quién va en su segunda línea y los pendientes crecen hacia abajo. */
 .rec-tabenv .pulso-table td { vertical-align: middle; }
-.rec-tabenv .pulso-table td:last-child {
+.rec-tabenv .pulso-table td:is(:first-child, :last-child) {
   height: auto;
   min-height: var(--pulso-density-row);
   padding-top: var(--pulso-space-2);
@@ -19,6 +18,8 @@
 .rec-tabenv-suave { color: var(--pulso-text-soft); }
 .rec-tabenv-error { margin: 0 0 var(--pulso-space-2); color: var(--pulso-danger-fg); font-size: var(--pulso-type-caption-size); }
 
-.rec-tabenv-lectura { display: inline-flex; align-items: center; gap: var(--pulso-space-3); }
+.rec-tabenv-nombre { display: flex; flex-direction: column; line-height: 1.35; }
+.rec-tabenv-nombre > span { font-size: var(--pulso-type-caption-size); }
+.rec-tabenv-lectura { display: flex; align-items: center; gap: var(--pulso-space-3); margin: var(--pulso-space-3) 0 0; }
 .rec-tabenv-lectura-texto { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); white-space: nowrap; }
 .rec-tabenv-aviso { margin: 0 0 var(--pulso-space-2); color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }

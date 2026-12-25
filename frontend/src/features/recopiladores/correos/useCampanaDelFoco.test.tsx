@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 // El foco de la dirección es el bloque del editor solo en la pestaña del editor. En Contactos lleva la fila de la ficha
 // abierta: si este hook lo tomara por un bloque, lo borraría y la ficha no se abriría.
 import { act } from "react";

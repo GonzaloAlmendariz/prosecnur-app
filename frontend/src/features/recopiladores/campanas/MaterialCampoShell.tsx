@@ -48,7 +48,7 @@ import { DialogoRenombrarCampana } from "./DialogoRenombrarCampana";
 import { RUTA_MATERIAL_CAMPO, direccionDeApertura, hrefDeCampana, searchDeCampanas } from "./direccionDeCampanas";
 import { ListaDeCampanas, type AvisoDeLaLista } from "./ListaDeCampanas";
 import { useMiniaturasDeCorreo } from "./miniaturaDeCorreo";
-import { ID_CAMPANA_AULAS, campanaPorId, exportadosDe, idDeCorreo, refDeCorreo } from "./modeloRegistro";
+import { ID_CAMPANA_AULAS, campanaPorId, enviadosDe, exportadosDe, idDeCorreo, refDeCorreo } from "./modeloRegistro";
 import { subtituloDeCampana } from "./nombreUnico";
 import "./movimiento.css";
 
@@ -435,6 +435,7 @@ export function MaterialCampoShell() {
           campanasAcc={campanasAcc}
           onStateRefresh={onEscrito}
           exportados={exportadosDe(vista.campana)}
+          enviados={enviadosDe(vista.campana)}
           plataforma={vista.campana.estado?.tipo === "correo" ? vista.campana.estado.platform : null}
         />
         {dialogosComunes}

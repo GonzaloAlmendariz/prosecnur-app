@@ -11,7 +11,6 @@ import { ArrowRight } from "../../../vendor/lucide-react";
 import { RUTA_MATERIAL_CAMPO, searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { idDeCorreo } from "../campanas/modeloRegistro";
 import type { Llegada } from "../correos/llegada";
-import { PANEL_CORREO_ENVIOS } from "../correos/panelesCorreos";
 
 export function hrefDeContactos(campaignId: string): string {
   return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "preparacion", pestana: "contactos" })}`;
@@ -21,7 +20,7 @@ export function hrefDeContactos(campaignId: string): string {
 export const LLEGADA_AL_SELECTOR: Llegada = { abrirSelectorDeLista: true };
 
 export function hrefDeEnvios(campaignId: string): string {
-  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "preparacion", pestana: "editor", panel: PANEL_CORREO_ENVIOS.id })}`;
+  return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", campana: idDeCorreo(campaignId), seccion: "preparacion", pestana: "calendario" })}`;
 }
 
 /** Entrega > Envío por Mailchimp de una campaña: ahí se elige o se crea la audiencia de Mailchimp del estudio. Se

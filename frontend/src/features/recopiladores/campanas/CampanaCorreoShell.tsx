@@ -25,7 +25,7 @@ import type { MailPlatform } from "../../../api/materialMail";
 import { AprobacionDelCliente } from "../correos/AprobacionDelCliente";
 import { ReglasDeDestinatarios } from "../correos/ReglasDeDestinatarios";
 import { ListaDePrueba } from "../correos/ListaDePrueba";
-import { CalendarioDeEnvios } from "../correos/CalendarioDeEnvios";
+import { EnviosDeLaCampana } from "../correos/envios/EnviosDeLaCampana";
 import { ContactosVista } from "../correos/contactos/ContactosVista";
 import { CorreosEditor } from "../correos/CorreosEditor";
 import { resolverSeccionCorreo, SECCIONES_DEL_CORREO, PESTANAS_DEL_CORREO_POR_SECCION, type SeccionCorreo } from "../correos/navegacionCorreo";
@@ -58,11 +58,13 @@ type Props = {
   onStateRefresh: () => void | Promise<void>;
   /** Cuándo se exportó cada envío (`send_id` → ISO), del registro (F16). */
   exportados?: Readonly<Record<string, string>>;
+  /** Cuándo salió cada envío según Mailchimp (`send_id` → ISO), del registro. */
+  enviados?: Readonly<Record<string, string>>;
   /** Por dónde sale el correo, del registro; `null` si no lo publica. */
   plataforma?: MailPlatform | null;
 };
 
-export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados, plataforma = null }: Props) {
+export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados, enviados, plataforma = null }: Props) {
   const [cargandoEditor, setCargandoEditor] = useState(true);
   const [cargandoContactos, setCargandoContactos] = useState(true);
   const [traspasoListo, setTraspasoListo] = useState(false);
@@ -209,7 +211,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                   <PanelDeSeguimiento
                     pestana={pestanaDeSeguimiento}
                     inicio={pestanaDeSeguimiento === "respondieron" ? (
-                      <MomentoDelEnvio campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id)} />
+                      <MomentoDelEnvio campaignId={refDeCorreo(campana) ?? campana} hrefEnvios={hrefA("preparacion", "calendario")} />
                     ) : null}
                   />
                 ) : (
@@ -239,12 +241,12 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       <AprobacionDelCliente campaignId={refDeCorreo(campana) ?? campana} nombre={nombre} onListo={setAprobacionLista} />
                     ) : null}
                     {pestana === "calendario" ? (
-                      <CalendarioDeEnvios
+                      <EnviosDeLaCampana
                         campaignId={refDeCorreo(campana) ?? campana}
                         exportados={exportados}
-                        hrefEnvios={hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id)}
+                        enviados={enviados}
                         hrefs={{
-                          fecha: hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id),
+                          editor: hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id),
                           revision: hrefA("preparacion", "editor", PANEL_CORREO_REVISION.id),
                           enlaces: hrefA("preparacion", "contactos"),
                           aprobacion: hrefA("revision", "aprobacion"),
