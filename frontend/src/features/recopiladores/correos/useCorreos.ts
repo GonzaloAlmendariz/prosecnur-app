@@ -10,6 +10,7 @@ import {
   apiMailRecipientsDelete,
   apiMailRecipientsImport,
   apiMailRecipientsMapping,
+  apiMailRecipientsRestaurar,
   apiMailReview,
   apiMailTemplate,
   apiMailTemplatePut,
@@ -22,10 +23,13 @@ import {
 import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
 import { mensajeDeError } from "../../../components/errorPresentation";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
+import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
+import { useContactosStore } from "./contactos/store";
+import { useListaDelCorreo } from "./listaDelCorreo";
 import { conDestinatarios, conPlantillaGuardada } from "./modeloCampanas";
-import { huellaDeEdicion } from "./modeloCorreo";
+import { huellaDeEdicion, mensajeDeCambioDeLista } from "./modeloCorreo";
 import { enviosParaGuardar, huellaDeEnvios, rotuloDeEnvio } from "./modeloEnvios";
 import { NOTA_DEL_PROYECTO, envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
 
@@ -421,28 +425,44 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }, [s]);
 
-  const traerLista = useCallback(async (leer: (id: string | null) => Promise<MailRecipients>, falla: (cause: unknown) => string) => {
+  const recibirLista = useCallback((id: string | null, destinatarios: MailRecipients) => {
+    if (!id || !vigente(id)) return;
+    s.getState().setDestinatarios(destinatarios);
+    s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
+  }, [s, vigente]);
+  // Cambiar u olvidar la lista se lleva los enlaces personales y quién respondió: se avisa con "Deshacer".
+  const avisarCambioDeLista = useCallback((mensaje: string, id: string | null) => {
+    avisarConDeshacer(mensaje, async () => {
+      recibirLista(id, await apiMailRecipientsRestaurar(id));
+      useContactosStore.getState().refrescar();
+    });
+  }, [recibirLista]);
+  const traerLista = useCallback(async (leer: (id: string | null) => Promise<MailRecipients>, falla: (cause: unknown) => string): Promise<MailRecipients | null> => {
     // El mapeo adivinado lee los campos de la plantilla GUARDADA.
-    if (hayQueGuardar(s.getState()) && !(await guardar())) return;
+    if (hayQueGuardar(s.getState()) && !(await guardar())) return null;
     s.getState().setOcupado("importando");
     s.getState().setAviso(null);
     try {
       const id = s.getState().campana;
       const destinatarios = await leer(id);
-      if (id && vigente(id)) {
-        s.getState().setDestinatarios(destinatarios);
-        s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
-      }
+      recibirLista(id, destinatarios);
+      const cambio = mensajeDeCambioDeLista(destinatarios.archivo?.cambios ?? null);
+      if (cambio) avisarCambioDeLista(cambio, id);
+      return destinatarios;
     } catch (cause) {
       if (vivo.current) s.getState().setAviso({ tono: "error", texto: falla(cause) });
+      return null;
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [guardar, s, vigente]);
-  const importar = useCallback((file: File) => traerLista((id) => apiMailRecipientsImport(file, null, id), avisoDeImportacion), [traerLista]);
-  const usarRonda = useCallback(() => traerLista(
-    (id) => apiUsarListaDeLaRonda(id ?? ""), (cause) => mensajeDe(cause, "No se pudo armar la lista de la ronda."),
-  ), [traerLista]);
+  }, [avisarCambioDeLista, guardar, recibirLista, s]);
+  const importar = useCallback(async (file: File, hoja?: string | null) => {
+    const leida = await traerLista((id) => apiMailRecipientsImport(file, null, id, hoja), avisoDeImportacion);
+    if (leida) useListaDelCorreo.getState().setArchivo({ file, importedAt: leida.imported_at });
+  }, [traerLista]);
+  const usarRonda = useCallback(async () => {
+    await traerLista((id) => apiUsarListaDeLaRonda(id ?? ""), (cause) => mensajeDe(cause, "No se pudo armar la lista de la ronda."));
+  }, [traerLista]);
 
   const mapear = useCallback(async (mapping: MailRecipientsMapping) => {
     // Un campo nuevo sólo se puede mapear cuando la plantilla que lo declara está guardada.
@@ -463,17 +483,14 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     s.getState().setOcupado("olvidando");
     try {
       const id = s.getState().campana;
-      const destinatarios = await apiMailRecipientsDelete(id);
-      if (id && vigente(id)) {
-        s.getState().setDestinatarios(destinatarios);
-        s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
-      }
+      recibirLista(id, await apiMailRecipientsDelete(id));
+      avisarCambioDeLista("Lista olvidada", id);
     } catch (cause) {
       if (vivo.current) s.getState().setAviso({ tono: "error", texto: mensajeDe(cause, "No se pudo olvidar la lista.") });
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [s, vigente]);
+  }, [avisarCambioDeLista, recibirLista, s]);
 
   /**
    * Sube el PNG de una imagen de la cabecera con su mismo id.

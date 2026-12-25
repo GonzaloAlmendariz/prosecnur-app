@@ -445,8 +445,12 @@ mount_recopiladores <- function(pr) {
       input <- .cmail_import_request(req)
       collection_mail_recipients_import(
         session_header(req), file_raw = input$file_raw, file_name = input$file_name,
-        content_base64 = input$content_base64, mapping = input$mapping, campaign_id = input$campaign_id
+        content_base64 = input$content_base64, mapping = input$mapping, campaign_id = input$campaign_id,
+        hoja = input$hoja
       )
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-recipients/restaurar", wrap_endpoint(function(req, res, ...) {
+      collection_mail_recipients_restaurar(session_header(req), campaign_id = .collection_parse_body(req)$campaign_id)
     })) |>
     plumber::pr_get("/api/recopiladores/mail-recipients", wrap_endpoint(function(req, res, ...) {
       collection_mail_recipients_get(session_header(req), campaign_id = .cmail_query_campaign(req))

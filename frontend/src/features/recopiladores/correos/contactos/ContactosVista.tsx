@@ -160,7 +160,7 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
             <div className="rec-contactos-der">
               <ListaDelCorreo onCambio={refrescar} />
               <EnlaceDeEncuesta
-                efectivos={resumen?.efectivos ?? 0}
+                efectivos={resumen?.efectivos ?? null}
                 conEnlace={resumen?.con_enlace ?? 0}
                 onGenerar={() => { void acciones.generarEnlaces(); }}
               />

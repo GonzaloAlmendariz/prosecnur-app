@@ -16,13 +16,16 @@ import {
   type MailHeader,
   type MailProblem,
   type MailRecipientView,
+  type MailRecipientsArchivo,
   type MailRecipientsCounts,
+  type MailRecipientsDudoso,
   type MailRecipientsEncoding,
   type MailExportScope,
   type MailReview,
   type MailTemplate,
 } from "../../../api/materialMail";
 import type { TipoInsertable } from "./piezasGraficas";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import { sinEnfasis } from "./serializarTexto";
 
 // ---- rótulos ------------------------------------------------------------------
@@ -403,6 +406,35 @@ const NOMBRE_DE_CODIFICACION: Record<MailRecipientsEncoding, string> = {
   "windows-1252": "Windows-1252",
   "utf-16": "UTF-16",
 };
+
+const cuenta = (n: number, uno: string, varios: string) => `${formatoConteo(n)} ${n === 1 ? uno : varios}`;
+
+/** Aviso tras cambiar una lista por otra; `null` si no había una anterior. */
+export function mensajeDeCambioDeLista(cambios: MailRecipientsArchivo["cambios"]): string | null {
+  if (!cambios) return null;
+  const { entran, salen } = cambios;
+  if (!entran && !salen) return "Lista cambiada, con las mismas personas";
+  return `Lista cambiada: ${[entran ? `${cuenta(entran, "persona nueva", "personas nuevas")}` : "", salen ? `${cuenta(salen, "ya no está", "ya no están")}` : ""].filter(Boolean).join(" y ")}`;
+}
+
+/** Lo que se decidió al leer el archivo: dónde estaba el encabezado y qué celdas se arreglaron. */
+export function notasDelArchivo(archivo: MailRecipientsArchivo | null | undefined): string[] {
+  if (!archivo) return [];
+  const notas = archivo.avisos.map((a) => a.replace(/\.$/, ""));
+  if (archivo.varios) notas.push(`${cuenta(archivo.varios, "celda traía", "celdas traían")} más de un correo: queda el primero`);
+  if (archivo.corregidos) notas.push(`${cuenta(archivo.corregidos, "correo leído", "correos leídos")} sin los signos o espacios que sobraban`);
+  return notas;
+}
+
+const DUDOSOS_A_LA_VISTA = 3;
+
+/** Dominios mal escritos, con la fila donde se corrigen; `null` si no hay. */
+export function avisoDeDominios(dudosos: readonly MailRecipientsDudoso[] | undefined): string | null {
+  if (!dudosos?.length) return null;
+  const vistos = dudosos.slice(0, DUDOSOS_A_LA_VISTA).map((d) => `${d.hoja ? `${d.hoja}, ` : ""}fila ${formatoConteo(d.fila)}, ${d.dominio} en lugar de ${d.sugerido}`);
+  const resto = dudosos.length - vistos.length;
+  return `${cuenta(dudosos.length, "correo tiene", "correos tienen")} el dominio mal escrito y no llegará${dudosos.length === 1 ? "" : "n"} (${vistos.join("; ")}${resto ? ` y ${formatoConteo(resto)} más` : ""}). Corrígelo en el archivo e impórtalo de nuevo.`;
+}
 
 /**
  * Lo que conviene saber de cómo se leyó la lista, sin alarmar: la codificación

@@ -69,6 +69,17 @@
   unlink(.cmail_recipients_dir(session, campaign_id), recursive = TRUE, force = TRUE)
 }
 
+# La lista que se reemplaza o se olvida pasa a un archivo aparte de la misma carpeta temporal. Guarda solo la última,
+# no viaja en el `.pulso` y se borra con la campaña o la sesión.
+.cmail_recipients_apartada <- function(session, campaign_id) {
+  file.path(.cmail_recipients_dir(session, campaign_id), "anterior.rds")
+}
+.cmail_recipients_apartar <- function(session, campaign_id) {
+  path <- .cmail_recipients_path(session, campaign_id)
+  if (!file.exists(path)) return(invisible(FALSE))
+  invisible(file.rename(path, .cmail_recipients_apartada(session, campaign_id)))
+}
+
 .cmail_norm_header <- function(x) {
   x <- stringi::stri_trans_general(tolower(trimws(as.character(x))), "Latin-ASCII")
   x <- gsub("[^a-z0-9]+", "_", x)
@@ -121,100 +132,13 @@
            details = list(reason = reason, error_id = error_id))
 }
 
-.cmail_parse_csv <- function(raw) {
-  decoded <- .cmail_decode_csv(raw)
-  text <- gsub("\r\n?", "\n", decoded$text)
-  if (!endsWith(text, "\n")) text <- paste0(text, "\n")
-  first <- strsplit(substr(text, 1L, 20000L), "\n", fixed = TRUE)[[1]][1] %||% ""
-  seps <- c(",", ";", "\t")
-  counts <- vapply(seps, function(ch) lengths(regmatches(first, gregexpr(ch, first, fixed = TRUE))), integer(1))
-  sep <- if (any(counts > 0L)) seps[[which.max(counts)]] else ","
-  tmp <- tempfile(fileext = ".csv")
-  on.exit(unlink(tmp, force = TRUE), add = TRUE)
-  writeBin(charToRaw(enc2utf8(text)), tmp)
-  warned <- NULL
-  df <- withCallingHandlers(
-    tryCatch(
-      utils::read.csv(tmp, sep = sep, colClasses = "character", check.names = FALSE, encoding = "UTF-8",
-                      na.strings = character(0), strip.white = TRUE, blank.lines.skip = FALSE, quote = "\""),
-      error = function(e) .cmail_unreadable("parse_error", e)
-    ),
-    warning = function(w) {
-      if (is.null(warned)) warned <<- w
-      invokeRestart("muffleWarning")
-    }
-  )
-  # Un aviso del lector (comilla sin cerrar, fin de archivo a media fila) es
-  # una lectura parcial: nunca se acepta en silencio.
-  if (!is.null(warned)) .cmail_unreadable("parse_warning", warned)
-  list(df = df, encoding = decoded$encoding)
-}
-
-.cmail_read_table <- function(raw, file_name) {
-  ext <- tolower(tools::file_ext(file_name %||% ""))
-  if (!(ext %in% c("xlsx", "xls", "csv", "txt"))) {
-    stop_api(415, "E_COLLECTION_MAIL_RECIPIENTS_FORMAT", "Los destinatarios se importan desde un CSV o un XLSX.")
-  }
-  encoding <- NULL
-  if (ext %in% c("xlsx", "xls")) {
-    tmp <- tempfile(fileext = paste0(".", ext))
-    on.exit(unlink(tmp, force = TRUE), add = TRUE)
-    writeBin(raw, tmp)
-    df <- tryCatch({
-      out <- suppressWarnings(readxl::read_excel(tmp, col_types = "text", .name_repair = "minimal"))
-      as.data.frame(out, stringsAsFactors = FALSE, check.names = FALSE)
-    }, error = function(e) .cmail_unreadable("parse_error", e))
-  } else {
-    parsed <- .cmail_parse_csv(raw)
-    df <- parsed$df
-    encoding <- parsed$encoding
-  }
-  # Encabezado vacío o repetido: se queda la primera columna con ese nombre.
-  names(df) <- .cmail_clean_text(names(df))
-  # Sin fila de encabezados, el primer destinatario se volvería «columnas»: se
-  # perdería una persona sin aviso y su correo saldría en la respuesta. No se
-  # cita el valor (D6).
-  if (any(grepl(.CMAIL_EMAIL_LIKE_RE, names(df)))) {
-    stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_NO_HEADER",
-             "La primera fila parece un destinatario; agrega una fila de encabezados.")
-  }
-  keep <- nzchar(names(df)) & !duplicated(names(df))
-  df <- df[, keep, drop = FALSE]
-  df[] <- lapply(df, .cmail_clean_text)
-  # Fila 1 = encabezado; la fila de datos i está en la fila i + 1 del archivo.
-  source_row <- seq_len(nrow(df)) + 1L
-  blank <- if (nrow(df) && ncol(df)) !apply(df, 1L, function(r) any(nzchar(r))) else rep(TRUE, nrow(df))
-  # Filas completamente vacías (el pie típico de una hoja de Excel): fuera de
-  # la población y contadas aparte.
-  df <- df[!blank, , drop = FALSE]
-  source_row <- source_row[!blank]
-  if (!ncol(df) || !nrow(df)) {
-    stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_EMPTY",
-             "El archivo no trae filas con datos: la primera fila son los encabezados y debajo va una persona por fila.")
-  }
-  if (nrow(df) > .CMAIL_RECIPIENTS_MAX_ROWS) {
-    stop_api(413, "E_COLLECTION_MAIL_RECIPIENTS_TOO_MANY",
-             sprintf("Máximo %d destinatarios por importación.", .CMAIL_RECIPIENTS_MAX_ROWS))
-  }
-  rownames(df) <- NULL
-  list(df = df, source_row = as.integer(source_row), rows_blank_dropped = as.integer(sum(blank)),
-       encoding = encoding)
-}
-
 # ---- mapeo --------------------------------------------------------------------
 
 .cmail_guess_mapping <- function(df, template) {
   columns <- names(df)
   norm <- .cmail_norm_header(columns)
   pick <- function(idx) if (length(idx)) columns[[idx[[1]]]] else NULL
-  email <- pick(which(grepl("(^|_)(correo|email|e_mail|mail)($|_)", norm)))
-  if (is.null(email)) {
-    share <- vapply(df, function(col) {
-      v <- .cmail_email_normalize(col); v <- v[nzchar(v)]
-      if (length(v)) mean(.cmail_email_valid(v)) else 0
-    }, numeric(1))
-    email <- pick(which(share >= 0.5))
-  }
+  email <- .cmail_guess_email_column(df, norm)
   free <- columns != (email %||% "")
   # El nombre: un encabezado de persona («Nombre», «Apellidos y nombres»), nunca
   # otro sustantivo que lleve la palabra («Nombre de la carrera»).
@@ -243,6 +167,22 @@
   }
   list(email_column = email, name_column = name,
        name_format = .cmail_name_format(name, if (!is.null(name)) df[[name]]), fields = fields)
+}
+
+# Una lista nueva con las mismas columnas conserva las que se eligieron a mano; si falta alguna, se vuelven a adivinar.
+.cmail_mapping_de_antes <- function(previous, df, template) {
+  m <- previous$mapping
+  if (is.null(m$email_column)) return(NULL)
+  m$fields <- Filter(function(col) !identical(col, .CMAIL_ENLACE_COLUMN), m$fields %||% list())
+  keys <- vapply(template$fields %||% list(), function(f) as.character(f$key), "")
+  m$fields <- m$fields[names(m$fields) %in% keys]
+  if (!all(c(m$email_column, m$name_column, unlist(m$fields)) %in% names(df))) return(NULL)
+  # Una columna de correo que ahora viene vacía no se conserva.
+  if (!any(.cmail_email_valid(.cmail_correo_de_celda(df[[m$email_column]])))) return(NULL)
+  # Un campo nuevo de la plantilla sí se busca entre las columnas.
+  nuevos <- .cmail_guess_mapping(df, template)$fields
+  m$fields <- c(m$fields, nuevos[setdiff(names(nuevos), names(m$fields))])
+  .cmail_mapping_validate(m, df, template)
 }
 
 .cmail_mapping_validate <- function(mapping, df, template) {
@@ -448,6 +388,8 @@
     columns = as.list(.cmail_mask_pii(names(store$rows))),
     mapping = .cmail_mask_pii(.cmc_drop_nulls_deep(mapping)),
     counts = resolved$counts,
+    archivo = store$archivo_leido,
+    dudosos = .cmail_dominios_dudosos(resolved, store),
     # Saludo por sexo: conteos y lectura de la columna, sin el sexo de nadie.
     trato = .cmail_mask_pii(.cmail_trato_summary(tres)),
     sample = sample
@@ -488,35 +430,42 @@
 #' @param file_name nombre original (decide CSV/XLSX).
 #' @param content_base64 alternativa JSON al multipart.
 #' @param mapping mapeo opcional; sin él se adivina por los encabezados.
+#' @param hoja hoja del libro de Excel, o "*" para unir las que traen correos; sin ella, la primera que trae.
 #' @keywords internal
 collection_mail_recipients_import <- function(sid, file_raw = NULL, file_name = NULL,
-                                              content_base64 = NULL, mapping = NULL, campaign_id = NULL) {
+                                              content_base64 = NULL, mapping = NULL, campaign_id = NULL, hoja = NULL) {
   session <- session_get(sid)
   ct <- .cmail_campaign_template_for_session(session, campaign_id)
   # Con SurveyMonkey la lista también se importa (pedido 2026-10-20): sirve para
   # armar contactos_surveymonkey.csv con el trato ya escrito.
   template <- ct$template
   payload <- .cmail_import_payload(file_raw, file_name, content_base64)
-  read <- .cmail_read_table(payload$raw, payload$name)
+  read <- .cmail_read_table(payload$raw, payload$name, hoja)
   df <- read$df
   explicit <- !is.null(mapping)
   # El enlace generado lo pone la app (collection_mail_enlace.R): una columna
   # homónima del archivo no se toma por él.
   if (.CMAIL_ENLACE_COLUMN %in% names(df)) df[[.CMAIL_ENLACE_COLUMN]] <- NULL
-  mapping <- if (is.null(mapping)) .cmail_guess_mapping(df, template) else .cmail_mapping_validate(mapping, df, template)
+  previous <- .cmail_recipients_load(session, ct$campaign_id)
+  mapping <- if (explicit) .cmail_mapping_validate(mapping, df, template)
+             else .cmail_mapping_de_antes(previous, df, template) %||% .cmail_guess_mapping(df, template)
   store <- list(
     schema = "collection_mail_recipients/v1",
     file_name = payload$name,
     imported_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
     source_sha256 = paste0("sha256:", tolower(digest::digest(payload$raw, algo = "sha256", serialize = FALSE))),
     encoding = read$encoding,
-    rows = df,
+    rows = .cmail_correos_limpios(df, mapping$email_column),
     source_row = read$source_row,
+    archivo_leido = c(read$lectura, .cmail_correos_ajustados(df, mapping$email_column)),
     rows_blank_dropped = read$rows_blank_dropped,
     mapping = mapping
   )
   # Reimportar conserva por correo los tokens, el enlace y quién respondió.
-  previous <- .cmail_recipients_load(session, ct$campaign_id)
+  if (!is.null(previous)) {
+    store$archivo_leido$cambios <- .cmail_cambios_de_lista(previous, store)
+    .cmail_recipients_apartar(session, ct$campaign_id)
+  }
   store <- .cmail_enlace_carry(store, previous, template, explicit_mapping = explicit)
   # Y "Siempre reciben" y el grupo de control (collection_mail_reglas_carry.R).
   store <- .mnoc_heredar(session, ct$campaign_id, .cmail_reglas_carry(store, previous), previous)
@@ -535,6 +484,13 @@ collection_mail_recipients_mapping_put <- function(sid, mapping, campaign_id = N
     stop_api(409, "E_COLLECTION_MAIL_NO_RECIPIENTS", "Primero importa los destinatarios.")
   }
   store$mapping <- .cmail_mapping_validate(mapping, store$rows, ct$template)
+  col <- store$mapping$email_column
+  if (!is.null(col) && !is.null(store$archivo_leido)) {
+    ajustes <- .cmail_correos_ajustados(store$rows, col)
+    # Una columna ya limpia no borra lo que se contó al limpiarla.
+    if (any(unlist(ajustes) > 0L)) store$archivo_leido[names(ajustes)] <- ajustes
+  }
+  store$rows <- .cmail_correos_limpios(store$rows, col)
   .cmail_recipients_save(session, ct$campaign_id, store)
   .cmail_contactos_touch(sid)
   .cmail_recipients_public(store, ct$template, ct$campaign_id)
@@ -556,9 +512,25 @@ collection_mail_recipients_delete <- function(sid, campaign_id = NULL) {
   session <- session_get(sid)
   pick <- .cmail_campaign_for(session, .collection_current(session), campaign_id)
   had <- file.exists(.cmail_recipients_path(session, pick$campaign$campaign_id))
-  .cmail_recipients_forget(session, pick$campaign$campaign_id)
+  # Con la lista se van los enlaces personales y quién respondió: queda apartada para poder deshacer.
+  .cmail_recipients_apartar(session, pick$campaign$campaign_id)
   if (had) .cmail_contactos_touch(sid)
   .cmail_recipients_public(NULL, campaign_id = pick$campaign$campaign_id)
+}
+
+#' Deshace el último cambio de lista (otra importada u olvidada): vuelve la anterior con sus enlaces y respuestas.
+#' @keywords internal
+collection_mail_recipients_restaurar <- function(sid, campaign_id = NULL) {
+  session <- session_get(sid)
+  ct <- .cmail_campaign_template_for_session(session, campaign_id)
+  path <- .cmail_recipients_path(session, ct$campaign_id)
+  apartada <- .cmail_recipients_apartada(session, ct$campaign_id)
+  if (!file.exists(apartada)) {
+    stop_api(409, "E_COLLECTION_MAIL_NO_RECIPIENTS", "No hay una lista anterior que recuperar.")
+  }
+  if (!file.rename(apartada, path)) stop("no se pudo recuperar la lista anterior")
+  .cmail_contactos_touch(sid)
+  .cmail_recipients_public(.cmail_recipients_load(session, ct$campaign_id), ct$template, ct$campaign_id)
 }
 
 # Lectura del pedido de importación: multipart (`file` + `mapping` JSON
@@ -589,11 +561,11 @@ collection_mail_recipients_delete <- function(sid, campaign_id = NULL) {
       )
     }
     return(list(file_raw = part$value, file_name = part$filename %||% "destinatarios.csv", mapping = mapping,
-                campaign_id = .cmail_part_text(parts$campaign_id)))
+                campaign_id = .cmail_part_text(parts$campaign_id), hoja = .cmail_part_text(parts$hoja)))
   }
   body <- .collection_parse_body(req)
   list(file_raw = NULL, file_name = body$file_name, content_base64 = body$content_base64, mapping = body$mapping,
-       campaign_id = body$campaign_id)
+       campaign_id = body$campaign_id, hoja = body$hoja)
 }
 
 # Texto de una parte del multipart (campo sin archivo), o NULL.

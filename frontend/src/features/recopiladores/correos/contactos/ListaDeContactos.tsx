@@ -195,7 +195,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
                         <button type="button" onClick={() => onAbrir(fila.fila)}>{fila.email}</button>
                       ) : fila.email || <span className="rec-contactos-sin">sin correo</span>}
                     </th>
-                    <td>{fila.nombre || <span className="rec-contactos-sin">—</span>}</td>
+                    <td className="rec-contactos-nombre" title={fila.nombre || undefined}>{fila.nombre || <span className="rec-contactos-sin">Sin nombre</span>}</td>
                     <td>
                       <span
                         className={`rec-contactos-estado is-${fila.renglon ?? "desconocido"}`}

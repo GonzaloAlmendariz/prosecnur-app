@@ -27,7 +27,7 @@ describe("estado de un envío", () => {
   test("la invitación que salió y se midió después; el recordatorio listo, con a cuántos llega", () => {
     const e = campana();
     const inv = leerEnvio(e, e.envios[0], OP);
-    expect(inv.rotulo).toBe("Medido");
+    expect(inv.rotulo).toBe("Enviado");
     expect(inv.falta).toEqual([]);
     const r = leerEnvio(e, e.envios[1], OP);
     expect(r.rotulo).toBe("Listo para salir");
@@ -44,6 +44,9 @@ describe("estado de un envío", () => {
   test("un recordatorio con la lectura anterior a la invitación avisa; sin lectura, no hay cifra", () => {
     const e = campana({ contactos: { importados: 10, efectivos: 10, con_enlace: 10, respondieron: 0, leido_en: "2026-12-07T10:00:00Z" } });
     expect(leerEnvio(e, e.envios[1], OP).avisos.map((a) => a.clave)).toEqual(["lectura_vieja"]);
+    // Con otra lista, la hora de lectura es la anterior y no hay cifra: no dice que nunca se leyó.
+    const otra = campana({ contactos: { importados: 10, efectivos: 10, con_enlace: 10, respondieron: null, leido_en: "2026-12-10T09:40:00-05:00" } });
+    expect(leerEnvio(otra, otra.envios[1], OP).avisos.map((a) => a.clave)).toEqual(["lectura_vieja"]);
     const sin = campana({ contactos: { importados: 10, efectivos: 10, con_enlace: 10 } }, [
       { send_id: "recordatorio-1", kind: "recordatorio", label: "R1", date: "2026-12-12", revision: LISTO, llega_a: { personas: null, segun: "sin_lectura" } },
     ]);

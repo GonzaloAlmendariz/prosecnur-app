@@ -39,7 +39,7 @@ export function PasoContactos({ estado, irA }: Props) {
         <MotivosFuera cuenta={cuenta} onVer={(motivo) => { verEnContactos(estado.campaign_id, motivo); irA("preparacion", "contactos"); }} />
       ) : null}
       <p className="rec-ruta-nota">
-        La etiqueta del público es el actor de la campaña: todos sus contactos la reciben y cada envío va solo a ella.
+        Al subirlos, todos llevan la etiqueta de esta campaña y cada envío va solo a quienes la tienen.
       </p>
       <div className="rec-ruta-acciones">
         <PulsoButton variant={c.importados ? "secondary" : "primary"} size="sm" onClick={() => irA("preparacion", "contactos", undefined, { abrirSelectorDeLista: true })}>
