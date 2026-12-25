@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarRegistroDeCampanas, type RegistroDeCampanas } from "../../../api/materialCampanas";
 import { REGISTRO_CRUDO, REGISTRO_VACIO_CRUDO } from "../../../api/materialCampanas.fixture";
 import { accionesDeCampana } from "./accionesDeCampana";
-import { TiposDeCampana } from "./DialogoNuevaCampana";
+import { soloFaltaLaMuestra, TiposDeCampana } from "./DialogoNuevaCampana";
 import { hrefDeCampana } from "./direccionDeCampanas";
 import { ListaDeCampanas } from "./ListaDeCampanas";
 
@@ -156,6 +156,15 @@ describe('"Nueva campaña"', () => {
       tipos: sinEnvio.tipos.map((t) => (t.tipo === "territorial" ? { ...t, del_estudio: false } : t)),
     };
     expect(tipos(sinTerritorial)).not.toContain(enlace);
+  });
+
+  it("con solo el territorial y sin muestra, el vacío no pide elegir un tipo", () => {
+    const soloTerritorial: RegistroDeCampanas = {
+      ...VACIO,
+      tipos: VACIO.tipos.map((t) => (t.tipo === "territorial" ? { ...t, motivo: "Primero envía la muestra desde Hojas de ruta" } : { ...t, del_estudio: false })),
+    };
+    expect(soloFaltaLaMuestra(soloTerritorial)).toBe(true);
+    expect(soloFaltaLaMuestra({ ...soloTerritorial, tipos: soloTerritorial.tipos.map((t) => ({ ...t, del_estudio: true })) })).toBe(false);
   });
 
   it("aulas se deshabilita si el proyecto ya tiene la suya", () => {

@@ -83,13 +83,31 @@ function Miniatura({ html, titulo }: { html: string | null | undefined; titulo: 
 }
 
 /** Los tipos del estudio a la vista; el que no se puede crear dice por qué. */
+/** El territorial está entre los tipos del estudio y espera la muestra de Hojas de ruta. */
+const faltaEnviarLaMuestra = (registro: RegistroDeCampanas) => disponibilidadDe(registro, "territorial").del_estudio !== false
+  && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "");
+
+/** El estudio solo ofrece el territorial y falta la muestra: no hay tipo que elegir, el envío crea la campaña. */
+export const soloFaltaLaMuestra = (registro: RegistroDeCampanas) => faltaEnviarLaMuestra(registro)
+  && TIPOS.every((t) => t === "territorial" || disponibilidadDe(registro, t).del_estudio === false);
+
+const A_ENVIAR_LA_MUESTRA = "/hojas-ruta?seccion=seleccion&panel=salidas";
+
+export function EnviarLaMuestra() {
+  const navegar = useNavigate();
+  return (
+    <PulsoButtonEnlace variant="secondary" size="sm" href={A_ENVIAR_LA_MUESTRA} onClick={(e) => { e.preventDefault(); navegar(A_ENVIAR_LA_MUESTRA); }}>
+      <MapaIcono size={14} aria-hidden /> Enviar la muestra desde Hojas de ruta
+    </PulsoButtonEnlace>
+  );
+}
+
 export function TiposDeCampana({ registro, ocupado, onElegir }: {
   registro: RegistroDeCampanas | null;
   ocupado: boolean;
   onElegir: (tipo: TipoDeCampana) => void;
 }) {
   const ids = useId();
-  const navegar = useNavigate();
   return (
     <>
     <ul
@@ -122,20 +140,7 @@ export function TiposDeCampana({ registro, ocupado, onElegir }: {
     </ul>
     {/* Checklist F18: el territorial sin envío dice por qué y lleva a donde se envía (no cabe dentro del botón deshabilitado). */}
     {/* Solo si el estudio ofrece el territorial: en uno telefónico o de correo, Hojas de ruta no viene al caso. */}
-    {registro && disponibilidadDe(registro, "territorial").del_estudio !== false
-      && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
-      // Un botón secundario con el ícono del módulo, no un enlace de color suelto (auditoría M10).
-      <p className="rec-nueva-ir-hojas">
-        <PulsoButtonEnlace
-          variant="secondary"
-          size="sm"
-          href="/hojas-ruta?seccion=seleccion&panel=salidas"
-          onClick={(e) => { e.preventDefault(); navegar("/hojas-ruta?seccion=seleccion&panel=salidas"); }}
-        >
-          <MapaIcono size={14} aria-hidden /> Enviar la muestra desde Hojas de ruta
-        </PulsoButtonEnlace>
-      </p>
-    ) : null}
+    {registro && faltaEnviarLaMuestra(registro) ? <p className="rec-nueva-ir-hojas"><EnviarLaMuestra /></p> : null}
     </>
   );
 }

@@ -189,7 +189,8 @@ function textoDeEntrega(c: CampanaMaterial, p: Pieza): Texto {
     };
   }
   switch (p.clave) {
-    case "lectura_directa": return { valor: "Conectado", detalle: "Sin entrevistas todavía", href: traspaso() };
+    // La muestra llega sola a Monitoreo; que haya un formulario conectado es otra cosa y se ve allá.
+    case "lectura_directa": return { valor: "Lee la muestra", detalle: "Sin entrevistas todavía", href: traspaso() };
     case "recibo": return {
       valor: "Entregado",
       detalle: p.estado === "cambio" ? "Cambió después: se entrega otra vez" : p.fecha ? `El ${fechaCorta(p.fecha)}` : "",

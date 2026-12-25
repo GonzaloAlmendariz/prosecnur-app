@@ -12,7 +12,7 @@
 import { Link } from "react-router-dom";
 
 import type { CampanaMaterial, RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
-import { TiposDeCampana } from "./DialogoNuevaCampana";
+import { EnviarLaMuestra, soloFaltaLaMuestra, TiposDeCampana } from "./DialogoNuevaCampana";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { TabHeading } from "../../../components/TabHeading";
@@ -174,6 +174,16 @@ export function ListaDeCampanas({
               ocupado={ocupado}
             />
           </section>
+        ) : soloFaltaLaMuestra(registro) ? (
+          <div className="rec-campanas-vacio" data-qa-geometry-capacity="owned">
+            <EstadoVacio
+              tamano="normal"
+              icono={<Layers size={18} />}
+              titulo="Todavía no hay campañas"
+              descripcion="La campaña territorial se crea al enviar la muestra."
+              accion={<EnviarLaMuestra />}
+            />
+          </div>
         ) : (
           <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
             {/* 5 nov 2026 (pulido de UI): el vacío ya muestra los tipos que el estudio admite, con su qué-es, y
