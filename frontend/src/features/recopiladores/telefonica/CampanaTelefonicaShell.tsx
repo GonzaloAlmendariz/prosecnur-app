@@ -120,7 +120,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           data-qa-geometry-group={`material-campo/telefonica/${seccion}/${pestana}`}
           data-qa-geometry-contract="intrinsic"
         >
-          {esCasos ? <CasosTelefonicos datos={datos} /> : null}
+          {esCasos ? <CasosTelefonicos datos={datos} rondaDelModelo={Boolean(campana.relacion?.ronda)} /> : null}
           {pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
           {/* ADR 0155 §4: los operadores como tarjetas, en su propia pestaña. */}
           {pestana === "operadores" ? <OperadoresDeLaCampana datos={datos} /> : null}

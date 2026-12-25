@@ -316,7 +316,7 @@ export function BaseDelCliente({ config, ronda, alSubir, guardar, guardando = fa
       >
         <p className="rec-tel-base-cliente-confirmar">
           {base
-            ? `Se quita ${base.archivo || "el Excel"} de la ronda ${ronda} (${base.filas === 1 ? "1 fila" : `${fmt(base.filas)} filas`}). El libro de barrido saldrá de la selección de Cálculo de muestra, si la hay.`
+            ? `Se quita ${base.archivo || "el Excel"}${config.rondas.length > 1 ? ` de la ronda ${ronda}` : ""} (${base.filas === 1 ? "1 fila" : `${fmt(base.filas)} filas`}). El libro de barrido saldrá de la selección de Cálculo de muestra, si la hay.`
             : `La ronda ${ronda} no tiene base del cliente.`}
         </p>
         {accion.tipo === "fallo" ? <p className="rec-terr-error" role="alert">{accion.causa}</p> : null}

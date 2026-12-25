@@ -243,8 +243,9 @@
 
 # ---- Código numerado -----------------------------------------------------------------------------------------
 
-# Una base sin código: cada fila lleva su ronda y su número de orden, que no cambia al corregir las columnas.
+# Una base sin código: cada fila lleva su número de orden, que no cambia al corregir las columnas. Desde la segunda
+# ronda lleva también la ronda, para no repetir los códigos de la anterior.
 .mtbc_con_codigo_numerado <- function(df, ronda) {
-  df[[.MTBC_CODIGO_NUMERADO]] <- sprintf("R%d-%04d", as.integer(ronda), seq_len(nrow(df)))
+  df[[.MTBC_CODIGO_NUMERADO]] <- sprintf("%s%04d", if (as.integer(ronda) > 1L) sprintf("R%d-", as.integer(ronda)) else "C", seq_len(nrow(df)))
   df
 }

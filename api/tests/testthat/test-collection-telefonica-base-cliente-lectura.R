@@ -143,11 +143,11 @@ test_that("sin una columna que sirva de código se numeran las filas, y el códi
   path <- .tbl_xlsx(list(H = df))
   r <- .tbl_aceptar(sid, path)
   expect_identical(r$llave, "Código numerado")
-  expect_identical(r$vista_previa[[1]][["Código numerado"]], "R1-0001")
+  expect_identical(r$vista_previa[[1]][["Código numerado"]], "C0001")
   expect_true("DNI" %in% unlist(r$otras_columnas))
   c <- collection_telefonica_base_cliente_columnas(sid)
   usos <- stats::setNames(lapply(c$propuesta, `[[`, "uso"), vapply(c$propuesta, `[[`, "", "columna"))
-  expect_identical(collection_telefonica_base_cliente_subir(sid, usos = usos)$vista_previa[[2]][["Código numerado"]], "R1-0002")
+  expect_identical(collection_telefonica_base_cliente_subir(sid, usos = usos)$vista_previa[[2]][["Código numerado"]], "C0002")
   # Si se elige otra columna de código, el numerado no queda en la base.
   usos <- list(`Código numerado` = "ninguno", DNI = "llave", Celular = "telefono")
   r <- collection_telefonica_base_cliente_subir(sid, file_id = .tbl_subido(sid, path), usos = usos)

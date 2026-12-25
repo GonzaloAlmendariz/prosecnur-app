@@ -34,16 +34,17 @@ function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
 }
 
 /** Origen › Casos (ADR 0156): la base del cliente primero; debajo, los ajustes que no salen del Excel. */
-export function CasosTelefonicos({ datos }: { datos: Datos }) {
+export function CasosTelefonicos({ datos, rondaDelModelo }: { datos: Datos; rondaDelModelo: boolean }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Casos del barrido" />;
-  return <CasosConBase datos={datos} config={config} />;
+  return <CasosConBase datos={datos} config={config} rondaDelModelo={rondaDelModelo} />;
 }
 
-function CasosConBase({ datos, config }: { datos: Datos; config: ConfigTelefonica }) {
+function CasosConBase({ datos, config, rondaDelModelo }: { datos: Datos; config: ConfigTelefonica; rondaDelModelo: boolean }) {
   const [vista, elegir] = useRondaVista(config);
   const rondas = <RondasTelefonicas config={config} vista={vista} onElegir={elegir} onNueva={() => { void datos.recargar(); }} />;
-  // Con una sola ronda no hay nada que elegir: la base va primero y "Nueva ronda" queda al final.
+  // Con una sola ronda no hay nada que elegir: la base va primero y "Nueva ronda" queda al final. Si la campaña ya es
+  // una ronda del Modelo de Monitoreo, la siguiente es otra campaña y aquí no se cuenta otra vez.
   const variasRondas = config.rondas.length > 1;
   return (
     <div className="rec-tel-casos" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-bloques" data-qa-geometry-contract="intrinsic">
@@ -57,7 +58,7 @@ function CasosConBase({ datos, config }: { datos: Datos; config: ConfigTelefonic
       >
         {(conBase) => <AjustesDeLosCasos datos={datos} config={config} conBase={conBase} />}
       </BaseDelCliente>
-      {variasRondas ? null : rondas}
+      {variasRondas || rondaDelModelo ? null : rondas}
     </div>
   );
 }
@@ -104,9 +105,9 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
       {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial (etapa 7: libro en Drive y supervisión). */}
       {config ? <TraspasoTelefonico config={config} /> : null}
       {config ? <CierreDelBarrido config={config} /> : null}
-      <Panel className="rec-tel-lectura" data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
+      <Panel className="rec-tel-lectura" data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Columnas que lee Monitoreo</>}>
         <p className="rec-terr-nota">
-          Columnas del Sheets del barrido con las que Monitoreo cuenta el avance, en{" "}
+          Del Sheets del barrido, Monitoreo cuenta el avance con estas columnas, en{" "}
           <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link>. No cambian de nombre.
         </p>
         {lee.length ? (
