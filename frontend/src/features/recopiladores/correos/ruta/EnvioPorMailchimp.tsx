@@ -55,7 +55,7 @@ const ICONO: Readonly<Record<EstadoDePaso, typeof CheckCircle2>> = {
 const ROTULO_ESTADO: Readonly<Record<EstadoDePaso, string>> = {
   hecho: "Hecho",
   falta: "Falta",
-  aviso: "Revisar",
+  aviso: "Pendiente",
   espera: "Espera",
 };
 

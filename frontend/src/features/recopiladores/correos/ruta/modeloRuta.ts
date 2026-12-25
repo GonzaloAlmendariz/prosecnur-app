@@ -194,7 +194,7 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
     push("contactos", e.reglas.control_desfasado ? "aviso" : "hecho",
       e.reglas.control_desfasado
         ? "La lista cambió después de elegir el grupo de control: vuelve a elegirlo en Reglas."
-        : `${e.contactos.se_cargan < e.contactos.efectivos ? `${formatoConteo(e.contactos.se_cargan)} de ` : ""}${personas(e.contactos.efectivos)} con la etiqueta "${e.etiqueta_publico}"${control}.`);
+        : `${e.contactos.se_cargan < e.contactos.efectivos ? `${formatoConteo(e.contactos.se_cargan)} de ` : ""}${personas(e.contactos.efectivos)}${control}.`);
   }
 
   // 5. Enlace a la encuesta
@@ -214,7 +214,7 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
     push("revision", "falta", `El correo tiene ${errores ?? "algún"} ${uno(errores ?? 2, "punto", "puntos")} por corregir en la Revisión del editor.`);
   } else if (apr === "aprobado") push("revision", "hecho", "Revisado y aprobado por el cliente.");
   else if (apr === "cambio_despues") push("revision", "aviso", "El correo cambió después de la aprobación del cliente.");
-  else push("revision", "aviso", "Revisado; falta anotar la aprobación del cliente.");
+  else push("revision", "aviso", "Falta anotar la aprobación del cliente.");
 
   // 7. Carga
   const listaParaCargar = mc && audienciaLista(e) && e.contactos.efectivos > 0 && enlacesListos(e);

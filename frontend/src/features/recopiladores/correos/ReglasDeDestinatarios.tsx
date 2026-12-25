@@ -21,7 +21,7 @@ import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { ListChecks } from "../../../vendor/lucide-react";
+import { formatoPorcentaje, proporcion } from "./contactos/modeloContactos";
 import { verEnContactos } from "./contactos/store";
 import { MotivosFuera } from "./MotivosFuera";
 import { fechaDelHito } from "./AprobacionDelCliente";
@@ -103,14 +103,14 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
   return (
     <Panel
       className="rec-reg"
-      title={<><ListChecks size={16} aria-hidden /> Reglas de destinatarios</>}
+      aria-label="Reglas de destinatarios"
       data-qa-geometry-group="material-campo/correo/origen/reglas"
       data-qa-geometry-contract="intrinsic"
     >
       <section className="rec-reg-regla" data-qa-geometry-member aria-labelledby="rec-reg-fuera">
         <div className="rec-reg-cabeza">
           <h4 id="rec-reg-fuera">Reciben la invitación</h4>
-          {cuenta ? <EstadoChip label={`${formatoConteo(cuenta.reciben)} de ${formatoConteoDe(cuenta.importados, "fila")} de la lista`} tone="success" /> : <EstadoChip label="Sin lista" tone="neutral" />}
+          {cuenta ? <EstadoChip label={`${formatoConteo(cuenta.reciben)} (${formatoPorcentaje(proporcion(cuenta.reciben, cuenta.importados))}) de ${formatoConteoDe(cuenta.importados, "fila")}`} tone="success" /> : <EstadoChip label="Sin lista" tone="neutral" />}
         </div>
         {cuenta ? (
           <MotivosFuera cuenta={cuenta} onVer={ver} />

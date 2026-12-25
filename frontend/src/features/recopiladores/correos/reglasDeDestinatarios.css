@@ -1,7 +1,7 @@
 /* Reglas de destinatarios: una sección por regla, con su estado a la derecha (prototipo v42). */
 
 .rec-reg.pulso-panel { display: flex; flex-direction: column; gap: 0; }
-.rec-reg > .pulso-panel-header { margin-bottom: var(--pulso-space-2); }
+.rec-reg > .pulso-panel-header { margin-bottom: var(--pulso-space-3); }
 .rec-reg-regla {
   display: flex;
   flex-direction: column;

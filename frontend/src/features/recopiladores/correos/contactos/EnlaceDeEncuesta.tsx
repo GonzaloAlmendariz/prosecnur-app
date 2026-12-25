@@ -154,7 +154,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
               onChange={(event) => setVariable(event.target.value)}
             />
           </label>
-          <PulsoButton type="submit" variant="primary" size="sm" disabled={enlace.generando || !efectivos}>
+          <PulsoButton type="submit" variant={efectivos && conEnlace >= efectivos ? "secondary" : "primary"} size="sm" disabled={enlace.generando || !efectivos}>
             {enlace.generando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null}
             {enlace.generando ? "Generando" : "Generar enlaces"}
           </PulsoButton>

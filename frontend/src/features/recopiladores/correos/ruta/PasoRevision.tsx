@@ -41,9 +41,9 @@ export function PasoRevision({ estado, irA }: Props) {
   const filas = estado.envios.map((s) => {
     const r = s.revision;
     const texto = !r ? "Sin revisar"
-      : r.listo ? (r.avisos ? `Listo, ${r.avisos} ${r.avisos === 1 ? "aviso" : "avisos"}` : "Listo")
+      : r.listo ? (r.avisos ? `Sin errores, ${r.avisos} ${r.avisos === 1 ? "aviso" : "avisos"}` : "Listo")
         : `${r.errores ?? "Algún"} ${r.errores === 1 ? "punto" : "puntos"} por corregir`;
-    return { id: s.send_id, label: s.label, texto, listo: Boolean(r?.listo) };
+    return { id: s.send_id, label: s.label, texto, listo: Boolean(r?.listo) && !r?.avisos };
   });
   const apr = estado.aprobacion;
   const puntos = puntosDeLaRevision(estado.envios.filter((s) => !yaSalio(s)));

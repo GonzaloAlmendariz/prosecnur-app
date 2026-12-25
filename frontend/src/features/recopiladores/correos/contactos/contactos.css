@@ -175,9 +175,9 @@
 }
 
 .rec-contactos-etiqueta {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 /* Dónde está la encuesta (ADR 0150): rótulo y selector en una línea. */
@@ -194,7 +194,6 @@
   --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
   background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
   border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
   display: inline-grid;
   gap: 2px;
   grid-auto-columns: minmax(0, 1fr);
@@ -221,7 +220,7 @@
 }
 
 .rec-contactos-plataforma.pulso-gliding-tab-list > button[aria-checked="true"] {
-  color: var(--pulso-module-fieldkit);
+  color: var(--pulso-text);
   font-weight: var(--pulso-weight-bold);
 }
 
@@ -922,7 +921,18 @@ button.rec-contactos-dist-fila.is-on {
   padding-top: var(--pulso-space-3);
 }
 
+/* ADR 0161: la lista importada vive en Contactos, sobre el enlace personal, en la columna derecha. */
+.rec-contactos-der {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
 /* ---- Compacto ---------------------------------------------------------------------------- */
+
+/* En angosto, la lista importada y el enlace quedan debajo de las personas: este botón lleva hasta ahí. */
+.rec-contactos-ir-al-origen.pulso-button { display: none; }
 
 @media (max-width: 1180px) {
   .rec-contactos-cabeza {
@@ -932,6 +942,10 @@ button.rec-contactos-dist-fila.is-on {
   .rec-contactos-buscar > input {
     width: 200px;
   }
+
+  .rec-contactos-ir-al-origen.pulso-button { display: inline-flex; margin-left: auto; }
+
+  .rec-contactos-der { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
 @media (max-width: 1320px), (max-height: 720px) {
@@ -966,14 +980,6 @@ button.rec-contactos-dist-fila.is-on {
   min-width: 0;
 }
 
-/* ADR 0161: la lista importada vive en Contactos, sobre el enlace personal, en la columna derecha. */
-.rec-contactos-der {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-}
-
 .rec-lista-botones {
   align-items: center;
   display: flex;
@@ -981,6 +987,10 @@ button.rec-contactos-dist-fila.is-on {
   gap: var(--pulso-space-2);
   margin-top: var(--pulso-space-1);
 }
+
+/* Olvidar la lista es secundario: gris, y rojo solo al pasar el cursor. */
+.rec-lista-olvidar.pulso-button { color: var(--pulso-text-soft); }
+.rec-lista-olvidar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }
 
 .rec-lista-importar {
   align-items: center;

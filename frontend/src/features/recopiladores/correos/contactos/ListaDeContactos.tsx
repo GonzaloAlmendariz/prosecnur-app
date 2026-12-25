@@ -44,6 +44,8 @@ type Props = {
   abierta: number | null;
   onAbrir: (fila: number) => void;
   onMarcar: (correos: readonly string[], motivo: MotivoNoContactar | null) => Promise<void>;
+  /** Un control más junto al título de la lista. */
+  accion?: ReactNode;
 };
 
 /** Solo los estados que tienen a alguien, más el elegido aunque se haya quedado sin nadie. */
@@ -70,7 +72,7 @@ const RESPUESTAS: { id: FiltroDeRespuesta; label: string }[] = [
   { id: "parcial", label: "A medias" },
 ];
 
-export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, error, conFiltros, efectivos, cuenta, filtros, abierta, onAbrir, onMarcar }: Props) {
+export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, error, conFiltros, efectivos, cuenta, filtros, abierta, onAbrir, onMarcar, accion }: Props) {
   const busqueda = useContactosStore((s) => s.busqueda);
   const estado = useContactosStore((s) => s.estado);
   const respondio = useContactosStore((s) => s.respondio);
@@ -110,6 +112,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
             {lista ? cifraDeLaLista(total, hayCriterio ? null : efectivos, conFiltros) : ""}
           </span>
         </h2>
+        {accion}
         <div className="rec-contactos-herramientas" role="search" aria-label="Buscar en la lista">
           <label className="rec-contactos-buscar">
             <Search size={14} aria-hidden />

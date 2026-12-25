@@ -238,6 +238,8 @@
   padding: var(--pulso-rail-bubble-offset);
 }
 
+/* El título del panel, a la altura de sus botones. */
+.rec-correo-pestanas .pulso-panel-header { align-items: center; }
 .rec-correo-pestanas > .rec-tab-panel[hidden] {
   display: none;
 }

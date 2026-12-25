@@ -167,7 +167,7 @@ export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, on
       {error ? <p className="rec-contactos-error" role="alert">{error}</p> : null}
       <span className="rec-lista-botones">
         <ImportarArchivo etiqueta="Cambiar la lista" disabled={ocupado} onArchivo={onImportar} />
-        <PulsoButton variant="ghost" size="sm" disabled={ocupado} onClick={onOlvidar}>
+        <PulsoButton className="rec-lista-olvidar" variant="ghost" size="sm" disabled={ocupado} onClick={onOlvidar}>
           <Trash2 size={14} aria-hidden /> Olvidar la lista
         </PulsoButton>
       </span>
