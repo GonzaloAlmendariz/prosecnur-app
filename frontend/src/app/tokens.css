@@ -380,8 +380,7 @@
   --pulso-section-pill-pad-x: 13px;
   --pulso-section-pill-gap: 2px;
 
-  /* Rail de pestañas: siempre comprimido, empuja el canvas, jamás overlay
-   * (ADR 0038 patrón #3). La variante con nombre es fija, no se expande al pasar el cursor (ADR 0167). */
+  /* Rail de pestañas: comprimido, o con nombre fijo (ADR 0167); empuja el canvas, jamás overlay (ADR 0038 patrón #3). */
   --pulso-rail-compressed-width: 56px;
   --pulso-rail-named-width: 188px;
   --pulso-nav-item-height: var(--pulso-rail-row-height-lg);
