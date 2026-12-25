@@ -525,8 +525,14 @@ mount_recopiladores <- function(pr) {
         format = body$format,
         page = body$page %||% 1L,
         resolved_access = body$resolved_access,
-        audience = body$audience %||% "field_team"
+        audience = body$audience %||% "field_team",
+        unit_refs = body$unit_refs,
+        agrupar = body$agrupar %||% "facultad"
       )
+    })) |>
+    # Aulas › Paquetes: agenda, aplicador y estado de la ficha de cada unidad, para elegir qué se imprime (ADR 0170).
+    plumber::pr_get("/api/recopiladores/materials/fichas", wrap_endpoint(function(req, res, ...) {
+      collection_material_fichas_get(session_header(req))
     })) |>
     # B6(b): subir al Drive del operativo un artefacto YA renderizado (por su
     # file_id del recibo). Escritura de estado: exige expected_revision.

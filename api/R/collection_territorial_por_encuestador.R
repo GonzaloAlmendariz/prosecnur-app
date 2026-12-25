@@ -199,13 +199,13 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
 }
 
 # Entrega y devolución, cada una con su fecha y las dos firmas.
-.mtpe_firmas <- function(x0, y, w, tk, geo) {
+.mtpe_firmas <- function(x0, y, w, tk, geo, quien = "quien encuesta") {
   sep <- .mtp_px(16, geo); mitad <- (w - sep) / 2
   for (k in 1:2) {
     x <- x0 + (k - 1) * (mitad + sep)
     .hojas_ruta_hd_txt_at(c("Entrega del material", "Devolución del material")[[k]], x, y, 9, tk$navy, "bold")
     yy <- y
-    for (campo in c("Fecha", "Firma de quien encuesta", "Firma de la supervisión")) {
+    for (campo in c("Fecha", paste("Firma de", quien), "Firma de la supervisión")) {
       yy <- yy - .mtp_py(24, geo)
       .hojas_ruta_hd_txt_at(campo, x, yy, 7.6, tk$soft)
       x1 <- x + .mtp_ancho_txt(campo, 7.6) + .mtp_px(6, geo)

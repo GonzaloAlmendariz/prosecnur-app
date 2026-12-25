@@ -262,6 +262,9 @@ collection_material_render_job <- function(snapshot_path, format, result_path,
       brand_assets = snapshot$brand_assets %||% list()
     )
     output_page_map <- rendered$page_map
+  } else if (length(snapshot$entregas)) {
+    report("render", percent = 40, message = "Dibujando las fichas por aplicador")
+    output_page_map <- .cmsel_render_por_aplicador(compiled, snapshot, format, result_path, report)
   } else if (identical(format, "pdf")) {
     report("render", percent = 45, message = "Renderizando PDF final...")
     rendered <- collection_material_render_compiled(
@@ -478,11 +481,14 @@ collection_material_render_on_complete <- function(job) {
 #' @param page pagina para preview png.
 #' @param resolved_access mapa efimero de accesos restricted.
 #' @param audience field_team, client o internal.
+#' @param unit_refs unidades a dibujar, en ese orden; `NULL` son todas las de la instancia.
+#' @param agrupar facultad (carpetas del ZIP) o aplicador (relación y fichas de cada persona).
 #' @return handle de job.
 #' @export
 collection_material_render_start <- function(sid, instance_id, format,
                                              page = 1L, resolved_access = NULL,
-                                             audience = "field_team") {
+                                             audience = "field_team",
+                                             unit_refs = NULL, agrupar = "facultad") {
   format <- as.character(format %||% "")[[1]]
   if (!(format %in% c("png", "pdf", "bundle"))) {
     stop_api(400, "E_COLLECTION_MATERIAL_FORMAT", "format debe ser png, pdf o bundle.")
@@ -495,11 +501,19 @@ collection_material_render_start <- function(sid, instance_id, format,
   if (is.na(page) || page < 1L) {
     stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "page debe ser un entero positivo.")
   }
-  snapshot <- collection_material_render_snapshot(sid, instance_id, resolved_access)
+  agrupar <- as.character(agrupar %||% "facultad")[[1]]
+  if (!(agrupar %in% c("facultad", "aplicador"))) {
+    stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "agrupar debe ser facultad o aplicador.")
+  }
+  snapshot <- collection_material_render_snapshot(
+    sid, instance_id, resolved_access, unit_refs = unit_refs,
+    agrupar = if (identical(format, "png")) "facultad" else agrupar
+  )
   filename <- .export_filename(
     sid,
     if (identical(format, "png")) "preview_material" else "fichas_recopiladores",
-    .cmj_extension(format)
+    .cmj_extension(format),
+    detalle = if (length(snapshot$entregas) == 1L) snapshot$entregas[[1]]$nombre else if (length(snapshot$entregas)) "por aplicador"
   )
   snapshot$output_filename <- filename
   snapshot$audience <- audience

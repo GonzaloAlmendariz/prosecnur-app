@@ -535,7 +535,9 @@ collection_material_compile <- function(template, instance, project, plan, deplo
       page_map[[page_number]] <- list(
         page = as.integer(page_number),
         unit_id = unit_id,
-        access_id = if (nzchar(access$access_id)) access$access_id else NULL
+        access_id = if (nzchar(access$access_id)) access$access_id else NULL,
+        # El aula impresa, para saber después si la agenda la cambió (collection_materials_seleccion.R).
+        aula = trimws(as.character((unit$dimensions %||% list())$venue %||% "")[1])
       )
     }
   }

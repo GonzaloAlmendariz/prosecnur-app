@@ -700,6 +700,7 @@ errores_registrados <- function() {
     "E_COLLECTION_MATERIAL_INSTANCE_NOT_FOUND",              "collection_materials.R",            "404",
     "E_COLLECTION_MATERIAL_INSTANCE_STALE",                  "collection_materials.R",            "409",
     "E_COLLECTION_MATERIAL_RENDER_INVALID",                  "collection_materials.R",            "422",
+    "E_COLLECTION_MATERIAL_SIN_REPARTO",                     "collection_materials_seleccion.R",  "409",
     "E_COLLECTION_MATERIAL_TEMPLATE_INVALID",                "collection_materials.R",            "422",
     "E_COLLECTION_PLAN_INVALID",                             "collection_engine.R",               "422",
     "E_COLLECTION_PLAN_REQUIRED",                            "collection_engine.R",               "409",
