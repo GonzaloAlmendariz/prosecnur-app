@@ -88,7 +88,7 @@
     list_id = .mruta_txt(res$list_id), tag = .mruta_txt(res$tag),
     recipients = as.integer(res$recipients %||% 0L), created = as.integer(res$created %||% 0L),
     updated = as.integer(res$updated %||% 0L), failed = as.integer(res$failed %||% 0L),
-    tagged = as.integer(res$tagged %||% 0L),
+    tagged = as.integer(res$tagged %||% 0L), retirados = as.integer(res$retirados %||% 0L),
     control = as.integer((res$control %||% list())$tagged %||% 0L),
     huella = .mruta_huella(.cmail_recipients_load(session, campaign_id)),
     at = .mruta_txt(res$uploaded_at %||% .mruta_ahora())
@@ -98,13 +98,16 @@
 
 #' Guarda el borrador creado en Mailchimp para un envío.
 #' @keywords internal
-.mruta_registrar_borrador <- function(sid, campaign_id, send_id, out, list_id) {
+.mruta_registrar_borrador <- function(sid, campaign_id, send_id, out, list_id, etiqueta = "") {
   cfg <- .mseg_get(sid)
   r <- .mruta_de(cfg, campaign_id)
   b <- r$borradores %||% list()
   b[[send_id]] <- list(
     mailchimp_campaign_id = .mruta_txt(out$mailchimp_campaign_id), web_id = .mruta_txt(out$web_id),
     edit_url = .mruta_txt(out$edit_url), list_id = .mruta_txt(list_id), subject = .mruta_txt(out$subject),
+    etiqueta = .mruta_txt(etiqueta),
+    # Con qué se creó, para saber después si quedó desactualizado (collection_mail_borradores.R).
+    from_name = .mruta_txt(out$from_name), reply_to = .mruta_txt(out$reply_to), huella = out$huella,
     recipient_count = if (is.na(out$recipient_count %||% NA)) NULL else as.integer(out$recipient_count),
     at = .mruta_ahora()
   )
@@ -158,8 +161,9 @@ collection_mail_ruta_remitente_put <- function(sid, from_name = NULL, reply_to =
     grepl("(list|audience)", detalle, ignore.case = TRUE)
   if (limite || identical(as.integer(res$status), 403L) && !grepl("api key", detalle, ignore.case = TRUE)) {
     stop_api(409, "E_COLLECTION_MAIL_RUTA_LIMITE",
-             paste("Tu plan de Mailchimp no permite otra audiencia. Elige una que ya exista: los contactos de este",
-                   "estudio quedan separados por la etiqueta del público y los envíos van solo a esa etiqueta."),
+             paste("Tu plan de Mailchimp no permite otra audiencia. Puedes elegir una que ya exista: los envíos van solo",
+                   "a la etiqueta de este estudio. Un correo que también esté en otro estudio de esa audiencia comparte",
+                   "su nombre y su enlace con él."),
              details = list(mailchimp = detalle))
   }
   if (identical(as.integer(res$status), 401L) || grepl("api key", detalle, ignore.case = TRUE)) {
@@ -203,7 +207,11 @@ collection_mail_ruta_audiencia_crear <- function(sid, nombre = NULL, from_name =
     campaign_defaults = list(from_name = r$from_name, from_email = r$reply_to, subject = "", language = "es"),
     email_type_option = FALSE
   )
-  res <- .mc_call("POST", "/lists", key, body = body, raw_errors = TRUE)
+  res <- tryCatch(.mc_call("POST", "/lists", key, body = body, raw_errors = TRUE, crear = TRUE), api_error = function(e) {
+    if (!identical(e$code, "E_MAILCHIMP_SIN_RESPUESTA")) stop(e)
+    stop_api(502, "E_MAILCHIMP_SIN_RESPUESTA",
+             "Se cortó la conexión y no se sabe si la audiencia se creó. Vuelve a abrir el paso: si aparece en la lista, elígela.")
+  })
   if (res$status >= 400L) .mruta_error_crear(res)
   creada <- res$body
   id <- .mruta_txt(creada$id)
@@ -315,16 +323,30 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
   sends <- .cmail_sends_of(campaign)
   carga <- ruta$carga
   borradores <- ruta$borradores %||% list()
+  es_mc <- identical(plataforma, "mailchimp") && !is.null(store)
+  fuera <- if (es_mc) .metq_fuera(session, campaign, .metq_claves(store)) else list()
+  previas <- if (es_mc) as.character(.cmail_respondieron_en_otras_rondas(session, cid, store)) else character(0)
+  etiqueta <- tryCatch(.mc_audience_tag(session, campaign), error = function(e) "")
   envios <- lapply(sends, function(s) {
     sid_envio <- .mruta_txt(s$send_id)
     b <- borradores[[sid_envio]]
+    # Un borrador creado con otra etiqueta (versión anterior, estudio con otro nombre) no se dirige a la lista de hoy.
+    if (is.list(b)) b$otra_etiqueta <- !identical(.mruta_txt(b$etiqueta), etiqueta)
     if (is.list(b) && conectado && isTRUE(red)) b$mailchimp <- .mruta_estado_borrador(key, b)
+    if (is.list(b)) {
+      if (!(.mruta_txt(b$mailchimp$estado) %in% c("sent", "sending", "borrado")) && !is.null(tpl)) {
+        b$diferencias <- .mborr_diferencias_de_hoy(session, campaign, tpl, s, b, remitente)
+      }
+      b$anteriores <- if (conectado && isTRUE(red)) .mborr_anteriores(key, cfg, cid, sid_envio, .mruta_txt(b$mailchimp_campaign_id)) else list()
+      b$huella <- NULL
+    }
     list(
       send_id = sid_envio, kind = .mruta_txt(s$kind), label = .mruta_txt(s$label), date = .mruta_txt(s$date),
       audience = .mruta_txt(s$audience),
+      excluye = if (es_mc) .mruta_txt(.mc_exclude_tag(session, campaign, s, base = cfg$tag)) else "",
       revision = if (is.null(tpl)) NULL else .mruta_resumen_revision(session, campaign, tpl, s, store),
       borrador = if (is.list(b)) b else NULL,
-      llega_a = .cmail_llega_a(store, reglas_cfg, s, plataforma)
+      llega_a = .cmail_llega_a(store, reglas_cfg, s, plataforma, unlist(fuera), previas)
     )
   })
   apr <- tryCatch(.cmail_apr_modelo(campaign, .cmail_apr_eventos(.cmail_apr_almacen(session), cid)),
@@ -336,7 +358,7 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     campaign_id = cid,
     nombre = .mruta_txt(campaign$name),
     plataforma = plataforma,
-    etiqueta_publico = tryCatch(.mc_audience_tag(campaign), error = function(e) ""),
+    etiqueta_publico = etiqueta,
     conexiones = list(
       mailchimp = list(conectado = conectado, masked = .mruta_txt(mc_state$status$masked_token),
                        error = conectado && isTRUE(red) && is.null(audiencias)),
@@ -354,7 +376,10 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     remitente_verificado = .mruta_reply_verificado(remitente$reply_to, dominios),
     contactos = list(importados = res_contactos$importados, efectivos = res_contactos$efectivos,
                      con_enlace = res_contactos$con_enlace, respondieron = res_contactos$respondieron,
-                     leido_en = res_contactos$leido_en),
+                     leido_en = res_contactos$leido_en,
+                     se_cargan = res_contactos$efectivos - length(unlist(fuera)),
+                     sin_decidir = length(fuera$sin_decidir), otro_publico = length(fuera$otro_publico),
+                     rechazaron = length(fuera$rechazo)),
     encuesta = list(plataforma = res_contactos$enlace_plataforma, formulario = res_contactos$enlace_formulario,
                     perfil = .mruta_txt((.cmail_enlace_kobo_of(store) %||% list())$perfil),
                     nombre = res_contactos$enlace_formulario_nombre, variable = res_contactos$enlace_variable,
@@ -366,10 +391,10 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
                   control_etiqueta = reglas$control$etiqueta, control_desfasado = isTRUE(reglas$control$desfasado),
                   siempre_personas = reglas$siempre$personas, reciben_invitacion = reglas$reciben_invitacion),
     carga = carga,
-    carga_desfasada = is.list(carga) && !identical(.mruta_txt(carga$huella), .mruta_huella(store)),
+    carga_desfasada = .metq_carga_desfasada(session, campaign, store, carga),
     envios = envios,
     aprobacion = if (is.null(apr)) NULL else list(estado = apr$estado, aprobado_en = apr$aprobado_en),
     prueba = prueba,
-    seguimiento = list(tag = .mseg_chr(cfg$tag, .MC_TAG_DEFAULT), ultima_at = .mseg_chr(cfg$ultima_at))
+    seguimiento = list(tag = .metq_respondio(session, campaign, cfg$tag), ultima_at = .mseg_chr(cfg$ultima_at))
   )
 }

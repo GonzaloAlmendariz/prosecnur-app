@@ -42,7 +42,7 @@ describe("construirSalidas (A5)", () => {
     const sin = construirSalidas({ ...entrada, config: {} as MonitoreoAulasConfig }).salidas[0];
     expect(sin.estado).toBe("Sin destino");
     expect(sin.acciones.find((a) => a.accion === "publicar")?.deshabilitada).toBeUndefined();
-    expect(sin.detalle).toContain("Material › Entrega");
+    expect(sin.detalle).toContain("Material › Traspaso a Monitoreo");
   });
 
   it("qué toca Publicar separa las hojas de la app de las del equipo y nombra la regla de cada una", () => {
@@ -102,6 +102,13 @@ describe("construirSalidas (A5)", () => {
     const v = construirSalidas({ ...entrada, tablas: [hoja] }).vistaPrevia;
     if (v.tipo !== "tabla") throw new Error("sin tabla");
     expect(v.cabecera).toEqual(["Nivel", "Aulas aplicadas", "Muestra", "Efectivas", "Avance muestra"]);
+  });
+
+  it("el PDF sin cuota del diseño lo dice antes de pulsar y lleva a Metas", () => {
+    const pdf = (c: unknown) => construirSalidas({ ...entrada, config: c as MonitoreoAulasConfig }).salidas.find((s) => s.clave === "pdf")!;
+    expect(pdf({}).estado).toBe("Falta la cuota");
+    expect(pdf({}).acciones.map((a) => a.accion)).toEqual(["metas"]);
+    expect(pdf({ design_targets: { facultades: [{ facultad: "Derecho" }] } }).acciones.map((a) => a.accion)).toEqual(["pdf"]);
   });
 
   it("readiness: false mientras se pide la vista previa, la marca después", () => {

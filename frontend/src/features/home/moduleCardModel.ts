@@ -149,14 +149,14 @@ const MONITOREO_FAMILY_LABEL: Record<string, string> = {
 };
 
 /**
- * Material de campo cambia de contenido con el tipo de estudio (auditoría T14): "Fichas, accesos y paquetes" es
- * Material de un estudio en aulas; en uno telefónico no hay ninguna de las tres.
+ * Material de campo cambia de contenido con el tipo de estudio (auditoría T14): el rótulo común no dice
+ * qué se prepara en cada uno, y en un estudio telefónico no hay fichas ni códigos QR.
  */
 const MATERIAL_TAGLINE_POR_FAMILIA: Record<string, string> = {
   aulas_universitarias: "Fichas con QR, accesos y paquetes",
-  telefonico: "Listado de contactos y guion de llamada",
-  territorial: "Plan de entrega y hojas de conteo por zona",
-  acreditacion: "Lista de envío, correo y recordatorios",
+  telefonico: "Casos, guion y reparto entre operadores",
+  territorial: "Fichas, hojas de ruteo y encuestadores",
+  acreditacion: "Correos, recordatorios y llamadas por público",
   digital_general: "Lista de envío, correo y recordatorios",
 };
 

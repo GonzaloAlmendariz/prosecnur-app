@@ -27,6 +27,12 @@
   background: repeating-linear-gradient(135deg, var(--pulso-data-seq-2) 0 2px, var(--pulso-data-seq-0) 2px 5px);
 }
 
+/* Respuestas de otro canal: gris del resto con más peso, fuera de la secuencia de los envíos. */
+.acr-re-barra > i.is-otro-canal,
+.acr-re-leyenda li > i.is-otro-canal {
+  background: var(--pulso-text-soft);
+}
+
 .acr-re-aporte {
   display: flex;
   flex-direction: column;

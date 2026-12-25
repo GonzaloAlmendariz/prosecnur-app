@@ -4,6 +4,8 @@ import {
   apiMonitoreoAulasDesmarcarRefuerzo, apiMonitoreoAulasDesmarcarRefuerzos,
   apiMonitoreoAulasMarcarRefuerzo, apiMonitoreoAulasMarcarRefuerzos,
 } from "../../../../api/monitoreo";
+import { formatoConteo } from "../../../../lib/formatoNumero";
+import { avisarConDeshacer } from "../../../../components/avisoConDeshacer";
 
 /**
  * **Marcar un curso-horario como refuerzo, de uno en uno o de quince en quince.**
@@ -45,6 +47,11 @@ export function useMarcarRefuerzo(onGuardado?: () => void) {
       const res = await apiMonitoreoAulasMarcarRefuerzo({ operational_code: codigo, tipo, para, motivo });
       setAviso(res.mensaje);
       onGuardado?.();
+      avisarConDeshacer(`Curso-horario ${codigo} marcado como ${tipo}`, async () => {
+        await apiMonitoreoAulasDesmarcarRefuerzo({ operational_code: codigo });
+        setAviso("");
+        onGuardado?.();
+      });
       return true;
     } catch (e) {
       setFallos([{ codigo, motivo: e instanceof Error ? e.message : "No se pudo marcar." }]);
@@ -75,7 +82,17 @@ export function useMarcarRefuerzo(onGuardado?: () => void) {
       setFallos((res.fallidas ?? []).map((f) => ({
         codigo: f.operational_code, motivo: f.message,
       })));
-      if ((res.marcadas?.length ?? 0) > 0) onGuardado?.();
+      const sinMarcar = new Set((res.fallidas ?? []).map((f) => f.operational_code));
+      const marcadas = pedidos.map((p) => p.codigo).filter((codigo) => !sinMarcar.has(codigo));
+      if ((res.marcadas?.length ?? 0) > 0) {
+        onGuardado?.();
+        avisarConDeshacer(marcadas.length === 1 ? `Curso-horario ${marcadas[0]} marcado` : `${formatoConteo(marcadas.length)} cursos-horario marcados`, async () => {
+          const vuelta = await apiMonitoreoAulasDesmarcarRefuerzos({ pedidos: marcadas });
+          setAviso("");
+          onGuardado?.();
+          if (vuelta.fallidas?.length) throw new Error(vuelta.fallidas[0].message);
+        });
+      }
     } catch (e) {
       setFallos([{ codigo: "", motivo: e instanceof Error ? e.message : "No se pudo marcar el lote." }]);
     } finally {

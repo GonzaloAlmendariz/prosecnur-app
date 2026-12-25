@@ -7,7 +7,7 @@
  * público (ADR 0111); si no, la posición por fecha. Puro y con test.
  */
 
-import type { MonitoreoMailchimpEnvio, MonitoreoMailchimpPublico } from "../../../../../../api/monitoreoMailchimp";
+import type { MonitoreoMailchimpCanal, MonitoreoMailchimpEnvio, MonitoreoMailchimpPublico } from "../../../../../../api/monitoreoMailchimp";
 import { posicionesDeTramos, rotuloDelEnvio, tramosDelPublico } from "../../avanceCorreoEmbudoModelo";
 
 export type CeldaDeEnvio = {
@@ -181,4 +181,11 @@ export function csvDeInvalidos(filas: ReadonlyArray<{ token: string; actor: stri
     ["Código personal", "Público", "Motivo", "Campaña", "Fecha"].join(","),
     ...filas.map((fila) => [fila.token, fila.actor, motivo(fila.motivo), titulos.get(fila.campaign_id) ?? fila.campaign_id, fila.fecha].map(celda).join(",")),
   ].join("\n");
+}
+
+/** Efectivas de todos los públicos que llegaron por un canal distinto del correo, de mayor a menor. */
+export function respuestasDeOtrosCanales(publicos: readonly MonitoreoMailchimpPublico[]): MonitoreoMailchimpCanal[] {
+  const total = new Map<string, number>();
+  publicos.forEach((publico) => publico.otros_canales.forEach((c) => total.set(c.canal, (total.get(c.canal) ?? 0) + c.n)));
+  return [...total].map(([canal, n]) => ({ canal, n })).sort((a, b) => b.n - a.n || a.canal.localeCompare(b.canal, "es"));
 }

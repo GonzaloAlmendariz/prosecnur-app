@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
+import { diasDesde } from "../../../core/colaDeInsistenciaModel";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
@@ -28,12 +29,6 @@ function n(valor: number | null | undefined) {
 
 function decimal(valor: number | null | undefined) {
   return valor == null ? "—" : valor.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
-
-/** "hoy", "ayer", "hace 5 días". */
-function haceDias(dias: number | null) {
-  if (dias == null) return "—";
-  return dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${formatoConteo(dias)} días`;
 }
 
 const HOJA_SIN_ENVIO = "Status Efectivo en la hoja sin envío efectivo en la plataforma";
@@ -122,7 +117,7 @@ function TablaDeCarga({
                   {altoSinLlamar ? <span className="pulso-sr-only">, no barre su lista</span> : null}
                 </td>
                 {conActividad ? (
-                  <td className={`is-num mon-equipo-ultimo${altoSinLlamar && (op.diasSinActividad ?? 0) >= 2 ? " mon-equipo-sin-llamar is-alto" : ""}`}>{haceDias(op.diasSinActividad)}</td>
+                  <td className={`is-num mon-equipo-ultimo${altoSinLlamar && (op.diasSinActividad ?? 0) >= 2 ? " mon-equipo-sin-llamar is-alto" : ""}`}>{diasDesde(op.diasSinActividad) || "—"}</td>
                 ) : null}
                 <td className="is-num" title={`${n(op.efectivasKobo)} en la plataforma`}>{n(op.efectivasHoja)}</td>
                 <td className={`is-num${op.hojaSinEnvio ? " mon-equipo-brecha" : ""}`} title={op.hojaSinEnvio ? HOJA_SIN_ENVIO : undefined}>{n(op.hojaSinEnvio)}</td>

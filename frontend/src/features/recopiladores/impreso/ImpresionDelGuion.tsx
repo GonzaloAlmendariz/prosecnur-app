@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { fechaLarga } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { ROTULO_DE_CLASE, statusPorClase, type BorradorDelGuion } from "../telefonica/guion/modeloGuion";
+import { estudioEnLaLlamada, ROTULO_DE_CLASE, statusPorClase, type BorradorDelGuion } from "../telefonica/guion/modeloGuion";
 import { TextoConCampos } from "../telefonica/guion/VistaDelOperador";
 import "./impreso.css";
 import { useImpresion } from "./useImpresion";
@@ -124,7 +124,7 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
   const sheets = config.barrido.construido ? config.barrido.url : null;
   const contenido = operadores ? (
     operadores.map((op) => {
-      const valores = { Operador: op.nombre, Estudio: estudio };
+      const valores = { Operador: op.nombre, Estudio: estudioEnLaLlamada(borrador, estudio) };
       return (
         <Hoja key={op.nombre}>
           <Cabecera antetitulo="Ficha del operador" titulo={op.nombre} sub={`${estudio ? `${estudio}, ` : ""}${campana}`} />
@@ -156,8 +156,8 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
   ) : (
     <Hoja>
       <Cabecera antetitulo="Guion de llamada" titulo={campana} sub={estudio} />
-      <Pasos borrador={borrador} valores={{ Estudio: estudio }} />
-      <Objeciones borrador={borrador} valores={{ Estudio: estudio }} />
+      <Pasos borrador={borrador} valores={{ Estudio: estudioEnLaLlamada(borrador, estudio) }} />
+      <Objeciones borrador={borrador} valores={{ Estudio: estudioEnLaLlamada(borrador, estudio) }} />
       <MensajeDeWhatsapp config={config} />
       <CatalogoDeStatus config={config} />
       <Pie campana={campana} />

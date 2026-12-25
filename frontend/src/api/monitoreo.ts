@@ -2800,6 +2800,7 @@ export type MonitoreoProcessingHandoffPromoteResult = {
   filter_report?: MonitoreoProcessingHandoffFilterReport;
   xlsform?: { file_id: string; source?: string };
   data?: { file_id: string; n_filas?: number; n_columnas?: number };
+  excluidas?: Array<{ motivo: string; respuestas: number }>;
   would_mutate_pulso?: boolean;
   // Camino general (schema carga_monitoreo_handoff_general_v1): como se resolvio
   // "valido", fuente promovida y bases hija de repeat creadas.
@@ -2982,7 +2983,10 @@ export type MonitoreoTerritorialProductionAnnulmentsPayload = {
     valid_responses?: number;
     /** Efectivas validadas no anuladas: la base del avance. */
     advance_valid_responses?: number;
+    /** UMP a su cargo: las asignadas y las que trabajó sin tenerlas asignadas. */
     umps?: number;
+    /** UMP en las que tiene al menos una respuesta. */
+    umps_con_casos?: number;
     districts?: string;
     latest_activity?: string;
     status?: "activo" | "anulado" | string;
@@ -2992,9 +2996,10 @@ export type MonitoreoTerritorialProductionAnnulmentsPayload = {
   affected_blocks?: MonitoreoTerritorialAnnulledBlock[];
 };
 
+/** Con `quitar`, el cambio retira la conciliación en vez de guardarla. */
 export type MonitoreoTerritorialReconciliationBatchChange =
-  | { client_id: string; kind: "code"; reconciliation: MonitoreoTerritorialCodeReconciliation }
-  | { client_id: string; kind: "ump"; reconciliation: MonitoreoTerritorialUmpReconciliation };
+  | { client_id: string; kind: "code"; quitar?: boolean; reconciliation: MonitoreoTerritorialCodeReconciliation }
+  | { client_id: string; kind: "ump"; quitar?: boolean; reconciliation: MonitoreoTerritorialUmpReconciliation };
 
 export type MonitoreoTerritorialReconciliationBatchFailure = {
   client_id: string;
@@ -3621,6 +3626,8 @@ export type TerritorialDistrictProgress = {
   sin_edad?: number;
   /** Motor revisado: fuera del filtro de edad, ya no incluidas en `no_defendibles`. */
   no_elegibles?: number;
+  /** Con envío por cuotas: las que cierran una celda, hasta la cuota de cada celda (cuentan + brecha = meta). */
+  cuentan?: number | null;
   /** Con cuotas cuya meta vive en la sede: dónde se mide la falta del distrito (la brecha llega vacía). */
   falta_en?: string;
 };
@@ -4503,12 +4510,16 @@ export type MonitoreoTerritorialDashboard = {
     geo_impreciso?: number;
     geo_sin_cruce: number;
     geo_sin_gps?: number;
+    /** Válidas con GPS cuya distancia no se pudo medir: no están en observación por eso. */
+    gps_sin_medir?: number;
     duration_median: number | null;
     duration_p95: number | null;
   };
   advance?: {
     total_respuestas: number;
     validas: number;
+    /** Con envío por cuotas: las que cierran una celda (cuentan + brecha = meta). */
+    cuentan?: number | null;
     observacion: number;
     observacion_aprobada: number;
     no_validas: number;
@@ -4783,6 +4794,10 @@ export type MonitoreoState = {
    * nada, y tiene el mismo derecho a saberlo que quien pulsó el botón.
    */
   aviso_fuentes_vacias?: MonitoreoAvisoFuentesVacias | null;
+  /** Respuestas de Kobo ya leídas que cambiaron en la última lectura; ausente si no cambió ninguna. */
+  cambios_del_corte?: MonitoreoCambiosDelCorte | null;
+  /** Resultado del último "Actualizar", fuente por fuente. `leyo: false`: el corte es el anterior. */
+  ultima_actualizacion?: MonitoreoUltimaActualizacion | null;
   pending_regeneration?: boolean;
   n_rows: number;
   variables: MonitoreoVariable[];
@@ -4823,6 +4838,31 @@ export type MonitoreoSyncResult = {
    * pantalla enseña las cifras de antes con la fecha de ahora.
    */
   aviso_fuentes_vacias?: MonitoreoAvisoFuentesVacias | null;
+};
+
+export type MonitoreoCambiosDelCorte = {
+  filas: {
+    clave: "no_aprobadas" | "estado" | "corregidas" | "eliminadas" | "nuevas";
+    respuestas: number;
+    /** Efectivas de más o de menos por ese cambio; ausente en territorial, que las cuenta con el tablero. */
+    efecto?: number;
+  }[];
+  efectivas_antes?: number;
+  efectivas_despues?: number;
+};
+
+export type MonitoreoUltimaActualizacion = {
+  en: string;
+  leyo: boolean;
+  fuentes: {
+    id: string;
+    nombre: string;
+    leida: boolean;
+    registros?: number;
+    modo?: "full" | "incremental" | "advance" | string;
+    motivo?: string;
+    ultima_lectura?: string;
+  }[];
 };
 
 /** Ver `aviso_fuentes_vacias` en `MonitoreoSyncResult`. */
@@ -6103,7 +6143,8 @@ export async function apiMonitoreoConfig(config: Partial<MonitoreoConfig>, opcio
 
 export async function apiMonitoreoAcreditacionCaseReconciliation(payload: {
   response_id: string;
-  action: "keep_excluded" | "include_with_caveat";
+  /** `undo` retira la decisión guardada: el caso vuelve a lo que dice el cruce. */
+  action: "keep_excluded" | "include_with_caveat" | "undo";
   candidate_id?: string;
   note?: string;
 }) {
@@ -7114,7 +7155,12 @@ function listaMon(valor: unknown): unknown[] {
 
 export type TerritorialCuotasCabecera = {
   meta: number;
+  /** Las que cierran una celda, hasta la cuota de cada celda: con `faltan` suma la meta. */
   cuentanParaLaMeta: number;
+  /** Las efectivas de las unidades con cuota: las que cuentan, las que sobran en una celda y las que esperan un valor. */
+  efectivas: number;
+  /** Efectivas sin un valor que las ponga en una celda (sexo, edad u otra variable). */
+  sinCelda: number;
   sinCuota: number;
   faltan: number;
   excedente: number;
@@ -7130,7 +7176,10 @@ export function normalizeTerritorialCuotasCabecera(raw: unknown): TerritorialCuo
   if (!r || r.meta == null || r.cuentan_para_la_meta == null) return null;
   return {
     meta: enteroMon(r.meta),
-    cuentanParaLaMeta: enteroMon(r.cuentan_para_la_meta),
+    // Un corte anterior publicaba en `cuentan_para_la_meta` todas las efectivas y las que cierran celdas en `aportan`.
+    cuentanParaLaMeta: enteroMon(r.aportan ?? r.cuentan_para_la_meta),
+    efectivas: enteroMon(r.efectivas ?? r.cuentan_para_la_meta),
+    sinCelda: enteroMon(r.sin_celda),
     sinCuota: enteroMon(r.sin_cuota),
     faltan: enteroMon(r.faltan),
     excedente: enteroMon(r.excedente),

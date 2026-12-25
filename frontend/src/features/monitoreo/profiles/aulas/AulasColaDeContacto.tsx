@@ -16,7 +16,7 @@ import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
 const TONO_DE_LA_COLA: Record<string, ChromeStatusTone> = {
   "es-sin-empezar": "neutral",
   "es-insistiendo": "warn",
-  "es-citada": "success",
+  "es-citada": "neutral",
   "es-aplicada": "success",
 };
 
@@ -225,7 +225,7 @@ export function AulasColaDeContacto({ filas, conReservas, facultadEnFoco, onFoco
                     {c.intentos > 0 ? <strong>{fmt(c.intentos)}</strong> : <span className="es-vacio">—</span>}
                   </td>
                   <td>
-                    <EstadoChip label={c.aplicada ? "Aplicado" : "Agendado"} tone="success" />
+                    <EstadoChip label={c.estado} tone={c.aplicada ? "success" : "neutral"} />
                   </td>
                 </tr>
               ))}

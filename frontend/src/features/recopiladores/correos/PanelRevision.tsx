@@ -7,6 +7,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, ChevronRight, Loader2, XCircle }
 import { FOCO_COLUMNA_DEL_TRATO, arregloEnLaRevision, causaDelChequeo, destinoDelChequeo, pestanaDelChequeo, type PestanaDelChequeo } from "./comoArreglar";
 import { IDENTIDAD, focoDelEstilo } from "./modeloEstilo";
 import { indiceDelChequeoDeLaZona } from "./chequeoDeLaZona";
+import { FechasDelCampo } from "./FechasDelCampo";
 import { fraseDeNitidez } from "./nitidez";
 import { descripcionDeImagen, fraseDeLoQueFalta, idsSinArchivo, nombreDeImagen } from "./nombresDeImagen";
 import { PANEL_CORREO_DESTINATARIOS, PANEL_CORREO_ENVIOS } from "./panelesCorreos";
@@ -24,6 +25,10 @@ type Props = {
   onIrAlBloque?: (blockId: string, foco?: string) => void;
   /** La plantilla del borrador: nombra cada imagen por su papel, no por su id. */
   template?: Pick<MailTemplate, "header" | "images" | "blocks" | "fields"> | null;
+  /** Cambia la plantilla del borrador (las fechas que pasan del cierre). */
+  onEditar?: (update: (t: MailTemplate) => MailTemplate) => void;
+  /** Vuelve a pedir la revisión del borrador. */
+  onRevisar?: () => void;
   /**
    * #8: la zona cuyo punto de aviso se pulsó en el correo. Su primer chequeo
    * recibe el foco, se trae a la vista y se resalta un momento.
@@ -151,7 +156,7 @@ function IrAPestana({ pestana }: { pestana: PestanaDelChequeo }) {
 }
 
 /** Lo que falla: rótulo, una línea de causa, una de arreglo y su botón de ir. */
-function ChequeoQueFalla({ check, onIrAlBloque, template, resaltado = false }: { check: MailCheck; onIrAlBloque?: (blockId: string, foco?: string) => void; template?: Props["template"]; resaltado?: boolean }) {
+function ChequeoQueFalla({ check, onIrAlBloque, template, onEditar, onRevisar, resaltado = false }: { check: MailCheck; resaltado?: boolean } & Pick<Props, "onIrAlBloque" | "template" | "onEditar" | "onRevisar">) {
   const enRouter = useInRouterContext();
   const destino = destinoDelChequeo(check, SOBRE);
   const pestana = destino ? null : pestanaDelChequeo(check);
@@ -176,7 +181,7 @@ function ChequeoQueFalla({ check, onIrAlBloque, template, resaltado = false }: {
   const causa = faltan ?? (nitidez || null) ?? causaDelChequeo(check) ?? (muestraDetalle(check) ? check.detail : "");
   // El resumen del saludo por sexo y las medidas de cada imagen viajan en
   // `items` para la máquina, no para leerse.
-  const items = faltan || check.code === "greeting_trato" || check.code === "image_width"
+  const items = faltan || check.code === "greeting_trato" || check.code === "image_width" || check.code === "field_dates"
     ? []
     : check.code === "fields_empty"
       ? check.items.filter((i) => typeof i !== "string" && Number(i.empty) > 0)
@@ -217,6 +222,7 @@ function ChequeoQueFalla({ check, onIrAlBloque, template, resaltado = false }: {
               {filas.map((fila, i) => <span key={i} data-qa-geometry-member>{fila}</span>)}
             </span>
           ) : null}
+          {check.code === "field_dates" && onEditar && onRevisar ? <FechasDelCampo check={check} onEditar={onEditar} onDejada={onRevisar} /> : null}
         </span>
       ) : null}
       {arreglo || salida || (pestana && enRouter) ? (
@@ -261,7 +267,7 @@ function ChequeoEnOrden({ check }: { check: MailCheck }) {
 }
 
 /** Pestaña «Revisión»: arriba lo que falla; lo que está en orden, plegado en una línea (H8). */
-export function PanelRevision({ revision, cargando, onIrAlBloque, template = null, resaltar = null, onResaltado }: Props) {
+export function PanelRevision({ revision, cargando, onIrAlBloque, template = null, onEditar, onRevisar, resaltar = null, onResaltado }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [resaltado, setResaltado] = useState<number | null>(null);
   const lista = useRef<HTMLUListElement | null>(null);
@@ -315,7 +321,7 @@ export function PanelRevision({ revision, cargando, onIrAlBloque, template = nul
           data-qa-geometry-group="material-campo/correo/chequeos"
           data-qa-geometry-contract="intrinsic"
         >
-          {fallas.map((check, i) => <ChequeoQueFalla key={`${check.code}-${i}`} check={check} onIrAlBloque={onIrAlBloque} template={template} resaltado={resaltado === i} />)}
+          {fallas.map((check, i) => <ChequeoQueFalla key={`${check.code}-${i}`} check={check} onIrAlBloque={onIrAlBloque} template={template} onEditar={onEditar} onRevisar={onRevisar} resaltado={resaltado === i} />)}
         </ul>
       ) : null}
       {partes?.enOrden.length ? (

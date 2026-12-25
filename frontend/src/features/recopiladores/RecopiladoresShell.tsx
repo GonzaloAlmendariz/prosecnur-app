@@ -8,7 +8,7 @@ import { apiRecopiladoresState, type CollectionArtifactReceipt, type CollectionS
 import { AdaptiveSplitView } from "../../components/AdaptiveSplitView";
 import { ContextTabRail, type ContextTabRailItem } from "../../components/ContextTabRail";
 import { PageFrame } from "../../components/PageFrame";
-import { SectionPillbar } from "../../components/SectionPillbar";
+import { SeccionesDeCampana } from "./campanas/SeccionesDeCampana";
 import { PROSECNUR_MODULES } from "../../lib/modules";
 import { AccessSection } from "./AccessSection";
 import { CatalogoTipos } from "./catalogo/CatalogoTipos";
@@ -248,7 +248,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
   // De la señal de avance queda `done`, que el componente admite como marca no
   // numérica; «es lo siguiente» no tiene sitio en él y se retira.
   const sectionSelector = (
-    <SectionPillbar
+    <SeccionesDeCampana
       modulo="material-campo"
       ariaLabel="Secciones de Material de campo"
       seccionActiva={direction.seccion}

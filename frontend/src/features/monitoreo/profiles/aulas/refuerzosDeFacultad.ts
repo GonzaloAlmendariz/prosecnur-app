@@ -1,3 +1,4 @@
+import { aulaAplicada } from "./aulaAplicada";
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { ESTADOS_QUE_LIBERAN, sigueDormida, type BrechaPorSexo } from "./candidatosDeReemplazo";
 import { composicionDelAula } from "./composicionDelAula";
@@ -63,9 +64,7 @@ const numero = (v: unknown) => {
  * misma vara: **las respuestas primero, el estado después**, porque un
  * curso-horario puede cerrarse sin haber traído ninguna.
  */
-const seResolvio = (f: MonitoreoAulasPlanRow | undefined) =>
-  !!f && (numero(f.respuestas_validas) > 0
-    || ESTADOS_QUE_LIBERAN.has(texto(f.operational_status).toLowerCase()));
+const seResolvio = (f: MonitoreoAulasPlanRow | undefined) => aulaAplicada(f);
 
 /** De dónde sale el aula que se mete de refuerzo. */
 export type ProcedenciaDeRefuerzo = "al_aire" | "extra";

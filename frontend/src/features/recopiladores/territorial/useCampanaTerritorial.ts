@@ -69,5 +69,5 @@ export function useCampanaTerritorial(campaignId: string) {
     setHojas(await apiHojasRutaState());
   }, [hojas]);
 
-  return { unidades, sinFuente, hojas, carga, error, recargar, guardarPlan };
+  return { unidades, ponerUnidades: setUnidades, sinFuente, hojas, carga, error, recargar, guardarPlan };
 }

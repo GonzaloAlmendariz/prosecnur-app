@@ -1,3 +1,4 @@
+import { AvanceDeMapas } from "../../../../hojasRuta/mapa/AvanceDeMapas";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Route as RouteIcon } from "../../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -340,6 +341,7 @@ function RecorridoTabImpl({
             {avisosDeUmp.map((aviso) => <EstadoChip key={aviso} label={aviso} tone="warn" />)}
             {resumen.formularios > resumen.conGps ? <EstadoChip label={`${fmt(resumen.formularios - resumen.conGps)} sin GPS`} tone="warn" /> : null}
             {esperando ? <EstadoChip label="Cargando cartografía" tone="info" /> : null}
+            <AvanceDeMapas />
             {!esperando && cartografia.incompleta ? <EstadoChip label="Cartografía incompleta" tone="warn" /> : null}
           </footer>
         </section>

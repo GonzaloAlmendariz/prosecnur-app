@@ -17,7 +17,7 @@ import { resolverSeccionCorreo } from "../correos/navegacionCorreo";
 import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento, type PestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
 import { resolverSeccionTelefonica } from "../telefonica/navegacionTelefonica";
 import { resolverSeccionTerritorial } from "../territorial/navegacionTerritorial";
-import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
 import {
   ID_CAMPANA_AULAS,
   campanaAulasNaciente,
@@ -63,6 +63,12 @@ export { PANEL_NUEVA_CAMPANA_ID };
 /** El panel viejo de «Gestionar campañas» del correo: hoy es la lista. */
 export const PANEL_CAMPANAS_LEGADO = "correo-campanas";
 
+/**
+ * "Rendimiento por envío" fue un diálogo de la portada hasta el ADR 0169: el rendimiento de los envíos se ve en
+ * Monitoreo. El shell lleva allí la dirección guardada.
+ */
+export const PANEL_RENDIMIENTO_LEGADO = "rendimiento-por-envio";
+
 /** Los paneles que se abren sobre la lista; cualquier otro se quita. */
 export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_NUEVA_CAMPANA_ID,
@@ -71,6 +77,7 @@ export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_CANALES_PUBLICOS.id,
   PANEL_CALENDARIO_ENVIOS.id,
   PANEL_CONCILIAR_MAILCHIMP.id,
+  PANEL_ENVIOS_POR_CAMPANA.id,
   "correo-campana-borrar",
   "correo-hermanas",
   "correo-importar",

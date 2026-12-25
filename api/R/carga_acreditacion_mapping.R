@@ -111,7 +111,7 @@
   if (!isTRUE(valid)) {
     .acm_fail(
       "E_ACREDITACION_MAPPING_VARIANT_STALE",
-      sprintf("La variante SurveyMonkey '%s' no esta confirmada y sellada para esta revision.", survey_id),
+      sprintf("La encuesta %s de SurveyMonkey cambió después de vincularla. Revísala en Formularios y publica una versión nueva.", survey_id),
       details = list(survey_id = survey_id)
     )
   }
@@ -233,7 +233,7 @@
   source_index <- .acm_source_index(monitoreo_sources)
   canonical_survey_id <- .acm_scalar((revision$source %||% list())$survey_id)
   if (!nzchar(canonical_survey_id)) {
-    .acm_fail("E_ACREDITACION_MAPPING_CANONICAL_SOURCE", "La revision no fija un survey_id canonico.")
+    .acm_fail("E_ACREDITACION_MAPPING_CANONICAL_SOURCE", "El formulario no está vinculado a una encuesta de SurveyMonkey. Impórtala en Formularios y publica la versión.")
   }
   labels <- .acm_survey_labels(instrumento)
   source_labels <- attr(data, "monitoreo_source_variable_labels", exact = TRUE) %||% list()
@@ -248,7 +248,7 @@
     if (!nzchar(survey_id)) {
       .acm_fail(
         "E_ACREDITACION_MAPPING_SOURCE_UNKNOWN",
-        sprintf("La fuente '%s' no tiene survey_id declarado en Monitoreo.", source_id),
+        sprintf("La fuente \"%s\" no tiene declarada su encuesta de SurveyMonkey en Monitoreo.", source_id),
         details = list(source_id = source_id)
       )
     }
@@ -259,7 +259,7 @@
     if (!canonical && is.null(variant)) {
       .acm_fail(
         "E_ACREDITACION_MAPPING_VARIANT_UNKNOWN",
-        sprintf("El survey_id '%s' no pertenece a la revision publicada.", survey_id),
+        sprintf("La encuesta %s de SurveyMonkey no está vinculada a la versión publicada del formulario.", survey_id),
         details = list(source_id = source_id, survey_id = survey_id)
       )
     }
@@ -297,7 +297,7 @@
       if (!target %in% expected) {
         .acm_fail(
           "E_ACREDITACION_MAPPING_TARGET_UNKNOWN",
-          sprintf("La variable '%s' de la fuente '%s' no tiene destino canonico.", source_var, source_id),
+          sprintf("La pregunta %s de la fuente \"%s\" no está en el formulario publicado. Vincula la encuesta en Formularios y publica la versión.", source_var, source_id),
           details = list(
             source_id = source_id,
             survey_id = survey_id,

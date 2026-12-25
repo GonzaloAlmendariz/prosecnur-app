@@ -184,11 +184,7 @@ aulas_libro_hoja_avance <- function(ind, fecha = NULL, actualizado = "",
     m <- if (is.list(ind$meta)) ind$meta else list()
     poner(AULAS_AVANCE_TITULOS[["general"]])
     sin_dato <- 0L
-    for (f in list(list("Encuestas de la meta", m$meta_total, FALSE),
-                   list("Efectivas conseguidas", m$logrado, FALSE),
-                   list("Avance", m$avance, TRUE),
-                   list("Faltan", m$falta, FALSE),
-                   list("Aulas del operativo", m$aulas, FALSE))) {
+    for (f in .cai_filas_meta(m)) {
       celda <- .cala_celda_num(f[[2]], proporcion = isTRUE(f[[3]]))
       if (identical(celda, .CALA_SIN_DATO)) sin_dato <- sin_dato + 1L
       poner(f[[1]], celda)

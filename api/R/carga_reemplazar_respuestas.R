@@ -88,7 +88,9 @@ carga_reemplazar_respuestas <- function(sid, nombre, data_file_id) {
   s <- session_get(sid)
   meta <- (s$estudio$bases %||% list())[[nombre]]
   if (is.null(meta)) stop_api(404, "E_BASE_NOT_FOUND", sprintf("Base '%s' no existe.", nombre))
-  xls_id <- .carga_exigir_formulario(meta, nombre)
+  .carga_exigir_formulario(meta, nombre)
+  # En una base codificada el formulario vigente es el adaptado; las respuestas nuevas llegan con el recibido.
+  xls_id <- .estudio_base_recibida_fid(s, meta, "xlsform")
   xls_meta <- get_file(sid, xls_id)
   dat_meta <- get_file(sid, data_file_id)
   data_ext <- tolower(dat_meta$ext %||% tools::file_ext(dat_meta$original_name))
@@ -118,9 +120,10 @@ carga_reemplazar_respuestas <- function(sid, nombre, data_file_id) {
   rp_data <- reporte_data(data_df, instrumento = rp_inst)
 
   estudio_preserve_original_base_files(sid, nombre)
-  estudio_replace_base_files(
+  estudio_reemplazar_conservando(
     sid,
     nombre,
+    xlsform_file_id = xls_id,
     data_file_id = data_file_id,
     data_ext     = data_ext,
     rp_data      = rp_data,

@@ -22,6 +22,8 @@ export type GuionTelefonico = {
   campos: string[];
   pasos: PasoDelGuion[];
   objeciones: ObjecionDelGuion[];
+  /** El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha. */
+  estudio: string;
 };
 
 /** Topes del backend (`collection_telefonica_guion.R`). */
@@ -30,6 +32,7 @@ export const GUION_OBJECIONES_MAX = 20;
 export const GUION_TITULO_MAX = 80;
 export const GUION_TEXTO_MAX = 1200;
 export const GUION_OBJECION_MAX = 200;
+export const GUION_ESTUDIO_MAX = 120;
 
 function esRegistro(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -62,6 +65,7 @@ export function normalizarGuion(valor: unknown): GuionTelefonico {
       objecion: texto(p.objecion),
       respuesta: texto(p.respuesta),
     })),
+    estudio: texto(o.estudio),
   };
 }
 
@@ -72,7 +76,7 @@ export async function apiGuionTelefonico(campaignId: string): Promise<GuionTelef
   return normalizarGuion(await handle<unknown>(await apiFetch(`${B}?${qs.toString()}`, { headers: headers() })));
 }
 
-export type CambioDeGuion = { pasos: PasoDelGuion[]; objeciones: ObjecionDelGuion[] } | { restaurar: true };
+export type CambioDeGuion = { pasos: PasoDelGuion[]; objeciones: ObjecionDelGuion[]; estudio?: string } | { restaurar: true };
 
 export async function apiGuardarGuionTelefonico(campaignId: string, cambio: CambioDeGuion, expectedRevision: number): Promise<GuionTelefonico> {
   return normalizarGuion(

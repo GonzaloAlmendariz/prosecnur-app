@@ -914,3 +914,23 @@
     max-block-size: none;
   }
 }
+
+/* Códigos que cambiaron después de aplicar: la cifra de la base y la de Codificar. */
+.pulso-aplicar-cambios {
+  overflow-y: auto;
+  min-block-size: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+}
+
+.pulso-aplicar-categoria-cambiada {
+  display: grid;
+  white-space: normal;
+}
+
+.pulso-aplicar-categoria-cambiada small {
+  color: var(--pulso-text-soft);
+}
+
+.pulso-aplicar-estado[data-tono="cambio"]::before {
+  background: var(--pulso-warn-fg);
+}

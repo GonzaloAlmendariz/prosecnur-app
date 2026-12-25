@@ -15,7 +15,7 @@ async function settle(times = 6) {
 
 // Backend R falso: responde open, warmup, jobs, status, save y close. El estado
 // de cada job lo decide la prueba con `finishJob`.
-function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {} } = {}) {
+function createFakeWorld({ dirty = {}, copias = {}, failOpen = new Set(), colores = {} } = {}) {
   const calls = [];
   const jobs = new Map();
   const spawned = [];
@@ -38,7 +38,7 @@ function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {} } = {}
       return {
         status: 200,
         headers: { "x-pulso-session": newSid },
-        body: { ok: true, session_id: newSid, project_path: body.path, manifest: { project_name: `Estudio ${body.path}` } },
+        body: { ok: true, session_id: newSid, project_path: copias[body.path] || body.path, recuperado: Boolean(copias[body.path]), manifest: { project_name: `Estudio ${body.path}` } },
       };
     }
     if (method === "POST" && urlPath === "/api/session?fresh=1") {
@@ -370,4 +370,17 @@ test("sin color declarado el proyecto queda con el de la marca", async () => {
   await hosts.open("/p/b.pulso");
   await settle();
   assert.equal(byPath(hosts, "/p/b.pulso").color, "marino");
+});
+
+test("una copia automática queda registrada con la ruta de su archivo original", async () => {
+  const world = createFakeWorld({ copias: { "/app/recuperacion/copia_1.pulso": "/p/a.pulso" } });
+  const recientes = [];
+  const hosts = createProjectHosts({ ...world.deps, recordRecent: (ruta) => recientes.push(ruta) });
+  const abierto = await hosts.open("/app/recuperacion/copia_1.pulso");
+  await settle();
+  assert.equal(abierto.ok, true);
+  assert.equal(hosts.list()[0].path, "/p/a.pulso");
+  assert.deepEqual(recientes, ["/p/a.pulso"]);
+  // Abrir el archivo original enfoca el proyecto ya abierto en vez de abrirlo dos veces.
+  assert.equal((await hosts.open("/p/a.pulso")).id, abierto.id);
 });

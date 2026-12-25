@@ -150,13 +150,28 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(texto).toContain("Por selección aleatoria");
     expect(llamadas.some((l) => l.url.includes("/supervision/casos?id=telefonica.principal&corte=corte-2026-11-26"))).toBe(true);
     expect(texto).toContain("U-0188");
-    expect(texto).toContain("Sospechoso: entrevista de 4 min");
+    expect(texto).toContain("Operador 71 casoEntrevista de 4 min");
     expect(texto).toContain("Selección aleatoria");
-    expect(texto).toContain("Marcado en Monitoreo");
+    expect(texto).toContain("Marcados en Monitoreo1 caso");
     expect(texto).not.toMatch(/sorteo|Ronda \d/i);
 
     const enlace = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Marcar casos en Monitoreo"));
     expect(enlace?.getAttribute("href")).toBe("/monitoreo?modo=telefonico&seccion=control&pestana=supervision");
+  });
+
+  it("un sospechoso se deja fuera de la base y la cifra de casos a supervisar baja", async () => {
+    simularBackend((url) => (url.includes("/supervision/seleccion")
+      ? json({ ...CASOS, casos: CASOS.casos.map((c) => ({ ...c, supervisar: c.motivo !== "sospecha" })) })
+      : lecturaNormal(url)));
+    await montar();
+    expect(contenedor.querySelector(".rec-sup-kv")?.textContent).toContain("Casos a supervisar3");
+    await act(async () => { boton("Quitar selección").click(); });
+    await esperar();
+    const pedido = llamadas.find((l) => l.url.includes("/supervision/seleccion"));
+    expect(pedido?.cuerpo).toEqual({ id: "telefonica.principal", corte: "corte-2026-11-26", llaves: ["U-0188"], supervisar: false });
+    const resumen = contenedor.querySelector(".rec-sup-kv")?.textContent ?? "";
+    expect(resumen).toContain("Casos a supervisar2");
+    expect(resumen).toContain("Sospechosos0 de 1");
   });
 
   it("crear un corte manda el PUT con la revisión leída y la lista entera", async () => {

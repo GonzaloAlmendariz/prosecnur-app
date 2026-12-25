@@ -207,3 +207,17 @@
     transition: none;
   }
 }
+
+/* Fechas del texto que pasan del cierre del campo */
+.rec-mail-fechas,
+.rec-mail-fecha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.rec-mail-fecha-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}

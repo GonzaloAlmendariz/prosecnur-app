@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
-import { comprobacionesTelefonicas } from "./modeloComprobaciones";
+import { normalizarRevisionTelefonica } from "../../../api/materialTelefonicaCasos";
+import { comprobacionesDeCasos, comprobacionesTelefonicas } from "./modeloComprobaciones";
 
 function config(parcial: Partial<ConfigTelefonica>): ConfigTelefonica {
   return {
@@ -35,5 +36,28 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
 
   it("un catálogo de Status vacío no pasa por bueno", () => {
     expect(comprobacionesTelefonicas(config({ status: [] })).find((f) => f.id === "status")?.ok).toBe(false);
+  });
+});
+
+describe("revisión de los casos", () => {
+  const caso = { caso: "U-003", nombre: "Persona 3", telefonos: "12", responsable: "Ana" };
+  const bien = { disponible: true, causa: "", casos: 0, lista: [] };
+
+  it("cada problema lleva su número y su lista; lo que no se pudo comprobar dice la causa", () => {
+    const filas = comprobacionesDeCasos(normalizarRevisionTelefonica({
+      disponible: true, total: 40, sin_telefono: { ...bien, casos: 1, lista: [caso] }, repetidos: bien,
+      respondieron: { disponible: false, causa: "Monitoreo todavía no leyó las respuestas del estudio.", casos: 0, lista: [] },
+    }));
+    expect(filas.map((f) => f.detalle)).toEqual([
+      "1 caso sin un número válido", "Ningún número está en más de un caso", "Monitoreo todavía no leyó las respuestas del estudio.",
+    ]);
+    expect(filas.map((f) => f.ok)).toEqual([false, true, false]);
+    // R escribe un vector de largo uno como texto suelto.
+    expect(filas[0].casos?.[0].telefonos).toEqual(["12"]);
+  });
+
+  it("sin otro canal no hay fila de respuestas, y sin casos no agrega nada", () => {
+    expect(comprobacionesDeCasos(normalizarRevisionTelefonica({ disponible: true, total: 1, sin_telefono: bien, repetidos: bien, respondieron: {} }))).toHaveLength(2);
+    expect(comprobacionesDeCasos(normalizarRevisionTelefonica({ disponible: false, causa: "Sin casos" }))).toEqual([]);
   });
 });

@@ -19,6 +19,7 @@ import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { BarraAsignacion, useAsignacionEquipo } from "./AsignacionEquipo";
 import "./asignacion.css";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { Panel } from "../../../components/Panel";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { TableroDeEntrega, VOCABULARIO_FICHAS } from "./TableroDeEntrega";
@@ -52,7 +53,7 @@ const SIN_ESTADOS: ReadonlyMap<string, string> = new Map();
 export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo = SIN_ESTADOS }: Props) {
   // Decisión I3: quién hace cada columna, elegido de la lista de encuestadores de Monitoreo.
   // `cabeza` (el selector por columna del calendario) era del Plan de campo: aquí no se usa.
-  const { cabeza: _cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
+  const { cabeza: _cabeza, releer, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
   const tablero = useMemo(() => armarTablero(unidades, asignacion.datos, estadoDeCampo), [unidades, asignacion.datos, estadoDeCampo]);
   // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
   const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos, estadoDeCampo) : null), [unidades, asignacion.datos, estadoDeCampo]);
@@ -76,6 +77,7 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo =
         <TraspasoAMonitoreo
           modo="territorial"
           filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
+          accionDeFila={(fila) => (fila.accion === "reintentar" ? <PulsoButton variant="secondary" size="sm" onClick={releer}>Reintentar</PulsoButton> : null)}
           propio={PROPIO_TERRITORIAL}
           accion={<AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_TERRITORIAL} variant="primary" />}
         />
@@ -87,7 +89,7 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo =
 
 type PartesDelPlan = {
   unidades: UnidadesTerritoriales;
-  asignacion: Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza">;
+  asignacion: Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "releer">;
   tablero: ReturnType<typeof armarTablero>;
   deCuotas: ReturnType<typeof armarTableroCuotas> | null;
   conFoto: boolean;

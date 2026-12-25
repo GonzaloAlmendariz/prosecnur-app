@@ -2,8 +2,9 @@
 // con su valor), las respuestas a las objeciones y el catálogo de Status con el que registra el resultado. Se dibuja
 // con el borrador, así que lo que se escribe a la izquierda se ve aquí al instante. El paso que se edita se resalta.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import type { CasoRevisado } from "../../../../api/materialTelefonicaCasos";
 import type { ConfigTelefonica } from "../../../../api/materialTelefonica";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
@@ -29,14 +30,23 @@ type Props = {
   estudio: string;
   activo: string | null;
   onElegirPaso: (id: string) => void;
+  /** Un caso de la base de la campaña; sin él, un nombre de ejemplo. */
+  caso?: CasoRevisado | null;
 };
 
 const SIN_OPERADOR = "";
 
-export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPaso }: Props) {
+export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPaso, caso = null }: Props) {
   const operadores = config.responsables;
   const [operador, setOperador] = useState(operadores[0] ?? SIN_OPERADOR);
   const [nombre, setNombre] = useState("Ana");
+  // El caso llega después que el guion: entra si todavía no se escribió otro nombre.
+  useEffect(() => {
+    if (!caso?.nombre) return;
+    setNombre((n) => (n === "Ana" ? caso.nombre : n));
+    if (caso.responsable) setOperador((o) => (o === (operadores[0] ?? SIN_OPERADOR) ? caso.responsable : o));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caso]);
   const valores = { Nombre: nombre, Operador: operador, Estudio: estudio };
   const grupos = statusPorClase(config.status);
 
@@ -45,7 +55,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
       <div className="rec-guion-vista-cabeza">
         <div>
           <p className="rec-guion-eyebrow">Vista del operador</p>
-          <p className="rec-guion-vista-sub">Con un caso de ejemplo: así lo lee quien llama.</p>
+          <p className="rec-guion-vista-sub">{caso?.nombre && nombre === caso.nombre ? `Con el caso ${caso.caso} de la base` : "Con un caso de ejemplo"}</p>
         </div>
       </div>
       <div className="rec-guion-ejemplo">
@@ -131,7 +141,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
             ))}
           </div>
         ) : (
-          <p className="rec-guion-vacio">El catálogo de Status está vacío: se declara en Origen › Status del barrido.</p>
+          <p className="rec-guion-vacio">El catálogo de Status está vacío: se declara en Preparación › Status del barrido.</p>
         )}
       </section>
     </aside>

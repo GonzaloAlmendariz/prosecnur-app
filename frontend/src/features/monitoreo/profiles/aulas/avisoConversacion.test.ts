@@ -242,7 +242,7 @@ describe('el aviso cuando el "Plan del día" queda en error', () => {
   });
   it("sin_construir manda a Material, que es quien construye el libro (ADR 0125)", () => {
     const aviso = avisoConversacion({ conversado: false, motivo: "sin_construir", mensaje: "x" } as MonitoreoAulasLibroConversacion);
-    expect(aviso?.texto).toContain("Material › Entrega");
+    expect(aviso?.texto).toContain("Material › Traspaso a Monitoreo");
     expect(aviso?.tono).toBe("atencion");
   });
 });

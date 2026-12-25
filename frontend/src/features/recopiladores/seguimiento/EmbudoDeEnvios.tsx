@@ -71,7 +71,7 @@ export function EmbudoDeEnvios({ campanaId }: { campanaId: string }) {
   if (!embudo || !embudo.envios.length) return null;
   const nota = !embudo.conCifras
     ? embudo.fuente === "sin_lectura"
-      ? "Las cifras salen de la lectura de Mailchimp en Monitoreo › Correo, que todavía no se hizo."
+      ? "Las cifras salen de la lectura de Mailchimp en Monitoreo › Control › Correo, que todavía no se hizo."
       : "Ningún envío de esta campaña tiene cifras leídas todavía."
     : embudo.fuente === "monitoreo"
       ? "Abrieron, hicieron clic y respondieron se leen sobre los que recibieron ese envío. Una respuesta se atribuye al envío donde hizo clic o, sin clic, al último que recibió antes de responder."

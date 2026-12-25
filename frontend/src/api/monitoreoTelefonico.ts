@@ -267,6 +267,32 @@ export async function apiSupervisionDesmarcar(codigo: string) {
   return normalizarMarcadosDeSupervision(raw.marcados);
 }
 
+/** Marca varios casos en un pedido. Los que no se pueden marcar vuelven en `omitidos` con su motivo. */
+export async function apiSupervisionMarcarVarios(codigos: string[]) {
+  const raw = await handle<{ ok: true; marcados: unknown; omitidos: unknown }>(
+    await apiFetch(RUTA_MARCADOS, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ codigos }),
+    }),
+  );
+  return {
+    marcados: normalizarMarcadosDeSupervision(raw.marcados),
+    omitidos: filas(raw.omitidos).map((item) => ({ codigo: textoDe(item.codigo), motivo: textoDe(item.motivo) })),
+  };
+}
+
+export async function apiSupervisionDesmarcarVarios(codigos: string[]) {
+  const raw = await handle<{ ok: true; marcados: unknown }>(
+    await apiFetch(RUTA_MARCADOS, {
+      method: "DELETE",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ codigos }),
+    }),
+  );
+  return normalizarMarcadosDeSupervision(raw.marcados);
+}
+
 export async function apiSupervisionPublicarRonda(payload: { numero: number; preguntas: string[] }) {
   const raw = await handle<{ ok: true; ronda: unknown; rondas: unknown; state: MonitoreoState }>(
     await apiFetch("/api/monitoreo/telefonico/supervision/ronda/publicar", {

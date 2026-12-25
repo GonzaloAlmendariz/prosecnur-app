@@ -64,7 +64,7 @@ describe("Origen con la fuente cambiada", () => {
     expect(boton).toContain('aria-haspopup="dialog"');
     expect(html).toContain("Abrir la selección");
     expect(html).toContain("Qué entrega");
-    expect(html).toContain("Huella y vigencia");
+    expect(html).toContain("Selección de la lista");
     expect(html).toContain("a3f2…19");
     expect(html).toContain("selección aleatoria del 1 ago 2026");
     expect(html).toContain("Si la fuente cambia");

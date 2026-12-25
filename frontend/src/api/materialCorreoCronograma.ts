@@ -12,7 +12,19 @@ import { booleano, enteroONulo, lista, registro, texto } from "./normalizarR";
 
 export type TipoDeAlcance = "todos_los_publicos" | "algunos_publicos" | "referencia";
 
-export type AlcanceDelEnvio = { tipo: TipoDeAlcance; rotulo: string };
+/** Una fila del cronograma: los envíos iguales del mismo día, con los públicos a los que llegan. */
+export type FilaDelCronograma = {
+  /** "Recordatorio 1, ronda 2"; sin la ronda cuando el estudio tiene una sola. */
+  nombre: string;
+  fecha: string | null;
+  /** "4 de 4 públicos" o los nombres de los que sí. */
+  publicos_rotulo: string;
+  alcance: AlcanceDelEnvio | null;
+  /** Públicos cuya fecha ya pasó sin que conste el envío. */
+  sin_registro: string[];
+};
+
+export type AlcanceDelEnvio = { tipo: TipoDeAlcance; rotulo: string; publicos: number };
 
 export type SemanaDelCronograma = { numero: number; desde: string; hasta: string; rotulo: string };
 
@@ -56,6 +68,8 @@ export type ResumenDelCronograma = {
   envios: number;
   sin_fecha: number;
   a_algunos_publicos: number;
+  /** Filas con fecha pasada sin envío registrado. */
+  sin_registro: number;
 };
 
 /** Un tramo del calendario académico del estudio; fechas AAAA-MM-DD, `hasta` no anterior a `desde`. */
@@ -75,6 +89,7 @@ export type CronogramaDeEnvios = {
   rango: { desde: string; hasta: string } | null;
   semanas: SemanaDelCronograma[];
   dias: DiaDelCronogramaDeEnvios[];
+  filas: FilaDelCronograma[];
   fases: FaseDelCronograma[];
   calendario_academico: CalendarioAcademico;
   resumen: ResumenDelCronograma;
@@ -97,7 +112,7 @@ function alcanceDe(v: unknown): AlcanceDelEnvio | null {
   const o = registro(v);
   const tipo = texto(o.tipo) as TipoDeAlcance;
   if (!ALCANCES.includes(tipo)) return null;
-  return { tipo, rotulo: texto(o.rotulo) };
+  return { tipo, rotulo: texto(o.rotulo), publicos: numero(o.n_publicos) };
 }
 
 function actividadDe(v: unknown): ActividadDelCronograma {
@@ -113,6 +128,17 @@ function actividadDe(v: unknown): ActividadDelCronograma {
     destinatarios: texto(o.destinatarios),
     alcance: alcanceDe(o.alcance),
     dias: textos(o.dias),
+  };
+}
+
+function filaDe(v: unknown): FilaDelCronograma {
+  const o = registro(v);
+  return {
+    nombre: texto(o.nombre),
+    fecha: texto(o.fecha) || null,
+    publicos_rotulo: texto(o.publicos_rotulo),
+    alcance: alcanceDe(o.alcance),
+    sin_registro: textos(o.sin_registro),
   };
 }
 
@@ -158,6 +184,7 @@ export function normalizarCronogramaDeEnvios(raw: unknown): CronogramaDeEnvios {
         fin_de_semana: booleano(x.fin_de_semana),
       };
     }),
+    filas: lista(o.filas).map(filaDe),
     fases: lista(o.fases).map(faseDe),
     calendario_academico: {
       disponible: booleano(calendario.disponible),
@@ -172,6 +199,7 @@ export function normalizarCronogramaDeEnvios(raw: unknown): CronogramaDeEnvios {
       envios: numero(resumen.envios),
       sin_fecha: numero(resumen.sin_fecha),
       a_algunos_publicos: numero(resumen.a_algunos_publicos),
+      sin_registro: numero(resumen.sin_registro),
     },
     // Cada aviso del backend es `{code, detail}`; aquí solo importa lo que dice.
     avisos: lista(o.avisos).map((a) => texto(a.detail)).filter(Boolean),

@@ -8,6 +8,7 @@
 // "Fecha pasada": un envío del plan que no salió y cuya fecha prevista ya pasó. Sin lectura de Mailchimp no se
 // puede saber si salió, y el texto lo dice así en vez de darlo por atrasado.
 
+import type { PreparacionDeCampana } from "../../../api/materialPreparacion";
 import type { EnvioDelPlan, PlanDelEstudio, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
 import { leerFecha } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
@@ -38,7 +39,6 @@ export type FilaDelPublico = {
   rondas: number;
   /** Hay rondas fuera de la app y ningún envío del plan registrado: el plan no se puede seguir envío por envío. */
   planSinConciliar: boolean;
-  ultimo: { rotulo: string; dia: string } | null;
   siguiente: { rotulo: string; dia: string } | null;
 };
 
@@ -68,7 +68,13 @@ function sumarDias(d: string, n: number): string {
 }
 
 function marcaDe(e: EnvioDelPlan): string {
-  return e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`;
+  const marca = e.kind === "invitacion" ? "I" : `R${Math.max(1, e.posicion - 1)}`;
+  return e.ronda && e.ronda > 1 ? `Ronda ${e.ronda}, ${marca}` : marca;
+}
+
+/** "Invitación" o, desde la segunda ronda del público, "Invitación de la ronda 2". */
+export function nombreDelEnvio(e: Pick<EnvioDelPlan, "label" | "ronda">): string {
+  return e.ronda && e.ronda > 1 ? `${e.label} de la ronda ${e.ronda}` : e.label;
 }
 
 function tonoDe(e: EnvioDelPlan, hoy: string, conRondas: boolean): TonoDeHito {
@@ -104,7 +110,7 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
       dia: d,
       tono,
       marca: marcaDe(e),
-      nombre: e.label,
+      nombre: nombreDelEnvio(e),
       rotulo: `${e.label} de ${e.campana}: ${ROTULO_DE_ESTADO[tono]}${tono === "enviado" ? conteo(e.enviados) + grupos : ""}${
         e.conciliadoPor === "orden" ? "; ronda de Mailchimp emparejada por fecha, sin registro de la app" : ""}`,
       campanaId: e.campanaId,
@@ -127,8 +133,6 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
   });
   hitos.sort((a, b) => a.dia.localeCompare(b.dia) || a.marca.localeCompare(b.marca));
 
-  const salidos = hitos.filter((h) => h.tono === "enviado" || h.tono === "fuera");
-  const ultimo = salidos.length ? salidos[salidos.length - 1] : null;
   const pendientes = p.envios
     .filter((e) => e.estado !== "enviado" && e.fecha && e.fecha >= hoy)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -144,8 +148,7 @@ export function filaDelPublico(p: PublicoDelPlan, hoy: string): FilaDelPublico {
     total: p.envios.length,
     rondas: p.fueraDelPlan.length,
     planSinConciliar,
-    ultimo: ultimo ? { rotulo: ultimo.nombre, dia: ultimo.dia } : null,
-    siguiente: sig ? { rotulo: sig.label, dia: sig.fecha } : null,
+    siguiente: sig ? { rotulo: nombreDelEnvio(sig), dia: sig.fecha } : null,
   };
 }
 
@@ -182,6 +185,29 @@ export function lunesDelRango(rango: Rango): string[] {
   return out;
 }
 
+/** La base del corte ya se generó; el campo del corte terminó y falta generarla; o todavía corre. */
+const TONO_DEL_CORTE: Readonly<Record<string, TonoDeHito>> = { generada: "enviado", lista: "pasado", esperando_monitoreo: "pasado" };
+const ROTULO_DEL_CORTE: Readonly<Record<string, string>> = {
+  generada: "base de supervisión generada", lista: "base de supervisión por generar", esperando_monitoreo: "faltan sus casos en Monitoreo",
+};
+
+/** Una fila por campaña telefónica con cortes de supervisión, ubicados en el día en que cierran. */
+export function filasDeCortes(preparaciones: readonly PreparacionDeCampana[], nombreDe: (id: string) => string): FilaDelPublico[] {
+  return preparaciones.filter((p) => p.fechas.length).map((p) => ({
+    publico: nombreDe(p.id),
+    hitos: p.fechas.map((f) => ({
+      clave: `${p.id}/${f.id}`,
+      dia: f.dia,
+      tono: TONO_DEL_CORTE[f.estado] ?? "previsto",
+      marca: f.nombre,
+      nombre: f.nombre,
+      rotulo: `${f.nombre}: ${ROTULO_DEL_CORTE[f.estado] ?? "cierre del corte"}`,
+      campanaId: p.id,
+    })),
+    sinFecha: 0, salieron: 0, total: 0, rondas: 0, planSinConciliar: false, siguiente: null,
+  }));
+}
+
 export type ResumenDelPlan = {
   salieron: number;
   total: number;
@@ -205,8 +231,9 @@ export function resumenDelPlan(filas: readonly FilaDelPublico[]): ResumenDelPlan
   };
 }
 
-/** El plan entero, listo para pintar. */
-export function modeloDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy) {
-  const filas = plan.publicos.map((p) => filaDelPublico(p, hoy));
-  return { filas, rango: rangoDelPlan(filas, hoy), resumen: resumenDelPlan(filas) };
+/** El plan entero, listo para pintar: los envíos de cada público y, debajo, los cortes de supervisión. */
+export function modeloDelPlan(plan: PlanDelEstudio | null, hoy: string = plan?.hoy ?? "", cortes: readonly FilaDelPublico[] = []) {
+  const envios = (plan?.publicos ?? []).map((p) => filaDelPublico(p, hoy));
+  const filas = [...envios, ...cortes];
+  return { filas, rango: rangoDelPlan(filas, hoy), resumen: resumenDelPlan(envios) };
 }

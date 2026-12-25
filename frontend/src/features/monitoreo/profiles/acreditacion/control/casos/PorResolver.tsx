@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
-import { CheckCircle2, SearchX } from "lucide-react";
+import { CheckCircle2, SearchX, Undo2 } from "lucide-react";
 import type { MonitoreoInternalQueries } from "../../../../../../api/client";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../../useMonitoreoDireccion";
 import { fmt } from "../../formato";
 import { fechaCorta } from "../../avance/graficosDeAvance";
 import { casosDelCorte, type GrupoDeCaso } from "./tiposDeCaso";
-import { filasDeCola, filtrarCola, tipoInicial } from "./porResolverModelo";
+import { filasDeCola, filtrarCola, payloadParaDeshacer, tipoInicial } from "./porResolverModelo";
 import type { PayloadDeDecision } from "./porResolverModelo";
 import { PanelCaso, type EstadoDeGuardado } from "./PanelCaso";
 import { useFiltrosPorResolver } from "./porResolverStore";
@@ -26,6 +26,7 @@ export const PANEL_CASO: PanelDeclarado = { id: "caso", label: "Caso por resolve
 const GRUPOS: Array<{ grupo: GrupoDeCaso; titulo: string }> = [
   { grupo: "espera", titulo: "Esperan decisión" },
   { grupo: "decidido", titulo: "Decididos por el supervisor" },
+  { grupo: "no_suma", titulo: "No suman al avance" },
   { grupo: "regla", titulo: "Resueltos por regla" },
 ];
 
@@ -83,7 +84,15 @@ export function PorResolver({
         <div className="acr-pr-filtros-cuerpo" data-qa-geometry-capacity="owned">
           {GRUPOS.map(({ grupo, titulo }) => {
             const tipos = resumen.porTipo.filter((item) => item.grupo === grupo);
-            if (!tipos.length) return null;
+            if (!tipos.length) {
+              // Que no haya nada por vincular es la respuesta de esta pestaña: se dice, no se omite.
+              return grupo === "espera" ? (
+                <section key={grupo} className="acr-pr-grupo">
+                  <h3 className="acr-av-antetitulo">{titulo} <span className="acr-av-num">0</span></h3>
+                  <p className="acr-pr-sin-casos">0 respuestas sin cruce</p>
+                </section>
+              ) : null;
+            }
             const total = tipos.reduce((suma, item) => suma + item.casos, 0);
             return (
               <section key={grupo} className="acr-pr-grupo">
@@ -186,9 +195,31 @@ export function PorResolver({
                       </td>
                       <td>
                         {fila.decision
-                          ? <EstadoChip label={ROTULO_DE_DECISION[fila.decision]} tone={fila.decision === "asignada" ? "success" : "neutral"} />
+                          ? (
+                            <span className="acr-pr-decidida">
+                              <EstadoChip label={ROTULO_DE_DECISION[fila.decision]} tone={fila.decision === "asignada" ? "success" : "neutral"} />
+                              {onDecision ? (
+                                <button
+                                  type="button"
+                                  className="acr-av-icono"
+                                  title="Deshacer la decisión"
+                                  aria-label={`Deshacer la decisión de ${fila.responseId}`}
+                                  disabled={Boolean(ocupadoId)}
+                                  onClick={(evento) => {
+                                    evento.stopPropagation();
+                                    const payload = payloadParaDeshacer(fila);
+                                    if (payload) onDecision(payload);
+                                  }}
+                                >
+                                  <Undo2 size={15} aria-hidden="true" />
+                                </button>
+                              ) : null}
+                            </span>
+                          )
                           : fila.grupo === "espera"
                             ? <EstadoChip label="Espera" tone="warn" />
+                            : fila.grupo === "no_suma"
+                              ? <EstadoChip label="No suma" tone="neutral" />
                             : <EstadoChip label="Por regla" tone="neutral" />}
                       </td>
                     </tr>

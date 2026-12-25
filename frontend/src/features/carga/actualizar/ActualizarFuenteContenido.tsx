@@ -1,6 +1,6 @@
 // El Sideover de "Actualizar" con su recorrido. Ver `ActualizarFuente.tsx`.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   apiCargaActualizarRespuestas,
   apiCargaRevertirActualizacion,
@@ -26,6 +26,7 @@ import {
   type ErrorDeActualizacion,
   type ModoDeActualizacion,
 } from "./actualizarFuenteModel";
+import { tomarArchivoPorComparar } from "./archivoPorComparar";
 import { ElegirArchivo } from "./ElegirArchivo";
 import { PasosDeActualizacion, type PasoDeActualizacion } from "./PasosDeActualizacion";
 import { QueCambia } from "./QueCambia";
@@ -83,6 +84,15 @@ export function ActualizarFuenteContenido({ fila, modo, ocupado, onCambio, alter
       setEstado({ fase: "error", archivo: archivo.name, error: errorDeActualizacion(e, "No se pudo comparar la versión nueva") });
     }
   };
+
+  // El archivo elegido en "Cambiar la fuente" llega ya elegido: el panel empieza por compararlo.
+  const leerRef = useRef(leer);
+  leerRef.current = leer;
+  useEffect(() => {
+    if (modo !== "archivo" || !nombre) return;
+    const pendiente = tomarArchivoPorComparar();
+    if (pendiente) void leerRef.current(pendiente);
+  }, [modo, nombre]);
 
   const aplicar = async () => {
     if (estado.fase !== "previa") return;

@@ -26,9 +26,9 @@ function filaDelLibro({ barrido }: ConfigTelefonica): FilaDelTraspaso {
   }
   // El Sheets que Monitoreo ya leía, tomado por la campaña: no se subió nada, Monitoreo sigue con su conexión.
   if (barrido.del_cliente) {
-    return { ...base, detalle: `${DETALLE_DEL_LIBRO}; el Sheets que ya leía Monitoreo`, estado: "al-dia", rotuloEstado: "Conectado" };
+    return { ...base, detalle: `${DETALLE_DEL_LIBRO}. Es el Sheets que ya leía Monitoreo`, estado: "al-dia", rotuloEstado: "Conectado" };
   }
-  const detalle = `${DETALLE_DEL_LIBRO}; subido al Drive del estudio`;
+  const detalle = `${DETALLE_DEL_LIBRO}. Está en el Drive del estudio`;
   switch (barrido.monitoreo_lo_toma) {
     case "material":
       return { ...base, detalle, estado: "al-dia", rotuloEstado: "En Drive" };
@@ -74,18 +74,18 @@ function filaDeBases(lectura: LecturaDeSupervision): FilaDelTraspaso {
   const causa = causaDeLectura(lectura);
   if (lectura === "error" || causa) return { ...base, estado: "sin-dato", causa: causa ?? undefined };
   const cortes = nombrarCortes(lectura.cortes);
-  if (!cortes.length) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin cortes", causa: "Los cortes se fechan en Material › Seguimiento › Cortes." };
+  if (!cortes.length) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin cortes", causa: "Los cortes se fechan en Material › Seguimiento › Cortes de supervisión." };
   // Monitoreo lee la base de un corte cuando está en un Sheets (creado en Drive o pegado); el Excel no le llega.
   const subidos = cortes.filter((k) => k.generada?.tipo === "sheets").map((k) => k.nombre);
   if (!subidos.length) {
-    return { ...base, estado: "sin-entregar", rotuloEstado: "Sin subir", causa: "La base de cada corte se sube en Material › Seguimiento › Cortes." };
+    return { ...base, estado: "sin-entregar", rotuloEstado: "Sin subir", causa: "La base de cada corte se sube en Material › Seguimiento › Cortes de supervisión." };
   }
   return { ...base, estado: "al-dia", rotuloEstado: rotuloDeCortesSubidos(subidos) };
 }
 
 function filaDeCortes(lectura: LecturaDeSupervision): FilaDelTraspaso {
   const base = {
-    id: "cortes-supervision", que: "Cortes de supervisión", detalle: "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material",
+    id: "cortes-supervision", que: "Cortes de supervisión", detalle: "Casos de cada corte, elegidos en Monitoreo",
     como: "vuelve" as const, donde: "Control › Supervisión",
   };
   if (lectura === null) return { ...base, estado: "sin-dato", rotuloEstado: "Leyendo" };

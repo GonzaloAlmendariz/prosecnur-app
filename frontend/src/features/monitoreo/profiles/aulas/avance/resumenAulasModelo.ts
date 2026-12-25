@@ -2,7 +2,7 @@ import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
 import { facultadEnPalabras } from "../../../../../lib/nombresDeFacultad";
 import { ejeDeFechas } from "../../../core/ejeDeFechas";
 import { MES_CORTO } from "../../../mesesEnPalabras";
-import { avanceCuota, numeroONulo } from "../avanceCuota";
+import { avanceCuota, dentroDeLaCuota, numeroONulo } from "../avanceCuota";
 import { fmt, pctPerfil } from "../kpisDeAulas";
 import { readinessDeAulas } from "../navegacion/readinessDeAulas";
 
@@ -37,12 +37,17 @@ export type EjeDelResumen = {
 export type DatoSecundario = { rotulo: string; valor: string; titulo?: string };
 
 export type Protagonista = {
-  /** Efectivas en celdas de la cuota; `null` si el bloque no llegó. */
+  /** Contra qué se cuenta: la muestra del diseño o la meta del plan, cuando el diseño no declara cuotas. */
+  rotulo: string;
+  meta: "Muestra" | "Meta del plan";
+  /** Efectivas dentro de la cuota, sin las que la pasan; `null` si el bloque no llegó. */
   cuentan: number | null;
+  /** Las que pasan la meta de su grupo: "54 más sobre la meta de su facultad, no cuentan". */
+  sobrante: string | null;
   muestra: number | null;
   /** Fracción para el anillo, capada a 1 sólo para pintar. */
   proporcion: number;
-  /** El porcentaje del motor, sin cap: «133.1 %», o «—». */
+  /** Lo que cuenta contra la muestra, con un decimal: "95.1 %", o "—". */
   avanceTexto: string;
   chip: { tono: Tono; texto: string };
   secundarios: [DatoSecundario, DatoSecundario];
@@ -105,8 +110,10 @@ export type TarjetaDeGrupo = {
   nombre: string;
   /** «109.9 %» o «—» cuando no hay cuota. */
   avanceTexto: string;
-  /** «443 de 403», «57 de 62, faltan 5», «140 efectivas fuera del diseño». */
+  /** «57 de 62, faltan 5», «140 efectivas fuera del diseño». */
   lectura: string;
+  /** Las efectivas por encima de la cuota del grupo: "8 más". */
+  sobrante: string | null;
   /** Ancho del relleno, capado a 100. */
   relleno: number;
   tono: Tono;
@@ -189,7 +196,10 @@ function protagonistaDe(
   ];
   if (!bloque || !bloque.total) {
     return {
+      rotulo: "Cuentan para la muestra",
+      meta: "Muestra",
       cuentan: null,
+      sobrante: null,
       muestra: null,
       proporcion: 0,
       avanceTexto: "—",
@@ -201,15 +211,19 @@ function protagonistaDe(
     };
   }
   const t = bloque.total;
-  const cuentan = numeroONulo(t.respuestas_validas);
+  const validas = numeroONulo(t.respuestas_validas);
   const muestra = numeroONulo(t.cuota);
-  const avance = numeroONulo(t.avance_pct);
   const brecha = numeroONulo(t.brecha);
+  const dentro = validas != null && muestra != null && muestra > 0
+    ? dentroDeLaCuota({ cuota: muestra, validas, brecha: brecha ?? Math.max(0, muestra - validas) })
+    : null;
+  const cuentan = dentro?.cubierto ?? validas;
+  const avance = dentro?.avance ?? null;
   const vista = avanceCuota(bloque);
   const conBrecha = vista.filas.filter((f) => f.estado !== "fuera_del_diseno" && f.estado !== "sin_cuota" && f.brecha > 0);
 
   let chip: Protagonista["chip"];
-  if (!cuentan) {
+  if (!validas) {
     chip = { tono: "neutro", texto: "Aún no hay efectivas" };
   } else if (muestra == null) {
     chip = { tono: "neutro", texto: "Sin cuota del diseño" };
@@ -237,8 +251,8 @@ function protagonistaDe(
   const efectivasTexto = efectivasDelEstudio == null ? "—" : fmt(efectivasDelEstudio);
   let secundarios: [DatoSecundario, DatoSecundario];
   if (metaOperativa != null && metaOperativa > 0 && (muestra == null || metaOperativa > muestra)) {
-    const pct = cuentan == null ? null : (100 * cuentan) / metaOperativa;
-    const falta = cuentan == null ? null : Math.max(0, metaOperativa - cuentan);
+    const pct = validas == null ? null : (100 * validas) / metaOperativa;
+    const falta = validas == null ? null : Math.max(0, metaOperativa - validas);
     secundarios = [
       { rotulo: `Sobremuestra de ${fmt(metaOperativa)}`, valor: pct == null ? "—" : pctPerfil(pct) },
       falta === 0
@@ -256,11 +270,17 @@ function protagonistaDe(
     ];
   }
 
+  const delPlan = bloque.fuente === "plan_expected";
   return {
+    rotulo: delPlan ? "Cuentan para la meta del plan" : "Cuentan para la muestra",
+    meta: delPlan ? "Meta del plan" : "Muestra",
     cuentan,
+    sobrante: dentro && dentro.sobrante > 0
+      ? `${fmt(dentro.sobrante)} más sobre la meta de su ${eje.etiqueta.toLocaleLowerCase("es")}, ${dentro.sobrante === 1 ? "no cuenta" : "no cuentan"}`
+      : null,
     muestra,
     proporcion: avance == null ? 0 : Math.max(0, Math.min(1, avance / 100)),
-    avanceTexto: avance == null ? "—" : `${fmt(Math.round(avance))} %`,
+    avanceTexto: avance == null ? "—" : pctPerfil(avance),
     chip,
     secundarios,
     causa: muestra == null ? "El diseño no declara una cuota total: no hay denominador." : null,
@@ -368,7 +388,7 @@ function ritmoDe(dashboard: MonitoreoAulasDashboard | null, protagonista: Protag
 
   const metas: Array<{ clave: string; rotulo: string; valor: number }> = [];
   if (protagonista.muestra != null && protagonista.muestra > 0) {
-    metas.push({ clave: "muestra", rotulo: "Muestra", valor: protagonista.muestra });
+    metas.push({ clave: "muestra", rotulo: protagonista.meta, valor: protagonista.muestra });
   }
   if (metaOperativa != null && metaOperativa > (protagonista.muestra ?? 0)) {
     metas.push({ clave: "operativa", rotulo: "Meta operativa", valor: metaOperativa });
@@ -421,6 +441,11 @@ function ritmoDe(dashboard: MonitoreoAulasDashboard | null, protagonista: Protag
   };
 }
 
+/** Lo que cuenta y lo que pasa la cuota de un grupo; sin cuota no hay nada que medir. */
+function dentroDeLaFila(f: { cuota: number | null; validas: number; brecha: number }) {
+  return dentroDeLaCuota({ cuota: f.cuota ?? 0, validas: f.validas, brecha: f.brecha });
+}
+
 function gruposDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen): ModeloResumenAulas["grupos"] {
   const titulo = `Por ${eje.etiqueta.toLocaleLowerCase("es")}`;
   const bloque = dashboard?.avance_cuota ?? null;
@@ -431,7 +456,7 @@ function gruposDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen)
   const rango = (estado: string) => (estado === "fuera_del_diseno" ? 2 : estado === "sin_cuota" ? 1 : 0);
   const filas = [...vista.filas].sort((a, b) =>
     rango(a.estado) - rango(b.estado)
-    || (a.avance ?? 0) - (b.avance ?? 0)
+    || dentroDeLaFila(a).avance - dentroDeLaFila(b).avance
     || a.facultad.localeCompare(b.facultad, "es", { numeric: true }));
 
   const tarjetas = filas.map((f): TarjetaDeGrupo => {
@@ -439,33 +464,34 @@ function gruposDe(dashboard: MonitoreoAulasDashboard | null, eje: EjeDelResumen)
     if (f.estado === "fuera_del_diseno") {
       const lectura = `${fmt(f.validas)} ${f.validas === 1 ? "efectiva" : "efectivas"} fuera del diseño`;
       return {
-        clave: f.clave, valor: f.facultad, nombre, avanceTexto: "—", lectura, relleno: 0, tono: "neutro", sinCuota: true,
+        clave: f.clave, valor: f.facultad, nombre, avanceTexto: "—", lectura, sobrante: null, relleno: 0, tono: "neutro", sinCuota: true,
         aria: `${nombre}: ${lectura}, no cuentan para ninguna cuota`,
       };
     }
     if (f.estado === "sin_cuota" || f.cuota == null) {
       const lectura = `${fmt(f.validas)} sin cuota en el diseño`;
       return {
-        clave: f.clave, valor: f.facultad, nombre, avanceTexto: "—", lectura, relleno: 0, tono: "neutro", sinCuota: true,
+        clave: f.clave, valor: f.facultad, nombre, avanceTexto: "—", lectura, sobrante: null, relleno: 0, tono: "neutro", sinCuota: true,
         aria: `${nombre}: ${lectura}`,
       };
     }
-    const fraccion = `${fmt(f.validas)} de ${fmt(f.cuota)}`;
-    // La brecha se cuenta por celda (facultad y sexo): con el total cubierto,
-    // "134 de 129, faltan 3" se leía como una contradicción.
-    const enCeldas = f.cuota != null && f.validas >= f.cuota ? (f.brecha === 1 ? " en una celda" : " en sus celdas") : "";
-    const lectura = f.cumplida ? fraccion : `${fraccion}, ${f.brecha === 1 ? "falta" : "faltan"} ${fmt(f.brecha)}${enCeldas}`;
-    const avanceTexto = pctPerfil(f.avance ?? 0);
+    // La brecha se cuenta por celda (facultad y sexo): se muestran las que cuentan, y lo que pasa la cuota va aparte.
+    const dentro = dentroDeLaFila(f);
+    const fraccion = `${fmt(dentro.cubierto)} de ${fmt(f.cuota)}`;
+    const lectura = f.cumplida ? fraccion : `${fraccion}, ${f.brecha === 1 ? "falta" : "faltan"} ${fmt(f.brecha)}`;
+    const sobrante = dentro.sobrante > 0 ? `${fmt(dentro.sobrante)} más` : null;
+    const avanceTexto = pctPerfil(dentro.avance);
     return {
       clave: f.clave,
       valor: f.facultad,
       nombre,
       avanceTexto,
       lectura: f.estado === "sin_aulas_en_plan" ? `${lectura}; sin cursos-horario seleccionados` : lectura,
-      relleno: f.relleno,
+      sobrante,
+      relleno: Math.min(100, dentro.avance),
       tono: f.cumplida ? "ok" : "aviso",
       sinCuota: false,
-      aria: `${nombre}: ${avanceTexto}, ${lectura}`,
+      aria: `${nombre}: ${avanceTexto}, ${lectura}${sobrante ? `, ${sobrante} sobre su cuota` : ""}`,
     };
   });
   return { titulo, tarjetas, vacio: null };

@@ -7,7 +7,8 @@
 #     Monitoreo, el estudio y el cliente que declara la Ficha del estudio, un recuadro para la foto
 #     y la firma de la coordinación. Nunca un DNI (arquitectura de campo §11).
 #   - "carta": la carta de presentación al hogar, una por encuestador, con su nombre y su código.
-#     Lo que la app no sabe (lugar y fecha, contacto para verificar) queda en blanco para llenar.
+#     El lugar y la fecha quedan en blanco para llenar; el contacto de confirmación sale si alguien
+#     lo escribió (collection_territorial_contacto.R), y su teléfono va también en la credencial.
 #
 # Sin equipo en Monitoreo salen en blanco: una hoja de credenciales y una carta con los campos por
 # llenar. El texto no inventa datos del estudio: estudio, cliente y objetivo salen de la Ficha.
@@ -28,6 +29,7 @@
     estudio = trimws(.mtp_txt(id$nombre)),
     cliente = trimws(.mtp_txt(id$cliente)),
     objetivo = trimws(.mtp_txt(id$objetivo)),
+    contacto = .mtct_de_sesion(s, hit$entry$id),
     equipo = lapply(equipo, function(p) list(codigo = .mtp_txt(p$codigo), nombre = trimws(.mtp_txt(p$nombre))))
   )
 }
@@ -106,6 +108,11 @@
     for (l in .mtc_lineas(par[[2]], ancho, 7, geo, max_lineas = 2L)) { .mtc_txt(l, cx, cy, 7, tk$navy, geo); cy <- cy + 3 }
     cy <- cy + 0.8
   }
+  # Bajo la foto, el teléfono para confirmar la identidad.
+  if (nzchar(.mtf_txt(ctx$contacto$telefono))) {
+    .mtc_txt("Confirmar identidad", fx, fy + 29.2, 5.2, tk$soft, geo)
+    .mtc_txt(ctx$contacto$telefono, fx, fy + 31.9, 6.8, tk$navy, geo, "bold")
+  }
   # Pie: la vigencia a la izquierda y la firma de la coordinación a la derecha, cada una en su mitad.
   base <- y + h - 4.2
   grid::grid.lines(x = .mtc_x(c(x + w - 44, x + w - 4), geo), y = rep(.mtc_y(base - 2.8, geo), 2), gp = grid::gpar(col = tk$soft, lwd = 0.4))
@@ -181,10 +188,11 @@
       for (l in .mtp_partir(par, .mtc_x(ancho, geo), pt)) { .mtc_txt(l, m, y, pt, tk$ink, geo); y <- y + lh }
       y <- y + 3.2
     }
-    # Contacto para verificar: en blanco.
+    # Contacto de confirmación: lo escrito, y una línea para llenar a mano lo que falte.
     for (rot in c("Nombre", "Teléfono", "Correo")) {
+      valor <- .mtf_txt(ctx$contacto[[c(Nombre = "nombre", `Teléfono` = "telefono", Correo = "correo")[[rot]]]])
       .mtc_txt(rot, m + 6, y, pt, tk$soft, geo)
-      linea(m + 28, m + 120, y + 1.6)
+      if (nzchar(valor)) .mtc_txt(valor, m + 28, y, pt, tk$ink, geo) else linea(m + 28, m + 120, y + 1.6)
       y <- y + 8
     }
     y <- y + 4

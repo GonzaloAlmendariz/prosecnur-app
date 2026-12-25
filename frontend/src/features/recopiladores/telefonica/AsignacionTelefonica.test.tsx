@@ -199,3 +199,39 @@ describe("Telefónica › Asignación a operadores", () => {
     });
   });
 });
+
+describe("con un reparto en uso", () => {
+  it("la nueva asignación aleatoria muestra los casos que cambian y solo se guarda al aplicarla", async () => {
+    const previas: unknown[] = [];
+    const base = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/reparto/previa")) {
+        previas.push(JSON.parse(String(init?.body)));
+        return new Response(JSON.stringify({ total: 14, cambian: 6, por_operador: [], casos: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      const r = await base(url, init);
+      const cuerpo = await r.json() as Record<string, unknown>;
+      return new Response(JSON.stringify({ ...cuerpo, reparto_en_uso: { desde: ["2026-12-01T10:00:00Z"], se_puede_volver: [false] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    const boton = (t: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.trim() === t);
+    const pulsar = async (t: string) => { await act(async () => { boton(t)?.click(); await new Promise((r) => setTimeout(r, 20)); }); };
+    await act(async () => {
+      raiz.render(
+        <MemoryRouter>
+          <AsignacionTelefonica config={normalizarConfigTelefonica(payload(5, ASIGNACION))} hrefOperadores="/x" />
+        </MemoryRouter>,
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    await pulsar("Nueva asignación aleatoria");
+    expect(puts).toHaveLength(0);
+    expect(previas).toHaveLength(1);
+    expect(contenedor.textContent).toContain("6 casos cambian de operador. Los otros 8 se quedan con quien los tiene.");
+    await pulsar("Cancelar");
+    expect(puts).toHaveLength(0);
+    await pulsar("Nueva asignación aleatoria");
+    await pulsar("Aplicar");
+    expect(puts).toHaveLength(1);
+    expect(puts[0].asignacion.semilla).toBe(ASIGNACION.semilla + 1);
+  });
+});

@@ -202,7 +202,7 @@ describe("Hallazgos", () => {
     ]);
     expect(t.filas[0].id).toBe("c12");
     expect(t.filas[0].valores["h_ini"]).toBe("10.3");
-    expect(t.filas[0].valores["ampm"]).toBe("AM (1)");
+    expect(t.filas[0].valores["ampm"]).toBe("AM (código 1)");
     expect(t.filas[0].valores["fechas:lectura"]).toBe(
       "registró 10:15 en la hora armada con h, mi y ampm, anterior a \"10.3\" (10:30) en Hora de inicio",
     );

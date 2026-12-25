@@ -89,34 +89,18 @@
                "El batch sólo está disponible para un Monitoreo multiactor.")
   }
 
-  cache <- s$monitoreo_dashboard_cache_queries_summary %||% NULL
-  saved_token <- .acb_scalar(s$monitoreo_dashboard_cache_token_queries_summary)
-  expected_token <- .monitoreo_dashboard_cache_token(
-    snapshot, data, cfg, report_scope = "queries_summary"
-  )
-  if (!is.list(cache) || !nzchar(saved_token) || !identical(saved_token, expected_token)) {
-    .acb_error(
-      409, "E_ACREDITACION_BATCH_CACHE_STALE",
-      "La selección oficial de casos no corresponde al corte local vigente de Monitoreo."
-    )
-  }
-  internal <- ((cache$acreditacion_reports %||% list())$internal_queries %||% NULL)
-  if (!is.list(internal) ||
-      !identical(.acb_scalar(internal$schema), "monitoreo_acreditacion_internal_queries_v1")) {
-    .acb_error(409, "E_ACREDITACION_BATCH_CASE_ROLLUP",
-               "El cache persistido no contiene un case_rollup oficial compatible.")
-  }
-  records <- .acb_records(internal$case_rollup %||% list())
+  vigente <- .carga_rollup_vigente(s, snapshot, data, cfg)
+  records <- vigente$records
   if (!length(records)) {
     .acb_error(409, "E_ACREDITACION_BATCH_EMPTY",
-               "El case_rollup persistido no contiene casos efectivos materializables.")
+               "El corte de Monitoreo no tiene casos efectivos para llevar a Procesamiento.")
   }
   list(
     snapshot = snapshot,
     data = data,
     cfg = cfg,
-    cache_token = saved_token,
-    cache_fingerprint = .acb_hash(saved_token),
+    cache_token = vigente$token,
+    cache_fingerprint = .acb_hash(vigente$token),
     records = records
   )
 }
@@ -222,11 +206,12 @@
                "El processing_intake cambió o referencia una revisión de instrumento no vigente.")
   }
   intake_keys <- vapply(validation$entries, function(entry) .acb_scalar(entry$actor_key), character(1))
-  if (!setequal(unique(actor_keys), intake_keys) || anyDuplicated(intake_keys)) {
+  # Un público todavía sin formulario no detiene a los demás: queda fuera del lote hasta que se le asigne uno.
+  if (length(setdiff(intake_keys, actor_keys)) || anyDuplicated(intake_keys)) {
     .acb_error(422, "E_ACREDITACION_BATCH_ACTORS",
-               "Los actores del intake no coinciden exactamente con los actores efectivos del case_rollup.")
+               "Hay un público asignado que no tiene respuestas efectivas en el corte de Monitoreo.")
   }
-  ord <- match(sort(unique(actor_keys)), intake_keys)
+  ord <- order(intake_keys)
   list(intake = intake, entries = validation$entries[ord])
 }
 

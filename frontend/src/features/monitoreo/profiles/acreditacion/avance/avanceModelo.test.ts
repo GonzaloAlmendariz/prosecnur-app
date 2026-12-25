@@ -1,6 +1,7 @@
 import type { AcreditacionAdvanceCard } from "./tarjetasDeAvance";
 import { describe, expect, it } from "vitest";
 import {
+  barraContraMeta,
   diaDeMetaCumplida,
   efectivasPorCanal,
   marcasDeEje,
@@ -115,6 +116,21 @@ describe("casos por resolver", () => {
     ]);
     expect(casos.porTipo.find((tipo) => tipo.tipo === "incluido_con_salvedad")?.etiqueta).toBe("Asignadas por el supervisor");
     expect(insigniasDeAcreditacion(null, casos)).toEqual({ control: "23" });
+  });
+});
+
+describe("barraContraMeta", () => {
+  const de = (universe: number, effective: number, meta: number | null) => barraContraMeta({ universe, effective, meta } as unknown as AcreditacionAdvanceCard);
+
+  it("dos públicos con el mismo avance tienen la misma barra aunque su universo sea otro", () => {
+    expect(de(1800, 150, 300)).toEqual({ relleno: 50, marca: 100 });
+    expect(de(90, 25, 50)).toEqual({ relleno: 50, marca: 100 });
+  });
+
+  it("la barra llega a la marca al cumplir la meta y la pasa con el excedente", () => {
+    expect(de(500, 100, 100)).toEqual({ relleno: 100, marca: 100 });
+    expect(de(500, 200, 100)).toEqual({ relleno: 100, marca: 50 });
+    expect(de(200, 50, null)).toEqual({ relleno: 25, marca: null });
   });
 });
 

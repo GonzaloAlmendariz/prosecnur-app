@@ -979,3 +979,17 @@ button.rec-contactos-dist-fila.is-on {
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
 }
+
+/* ---- Lista propuesta para una ronda posterior ---- */
+
+.rec-lista-ronda {
+  max-width: 620px;
+  width: 100%;
+}
+
+.rec-lista-ronda-cifra {
+  font-size: var(--pulso-type-title-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
+}

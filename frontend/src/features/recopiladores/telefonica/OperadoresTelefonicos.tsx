@@ -15,10 +15,12 @@
 // pares de un mismo alto (C2); sin operadores, el vacío va dentro del panel (C3).
 
 import * as Popover from "@radix-ui/react-popover";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
+import type { AsignacionTelefonica } from "../../../api/materialTelefonicaReparto";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
-import { apiMaterialTelefonicaReparto, type RepartoTelefonico } from "../../../api/materialTelefonicaReparto";
+import { apiRepartoPrevio, type RepartoPrevio } from "../../../api/materialTelefonicaRepartoVigente";
+import { errorLegible } from "../../../components/entregables/generacionModelo";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -30,32 +32,36 @@ import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLis
 import "../campanas/campanas.css";
 import "../campanas/movimiento.css";
 import "./origen.css";
+import "./asignacion.css";
 import "../campanas/panelAccionEnFila.css";
+import { useAsignacionTelefonica } from "./AsignacionTelefonica";
+import { CambioDeReparto } from "./CambioDeReparto";
+import { VueltaAlReparto } from "./VueltaAlReparto";
+import { CargaPareja } from "./CargaPareja";
 import { parteDelTotal, rotuloDeCarga } from "./cargaDelOperador";
+import { compararConElPromedio, promedioPorOperador } from "./modeloCargaPareja";
 
 type Props = {
   config: ConfigTelefonica;
   guardando: boolean;
   guardar: (cambio: { responsables: string[] }) => Promise<boolean>;
+  /** Relee la configuración del shell tras aplicar o deshacer la propuesta de reparto. */
+  onCambio?: () => void;
 };
 
 const fmt = (n: number) => n.toLocaleString("es-PE");
 
-export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
+export function OperadoresTelefonicos({ config, guardando, guardar, onCambio }: Props) {
   const lista = config.responsables;
   const [nuevo, setNuevo] = useState("");
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
-  const [reparto, setReparto] = useState<RepartoTelefonico | null>(null);
-  const firma = lista.join("|");
-  useEffect(() => {
-    let vivo = true;
-    apiMaterialTelefonicaReparto(config.campaign_id)
-      .then((r) => { if (vivo) setReparto(r.reparto); })
-      .catch(() => { if (vivo) setReparto(null); });
-    return () => { vivo = false; };
-  }, [config.campaign_id, firma]);
+  const [cambio, setCambio] = useState<{ titulo: string; aplicar: () => Promise<boolean>; previa: RepartoPrevio } | null>(null);
+  const asignacion = useAsignacionTelefonica(config.campaign_id, config.revision, onCambio);
+  const reparto = asignacion.datos?.reparto ?? null;
   const delOperador = new Map((reparto?.disponible ? reparto.por_operador : []).map((p) => [p.operador, p]));
+  const promedio = reparto?.disponible ? promedioPorOperador(reparto) : 0;
+  const maximo = Math.max(0, ...[...delOperador.values()].map((p) => p.total));
   const totalDeCasos = [...delOperador.values()].reduce((n, p) => n + p.total, 0);
   const fichas = useFichasDeOperador(config.campaign_id);
   const estudio = useNombreOficial()?.trim() ?? "";
@@ -67,9 +73,27 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
     return guardar({ responsables: r.lista });
   };
 
+  // Con un reparto en uso, quitar o agregar a alguien que cambia casos de operador se muestra antes de guardarlo.
+  const enUso = Boolean(asignacion.datos?.en_uso.desde);
+  const mostrar = async (titulo: string, pedido: { responsables?: string[]; asignacion?: AsignacionTelefonica }, alAplicar: () => Promise<boolean>): Promise<boolean> => {
+    try {
+      const previa = await apiRepartoPrevio(config.campaign_id, pedido);
+      if (previa.cambian === 0) return await alAplicar();
+      setAviso("");
+      setCambio({ titulo, aplicar: alAplicar, previa });
+      return true;
+    } catch (e: unknown) {
+      setAviso(e instanceof Error ? errorLegible(e).causa : "No se pudo calcular el cambio de reparto.");
+      return false;
+    }
+  };
+
+  const cambiarLista = (r: ResultadoDeLista, titulo: string): Promise<boolean> =>
+    "error" in r || !enUso ? aplicar(r) : mostrar(titulo, { responsables: r.lista }, () => aplicar(r));
+
   const alAgregar = (e: FormEvent) => {
     e.preventDefault();
-    void aplicar(agregarOperador(lista, nuevo)).then((ok) => { if (ok) setNuevo(""); });
+    void cambiarLista(agregarOperador(lista, nuevo), `Ingreso de ${nuevo.trim()}`).then((ok) => { if (ok) setNuevo(""); });
   };
 
   return (
@@ -91,6 +115,26 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
           : "Quiénes llaman. Sus nombres son las opciones de la columna Responsable del libro de barrido."}
       </p>
       {reparto && !reparto.disponible && reparto.causa ? <p className="rec-terr-nota">Sin reparto de casos todavía. {reparto.causa}</p> : null}
+      {asignacion.datos && asignacion.vigente && !cambio ? (
+        <CargaPareja datos={asignacion.datos} vigente={asignacion.vigente} guardando={guardando || asignacion.guardando} enUso={enUso}
+          pedir={(a) => {
+            if (enUso) void mostrar("Propuesta de reparto", { asignacion: a }, () => { asignacion.pedir(a); return Promise.resolve(true); });
+            else asignacion.pedir(a);
+          }}
+        />
+      ) : null}
+      {cambio ? (
+        <CambioDeReparto
+          titulo={cambio.titulo}
+          previa={cambio.previa}
+          aplicando={guardando}
+          onCancelar={() => setCambio(null)}
+          onAplicar={() => { void cambio.aplicar().then((ok) => { if (ok) setCambio(null); }); }}
+        />
+      ) : asignacion.datos?.en_uso.se_puede_volver ? (
+        <VueltaAlReparto desde={asignacion.datos.en_uso.desde} ocupado={guardando || asignacion.guardando} onVolver={() => { void asignacion.volver(); }} />
+      ) : null}
+      {asignacion.error ? <p className="rec-terr-error" role="alert">{asignacion.error}</p> : null}
       {lista.length ? (
         <ul className="rec-tel-op-tarjetas" data-qa-geometry-group="material-campo/telefonica/operadores" data-qa-geometry-contract="equal">
           {lista.map((nombre) => (
@@ -106,12 +150,12 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
               ) : (
                 <>
                   <strong className="rec-tel-op-nombre">{nombre}</strong>
-                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} totalDeCasos={totalDeCasos} />
+                  <RepartoDeLaTarjeta reparto={delOperador.get(nombre) ?? null} totalDeCasos={totalDeCasos} promedio={promedio} maximo={maximo} />
                   <MenuDeOperador
                     nombre={nombre}
                     deshabilitado={guardando}
                     onRenombrar={() => { setAviso(""); setRenombrando(nombre); }}
-                    onQuitar={() => { void aplicar({ lista: quitarOperador(lista, nombre) }); }}
+                    onQuitar={() => { void cambiarLista({ lista: quitarOperador(lista, nombre) }, `Retiro de ${nombre}`); }}
                   />
                 </>
               )}
@@ -148,22 +192,26 @@ export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
 }
 
 /** Los casos del operador en el reparto vigente, su carga y sus cuotas. Sin reparto, nada. */
-function RepartoDeLaTarjeta({ reparto, totalDeCasos }: { reparto: { total: number; carga: number; casos: Record<string, number> } | null; totalDeCasos: number }) {
+function RepartoDeLaTarjeta({ reparto, totalDeCasos, promedio, maximo }: {
+  reparto: { total: number; carga: number; casos: Record<string, number> } | null; totalDeCasos: number; promedio: number; maximo: number;
+}) {
   if (!reparto) return null;
   const cuotas = Object.entries(reparto.casos).filter(([, n]) => n > 0);
   const parte = parteDelTotal(reparto.total, totalDeCasos);
+  const comparado = compararConElPromedio(reparto.total, promedio);
   return (
     <div className="rec-tel-op-reparto">
       <span className="rec-tel-op-casos"><b>{fmt(reparto.total)}</b> {reparto.total === 1 ? "caso" : "casos"}</span>
       {parte ? (
         <span className="rec-tel-op-parte" title={`${fmt(reparto.total)} de ${fmt(totalDeCasos)} casos repartidos`}>
-          <span className="rec-tel-op-parte-barra" aria-hidden><span style={{ width: `${Math.min(100, parte.pct)}%` }} /></span>
+          <span className="rec-tel-op-parte-barra" aria-hidden><span style={{ width: `${maximo ? Math.round((reparto.total / maximo) * 100) : 0}%` }} /></span>
           {parte.texto}
         </span>
       ) : null}
-      <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Salida a campo, Asignación">
+      {comparado ? <span className={`rec-tel-op-comparado is-${comparado.tono}`}>{comparado.texto}</span> : null}
+      {reparto.carga !== 1 ? <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Salida a campo, Asignación">
         {rotuloDeCarga(reparto.carga)}
-      </span>
+      </span> : null}
       {/* Auditoría M18: todas las tarjetas llevan sus cuotas, también la que atiende una sola. */}
       {cuotas.length ? (
         <ul className="rec-tel-op-cuotas" aria-label="Casos por cuota">

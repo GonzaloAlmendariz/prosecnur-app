@@ -352,3 +352,7 @@
   min-width: 500px;
 }
 
+
+/* Vinculación: solo la tabla de accesos, a todo el ancho. */
+.rec-access-layout[data-columnas="una"] { grid-template-columns: minmax(0, 1fr); }
+.rec-detalle-campos { display: grid; gap: 13px; margin-top: var(--pulso-space-3); }

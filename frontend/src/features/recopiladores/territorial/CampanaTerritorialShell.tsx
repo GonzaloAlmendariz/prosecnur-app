@@ -23,7 +23,7 @@ import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
 import { PageFrame } from "../../../components/PageFrame";
-import { SectionPillbar } from "../../../components/SectionPillbar";
+import { SeccionesDeCampana } from "../campanas/SeccionesDeCampana";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritorial";
@@ -81,7 +81,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const navigate = useNavigate();
   const direccion = useDireccion();
   const datos = useCampanaTerritorial(campana.id);
-  const { unidades, sinFuente, hojas, carga, error, recargar } = datos;
+  const { unidades, ponerUnidades, sinFuente, hojas, carga, error, recargar } = datos;
   const envio = unidades?.kind ?? null;
   const { seccion, pestana } = ajustarAlEnvio(resolverSeccionTerritorial(direccion?.seccion, direccion?.pestana), envio);
   // M4: «no alcanza» se mide en visitas con la respuesta y la ocupación del estudio, como en Selección.
@@ -220,6 +220,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <UnidadesTerritoriales
           campaignId={campana.id}
           unidades={unidades}
+          onUnidades={ponerUnidades}
           sinFuente={sinFuente}
           foco={direccion?.foco ?? null}
           hrefDeFoco={(foco) => hrefDe("preparacion", "manzanas", { foco })}
@@ -298,7 +299,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <BarraDeCampana
           cabecera={cabecera}
           secciones={(
-            <SectionPillbar
+            <SeccionesDeCampana
               modulo="material-campo"
               ariaLabel="Secciones de la campaña territorial"
               seccionActiva={seccion}

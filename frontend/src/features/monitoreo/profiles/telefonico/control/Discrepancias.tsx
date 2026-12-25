@@ -1,5 +1,5 @@
 import { formatDate } from "../formato";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Clipboard, Download, GitCompareArrows, Loader2, Save } from "../../../../../vendor/lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { apiMonitoreoTelefonicoDecidirDiscrepancia, type DecisionDeDiscrepancia } from "../../../../../api/monitoreoTelefonico";
@@ -21,7 +21,13 @@ import {
   rotuloDeDecision,
   SIN_RESPONSABLE,
 } from "./discrepanciasModel";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
+import { apiMonitoreoAcreditacionCaseReconciliation } from "../../../../../api/monitoreo";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
+import { AccionesDeSeleccion } from "../../../../../components/seleccion/AccionesDeSeleccion";
+import { CasillaDeSeleccion } from "../../../../../components/seleccion/CasillaDeSeleccion";
+import { useSeleccionDeFilas } from "../../../../../components/seleccion/useSeleccionDeFilas";
+import { useAccionesDeSupervision } from "./accionesDeSupervision";
 import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
 import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
@@ -73,6 +79,9 @@ export function Discrepancias({
   const elegido = vigentes.find((caso) => caso.codigo === foco) ?? visibles[0] ?? null;
   const gruposParaAvisar = responsable === TODOS ? grupos : grupos.filter((grupo) => grupo.responsable === responsable);
   const hayRotulo = useHayRotulo();
+  const marco = useRef<HTMLDivElement>(null);
+  const seleccion = useSeleccionDeFilas(visibles.map((caso) => caso.codigo));
+  const acciones = useAccionesDeSupervision(seleccion.elegidas);
 
   const copiar = async () => {
     try {
@@ -171,11 +180,12 @@ export function Discrepancias({
           <b>{responsable === TODOS ? "Casos que no coinciden" : `Casos de ${responsable}`}</b>
           <span>{cuentaDeLaTabla(resumenDeDiscrepancias(visibles))}</span>
         </header>
-        <div className="mon-ctl-tabla-marco mon-dsc-marco">
+        <div className="mon-ctl-tabla-marco mon-dsc-marco" ref={marco}>
           <table className="mon-ctl-tabla mon-dsc-tabla">
             {/* Anchos declarados (L28): con cinco nombres largos la Decisión
                 quedaba fuera del marco a 1440. */}
             <colgroup>
+              <col className="is-casilla" />
               <col className="is-codigo" />
               <col className="is-hoja" />
               <col className="is-kobo" />
@@ -184,6 +194,7 @@ export function Discrepancias({
             </colgroup>
             <thead>
               <tr>
+                <th scope="col" className="is-casilla"><CasillaDeSeleccion seleccion={seleccion} nombre="Seleccionar los casos de la tabla" /></th>
                 <th scope="col">Código</th>
                 <th scope="col">Hoja</th>
                 <th scope="col">Plataforma</th>
@@ -196,7 +207,8 @@ export function Discrepancias({
             </thead>
             <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón de su primera celda; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
               {visibles.map((caso) => (
-                <tr key={`${caso.sentido}-${caso.codigo}`} className={caso.codigo === elegido?.codigo ? "is-activo" : undefined} aria-current={caso.codigo === elegido?.codigo ? "true" : undefined}>
+                <tr key={`${caso.sentido}-${caso.codigo}`} className={[caso.codigo === elegido?.codigo ? "is-activo" : "", seleccion.esta(caso.codigo) ? "is-seleccionada" : ""].filter(Boolean).join(" ") || undefined} aria-current={caso.codigo === elegido?.codigo ? "true" : undefined}>
+                  <td className="is-casilla"><CasillaDeSeleccion seleccion={seleccion} clave={caso.codigo} nombre={`Seleccionar ${caso.codigo}`} /></td>
                   <th scope="row">
                     <button type="button" className="mon-dsc-codigo" onClick={() => escribirFoco(caso.codigo)}>{caso.codigo}</button>
                     {/* proGres bajo el código: en una columna propia la decisión quedaba cortada a 1440. */}
@@ -229,6 +241,7 @@ export function Discrepancias({
               ))}
             </tbody>
           </table>
+          <AccionesDeSeleccion seleccion={seleccion} acciones={acciones} unidad={["caso", "casos"]} marco={marco} />
         </div>
       </section>
       <ConflictosDeEnlace conflictos={conflictos} />
@@ -271,6 +284,13 @@ function FichaDeDiscrepancia({
       onStateChange?.(result.state);
       setEnvio({ guardando: false, error: "", hecho: true });
       setBorrador({ codigo: "", decision: "", nota: "" });
+      const { responseId: response_id, codigo: codpulso, decision: anterior, nota: note } = caso;
+      avisarConDeshacer(`Caso ${codpulso}: ${actual.decision === "cuenta" ? "cuenta" : "no cuenta"}`, async () => {
+        const vuelta = anterior === "pendiente"
+          ? await apiMonitoreoAcreditacionCaseReconciliation({ response_id, action: "undo" })
+          : await apiMonitoreoTelefonicoDecidirDiscrepancia({ response_id, codpulso, decision: anterior, note });
+        onStateChange?.(vuelta.state);
+      });
     } catch (error) {
       setEnvio({ guardando: false, error: (error as Error).message, hecho: false });
     }

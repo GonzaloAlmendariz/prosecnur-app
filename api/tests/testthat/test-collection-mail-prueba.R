@@ -74,6 +74,7 @@ test_that("preparar la prueba real sube al equipo con su etiqueta y crea el borr
     path <- sub("^https://us21\\.api\\.mailchimp\\.com/3\\.0", "", sub("\\?.*$", "", url))
     if (method == "GET" && grepl("/segments$", path)) return(.pru_ok(list(segments = segs)))
     if (method == "POST" && grepl("/segments$", path)) { segs[[length(segs) + 1L]] <<- list(id = 77L, name = body$name); return(.pru_ok(list(id = 77L))) }
+    if (method == "GET" && grepl("/segments/[0-9]+/members$", path)) return(.pru_ok(list(members = list(), total_items = 0L)))
     if (method == "POST" && grepl("/segments/[0-9]+$", path)) return(.pru_ok(list(total_added = length(body$members_to_add), errors = list())))
     if (method == "GET" && grepl("/merge-fields$", path)) return(.pru_ok(list(merge_fields = list(list(tag = "FNAME", name = "First Name")))))
     if (method == "POST" && grepl("/merge-fields$", path)) return(.pru_ok(list(tag = body$tag)))

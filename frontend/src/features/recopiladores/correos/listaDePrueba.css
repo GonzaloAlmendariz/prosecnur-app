@@ -44,3 +44,14 @@
 /* Quitar es secundario: gris, y rojo solo al pasar el cursor. */
 .rec-pru-quitar.pulso-button { color: var(--pulso-text-soft); }
 .rec-pru-quitar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }
+
+.rec-pru-persona {
+  display: grid;
+  gap: 2px;
+}
+
+.rec-pru-en-lista {
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  white-space: normal;
+}

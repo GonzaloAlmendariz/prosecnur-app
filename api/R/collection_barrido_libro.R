@@ -133,7 +133,9 @@
     lapply(unlist(x$estratos), fila, grupo = "base", excluible = TRUE),
     list(fila("Responsable", "asignacion"), fila("Status", "operador")),
     if (isTRUE(x$telefono_encuesta)) list(fila(.MBL_TELEFONO_ENCUESTA, "operador")),
-    list(fila("Intentos", "operador"), fila("Fecha", "operador"), fila(x$observacion %||% .MBP_OBSERVACION, "operador")),
+    list(fila("Intentos", "operador"), fila("Fecha", "operador")),
+    lapply(.MBP_RELLAMADA, fila, grupo = "operador", excluible = TRUE),
+    list(fila(x$observacion %||% .MBP_OBSERVACION, "operador")),
     if (reemplazo) lapply(.MBP_REEMPLAZO, fila, grupo = "reemplazo"))
 }
 
@@ -277,7 +279,14 @@
                      gridExpand = TRUE, stack = TRUE)
   texto <- intersect(c(p$llave, paste("Teléfono", seq_len(p$telefonos)), "Reemplaza a", "Reemplazado por"), col$todas)
   if (length(texto)) openxlsx::addStyle(wb, h, openxlsx::createStyle(numFmt = "@"), rows = cuerpo, cols = idx(texto), gridExpand = TRUE, stack = TRUE)
-  openxlsx::addStyle(wb, h, openxlsx::createStyle(numFmt = "dd/mm/yyyy", locked = FALSE), rows = cuerpo, cols = idx("Fecha"), stack = TRUE)
+  formato <- function(nombre, fmt) {
+    if (nombre %in% col$todas) {
+      openxlsx::addStyle(wb, h, openxlsx::createStyle(numFmt = fmt, locked = FALSE), rows = cuerpo, cols = idx(nombre), stack = TRUE)
+    }
+  }
+  formato("Fecha", "dd/mm/yyyy")
+  formato(.MBP_RELLAMADA[[1]], "dd/mm/yyyy")
+  formato(.MBP_RELLAMADA[[2]], "hh:mm")
   # El correlativo centrado: alineado a la derecha se pega a la llave, que va a la izquierda.
   openxlsx::addStyle(wb, h, openxlsx::createStyle(halign = "center"), rows = cuerpo, cols = idx(.MBP_COD_PULSO), stack = TRUE)
   anchos <- vapply(col$todas, function(c) {
@@ -298,6 +307,7 @@
   valida("Intentos", type = "whole", operator = "greaterThanOrEqual", value = 0)
   valida("Tanda", type = "whole", operator = "greaterThanOrEqual", value = 1)
   valida("Fecha", type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
+  valida(.MBP_RELLAMADA[[1]], type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
   valida(.MBP_REEMPLAZO[[3]], type = "list", value = '"Sí,No"')
 
   # La fila de "Contactar después" resaltada entera; el Status que falta con Intentos o Fecha, en rojo suave.

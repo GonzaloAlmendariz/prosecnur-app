@@ -69,7 +69,7 @@ export { bindingLabel, materialFieldBinding, materialFieldCanvasLabel } from "./
  * Sin plan no se inventa un denominador: se dice la cuenta a secas, porque «0
  * de 0» promete una comparación que no se puede hacer.
  */
-const A_ACCESOS = serializarDireccion({ modulo: "material-campo", seccion: "preparacion", pestana: "canales" });
+const A_ACCESOS = serializarDireccion({ modulo: "material-campo", modo: "aulas", seccion: "preparacion", pestana: "canales" });
 const conMayuscula = (t: string) => (t ? t.charAt(0).toLocaleUpperCase("es-PE") + t.slice(1) : t);
 
 export function cuentaDeFichas(hechas: number, delPlan: number): string {
@@ -322,11 +322,11 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
       {motivoBloqueo ? (
         <Alert
           kind="warn"
-          acciones={onIr ? <PulsoButton variant="secondary" size="sm" onClick={() => onIr(A_ACCESOS)}>Ir a Accesos</PulsoButton> : undefined}
+          acciones={onIr ? <PulsoButton variant="secondary" size="sm" onClick={() => onIr(A_ACCESOS)}>Ir a Canales</PulsoButton> : undefined}
         >
           <span className="rec-paq-bloqueo">
             <strong>{motivoBloqueo}</strong>{" "}
-            Los accesos se preparan en la sección Accesos: cada curso-horario recibe ahí el enlace que va en su QR.
+            Los accesos se preparan en Canales: cada curso-horario recibe ahí el enlace que va en su QR.
           </span>
         </Alert>
       ) : null}

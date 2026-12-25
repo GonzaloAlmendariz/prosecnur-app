@@ -3,7 +3,7 @@ import { Check, GraduationCap, Wand2 } from "../../../../vendor/lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { contar } from "../../fuentes/vocabulario";
 import {
-  codigosOrdenados, codigosSinMapear, etiquetasGuardables, propuestaPorOrden,
+  codigosOrdenados, codigosSinMapear, esMismoNombre, etiquetasGuardables, propuestaPorNombre,
   veredictoDelCruce, type MapaFacultades,
 } from "./facultadDeclarada";
 import "./aulasFacultadDeclarada.css";
@@ -18,12 +18,10 @@ import "./aulasFacultadDeclarada.css";
  * la está llenando gente de otra — que es de lo que avisa la hoja «Control de
  * facultad».
  *
- * **Propone, no supone.** El cuestionario lista las facultades en alfabético y
- * los códigos van del 1 en adelante, así que el emparejamiento por orden
- * acierta casi siempre; se ofrece con un botón, se ve entero y alguien lo
- * confirma. Y al guardar, el motor devuelve cuánto coincide: con el catálogo
- * bien, 95 %; corrido una sola posición, 1 %. Esa devolución es lo que
- * convierte quince desplegables en una decisión verificable.
+ * **Propone, no supone.** Cuando el código es el propio nombre de la facultad,
+ * el par se ofrece con un botón y dice "mismo nombre"; lo demás queda sin
+ * declarar para que la persona elija. Al guardar, el motor devuelve cuánto
+ * coincide: con el catálogo bien, 95 %; corrido una sola posición, 1 %.
  */
 
 export type AulasFacultadDeclaradaProps = {
@@ -60,10 +58,12 @@ export default function AulasFacultadDeclarada({
   const veredicto = useMemo(() => veredictoDelCruce(control), [control]);
 
   const propuesta = useMemo(
-    () => propuestaPorOrden(codigos, facultadesDelPlan),
+    () => propuestaPorNombre(codigos, facultadesDelPlan),
     [codigos, facultadesDelPlan],
   );
-  const puedeProponer = Object.keys(propuesta).length > 0;
+  const iguales = Object.keys(propuesta).length;
+  // Lo que la persona ya eligió se respeta: solo se ofrece si queda algo por emparejar.
+  const puedeProponer = Object.keys(propuesta).some((codigo) => !(codigo in guardables));
 
   const editar = (siguiente: Partial<{ variable: string; mapa: MapaFacultades }>) => {
     setEditado({ variable, mapa, ...siguiente });
@@ -94,11 +94,13 @@ export default function AulasFacultadDeclarada({
               type="button"
               disabled={!puedeProponer}
               title={puedeProponer
-                ? "El cuestionario suele listar las facultades en alfabético; esto empareja por orden para que sólo tengas que revisarlo"
-                : `No se puede proponer: la base trae ${contar(codigos.length, "código", "códigos")} y el plan conoce ${contar(facultadesDelPlan.length, "facultad", "facultades")}. Emparejar por posición correría el catálogo entero.`}
-              onClick={() => editar({ mapa: propuesta })}
+                ? `${contar(iguales, "código se llama", "códigos se llaman")} igual que una facultad del plan. Los demás quedan sin declarar.`
+                : iguales
+                  ? "Los códigos que se llaman igual que una facultad ya están emparejados."
+                  : "Ningún código se llama igual que una facultad del plan. Cada uno se elige en su lista."}
+              onClick={() => editar({ mapa: { ...propuesta, ...guardables } })}
             >
-              <Wand2 size={14} aria-hidden="true" /> Proponer por orden alfabético
+              <Wand2 size={14} aria-hidden="true" /> Emparejar los nombres iguales
             </button>
             {faltan.length ? (
               <span className="aulas-facultad-faltan">
@@ -116,9 +118,10 @@ export default function AulasFacultadDeclarada({
                   value={mapa[codigo] ?? ""}
                   onChange={(e) => editar({ mapa: { ...mapa, [codigo]: e.target.value } })}
                 >
-                  <option value="">sin asignar</option>
+                  <option value="">sin declarar</option>
                   {facultadesDelPlan.map((f) => <option key={f} value={f}>{f}</option>)}
                 </select>
+                {esMismoNombre(codigo, mapa[codigo] ?? "") ? <small className="aulas-facultad-igual">mismo nombre</small> : null}
               </li>
             ))}
           </ul>

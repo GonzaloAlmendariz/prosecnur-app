@@ -327,7 +327,8 @@ codificacion_aplicar_encuesta <- function(sid) {
       func = .codif_apply_job_runner,
       args = l$args,
       on_complete = function(j) {
-        .codif_apply_complete(j$sid, l$target_base, j$result_data, data_fid_partida = l$data_fid_partida)
+        .codif_apply_complete(j$sid, l$target_base, j$result_data, data_fid_partida = l$data_fid_partida,
+                              codigos = l$codigos)
       }
     )
   } else {
@@ -344,7 +345,7 @@ codificacion_aplicar_encuesta <- function(sid) {
         publico <- NULL
         for (k in seq_along(lotes)) {
           r <- .codif_apply_complete(j$sid, lotes[[k]]$target_base, resultados[[k]],
-                                     data_fid_partida = lotes[[k]]$data_fid_partida)
+                                     data_fid_partida = lotes[[k]]$data_fid_partida, codigos = lotes[[k]]$codigos)
           if (k == 1L) publico <- r
         }
         publico

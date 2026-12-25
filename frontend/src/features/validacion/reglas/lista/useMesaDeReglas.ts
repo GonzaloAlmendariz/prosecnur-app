@@ -28,6 +28,7 @@ import {
 } from "../../../../api/client";
 import { apiAuditar, normalizarCifrasHallazgos } from "../../../../api/validacionAuditoria";
 import { pedirCatalogoCompleto, type CatalogoDeReglas } from "../../../../api/validacionCatalogo";
+import { avisarConDeshacer } from "../../../../components/avisoConDeshacer";
 import { useJob } from "../../../../hooks/useJob";
 import { pedirInventario } from "../../inventarioDeBase";
 import { useValidacionStore } from "../../store";
@@ -89,6 +90,12 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
   const [ocupado, setOcupado] = useState("");
   const [error, setError] = useState("");
   const [trabajo, setTrabajo] = useState<{ id: string; origen: OrigenDeAuditoria } | null>(null);
+  // Deshacer desde otra pestaña de Validación: esta ya no está, y se vuelve a leer la que esté abierta.
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => { montado.current = false; };
+  }, []);
   const secuencia = useRef(0);
   const alTerminarRef = useRef(alTerminarAuditoriaDelPanel);
   alTerminarRef.current = alTerminarAuditoriaDelPanel;
@@ -132,21 +139,30 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
     void recargar();
   }, [recargar, version]);
 
+  const avisarYReleer = useCallback((hecho: string, revertir: () => Promise<unknown>) => {
+    avisarConDeshacer(hecho, async () => {
+      await revertir();
+      if (montado.current) await recargar();
+      else useValidacionStore.getState().bumpVersion();
+    });
+  }, [recargar]);
+
   /** Corre una escritura con su rótulo de espera y, al terminar, vuelve a leer la mesa. */
   const escribir = useCallback(
-    async (rotulo: string, accion: () => Promise<unknown>) => {
+    async (rotulo: string, accion: () => Promise<unknown>, vuelta?: { hecho: string; revertir: () => Promise<unknown> }) => {
       setOcupado(rotulo);
       setError("");
       try {
         await accion();
         await recargar();
+        if (vuelta) avisarYReleer(vuelta.hecho, vuelta.revertir);
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setOcupado("");
       }
     },
-    [recargar],
+    [avisarYReleer, recargar],
   );
 
   /**
@@ -163,32 +179,45 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
   /** Activa o desactiva una regla: las propias por su PUT, las del formulario y del operativo por su PATCH. */
   const alternarActiva = useCallback(
     (regla: ReglaDelCatalogo, activa: boolean, motivo?: string) => {
+      const hecho = `Regla ${activa ? "activada" : "desactivada"}: ${regla.nombre}`;
       if (regla.origen === "propia") {
         return escribir(activa ? "Activando la regla" : "Desactivando la regla", () =>
-          apiV2ReglasCustomUpdate(regla.id, { activa }, baseNombre));
+          apiV2ReglasCustomUpdate(regla.id, { activa }, baseNombre),
+        { hecho, revertir: () => apiV2ReglasCustomUpdate(regla.id, { activa: !activa }, baseNombre) });
       }
       const id = regla.id_motor;
       if (!id) return Promise.resolve();
       return escribir(activa ? "Activando la regla" : "Desactivando la regla", () =>
-        apiV2InstrumentoReglaToggleActiva(id, activa, baseNombre, motivo));
+        apiV2InstrumentoReglaToggleActiva(id, activa, baseNombre, motivo),
+      { hecho, revertir: () => apiV2InstrumentoReglaToggleActiva(id, !activa, baseNombre, regla.motivo_desactivada ?? undefined) });
     },
     [baseNombre, escribir],
   );
 
   const eliminarPropia = useCallback(
-    (id: string) => escribir("Eliminando la regla", () => apiV2ReglasCustomDelete(id, baseNombre)),
-    [baseNombre, escribir],
+    (id: string) => {
+      const regla = complementos.propias?.find((r) => r.id === id);
+      return escribir("Eliminando la regla", () => apiV2ReglasCustomDelete(id, baseNombre),
+        regla && { hecho: `Regla eliminada: ${regla.nombre}`, revertir: () => apiV2ReglasCustomCreate(regla, baseNombre) });
+    },
+    [baseNombre, complementos.propias, escribir],
   );
 
   /** Excluir pide el motivo y lo manda solo para la que se agrega; reponer no lo pide (vara V5). */
   const excluirPregunta = useCallback(
     (variable: string, excluir: boolean, motivo?: string) => {
       const actuales = complementos.excluidas?.variables ?? [];
+      const motivoPrevio = complementos.excluidas?.motivos?.[variable]?.motivo;
       const siguientes = excluir
         ? [...new Set([...actuales, variable])]
         : actuales.filter((v) => v !== variable);
       return escribir(excluir ? "Dejando la pregunta fuera de la auditoría" : "Devolviendo la pregunta a la auditoría", () =>
-        apiV2InstrumentoVariablesExcluidasSave(siguientes, baseNombre, excluir && motivo ? { [variable]: motivo } : undefined));
+        apiV2InstrumentoVariablesExcluidasSave(siguientes, baseNombre, excluir && motivo ? { [variable]: motivo } : undefined),
+      {
+        hecho: excluir ? `${variable} quedó fuera de la auditoría` : `${variable} volvió a la auditoría`,
+        revertir: () => apiV2InstrumentoVariablesExcluidasSave(
+          actuales, baseNombre, !excluir && motivoPrevio ? { [variable]: motivoPrevio } : undefined),
+      });
     },
     [baseNombre, complementos.excluidas, escribir],
   );
@@ -219,9 +248,11 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
       const payload = comoCuerpoDelCliente(cuerpo);
       setOcupado("Guardando la regla");
       try {
+        const previa = complementos.propias?.find((r) => r.id === payload.id);
+        let creada = "";
         if (payload.id) await apiV2ReglasCustomUpdate(payload.id, payload, baseNombre);
         else {
-          await apiV2ReglasCustomCreate(payload, baseNombre);
+          creada = (await apiV2ReglasCustomCreate(payload, baseNombre)).regla.id;
           if (sugerida) {
             setComplementos((c) => (c.semillas ? { ...c, semillas: sinLaSugeridaAnadida(c.semillas, sugerida) } : c));
           }
@@ -231,11 +262,15 @@ export function useMesaDeReglas({ alTerminarAuditoriaDelPanel }: { alTerminarAud
           setTrabajo({ id: lanzada.job_id, origen: "panel" });
         }
         await recargar();
+        if (creada || previa) {
+          avisarYReleer(`Regla ${creada ? "creada" : "guardada"}: ${payload.nombre}`, () =>
+            (previa ? apiV2ReglasCustomUpdate(previa.id, previa, baseNombre) : apiV2ReglasCustomDelete(creada, baseNombre)));
+        }
       } finally {
         setOcupado("");
       }
     },
-    [baseNombre, recargar],
+    [avisarYReleer, baseNombre, complementos.propias, recargar],
   );
 
   // El trabajo de la auditoría: al terminar se vuelve a leer la mesa (o, desde el panel, se va a Hallazgos).

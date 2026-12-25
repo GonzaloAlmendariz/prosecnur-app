@@ -18,12 +18,14 @@ import "../../../app/tokens-datos.css";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { RespuestasDeAplicar } from "./RespuestasDeAplicar";
 
+import type { PreguntaCambiada } from "../../../api/codificacionCambios";
 import type { PlanPregunta } from "../../../api/dashboard";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { ArrowRight, Tags } from "../../../vendor/lucide-react";
 import { FichaDePlan } from "./FichaDePlan";
 import { cambioDeLaBase, codigosDeDetalle, etiquetaDePregunta, ROTULO_DE_ORIGEN, tipoDeFicha } from "./modeloAplicar";
 import { PanelAplicar } from "./PanelAplicar";
+import { TablaDeCambios } from "./TablaDeCambios";
 import { NombreDeCampo } from "./NombreDeCampo";
 
 const VISTAS_DEL_DETALLE = [
@@ -31,11 +33,13 @@ const VISTAS_DEL_DETALLE = [
   { id: "respuestas", rotulo: "Respuestas" },
 ] as const;
 
-export function DetalleAplicar({ id, pregunta, vistaPedida }: {
+export function DetalleAplicar({ id, pregunta, vistaPedida, cambiada = null }: {
   id: string;
   pregunta: PlanPregunta;
   /** "Ver qué cambia" de la franja pide la vista de Respuestas; cada pedido es un número nuevo. */
   vistaPedida?: number;
+  /** Si sus códigos cambiaron después de aplicarlos, la tabla muestra la cifra de la base y la de Codificar. */
+  cambiada?: PreguntaCambiada | null;
 }) {
   const codigos = codigosDeDetalle(pregunta);
   const cambio = cambioDeLaBase(pregunta);
@@ -97,6 +101,8 @@ export function DetalleAplicar({ id, pregunta, vistaPedida }: {
       </div>
       {enRespuestas ? (
         <RespuestasDeAplicar parent={pregunta.parent} enfocar={porEnfocar} onEnfocado={enfocado} />
+      ) : cambiada?.codigos.length ? (
+        <TablaDeCambios pregunta={cambiada} />
       ) : codigos.length > 0 ? (
         <div
           className="pulso-aplicar-codigos"

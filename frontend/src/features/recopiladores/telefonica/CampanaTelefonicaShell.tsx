@@ -17,7 +17,7 @@ import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
 import { PageFrame } from "../../../components/PageFrame";
-import { SectionPillbar } from "../../../components/SectionPillbar";
+import { SeccionesDeCampana } from "../campanas/SeccionesDeCampana";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
@@ -151,7 +151,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
         <BarraDeCampana
           cabecera={cabecera}
           secciones={(
-            <SectionPillbar
+            <SeccionesDeCampana
               modulo="material-campo"
               ariaLabel="Secciones de la campaña telefónica"
               seccionActiva={seccion}

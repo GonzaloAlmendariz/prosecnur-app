@@ -213,6 +213,7 @@ collection_territorial_unidades <- function(sid, campaign_id) {
     lapply(.hojas_ruta_envio_rows(envio[["sample"]]$blocks), .mcamp_territorial_unidad, role = "titular"),
     lapply(.hojas_ruta_envio_rows(envio[["sample"]]$replacement_blocks), .mcamp_territorial_unidad, role = "reemplazo")
   )
+  units <- .mtco_en_unidades(s, id, units)
   list(ok = TRUE, campaign_id = id, fase = fase, kind = "ump", source = .MCAMP_TERRITORIAL_SOURCE,
        unit_type = .MCAMP_TERRITORIAL_UNIT_TYPE, units = units,
        n_titulares = as.integer(envio$n_titulares), n_reemplazos = as.integer(envio$n_reemplazos),

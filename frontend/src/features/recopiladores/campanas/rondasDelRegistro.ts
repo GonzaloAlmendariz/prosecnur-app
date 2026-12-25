@@ -39,10 +39,10 @@ export function agruparPorPublico(campanas: readonly CampanaMaterial[]): { grupo
   return { grupos: salida, sueltas };
 }
 
-/** «Ronda 2, viene de «Invitación a egresados»» o, sin ronda, de qué campaña viene. */
+/** "ronda 2" si su nombre todavía no lo dice; sin ronda, de qué campaña viene. */
 export function procedenciaDe(c: CampanaMaterial, nombreDe: (id: string) => string | null): string | null {
-  const ronda = c.relacion?.ronda ?? null;
+  const ronda = c.relacion?.ronda ? `ronda ${c.relacion.ronda}` : null;
+  if (ronda) return c.name.toLocaleLowerCase("es-PE").includes(ronda) ? null : ronda;
   const madre = c.relacion?.viene_de ? nombreDe(c.relacion.viene_de) : null;
-  if (ronda) return madre ? `Ronda ${ronda}, viene de "${madre}"` : `Ronda ${ronda}${ronda === 1 ? ", la primera" : ""}`;
-  return madre ? `Viene de "${madre}"` : null;
+  return madre ? `viene de "${madre}"` : null;
 }

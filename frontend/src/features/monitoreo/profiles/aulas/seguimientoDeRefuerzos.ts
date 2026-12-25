@@ -1,3 +1,4 @@
+import { aulaAplicada } from "./aulaAplicada";
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { esMuestraAgendada } from "./muestraAgendada";
 
@@ -96,9 +97,7 @@ export type SeguimientoDeRefuerzos = {
  * eje de muestra lo teclea una persona y llega tarde—.
  */
 export function pasoDelRefuerzo(fila: MonitoreoAulasPlanRow): PasoDelRefuerzo {
-  if (numero(fila.respuestas_validas) > 0) return "aplicado";
-  const op = texto(fila.operational_status).toLowerCase();
-  if (["aplicada", "cerrada", "parcial"].includes(op)) return "aplicado";
+  if (aulaAplicada(fila)) return "aplicado";
   // Las DOS formas del mismo estado. El backend normaliza antes de publicar
   // —medido: el payload trae `refuerzo_por_contactar`—, pero el libro teclea
   // «REFUERZO POR CONTACTAR» y en este perfil ya hubo una vía que entregó la

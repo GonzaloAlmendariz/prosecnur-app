@@ -889,28 +889,6 @@
 /* Checklist F18: debajo de los tipos, el camino a Hojas de ruta cuando el territorial espera el envío. */
 .rec-nueva-ir-hojas { margin: var(--pulso-space-2) 0 0; font-size: var(--pulso-type-body-size); }
 
-/* Revamp v5: el registro por público y ronda (acreditación). */
-.rec-campanas-publico {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-}
-.rec-campanas-publico-titulo {
-  display: flex;
-  align-items: baseline;
-  gap: var(--pulso-space-2);
-  margin: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: 650;
-  color: var(--pulso-text);
-  text-transform: capitalize;
-}
-.rec-campanas-publico-titulo small {
-  font-size: var(--pulso-type-body-size);
-  font-weight: 500;
-  color: var(--pulso-text-faint);
-  text-transform: none;
-}
 .rec-campana-procedencia {
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-soft);

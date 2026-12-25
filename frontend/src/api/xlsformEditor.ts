@@ -2,6 +2,7 @@
 // Extraído de client.ts (split por dominio, 2026-07). Los consumidores
 // importan del barrel ./client; este módulo no cambia el contrato.
 
+import type { EfectoDelUniverso, TrabajoConservado } from "./cargaTrabajo";
 import { ApiError, apiFetch, handle, headers } from "./core";
 import { normalizarCambiosDeRespuestas, type EstudioBase, type EstudioLogicSyncResult, type EstudioPayload } from "./estudio";
 import { type AsyncJobStart, type CamposDeEntregable, camposDeEntregable, jobResultDomainError, type JobStart } from "./jobs";
@@ -1217,6 +1218,9 @@ export async function apiCargaInstrumento(file_id: string) {
       secciones: string[];
       n_listas_opciones: number;
     };
+    trabajo?: TrabajoConservado | null;
+    /** El formulario no calza con las respuestas de la base, que sigue con el anterior. */
+    pendiente?: { causa: string } | null;
   }>(
     await apiFetch("/api/carga/instrumento", {
       method: "POST",
@@ -1342,6 +1346,7 @@ export async function apiCargaData(file_id: string) {
       preview_filas: Record<string, unknown>[];
     };
     cambios?: unknown;
+    trabajo?: TrabajoConservado | null;
   }>(
     await apiFetch("/api/carga/data", {
       method: "POST",
@@ -1365,12 +1370,16 @@ export type CargaUniverseFilterConfig = {
 
 export type CargaUniverseVariable = {
   variable: string;
+  /** El enunciado del formulario; "" si no lo tiene. */
+  label?: string;
   type?: string | null;
   n_distinct?: number;
 };
 
 export type CargaUniverseObservedValue = {
   value: string;
+  /** La etiqueta de la opción en el formulario; "" si no la tiene. */
+  label?: string;
   count: number;
   missing?: boolean;
 };
@@ -1402,6 +1411,7 @@ export type CargaUniverseFilterPreview = {
   summary: CargaUniverseSummary;
   observed_values: CargaUniverseObservedValue[];
   warnings?: string[];
+  trabajo?: EfectoDelUniverso | null;
 };
 
 function cargaUniverseFilterQuery(baseNombre?: string | null) {
@@ -1756,7 +1766,24 @@ export type CargaMonitoreoHandoffValidity =
   | "status_var"
   | "status_candidate"
   | "all_rows"
+  /** Aulas y telefónico: la regla del modo en Monitoreo, no una columna de estado. */
+  | "monitoreo"
   | "";
+
+/** Respuestas que no entran a la base, con la causa. */
+export type RespuestasExcluidas = { motivo: string; respuestas: number };
+
+/** Un público del estudio multiactor con todos sus canales reunidos. */
+export type PublicoDelTraslado = {
+  actor_key: string;
+  actor: string;
+  canales: string[];
+  respuestas: number;
+  efectivas: number;
+  excluidas: RespuestasExcluidas[];
+  /** Versiones publicadas que no declaran la encuesta de SurveyMonkey de este público. */
+  formularios_sin_vinculo?: string[];
+};
 
 export type CargaMonitoreoHandoffSource = {
   source_id: string;
@@ -1765,6 +1792,7 @@ export type CargaMonitoreoHandoffSource = {
   kobo_asset_uid: string;
   validity: CargaMonitoreoHandoffValidity | string;
   counts: { processable: number; total: number };
+  excluidas?: RespuestasExcluidas[];
 };
 
 export type CargaMonitoreoHandoffStatus = {
@@ -1799,6 +1827,10 @@ export type CargaMonitoreoHandoffStatus = {
   };
   // Fuentes promovibles del snapshot (camino general); vacio en territorial.
   sources?: CargaMonitoreoHandoffSource[];
+  /** Modo multiactor: una fila por público. */
+  publicos?: PublicoDelTraslado[];
+  /** Fecha y hora del corte de Monitoreo. */
+  corte?: string;
   already_promoted: boolean;
   existing_base:
     | { present: false }

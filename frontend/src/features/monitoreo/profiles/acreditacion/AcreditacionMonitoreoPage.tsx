@@ -74,6 +74,7 @@ import { readinessDeAcreditacion, useLecturaCompleta, useNavegacionAcreditacion 
 import { chipsDeCabecera, pestanaConLienzo, rotuloEnTarjeta } from "./navegacion/chipsDeCabecera";
 import { CabeceraDeTarjeta, RotuloDePestanaContexto, RotuloEnBarra } from "./navegacion/rotuloDePestana";
 import { SubvistaConRotulo } from "./navegacion/SubvistaConRotulo";
+import { esFuenteTelefonica, estudioConTelefono } from "./navegacion/canalTelefonico";
 import { PorPublico } from "./avance/PorPublico";
 import { EmbudoDeRespuestas, Resumen } from "./avance/Resumen";
 import { PorResolver } from "./control/casos/PorResolver";
@@ -283,6 +284,7 @@ import { phoneQuotaGoalHasActor, phoneQuotaGoalTotal, phoneQuotaRemoveGoal, phon
 import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptValue, phoneDurationAlertThreshold, phoneDurationAlertDisplayDetail, phoneAlertCaseCount, phoneContractReadyCount, acreditacionPhoneAlertSignalRows } from "../../core/alertasTelefonicasComunes";
 import { formatCaseLabel, isTelefonicoMonitoreoState, pctFrom, unknownArray } from "../../core/baseComunTelAcr";
 import { AcreditacionCumplimientoBadge } from "../../core/CumplimientoChip";
+import { avisarDecisionDeCaso } from "../../core/avisarDecisionDeCaso";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 
@@ -381,7 +383,7 @@ export type AcreditacionProfileMode = "acreditacion" | "telefonico";
 type AcreditacionActionStatus = { tone: "success" | "error" | "info"; message: string } | null;
 type AcreditacionCaseReconciliationPayload = {
   response_id: string;
-  action: "keep_excluded" | "include_with_caveat";
+  action: "keep_excluded" | "include_with_caveat" | "undo";
   candidate_id?: string;
   note?: string;
 };
@@ -5582,7 +5584,7 @@ export function buildAcreditacionSourceActorRoster(
     const actor = String(source.dimensions?.actor ?? "").trim();
     const actorKey = normalizeSourceMatch(actor);
     if (!actorKey) return;
-    const phoneEnabled = normalizeSourceMatch(source.dimensions?.canal) === "telefonico";
+    const phoneEnabled = esFuenteTelefonica(source);
     const current = roster.get(actorKey);
     roster.set(actorKey, current
       ? {
@@ -12676,7 +12678,7 @@ function renderAcreditacionView(
     // (384) sobre un barrido que estaba en cero. Sin fuente propia se pasa 0 y
     // la vista dice S/D, nunca otro denominador.
     const esEstudioTelefonico = isTelefonicoMonitoreoState(options.state);
-    if ((options.activePhoneTab ?? "resumen") === "incidencia") return <Reintentos reports={reports} state={options.state} />; // Control › Reintentos (A4).
+    if ((options.activePhoneTab ?? "resumen") === "incidencia") return <Reintentos reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} />; // Control › Reintentos (A4).
     if ((options.activePhoneTab ?? "resumen") === "resumen" && !esEstudioTelefonico) return <Barrido reports={reports} state={options.state} />; // Control › Barrido (A5).
     if (options.activePhoneTab === "responsables" && !esEstudioTelefonico) return <Equipo reports={reports} state={options.state} />; // Control › Equipo (A5).
     if (options.activePhoneTab === "alertas" && !esEstudioTelefonico) return <Calidad reports={reports} state={options.state} />; // Control › Calidad (A5).
@@ -12728,7 +12730,7 @@ function renderAcreditacionView(
   const controlRows = client?.controls?.length ? client.controls : rowsFromSheets(reports.sheets, ["control", "segmento", "meta"]);
   const tarjetasDeAvance = advanceCardsFromRows(actorRows as Array<Record<string, unknown>>, options.state?.config?.goals ?? []);
   if (view === "avance" && options.activeAdvanceTab === "actores") { // Avance › Por público (A2).
-    return <PorPublico tarjetas={tarjetasDeAvance} diarioGeneral={dailyRows} diarioPorPublico={client?.daily_actor ?? []} fuentes={sourceRows} />;
+    return <PorPublico tarjetas={tarjetasDeAvance} diarioGeneral={dailyRows} diarioPorPublico={client?.daily_actor ?? []} fuentes={sourceRows} fases={options.state?.config?.strategy_phases ?? []} />;
   }
   if (view === "avance" && options.activeAdvanceTab === "encuestas") {
     const porFuente = (
@@ -13394,9 +13396,9 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       setSavingAcreditacion(false);
     }
   }, [clearScopeStateCache]);
-  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload) => {
+  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload, esVuelta = false): Promise<boolean> => {
     const responseId = payload.response_id.trim();
-    if (!responseId) return;
+    if (!responseId) return false;
     setCaseReconciliationBusyId(responseId);
     setCaseReconciliationStatus(null);
     setError("");
@@ -13417,16 +13419,19 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
         tone: "success",
         message: result.decision.action === "include_with_caveat"
           ? "Caso incluido con salvedad y reporte actualizado."
-          : "Caso mantenido fuera del avance y reporte actualizado.",
+          : result.decision.action === "undo" ? "Decisión deshecha y reporte actualizado." : "Caso mantenido fuera del avance y reporte actualizado.",
       });
+      if (!esVuelta) avisarDecisionDeCaso({ ...payload, response_id: responseId }, state, (d) => saveCaseReconciliationDecision(d, true));
+      return true;
     } catch (e) {
       const message = (e as Error).message;
       setError(message);
       setCaseReconciliationStatus({ tone: "error", message });
+      return false;
     } finally {
       setCaseReconciliationBusyId("");
     }
-  }, [clearScopeStateCache]);
+  }, [clearScopeStateCache, state]);
   // Releer el estado tras un sync o al pedir «Recalcular»: el backend rehace el
   // tablero en el primer GET de cada scope (build lazy, monitoreo_perf.R).
   const recargarEstado = useCallback(async () => {
@@ -13495,7 +13500,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
     vistaActiva,
     state,
     reports,
-    tieneBarrido: state ? hasAcreditacionPhoneSourceActors(state.sources ?? []) : null,
+    tieneBarrido: state ? estudioConTelefono(state.sources ?? [], (state.config?.monitoreo_profile?.units ?? []) as unknown as MonitoreoActorUnit[]) : null,
     internas: (vista) => localTabsForAcreditacionView(vista, state, reports, route),
     modo: modoIdDesdeFamily(route.family),
     ir: (vista) => navigateLocalTab(vista.seccion as MonitoreoSeccion, vista.pestana as AcreditacionLocalTabKey),
@@ -13617,7 +13622,8 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: nav.indicadores,
             corte: corteCorto(state?.synced_at),
-            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+            lectura: state,
             actualizar: actualizarDelModo.actualizar,
             otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
           }}

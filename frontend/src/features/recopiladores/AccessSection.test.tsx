@@ -57,17 +57,19 @@ function render(deployment: CollectionDeployment | null) {
 }
 
 describe("target Kobo — enlace personalizado", () => {
-  it("agrupa los campos del target en bloques con encabezado", () => {
+  it("la conexión se nombra en palabras del analista y lo interno va en el detalle técnico", () => {
     const markup = render(null);
-    expect(markup).toContain("Conexión");
-    expect(markup).toContain("Identidad del asset");
-    expect(markup).toContain("Personalización del enlace");
+    expect(markup).toContain("Identificador del formulario en Kobo");
+    expect(markup).not.toMatch(/Asset|Return URL|collector ID|survey</);
+    const detalle = markup.slice(markup.indexOf("Detalle técnico"));
+    expect(detalle).toContain("Perfil de conexión");
+    expect(detalle).toContain("Tipo de recurso en Kobo");
   });
 
   it("sin asset_uid guardado, el campo de personalizacion ofrece el nombre pelado", () => {
     const markup = render(null);
-    expect(markup).toContain("Campo de personalización (avanzado)");
-    expect(markup).toContain("Return URL");
+    expect(markup).toContain("Campo que recibe el código del aula");
+    expect(markup).toContain("Página al terminar la encuesta");
     expect(markup).toContain('placeholder="collectorID"');
   });
 

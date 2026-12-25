@@ -31,7 +31,7 @@ COLLECTION_BARRIDO_BASE_VERSION <- "barrido_telefonico_base/v1"
   con_listado <- Filter(function(c) is.list(c) && is.data.frame(c$unidades) && nrow(c$unidades) > 0L, g$corridas)
   if (!length(con_listado)) {
     stop_api(409, "E_COLLECTION_BARRIDO_SIN_SELECCION",
-             "Faltan los casos del barrido: sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra.")
+             "Faltan los casos del barrido: sube la base del cliente en Preparación › Casos o corre la selección de Cálculo de muestra.")
   }
   pedido <- .mtf_txt(componente_id)
   comps <- s$calc_muestra_estudio$componentes %||% list()
@@ -46,7 +46,7 @@ COLLECTION_BARRIDO_BASE_VERSION <- "barrido_telefonico_base/v1"
   if (length(ids) != 1L) {
     stop_api(409, if (length(ids)) "E_COLLECTION_BARRIDO_SELECCION_AMBIGUA" else "E_COLLECTION_BARRIDO_SIN_SELECCION",
              if (length(ids)) "Cálculo de muestra tiene más de una selección: indica de qué componente sale la base de barrido."
-             else "Faltan los casos del barrido: sube la base del cliente en Origen › Casos o corre la selección de Cálculo de muestra.",
+             else "Faltan los casos del barrido: sube la base del cliente en Preparación › Casos o corre la selección de Cálculo de muestra.",
              details = list(componentes = as.list(names(con_listado))))
   }
   list(id = ids[[1]], corrida = con_listado[[ids[[1]]]], marco = g$marcos[[ids[[1]]]], componente = comp_de(ids[[1]]))
@@ -77,7 +77,7 @@ COLLECTION_BARRIDO_BASE_VERSION <- "barrido_telefonico_base/v1"
 collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  cfg <- .mtel_config(s, hit$entry$id)
+  cfg <- .mtrv_config(sid, s, hit$entry)
   fuente <- tryCatch(.mtbc_fuente(s, hit$entry$id), api_error = function(e) e)
   if (!is.null(fuente) && !inherits(fuente, "api_error")) {
     return(c(list(ok = TRUE, disponible = TRUE, origen_casos = "base_cliente", ronda = fuente$ronda,
@@ -134,9 +134,13 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
 }
 
 # El reparto de la campaña sobre unos casos de muestra con su cuota (data.frame id, cuota), vengan de la selección
-# o de la base del cliente.
+# o de la base del cliente. Con un reparto en uso (collection_telefonica_reparto_vigente.R), cada caso conserva al suyo.
 .mbb_repartir <- function(casos, cfg) {
   a <- cfg$asignacion
+  if (!is.null(cfg$reparto_vigente)) {
+    return(.mtrv_repartir(casos, .mbr_operadores_efectivos(a, cfg$responsables), a$carga, a$semilla, cfg$reparto_vigente,
+                          .mbp_textos(cfg$responsables)))
+  }
   .mbr_repartir(casos, .mbr_operadores_efectivos(a, cfg$responsables), a$carga, a$semilla)
 }
 
@@ -229,8 +233,8 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   list(df = df[ord, , drop = FALSE], orden = ord)
 }
 
-#' La base de barrido llena con la selección de Cálculo de muestra. No toca el estado del
-#' proyecto: registra el archivo como entregable y devuelve su `file_id`.
+#' La base de barrido llena con la selección de Cálculo de muestra o la base del cliente. Registra el archivo como
+#' entregable, devuelve su `file_id` y deja su reparto como el que está en uso.
 #' @keywords internal
 collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componente_id = NULL) {
   s <- session_get(sid)
@@ -257,6 +261,7 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
   }
   path <- .mbb_libro(p, casos, sello, conteo, cfg$asignacion)
   meta <- entregable_registrar(sid, path, "base_barrido")
+  .mtrv_descargado(sid, hit$entry$id, casos$reparto)
   entregable_respuesta(c(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                               version = COLLECTION_BARRIDO_BASE_VERSION, columnas = as.list(casos$columnas$todas),
                               sensibles = as.list(p$sensibles), nombre_en_marco = casos$nombre_en_marco,
