@@ -1,4 +1,4 @@
-# ADR 0166: El editor de multiapiladas es por bloques y un gráfico se edita en una tabla de variables
+# ADR 0166: El editor de multiapiladas es por bloques y un gráfico se edita junto a su lámina
 
 Estado: Propuesto (pedido por Gonzalo el 2026-12-24)
 
@@ -37,31 +37,35 @@ Con dos bloques o más el plan guarda `multilista`. La persona no ve esos nombre
   siga abierto.
 - La división por grupos requiere un solo bloque. Un informe que ya la tiene con varios la conserva y el bloque lo avisa.
 - Cada enunciado puede tener sus propios públicos: la celda de un público que no entra queda vacía.
-- Con dos bloques o más, un índice los muestra todos y debajo se edita el elegido.
+- Todos los bloques están a la vista, uno debajo de otro. Mover o quitar un bloque está en su menú.
 
-### 2. Editar un gráfico ocupa toda la mesa
+### 2. Editar un gráfico ocupa toda la ventana
 
-La ventana de multiapiladas se retira. Al editar un gráfico, la mesa de láminas muestra tres zonas a la vez:
+La ventana de multiapiladas se retira. Al editar un gráfico se ocultan el menú del estudio y la cabecera de Láminas, y quedan
+dos zonas a la vez:
 
-- La lámina, con las cifras del motor.
-- Las variables debajo, a todo el ancho, en una tabla. Una fila es un enunciado, un tema o una pregunta. Una columna es un
-  público, un grupo o un eje. Cada celda dice qué pregunta usa, sus casos y la barra que sale de ella.
-- Los ajustes al costado, en Contenido y Aspecto.
+- La lámina, con las cifras del motor, en el espacio mayor.
+- Un panel a la derecha con dos pestañas. "Variables" dice qué preguntas usa el gráfico y de qué forma, y termina con el
+  filtro de casos. "Ajustes" reúne lo demás en los grupos fijos (Datos, Forma con sus Agregados, Detalle y Lo heredado).
 
-Señalar una celda señala su barra en la lámina, y al revés. La unión sale de los identificadores que el motor envía en cada
-fila (`id` y `grupo_id`), nunca de los rótulos ni de la posición. La tabla dibuja las cifras de la maqueta y no calcula otras.
+En "Variables" la forma de la lista depende de lo que dibuja el gráfico:
 
-Mientras se edita, la lista de láminas se oculta. Se pasa de una lámina a otra desde la barra superior. Con poca altura, las
-variables van a la izquierda y la lámina a la derecha, sobre los ajustes.
+- Si cada fila es una barra, es una lista en el orden de la lámina. Un enunciado lleva debajo una fila por público, con la
+  pregunta y sus casos. El enunciado de la pregunta se repite en la fila solo si cambia de un público a otro.
+- Si un público es una línea o un punto de todos los temas (radar, brecha, serie) o hay dos ejes, es una tabla con una
+  columna por público o eje.
+- Si el gráfico se divide por una variable, sus grupos van en una lista con casillas. Quitar una excluye el grupo y la lista
+  conserva su lugar y sus casos.
 
-Los grupos fijos del panel (Datos, Forma, Detalle y Lo heredado) se conservan dentro de Contenido y Aspecto, salvo las
-variables, que pasan a la tabla.
+Señalar una fila señala su barra en la lámina, y al revés. Pulsar una barra abre "Variables" en su fila. La unión sale de los
+identificadores que el motor envía en cada fila (`id` y `grupo_id`), nunca de los rótulos ni de la posición.
+
+Se pasa de una lámina a otra desde la barra superior.
 
 ### 3. Una pieza por función en todos los tipos
 
-- La tabla de variables es la misma en las multiapiladas, el radar, la brecha, la serie, la matriz de cuadrantes, las listas de
-  preguntas y los temas de la tabla de resultados.
-- Si la lámina ordena sus filas sola, la tabla lo dice y no ofrece moverlas.
+- La lista (`ListaDeBarras`) y la tabla (`TablaVariables`) son las mismas en todos los tipos que usan varias preguntas.
+- Subir, bajar y quitar están en el menú de cada fila. Si la lámina ordena sus filas sola, el panel lo dice y no ofrece moverlas.
 - Respuestas que suman un indicador: fichas que se encienden y apagan.
 - La variable que divide un gráfico se llama "Variable de grupo".
 
