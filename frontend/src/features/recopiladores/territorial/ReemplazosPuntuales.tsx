@@ -119,14 +119,14 @@ export function ReemplazosPuntuales({ campaignId, unidades, hojas, onRecargar, f
 
   const columnas: PulsoTableColumna<TitularParaReemplazo>[] = [
     { id: "elegir", encabezado: "Elegir", ancho: 48, cabecera: <span className="pulso-sr-only">Elegir</span>, celda: (t) => <CasillaDeSeleccion seleccion={seleccion} clave={t.id} nombre={`Pedir reemplazo para ${t.label}`} /> },
-    { id: "ump", encabezado: "UMP titular", ancho: 120, celda: (t) => <strong>{t.label}</strong>, valor: (t) => t.label },
-    { id: "distrito", encabezado: "Distrito", ancho: 190, celda: (t) => t.distrito, valor: (t) => t.distrito },
+    { id: "ump", encabezado: "UMP titular", ancho: 104, celda: (t) => <strong>{t.label}</strong>, valor: (t) => t.label },
+    { id: "distrito", encabezado: "Distrito", ancho: 176, celda: (t) => t.distrito, valor: (t) => t.distrito },
     { id: "zona", encabezado: "Zona", ancho: 70, celda: (t) => t.zona, valor: (t) => t.zona },
-    { id: "manzana", encabezado: "Manzana", ancho: 90, celda: (t) => t.manzana, valor: (t) => t.manzana },
-    { id: "muestra", encabezado: "Reemplazo de la muestra", ancho: 200, celda: (t) => t.deLaMuestra.join(", ") || <span className="rec-terr-material-estado">Ninguno</span>, valor: (t) => t.deLaMuestra.join(", ") },
+    { id: "manzana", encabezado: "Manzana", ancho: 84, celda: (t) => t.manzana, valor: (t) => t.manzana },
+    ...(conEstado ? [{ id: "estado", encabezado: "Estado en campo", ancho: 124, celda: (t: TitularParaReemplazo) => t.estado, valor: (t: TitularParaReemplazo) => t.estado }] : []),
+    { id: "observacion", encabezado: "Observación", ancho: 130, celda: (t) => t.observacion, valor: (t) => t.observacion },
+    { id: "muestra", encabezado: "Reemplazo de la muestra", ancho: 180, celda: (t) => t.deLaMuestra.join(", ") || <span className="rec-terr-material-estado">Ninguno</span>, valor: (t) => t.deLaMuestra.join(", ") },
     { id: "puntuales", encabezado: "Puntuales entregados", ancho: 180, celda: (t) => t.puntuales.join(", "), valor: (t) => t.puntuales.join(", ") },
-    ...(conEstado ? [{ id: "estado", encabezado: "Estado en campo", ancho: 130, celda: (t: TitularParaReemplazo) => t.estado, valor: (t: TitularParaReemplazo) => t.estado }] : []),
-    { id: "observacion", encabezado: "Observación", ancho: 190, celda: (t) => t.observacion, valor: (t) => t.observacion },
   ];
   const columnasEntregados: PulsoTableColumna<ReemplazoEntregado>[] = [
     { id: "reemplazo", encabezado: "Reemplazo", ancho: 130, celda: (r) => <strong>{r.label || r.id_manzana}</strong>, valor: (r) => r.label || r.id_manzana },

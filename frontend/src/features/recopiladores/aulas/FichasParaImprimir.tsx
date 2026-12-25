@@ -114,15 +114,16 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
       cabecera: <CasillaDeSeleccion seleccion={seleccion} nombre="Elegir todas las fichas a la vista" />,
       celda: (f) => <CasillaDeSeleccion seleccion={seleccion} clave={f.id} nombre={`Elegir la ficha ${f.codigo}`} />,
     },
-    { id: "codigo", encabezado: "Código", ancho: 84, celda: (f) => <strong>{f.codigo}</strong>, valor: (f) => f.codigo },
-    { id: "ficha", encabezado: soloPorActualizar ? "Motivo" : "Ficha generada", ancho: 150, celda: (f) => <EstadoDeLaFicha fila={f} sinFicha={soloPorActualizar ? "Sin ficha" : "No"} />, valor: (f) => (f.estado === "cambio" ? causaDelCambio(f) : f.estado === "al_dia" ? f.generadaEn : "") },
+    // Primero lo que decide qué imprimir: a 1024 px facultad y muestra quedan a la derecha, y arriba tienen su filtro.
+    { id: "codigo", encabezado: "Código", ancho: 76, celda: (f) => <strong>{f.codigo}</strong>, valor: (f) => f.codigo },
+    { id: "ficha", encabezado: soloPorActualizar ? "Motivo" : "Ficha generada", ancho: 116, celda: (f) => <EstadoDeLaFicha fila={f} sinFicha={soloPorActualizar ? "Sin ficha" : "No"} />, valor: (f) => (f.estado === "cambio" ? causaDelCambio(f) : f.estado === "al_dia" ? f.generadaEn : "") },
     { id: "curso", encabezado: "Curso", ancho: 160, celda: (f) => capitalizarDelMarco(f.curso), valor: (f) => capitalizarDelMarco(f.curso) },
-    { id: "facultad", encabezado: "Facultad", ancho: 160, celda: (f) => f.facultad, valor: (f) => f.facultad },
-    { id: "rol", encabezado: "Muestra", ancho: 160, celda: (f) => (f.reemplazaA ? `${f.rol} de ${f.reemplazaA}` : f.rol), valor: (f) => (f.reemplazaA ? `${f.rol} de ${f.reemplazaA}` : f.rol) },
-    ...(conVisita ? [{ id: "visita", encabezado: "Visita", ancho: 104, celda: (f: FilaDeImpresion) => VISITA[f.visita], valor: (f: FilaDeImpresion) => VISITA[f.visita] }] : []),
     ...(conAgenda ? [{ id: "fecha", encabezado: "Fecha", ancho: 136, celda: (f: FilaDeImpresion) => (f.fecha ? `${fechaDia(f.fecha)}${f.hora ? `, ${f.hora}` : ""}` : ""), valor: (f: FilaDeImpresion) => `${f.fecha} ${f.hora}`.trim() }] : []),
     { id: "aula", encabezado: "Aula", ancho: 110, celda: (f) => f.aula || <span className="rec-aul-imp-estado">Por confirmar</span>, valor: (f) => f.aula },
     ...(conReparto ? [{ id: "aplicador", encabezado: "Aplicador", ancho: 150, celda: (f: FilaDeImpresion) => f.aplicador, valor: (f: FilaDeImpresion) => f.aplicador }] : []),
+    ...(conVisita ? [{ id: "visita", encabezado: "Visita", ancho: 104, celda: (f: FilaDeImpresion) => VISITA[f.visita], valor: (f: FilaDeImpresion) => VISITA[f.visita] }] : []),
+    { id: "facultad", encabezado: "Facultad", ancho: 160, celda: (f) => f.facultad, valor: (f) => f.facultad },
+    { id: "rol", encabezado: "Muestra", ancho: 160, celda: (f) => (f.reemplazaA ? `${f.rol} de ${f.reemplazaA}` : f.rol), valor: (f) => (f.reemplazaA ? `${f.rol} de ${f.reemplazaA}` : f.rol) },
   ];
 
   return (

@@ -150,13 +150,6 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
       className="rec-aul-fichas"
       data-qa-geometry-member
       aria-label="Fichas del lote"
-      actions={(
-        <>
-          <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
-            <FlaskConical size={14} aria-hidden /> Ficha de prueba
-          </PulsoButton>
-        </>
-      )}
     >
       <div className="rec-aul-fichas-barra">
         <GlidingRadioGroup
@@ -191,6 +184,9 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
             <ChevronRight size={15} aria-hidden />
           </PulsoButton>
         </div>
+        <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
+          <FlaskConical size={14} aria-hidden /> Ficha de prueba
+        </PulsoButton>
       </div>
       {errores.length ? <Alert kind="warn">{errores[0].mensaje}</Alert> : null}
       {accesos.has("ejemplo") ? (
