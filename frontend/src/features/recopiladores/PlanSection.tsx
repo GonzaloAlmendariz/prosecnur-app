@@ -547,7 +547,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
           <EstadoVacio
             icono={<ClipboardList size={16} aria-hidden />}
             titulo="La selección no contiene unidades"
-            descripcion="El plan es válido; las unidades se deciden en el módulo de origen."
+            descripcion="El plan es válido; las unidades se eligen en Cálculo de muestra."
           />
         )}
       </Panel>

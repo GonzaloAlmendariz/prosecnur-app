@@ -176,7 +176,7 @@ function SorteoCorreoPersonal() {
   return (
     <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp-asignacion">
       <header className="rec-seg-cabeza">
-        <h3 id="rec-seg-cp-asignacion" className="rec-seg-titulo"><Shuffle size={16} aria-hidden /> Asignación al azar</h3>
+        <h3 id="rec-seg-cp-asignacion" className="rec-seg-titulo"><Shuffle size={16} aria-hidden /> Asignación aleatoria</h3>
         {cp.sorteado_en ? <Chip tono="hecho">Hecho</Chip> : null}
       </header>
       <div className="rec-seg-fila">
@@ -190,7 +190,7 @@ function SorteoCorreoPersonal() {
             </PulsoButton>
           ) : (
             <PulsoButton variant="primary" size="sm" disabled={op.corriendo || !valida || !conColumna.length} title={conColumna.length ? undefined : "Elige la columna de al menos una campaña."} onClick={() => void sortear(false)}>
-              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar al azar
+              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar los grupos
             </PulsoButton>
           )}
         </span>
@@ -228,7 +228,7 @@ function CargaCorreoPersonalTarjeta() {
   if (!estado) return null;
   const cp = estado.correo_personal;
   const publicos = rotulosDeCampanas(estado.campanas);
-  const falta = !cp.sorteado_en ? "Asigna primero al azar." : !estado.config.list_id ? "Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
+  const falta = !cp.sorteado_en ? "Falta la asignación aleatoria." : !estado.config.list_id ? "Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
 
   const cargar = () => op.correr(async (onAvance) => {
     const { job_id } = await apiCargarCorreoPersonal();

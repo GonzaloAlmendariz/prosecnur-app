@@ -37,7 +37,7 @@ import "./telefonica.css";
 import "../styles/botonesPlanos.css";
 
 const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
-  preparacion: { title: "Preparación", lead: "Casos del cliente, operadores, catálogo de Status, libro de barrido y guion de llamada." },
+  preparacion: { title: "Preparación", lead: "Casos del cliente, operadores, catálogo de status, libro de barrido y guion de llamada." },
   revision: { title: "Revisión", lead: "Puntos por resolver antes de salir a campo." },
   salida: { title: "Salida a campo", lead: "Asignación de casos a operadores y entrega del libro al equipo." },
   seguimiento: { title: "Seguimiento", lead: "Cortes de supervisión y base del supervisor." },

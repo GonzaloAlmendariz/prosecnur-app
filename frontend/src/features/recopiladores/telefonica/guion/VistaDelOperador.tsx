@@ -1,5 +1,5 @@
 // La vista del operador del guion de llamada: la llamada como la lee quien llama, con un caso de ejemplo (los campos
-// con su valor), las respuestas a las objeciones y el catálogo de Status con el que registra el resultado. Se dibuja
+// con su valor), las respuestas a las objeciones y el catálogo de status con el que registra el resultado. Se dibuja
 // con el borrador, así que lo que se escribe a la izquierda se ve aquí al instante. El paso que se edita se resalta.
 
 import { useEffect, useState } from "react";
@@ -125,8 +125,8 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
         </section>
       ) : null}
 
-      <section className="rec-guion-vista-bloque" aria-label="Catálogo de Status">
-        <h4 className="rec-guion-eyebrow">Catálogo de Status</h4>
+      <section className="rec-guion-vista-bloque" aria-label="Catálogo de status">
+        <h4 className="rec-guion-eyebrow">Catálogo de status</h4>
         {grupos.length ? (
           <div className="rec-guion-status">
             {grupos.map((g) => (
@@ -141,7 +141,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
             ))}
           </div>
         ) : (
-          <p className="rec-guion-vacio">El catálogo de Status está vacío: se declara en Preparación › Status del barrido.</p>
+          <p className="rec-guion-vacio">El catálogo de status está vacío: se declara en Preparación › Status del barrido.</p>
         )}
       </section>
     </aside>

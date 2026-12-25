@@ -214,7 +214,7 @@ describe("Prueba de horarios", () => {
   it("muestra los seis pasos en orden con su estado", () => {
     const html = pintar(<PruebaDeHorarios />, estado(2));
     const t = texto(html);
-    const orden = ["Públicos y horario de oficina", "Asignación al azar de los grupos", "Etiquetas en Mailchimp", "Plan de recordatorios", "Borradores por grupo", "Resultados"]
+    const orden = ["Públicos y horario de oficina", "Asignación aleatoria de los grupos", "Etiquetas en Mailchimp", "Plan de recordatorios", "Borradores por grupo", "Resultados"]
       .map((p) => t.indexOf(p));
     expect(orden.every((i) => i >= 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
@@ -330,7 +330,7 @@ describe("Correo personal", () => {
   it("80 % por defecto, sin la medición todavía no hay resultado", () => {
     const html = pintar(<CorreoPersonal />, estado(1));
     expect(html).toContain('value="80"');
-    expect(texto(html)).toContain("Asigna primero al azar.");
+    expect(texto(html)).toContain("Falta la asignación aleatoria.");
     expect(texto(html)).not.toContain("Primer envío al correo personal");
   });
 

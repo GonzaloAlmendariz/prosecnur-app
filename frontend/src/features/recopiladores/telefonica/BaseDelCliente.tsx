@@ -33,6 +33,7 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { AlertTriangle, Columns3, FileSpreadsheet, Loader2, Phone, Table2, Trash2, Upload } from "../../../vendor/lucide-react";
+import { fechaConAnio } from "../../../lib/formatoFecha";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { UsosDeLasColumnas } from "./UsosDeLasColumnas";
 import {
@@ -324,7 +325,7 @@ function ArchivoLeido({ base, config, guardar, guardando }: { base: Base; config
     <>
       <dl className="rec-tel-kv">
         <dt>Archivo</dt><dd>{base.archivo || "Sin nombre"}</dd>
-        {leida && !Number.isNaN(leida.getTime()) ? <><dt>Leído</dt><dd>{leida.toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" })}</dd></> : null}
+        {leida && !Number.isNaN(leida.getTime()) ? <><dt>Leído</dt><dd>{fechaConAnio(leida)}</dd></> : null}
         <dt>Casos</dt><dd className="is-cifra">{textoDeCasos(base)}</dd>
       </dl>
       {base.respaldo > 0 && !config.reemplazo ? (

@@ -173,7 +173,7 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
         ? `${formatoConteo(aSupervisar)} ${aSupervisar === 1 ? "caso" : "casos"}: ${formatoConteo(m.sospecha - fuera)} ${m.sospecha - fuera === 1 ? "sospechoso" : "sospechosos"}${fuera ? ` de ${formatoConteo(m.sospecha)}` : ""}, ${formatoConteo(m.marcado)} ${m.marcado === 1 ? "marcado" : "marcados"} y ${formatoConteo(m.sorteo)} por selección aleatoria.`
         : elegidos
           ? `${formatoConteo(corte.casos ?? 0)} ${corte.casos === 1 ? "caso" : "casos"}.`
-          : "Se eligen en Monitoreo con \"Nueva ronda\" sobre este corte: los sospechosos, los marcados, los que elijas a mano y una parte al azar por operador."
+          : "Se eligen en Monitoreo con \"Nueva ronda\" sobre este corte: los sospechosos, los marcados, los que elijas a mano y una selección aleatoria por operador."
             + (cerrado ? "" : " Conviene esperar a que terminen sus encuestas."),
       accion: elegidos ? (
         <PulsoButtonEnlace variant="secondary" size="sm" href={hrefMonitoreo} onClick={irA(aMonitoreo)}>

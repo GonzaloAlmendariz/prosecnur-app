@@ -63,7 +63,7 @@ export function ReglaGrupoDeControl({ reglas, ocupado, onGuardar, onSortear }: P
       <p className="rec-reg-nota">
         {sinLista
           ? "Se activa cuando la campaña tiene su lista de contactos."
-          : "Una parte elegida al azar que no recibe ningún envío, para comparar su tasa de respuesta en Monitoreo. Sigue contando en el avance del público."}
+          : "Una parte elegida por selección aleatoria que no recibe ningún envío, para comparar su tasa de respuesta en Monitoreo. Sigue contando en el avance del público."}
       </p>
       {c.activo ? (
         <div className="rec-reg-cuerpo">
@@ -85,7 +85,7 @@ export function ReglaGrupoDeControl({ reglas, ocupado, onGuardar, onSortear }: P
                 : `${formatoConteoDe(c.previstas, "persona")} de ${formatoConteo(c.en_sorteo)}`}
             </span>
             <PulsoButton variant={sorteado ? "secondary" : "primary"} size="sm" disabled={ocupado || c.en_sorteo < 2} onClick={() => onSortear(sorteado)}>
-              {sorteado ? "Elegir de nuevo" : "Elegir al azar"}
+              {sorteado ? "Repetir la selección" : "Selección aleatoria"}
             </PulsoButton>
           </div>
           <p className="rec-reg-nota">

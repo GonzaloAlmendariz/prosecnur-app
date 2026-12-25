@@ -1,5 +1,5 @@
 // Traspaso a Monitoreo (ADR 0155 §3, prototipo aprobado del 01.12): la misma tabla en aulas, telefónica y
-// territorial. Cuatro columnas, Insumo, Cómo le llega, Dónde lo lee y Estado, sobre una sola grilla: el
+// territorial. Cuatro columnas, Insumo, Procedencia, Vista de Monitoreo y Estado, sobre una sola grilla: el
 // contenedor declara las cuatro pistas y cada fila las hereda con `subgrid`, así cada columna arranca en el
 // mismo x en todas las filas, pase lo que pase con el largo de los textos. Al pie, lo que Monitoreo conecta
 // por su cuenta.
@@ -17,7 +17,7 @@ import { Link, useInRouterContext } from "react-router-dom";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import type { MonitoreoModoId } from "../../../lib/navegacion/catalogos/monitoreo";
-import { ArrowUpRight, CheckCircle2, Database, RefreshCw, Search, Table2 } from "../../../vendor/lucide-react";
+import { ArrowUpRight, CheckCircle2, Database, RefreshCw, Table2 } from "../../../vendor/lucide-react";
 import { destinoEnMonitoreo } from "./destinoEnMonitoreo";
 import { COMO_LLEGA, ESTADOS_DEL_TRASPASO, rotuloDelEstado, type ComoLlega, type FilaDelTraspaso } from "./filasDelTraspaso";
 import "./traspasoAMonitoreo.css";
@@ -25,14 +25,13 @@ import "./traspasoAMonitoreo.css";
 const ICONO_DE_COMO: Readonly<Record<ComoLlega, typeof Table2>> = {
   toma: Table2,
   recibo: CheckCircle2,
-  consulta: Search,
+  hojas: Database,
   vuelve: RefreshCw,
-  lee: Database,
 };
 
 type Props = {
   filas: readonly FilaDelTraspaso[];
-  /** El modo de Monitoreo que lee esta campaña: cada "Dónde lo lee" lleva a su pestaña en ese modo. */
+  /** El modo de Monitoreo que lee esta campaña: cada vista lleva a su pestaña en ese modo. */
   modo: MonitoreoModoId;
   /** Lo que Monitoreo conecta sin pasar por Material. */
   propio: ReactNode;
@@ -64,8 +63,8 @@ export function TraspasoAMonitoreo({ filas, modo, propio, accion, accionDeFila, 
         >
           <div className="rec-traspaso-fila rec-traspaso-cabeza" role="row">
             <span role="columnheader">Insumo</span>
-            <span role="columnheader">Cómo le llega</span>
-            <span role="columnheader">Dónde lo lee</span>
+            <span role="columnheader">Procedencia</span>
+            <span role="columnheader">Vista de Monitoreo</span>
             <span role="columnheader">Estado</span>
           </div>
           {filas.map((fila) => {

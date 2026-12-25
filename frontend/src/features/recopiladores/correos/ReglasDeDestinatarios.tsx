@@ -130,8 +130,8 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
         </div>
         <p className="rec-reg-nota">
           {enHorario && h
-            ? `Mitad de la campaña recibe en un horario y mitad en el otro, asignado al azar por persona${h.semilla !== null ? ` con la semilla ${h.semilla}` : ""}${h.sorteado_en ? `; asignado el ${fechaDelHito(h.sorteado_en.slice(0, 16))}` : ", todavía sin asignar"}.`
-            : "Mitad de cada público recibe en la mañana y mitad en la tarde, asignado al azar por persona y con semilla. Se activa por campaña."}{" "}
+            ? `Mitad de la campaña recibe en un horario y mitad en el otro, por asignación aleatoria de cada persona${h.semilla !== null ? ` con la semilla ${h.semilla}` : ""}${h.sorteado_en ? `; asignado el ${fechaDelHito(h.sorteado_en.slice(0, 16))}` : ", todavía sin asignar"}.`
+            : "Mitad de cada público recibe en la mañana y mitad en la tarde, por asignación aleatoria de cada persona y con semilla. Se activa por campaña."}{" "}
           <PulsoButton variant="link" size="sm" onClick={() => navigate(hrefHorarios)}>Abrir Prueba de horarios</PulsoButton>
         </p>
       </section>

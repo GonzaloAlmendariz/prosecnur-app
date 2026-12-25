@@ -132,7 +132,7 @@ describe("traspaso territorial", () => {
   it("cuenta las UMP titulares con encuestador: completa, incompleta o sin asignar", () => {
     const completa = asignado([["u1", "E1"], ["u2", "E1"]]);
     const filas = filasDelTraspasoTerritorial(envio(), completa, coberturaDeAsignacion(envio(), completa));
-    expect(fila(filas, "asignacion")).toMatchObject({ que: "Asignación de UMP", detalle: "2 de 2 UMP con encuestador", estado: "al-dia", rotuloEstado: "Completa", como: "consulta" });
+    expect(fila(filas, "asignacion")).toMatchObject({ que: "Asignación de UMP", detalle: "2 de 2 UMP con encuestador", estado: "al-dia", rotuloEstado: "Completa", como: "toma" });
     const media = asignado([["u1", "E1"]]);
     expect(fila(filasDelTraspasoTerritorial(envio(), media, coberturaDeAsignacion(envio(), media)), "asignacion")).toMatchObject({ estado: "desactualizado", rotuloEstado: "Incompleta" });
     const nada = asignado([]);
@@ -147,9 +147,9 @@ describe("traspaso territorial", () => {
     expect(sinLeer.detalle).not.toMatch(/\d/);
   });
 
-  it("la muestra la lee del módulo de origen, con la fecha del envío; una nueva selección aleatoria la desactualiza", () => {
+  it("la muestra viene de Hojas de ruta, con la fecha del envío; una nueva selección aleatoria la desactualiza", () => {
     const muestra = fila(filasDelTraspasoTerritorial(envio(), null, coberturaDeAsignacion(envio(), null)), "muestra");
-    expect(muestra).toMatchObject({ como: "lee", estado: "al-dia" });
+    expect(muestra).toMatchObject({ como: "hojas", estado: "al-dia" });
     expect(muestra.detalle).toMatch(/^Envío de Hojas de ruta del \d{1,2} nov 2026$/);
     const nueva = fila(filasDelTraspasoTerritorial(envio({ stale: true }), null, coberturaDeAsignacion(envio(), null)), "muestra");
     expect(nueva.estado).toBe("desactualizado");

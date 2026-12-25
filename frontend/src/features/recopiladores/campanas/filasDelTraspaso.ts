@@ -20,15 +20,14 @@ import { armarTableroCuotas } from "../territorial/modeloTableroCuotas";
 import { fechaDelEnvio } from "../territorial/modeloUnidades";
 import { unidadesConAcceso } from "../aulas/coberturaDeAccesos";
 
-/** Las cinco formas en que Monitoreo recibe algo de Material. */
-export type ComoLlega = "toma" | "recibo" | "consulta" | "vuelve" | "lee";
+/** De dónde le llega cada insumo a Monitoreo. */
+export type ComoLlega = "toma" | "recibo" | "hojas" | "vuelve";
 
 export const COMO_LLEGA: Readonly<Record<ComoLlega, string>> = {
-  toma: "Lo toma de Material",
-  recibo: "Con recibo",
-  consulta: "Lo consulta sin copiarlo",
-  vuelve: "Vuelve a Material",
-  lee: "Lo lee del módulo de origen",
+  toma: "Desde Material",
+  recibo: "Desde Material, con recibo",
+  hojas: "Desde Hojas de ruta",
+  vuelve: "De Monitoreo a Material",
 };
 
 export type EstadoDelTraspaso = "al-dia" | "desactualizado" | "sin-entregar" | "sin-dato";
@@ -161,7 +160,7 @@ export function coberturaDeAsignacion(unidades: UnidadesTerritoriales, asignacio
 }
 
 function filaDeAsignacion(lectura: LecturaDeAsignacion, cobertura: CoberturaDeAsignacion): FilaDelTraspaso {
-  const base = { id: "asignacion", que: cobertura.que, como: "consulta" as const, donde: "Control › Equipo" };
+  const base = { id: "asignacion", que: cobertura.que, como: "toma" as const, donde: "Control › Equipo" };
   const detalle = `${formatoConteo(cobertura.asignadas)} de ${de(cobertura.total, cobertura.singular, cobertura.plural)} con encuestador`;
   if (lectura === null) return { ...base, detalle: "Leyendo la asignación guardada", estado: "sin-dato", rotuloEstado: "Leyendo" };
   if (lectura === "error") return { ...base, detalle: "Asignación sin leer", estado: "sin-dato", rotuloEstado: "Sin leer", causa: "No se pudo leer la asignación guardada.", accion: "reintentar" };
@@ -175,7 +174,7 @@ function filaDeMuestra(unidades: UnidadesTerritoriales): FilaDelTraspaso {
   const cuotas = unidades.kind === "cuotas";
   const cuando = fechaDelEnvio(unidades.enviado_at);
   const detalle = `${cuando ? `Envío de Hojas de ruta del ${cuando}` : "Envío de Hojas de ruta"}`;
-  const base = { id: "muestra", que: cuotas ? "Zonas y cuotas" : "Muestra", detalle, como: "lee" as const, donde: cuotas ? "Modelo › Cuotas" : "Modelo › Metas y muestra" };
+  const base = { id: "muestra", que: cuotas ? "Zonas y cuotas" : "Muestra", detalle, como: "hojas" as const, donde: cuotas ? "Modelo › Cuotas" : "Modelo › Metas y muestra" };
   if (unidades.stale) return { ...base, estado: "desactualizado", causa: "Hojas de ruta volvió a hacer la selección aleatoria después de este envío." };
   return { ...base, estado: "al-dia" };
 }
@@ -205,7 +204,7 @@ const SIN_SEGUIMIENTO = {
 } as const;
 
 function filaDeContactos(c: LecturaDeRespuestas): FilaDelTraspaso {
-  const base = { id: "contactos", que: "Contactos", como: "lee" as const, donde: DONDE_CORREO };
+  const base = { id: "contactos", que: "Contactos", como: "toma" as const, donde: DONDE_CORREO };
   if (c === null) return { ...base, detalle: "Leyendo la lista", estado: "sin-dato", rotuloEstado: "Leyendo" };
   if (typeof c === "string") return { ...base, detalle: "Lista de la campaña", estado: "sin-dato", causa: SIN_SEGUIMIENTO[c] };
   if (!c.contactos) return { ...base, detalle: "Lista sin importar", estado: "sin-entregar", rotuloEstado: "Sin lista", causa: "La lista se importa en Preparación › Contactos." };
@@ -213,7 +212,7 @@ function filaDeContactos(c: LecturaDeRespuestas): FilaDelTraspaso {
 }
 
 function filaDeEnvios({ envios, sinFecha }: EnviosDeCampana): FilaDelTraspaso {
-  const base = { id: "envios", que: "Envíos", como: "lee" as const, donde: DONDE_CORREO };
+  const base = { id: "envios", que: "Envíos", como: "toma" as const, donde: DONDE_CORREO };
   if (!envios) return { ...base, detalle: "Ningún envío", estado: "sin-entregar", rotuloEstado: "Sin envíos", causa: "Los envíos se agregan en Preparación › Envíos." };
   const detalle = de(envios, "envío");
   if (sinFecha) return { ...base, detalle, estado: "sin-dato", causa: `${de(sinFecha, "envío")} sin fecha prevista: Monitoreo no puede ubicarlos en el calendario.` };

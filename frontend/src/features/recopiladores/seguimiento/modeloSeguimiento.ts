@@ -184,7 +184,7 @@ export type PasoDeLaPrueba = { id: IdDePaso; numero: number; titulo: string; est
 
 const TITULOS: Record<IdDePaso, string> = {
   publicos: "Públicos y horario de oficina",
-  asignacion: "Asignación al azar de los grupos",
+  asignacion: "Asignación aleatoria de los grupos",
   etiquetas: "Etiquetas en Mailchimp",
   plan: "Plan de recordatorios",
   borradores: "Borradores por grupo",

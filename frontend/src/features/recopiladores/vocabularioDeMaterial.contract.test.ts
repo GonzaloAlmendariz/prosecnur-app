@@ -16,6 +16,8 @@ const EN_LUGAR_DE: readonly [RegExp, string][] = [
   [/\bdueño del dato\b/i, "fuente del dato"],
   [/\bplan congelado\b/i, "lista de aulas"],
   [/\bcadena de entrega\b/i, "recorrido de la lista"],
+  [/\bal azar\b/i, "selección o asignación aleatoria"],
+  [/\b(lo toma de material|lo consulta sin copiarlo|módulo de origen)\b/i, "la procedencia: Desde Material, Desde Hojas de ruta"],
   [/\b(dónde va|de dónde salen?|lo que lee monitoreo|lo genera)\b/i, "un sustantivo: destino, fuente, lectura"],
 ];
 

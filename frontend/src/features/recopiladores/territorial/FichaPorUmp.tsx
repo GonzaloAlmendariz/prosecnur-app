@@ -109,7 +109,7 @@ export function FichaPorUmp({ campaignId, unidades, hojas, asignacion = null }: 
 
         <section className="rec-terr-ficha-prueba" aria-labelledby="rec-terr-prueba-titulo">
           <h3 id="rec-terr-prueba-titulo">PDF de prueba</h3>
-          <p className="rec-terr-nota">Una manzana al azar del marco, para revisar el formato antes de imprimir</p>
+          <p className="rec-terr-nota">Una manzana del marco por selección aleatoria, para revisar el formato antes de imprimir</p>
           <GlidingRadioGroup
             value={preferencia}
             options={PREFERENCIAS}

@@ -303,7 +303,7 @@ function PasoSorteo() {
             </PulsoButton>
           ) : (
             <PulsoButton variant="primary" size="sm" disabled={op.corriendo || !valida || !h.campanas.length} onClick={() => void sortear(false)}>
-              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar grupos al azar
+              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar los grupos
             </PulsoButton>
           )}
         </span>
