@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 
 import { normalizarEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import { avance, bloqueosDeLaCarga, campanaEnviada, borradorConOtraEtiqueta, destinatariosDelEnvio, pasoAbierto, pasosDeLaRuta, rotuloDelBorrador, type IdDePaso } from "./modeloRuta";
+import { leerEnvio } from "../estadoDelEnvio";
+import { textoDeIngresos } from "./InvitacionDeIngresos";
 
 /** Una campaña recién creada: nada conectado ni importado. */
 function nueva(cambio: Record<string, unknown> = {}): EstadoDeLaRuta {
@@ -86,6 +88,21 @@ describe("pasos de Envío por Mailchimp", () => {
     ] });
     const paso = pasosDeLaRuta(e).find((p) => p.id === "envios");
     expect([paso?.estado, paso?.resumen]).toEqual(["espera", "1 de 2 enviado. El siguiente se crea después de subir los contactos."]);
+  });
+
+  test("quien entró después de la invitación reabre la salida, y su borrador se describe", () => {
+    const enviado = { enviado_at: "2026-12-10T14:00:00", borrador: null };
+    const envios = [{ send_id: "s1", kind: "invitacion", label: "Invitación", ...enviado }];
+    const e = cargada({ envios, ingresos: { personas: 12, por_cargar: 0, sin_borrador: 12, borrador: null } });
+    expect(campanaEnviada(e)).toBe(false);
+    const paso = pasosDeLaRuta(e).find((p) => p.id === "envios");
+    expect([paso?.estado, paso?.resumen]).toEqual(["aviso", "1 de 1 envío con borrador, 1 enviado, 12 personas sin la invitación."]);
+    expect(leerEnvio(e, e.envios[0], { hoy: "2026-12-11", ahora: new Date() }).avisos[0].texto).toBe("12 personas entraron después y no la recibieron");
+    expect(textoDeIngresos(e.ingresos!)).toBe("12 personas entraron a la lista después y no recibieron la invitación. Su primer correo sería un recordatorio.");
+    const con = cargada({ envios, ingresos: { personas: 1, por_cargar: 0, sin_borrador: 0, borrador: { mailchimp_campaign_id: "a", estado: "save", at: "2026-12-11T09:00:00-05:00", personas: 1, edit_url: "javascript:alert(1)" } } });
+    expect(con.ingresos?.borrador?.edit_url).toBe("");
+    expect(textoDeIngresos(con.ingresos!)).toMatch(/^1 persona entró .* Su borrador, creado el .*, todavía no sale\.$/);
+    expect(cargada({ envios, ingresos: {} }).ingresos).toBeNull();
   });
 
   test("una carga a otra audiencia no cuenta", () => {

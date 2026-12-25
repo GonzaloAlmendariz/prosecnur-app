@@ -78,6 +78,18 @@ export type EnvioDeLaRuta = {
   llega_a: LlegaA;
 };
 
+/**
+ * Personas que entraron a la lista cuando la invitación ya había salido (`collection_mail_ingresos.R`): no la recibieron.
+ * `borrador` es la invitación para ellas, creada y todavía sin enviar.
+ */
+export type IngresosPorInvitar = {
+  personas: number;
+  /** De ellas, las que todavía no están en Mailchimp. */
+  por_cargar: number;
+  sin_borrador: number;
+  borrador: { edit_url: string; estado: EstadoEnMailchimp; send_time: string; at: string; personas: number } | null;
+};
+
 export type CargaRegistrada = {
   list_id: string;
   tag: string;
@@ -144,6 +156,8 @@ export type EstadoDeLaRuta = {
   carga: CargaRegistrada | null;
   carga_desfasada: boolean;
   envios: EnvioDeLaRuta[];
+  /** `null` si la invitación no ha salido o todos los de la lista la recibieron. */
+  ingresos: IngresosPorInvitar | null;
   aprobacion: { estado: string; aprobado_en: string } | null;
   prueba: unknown;
   seguimiento: { tag: string; ultima_at: string };
@@ -151,14 +165,19 @@ export type EstadoDeLaRuta = {
 
 const ESTADOS_MC: readonly EstadoEnMailchimp[] = ["save", "paused", "schedule", "sending", "sent", "borrado", "desconocido"];
 
+/** Solo una dirección de Mailchimp se vuelve enlace. */
+function deMailchimp(v: unknown): string {
+  const url = str(v).trim();
+  return /^https:\/\/[a-z0-9-]+\.admin\.mailchimp\.com\//i.test(url) ? url : "";
+}
+
 function normalizarBorrador(v: unknown): BorradorRegistrado | null {
   if (!esRegistro(v) || !str(v.mailchimp_campaign_id)) return null;
   const mc = esRegistro(v.mailchimp) ? v.mailchimp : null;
   const estado = mc ? str(mc.estado) : "";
-  const edit = str(v.edit_url).trim();
   return {
     mailchimp_campaign_id: str(v.mailchimp_campaign_id),
-    edit_url: /^https:\/\/[a-z0-9-]+\.admin\.mailchimp\.com\//i.test(edit) ? edit : "",
+    edit_url: deMailchimp(v.edit_url),
     subject: str(v.subject),
     recipient_count: numONulo(v.recipient_count),
     at: str(v.at),
@@ -173,6 +192,20 @@ function normalizarBorrador(v: unknown): BorradorRegistrado | null {
           revision: normalizarRevisionDeMailchimp(mc.revision),
         }
       : null,
+  };
+}
+
+function normalizarIngresos(v: unknown): IngresosPorInvitar | null {
+  if (!esRegistro(v) || num(v.personas) < 1) return null;
+  const b = esRegistro(v.borrador) && str(v.borrador.mailchimp_campaign_id) ? v.borrador : null;
+  const estado = b ? str(b.estado) : "";
+  return {
+    personas: num(v.personas), por_cargar: num(v.por_cargar), sin_borrador: num(v.sin_borrador),
+    borrador: b ? {
+      edit_url: deMailchimp(b.edit_url),
+      estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",
+      send_time: str(b.send_time), at: str(b.at), personas: num(b.personas),
+    } : null,
   };
 }
 
@@ -302,6 +335,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       enviado_at: str(e.enviado_at),
       llega_a: normalizarLlegaA(e.llega_a),
     })),
+    ingresos: normalizarIngresos(r.ingresos),
     aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,
     prueba: r.prueba ?? null,
     seguimiento: { tag: str(se.tag) || "Respondió", ultima_at: str(se.ultima_at) },
@@ -324,6 +358,11 @@ export async function apiEstadoDeLaRuta(campaignId: string, signal?: AbortSignal
 export async function apiGuardarRemitente(cambio: Partial<Remitente>): Promise<Remitente> {
   const r = await handle<unknown>(await conCuerpo("PUT", `${BASE}/remitente`, cambio));
   return normalizarRemitente(esRegistro(r) ? r.remitente : null);
+}
+
+/** Crea la invitación para quienes entraron a la lista después, o suma a quienes falten a la que no ha salido. */
+export async function apiInvitarIngresos(input: { campaign_id: string; list_id: string }): Promise<void> {
+  await handle<unknown>(await conCuerpo("POST", `${BASE}/ingresos`, input));
 }
 
 export async function apiCrearAudiencia(input: { nombre: string } & Partial<Remitente>): Promise<AudienciaDeLaCuenta> {

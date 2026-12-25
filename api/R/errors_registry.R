@@ -193,6 +193,7 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_RUTA_LIMITE",                         "collection_mail_mailchimp_ruta.R",  "409",
     "E_COLLECTION_MAIL_KOBO_PERMISO",                        "collection_mail_kobo.R",            "409",
     "E_COLLECTION_MAIL_SYNC_NO_AUDIENCE_TAG",                "collection_mail_mailchimp_borrador.R", "409",
+    "E_COLLECTION_MAIL_INGRESOS",                            "collection_mail_ingresos.R",        "409",
     "E_COLLECTION_MAIL_RONDA",                               "collection_mail_ronda.R",           "409",
     "E_COLLECTION_MAIL_NO_CONTACTAR",                        "collection_mail_no_contactar.R",    "422",
     "E_COLLECTION_MAIL_PERSONA",                             "collection_mail_persona.R",         "404",

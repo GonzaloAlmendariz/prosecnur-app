@@ -49,6 +49,7 @@
       if (identical(seg[4], "unschedule")) { e$campanas_[[id]]$status <- "save"; return(ok(status = 204L)) }
       if (method == "PATCH") { for (k in names(body)) e$campanas_[[id]][[k]] <- body[[k]]; return(ok()) }
       return(ok(list(web_id = e$campanas_[[id]]$web_id, status = e$campanas_[[id]]$status,
+                     send_time = e$campanas_[[id]]$send_time,
                      recipients = list(recipient_count = length(e$destinatarios(id))))))
     }
     if (length(seg) == 2L && method == "POST") {

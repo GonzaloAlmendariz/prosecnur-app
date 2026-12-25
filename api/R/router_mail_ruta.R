@@ -10,6 +10,7 @@
 #   PUT  /api/recopiladores/mail-sync/audience/rechazos     incluir o dejar fuera a quienes rechazaron
 #   GET  /api/recopiladores/mail-sync/destinatarios         la lista frente a quienes recibirían el envío
 #   POST /api/recopiladores/mail-sync/destinatarios/corregir y /deshacer
+#   POST /api/recopiladores/mail-sync/ingresos             la invitación para quienes entraron a la lista después
 #   POST /api/recopiladores/mail-sync/borrador/eliminar     borrar un borrador que creó la app
 #   GET  /api/recopiladores/mail-contacts/cuenta            de las filas de la lista a quienes reciben la invitación
 #   GET  /api/recopiladores/mail-contacts/persona           la ficha de una persona: enlace, respuesta y envíos
@@ -61,6 +62,10 @@ mount_mail_ruta <- function(pr) {
     plumber::pr_post("/api/recopiladores/mail-sync/destinatarios/deshacer", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_mail_destinatarios_deshacer(session_header(req), body$campaign_id, body$send_id, body$list_id)
+    })) |>
+    plumber::pr_post("/api/recopiladores/mail-sync/ingresos", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_ingresos_invitar(session_header(req), body$campaign_id, body$list_id)
     })) |>
     plumber::pr_post("/api/recopiladores/mail-sync/borrador/eliminar", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

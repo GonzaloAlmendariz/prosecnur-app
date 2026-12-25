@@ -35,6 +35,9 @@
   if (length(historico)) store$control_historico <- historico
   # La última carga y el público elegido de cada correo repetido (collection_mail_etiquetas.R).
   store$cargado <- previous$cargado
+  # Desde cuándo está cada correo en Mailchimp y a quiénes se invitó después (collection_mail_ingresos.R).
+  store$primera_carga <- previous$primera_carga
+  store$ingresos <- previous$ingresos
   store$publico_elegido <- previous$publico_elegido
   store
 }

@@ -402,6 +402,9 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     carga = carga,
     carga_desfasada = .metq_carga_desfasada(session, campaign, store, carga),
     envios = envios,
+    # Quienes entraron a la lista cuando la invitación ya había salido (collection_mail_ingresos.R).
+    ingresos = if (es_mc) .ming_publico(.ming_estado(session, campaign, store, reglas_cfg, fuera, previas, .ming_salio_en(envios[[1L]]),
+                                                     if (conectado && isTRUE(red)) key)),
     aprobacion = if (is.null(apr)) NULL else list(estado = apr$estado, aprobado_en = apr$aprobado_en),
     prueba = prueba,
     seguimiento = list(tag = .metq_respondio(session, campaign, cfg$tag), ultima_at = .mseg_chr(cfg$ultima_at))

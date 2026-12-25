@@ -39,7 +39,7 @@ export const TONO_DEL_ESTADO: Readonly<Record<EstadoDeEnvio, "neutral" | "info" 
 /** Lo que falta para que el envío salga, en el orden en que se resuelve, con la etapa donde se hace. */
 export type FaltaDelEnvio = { clave: "fecha" | "revision" | "enlaces" | "aprobacion" | "borrador"; texto: string; etapa: "preparacion" | "revision" | "salida" };
 
-export type AvisoDelEnvio = { clave: "fecha_pasada" | "cambio_despues" | "lectura_vieja" | "sin_lectura" | "borrado" | "mailchimp"; texto: string };
+export type AvisoDelEnvio = { clave: "fecha_pasada" | "cambio_despues" | "lectura_vieja" | "sin_lectura" | "borrado" | "mailchimp" | "ingresos"; texto: string };
 
 export type LecturaDelEnvio = {
   estado: EstadoDeEnvio;
@@ -132,6 +132,10 @@ export function leerEnvio(
         ? `Mailchimp no lo deja enviar: ${errores} ${errores === 1 ? "error" : "errores"} en el borrador`
         : `Mailchimp observa ${rmc.observaciones.length} ${rmc.observaciones.length === 1 ? "punto" : "puntos"} del borrador`,
     });
+  }
+  if (s.kind === "invitacion" && salio && e.ingresos) {
+    const n = e.ingresos.personas;
+    avisos.push({ clave: "ingresos", texto: `${formatoConteo(n)} ${n === 1 ? "persona entró después y no la recibió" : "personas entraron después y no la recibieron"}` });
   }
   if (recordatorio && !salio && mailchimp) {
     if (!e.contactos.leido_en) avisos.push({ clave: "sin_lectura", texto: "Quién respondió nunca se leyó" });
