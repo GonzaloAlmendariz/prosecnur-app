@@ -23,7 +23,7 @@ import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
 import { PageFrame } from "../../../components/PageFrame";
-import { SectionPillbar } from "../../../components/SectionPillbar";
+import { SeccionesDeCampana } from "../campanas/SeccionesDeCampana";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritorial";
@@ -306,7 +306,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           etapa={seccion}
           cabecera={cabecera}
           secciones={(
-            <SectionPillbar
+            <SeccionesDeCampana
               modulo="material-campo"
               ariaLabel="Secciones de la campaña territorial"
               seccionActiva={seccion}

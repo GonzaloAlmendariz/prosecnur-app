@@ -20,7 +20,7 @@ describe("Traspaso a Monitoreo", () => {
     const html = pintar();
     expect(html).toContain('role="table" aria-label="Traspaso a Monitoreo"');
     const encabezados = [...html.matchAll(/<span role="columnheader">([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(encabezados).toEqual(["Insumo", "Procedencia", "Vista de Monitoreo", "Estado"]);
+    expect(encabezados).toEqual(["Insumo", "Entrega", "Vista en Monitoreo", "Estado"]);
     const filas = html.split('class="rec-traspaso-fila" role="row"').slice(1);
     expect(filas).toHaveLength(FILAS.length);
     for (const fila of filas) {
@@ -29,9 +29,9 @@ describe("Traspaso a Monitoreo", () => {
     }
   });
 
-  it("nombra cómo llega cada cosa con su procedencia y el estado con su rótulo", () => {
+  it("nombra cómo llega cada cosa con lo que hay que hacer y el estado con su rótulo", () => {
     const html = pintar();
-    expect(html).toContain("Desde Material, con recibo");
+    expect(html).toContain("Con el botón Entregar");
     expect(html).toContain("De Monitoreo a Material");
     expect(html).toContain("Al día");
     expect(html).toContain("Sin preparar");

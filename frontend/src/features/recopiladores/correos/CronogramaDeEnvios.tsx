@@ -61,7 +61,7 @@ export function CronogramaDeEnvios({ onListo }: Props) {
   return (
     <Panel
       className="rec-env"
-      title={<><CalendarDays size={16} aria-hidden /> Cronograma de envíos</>}
+      title={<><CalendarDays size={16} aria-hidden /> Envíos por día</>}
       actions={descargar}
       data-qa-geometry-group="material-campo/correo/entrega/cronograma"
       data-qa-geometry-contract="intrinsic"

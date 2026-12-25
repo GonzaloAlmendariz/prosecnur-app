@@ -1,7 +1,6 @@
 /* Traspaso a Monitoreo (TraspasoAMonitoreo.tsx), según el prototipo aprobado (ADR 0155 §3).
    Una sola grilla de cuatro pistas en el contenedor; cada fila las hereda con `subgrid`, así Insumo toma el
-   resto y las otras tres empiezan en el mismo x en todas las filas. Sólo tokens; el acento del cómo es el del
-   módulo (musgo) y el punto de "Monitoreo" lleva el tono de Monitoreo. */
+   resto y las otras tres empiezan en el mismo x en todas las filas. Sólo tokens; el acento de la entrega es el del módulo (musgo). */
 
 /* Dentro de la grilla de tarjetas de una entrega (telefónica) el traspaso va a todo el ancho y las
    tarjetas que siguen se reparten en dos columnas, como el recorrido al que reemplaza. */
@@ -135,24 +134,6 @@
   text-decoration-color: var(--pulso-module-monitoring);
 }
 
-.rec-traspaso-modulo {
-  align-items: center;
-  color: var(--pulso-text-faint);
-  display: flex;
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-type-micro-weight);
-  gap: 6px;
-}
-
-.rec-traspaso-modulo > span {
-  background: var(--pulso-module-monitoring);
-  border-radius: 50%;
-  display: block;
-  flex: none;
-  height: 6px;
-  width: 6px;
-}
-
 .rec-traspaso-estado {
   align-items: flex-start;
   display: flex;
@@ -188,8 +169,8 @@
   color: var(--pulso-text-soft);
 }
 
-/* Marco medio (1024 de ventana): Cómo y Estado ceden ancho a Insumo sin partir "Desde Material, con
-   recibo" ni el chip más largo; Dónde conserva el suyo por "Insumos › Fuentes, Entrega de Material". */
+/* Marco medio (1024 de ventana): Cómo y Estado ceden ancho a Insumo sin partir "Con el botón
+   Entregar" ni el chip más largo; Dónde conserva el suyo por "Insumos › Fuentes, Entrega de Material". */
 @container (max-width: 960px) {
   .rec-traspaso-tabla {
     --rec-traspaso-como: 200px;

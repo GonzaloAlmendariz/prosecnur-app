@@ -69,6 +69,9 @@ describe("traspaso de aulas", () => {
     expect(filas.map((f) => f.id)).toEqual(["plan", "accesos", "tablas"]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
     expect(fila(filas, "plan").detalle).toBe("2 titulares, 1 reemplazo y 1 adicional");
+    const conAgregadas = { ...plan("fp-plan"), units: [...plan("fp-plan").units, unidad("fuera_de_muestra"), unidad("fuera_de_muestra")] };
+    expect(fila(filasDelTraspasoAulas({ plan: conAgregadas, deployment: null, receipt: null, tablas: tablas({}) }), "plan").detalle)
+      .toBe("2 titulares, 1 reemplazo, 1 adicional y 2 fuera de la muestra");
     expect(fila(filas, "accesos").detalle).toBe("136 de 136 aulas con enlace");
     expect(filas.map((f) => f.como)).toEqual(["recibo", "recibo", "toma"]);
   });
@@ -149,7 +152,7 @@ describe("traspaso territorial", () => {
 
   it("la muestra viene de Hojas de ruta, con la fecha del envío; una nueva selección aleatoria la desactualiza", () => {
     const muestra = fila(filasDelTraspasoTerritorial(envio(), null, coberturaDeAsignacion(envio(), null)), "muestra");
-    expect(muestra).toMatchObject({ como: "hojas", estado: "al-dia" });
+    expect(muestra).toMatchObject({ como: "toma", estado: "al-dia" });
     expect(muestra.detalle).toMatch(/^Envío de Hojas de ruta del \d{1,2} nov 2026$/);
     const nueva = fila(filasDelTraspasoTerritorial(envio({ stale: true }), null, coberturaDeAsignacion(envio(), null)), "muestra");
     expect(nueva.estado).toBe("desactualizado");

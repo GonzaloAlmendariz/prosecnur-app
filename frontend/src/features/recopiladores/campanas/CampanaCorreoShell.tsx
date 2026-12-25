@@ -18,7 +18,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
 import { PageFrame } from "../../../components/PageFrame";
-import { SectionPillbar } from "../../../components/SectionPillbar";
+import { SeccionesDeCampana } from "./SeccionesDeCampana";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import type { MailPlatform } from "../../../api/materialMail";
@@ -121,7 +121,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
 
   // Las cinco etapas de la campaña (ADR 0161), todas con la campaña en la dirección.
   const secciones = (
-    <SectionPillbar
+    <SeccionesDeCampana
       modulo="material-campo"
       ariaLabel="Etapas de la campaña de correo"
       seccionActiva={seccion}

@@ -31,6 +31,7 @@ import { VacioSinPlanCard } from "./VacioSinPlanCard";
 import { vacioSinPlan } from "./vacioSinPlan";
 import "./styles/materials.css";
 import "./driveDeFichas.css";
+import { aulasFueraDeMuestra } from "./aulas/fueraDeMuestra";
 import { composicionDelPlan, unidadesDelPlan } from "./codigoOperativo";
 import { fichasAlDia, fichasHechasDelEstado, instanciaReutilizable } from "./fichasDelEstado";
 import { nombreDeReceta } from "./editor/modeloEditor";
@@ -147,6 +148,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
   // creaba 2.616.
   const aulasDelPlan = unidadesDelPlan(payload?.state.plan);
   const composicion = composicionDelPlan(payload?.state.plan);
+  const fuera = aulasFueraDeMuestra(payload?.state.plan ?? null).length;
   // Por qué están apagados los botones de render y «Crear las fichas». `null` cuando no lo
   // están: así el vacío y los `title` preguntan lo mismo en un solo sitio.
   const motivoBloqueo = deployment
@@ -314,6 +316,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
           {
             id: "fichas", rotulo: "Fichas creadas", valor: hechas.toLocaleString("es-PE"), de: aulasDelPlan,
             avance: { valor: hechas, total: aulasDelPlan, etiqueta: "Fichas creadas del plan" },
+            nota: fuera ? `incluye ${fuera.toLocaleString("es-PE")} fuera de la muestra` : undefined,
           },
           { id: "titulares", rotulo: "Titulares", valor: composicion.titulares.toLocaleString("es-PE"), nota: "las aulas que se visitan" },
           { id: "reemplazos", rotulo: "Reemplazos", valor: composicion.reemplazos.toLocaleString("es-PE"), nota: "si una titular no se puede" },

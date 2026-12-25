@@ -21,13 +21,13 @@ import { armarTableroCuotas } from "../territorial/modeloTableroCuotas";
 import { fechaDelEnvio } from "../territorial/modeloUnidades";
 import { unidadesConAcceso } from "../aulas/coberturaDeAccesos";
 
-/** De dónde le llega cada insumo a Monitoreo. */
-export type ComoLlega = "toma" | "recibo" | "hojas" | "vuelve";
+/** Las formas en que un dato pasa entre Material y Monitoreo. */
+export type ComoLlega = "toma" | "recibo" | "vuelve";
 
+/** Lo que tiene que hacer la persona: nada, entregar, o esperar lo que decide Monitoreo. */
 export const COMO_LLEGA: Readonly<Record<ComoLlega, string>> = {
-  toma: "Desde Material",
-  recibo: "Desde Material, con recibo",
-  hojas: "Desde Hojas de ruta",
+  toma: "Automática",
+  recibo: "Con el botón Entregar",
   vuelve: "De Monitoreo a Material",
 };
 
@@ -179,7 +179,7 @@ function filaDeMuestra(unidades: UnidadesTerritoriales): FilaDelTraspaso {
   const cuotas = unidades.kind === "cuotas";
   const cuando = fechaDelEnvio(unidades.enviado_at);
   const detalle = `${cuando ? `Envío de Hojas de ruta del ${cuando}` : "Envío de Hojas de ruta"}`;
-  const base = { id: "muestra", que: cuotas ? "Zonas y cuotas" : "Muestra", detalle, como: "hojas" as const, donde: cuotas ? "Modelo › Cuotas" : "Modelo › Metas y muestra" };
+  const base = { id: "muestra", que: cuotas ? "Zonas y cuotas" : "Muestra", detalle, como: "toma" as const, donde: cuotas ? "Modelo › Cuotas" : "Modelo › Metas y muestra" };
   if (unidades.stale) return { ...base, estado: "desactualizado", causa: "Hojas de ruta volvió a hacer la selección aleatoria después de este envío." };
   return { ...base, estado: "al-dia" };
 }
