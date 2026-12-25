@@ -20,8 +20,9 @@ import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton"
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { fechaConAnio } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { ExternalLink, FileSpreadsheet, Link2, UploadCloud } from "../../../vendor/lucide-react";
+import { AlertTriangle, ExternalLink, FileSpreadsheet, Link2, UploadCloud } from "../../../vendor/lucide-react";
 import { BarridoEnSheets } from "./BarridoEnSheets";
+import { textoDeLaDiferencia } from "./modeloComprobaciones";
 import { FalloEnDrive, ResultadoEnDrive, useSubirADrive } from "./SubirADrive";
 
 type Props = {
@@ -82,6 +83,18 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
         </dl>
         {barrido.del_cliente ? (
           <p className="rec-terr-nota">Es el Sheets que ya leía Monitoreo. La app no escribe en él: los casos, los operadores y los status se llenan ahí.</p>
+        ) : null}
+        {barrido.diferencia ? (
+          <div className="rec-tel-entrega-diferencia" role="status">
+            <AlertTriangle size={14} aria-hidden />
+            <span>
+              <b>El Sheets no corresponde a la base actual</b>
+              <span>
+                {textoDeLaDiferencia(barrido.diferencia)}. Para rehacer la pestaña sin perder lo anotado, cambia su nombre en el Sheets y pulsa
+                "Crear las pestañas que falten".
+              </span>
+            </span>
+          </div>
         ) : null}
         {avisos}
       </Marco>

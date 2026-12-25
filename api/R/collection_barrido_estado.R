@@ -30,7 +30,38 @@
        # El Sheets que ya leía Monitoreo, tomado tal cual: la app solo lo lee (collection_barrido_adoptar.R).
        del_cliente = isTRUE(b$del_cliente), de_monitoreo = NULL,
        conectado_en_monitoreo = any(conectada),
+       diferencia = if (isTRUE(b$del_cliente)) NULL else .mtel_barrido_diferencia(s, campaign_id),
        # Si Monitoreo lee esta pestaña sin conexión manual ("material"), si gana una conexión manual a otro documento
        # ("otro_documento") o si la pestaña está conectada con otro rol ("otro_papel"): monitoreo_fuente_desde_material.R.
        monitoreo_lo_toma = monitoreo_fuente_material_resolver(s)$por_campana[[campaign_id]] %||% NULL)
+}
+
+# La huella del Excel que tiene la ronda en curso, o "" sin base.
+.mtel_huella_de_la_base <- function(s, campaign_id) {
+  rondas <- .mtbc_rondas(s, campaign_id)
+  .mtf_txt(.mtbc_ronda(rondas, NULL)$ronda$base$huella)
+}
+
+# En qué difiere el Sheets ya creado del libro que hoy arma la campaña: columnas que le faltan, casos que no caben
+# y, si se creó con los casos, que sean de otro Excel. La app no corrige una hoja donde trabaja el equipo, así que un Excel nuevo la deja atrás sin que nada lo diga. NULL si
+# son iguales, o si el Sheets se creó antes de que se anotara su forma.
+.mtel_barrido_diferencia <- function(s, campaign_id) {
+  b <- s$material_telefonica_sheets %||% list()
+  forma <- (b$forma %||% list())[[campaign_id]]
+  if (!is.list(forma) || !identical(.mtf_txt(forma$spreadsheet_id), .mtf_txt(b$spreadsheet_id))) return(NULL)
+  cfg <- .mtel_config(s, campaign_id)
+  hoy <- tryCatch({
+    p <- .mtel_parametros(cfg, "", 1L)
+    setdiff(.mbp_columnas(p)$todas, p$sensibles)
+  }, error = function(e) NULL)
+  if (is.null(hoy)) return(NULL)
+  faltan <- hoy[!.mbb_clave_col(hoy) %in% .mbb_clave_col(unlist(forma$columnas))]
+  casos <- cfg$muestra + (if (isTRUE(cfg$reemplazo)) cfg$backup else 0L)
+  filas <- suppressWarnings(as.integer(.mtf_txt(forma$filas)))
+  caben <- is.na(filas) || casos <= filas
+  base <- .mtf_txt(forma$base)
+  otra <- nzchar(base) && !identical(base, .mtel_huella_de_la_base(s, campaign_id))
+  if (!length(faltan) && caben && !otra) return(NULL)
+  list(columnas = as.list(faltan), filas = if (caben) NULL else filas, casos = if (caben) NULL else as.integer(casos),
+       otra_base = otra)
 }

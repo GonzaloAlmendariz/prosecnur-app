@@ -222,7 +222,23 @@ export type EstadoDelBarrido = {
   del_cliente: boolean;
   /** Sin barrido: el Sheets de barrido conectado en Monitoreo que la campaña puede tomar, o `null`. */
   de_monitoreo: { url: string; pestana: string } | null;
+  /** En qué se quedó atrás el Sheets frente a la campaña de hoy: columnas que no tiene y casos que no caben. */
+  diferencia: DiferenciaDelSheets | null;
 };
+
+export type DiferenciaDelSheets = {
+  columnas: string[];
+  filas: number;
+  casos: number;
+  /** Se creó con los casos escritos y esos casos son de un Excel anterior. */
+  otra_base: boolean;
+};
+
+function diferenciaDelSheets(valor: unknown): DiferenciaDelSheets | null {
+  if (!esRegistro(valor)) return null;
+  const d = { columnas: textos(valor.columnas), filas: entero(valor.filas), casos: entero(valor.casos), otra_base: escalar(valor.otra_base) === true };
+  return d.columnas.length || d.casos > d.filas || d.otra_base ? d : null;
+}
 
 const LO_TOMA: readonly MonitoreoLoToma[] = ["material", "otro_documento", "otro_papel"];
 
@@ -235,6 +251,7 @@ export function normalizarEstadoDelBarrido(valor: unknown): EstadoDelBarrido {
     construido,
     url: construido ? url : null,
     pestana: construido ? texto(o.pestana) || null : null,
+    diferencia: construido ? diferenciaDelSheets(o.diferencia) : null,
     actualizado_en: construido ? texto(o.actualizado_en) || null : null,
     conectado_en_monitoreo: construido && escalar(o.conectado_en_monitoreo) === true,
     monitoreo_lo_toma: construido && LO_TOMA.includes(toma) ? toma : null,

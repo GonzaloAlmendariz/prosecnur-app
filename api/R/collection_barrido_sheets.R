@@ -269,6 +269,14 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   previo <- s$material_telefonica_sheets %||% list()
   pestanas_de <- previo$pestanas %||% list()
   pestanas_de[[hit$entry$id]] <- nombres[["barrido"]]
+  # Con qué forma se creó la pestaña: si después cambia la base, la campaña dice en qué difiere (.mtel_barrido_diferencia).
+  if (nombres[["barrido"]] %in% faltan) {
+    hoja <- pestanas[[nombres[["barrido"]]]]
+    previo$forma <- previo$forma %||% list()
+    previo$forma[[hit$entry$id]] <- list(spreadsheet_id = id, columnas = as.list(hoja$columnas),
+                                         filas = as.integer(nrow(hoja$valores) - 1L),
+                                         base = if (!is.null(armado)) .mtel_huella_de_la_base(s, hit$entry$id))
+  }
   # Lo demás que se recuerde del documento (la carpeta de Drive donde se creó) se conserva.
   previo[c("campaign_id", "spreadsheet_id", "pestanas", "actualizado_en")] <- list(
     previo$campaign_id %||% hit$entry$id, id, pestanas_de, .collection_now_iso())

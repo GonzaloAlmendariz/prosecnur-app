@@ -3,7 +3,7 @@
 // inventa ninguna que la configuración no permita afirmar.
 
 import type { CasoRevisado, RevisionTelefonica } from "../../../api/materialTelefonicaCasos";
-import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { ConfigTelefonica, DiferenciaDelSheets } from "../../../api/materialTelefonica";
 import type { GuionTelefonico } from "../../../api/materialTelefonicaGuion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { Etapa } from "../campanas/etapas";
@@ -23,6 +23,19 @@ export type Comprobacion = {
 
 function plural(n: number, uno: string, varios: string): string {
   return `${formatoConteo(n)} ${n === 1 ? uno : varios}`;
+}
+
+const enumerar = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs[0] ?? "");
+
+/** En qué se quedó atrás el Sheets: le faltan columnas, no alcanzan sus filas o sus casos son de un Excel anterior. */
+export function textoDeLaDiferencia(d: DiferenciaDelSheets): string {
+  const partes = [
+    d.columnas.length ? `no tiene ${d.columnas.length === 1 ? "la columna" : "las columnas"} ${enumerar(d.columnas.map((c) => `"${c}"`))}` : "",
+    d.casos > d.filas ? `tiene ${plural(d.filas, "fila", "filas")} para ${plural(d.casos, "caso", "casos")}` : "",
+    d.otra_base ? "sus casos son de un Excel anterior" : "",
+  ].filter(Boolean);
+  const texto = partes.join(", ");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacion[] {
@@ -75,6 +88,14 @@ export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacio
       seccion: "preparacion",
       pestana: "plantilla",
     },
+    ...(config.barrido.diferencia ? [{
+      id: "sheets",
+      rotulo: "Sheets del barrido",
+      ok: false,
+      detalle: textoDeLaDiferencia(config.barrido.diferencia),
+      seccion: "salida" as const,
+      pestana: "entrega",
+    }] : []),
   ];
 }
 

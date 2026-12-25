@@ -85,3 +85,27 @@ test_that("la hoja nueva tiene filas para todos los casos: Google la crea con 10
   collection_telefonica_sheets_sembrar(sid, enlace = "DOC1")
   expect_gte(g$altas[["Barrido"]]$gridProperties$rowCount, length(g$valores[["'Barrido'"]]))
 })
+
+test_that("un Excel nuevo deja atrás el Sheets ya creado, y la campaña dice en qué", {
+  sid <- .bsc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .bsc_google()
+  diferencia <- function() collection_telefonica_config_get(sid)$barrido$diferencia
+  collection_telefonica_sheets_sembrar(sid, enlace = "DOC1", con_casos = TRUE)
+  expect_null(diferencia())
+  # La columna sensible nunca va al Sheets: que no esté no es una diferencia.
+  df <- data.frame(Código = sprintf("V-%d", 1:6), Nombre = sprintf("Persona %d", 1:6), Celular = sprintf("90000000%d", 1:6),
+                   Fijo = sprintf("01456780%d", 1:6), Sede = rep(c("Norte", "Sur"), 3L), check.names = FALSE)
+  path <- tempfile(fileext = ".xlsx"); on.exit(unlink(path), add = TRUE)
+  openxlsx::write.xlsx(df, path)
+  meta <- save_upload(sid, "telefonica_base_cliente", "Otra.xlsx", readBin(path, "raw", file.size(path)))
+  collection_telefonica_base_cliente_subir(sid, file_id = meta$file_id, usos = list(
+    Código = "llave", Nombre = "nombre", Celular = "telefono", Fijo = "telefono", Sede = "estrato"))
+  d <- diferencia()
+  expect_identical(unlist(d$columnas), c("Teléfono 2", "Sede"))
+  expect_identical(c(d$filas, d$casos), c(4L, 6L))
+  expect_true(d$otra_base)
+  # Un Sheets creado antes de anotar su forma no afirma nada.
+  m <- session_get(sid)$material_telefonica_sheets; m$forma <- NULL
+  session_set(sid, "material_telefonica_sheets", m)
+  expect_null(diferencia())
+})
