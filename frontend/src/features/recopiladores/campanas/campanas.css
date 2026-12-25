@@ -635,6 +635,12 @@
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   cursor: not-allowed;
+  /* El motivo se lee: el fondo y la tinta ya dicen que no está disponible. */
+  opacity: 1;
+}
+
+.rec-nueva-tipo:disabled .rec-nueva-tipo-icono {
+  color: var(--pulso-text-soft);
 }
 
 .rec-nueva-tipo-icono {
@@ -972,7 +978,7 @@
 .rec-campanas-vacio.is-con-tipos > .pulso-estado-vacio {
   border: 0;
   background: transparent;
-  padding-block-end: 0;
+  padding-block: var(--pulso-space-3) 0;
 }
 
 .rec-campanas-vacio.is-con-tipos .rec-nueva-ir-hojas {
