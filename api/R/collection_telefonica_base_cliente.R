@@ -63,7 +63,7 @@
 }
 
 .mtbc_rondas_publicas <- function(rondas) {
-  lapply(rondas, function(r) list(numero = r$numero, estado = r$estado, creada = r$creada))
+  lapply(rondas, function(r) list(numero = r$numero, estado = r$estado, creada = r$creada, con_base = !is.null(r$base)))
 }
 
 # Escribe las rondas en la configuración cruda de la campaña sin tocar lo demás (ni la revisión: el PUT de la
@@ -95,10 +95,45 @@
 collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  rondas <- lapply(.mtbc_rondas(s, hit$entry$id), function(r) { r$estado <- "cerrada"; r })
+  antes <- .mtbc_rondas(s, hit$entry$id)
+  rondas <- lapply(antes, function(r) { r$estado <- "cerrada"; r })
   siguiente <- max(vapply(rondas, `[[`, 0L, "numero")) + 1L
   rondas[[length(rondas) + 1L]] <- list(numero = siguiente, estado = "en_curso", creada = .collection_now_iso(), base = NULL)
   .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+  .mtbc_olvidar_cantidades(sid, hit$entry$id, antes[[length(antes)]]$base)
+  collection_telefonica_config_get(sid, hit$entry$id)
+}
+
+# Los casos que salieron de una base se van con ella: la ronda nueva, o la que se quedó sin base, decía tener los 1,000
+# de la anterior y la campaña parecía lista. Lo que el analista declaró a mano se conserva.
+.mtbc_olvidar_cantidades <- function(sid, campaign_id, base) {
+  cfg <- .mtel_config(session_get(sid), campaign_id)
+  if (is.null(base) || !.mtbc_cantidades_de_la_base(cfg, list(list(base = base))) || (cfg$muestra + cfg$backup) == 0L) return(invisible())
+  collection_telefonica_config_put(sid, campaign_id, muestra = 0L, backup = 0L)
+  invisible()
+}
+
+#' Quita la ronda en curso y vuelve a abrir la anterior. Solo mientras no tiene base: con casos, sería perderlos.
+#' @keywords internal
+collection_telefonica_rondas_quitar <- function(sid, campaign_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  rondas <- .mtbc_rondas(s, hit$entry$id)
+  n <- length(rondas)
+  ultima <- rondas[[n]]
+  if (n < 2L || !identical(ultima$estado, "en_curso") || !is.null(ultima$base)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_RONDA_EN_USO",
+             if (n < 2L) "La campaña tiene una sola ronda." else sprintf("La ronda %d ya tiene su base: quita primero la base del cliente.", ultima$numero),
+             details = list(ronda = ultima$numero))
+  }
+  rondas <- rondas[-n]
+  rondas[[n - 1L]]$estado <- "en_curso"
+  .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+  cfg <- .mtel_config(session_get(sid), hit$entry$id)
+  base <- rondas[[n - 1L]]$base
+  if (!is.null(base) && (cfg$muestra + cfg$backup) == 0L) {
+    .mtbc_declarar_desde_base(sid, hit$entry$id, cfg, list(muestra = as.integer(base$muestra), backup = as.integer(base$respaldo)))
+  }
   collection_telefonica_config_get(sid, hit$entry$id)
 }
 
@@ -405,6 +440,7 @@ collection_telefonica_base_cliente_quitar <- function(sid, campaign_id = NULL, r
   if (!is.null(r$ronda$base)) {
     rondas[[r$indice]]$base <- NULL
     .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+    if (identical(r$ronda$estado, "en_curso")) .mtbc_olvidar_cantidades(sid, hit$entry$id, r$ronda$base)
   }
   .mtbc_sin_base(r$ronda$numero, "La ronda no tiene una base del cliente.")
 }
@@ -526,7 +562,7 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
   responsable <- rep(NA_character_, length(filas))
   responsable[titular] <- reparto$responsable[match(llaves[titular], reparto$ids)]
   armado <- .mbb_filas_libro(p, col, valores, if (is.na(nombre_col)) NULL else df[[nombre_col]][filas], titular,
-                             responsable)
+                             responsable, .mten_codigos(llaves, cfg$numeracion))
   list(df = armado$df, columnas = col, nombre_en_marco = !is.na(nombre_col), reparto = reparto)
 }
 
@@ -621,6 +657,7 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
 #' barrido vuelve a la selección de Cálculo; el nombre del Excel no queda en el proyecto.
 #' @keywords internal
 .mtbc_anon_estado <- function(estado) {
+  estado$material_telefonica_entrega <- NULL # las huellas de nombres y teléfonos entregados
   cfg <- estado$material_telefonica_config
   if (!is.list(cfg)) return(estado)
   sin_base <- function(x) {

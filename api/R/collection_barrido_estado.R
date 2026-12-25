@@ -61,7 +61,10 @@
   caben <- is.na(filas) || casos <= filas
   base <- .mtf_txt(forma$base)
   otra <- nzchar(base) && !identical(base, .mtel_huella_de_la_base(s, campaign_id))
-  if (!length(faltan) && caben && !otra) return(NULL)
+  # Una ronda nueva sigue en el mismo documento: la pestaña creada en la anterior tiene los casos de aquella.
+  de_ronda <- suppressWarnings(as.integer(.mtf_txt(forma$ronda)))
+  otra_ronda <- !is.na(de_ronda) && !identical(de_ronda, .mtrv_ronda(s, campaign_id))
+  if (!length(faltan) && caben && !otra && !otra_ronda) return(NULL)
   list(columnas = as.list(faltan), filas = if (caben) NULL else filas, casos = if (caben) NULL else as.integer(casos),
-       otra_base = otra)
+       otra_base = otra, ronda = if (otra_ronda) de_ronda else NULL)
 }

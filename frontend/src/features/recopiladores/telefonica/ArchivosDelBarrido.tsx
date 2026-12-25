@@ -8,14 +8,17 @@ import type { ReactNode } from "react";
 
 import {
   apiMaterialTelefonicaBaseBarrido,
+  apiMaterialTelefonicaCambios,
   apiMaterialTelefonicaPlantilla,
   type ConfigTelefonica,
   type ResumenBaseDeBarrido,
 } from "../../../api/materialTelefonica";
+import type { CambiosSinEntregar } from "../../../api/materialTelefonicaCasos";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { fechaCorta } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { Download, FileSpreadsheet, Printer } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
@@ -24,16 +27,20 @@ import { ImpresionDelGuion } from "../impreso/ImpresionDelGuion";
 import { useFichasDeOperador } from "../impreso/useFichasDeOperador";
 import { useAsignacionTelefonica } from "./AsignacionTelefonica";
 import { textoBaseDeBarrido } from "./BaseDeBarrido";
+import { textoSinEntregar } from "./modeloSinEntregar";
 
 type Props = {
   config: ConfigTelefonica;
   campaignId: string;
   resumen: ResumenBaseDeBarrido | null;
+  /** Lo que cambió desde la última entrega; `null` si no hay nada por entregar. */
+  sinEntregar: CambiosSinEntregar | null;
   /** La base descargada deja su reparto en uso: la campaña se relee. */
   onCambio: () => void;
 };
 
-export function ArchivosDelBarrido({ config, campaignId, resumen, onCambio }: Props) {
+export function ArchivosDelBarrido({ config, campaignId, resumen, sinEntregar, onCambio }: Props) {
+  const cambios = useGeneracion({ titulo: "Cambios de la base", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "los" });
   const base = useGeneracion({ titulo: "Base de barrido", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
   const plantilla = useGeneracion({ titulo: "Plantilla vacía", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "la" });
   const fichas = useFichasDeOperador(campaignId);
@@ -51,6 +58,15 @@ export function ArchivosDelBarrido({ config, campaignId, resumen, onCambio }: Pr
       title={<><FileSpreadsheet size={16} aria-hidden /> Archivos e impresos</>}
     >
       <ul className="rec-tel-archivos-lista">
+        {sinEntregar ? (
+          <Fila titulo={`Cambios desde el ${fechaCorta(sinEntregar.desde)}`} detalle={`${textoSinEntregar(sinEntregar)}. Se pasan a la hoja del equipo sin borrar lo anotado`}>
+            <PulsoButton variant="primary" size="sm" aria-label="Descargar los cambios" disabled={cambios.estado.fase === "en_curso"}
+              ayuda="Después de descargarlo, estos cambios cuentan como entregados."
+              onClick={() => { void cambios.ejecutar(() => apiMaterialTelefonicaCambios(campaignId)).then(onCambio); }}>
+              <Download size={14} aria-hidden /> Descargar Excel
+            </PulsoButton>
+          </Fila>
+        ) : null}
         <Fila titulo="Base de barrido" detalle={!resumen ? "Leyendo los casos" : resumen.disponible ? textoBaseDeBarrido(resumen) : resumen.motivo}>
           <PulsoButton variant="secondary" size="sm" aria-label="Descargar la base de barrido"
             disabled={resumen?.disponible !== true || base.estado.fase === "en_curso"}
@@ -73,6 +89,7 @@ export function ArchivosDelBarrido({ config, campaignId, resumen, onCambio }: Pr
         </Fila>
       </ul>
       {fichas.error ? <p className="rec-terr-error" role="alert">{fichas.error}</p> : null}
+      <ContenedorEntregable estado={cambios.estado} forma="bloque" onCerrar={cambios.cerrar} />
       <ContenedorEntregable estado={base.estado} forma="bloque" onCerrar={base.cerrar} />
       <ContenedorEntregable estado={plantilla.estado} forma="bloque" onCerrar={plantilla.cerrar} />
       {fichas.guion ? (

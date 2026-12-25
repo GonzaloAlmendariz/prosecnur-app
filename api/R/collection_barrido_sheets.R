@@ -206,7 +206,7 @@
 collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace = NULL, con_casos = FALSE) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  cfg <- .mtel_config(s, hit$entry$id)
+  cfg <- .mtrv_config(sid, s, hit$entry)
   .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Entrega al equipo.")
   id <- .monitoreo_extract_spreadsheet_id(.mtf_txt(enlace))
   del_estudio <- .mtf_txt((s$material_telefonica_sheets %||% list())$spreadsheet_id)
@@ -274,7 +274,7 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
     hoja <- pestanas[[nombres[["barrido"]]]]
     previo$forma <- previo$forma %||% list()
     previo$forma[[hit$entry$id]] <- list(spreadsheet_id = id, columnas = as.list(hoja$columnas),
-                                         filas = as.integer(nrow(hoja$valores) - 1L),
+                                         filas = as.integer(nrow(hoja$valores) - 1L), ronda = .mtrv_ronda(s, hit$entry$id),
                                          base = if (!is.null(armado)) .mtel_huella_de_la_base(s, hit$entry$id))
   }
   # Lo demás que se recuerde del documento (la carpeta de Drive donde se creó) se conserva.
@@ -282,7 +282,10 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
     previo$campaign_id %||% hit$entry$id, id, pestanas_de, .collection_now_iso())
   session_set(sid, "material_telefonica_sheets", previo)
   casos_escritos <- !is.null(armado) && nombres[["barrido"]] %in% faltan
-  if (casos_escritos) .mtrv_descargado(sid, hit$entry$id, armado$casos$reparto)
+  if (casos_escritos) {
+    .mtrv_descargado(sid, hit$entry$id, armado$casos$reparto)
+    .mten_registrar(sid, hit$entry$id, armado$casos, p$llave)
+  }
   list(
     ok = TRUE, campaign_id = hit$entry$id, spreadsheet_id = id, casos_escritos = casos_escritos,
     url = sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id),
@@ -310,7 +313,7 @@ collection_telefonica_sheets_generar <- function(sid, campaign_id = NULL, con_ca
   hit <- .mtel_campana(s, campaign_id)
   .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Entrega al equipo.")
   # Un problema de la base se dice antes de crear el documento en Drive.
-  if (.mbs_pide_casos(con_casos)) .mbb_casos_de_campana(sid, s, hit, .mtel_config(s, hit$entry$id))
+  if (.mbs_pide_casos(con_casos)) .mbb_casos_de_campana(sid, s, hit, .mtrv_config(sid, s, hit$entry))
   previo <- s$material_telefonica_sheets %||% list()
   id <- .mtf_txt(previo$spreadsheet_id)
   creado <- FALSE

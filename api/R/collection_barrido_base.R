@@ -196,7 +196,8 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   responsable[titular] <- reparto$responsable[match(u$id[titular], reparto$ids)]
 
   valores <- stats::setNames(lapply(origen, texto), pedidas)
-  armado <- .mbb_filas_libro(p, col, valores, if (is.na(nombre_col)) NULL else texto(nombre_col), titular, responsable)
+  armado <- .mbb_filas_libro(p, col, valores, if (is.na(nombre_col)) NULL else texto(nombre_col), titular, responsable,
+                             .mten_codigos(u$id, cfg$numeracion))
   list(df = armado$df, unidades = u[armado$orden, , drop = FALSE], columnas = col, nombre_en_marco = !is.na(nombre_col),
        estrato_col = columnas$estrato, reparto = reparto)
 }
@@ -217,12 +218,12 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
 }
 
 # Las filas del libro: las columnas de la hoja, "Cod pulso" con su caso, la identidad pedida, Origen y Responsable,
-# en el orden que pide la campaña. Lo comparten la selección de Cálculo y la base del cliente.
-.mbb_filas_libro <- function(p, col, valores, nombre, titular, responsable) {
+# en el orden que pide la campaña. `cod` es el "Cod pulso" de cada caso (collection_telefonica_entrega.R). Lo comparten la selección de Cálculo y la base del cliente.
+.mbb_filas_libro <- function(p, col, valores, nombre, titular, responsable, cod = seq_along(titular)) {
   n <- length(titular)
   df <- as.data.frame(stats::setNames(rep(list(rep(NA_character_, n)), length(col$todas)), col$todas),
                       check.names = FALSE, stringsAsFactors = FALSE)
-  df[[.MBP_COD_PULSO]] <- seq_len(n)
+  df[[.MBP_COD_PULSO]] <- cod
   for (k in intersect(names(valores), col$todas)) df[[k]] <- valores[[k]]
   if (!is.null(nombre)) df[["Nombre"]] <- nombre
   if (p$reemplazo) df[["Origen"]] <- ifelse(titular, .MBP_ORIGEN[[1]], .MBP_ORIGEN[[2]])
@@ -264,12 +265,13 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
 collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componente_id = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  cfg <- .mtel_config(s, hit$entry$id)
+  cfg <- .mtrv_config(sid, s, hit$entry)
   a <- .mbb_casos_de_campana(sid, s, hit, cfg, componente_id)
   casos <- a$casos
   path <- .mbb_libro(a$p, casos, a$sello, a$conteo, cfg$asignacion)
   meta <- entregable_registrar(sid, path, "base_barrido")
   .mtrv_descargado(sid, hit$entry$id, casos$reparto)
+  .mten_registrar(sid, hit$entry$id, casos, a$p$llave)
   entregable_respuesta(c(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                               version = COLLECTION_BARRIDO_BASE_VERSION, columnas = as.list(casos$columnas$todas),
                               sensibles = as.list(a$p$sensibles), nombre_en_marco = casos$nombre_en_marco,

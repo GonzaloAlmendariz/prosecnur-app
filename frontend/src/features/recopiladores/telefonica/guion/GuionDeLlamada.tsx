@@ -36,7 +36,7 @@ import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../../components/PulsoTextarea";
 import { SaveStatusIndicator, type SaveState } from "../../../../components/SaveStatusIndicator";
 import { fechaConHora } from "../../../../lib/formatoFecha";
-import { ArrowDown, ArrowUp, MessageSquare, Plus, Printer, RotateCcw, ScrollText } from "../../../../vendor/lucide-react";
+import { ArrowDown, ArrowUp, MessageSquare, Plus, Printer, RotateCcw, ScrollText, X } from "../../../../vendor/lucide-react";
 import { ImpresionDelGuion } from "../../impreso/ImpresionDelGuion";
 import {
   estudioEnLaLlamada,
@@ -55,7 +55,7 @@ import "./guion.css";
 type Props = {
   campaignId: string;
   config: ConfigTelefonica;
-  /** Nombre del estudio para {{Estudio}}. */
+  /** Nombre del estudio para {{Estudio}}; vacío si la Ficha no lo declara. */
   estudio: string;
   onListo?: (listo: boolean) => void;
 };
@@ -232,7 +232,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                 size="sm"
                 value={borrador.estudio ?? ""}
                 maxLength={GUION_ESTUDIO_MAX}
-                placeholder={estudio}
+                placeholder={estudio || "Nombre con que se menciona el estudio"}
                 onChange={(e) => { const v = e.target.value; setRecienGuardado(false); setBorrador((b) => ({ ...b, estudio: v })); }}
               />
             </label>
@@ -259,7 +259,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                       placeholder="Lo que dice el operador"
                       value={p.texto}
                       maxLength={GUION_TEXTO_MAX}
-                      lineas={3}
+                      lineas={2}
                       lineasMaximas={8}
                       onChange={(e) => cambiarPaso(p.id, { texto: e.target.value })}
                     />
@@ -286,7 +286,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                     </PulsoButton>
                     <PulsoButton variant="icon" size="sm" intent="remove" aria-label={`Quitar el paso ${i + 1}`} disabled={borrador.pasos.length === 1}
                       onClick={() => { setRecienGuardado(false); setBorrador((b) => ({ ...b, pasos: b.pasos.filter((x) => x.id !== p.id) })); }}>
-                      <span aria-hidden>×</span>
+                      <X size={14} aria-hidden />
                     </PulsoButton>
                   </div>
                 </li>
@@ -328,7 +328,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                     </label>
                     <PulsoButton variant="icon" size="sm" intent="remove" aria-label={`Quitar la objeción ${i + 1}`}
                       onClick={() => { setRecienGuardado(false); setBorrador((b) => ({ ...b, objeciones: b.objeciones.filter((x) => x.id !== o.id) })); }}>
-                      <span aria-hidden>×</span>
+                      <X size={14} aria-hidden />
                     </PulsoButton>
                   </li>
                 ))}

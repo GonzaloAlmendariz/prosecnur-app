@@ -75,11 +75,11 @@ afterEach(() => {
   dnd.props = null;
 });
 
-async function pintar() {
+async function pintar(primeras?: Record<string, string>[]) {
   const onCambio = vi.fn();
   const config = normalizarConfigTelefonica(SERVIDOR_INICIAL);
   await act(async () => {
-    raiz.render(<MemoryRouter><LibroDeBarrido config={config} campaignId="telefonica.principal" onCambio={onCambio} hrefEntrega="/entrega" /></MemoryRouter>);
+    raiz.render(<MemoryRouter><LibroDeBarrido config={config} primeras={primeras} campaignId="telefonica.principal" onCambio={onCambio} hrefEntrega="/entrega" /></MemoryRouter>);
   });
   return onCambio;
 }
@@ -125,6 +125,16 @@ describe("libro de barrido, hoja Barrido", () => {
     expect(document.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Hoja Incidencias: columnas Código, Detalle, Encargado y Fecha");
     // Columnas del barrido solo acompaña a la hoja Barrido.
     expect(document.body.textContent).not.toContain("Columnas del barrido");
+  });
+
+  it("con los casos de la campaña la vista previa muestra sus filas; sin ellos, un esquema", async () => {
+    await pintar();
+    expect(document.querySelectorAll(".rec-tel-libro-relleno").length).toBeGreaterThan(0);
+    await pintar([{ "Cod pulso": "7", "Código": "U-1", "Región": "Lima", Responsable: "Operador 2" }]);
+    const vista = document.querySelector(".rec-tel-libro-hoja-vista");
+    expect(vista?.querySelectorAll(".rec-tel-libro-relleno")).toHaveLength(0);
+    expect(vista?.textContent).toContain("U-1");
+    expect(vista?.textContent).toContain("Operador 2");
   });
 
   it("cada conmutador guarda su opción con las demás y la revisión leída", async () => {
@@ -209,12 +219,10 @@ describe("libro de barrido, Columnas del barrido", () => {
     expect(orden(cuerpos[1]).slice(0, 2)).toEqual(["Cod pulso", "Región"]);
   });
 
-  it("Incluida guarda la exclusión y una fija queda deshabilitada con su causa", async () => {
+  it("Incluida guarda la exclusión y una fija no lleva interruptor y dice su causa", async () => {
     await pintar();
-    const status = switchDe("Incluir Status");
-    expect(status?.disabled).toBe(true);
-    expect(document.getElementById(status?.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "")?.textContent)
-      .toBe("No se quita: la leen Monitoreo, la supervisión o el reemplazo.");
+    expect(switchDe("Incluir Status")).toBeUndefined();
+    expect(document.querySelector(".rec-tel-libro-fija")?.textContent).toBe("Siempre. No se quita: la leen Monitoreo, la supervisión o el reemplazo.");
     await pulsar(switchDe("Incluir Sexo"));
     expect(cuerpos[0].columnas).toContainEqual({ nombre: "Sexo", incluida: false });
     expect(cuerpos[0].columnas).toHaveLength(normalizarConfigTelefonica(SERVIDOR_INICIAL).columnas.length);

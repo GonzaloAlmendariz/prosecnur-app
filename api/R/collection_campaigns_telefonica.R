@@ -207,7 +207,7 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
 .mtel_publica <- function(cfg, campaign_id) {
   catalogo <- if (is.null(cfg$status)) .MBP_STATUS else cfg$status
   # Un catálogo guardado antes de la definición abre con ella vacía: el contrato trae siempre los cuatro campos.
-  catalogo <- lapply(catalogo, function(st) { st$definicion <- .mtf_txt(st$definicion); st })
+  catalogo <- lapply(catalogo, function(st) { st$definicion <- .mbp_definicion(st$definicion); st })
   list(ok = TRUE, campaign_id = campaign_id, schema = MATERIAL_TELEFONICA_CONFIG_SCHEMA,
        llave = cfg$llave, estratos = cfg$estratos, telefonos = cfg$telefonos, reemplazo = cfg$reemplazo,
        muestra = cfg$muestra, backup = cfg$backup, responsables = cfg$responsables,

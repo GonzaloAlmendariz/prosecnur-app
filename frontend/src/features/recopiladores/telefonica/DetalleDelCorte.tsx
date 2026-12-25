@@ -266,7 +266,7 @@ function BaseEnSheets({ campaignId, corte, libro }: { campaignId: string; corte:
             <span>Enlace del Sheets de supervisión</span>
             <PulsoInput
               size="sm"
-              placeholder="Vacío: el que ya está guardado"
+              placeholder="Enlace guardado en la campaña"
               value={enlace}
               onChange={(e) => setEnlace(e.target.value)}
               disabled={ocupado}

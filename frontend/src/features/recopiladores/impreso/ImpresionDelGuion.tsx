@@ -88,22 +88,23 @@ function MensajeDeWhatsapp({ config }: { config: ConfigTelefonica }) {
 }
 
 function CatalogoDeStatus({ config }: { config: ConfigTelefonica }) {
-  const grupos = statusPorClase(config.status);
-  if (!grupos.length) return null;
+  // En el orden de la lista desplegable del libro, que es donde el operador los busca.
+  const filas = statusPorClase(config.status).flatMap((g) => g.status.map((s) => ({ ...s, clase: g.clase }))).sort((a, b) => a.orden - b.orden);
+  if (!filas.length) return null;
   return (
     <section className="rec-imp-bloque">
       <h2 className="rec-imp-h2">Catálogo de status</h2>
       <table className="rec-imp-tabla rec-imp-status">
         <thead><tr><th>N.º</th><th>Status</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
         <tbody>
-          {grupos.flatMap((g) => g.status.map((s) => (
-            <tr key={s.codigo} className={`is-${g.clase}`}>
+          {filas.map((s) => (
+            <tr key={s.codigo} className={`is-${s.clase}`}>
               <td className="rec-imp-codigo">{s.orden}</td>
               <td>{s.status}</td>
               <td>{s.definicion}</td>
-              <td>{ROTULO_DE_CLASE[g.clase]}</td>
+              <td>{ROTULO_DE_CLASE[s.clase]}</td>
             </tr>
-          )))}
+          ))}
         </tbody>
       </table>
     </section>

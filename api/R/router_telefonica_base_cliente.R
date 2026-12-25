@@ -12,6 +12,7 @@
 #   DELETE /api/recopiladores/campaigns/telefonica/base-cliente             {id, ronda}: quita la base de la ronda
 #   POST   /api/recopiladores/campaigns/telefonica/base-cliente/formato     {id}: el Excel del formato (entregable)
 #   POST   /api/recopiladores/campaigns/telefonica/rondas                   {id}: abre la ronda siguiente
+#   DELETE /api/recopiladores/campaigns/telefonica/rondas                   {id}: quita la ronda en curso si no tiene base
 #
 # El Excel llenado se sube antes por /api/files/upload con kind `telefonica_base_cliente`. Fuera del modo público:
 # plumber_app.R lo monta solo en la app local.
@@ -44,5 +45,9 @@ mount_telefonica_base_cliente <- function(pr) {
     plumber::pr_post("/api/recopiladores/campaigns/telefonica/rondas", wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)
       collection_telefonica_rondas_nueva(session_header(req), b[["id"]])
+    })) |>
+    plumber::pr_delete("/api/recopiladores/campaigns/telefonica/rondas", wrap_endpoint(function(req, res, ...) {
+      b <- .collection_parse_body(req)
+      collection_telefonica_rondas_quitar(session_header(req), b[["id"]])
     }))
 }

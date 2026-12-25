@@ -70,7 +70,7 @@ export type ConfigTelefonica = {
 };
 
 export type EstadoDeRonda = "en_curso" | "cerrada";
-export type RondaTelefonica = { numero: number; estado: EstadoDeRonda; creada: string };
+export type RondaTelefonica = { numero: number; estado: EstadoDeRonda; creada: string; /** Si la ronda ya tiene su base del cliente. */ con_base?: boolean };
 
 /** Las rondas en orden; sin ninguna, la 1 en curso. La ronda actual es una que existe (si no, la última). */
 export function normalizarRondas(valor: unknown, actual: unknown): { rondas: RondaTelefonica[]; ronda_actual: number } {
@@ -80,7 +80,7 @@ export function normalizarRondas(valor: unknown, actual: unknown): { rondas: Ron
     const numero = entero(r.numero);
     if (numero < 1 || vistas.has(numero)) return [];
     vistas.add(numero);
-    return [{ numero, estado: texto(r.estado) === "cerrada" ? "cerrada" : "en_curso", creada: texto(r.creada) }];
+    return [{ numero, estado: texto(r.estado) === "cerrada" ? "cerrada" : "en_curso", creada: texto(r.creada), ...(typeof escalar(r.con_base) === "boolean" ? { con_base: escalar(r.con_base) === true } : {}) }];
   }).sort((a, b) => a.numero - b.numero);
   if (!rondas.length) return { rondas: [{ numero: 1, estado: "en_curso", creada: "" }], ronda_actual: 1 };
   const pedida = entero(actual);
@@ -232,12 +232,14 @@ export type DiferenciaDelSheets = {
   casos: number;
   /** Se creó con los casos escritos y esos casos son de un Excel anterior. */
   otra_base: boolean;
+  /** La ronda para la que se creó, si ya no es la actual; 0 si es la misma. */
+  ronda: number;
 };
 
 function diferenciaDelSheets(valor: unknown): DiferenciaDelSheets | null {
   if (!esRegistro(valor)) return null;
-  const d = { columnas: textos(valor.columnas), filas: entero(valor.filas), casos: entero(valor.casos), otra_base: escalar(valor.otra_base) === true };
-  return d.columnas.length || d.casos > d.filas || d.otra_base ? d : null;
+  const d = { columnas: textos(valor.columnas), filas: entero(valor.filas), casos: entero(valor.casos), otra_base: escalar(valor.otra_base) === true, ronda: entero(valor.ronda) };
+  return d.columnas.length || d.casos > d.filas || d.otra_base || d.ronda ? d : null;
 }
 
 const LO_TOMA: readonly MonitoreoLoToma[] = ["material", "otro_documento", "otro_papel"];
@@ -459,6 +461,21 @@ export async function apiMaterialTelefonicaBaseBarrido(campaignId: string): Prom
     ...camposDeEntregable(o), file_id, filename: texto(o.filename), filas: entero(o.casos), status: 0,
     casos: entero(o.casos), muestra: entero(o.muestra), respaldo: entero(o.respaldo),
   };
+}
+
+/** El Excel con lo que cambió desde la última entrega al equipo; al descargarlo, queda como entregado. */
+export async function apiMaterialTelefonicaCambios(campaignId: string): Promise<PlantillaDelBarrido> {
+  const r = await handle<unknown>(
+    await apiFetch("/api/recopiladores/campaigns/telefonica/entrega/cambios", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
+  );
+  const o = esRegistro(r) ? r : {};
+  const file_id = texto(o.file_id);
+  if (!file_id) throw new Error("El backend no devolvió los cambios.");
+  return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), filas: entero(o.total), status: 0 };
 }
 
 // ---- La base de barrido en el Sheets del estudio (decisión de Gonzalo 2 nov 2026) ----------------------
@@ -826,6 +843,17 @@ export async function apiMaterialTelefonicaNuevaRonda(campaignId: string): Promi
   await handle<unknown>(
     await apiFetch("/api/recopiladores/campaigns/telefonica/rondas", {
       method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: campaignId }),
+    }),
+  );
+}
+
+/** Quita la ronda en curso, mientras no tiene base, y vuelve a abrir la anterior. */
+export async function apiMaterialTelefonicaQuitarRonda(campaignId: string): Promise<void> {
+  await handle<unknown>(
+    await apiFetch("/api/recopiladores/campaigns/telefonica/rondas", {
+      method: "DELETE",
       headers: headers({ "Content-Type": "application/json" }),
       body: JSON.stringify({ id: campaignId }),
     }),

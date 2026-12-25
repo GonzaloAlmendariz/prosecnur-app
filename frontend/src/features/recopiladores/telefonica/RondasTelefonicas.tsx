@@ -7,9 +7,10 @@
 
 import { useEffect, useState } from "react";
 
-import { apiMaterialTelefonicaNuevaRonda, type ConfigTelefonica } from "../../../api/materialTelefonica";
+import { apiMaterialTelefonicaNuevaRonda, apiMaterialTelefonicaQuitarRonda, type ConfigTelefonica } from "../../../api/materialTelefonica";
 import { errorLegible } from "../../../components/entregables/generacionModelo";
 import { Panel } from "../../../components/Panel";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { Loader2, Plus, RefreshCw } from "../../../vendor/lucide-react";
 import { estadoDeRonda } from "./modeloBaseCliente";
 
@@ -25,32 +26,48 @@ type Props = {
   config: ConfigTelefonica;
   vista: number;
   onElegir: (numero: number) => void;
-  /** Relee la configuración después de abrir la ronda nueva. */
+  /** Relee la configuración después de abrir o quitar una ronda. */
   onNueva: () => void;
 };
 
 export function RondasTelefonicas({ config, vista, onElegir, onNueva }: Props) {
-  const [abriendo, setAbriendo] = useState(false);
+  const [haciendo, setHaciendo] = useState<"" | "abrir" | "quitar">("");
+  const abriendo = haciendo === "abrir";
   const [error, setError] = useState("");
 
-  const nueva = async () => {
-    setAbriendo(true);
+  // Una ronda abierta por error se quita mientras no tiene casos.
+  const actual = config.rondas.find((r) => r.numero === config.ronda_actual);
+  const quitable = config.rondas.length > 1 && actual?.estado === "en_curso" && actual.con_base === false ? actual.numero : null;
+
+  const cambiar = async (que: "abrir" | "quitar") => {
+    setHaciendo(que);
     setError("");
     try {
-      await apiMaterialTelefonicaNuevaRonda(config.campaign_id);
+      await (que === "abrir" ? apiMaterialTelefonicaNuevaRonda : apiMaterialTelefonicaQuitarRonda)(config.campaign_id);
       onNueva();
     } catch (e: unknown) {
       setError(errorLegible(e).causa);
     } finally {
-      setAbriendo(false);
+      setHaciendo("");
     }
   };
 
   return (
-    <Panel className="rec-tel-tarjeta rec-tel-rondas-panel" data-entra="sube" data-qa-geometry-member title={<><RefreshCw size={16} aria-hidden /> Rondas</>}>
+    <Panel
+      className="rec-tel-tarjeta rec-tel-rondas-panel"
+      data-entra="sube"
+      data-qa-geometry-member
+      title={<><RefreshCw size={16} aria-hidden /> Rondas</>}
+      actions={quitable !== null ? (
+        <PulsoButton variant="secondary" size="sm" disabled={haciendo !== ""} aria-busy={haciendo === "quitar"} onClick={() => { void cambiar("quitar"); }}
+          ayuda={`La ronda ${quitable - 1} vuelve a quedar en curso, con su base.`}>
+          {haciendo === "quitar" ? "Quitando la ronda" : `Quitar la ronda ${quitable}`}
+        </PulsoButton>
+      ) : undefined}
+    >
       <p className="rec-terr-nota">
-        Cuando el estudio se repite con el mismo instrumento, cada ronda tiene su base del cliente y su libro. Una ronda nueva copia
-        los status, los operadores y las columnas.
+        Cuando el estudio se repite con el mismo instrumento, cada ronda tiene su base del cliente y su libro. Una ronda nueva cierra
+        la anterior y copia los status, los operadores y las columnas.
       </p>
       <div className="rec-tel-rondas" role="group" aria-label="Rondas de la campaña">
         <div className="rec-tel-rondas-lista" data-qa-geometry-group="material-campo/telefonica/rondas" data-qa-geometry-contract="equal">
@@ -68,7 +85,7 @@ export function RondasTelefonicas({ config, vista, onElegir, onNueva }: Props) {
             </button>
           ))}
         </div>
-        <button type="button" className="rec-tel-ronda is-nueva" disabled={abriendo} onClick={() => { void nueva(); }}>
+        <button type="button" className="rec-tel-ronda is-nueva" disabled={haciendo !== ""} onClick={() => { void cambiar("abrir"); }}>
           {abriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Plus size={14} aria-hidden />}
           {abriendo ? "Abriendo ronda" : "Nueva ronda"}
         </button>

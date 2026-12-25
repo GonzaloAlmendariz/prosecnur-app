@@ -20,6 +20,7 @@ import {
   type ConfigTelefonica,
 } from "../../../api/materialTelefonica";
 import { mensajeDeError } from "../../../components/errorPresentation";
+import type { FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import { GlidingTabList } from "../../../components/GlidingTabList";
 import { Panel } from "../../../components/Panel";
 import { ColumnasDelBarrido } from "./ColumnasDelBarrido";
@@ -96,6 +97,8 @@ export function useGuardadoDelLibro(config: ConfigTelefonica, campaignId: string
 
 type Props = {
   config: ConfigTelefonica;
+  /** Las primeras filas del libro con los casos de la campaña; sin ellas, la vista previa es un esquema. */
+  primeras?: readonly FilaDelLibro[];
   campaignId: string;
   /** Relee la configuración de la campaña. */
   onCambio: () => void;
@@ -110,7 +113,7 @@ export function notaDelLibro({ barrido }: ConfigTelefonica): string {
   return "Las hojas donde trabajan los operadores: una fila por caso y, al final, las columnas donde anotan cada llamada.";
 }
 
-export function LibroDeBarrido({ config, campaignId, onCambio, hrefEntrega }: Props) {
+export function LibroDeBarrido({ config, primeras, campaignId, onCambio, hrefEntrega }: Props) {
   const { vigente, guardando, error, guardar } = useGuardadoDelLibro(config, campaignId, onCambio);
   const [hoja, setHoja] = useState<HojaDelLibro>("barrido");
   const base = useId();
@@ -159,7 +162,7 @@ export function LibroDeBarrido({ config, campaignId, onCambio, hrefEntrega }: Pr
           aria-labelledby={idTab(hoja)}
           aria-busy={guardando}
         >
-          {hoja === "barrido" ? <HojaBarrido config={vigente} guardar={guardar} /> : null}
+          {hoja === "barrido" ? <HojaBarrido config={vigente} primeras={primeras} guardar={guardar} /> : null}
           {hoja === "informacion" ? <HojaInformacion config={vigente} guardar={guardar} /> : null}
           {hoja === "incidencias" ? <HojaIncidencias /> : null}
         </div>
