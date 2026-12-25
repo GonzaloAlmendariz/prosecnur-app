@@ -5,18 +5,20 @@ import type { DestinatariosDelEnvio, DiferenciaDelBorrador, GrupoDeDiferencia, M
 import type { EnvioDeLaRuta } from "../../../../api/mailchimpRuta";
 import type { ChromeStatusTone } from "../../../../components/ModuleCommandBar";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { yaSalio } from "../estadoDelEnvio";
 import { rotuloDelBorrador } from "./modeloRuta";
 
 export type EstadoDelBorrador = "sin-borrador" | "al-dia" | "desactualizado" | "repetido" | "programado" | "salio" | "borrado" | "sin-lectura";
 
 export function estadoDelBorrador(s: EnvioDeLaRuta): EstadoDelBorrador {
   const b = s.borrador;
-  if (!b) return "sin-borrador";
+  const salio = yaSalio(s);
+  if (!b) return salio ? "salio" : "sin-borrador";
   const mc = b.mailchimp?.estado ?? null;
-  if (mc === "borrado") return "borrado";
+  if (mc === "borrado" && !salio) return "borrado";
   // Un segundo borrador se puede enviar aunque el vigente ya haya salido.
   if (b.anteriores.length) return "repetido";
-  if (mc === "sent" || mc === "sending") return "salio";
+  if (salio) return "salio";
   if (b.diferencias.length || b.otra_etiqueta) return "desactualizado";
   if (mc === "schedule") return "programado";
   return mc === "save" || mc === "paused" ? "al-dia" : "sin-lectura";

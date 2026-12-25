@@ -5,6 +5,7 @@
 import type { CronogramaDeEnvios } from "../../../../api/materialCorreoCronograma";
 import type { MailPlatform, MailSend } from "../../../../api/materialMail";
 import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
+import { horaDeSalida, yaSalio } from "../estadoDelEnvio";
 import { fechaLocal } from "../modeloCalendarioDeEnvios";
 import { aQuienVa } from "../modeloEnvios";
 
@@ -15,28 +16,19 @@ export function enviosDeLaVista(envios: readonly MailSend[], ruta: EstadoDeLaRut
     const leido = leidos.get(e.send_id);
     return leido
       ? { ...leido, ...propio }
-      : { ...propio, excluye: "", revision: null, borrador: null, llega_a: { personas: null, segun: "sin_lista" } };
+      : { ...propio, excluye: "", revision: null, borrador: null, enviado_at: "", llega_a: { personas: null, segun: "sin_lista" } };
   });
 }
 
 /** El día local de una hora ISO (AAAA-MM-DD); vacío si no se entiende. */
-function diaDe(iso: string | null | undefined): string {
-  const d = new Date(iso ?? "");
+function diaDe(iso: string): string {
+  const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : fechaLocal(d);
 }
 
-/**
- * El día en que salió cada envío que ya salió: el de Mailchimp y, si no se pudo leer, el del registro de la campaña.
- * Vacío si se sabe que salió pero no cuándo.
- */
-export function salidasDe(ruta: EstadoDeLaRuta | null, enviados: Readonly<Record<string, string>>): Map<string, string> {
-  const m = new Map<string, string>();
-  for (const [id, iso] of Object.entries(enviados)) m.set(id, diaDe(iso));
-  for (const s of ruta?.envios ?? []) {
-    const mc = s.borrador?.mailchimp;
-    if (mc?.estado === "sent" || mc?.estado === "sending") m.set(s.send_id, diaDe(mc.send_time) || m.get(s.send_id) || "");
-  }
-  return m;
+/** El día en que salió cada envío que ya salió; vacío si se sabe que salió pero no cuándo. */
+export function salidasDe(ruta: EstadoDeLaRuta | null): Map<string, string> {
+  return new Map((ruta?.envios ?? []).filter(yaSalio).map((s) => [s.send_id, diaDe(horaDeSalida(s))]));
 }
 
 /** El cronograma del estudio con los envíos de esta campaña al día: los del editor, y en su fecha real los que salieron. */

@@ -244,14 +244,6 @@ export function exportadosDe(campana: CampanaMaterial): Record<string, string> {
   );
 }
 
-/** Cuándo salió cada envío de un correo según Mailchimp (`send_id` → ISO); vacío si no es un correo. */
-export function enviadosDe(campana: CampanaMaterial): Record<string, string> {
-  if (campana.estado?.tipo !== "correo") return {};
-  return Object.fromEntries(
-    campana.estado.envios_detalle.flatMap((e) => (e.enviado_at ? [[e.send_id, e.enviado_at] as const] : [])),
-  );
-}
-
 /** Marca la exportación de un envío en la tarjeta, sin releer el registro (`export_recorded`). */
 export function conExportacion(
   registro: RegistroDeCampanas,

@@ -58,13 +58,11 @@ type Props = {
   onStateRefresh: () => void | Promise<void>;
   /** Cuándo se exportó cada envío (`send_id` → ISO), del registro (F16). */
   exportados?: Readonly<Record<string, string>>;
-  /** Cuándo salió cada envío según Mailchimp (`send_id` → ISO), del registro. */
-  enviados?: Readonly<Record<string, string>>;
   /** Por dónde sale el correo, del registro; `null` si no lo publica. */
   plataforma?: MailPlatform | null;
 };
 
-export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados, enviados, plataforma = null }: Props) {
+export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onStateRefresh, exportados, plataforma = null }: Props) {
   const [cargandoEditor, setCargandoEditor] = useState(true);
   const [cargandoContactos, setCargandoContactos] = useState(true);
   const [traspasoListo, setTraspasoListo] = useState(false);
@@ -244,7 +242,6 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
                       <EnviosDeLaCampana
                         campaignId={refDeCorreo(campana) ?? campana}
                         exportados={exportados}
-                        enviados={enviados}
                         hrefs={{
                           editor: hrefA("preparacion", "editor", PANEL_CORREO_ENVIOS.id),
                           revision: hrefA("preparacion", "editor", PANEL_CORREO_REVISION.id),

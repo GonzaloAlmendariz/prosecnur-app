@@ -32,16 +32,15 @@ import "./enviosDeLaCampana.css";
 type Props = {
   /** `campaign_id` de la campaña (sin el prefijo `correo.`). */
   campaignId: string;
-  /** Cuándo se exportó cada envío y cuándo salió, del registro de la campaña (`send_id` → ISO). */
+  /** Cuándo se exportó el paquete de cada envío, del registro de la campaña (`send_id` → ISO). */
   exportados?: Readonly<Record<string, string>>;
-  enviados?: Readonly<Record<string, string>>;
   hrefs: HrefsDeEnvios;
   onListo?: (listo: boolean) => void;
 };
 
-const SIN_FECHAS: Readonly<Record<string, string>> = {};
+const SIN_EXPORTAR: Readonly<Record<string, string>> = {};
 
-export function EnviosDeLaCampana({ campaignId, exportados = SIN_FECHAS, enviados = SIN_FECHAS, hrefs, onListo }: Props) {
+export function EnviosDeLaCampana({ campaignId, exportados = SIN_EXPORTAR, hrefs, onListo }: Props) {
   const st = useCorreosStore();
   const plan = usePanelDireccionable(PANEL_CORREO_PLAN);
   const cargado = st.campana === campaignId && st.carga === "lista" && st.borrador !== null;
@@ -77,17 +76,17 @@ export function EnviosDeLaCampana({ campaignId, exportados = SIN_FECHAS, enviado
 
   const envios = useMemo(() => (cargado ? st.envios : []), [cargado, st.envios]);
   const filas = useMemo(() => enviosDeLaVista(envios, ruta), [envios, ruta]);
-  const salidas = useMemo(() => salidasDe(ruta, enviados), [ruta, enviados]);
+  const salidas = useMemo(() => salidasDe(ruta), [ruta]);
   const lecturas = useMemo(() => {
     const m = new Map<string, LecturaDelEnvio>();
     if (!ruta) return m;
     const ahora = new Date();
     const conocidos = new Set(ruta.envios.map((s) => s.send_id));
     for (const s of filas) {
-      if (conocidos.has(s.send_id)) m.set(s.send_id, leerEnvio(ruta, s, { hoy, ahora, exportadoEn: exportados[s.send_id] ?? null, enviadoEn: enviados[s.send_id] ?? null }));
+      if (conocidos.has(s.send_id)) m.set(s.send_id, leerEnvio(ruta, s, { hoy, ahora, exportadoEn: exportados[s.send_id] ?? null }));
     }
     return m;
-  }, [ruta, filas, hoy, exportados, enviados]);
+  }, [ruta, filas, hoy, exportados]);
   const delCalendario = useMemo(
     () => (cronograma && cargado ? conEnviosDelEditor(cronograma, campaignId, envios, st.plataforma, salidas) : cronograma),
     [cronograma, cargado, campaignId, envios, st.plataforma, salidas],

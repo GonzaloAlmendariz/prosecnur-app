@@ -20,9 +20,9 @@ import type { MailPlatform } from "../../../../api/materialMail";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { LoadingBlock } from "../../../../components/States";
-import { AlertTriangle, CheckCircle2, Circle, Clock, Mail, RotateCw } from "../../../../vendor/lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, Clock, Mail, RotateCw } from "../../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA } from "../dialectos";
-import { avance, pasoAbierto, pasosDeLaRuta, type EstadoDePaso, type IdDePaso, type Paso } from "./modeloRuta";
+import { avance, campanaEnviada, pasoAbierto, pasosDeLaRuta, type EstadoDePaso, type IdDePaso, type Paso } from "./modeloRuta";
 import { PasoAudiencia } from "./PasoAudiencia";
 import { PasoCarga } from "./PasoCarga";
 import { PasoConexion } from "./PasoConexion";
@@ -126,7 +126,8 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
   }
 
   const pasos = pasosDeLaRuta(estado);
-  const abierto = pasoAbierto(pasos, foco);
+  const enviada = campanaEnviada(estado);
+  const abierto = pasoAbierto(pasos, foco, enviada);
   const paso = pasos.find((p) => p.id === abierto) as Paso;
   const { hechos, total } = avance(pasos);
   const indice = pasos.findIndex((p) => p.id === abierto);
@@ -137,9 +138,9 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
     <div className="rec-ruta" data-qa-geometry-group="material-campo/correo/entrega/mailchimp" data-qa-geometry-contract="intrinsic">
       <nav className="rec-ruta-pasos" aria-label="Pasos del envío por Mailchimp">
         <div className="rec-ruta-avance">
-          <span>{hechos} de {total} pasos hechos</span>
-          <span className="rec-ruta-barra" role="progressbar" aria-label="Pasos hechos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos}>
-            <span className="rec-ruta-barra-relleno" style={{ transform: `scaleX(${hechos / total})` }} />
+          <span>{enviada ? `Campaña enviada: ${estado.envios.length} de ${estado.envios.length} envíos` : `${hechos} de ${total} pasos hechos`}</span>
+          <span className="rec-ruta-barra" role="progressbar" aria-label="Pasos hechos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={enviada ? total : hechos}>
+            <span className="rec-ruta-barra-relleno" style={{ transform: `scaleX(${enviada ? 1 : hechos / total})` }} />
           </span>
         </div>
         {/* ADR 0161: los pasos se agrupan por dónde se resuelven. La cuenta es del estudio y vale para todas las
@@ -147,9 +148,15 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
         {GRUPOS_DE_PASOS.map((g) => {
           const delGrupo = pasos.filter((p) => g.ids.includes(p.id));
           if (!delGrupo.length) return null;
+          const listos = delGrupo.every((p) => p.estado === "hecho");
+          const conElAbierto = delGrupo.some((p) => p.id === abierto);
+          // Un grupo terminado se contrae a su título: la lista queda en lo que falta. "Salida" nunca se contrae.
           return (
-            <section key={g.id} className="rec-ruta-grupo" aria-labelledby={`rec-ruta-grupo-${g.id}`}>
-              <h4 id={`rec-ruta-grupo-${g.id}`} className="rec-ruta-grupo-titulo">{g.titulo}<small>{g.nota}</small></h4>
+            <details key={`${g.id}/${listos}`} className="rec-ruta-grupo" open={!listos || conElAbierto || g.id === "salida"}>
+              <summary className="rec-ruta-grupo-titulo">
+                <span>{g.titulo}<small>{listos ? `${delGrupo.length} de ${delGrupo.length} pasos hechos` : g.nota}</small></span>
+                <ChevronDown size={16} aria-hidden />
+              </summary>
               <ol>
                 {delGrupo.map((p) => {
                   const i = pasos.indexOf(p);
@@ -173,7 +180,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
                   );
                 })}
               </ol>
-            </section>
+            </details>
           );
         })}
       </nav>

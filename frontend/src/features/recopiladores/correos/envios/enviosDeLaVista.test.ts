@@ -9,8 +9,8 @@ const envios: MailSend[] = [
   { send_id: "invitacion", kind: "invitacion", label: "Invitación", audience: "todos", date: "2026-11-30" },
   { send_id: "nuevo-1", kind: "recordatorio", label: "Recordatorio 1", audience: "ambos" },
 ];
-const ruta = (mailchimp: unknown) => ({
-  envios: [{ send_id: "invitacion", kind: "invitacion", label: "Vieja", date: "2026-11-01", audience: "todos", excluye: "", revision: null, borrador: { mailchimp }, llega_a: { personas: 1800, segun: "lista" } }],
+const ruta = (mailchimp: unknown, enviado_at = "") => ({
+  envios: [{ send_id: "invitacion", kind: "invitacion", label: "Vieja", date: "2026-11-01", audience: "todos", excluye: "", revision: null, borrador: { mailchimp }, enviado_at, llega_a: { personas: 1800, segun: "lista" } }],
 }) as unknown as EstadoDeLaRuta;
 
 describe("envíos de la vista", () => {
@@ -20,10 +20,11 @@ describe("envíos de la vista", () => {
     expect([nuevo.send_id, nuevo.date, nuevo.borrador]).toEqual(["nuevo-1", "", null]);
   });
 
-  it("un envío del registro cuenta como salido aunque Mailchimp no se pueda leer", () => {
-    expect([...salidasDe(null, { invitacion: "2026-12-02T15:00:00" })]).toEqual([["invitacion", "2026-12-02"]]);
-    expect([...salidasDe(ruta({ estado: "sent", send_time: "2026-12-03T15:00:00" }), { invitacion: "2026-12-02T15:00:00" })]).toEqual([["invitacion", "2026-12-03"]]);
-    expect(salidasDe(ruta({ estado: "schedule", send_time: "2026-12-03T15:00:00" }), {}).size).toBe(0);
+  it("un envío que Monitoreo leyó cuenta como salido aunque no quede su borrador", () => {
+    expect([...salidasDe(ruta(null, "2026-12-02T15:00:00"))]).toEqual([["invitacion", "2026-12-02"]]);
+    expect([...salidasDe(ruta({ estado: "sent", send_time: "2026-12-03T15:00:00" }, "2026-12-02T15:00:00"))]).toEqual([["invitacion", "2026-12-03"]]);
+    expect(salidasDe(ruta({ estado: "schedule", send_time: "2026-12-03T15:00:00" })).size).toBe(0);
+    expect(salidasDe(null).size).toBe(0);
   });
 
   it("el calendario pone el envío que salió en el día en que salió y suma el recién agregado", () => {
