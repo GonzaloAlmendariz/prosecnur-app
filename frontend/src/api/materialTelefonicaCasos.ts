@@ -46,10 +46,14 @@ export type CambiosSinEntregar = {
   otroOperador: number;
   corregidos: number;
 };
+/** Una fila del libro: columna y valor. */
+export type FilaDelLibro = Record<string, string>;
 export type RevisionTelefonica = {
   disponible: boolean;
   causa: string;
   total: number;
+  /** Las primeras filas del libro, en su orden. */
+  primeras: FilaDelLibro[];
   /** Un caso con nombre y teléfono, para la vista previa del guion. */
   ejemplo: CasoRevisado | null;
   sinTelefono: RevisionDeCasos;
@@ -109,6 +113,7 @@ export function normalizarRevisionTelefonica(v: unknown): RevisionTelefonica {
     disponible: o.disponible === true,
     causa: texto(o.causa),
     total: entero(o.total),
+    primeras: lista(o.primeras).map((f) => Object.fromEntries(Object.entries(registro(f)).map(([k, x]) => [k, texto(x)]))),
     ejemplo: ejemplo(o.ejemplo),
     sinTelefono: revision(o.sin_telefono),
     repetidos: revision(o.repetidos),

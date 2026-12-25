@@ -8,7 +8,7 @@
 import { Link } from "react-router-dom";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
-import type { CambiosSinEntregar } from "../../../api/materialTelefonicaCasos";
+import type { CambiosSinEntregar, FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import { Alert } from "../../../components/Alert";
 import { Panel } from "../../../components/Panel";
 import { CheckCircle2 } from "../../../vendor/lucide-react";
@@ -93,10 +93,10 @@ export function AsignacionDeLaCampana({ datos, hrefOperadores, hrefEntrega }: { 
 }
 
 /** Preparación › Libro de barrido: las hojas y las columnas donde trabajan los operadores. */
-export function LibroTelefonico({ datos, campaignId, hrefEntrega }: { datos: Datos; campaignId: string; hrefEntrega: string }) {
+export function LibroTelefonico({ datos, primeras, campaignId, hrefEntrega }: { datos: Datos; primeras: readonly FilaDelLibro[]; campaignId: string; hrefEntrega: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Libro de barrido" />;
-  return <LibroDeBarrido config={config} campaignId={campaignId} hrefEntrega={hrefEntrega} onCambio={() => { void datos.recargar(); }} />;
+  return <LibroDeBarrido config={config} primeras={primeras} campaignId={campaignId} hrefEntrega={hrefEntrega} onCambio={() => { void datos.recargar(); }} />;
 }
 
 /** Salida a campo › Entrega al equipo: el Sheets, los archivos y los impresos. */

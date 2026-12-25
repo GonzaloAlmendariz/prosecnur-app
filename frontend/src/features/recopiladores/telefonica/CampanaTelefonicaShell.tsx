@@ -24,7 +24,7 @@ import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
 import { AsignacionDeLaCampana, CasosTelefonicos, EntregaDeLaCampana, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
-import { useSinEntregar } from "./useSinEntregar";
+import { useCasosDelLibro } from "./useCasosDelLibro";
 import { SupervisionTelefonica } from "./SupervisionTelefonica";
 import { lecturaDelBarrido } from "./filasDelTraspasoTelefonico";
 import { useConfigTelefonica } from "./useConfigTelefonica";
@@ -63,7 +63,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
     `${location.pathname}${searchDeCampanas(location.search, { modo: "telefonica", campana: campana.id, seccion: s, pestana: p })}`
   ), [campana.id, location.pathname, location.search]);
   // Con la base ya entregada, lo que cambió después queda pendiente en Salida a campo.
-  const sinEntregar = useSinEntregar(config);
+  const { sinEntregar, primeras } = useCasosDelLibro(config);
   const irAPestana = useCallback((p: string) => navigate(hrefDe(seccion, p)), [hrefDe, navigate, seccion]);
 
   const pestanas = SECCIONES_TELEFONICAS.find((s) => s.id === seccion)?.tabs ?? [];
@@ -106,9 +106,9 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
     >
       <div className="rec-terr-seccion">
         <CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} origen={origenDeCampana} entrega={entregaDeCampana} />
-        {/* Las cifras del barrido, una vez: en Casos y en el libro de barrido (auditoría M4, 09-12).
+        {/* Las cifras del barrido, una vez: en Casos.
             Solo números; el estado del libro de barrido va como chip en la cabecera. */}
-        {config && config.muestra + config.backup > 0 && (pestana === "casos" || pestana === "plantilla") ? (
+        {config && config.muestra + config.backup > 0 && esCasos ? (
           <CifrasEnTarjeta
             grupo="material-campo/telefonica/cifras"
             cifras={[
@@ -127,7 +127,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
           {/* ADR 0155 §4: los operadores como tarjetas, en su propia pestaña. */}
           {pestana === "operadores" ? <OperadoresDeLaCampana datos={datos} /> : null}
-          {pestana === "plantilla" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefEntrega={hrefDe("salida", "entrega")} /> : null}
+          {pestana === "plantilla" ? <LibroTelefonico datos={datos} primeras={primeras} campaignId={campana.id} hrefEntrega={hrefDe("salida", "entrega")} /> : null}
           {/* El guion de llamada: lo que dice el operador, con su vista previa e impreso. */}
           {esGuion && config ? <GuionDeLlamada campaignId={campana.id} config={config} estudio={estudio} onListo={setGuionListo} /> : null}
           {/* ADR 0161: lo que falta antes de salir los casos, con su enlace a la pestaña que lo resuelve. */}
@@ -136,7 +136,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {pestana === "entrega" ? <EntregaDeLaCampana sinEntregar={sinEntregar} datos={datos} campaignId={campana.id} /> : null}
           {pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
           {/* ADR 0155 §2: cortes fechados y base del supervisor. */}
-          {esSupervision ? <SupervisionTelefonica campaignId={campana.id} pestana={pestana} config={config} onListo={setSupervisionLista} foco={direccion?.foco ?? null} publico={campana.relacion?.publico ?? null} /> : null}
+          {esSupervision ? <SupervisionTelefonica campaignId={campana.id} primeras={primeras} pestana={pestana} config={config} onListo={setSupervisionLista} foco={direccion?.foco ?? null} publico={campana.relacion?.publico ?? null} /> : null}
         </div>
       </div>
     </section>

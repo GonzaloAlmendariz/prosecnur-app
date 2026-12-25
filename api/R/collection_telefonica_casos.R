@@ -73,6 +73,13 @@
   out
 }
 
+# Las primeras filas del libro, tal como salen: la vista previa del libro y la de la base del supervisor.
+.mtca_primeras <- function(df, n = 4L) {
+  lapply(seq_len(min(n, nrow(df))), function(i) {
+    lapply(df[i, , drop = FALSE], function(v) if (is.na(v)) "" else trimws(as.character(v)))
+  })
+}
+
 .mtca_problema <- function(casos, cuales, disponible = TRUE, causa = "") {
   list(disponible = disponible, causa = causa, casos = as.integer(sum(cuales)), lista = .mtca_lista(casos, cuales))
 }
@@ -202,6 +209,7 @@ collection_telefonica_casos_revision <- function(sid, campaign_id = NULL) {
   reparto$conservado <- nzchar(reparto$huella) && identical(.mtf_txt(guardada$hoja_conservada), reparto$huella)
   reparto$leida_en <- .mtf_txt(s$monitoreo_snapshot$synced_at)
   list(ok = TRUE, disponible = TRUE, causa = "", total = nrow(casos$df),
+       primeras = .mtca_primeras(casos$df),
        ejemplo = .mtca_ejemplo(casos, .mtg_campos(s, hit$entry$id)), sin_telefono = tel$sin_telefono,
        repetidos = tel$repetidos, sin_asignar = .mtca_sin_asignar(casos, cfg), respondieron = .mtca_respondieron(s, casos, publico, data), reparto_de_la_hoja = reparto,
        sin_entregar = .mten_pendiente(s, hit$entry$id, casos, cfg))

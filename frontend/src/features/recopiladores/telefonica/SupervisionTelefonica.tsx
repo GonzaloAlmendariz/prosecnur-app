@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import {
   apiTelefonicaSupervision,
   apiTelefonicaSupervisionGuardar,
@@ -76,6 +77,8 @@ export function useSupervisionTelefonica(campaignId: string) {
 
 type Props = {
   campaignId: string;
+  /** Las primeras filas del libro, para la vista previa de la base del supervisor. */
+  primeras?: readonly FilaDelLibro[];
   pestana: string;
   config: ConfigTelefonica | null;
   /** Avisa al shell cuando lo que muestra la pestaña ya llegó (readiness). */
@@ -88,7 +91,7 @@ type Props = {
   publico?: string | null;
 };
 
-export function SupervisionTelefonica({ campaignId, pestana, config, onListo, hoy = hoyIso(), foco = null, publico = null }: Props) {
+export function SupervisionTelefonica({ campaignId, primeras, pestana, config, onListo, hoy = hoyIso(), foco = null, publico = null }: Props) {
   const sup = useSupervisionTelefonica(campaignId);
   const columnas = useColumnasSupervision(campaignId);
   const supListo = Boolean(sup.datos) || Boolean(sup.error);
@@ -99,7 +102,7 @@ export function SupervisionTelefonica({ campaignId, pestana, config, onListo, ho
   useEffect(() => () => onListo(false), [onListo]);
 
   if (pestana === "columnas") {
-    return <BaseDelSupervisor sup={sup} columnas={columnas} config={config} />;
+    return <BaseDelSupervisor primeras={primeras} sup={sup} columnas={columnas} config={config} />;
   }
   return <CortesDeSupervision campaignId={campaignId} sup={sup} hoy={hoy} foco={foco} publico={publico} />;
 }
