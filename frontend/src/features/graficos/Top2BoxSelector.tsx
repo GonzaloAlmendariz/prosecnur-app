@@ -45,7 +45,8 @@ export function Top2BoxSelector({ categorias, seleccion, onChange, nombre = "Top
           );
         })}
       </div>
-      {seleccion.length > 0 && <div style={{ ...mensajeStyle, color: estado.tono === "ok" ? "var(--pulso-success-fg)" : "var(--pulso-warn-fg)" }} data-qa="top2box-estado">
+      {/* Las dos marcadas ya se leen en las fichas: solo se dice lo que falta. */}
+      {seleccion.length > 0 && estado.tono !== "ok" && <div style={{ ...mensajeStyle, color: "var(--pulso-warn-fg)" }} data-qa="top2box-estado">
         {estado.mensaje}
       </div>}
     </div>
