@@ -49,3 +49,4 @@
 }
 .rec-tel-entrega-diferencia > svg { margin-top: 3px; color: var(--pulso-warn-fg); }
 .rec-tel-entrega-diferencia > span { display: grid; gap: 2px; }
+.rec-tel-entrega-diferencia + .rec-tel-entrega-casos { margin-top: var(--pulso-space-3); }

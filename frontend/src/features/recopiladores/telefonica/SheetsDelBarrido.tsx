@@ -43,6 +43,18 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
   const subir = useCallback(() => apiMaterialTelefonicaSheetsDrive(campaignId, escribir), [campaignId, escribir]);
   const drive = useSubirADrive(subir, onCambio);
   const tomar = useTomarDeMonitoreo(campaignId, onCambio);
+  const interruptor = (
+    <div className="rec-tel-entrega-casos">
+      <PulsoSwitch
+        size="sm"
+        label={barrido.construido ? "Escribir los casos en la pestaña nueva" : "Escribir los casos al crearlo"}
+        checked={escribir}
+        disabled={!hayCasos || drive.ocupado}
+        onCheckedChange={setConCasos}
+      />
+      <p className="rec-terr-nota">{textoDeLosCasos(resumen, escribir)}</p>
+    </div>
+  );
   const avisos = (
     <>
       {tomar.error ? <p className="rec-terr-error" role="alert">{tomar.error}</p> : null}
@@ -96,6 +108,7 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
             </span>
           </div>
         ) : null}
+        {barrido.diferencia ? interruptor : null}
         {avisos}
       </Marco>
     );
@@ -123,16 +136,7 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
           ? `Monitoreo ya lee un barrido en Google Sheets (pestaña "${deMonitoreo.pestana}"). Usarlo no escribe en ese documento.`
           : "El documento de Google donde los operadores anotan cada llamada. Queda en la carpeta del estudio en Drive y Monitoreo lo lee de ahí."}
       </p>
-      <div className="rec-tel-entrega-casos">
-        <PulsoSwitch
-          size="sm"
-          label="Escribir los casos al crearlo"
-          checked={escribir}
-          disabled={!hayCasos || drive.ocupado}
-          onCheckedChange={setConCasos}
-        />
-        <p className="rec-terr-nota">{textoDeLosCasos(resumen, escribir)}</p>
-      </div>
+      {interruptor}
       {avisos}
       <div className="rec-tel-entrega-propio">
         <PulsoButton variant="ghost" size="sm" aria-expanded={propio} onClick={() => setPropio((v) => !v)}>
@@ -147,10 +151,10 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
 /** Qué queda en el Sheets según el interruptor. */
 export function textoDeLosCasos(resumen: ResumenBaseDeBarrido | null, escribir: boolean): string {
   if (!resumen) return "Leyendo los casos de la campaña.";
-  if (!resumen.disponible) return `El Sheets se crea sin casos. ${resumen.motivo}`;
+  if (!resumen.disponible) return `La hoja se crea sin casos. ${resumen.motivo}`;
   return escribir
     ? `${formatoConteo(resumen.casos)} ${resumen.casos === 1 ? "fila" : "filas"} con el código, el nombre, los teléfonos y el operador de cada caso. Quien tenga acceso al Sheets ve esos datos.`
-    : "El Sheets se crea sin casos: se copian desde la base de barrido en Excel.";
+    : "La hoja se crea sin casos: se copian desde la base de barrido en Excel.";
 }
 
 function Marco({ acciones, children }: { acciones: ReactNode; children: ReactNode }) {

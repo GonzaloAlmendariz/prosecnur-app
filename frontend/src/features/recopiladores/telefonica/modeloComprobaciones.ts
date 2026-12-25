@@ -34,7 +34,7 @@ export function textoDeLaDiferencia(d: DiferenciaDelSheets): string {
     d.casos > d.filas ? `tiene ${plural(d.filas, "fila", "filas")} para ${plural(d.casos, "caso", "casos")}` : "",
     d.otra_base ? "sus casos son de un Excel anterior" : "",
   ].filter(Boolean);
-  const texto = partes.join(", ");
+  const texto = enumerar(partes);
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
