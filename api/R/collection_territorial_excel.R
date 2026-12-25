@@ -16,8 +16,8 @@
 #   - Registro del coordinador (§1C del informe de brechas): pestañas por región con lo
 #     que coordinación declara por UMP; las arma y las lee collection_territorial_registro.R.
 #
-# Sólo se lee el encuestador. Fechas, estado y observaciones se quedan en el Excel para
-# campo (el avance lo mide Monitoreo, C7), y la respuesta lo dice.
+# Se leen el encuestador y lo que declara campo: estado, fechas y observaciones. Vuelven escritos en el siguiente
+# archivo; no son avance (el avance lo mide Monitoreo, C7), y la respuesta lo dice.
 
 .MTX_HOJA <- "Asignación"
 .MTX_HOJA_EQUIPO <- "Encuestadores"
@@ -77,6 +77,24 @@
   list(s = s, hit = hit, fase = fase, envio = envio, eq = eq, unidades = .mta_unidades(envio))
 }
 
+# Última columna: el enlace que abre la manzana en el mapa del celular (ADR 0170). Sin cartografía del distrito, la
+# celda queda vacía; si ninguna UMP la tiene, no hay columna. Devuelve el número de la última columna de la tabla.
+.mtx_agregar_ubicacion <- function(wb, hoja, unidades, fila_cabecera, ultima_col) {
+  enlaces <- unname(.mtpe_enlaces(unidades))
+  hay <- which(!is.na(enlaces))
+  if (!length(hay)) return(ultima_col)
+  col <- ultima_col + 1L
+  openxlsx::writeData(wb, hoja, "Ubicación", startCol = col, startRow = fila_cabecera)
+  openxlsx::addStyle(wb, hoja, openxlsx::createStyle(textDecoration = "bold", fgFill = "#1F3A5F", fontColour = "#FFFFFF", border = "Bottom",
+                                                     wrapText = TRUE, valign = "center"), rows = fila_cabecera, cols = col)
+  for (i in hay) {
+    x <- enlaces[[i]]; class(x) <- "hyperlink"; names(x) <- "Abrir mapa"
+    openxlsx::writeData(wb, hoja, x, startCol = col, startRow = fila_cabecera + i)
+  }
+  openxlsx::setColWidths(wb, hoja, cols = col, widths = 13)
+  col
+}
+
 #' Genera el Excel de asignación de la campaña territorial (C1).
 #' @keywords internal
 collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
@@ -120,7 +138,7 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
       `Fecha de salida` = fecha_txt(declarado_de[[u$unit_id]]$fecha_salida),
       `Fecha de retorno` = fecha_txt(declarado_de[[u$unit_id]]$fecha_entrega),
       Estado = if (nzchar(txt(declarado_de[[u$unit_id]]$estado_declarado))) txt(declarado_de[[u$unit_id]]$estado_declarado) else "Pendiente",
-      Observaciones = "",
+      Observaciones = txt(declarado_de[[u$unit_id]]$observaciones),
       check.names = FALSE, stringsAsFactors = FALSE
     )
   })
@@ -164,10 +182,11 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
   # Etapa 9: supervisor de mesa sobre la cabecera y de campo en la última columna (collection_territorial_supervisores.R).
   col_sup <- .mts_excel_agregar(wb, .MTX_HOJA, tabla[["Código de manzana"]], ctx$unidades, actual$supervisores,
                                 .MTX_FILA_CABECERA, length(columnas) + 1L)
+  col_sup <- .mtx_agregar_ubicacion(wb, .MTX_HOJA, ordenadas, .MTX_FILA_CABECERA, col_sup)
   if (any(!es_reemplazo)) openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fgFill = "#E8F0FB"), rows = which(!es_reemplazo) + .MTX_FILA_CABECERA,
-                                             cols = col_sup, gridExpand = TRUE, stack = TRUE)
+                                             cols = (length(columnas) + 1L):col_sup, gridExpand = TRUE, stack = TRUE)
   if (any(es_reemplazo)) openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fgFill = "#FFF6D6"), rows = which(es_reemplazo) + .MTX_FILA_CABECERA,
-                                            cols = col_sup, gridExpand = TRUE, stack = TRUE)
+                                            cols = (length(columnas) + 1L):col_sup, gridExpand = TRUE, stack = TRUE)
   openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_len(col_sup))
   openxlsx::pageSetup(wb, .MTX_HOJA, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE,
                       printTitleRows = .MTX_FILA_CABECERA)
@@ -270,7 +289,7 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
         conteos <- stats::setNames(lapply(de_conteo, function(k) cuerpo[[k]]), cod[de_conteo])
         return(list(hoja = h, fila0 = r, id = cuerpo[[ci]], encuestador = cuerpo[[ce]], estado = opcional("Estado"),
                     fecha_salida = opcional("Fecha de salida"), fecha_entrega = opcional(c("Fecha de retorno", "Fecha de entrega")), conteos = conteos,
-                    parte = opcional("Parte de la cuota")))
+                    parte = opcional("Parte de la cuota"), observaciones = opcional("Observaciones")))
       }
     }
   }
@@ -374,10 +393,11 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
       if (distinto) problemas[[length(problemas) + 1L]] <- list(fila = fila, id_manzana = id, valor = est,
         motivo = "En una zona con varias personas, el Estado y las fechas se leen de su primera fila; esta fila no se lee")
     }
-    if (!repetida && (nzchar(est) || !is.na(fs) || !is.na(fe) || length(cuenta))) {
+    obs <- .mte_observacion(t$observaciones[[i]])
+    if (!repetida && (nzchar(est) || !is.na(fs) || !is.na(fe) || length(cuenta) || nzchar(obs))) {
       estados[[id]] <- list(id_manzana = id, estado_declarado = est,
                             fecha_salida = if (is.na(fs)) "" else fs, fecha_entrega = if (is.na(fe)) "" else fe,
-                            conteos = cuenta)
+                            conteos = cuenta, observaciones = obs)
     }
     if (!nzchar(encs[[i]])) { sin_encuestador <- sin_encuestador + 1L; next }
     cod <- resolver(encs[[i]])
@@ -409,8 +429,8 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
     }
     e <- estados[[id]] %||% list(id_manzana = id, estado_declarado = "", fecha_salida = "", fecha_entrega = "", conteos = list())
     for (k in names(d$conteos)) e$conteos[[k]] <- d$conteos[[k]]
-    estados[[id]] <- c(e[c("id_manzana", "estado_declarado", "fecha_salida", "fecha_entrega", "conteos")],
-                       d[c("efectivas", "fecha_visita", "se_reemplaza", "supervision", "total_reportado")])
+    estados[[id]] <- c(e[intersect(c("id_manzana", "estado_declarado", "fecha_salida", "fecha_entrega", "conteos", "observaciones"), names(e))],
+                       d[c("efectivas", "fecha_visita", "se_reemplaza", "supervision", "total_reportado", "observaciones_registro")])
   }
   # Un reemplazo con el mismo encuestador que su titular hereda: no se guarda aparte.
   for (id in names(propuesta)) {
@@ -445,7 +465,7 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
                    estados_declarados = length(Filter(function(e) nzchar(e$estado_declarado) && !identical(e$estado_declarado, "Pendiente"), estados))),
     por_encuestador = lapply(seq_along(codigos), function(i) list(codigo = codigos[[i]], nombre = equipo[[i]]$nombre, umps = as.integer(conteo[[i]]))),
     otra_muestra = nzchar(control$sample_fingerprint %||% "") && !identical(control$sample_fingerprint, ctx$envio$sample_fingerprint),
-    nota = "Se leen el encuestador, el Estado, las fechas y el Registro del coordinador (efectivas por celda, conteos por código, visita, reemplazo y supervisión); es lo que declara campo y no cambia el avance, que sale de Kobo validado. Las observaciones y los supervisores no se leen: los supervisores se cambian en Material de campo."
+    nota = "Se leen el encuestador, el Estado, las fechas, las observaciones y el Registro del coordinador (efectivas por celda, conteos por código, visita, reemplazo y supervisión); es lo que declara campo y no cambia el avance, que sale de Kobo validado. El archivo no cambia a los supervisores: los supervisores se cambian en Material de campo."
   )
 }
 
