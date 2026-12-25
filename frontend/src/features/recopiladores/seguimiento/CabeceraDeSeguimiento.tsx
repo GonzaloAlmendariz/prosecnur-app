@@ -47,7 +47,7 @@ export function CabeceraDeSeguimiento({ pestana, titulo, icono }: {
   if (estado && pestana === "respondieron") {
     const c = cifrasDeRespondieron(estado.campanas);
     cifras = [
-      { id: "enlace", rotulo: "Personas con enlace", valor: formatoConteo(c.conEnlace), de: c.personas, nota: "de los contactos efectivos" },
+      { id: "enlace", rotulo: "Personas con enlace", valor: formatoConteo(c.conEnlace), de: c.personas, nota: "de los contactos válidos" },
       c.respondieron === null
         ? { id: "respondieron", rotulo: "Respondieron", valor: <Texto>{SIN_LEER}</Texto>, nota: "todavía no se lee ninguna campaña" }
         : {

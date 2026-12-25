@@ -1,4 +1,4 @@
-// Material de campo > Correo > Preparación > Envíos: el calendario de la campaña (ADR 0155 §5, ADR 0165).
+// Material de campo > Correo > Preparación > Envíos: el calendario de la campaña (ADR 0155 §5, ADR 0168).
 //
 // La invitación y los recordatorios en semanas de lunes a domingo; con el switch, también los envíos de las otras
 // campañas del estudio. Elegir un día con un envío lo abre en el detalle de al lado: aquí las fechas se leen.

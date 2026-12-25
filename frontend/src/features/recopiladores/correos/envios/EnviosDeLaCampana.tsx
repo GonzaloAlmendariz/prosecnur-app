@@ -1,4 +1,4 @@
-// Material de campo > Correo > Preparación > Envíos: donde se arma el plan de envíos de la campaña (ADR 0165).
+// Material de campo > Correo > Preparación > Envíos: donde se arma el plan de envíos de la campaña (ADR 0168).
 //
 // Arriba la tabla con un renglón por envío; al elegir uno, su detalle a la derecha con la fecha, el nombre, el asunto y
 // lo que le falta; debajo, el calendario con los mismos envíos. "Plan de envíos" pone la fecha de todos de una vez.

@@ -41,9 +41,12 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     // Sin pestaña o con una que no existe: aterriza en Quién respondió.
     expect(ir({ modo: "correo", seccion: "seguimiento" }).reescribir).toEqual({ modo: "correo", seccion: "seguimiento", pestana: "respondieron" });
     expect(ir({ modo: "correo", seccion: "seguimiento", pestana: "otra" }).reescribir).toEqual({ modo: "correo", seccion: "seguimiento", pestana: "respondieron" });
-    // Dentro de un correo abierto es su etapa Seguimiento (ADR 0161): la campaña se queda.
-    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "horarios" })).toEqual({
+    // Dentro de un correo abierto queda solo Quién respondió; las del estudio sueltan la campaña (ADR 0168).
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "respondieron" })).toEqual({
       vista: "campana", campana: "correo.egresados", reescribir: null,
+    });
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "flujo", panel: "ajustes-lectura" })).toEqual({
+      vista: "seguimiento", campana: null, reescribir: { modo: "correo", seccion: "seguimiento", pestana: "flujo", panel: "ajustes-lectura" },
     });
     expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento" }).reescribir).toEqual({
       modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "respondieron",
