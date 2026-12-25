@@ -103,7 +103,7 @@ test_that("cambiar u olvidar la lista se deshace con sus enlaces, y la elección
 
   r <- .lec_importar(sid, "Nombres,Correo,Correo 2", "Ana,ana@e.org,a2@e.org", "Eva,eva@e.org,e2@e.org", "Paz,,p2@e.org")
   expect_identical(r$mapping$email_column, "Correo 2")
-  expect_identical(r$archivo$cambios, list(entran = 2L, salen = 1L))
+  expect_identical(r$archivo$cambios, list(entran = 2L, salen = 1L, cambian = 0L))
   expect_identical(collection_mail_recipients_restaurar(sid, "egresados")$counts$total, 2L)
 
   collection_mail_recipients_delete(sid, "egresados")

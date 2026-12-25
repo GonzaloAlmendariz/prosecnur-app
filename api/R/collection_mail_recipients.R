@@ -463,7 +463,10 @@ collection_mail_recipients_import <- function(sid, file_raw = NULL, file_name = 
   )
   # Reimportar conserva por correo los tokens, el enlace y quién respondió.
   if (!is.null(previous)) {
-    store$archivo_leido$cambios <- .cmail_cambios_de_lista(previous, store)
+    # A quien le corrigieron el correo le sigue lo suyo (collection_mail_misma_persona.R).
+    cambian <- .cmail_misma_persona(previous, store)
+    store$archivo_leido$cambios <- .cmail_cambios_de_lista(previous, store, length(cambian))
+    previous <- .cmail_pasar_al_correo_nuevo(previous, cambian)
     .cmail_recipients_apartar(session, ct$campaign_id)
   }
   store <- .cmail_enlace_carry(store, previous, template, explicit_mapping = explicit)

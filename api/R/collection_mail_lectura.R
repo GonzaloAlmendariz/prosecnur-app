@@ -190,12 +190,13 @@
 }
 
 # Quiénes entran y quiénes salen frente a la lista anterior, por correo.
-.cmail_cambios_de_lista <- function(antes, ahora) {
+.cmail_cambios_de_lista <- function(antes, ahora, cambian = 0L) {
   a <- .cmail_contact_frame(antes)
   b <- .cmail_contact_frame(ahora)
   ka <- a$key[a$efectivo]
   kb <- b$key[b$efectivo]
-  list(entran = length(setdiff(kb, ka)), salen = length(setdiff(ka, kb)))
+  list(entran = length(setdiff(kb, ka)) - cambian, salen = length(setdiff(ka, kb)) - cambian,
+       cambian = as.integer(cambian))
 }
 
 # ---- dominios mal escritos ---------------------------------------------------------------------------------------
