@@ -114,9 +114,13 @@ test_that("una ronda abierta por error se quita y la anterior vuelve con su base
   sid <- .ten_sesion(); on.exit(session_delete(sid), add = TRUE)
   a <- .ten_leer(sid, collection_telefonica_base_barrido(sid))
   expect_identical(.ten_codigo(collection_telefonica_rondas_quitar(sid)), "E_COLLECTION_TELEFONICA_RONDA_EN_USO")
-  expect_identical(collection_telefonica_rondas_nueva(sid)$ronda_actual, 2L)
+  n <- collection_telefonica_rondas_nueva(sid)
+  expect_identical(n$ronda_actual, 2L)
+  # La ronda nueva no dice tener los casos de la anterior.
+  expect_identical(n$muestra, 0L)
   g <- collection_telefonica_rondas_quitar(sid)
   expect_identical(g$ronda_actual, 1L)
+  expect_identical(g$muestra, 12L)
   expect_identical(g$rondas[[1]]$estado, "en_curso")
   expect_identical(.ten_leer(sid, collection_telefonica_base_barrido(sid))$Código, a$Código)
   # En la ronda 2 no hay cambios que entregar y la numeración sigue: los cortes no confunden dos casos.

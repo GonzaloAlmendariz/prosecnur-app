@@ -53,7 +53,18 @@ export function RondasTelefonicas({ config, vista, onElegir, onNueva }: Props) {
   };
 
   return (
-    <Panel className="rec-tel-tarjeta rec-tel-rondas-panel" data-entra="sube" data-qa-geometry-member title={<><RefreshCw size={16} aria-hidden /> Rondas</>}>
+    <Panel
+      className="rec-tel-tarjeta rec-tel-rondas-panel"
+      data-entra="sube"
+      data-qa-geometry-member
+      title={<><RefreshCw size={16} aria-hidden /> Rondas</>}
+      actions={quitable !== null ? (
+        <PulsoButton variant="secondary" size="sm" disabled={haciendo !== ""} aria-busy={haciendo === "quitar"} onClick={() => { void cambiar("quitar"); }}
+          ayuda={`La ronda ${quitable - 1} vuelve a quedar en curso, con su base.`}>
+          {haciendo === "quitar" ? "Quitando la ronda" : `Quitar la ronda ${quitable}`}
+        </PulsoButton>
+      ) : undefined}
+    >
       <p className="rec-terr-nota">
         Cuando el estudio se repite con el mismo instrumento, cada ronda tiene su base del cliente y su libro. Una ronda nueva cierra
         la anterior y copia los status, los operadores y las columnas.
@@ -79,12 +90,6 @@ export function RondasTelefonicas({ config, vista, onElegir, onNueva }: Props) {
           {abriendo ? "Abriendo ronda" : "Nueva ronda"}
         </button>
       </div>
-      {quitable !== null ? (
-        <PulsoButton variant="ghost" size="sm" disabled={haciendo !== ""} aria-busy={haciendo === "quitar"} onClick={() => { void cambiar("quitar"); }}
-          ayuda={`La ronda ${quitable - 1} vuelve a quedar en curso, con su base.`}>
-          {haciendo === "quitar" ? "Quitando la ronda" : `Quitar la ronda ${quitable}`}
-        </PulsoButton>
-      ) : null}
       {error ? <p className="rec-terr-error" role="alert">{error}</p> : null}
     </Panel>
   );
