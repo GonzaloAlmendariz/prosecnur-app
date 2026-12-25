@@ -19,19 +19,22 @@ import { Link } from "react-router-dom";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { serializarDireccion } from "../../../../lib/navegacion/direccion";
-import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
+import { usePanelDireccionable, usePanelSobreElemento } from "../../../../lib/navegacion/paneles";
 import { RefreshCw } from "../../../../vendor/lucide-react";
 import { CruceDeVariables } from "./CruceDeVariables";
 import { EnlaceDeEncuesta } from "./EnlaceDeEncuesta";
+import { FichaDeContacto } from "./FichaDeContacto";
+import { FiltrosActivos } from "./FiltrosActivos";
 import { ListaDeContactos } from "./ListaDeContactos";
 import { ImportarLaLista, ListaDelCorreo } from "./ListaDelCorreo";
 import { cruceVigente, cuantosFiltros, vacioDelPerfil } from "./modeloContactos";
-import { PANEL_CONTACTOS_VARIABLES } from "./panelesContactos";
+import { PANEL_CONTACTO, PANEL_CONTACTOS_VARIABLES } from "./panelesContactos";
 import { ResumenContactos } from "./ResumenContactos";
 import { SelectorDeVariables } from "./SelectorDeVariables";
 import { useContactosStore } from "./store";
 import { TableroDePerfil } from "./TableroDePerfil";
 import { useContactos } from "./useContactos";
+import { useNoContactar } from "./useNoContactar";
 import "../correosBarra.css";
 import "./contactos.css";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
@@ -52,6 +55,8 @@ type Props = {
 export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAImportar }: Props) {
   const acciones = useContactos(campaignId);
   const panelVariables = usePanelDireccionable(PANEL_CONTACTOS_VARIABLES);
+  const ficha = usePanelSobreElemento(PANEL_CONTACTO);
+  const filaAbierta = ficha.elemento && /^\d+$/.test(ficha.elemento) ? Number(ficha.elemento) : null;
   const perfil = useContactosStore((s) => s.perfil);
   const perfilCarga = useContactosStore((s) => s.perfilCarga);
   const perfilError = useContactosStore((s) => s.perfilError);
@@ -63,8 +68,13 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
   const guardandoControl = useContactosStore((s) => s.guardandoControl);
   const controlError = useContactosStore((s) => s.controlError);
   const refrescar = useContactosStore((s) => s.refrescar);
+  const refresco = useContactosStore((s) => s.refresco);
+  const noContactar = useNoContactar(campaignId, refrescar);
   const limpiarFiltros = useContactosStore((s) => s.limpiarFiltros);
 
+  // Una dirección con el panel y sin una fila no deja la ficha abierta sin contenido.
+  const { cerrar: cerrarFicha, elemento: elementoDeLaFicha } = ficha;
+  useEffect(() => { if (elementoDeLaFicha && filaAbierta === null) cerrarFicha(); }, [cerrarFicha, elementoDeLaFicha, filaAbierta]);
   useEffect(() => { onCargando?.(acciones.cargando); }, [acciones.cargando, onCargando]);
 
   const resumen = lista?.resumen ?? null;
@@ -123,8 +133,8 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
         </div>
       ) : (
         <>
-          {/* Revamp 2026-12-08: las cifras, el aviso de Monitoreo y el perfil en la columna izquierda; el enlace a
-              la derecha. Antes el perfil quedaba debajo del enlace y dejaba un hueco bajo las cifras. */}
+          {/* La lista va primero: es lo que se revisa y se corrige. A la derecha, de dónde viene y el enlace de cada
+              persona. El perfil, que describe a los mismos contactos y también los filtra, va debajo. */}
           <div className="rec-contactos-cabeza">
             <div className="rec-contactos-izq">
               {resumen ? (
@@ -132,21 +142,19 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
               ) : listaError ? null : (
                 <CargaDeBloque label="Leyendo la lista" />
               )}
-              <p className="rec-contactos-a-monitoreo">
-                Quién respondió y cómo rinde cada envío se sigue en{" "}
-                <Link to={A_MONITOREO_CORREO}>Monitoreo › Control › Correo</Link>. Aquí queda para elegir a quién escribir o recordar.
-              </p>
-              <TableroDePerfil
-                perfil={perfil}
-                carga={perfilCarga}
-                error={perfilError}
-                vacio={vacio}
-                etiquetas={etiquetas}
+              <ListaDeContactos
+                lista={lista}
+                control={control}
+                respuestasLeidas={Boolean(perfil?.respuestas_leidas)}
+                cargando={listaCarga === "cargando"}
+                error={listaError}
                 conFiltros={conFiltros}
-                selector={selector}
-                onIrAImportar={onIrAImportar}
-                onQuitarFiltros={limpiarFiltros}
-                onReintentar={refrescar}
+                efectivos={conFiltros ? (perfil && perfilCarga !== "cargando" ? perfil.base : null) : resumen?.efectivos ?? null}
+                cuenta={resumen?.cuenta ?? null}
+                filtros={<FiltrosActivos etiquetas={etiquetas} base={null} />}
+                abierta={filaAbierta}
+                onAbrir={(fila) => ficha.abrir(String(fila))}
+                onMarcar={noContactar.marcar}
               />
             </div>
             <div className="rec-contactos-der">
@@ -159,6 +167,17 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
             </div>
           </div>
 
+          <TableroDePerfil
+            perfil={perfil}
+            carga={perfilCarga}
+            error={perfilError}
+            vacio={vacio}
+            selector={selector}
+            onIrAImportar={onIrAImportar}
+            onQuitarFiltros={limpiarFiltros}
+            onReintentar={refrescar}
+          />
+
           {control.length > 0 && vacio === null ? (
             <CruceDeVariables
               control={control}
@@ -170,14 +189,17 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
             />
           ) : null}
 
-          <ListaDeContactos
-            lista={lista}
-            control={control}
-            respuestasLeidas={Boolean(perfil?.respuestas_leidas)}
-            cargando={listaCarga === "cargando"}
-            error={listaError}
-            conFiltros={conFiltros}
-            efectivos={conFiltros ? (perfil && perfilCarga !== "cargando" ? perfil.base : null) : resumen?.efectivos ?? null}
+          <p className="rec-contactos-a-monitoreo">
+            Las respuestas y el rendimiento de cada envío se siguen en <Link to={A_MONITOREO_CORREO}>Monitoreo › Control › Correo</Link>.
+          </p>
+          <FichaDeContacto
+            campaignId={campaignId}
+            fila={filaAbierta}
+            refresco={refresco}
+            hrefMonitoreo={A_MONITOREO_CORREO}
+            guardando={noContactar.guardando}
+            onMarcar={noContactar.marcar}
+            onCerrar={ficha.cerrar}
           />
         </>
       )}

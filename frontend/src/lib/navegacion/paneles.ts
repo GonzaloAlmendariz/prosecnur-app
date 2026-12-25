@@ -120,6 +120,20 @@ export function searchSinPanel(search: string, panel: PanelDeclarado): string {
   return comoSearch(params);
 }
 
+/** La dirección que abre el panel sobre un elemento: `panel` y `foco` en un solo paso. */
+export function searchConPanelSobre(search: string, panel: PanelDeclarado, foco: string): string {
+  const params = comoParams(searchConPanel(search, panel));
+  params.set(PARAMS_DIRECCION.foco, foco);
+  return comoSearch(params);
+}
+
+/** La que lo cierra: el elemento deja de estar elegido con él. */
+export function searchSinPanelNiFoco(search: string, panel: PanelDeclarado): string {
+  const params = comoParams(searchSinPanel(search, panel));
+  params.delete(PARAMS_DIRECCION.foco);
+  return comoSearch(params);
+}
+
 export type ControlPanel = {
   abierto: boolean;
   abrir: () => void;
@@ -177,4 +191,27 @@ export function usePanelDireccionable(
     alternar,
     props: { "data-pulso-panel": panel.id },
   };
+}
+
+export type ControlPanelSobreElemento = {
+  /** El elemento elegido, solo con el panel abierto. */
+  elemento: string | null;
+  abrir: (elemento: string) => void;
+  cerrar: () => void;
+  props: ControlPanel["props"];
+};
+
+/** Un panel con `requiereElemento`: abrirlo y cerrarlo escriben `panel` y `foco` en la misma navegación. */
+export function usePanelSobreElemento(panel: PanelDeclarado): ControlPanelSobreElemento {
+  const { abierto, props } = usePanelDireccionable(panel);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const foco = comoParams(location.search).get(PARAMS_DIRECCION.foco)?.trim() || null;
+  const escribir = useCallback(
+    (search: string) => navigate({ pathname: location.pathname, search }, { replace: true }),
+    [location.pathname, navigate],
+  );
+  const abrir = useCallback((elemento: string) => escribir(searchConPanelSobre(location.search, panel, elemento)), [escribir, location.search, panel]);
+  const cerrar = useCallback(() => escribir(searchSinPanelNiFoco(location.search, panel)), [escribir, location.search, panel]);
+  return { elemento: abierto ? foco : null, abrir, cerrar, props };
 }

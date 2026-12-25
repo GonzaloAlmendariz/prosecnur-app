@@ -1,6 +1,5 @@
 // Material de campo > Seguimiento de correos: operaciones del estudio entero sobre todas sus campañas de
-// Mailchimp (una por público), abiertas desde la lista de campañas, sin una campaña elegida. Dentro de una
-// campaña de correo las mismas pestañas son su etapa Seguimiento (ADR 0161) y conservan la barra de la campaña.
+// Mailchimp (una por público y ronda), abiertas desde la lista de campañas, sin una campaña elegida (ADR 0168).
 //
 // Contrato de Superficie: el panel activo es `material-campo/correo/seguimiento/<pestaña>`
 // (intrinsic) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).

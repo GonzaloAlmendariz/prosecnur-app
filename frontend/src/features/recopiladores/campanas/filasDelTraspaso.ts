@@ -190,63 +190,48 @@ export function filasDelTraspasoTerritorial(
 
 // ---- Correo ----------------------------------------------------------------------------------------------------
 
-/** Lo que Material sabe de una campaña de correo para el traspaso: sus envíos y cuántos tienen fecha. */
-export type EnviosDeCampana = { campaign_id: string; envios: number; sinFecha: number };
+/** Los envíos de la campaña abierta y cuántos no tienen fecha. */
+export type EnviosDeCampana = { envios: number; sinFecha: number };
 
-/** Quién respondió, por campaña: `null` mientras se lee, `"error"` si la lectura falló. */
-export type LecturaDeRespuestas = readonly CampanaSeguimiento[] | null | "error";
+/** Contactos y respuestas de la campaña: `null` mientras se lee, `"error"` si falló, `"otra-plataforma"` si no sale por Mailchimp. */
+export type LecturaDeRespuestas = CampanaSeguimiento | null | "error" | "otra-plataforma";
 
-export type DatosDelTraspasoCorreo = { campanas: readonly EnviosDeCampana[]; seguimiento: LecturaDeRespuestas };
+export type DatosDelTraspasoCorreo = EnviosDeCampana & { seguimiento: LecturaDeRespuestas };
 
 const DONDE_CORREO = "Control › Correo";
+const SIN_SEGUIMIENTO = {
+  error: "No se pudo leer el seguimiento de la campaña.",
+  "otra-plataforma": "Se sigue en la app solo si la campaña sale por Mailchimp.",
+} as const;
 
-function filaDeContactos(seguimiento: LecturaDeRespuestas): FilaDelTraspaso {
+function filaDeContactos(c: LecturaDeRespuestas): FilaDelTraspaso {
   const base = { id: "contactos", que: "Contactos", como: "lee" as const, donde: DONDE_CORREO };
-  if (seguimiento === null) return { ...base, detalle: "Leyendo las listas importadas", estado: "sin-dato", rotuloEstado: "Leyendo" };
-  if (seguimiento === "error") return { ...base, detalle: "Listas por público", estado: "sin-dato", causa: "No se pudo leer el seguimiento de las campañas." };
-  const conLista = seguimiento.filter((c) => c.contactos);
-  if (!conLista.length) {
-    return { ...base, detalle: "Ninguna lista importada", estado: "sin-entregar", rotuloEstado: "Sin lista", causa: "Ninguna campaña tiene su Excel de contactos importado." };
-  }
-  const personas = conLista.reduce((n, c) => n + c.personas, 0);
-  const conEnlace = conLista.reduce((n, c) => n + c.con_enlace, 0);
-  const detalle = `${formatoConteo(conEnlace)} de ${de(personas, "persona")} con enlace, en ${de(conLista.length, "campaña")}`;
-  if (conLista.length < seguimiento.length) {
-    const faltan = seguimiento.length - conLista.length;
-    return { ...base, detalle, estado: "desactualizado", rotuloEstado: `${faltan === 1 ? "Falta" : "Faltan"} ${de(faltan, "lista")}`, causa: "Hay campañas sin su Excel de contactos importado." };
-  }
-  return { ...base, detalle, estado: "al-dia" };
+  if (c === null) return { ...base, detalle: "Leyendo la lista", estado: "sin-dato", rotuloEstado: "Leyendo" };
+  if (typeof c === "string") return { ...base, detalle: "Lista de la campaña", estado: "sin-dato", causa: SIN_SEGUIMIENTO[c] };
+  if (!c.contactos) return { ...base, detalle: "Lista sin importar", estado: "sin-entregar", rotuloEstado: "Sin lista", causa: "La lista se importa en Preparación › Contactos." };
+  return { ...base, detalle: `${formatoConteo(c.con_enlace)} de ${de(c.personas, "persona")} con enlace`, estado: "al-dia" };
 }
 
-function filaDeEnvios({ campanas }: DatosDelTraspasoCorreo): FilaDelTraspaso {
+function filaDeEnvios({ envios, sinFecha }: EnviosDeCampana): FilaDelTraspaso {
   const base = { id: "envios", que: "Envíos", como: "lee" as const, donde: DONDE_CORREO };
-  const total = campanas.reduce((n, c) => n + c.envios, 0);
-  const sinFecha = campanas.reduce((n, c) => n + c.sinFecha, 0);
-  if (!total) return { ...base, detalle: "Ningún envío", estado: "sin-entregar", rotuloEstado: "Sin envíos", causa: "Las campañas no tienen envíos todavía." };
-  const detalle = `${de(total, "envío")} en ${de(campanas.length, "campaña")}`;
+  if (!envios) return { ...base, detalle: "Ningún envío", estado: "sin-entregar", rotuloEstado: "Sin envíos", causa: "Los envíos se agregan en Preparación › Envíos." };
+  const detalle = de(envios, "envío");
   if (sinFecha) return { ...base, detalle, estado: "sin-dato", causa: `${de(sinFecha, "envío")} sin fecha prevista: Monitoreo no puede ubicarlos en el calendario.` };
   return { ...base, detalle, estado: "al-dia" };
 }
 
-function filaDeRespuestas(seguimiento: LecturaDeRespuestas): FilaDelTraspaso {
+function filaDeRespuestas(c: LecturaDeRespuestas): FilaDelTraspaso {
   const base = { id: "respuestas", que: "Respuestas", como: "vuelve" as const, donde: DONDE_CORREO };
-  if (seguimiento === null) return { ...base, detalle: "Leyendo las respuestas", estado: "sin-dato", rotuloEstado: "Leyendo" };
-  if (seguimiento === "error") return { ...base, detalle: "Respuestas por público", estado: "sin-dato", causa: "No se pudo leer el seguimiento de las campañas." };
-  const leidas = seguimiento.filter((c) => c.respondieron !== null);
-  if (!leidas.length) {
-    return { ...base, detalle: "Sin lectura", estado: "sin-dato", causa: "Todavía no se leyó quién respondió: falta actualizarlo en la plataforma de la encuesta." };
+  if (c === null) return { ...base, detalle: "Leyendo las respuestas", estado: "sin-dato", rotuloEstado: "Leyendo" };
+  if (typeof c === "string") return { ...base, detalle: "Respuestas de la campaña", estado: "sin-dato", causa: SIN_SEGUIMIENTO[c] };
+  if (c.respondieron === null) {
+    return { ...base, detalle: "Sin lectura", estado: "sin-dato", causa: "Todavía no se leyó quién respondió: se actualiza en Seguimiento." };
   }
-  const respondieron = leidas.reduce((n, c) => n + (c.respondieron ?? 0), 0);
-  const personas = leidas.reduce((n, c) => n + c.personas, 0);
-  const detalle = `${formatoConteo(respondieron)} de ${de(personas, "persona")}, en ${de(leidas.length, "campaña")} con lectura`;
-  if (leidas.length < seguimiento.length) {
-    return { ...base, detalle, estado: "desactualizado", causa: "Hay campañas cuya lectura de respuestas falta: no se sabe quién respondió en ellas." };
-  }
-  return { ...base, detalle, estado: "al-dia" };
+  return { ...base, detalle: `${formatoConteo(c.respondieron)} de ${de(c.con_enlace, "persona")} con enlace`, estado: "al-dia" };
 }
 
-export function filasDelTraspasoCorreo(datos: DatosDelTraspasoCorreo): FilaDelTraspaso[] {
-  return [filaDeContactos(datos.seguimiento), filaDeEnvios(datos), filaDeRespuestas(datos.seguimiento)];
+export function filasDelTraspasoCorreo({ seguimiento, ...envios }: DatosDelTraspasoCorreo): FilaDelTraspaso[] {
+  return [filaDeContactos(seguimiento), filaDeEnvios(envios), filaDeRespuestas(seguimiento)];
 }
 
 // ---- Lo que Monitoreo conecta por su cuenta y a dónde lleva "Abrir Monitoreo" -----------------------------------

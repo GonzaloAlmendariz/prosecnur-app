@@ -795,8 +795,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=correo&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
-              // Las cuatro obran sobre todas las campañas de Mailchimp del estudio (una por público): dentro de una
-              // campaña conservan su barra; sin `campana`, son el "Seguimiento de correos" de la lista.
+              // Sin `campana` son el "Seguimiento de correos" del estudio, que abre la lista. Dentro de una campaña solo
+              // está "Quién respondió", con lo suyo (ADR 0168).
               { id: "respondieron", label: "Quién respondió", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
               // Flujo de respuesta: por dónde y cuándo responden después de cada envío (medición de envíos, 20 nov 2026).
               { id: "flujo", label: "Flujo de respuesta", icon: TrendingUp, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo", layoutPolicy: "viewport" },

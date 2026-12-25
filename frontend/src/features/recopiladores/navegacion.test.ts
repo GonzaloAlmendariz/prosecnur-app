@@ -149,7 +149,7 @@ describe("contrato con el manifiesto de módulos", () => {
     }
   });
 
-  test("el modo correo: las cinco etapas, con el seguimiento de todas las campañas", () => {
+  test("el modo correo: las cinco etapas, y en la campaña solo Quién respondió (ADR 0168)", () => {
     const correo = modulo?.modos?.find((m) => m.id === "correo");
     expect(correo?.sections.map((s) => [s.id, (s.tabs ?? []).map((t) => t.id)])).toEqual([
       ["preparacion", ["contactos", "reglas", "editor", "calendario"]],
@@ -158,7 +158,8 @@ describe("contrato con el manifiesto de módulos", () => {
       ["seguimiento", ["respondieron", "flujo", "horarios", "correo-personal"]],
       ["cierre", ["traspaso"]],
     ]);
-    expect(correo?.sections.flatMap((s) => (s.tabs ?? []).map((t) => t.id))).toEqual([...PESTANAS_DEL_CORREO]);
+    const delEstudio = PESTANAS_DE_SEGUIMIENTO.filter((p) => p !== "respondieron") as readonly string[];
+    expect(correo?.sections.flatMap((s) => (s.tabs ?? []).map((t) => t.id)).filter((p) => !delEstudio.includes(p))).toEqual([...PESTANAS_DEL_CORREO]);
     expect(correo?.sections[3]?.tabs?.map((t) => t.id)).toEqual([...PESTANAS_DE_SEGUIMIENTO]);
   });
 

@@ -1,0 +1,31 @@
+/* Preparación > Envíos: la tabla y el calendario a la izquierda, el envío elegido a la derecha. */
+
+.rec-envcam {
+  align-items: start;
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-areas: "tabla detalle" "calendario detalle";
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto 1fr;
+}
+.rec-envcam > .rec-tabenv { grid-area: tabla; }
+.rec-envcam > .rec-envdet { grid-area: detalle; }
+.rec-envcam > .rec-calenv-panel { grid-area: calendario; }
+.rec-envcam > .pulso-panel { margin-bottom: 0; }
+@media (max-width: 1100px) {
+  .rec-envcam {
+    grid-template-areas: "tabla" "detalle" "calendario";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+}
+
+.rec-envdet-campos { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
+.rec-envdet-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rec-envdet-aviso { color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); line-height: 1.4; margin: 0; }
+.rec-envdet-pie { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); justify-content: space-between; }
+
+.rec-envplan { display: flex; flex-direction: column; gap: var(--pulso-space-4); }
+.rec-envplan-campos { display: grid; gap: var(--pulso-space-3); grid-template-columns: 1.4fr 1fr 1fr; }
+.rec-envplan-fijo { align-items: center; display: flex; font-weight: var(--pulso-weight-semibold); min-height: 36px; }
+.rec-envdet .rec-mail-input { min-height: 36px; }

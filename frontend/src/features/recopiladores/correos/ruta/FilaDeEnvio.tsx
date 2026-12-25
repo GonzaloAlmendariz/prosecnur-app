@@ -103,7 +103,7 @@ export function FilaDeEnvio({ envio, estado, bloqueado, onCambio }: Props) {
         {envio.date ? <span className="rec-ruta-envio-fecha">{fechaCorta(envio.date)}</span> : null}
         <EstadoChip {...chipDelBorrador(envio)} />
       </div>
-      <p className="rec-ruta-nota">{destinatarios.texto}</p>
+      {situacion === "salio" ? null : <p className="rec-ruta-nota">{destinatarios.texto}</p>}
       {detalle ? <p className="rec-ruta-nota">{detalle}</p> : null}
       {b?.diferencias.length && situacion !== "salio" && situacion !== "borrado" ? (
         <dl className="rec-borrador-diferencias" aria-label="Diferencia con el correo de hoy">

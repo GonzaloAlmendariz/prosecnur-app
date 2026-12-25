@@ -114,6 +114,13 @@ export function faltaEnCampana(c: Pick<CampanaSeguimiento, "contactos" | "con_en
   return "";
 }
 
+/** Cómo se llama cada campaña en una tabla: su público o, si dos campañas comparten público (otra ronda), su nombre. */
+export function rotulosDeCampanas(campanas: readonly Pick<CampanaSeguimiento, "campaign_id" | "publico" | "nombre">[]): Record<string, string> {
+  const veces = new Map<string, number>();
+  for (const c of campanas) veces.set(c.publico, (veces.get(c.publico) ?? 0) + 1);
+  return Object.fromEntries(campanas.map((c) => [c.campaign_id, (veces.get(c.publico) ?? 0) > 1 ? c.nombre || c.publico : c.publico]));
+}
+
 /** ¿Alguna campaña lee sus respuestas de SurveyMonkey? Las de Kobo no lo necesitan. */
 export function necesitaSurveyMonkey(campanas: readonly Pick<CampanaSeguimiento, "plataforma">[]): boolean {
   return campanas.some((c) => c.plataforma !== "kobo");
@@ -162,7 +169,7 @@ export function resumenDeActualizacion(
   });
   const saltadas = r.saltadas.map((s) => ({
     campaign_id: s.campaign_id,
-    publico: s.publico || publicos[s.campaign_id] || s.campaign_id,
+    publico: publicos[s.campaign_id] || s.publico || s.campaign_id,
     texto: `No se actualizó: ${s.motivo || "no está lista"}.`,
     error: true,
   }));

@@ -118,7 +118,7 @@ collection_mail_ronda_usar <- function(sid, campaign_id = NULL) {
   )
   previous <- .cmail_recipients_load(session, ct$campaign_id)
   store <- .cmail_enlace_carry(store, previous %||% r$base$previo, ct$template)
-  store <- .cmail_reglas_carry(store, previous)
+  store <- .mnoc_heredar(session, ct$campaign_id, .cmail_reglas_carry(store, previous), previous)
   .cmail_recipients_save(session, ct$campaign_id, store)
   .cmail_contactos_touch(sid)
   .cmail_recipients_public(store, ct$template, ct$campaign_id)

@@ -5,6 +5,7 @@
 
 import { apiFetch, handle, headers } from "./core";
 import { normalizarAnteriores, normalizarDiferencias, type BorradorAnterior, type DiferenciaDelBorrador } from "./mailchimpBorradores";
+import { normalizarCuenta, type CuentaDeDestinatarios } from "./mailDestinatarios";
 import { normalizarRevisionDeFormularioKobo, type RevisionDeFormularioKobo } from "./mailContactos";
 
 type Registro = Record<string, unknown>;
@@ -49,6 +50,8 @@ export type RevisionDelEnvio = {
   listo: boolean;
   errores: number | null;
   avisos: number | null;
+  /** Los errores y avisos de la revisión, con su código y su detalle. */
+  puntos: { code: string; status: "error" | "warning"; detail: string }[];
   /** Lo que impide subir la audiencia (lista, columnas, enlaces), con su detalle. */
   bloquea_audiencia: { code: string; detalle: string }[];
 };
@@ -70,6 +73,8 @@ export type EnvioDeLaRuta = {
   excluye: string;
   revision: RevisionDelEnvio | null;
   borrador: BorradorRegistrado | null;
+  /** Cuándo salió según la última lectura de Monitoreo (ISO), aunque aquí no quede su borrador; vacío si no consta. */
+  enviado_at: string;
   llega_a: LlegaA;
 };
 
@@ -125,6 +130,8 @@ export type EstadoDeLaRuta = {
     otro_publico: number;
     rechazaron: number;
   };
+  /** De las filas importadas a quienes reciben la invitación; `null` sin lista. */
+  cuenta: CuentaDeDestinatarios | null;
   encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string; survey_id: string };
   reglas: {
     control_activo: boolean;
@@ -187,6 +194,7 @@ function normalizarRevision(v: unknown): RevisionDelEnvio | null {
     listo: v.listo === true,
     errores: numONulo(v.errores),
     avisos: numONulo(v.avisos),
+    puntos: lista(v.puntos).filter(esRegistro).map((c) => ({ code: str(c.code), status: str(c.status) === "error" ? "error" : "warning", detail: str(c.detail) })),
     bloquea_audiencia: lista(v.bloquea_audiencia).filter(esRegistro).map((c) => ({ code: str(c.code), detalle: str(c.detalle) })),
   };
 }
@@ -257,6 +265,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       otro_publico: num(co.otro_publico),
       rechazaron: num(co.rechazaron),
     },
+    cuenta: normalizarCuenta(r.cuenta),
     encuesta: {
       plataforma: str(en.plataforma),
       formulario: str(en.formulario),
@@ -290,6 +299,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       excluye: str(e.excluye),
       revision: normalizarRevision(e.revision),
       borrador: normalizarBorrador(e.borrador),
+      enviado_at: str(e.enviado_at),
       llega_a: normalizarLlegaA(e.llega_a),
     })),
     aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,

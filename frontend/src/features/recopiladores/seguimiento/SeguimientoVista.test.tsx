@@ -302,7 +302,7 @@ describe("Prueba de horarios", () => {
     useSeguimientoStore.setState({ estado: e, carga: "lista", opciones: OPCIONES });
     const html = renderToStaticMarkup(<MemoryRouter><PruebaDeHorarios /></MemoryRouter>);
     expect(texto(html)).toContain("El plan no tiene recordatorios");
-    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=preparacion&amp;pestana=editor&amp;panel=correo-envios"/);
+    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=preparacion&amp;pestana=calendario"/);
   });
 });
 

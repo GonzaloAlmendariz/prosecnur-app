@@ -11,6 +11,9 @@
 #   GET  /api/recopiladores/mail-sync/destinatarios         la lista frente a quienes recibirían el envío
 #   POST /api/recopiladores/mail-sync/destinatarios/corregir y /deshacer
 #   POST /api/recopiladores/mail-sync/borrador/eliminar     borrar un borrador que creó la app
+#   GET  /api/recopiladores/mail-contacts/cuenta            de las filas de la lista a quienes reciben la invitación
+#   GET  /api/recopiladores/mail-contacts/persona           la ficha de una persona: enlace, respuesta y envíos
+#   PUT  /api/recopiladores/mail-contacts/no-contactar      a quiénes no se escribe más, con su motivo
 #   GET y POST /api/recopiladores/mail-contacts/ronda       la lista de una ronda posterior, con quienes no respondieron
 #   POST /api/recopiladores/mail-template/fecha-campo        una fecha del texto que se deja aunque pase del cierre
 #   GET  /api/recopiladores/mail-campaign/momento           respuestas por día al último envío, junto al siguiente
@@ -67,6 +70,16 @@ mount_mail_ruta <- function(pr) {
     plumber::pr_post("/api/recopiladores/mail-template/fecha-campo", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_mail_fecha_campo_dejar(session_header(req), campaign_id = body$campaign_id, fecha = body$fecha)
+    })) |>
+    plumber::pr_get("/api/recopiladores/mail-contacts/cuenta", wrap_endpoint(function(req, res, campaign_id = NULL, ...) {
+      collection_mail_cuenta(session_header(req), campaign_id = campaign_id)
+    })) |>
+    plumber::pr_get("/api/recopiladores/mail-contacts/persona", wrap_endpoint(function(req, res, campaign_id = NULL, fila = NULL, ...) {
+      collection_mail_persona(session_header(req), campaign_id = campaign_id, fila = fila)
+    })) |>
+    plumber::pr_handle("PUT", "/api/recopiladores/mail-contacts/no-contactar", wrap_endpoint(function(req, res, ...) {
+      body <- .collection_parse_body(req)
+      collection_mail_no_contactar_put(session_header(req), campaign_id = body$campaign_id, correos = body$correos, motivo = body$motivo)
     })) |>
     plumber::pr_get("/api/recopiladores/mail-contacts/ronda", wrap_endpoint(function(req, res, campaign_id = NULL, ...) {
       collection_mail_ronda_oferta(session_header(req), campaign_id = campaign_id)

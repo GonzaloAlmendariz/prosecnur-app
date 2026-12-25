@@ -29,11 +29,12 @@ import {
   validarVariable,
 } from "./modeloContactos";
 import { prellenarEnlace } from "./store";
+import { normalizarCuenta } from "../../../../api/mailDestinatarios";
 
 const RESUMEN: ResumenDeContactos = {
   importados: 320, efectivos: 312, sin_correo: 3, correo_invalido: 2, repetidos: 3,
   con_enlace: 0, respondieron: null, a_medias: null, leido_en: null, enlace_url: null, enlace_variable: null,
-  enlace_plataforma: "surveymonkey", enlace_formulario: null, enlace_formulario_nombre: null,
+  enlace_plataforma: "surveymonkey", enlace_formulario: null, enlace_formulario_nombre: null, cuenta: null,
 };
 
 const CARRERA: VariableDelPerfil = {
@@ -136,10 +137,10 @@ describe("cruce", () => {
 
 describe("resumen", () => {
   it('cuatro tarjetas de la lista; "Respondieron" es avance y vive en Monitoreo (R8)', () => {
-    const tarjetas = tarjetasDeResumen({ ...RESUMEN, respondieron: 78 });
-    expect(tarjetas.map((t) => t.id)).toEqual(["importados", "efectivos", "fuera", "enlace"]);
-    expect(tarjetas[1].detalle).toBe("97.5 % de 320 importados");
-    expect(tarjetas[2]).toMatchObject({ valor: "8", detalle: "3 sin correo, 2 con correo inválido, 3 repetidos", tono: "aviso" });
+    const tarjetas = tarjetasDeResumen({ ...RESUMEN, respondieron: 78, cuenta: normalizarCuenta({ importados: 320, reciben: 300, control: 12 }) });
+    expect(tarjetas.map((t) => t.id)).toEqual(["importados", "reciben", "fuera", "enlace"]);
+    expect(tarjetas[1].detalle).toBe("93.8 % de 320 importados");
+    expect(tarjetas[2]).toMatchObject({ valor: "20", detalle: "6.3 % de 320 importados" });
     expect(tarjetas[3].detalle).toBe("Todavía sin enlaces");
     expect(tarjetasDeResumen({ ...RESUMEN, con_enlace: 312 })[3].tono).toBe("exito");
   });
@@ -147,7 +148,7 @@ describe("resumen", () => {
   it('"A medias" se suma como quinta tarjeta solo cuando ya se leyó quién respondió', () => {
     expect(tarjetasDeResumen(RESUMEN).map((t) => t.id)).not.toContain("a-medias");
     const quinta = tarjetasDeResumen({ ...RESUMEN, respondieron: 40, a_medias: 12 })[4];
-    expect(quinta).toMatchObject({ id: "a-medias", titulo: "A medias", valor: "12", detalle: "3.8 % de 312 efectivos" });
+    expect(quinta).toMatchObject({ id: "a-medias", titulo: "A medias", valor: "12", detalle: "3.8 % de 312 correos válidos" });
     expect(tarjetasDeResumen({ ...RESUMEN, respondieron: 0, a_medias: 0 })[4].valor).toBe("0");
   });
 
@@ -258,8 +259,8 @@ describe("QA de Contactos (2026-10-22)", () => {
     expect(fila[1][1]).toBe(0);
   });
 
-  it("la cifra de la lista dice los efectivos cuando difieren del total", () => {
-    expect(cifraDeLaLista(1139, 1135, true)).toBe("1,139 contactos con los filtros (1,135 efectivos)");
+  it("la cifra de la lista dice los correos válidos cuando difieren del total", () => {
+    expect(cifraDeLaLista(1139, 1135, true)).toBe("1,139 contactos con los filtros (1,135 correos válidos)");
     expect(cifraDeLaLista(312, 312, false)).toBe("312 contactos");
     expect(cifraDeLaLista(50, null, false)).toBe("50 contactos");
   });

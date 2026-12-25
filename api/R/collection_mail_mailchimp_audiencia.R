@@ -106,7 +106,7 @@
   if (!aud$n) {
     fuera <- length(unlist(aud$fuera))
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS",
-             if (fuera) "Ninguna persona de la lista se puede cargar: falta decidir qué público recibe o rechazaron participar."
+             if (fuera) "Ninguna persona de la lista se puede cargar: falta decidir qué público recibe, rechazaron participar o están en \"No contactar\"."
              else "La campaña no tiene destinatarios efectivos que cargar.")
   }
   c(list(respondio = list(etiqueta = .metq_respondio(session, campaign, .mseg_get(sid)$tag),

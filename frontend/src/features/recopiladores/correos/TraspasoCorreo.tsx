@@ -1,41 +1,36 @@
 // Correo > Entrega > Traspaso a Monitoreo (ADR 0155 §3): la tabla común del traspaso con las filas del correo, que
-// salen de los envíos de las campañas y del seguimiento (listas importadas y quién respondió). Un dato que no se
+// salen de los envíos de la campaña abierta y de su seguimiento (lista importada y quién respondió). Un dato que no se
 // pudo leer se pinta "Sin dato" con su causa; nunca se supone "Al día".
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { apiSeguimiento, type CampanaSeguimiento } from "../../../api/mailSeguimiento";
+import { apiSeguimiento } from "../../../api/mailSeguimiento";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { A_MONITOREO_CORREO, PROPIO_CORREO, filasDelTraspasoCorreo, type LecturaDeRespuestas } from "../campanas/filasDelTraspaso";
 import { useCorreosStore } from "./store";
 
-type Props = { onListo?: (listo: boolean) => void };
+type Props = { campaignId: string; onListo?: (listo: boolean) => void };
 
-export function TraspasoCorreo({ onListo }: Props) {
-  const campanas = useCorreosStore((s) => s.campanas);
+export function TraspasoCorreo({ campaignId, onListo }: Props) {
+  const sends = useCorreosStore((s) => s.campanas.find((c) => c.campaign_id === campaignId)?.sends);
   const [seguimiento, setSeguimiento] = useState<LecturaDeRespuestas>(null);
 
   useEffect(() => {
     let vigente = true;
     apiSeguimiento()
-      .then((e) => { if (vigente) setSeguimiento(e.campanas as readonly CampanaSeguimiento[]); })
+      .then((e) => { if (vigente) setSeguimiento(e.campanas.find((c) => c.campaign_id === campaignId) ?? "otra-plataforma"); })
       .catch(() => { if (vigente) setSeguimiento("error"); });
     return () => { vigente = false; };
-  }, []);
+  }, [campaignId]);
   useEffect(() => { onListo?.(seguimiento !== null); }, [onListo, seguimiento]);
   useEffect(() => () => onListo?.(false), [onListo]);
-
-  const envios = useMemo(
-    () => campanas.map((c) => ({ campaign_id: c.campaign_id, envios: c.sends.length, sinFecha: c.sends.filter((e) => !e.date).length })),
-    [campanas],
-  );
 
   return (
     <TraspasoAMonitoreo
       modo="acreditacion"
-      filas={filasDelTraspasoCorreo({ campanas: envios, seguimiento })}
+      filas={filasDelTraspasoCorreo({ envios: sends?.length ?? 0, sinFecha: sends?.filter((e) => !e.date).length ?? 0, seguimiento })}
       propio={PROPIO_CORREO}
       accion={<AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_CORREO} variant="primary" />}
       pie={seguimiento === null ? <CargaDeBloque label="Leyendo el seguimiento" /> : null}
