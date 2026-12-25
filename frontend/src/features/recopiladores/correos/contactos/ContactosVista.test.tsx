@@ -229,8 +229,8 @@ describe("QA de Contactos (2026-10-22)", () => {
       expect({ archivo, casilla: /type=["']checkbox["']/.test(fuente) }).toEqual({ archivo, casilla: false });
     }
     const html = pintar({ lista: pagina(5), perfil: perfil(2, 4), todasLasColumnas: true });
-    // La única casilla es la que elige filas de la lista (components/seleccion).
-    for (const casilla of html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? []) expect(casilla).toContain("data-casilla-de-seleccion");
+    expect(html).not.toMatch(/type="checkbox"/);
+    expect(html).toMatch(/role="switch"[^>]*data-casilla-de-seleccion/);
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="Todas las columnas"/);
   });
 
