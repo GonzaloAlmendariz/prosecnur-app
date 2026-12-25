@@ -13,6 +13,7 @@ import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
 import { enumerar } from "../../../lib/enumerar";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
+import { aulasFueraDeMuestra, esFueraDeMuestra } from "../aulas/fueraDeMuestra";
 import { formaDelOperativo } from "../formaDelOperativo";
 import { encuestadoresPorUnidad } from "../territorial/modeloCuotas";
 import { armarTablero } from "../territorial/modeloTablero";
@@ -20,15 +21,16 @@ import { armarTableroCuotas } from "../territorial/modeloTableroCuotas";
 import { fechaDelEnvio } from "../territorial/modeloUnidades";
 import { unidadesConAcceso } from "../aulas/coberturaDeAccesos";
 
-/** Las cinco formas en que Monitoreo recibe algo de Material. */
+/** Las formas en que un dato pasa entre Material y Monitoreo. */
 export type ComoLlega = "toma" | "recibo" | "consulta" | "vuelve" | "lee";
 
+/** Lo que tiene que hacer la persona: nada, entregar, o esperar lo que decide Monitoreo. */
 export const COMO_LLEGA: Readonly<Record<ComoLlega, string>> = {
-  toma: "Lo toma de Material",
-  recibo: "Con recibo",
-  consulta: "Lo consulta sin copiarlo",
-  vuelve: "Vuelve a Material",
-  lee: "Lo lee del módulo de origen",
+  toma: "Automática",
+  recibo: "Con el botón Entregar",
+  consulta: "Automática",
+  vuelve: "De Monitoreo a Material",
+  lee: "Automática",
 };
 
 export type EstadoDelTraspaso = "al-dia" | "desactualizado" | "sin-entregar" | "sin-dato";
@@ -82,8 +84,9 @@ export const HOJAS_DEL_LIBRO = ["Aulas Agendadas", "Aulas Aplicadas (Campo)", "B
 function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
   const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
   if (!plan) return { ...base, detalle: "Falta sembrar el plan en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
-  const forma = formaDelOperativo(plan.units);
-  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null])}${plan.input_fingerprint ? ", con su huella" : ""}`;
+  const forma = formaDelOperativo(plan.units.filter((u) => !esFueraDeMuestra(u)));
+  const fuera = aulasFueraDeMuestra(plan).length;
+  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null, fuera ? `${formatoConteo(fuera)} fuera de la muestra` : null])}${plan.input_fingerprint ? ", con su huella" : ""}`;
   if (!receipt) return { ...base, detalle, estado: "sin-entregar" };
   if (receipt.plan_fingerprint && plan.input_fingerprint && receipt.plan_fingerprint !== plan.input_fingerprint) {
     return { ...base, detalle, estado: "desactualizado", causa: "El plan cambió después de entregar: hay que volver a entregar." };
