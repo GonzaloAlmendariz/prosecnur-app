@@ -13,7 +13,7 @@ tres causas de que cueste entenderlo:
 
 - El riel solo tenía íconos. Las nueve pestañas de Preparación territorial se distinguían pasando el cursor una por una.
 - Una campaña abría siempre en la primera pestaña de Preparación, también con el campo terminado.
-- El guion de llamada, el catálogo de Status, los códigos de resultado, la ficha y los correos se volvían a escribir
+- El guion de llamada, el catálogo de status, los códigos de resultado, la ficha y los correos se volvían a escribir
   en cada estudio. Solo las secciones y los logos del correo se podían copiar de otro `.pulso`.
 
 ## Decisión
@@ -34,10 +34,10 @@ creada abre en Preparación.
 
 | Tipo de campaña | Elementos |
 | --- | --- |
-| Telefónica | Guion y objeciones, catálogo de Status, textos para el operador |
+| Telefónica | Guion y objeciones, catálogo de status, columnas del libro de barrido, textos para el operador |
 | Territorial | Códigos de resultado, formato de las hojas, contacto de confirmación |
 | Aulas | Ficha de aula |
-| Correo | El correo con sus recordatorios, como campaña nueva |
+| Correo | El correo con sus recordatorios, en la campaña del mismo público y ronda o como campaña nueva |
 | Estudio | Secciones guardadas y logos |
 
 - Es una copia, sin vínculo entre estudios (ADR 0113). El otro archivo solo se lee.
@@ -47,6 +47,10 @@ creada abre en Preparación.
   estudio; si la campaña usa el contenido de partida, lo dice. El contacto de
   confirmación y los correos se eligen a mano.
 - La copia se aplica entera o no se aplica. Se deshace desde el aviso, salvo que algo se haya editado después.
+- Un correo que cae en una campaña existente reemplaza textos y asuntos, y conserva el nombre, las fechas y los
+  envíos de aquí. Una campaña con un envío exportado o realizado no se ofrece.
+- El destino propuesto es la campaña del mismo público y ronda. "Elegir todos" nunca manda un correo a otra ronda.
+- Del libro de barrido viajan el orden, las columnas excluidas y las opciones, sin las columnas que aquí no existen.
 - Con dos campañas telefónicas, el mismo diálogo copia de una a otra.
 - Se abre desde la lista de campañas o desde la pestaña del elemento, que llega marcado.
 
