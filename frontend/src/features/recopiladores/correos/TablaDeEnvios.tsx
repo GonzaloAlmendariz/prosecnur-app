@@ -77,25 +77,29 @@ export function TablaDeEnvios({ estado, filas, lecturas, salidas, hoy, hrefs, el
   const plataforma = mailchimp ? "mailchimp" : "surveymonkey";
   const columnas: PulsoTableColumna<EnvioDeLaRuta>[] = [
     {
-      id: "envio", encabezado: "Envío", ancho: 200,
+      id: "envio", encabezado: "Envío", ancho: 155,
       celda: (s) => <span className="rec-tabenv-nombre"><b>{s.label}</b><span className="rec-tabenv-suave">{aQuienVa(s, plataforma)}</span></span>,
     },
     {
-      id: "fecha", encabezado: "Fecha", ancho: 170,
+      id: "fecha", encabezado: "Fecha", ancho: 105,
       celda: (s) => {
         const salio = salidas.get(s.send_id);
         if (salio) return fechaCorta(salio);
         if (!ES_FECHA.test(s.date)) return <span className="rec-tabenv-suave">Sin fecha</span>;
-        return <>{fechaCorta(s.date)}{salio === undefined ? <span className="rec-tabenv-suave">, {cuantoFalta(s.date, hoy)}</span> : null}</>;
+        return (
+          <span className="rec-tabenv-nombre">
+            {fechaCorta(s.date)}{salio === undefined ? <span className="rec-tabenv-suave">{cuantoFalta(s.date, hoy)}</span> : null}
+          </span>
+        );
       },
     },
     ...(alguno ? [{
-      id: "llega", encabezado: "Llega a", ancho: 120, tipo: "cifra" as const,
+      id: "llega", encabezado: "Llega a", ancho: 100, tipo: "cifra" as const,
       // La cifra es la de hoy: para un envío que ya salió diría a cuántos llegaría ahora, no a cuántos llegó.
       celda: (s: EnvioDeLaRuta) => (salidas.has(s.send_id) ? null : <span className={s.llega_a.personas == null ? "rec-tabenv-suave" : undefined}>{lecturas.get(s.send_id)?.llegaA ?? ""}</span>),
     }] : []),
     {
-      id: "estado", encabezado: "Estado", ancho: 170,
+      id: "estado", encabezado: "Estado", ancho: 175,
       celda: (s) => {
         const l = lecturas.get(s.send_id);
         if (l) return <EstadoChip label={l.rotulo} tone={l.tono} />;
@@ -104,7 +108,7 @@ export function TablaDeEnvios({ estado, filas, lecturas, salidas, hoy, hrefs, el
       },
     },
     ...(alguno || estado?.ingresos ? [{
-      id: "falta", encabezado: "Pendientes", ancho: 240,
+      id: "falta", encabezado: "Pendientes", ancho: 230,
       celda: (s: EnvioDeLaRuta) => {
         const l = lecturas.get(s.send_id) ?? null;
         if (!l) return null;

@@ -53,6 +53,7 @@ export function DetalleDeEnvio({ envio, envios, plantilla, plataforma, lectura, 
   }
 
   const avisoDeFecha = avisosDeFechas(envios).find((a) => a.sendId === envio.send_id)?.detalle ?? "";
+  const vencida = lectura?.avisos.find((a) => a.clave === "fecha_pasada" || a.clave === "tras_el_cierre")?.texto;
   const porEvitar = envio.date ? motivoParaEvitar(envio.date, eventos) : "";
   const recordatorio = envio.kind === "recordatorio";
   const audiencias = audienciasDeRecordatorio(plataforma);
@@ -64,6 +65,7 @@ export function DetalleDeEnvio({ envio, envios, plantilla, plataforma, lectura, 
           <span className="rec-mail-campo-rotulo">Fecha prevista</span>
           <CampoFecha value={envio.date ?? ""} onChange={(date) => onEditar({ date })} aria-label={`Fecha prevista de ${envio.label}`} quitable />
           {avisoDeFecha ? <span className="rec-envdet-aviso" role="status">{avisoDeFecha}</span> : null}
+          {vencida ? <span className="rec-envdet-aviso" role="status">{vencida}.</span> : null}
           {porEvitar ? <span className="rec-envdet-aviso" role="status">{porEvitar}.</span> : null}
         </span>
         {recordatorio && audiencias.length > 1 ? (
