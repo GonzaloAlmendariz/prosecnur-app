@@ -1,13 +1,14 @@
 // Lo que el otro estudio ofrece, por tipo de campaña: qué es, a qué campaña va y qué reemplaza.
 
 import { Casilla } from "../../../components/seleccion/CasillaDeSeleccion";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import type { OfertaDeEstudio, PiezaImportable } from "../../../api/materialTraer";
-import { destinoPropuesto, gruposDeLaOferta, motivoDelGrupo, sePuedeCopiar, type Eleccion } from "./modeloTraer";
+import { destinoPropuesto, elegirGrupo, gruposDeLaOferta, motivoDelGrupo, quitarGrupo, sePuedeCopiar, type Eleccion } from "./modeloTraer";
 
 type Props = { oferta: OfertaDeEstudio; eleccion: Eleccion; ocupado: boolean; onCambiar: (e: Eleccion) => void };
 
-const CON_CONTENIDO_DE_PARTIDA: readonly string[] = ["guion", "status", "codigos", "formatos", "ficha"];
+const CON_CONTENIDO_DE_PARTIDA: readonly string[] = ["guion", "status", "libro", "codigos", "formatos", "ficha"];
 
 /** Lo que pasa en el destino elegido, o por qué no se puede. */
 function consecuencia(p: PiezaImportable, destino: string | undefined): string {
@@ -15,7 +16,10 @@ function consecuencia(p: PiezaImportable, destino: string | undefined): string {
   if (!sePuedeCopiar(p)) return "Este estudio ya lo tiene igual";
   const d = p.destinos.find((x) => x.id === destino) ?? destinoPropuesto(p);
   if (!d) return "";
-  if (p.pieza === "correo") return p.enlaces ? `Crea una campaña. ${p.enlaces === 1 ? "Tiene 1 enlace escrito" : `Tiene ${p.enlaces} enlaces escritos`} por revisar` : "Crea una campaña";
+  if (p.pieza === "correo") {
+    const enlaces = p.enlaces ? `. ${p.enlaces === 1 ? "Tiene 1 enlace escrito" : `Tiene ${p.enlaces} enlaces escritos`} por revisar` : "";
+    return `${d.nueva ? "Crea una campaña" : "Reemplaza el texto y los asuntos; las fechas se conservan"}${enlaces}`;
+  }
   if (p.pieza === "secciones" || p.pieza === "logos") return "Se suman a los de este estudio";
   if (d.actual) return `Reemplaza lo actual: ${d.actual.charAt(0).toLowerCase()}${d.actual.slice(1)}`;
   if (d.nueva) return "Crea la campaña";
@@ -23,10 +27,21 @@ function consecuencia(p: PiezaImportable, destino: string | undefined): string {
   return CON_CONTENIDO_DE_PARTIDA.includes(p.pieza) ? "Reemplaza el contenido de partida" : "";
 }
 
-/** "Guion de llamada, catálogo de Status, textos para el operador"; los correos, con su nombre propio. */
+/** "Guion de llamada, status del barrido, textos para el operador"; los correos, con su nombre propio. */
 const nombresDe = (piezas: readonly PiezaImportable[]) => piezas
   .map((p, i) => (p.pieza === "correo" && p.campana ? p.campana : i ? p.titulo.charAt(0).toLowerCase() + p.titulo.slice(1) : p.titulo))
   .join(", ");
+
+function ElegirTodos({ piezas, grupo, eleccion, ocupado, onCambiar }: Pick<Props, "eleccion" | "ocupado" | "onCambiar"> & { piezas: readonly PiezaImportable[]; grupo: string }) {
+  const todos = elegirGrupo(piezas, eleccion);
+  const completo = Object.keys(todos).length === Object.keys(eleccion).length;
+  if (completo && !piezas.some((p) => eleccion[p.id])) return null;
+  return (
+    <PulsoButton variant="ghost" size="sm" disabled={ocupado} aria-label={`${completo ? "Quitar" : "Elegir"} todos, ${grupo}`} onClick={() => onCambiar(completo ? quitarGrupo(piezas, eleccion) : todos)}>
+      {completo ? "Quitar todos" : "Elegir todos"}
+    </PulsoButton>
+  );
+}
 
 export function ElementosDelEstudio({ oferta, eleccion, ocupado, onCambiar }: Props) {
   const alternar = (p: PiezaImportable) => {
@@ -42,7 +57,10 @@ export function ElementosDelEstudio({ oferta, eleccion, ocupado, onCambiar }: Pr
         </section>
       ) : (
         <section key={g.titulo} className="rec-traer-grupo" aria-label={g.titulo}>
-          <h3>{g.titulo}</h3>
+          <div className="rec-traer-cabeza">
+            <h3>{g.titulo}</h3>
+            {g.piezas.filter(sePuedeCopiar).length > 2 ? <ElegirTodos piezas={g.piezas} grupo={g.titulo} eleccion={eleccion} ocupado={ocupado} onCambiar={onCambiar} /> : null}
+          </div>
           <ul>
             {g.piezas.map((p) => {
               const libre = sePuedeCopiar(p);

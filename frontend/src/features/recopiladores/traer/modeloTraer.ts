@@ -28,10 +28,35 @@ export function sePuedeCopiar(p: PiezaImportable): boolean {
   return p.destinos.some((d) => !d.igual);
 }
 
-/** El destino que se propone: la primera campaña donde todavía no está igual, y antes una que no tenga nada propio. */
+/** El destino que se propone: la campaña del mismo público y ronda; si no hay, la primera sin nada propio y, al final, la primera. */
 export function destinoPropuesto(p: PiezaImportable): DestinoDePieza | null {
   const libres = p.destinos.filter((d) => !d.igual);
-  return libres.find((d) => !d.actual) ?? libres[0] ?? null;
+  return libres.find((d) => d.misma_ronda) ?? libres.find((d) => !d.actual) ?? libres[0] ?? null;
+}
+
+/**
+ * Un grupo entero de una vez, sin mandar dos piezas al mismo lugar. Un correo solo va a su mismo público y ronda o a una
+ * campaña nueva: a otra ronda se manda a mano.
+ */
+export function elegirGrupo(piezas: readonly PiezaImportable[], eleccion: Eleccion): Eleccion {
+  const out: Record<string, string> = { ...eleccion };
+  const lugar = (p: PiezaImportable, destino: string) => `${p.pieza}/${destino}`;
+  const tomados = new Set(piezas.filter((p) => out[p.id]).map((p) => lugar(p, out[p.id])));
+  for (const p of piezas) {
+    if (out[p.id] || p.destinos.some((d) => d.misma_ronda && d.igual)) continue;
+    const repite = (d: DestinoDePieza) => p.pieza === "correo" && d.id === "nueva";
+    const libres = p.destinos.filter((d) => !d.igual && (repite(d) || !tomados.has(lugar(p, d.id))) && (p.pieza !== "correo" || d.misma_ronda || d.nueva));
+    const d = destinoPropuesto({ ...p, destinos: libres });
+    if (!d) continue;
+    out[p.id] = d.id;
+    tomados.add(lugar(p, d.id));
+  }
+  return out;
+}
+
+export function quitarGrupo(piezas: readonly PiezaImportable[], eleccion: Eleccion): Eleccion {
+  const fuera = new Set(piezas.map((p) => p.id));
+  return Object.fromEntries(Object.entries(eleccion).filter(([id]) => !fuera.has(id)));
 }
 
 /**
@@ -88,6 +113,7 @@ export function avisoDeLaCopia(r: ResultadoDeCopia): { mensaje: string; revisar:
 const PIEZA_DE_LA_PESTANA: Readonly<Record<string, TipoDePieza>> = {
   "telefonica/guion": "guion",
   "telefonica/estados": "status",
+  "telefonica/plantilla": "libro",
   "territorial/codigos": "codigos",
   "territorial/credenciales": "contacto",
   "aulas/editor": "ficha",

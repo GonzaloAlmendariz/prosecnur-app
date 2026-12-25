@@ -15,6 +15,7 @@ import {
   type ConfigTelefonica,
   type ResumenBaseDeBarrido,
 } from "../../../api/materialTelefonica";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
@@ -163,7 +164,7 @@ function useTomarDeMonitoreo(campaignId: string, onCambio: () => void) {
     setError("");
     pedir(campaignId)
       .then(() => onCambio())
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ \u00b7 E_[A-Z_]+$/, "") : mensaje))
+      .catch((e: unknown) => setError(mensajeDeError(e, mensaje)))
       .finally(() => setOcupado(false));
   }, [campaignId, onCambio]);
   return {

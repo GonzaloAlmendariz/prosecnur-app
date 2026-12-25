@@ -177,3 +177,59 @@ test_that("un texto que el otro estudio no tiene no borra el de esta campaña", 
   expect_identical(cfg$speech_whatsapp, "Buenas tardes")
   expect_true(.tr_pieza(collection_traer_peek(sid, src), "textos:telefonica.principal")$destinos[[1]]$igual)
 })
+
+test_that("un correo reemplaza al de una campaña que no salió y conserva su nombre, sus fechas y sus envíos de más", {
+  src <- .tr_origen(); on.exit(unlink(src, force = TRUE), add = TRUE)
+  sid <- .cmail_fx_session(logos = FALSE); on.exit(session_delete(sid), add = TRUE)
+  creado <- collection_mail_campaign_create(sid, .tr_rev(sid), "Invitación 2026", preset_id = "recuperacion_estudiantes_v1")
+  destino <- paste0("correo.", creado$campaign$campaign_id)
+  poner <- function(cambio) {
+    st <- session_get(sid)$collection_state
+    k <- match(creado$campaign$campaign_id, vapply(st$mail_campaigns$campaigns, `[[`, "", "campaign_id"))
+    st$mail_campaigns$campaigns[[k]]$sends <- cambio
+    session_set(sid, "collection_state", st)
+  }
+  invitacion <- list(send_id = "invitacion", kind = "invitacion", label = "Invitación", audience = "todos", date = "2026-04-01", subject = "Asunto de aquí")
+  poner(list(invitacion))
+  p <- collection_traer_peek(sid, src)
+  id <- Find(function(x) grepl("^correo:invitacion-2025", x), .tr_ids(p))
+  d <- Find(function(x) identical(x$id, destino), .tr_pieza(p, id)$destinos)
+  expect_false(d$igual)
+  expect_true(nzchar(d$actual))
+  n <- length(.cmail_campaigns_of(.mcamp_state(session_get(sid)))$campaigns)
+  collection_traer(sid, src, list(list(id = id, destino = destino)))
+  camps <- .cmail_campaigns_of(.mcamp_state(session_get(sid)))$campaigns
+  expect_length(camps, n)
+  c <- .mtr_correo_por_id(session_get(sid), destino)
+  expect_identical(c$name, "Invitación 2026")
+  expect_identical(c$sends[[1]]$date, "2026-04-01")
+  expect_null(c$sends[[1]]$subject)
+  expect_identical(c$sends[[2]]$subject, "Todavía puede responder")
+  expect_null(c$sends[[2]]$date)
+  expect_null(c$sends[[2]]$collector_label)
+  # Con un envío exportado deja de ser un destino.
+  poner(list(utils::modifyList(invitacion, list(last_export_at = "2026-04-01T10:00:00Z", last_export_platform = "mailchimp"))))
+  p <- collection_traer_peek(sid, src)
+  expect_false(destino %in% vapply(.tr_pieza(p, id)$destinos, `[[`, "", "id"))
+})
+
+test_that("las columnas del libro llegan sin los estratos que aquí no existen", {
+  a <- session_create()
+  collection_campaign_create(a, "telefonica", "Barrido 2025")
+  collection_telefonica_config_put(a, .MCAMP_TELEFONICA_ID, estratos = list("Sede"))
+  ef <- .mbl_columnas_efectivas(.mtel_config(session_get(a), .MCAMP_TELEFONICA_ID))
+  cols <- lapply(ef, function(c) list(nombre = c$nombre, incluida = c$incluida && !identical(c$nombre, "Teléfono 2")))
+  collection_telefonica_config_put(a, .MCAMP_TELEFONICA_ID, columnas = cols, opciones = list(ordenar_por = "Sede", filtro = FALSE))
+  src <- tempfile(fileext = ".pulso"); build_pulso(a, src, project_name = "Estudio 2025"); session_delete(a)
+  sid <- session_create(); on.exit({ session_delete(sid); unlink(src, force = TRUE) }, add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido 2026")
+  id <- "libro:telefonica.principal"
+  expect_false(.tr_pieza(collection_traer_peek(sid, src), id)$destinos[[1]]$igual)
+  collection_traer(sid, src, list(list(id = id, destino = .MCAMP_TELEFONICA_ID)))
+  cfg <- .mtel_config(session_get(sid), .MCAMP_TELEFONICA_ID)
+  expect_identical(unlist(cfg$columnas_excluidas), "Teléfono 2")
+  expect_false("Sede" %in% unlist(cfg$columnas_orden))
+  expect_identical(cfg$opciones$ordenar_por, "codigo")
+  expect_false(cfg$opciones$filtro)
+  expect_true(.tr_pieza(collection_traer_peek(sid, src), id)$destinos[[1]]$igual)
+})

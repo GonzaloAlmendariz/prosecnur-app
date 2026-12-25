@@ -1,7 +1,7 @@
 # collection_traer.R — Material de campo › Traer de otro estudio (ADR 0167).
 #
 # Copia a las campañas de este estudio lo que el equipo ya escribió en otro `.pulso`, o en otra campaña telefónica
-# de este mismo estudio: guion, catálogo de Status, textos para el operador, códigos de resultado, formato de las
+# de este mismo estudio: guion, Status del barrido, columnas del libro, textos para el operador, códigos de resultado, formato de las
 # hojas, contacto de confirmación, ficha de aulas, correos, secciones de correo y logos. Es una copia sin vínculo
 # (ADR 0113): el otro `.pulso` solo se lee y lo que cambie después en uno no llega al otro.
 #
@@ -48,6 +48,30 @@
 
 .mtr_cuenta <- function(n, uno, varios) sprintf("%d %s", as.integer(n), if (n == 1L) uno else varios)
 
+.mtr_frase <- function(x) {
+  x <- if (length(x) > 1L) paste(paste(utils::head(x, -1L), collapse = ", "), utils::tail(x, 1L), sep = " y ") else x
+  paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
+}
+
+# Cómo se arma el libro: orden, columnas fuera y opciones. NULL si la campaña usa el libro de partida.
+.mtr_libro <- function(cfg) {
+  if (!is.list(cfg)) return(NULL)
+  op <- .mbl_opciones_leer(cfg$opciones, .mbp_textos(cfg$estratos))
+  v <- list(orden = as.list(.mbp_textos(cfg$columnas_orden)), excluidas = as.list(.mbp_textos(cfg$columnas_excluidas)),
+            opciones = if (!identical(op[names(.MBL_OPCIONES_DEFECTO)], .MBL_OPCIONES_DEFECTO)) op, telefono_encuesta = isTRUE(cfg$telefono_encuesta))
+  if (!length(v$orden) && !length(v$excluidas) && is.null(v$opciones) && !v$telefono_encuesta) NULL else v
+}
+
+# El libro del otro estudio sobre las columnas de esta campaña: las que aquí no existen (sus estratos) no pasan.
+.mtr_libro_aqui <- function(cfg, v) {
+  cfg$telefono_encuesta <- isTRUE(v$telefono_encuesta)
+  cfg$columnas_orden <- v$orden; cfg$columnas_excluidas <- v$excluidas
+  op <- v$opciones %||% .MBL_OPCIONES_DEFECTO
+  if (!.mtf_txt(op$ordenar_por) %in% c("codigo", "responsable", unlist(cfg$estratos))) op$ordenar_por <- "codigo"
+  list(columnas = lapply(.mbl_columnas_efectivas(cfg), function(c) c[c("nombre", "incluida")]),
+       opciones = op[names(.MBL_OPCIONES_DEFECTO)], telefono_encuesta = cfg$telefono_encuesta)
+}
+
 .mtr_piezas_telefonica <- function(state, e) {
   out <- list()
   g <- .mtg_guardado(state, e$id)
@@ -61,9 +85,17 @@
   cfg <- .mtel_config_cruda(state$material_telefonica_config, e$id)
   if (is.list(cfg$status) && length(cfg$status)) {
     out[[length(out) + 1L]] <- .mtr_pieza(
-      "status", "telefonica", e$id, "Catálogo de Status", e$name, .mtr_cuenta(length(cfg$status), "Status", "Status"),
+      "status", "telefonica", e$id, "Status del barrido", e$name, .mtr_cuenta(length(cfg$status), "status", "status"),
       vapply(cfg$status, function(x) .mtf_txt(x$status), ""),
       list(status = cfg$status, observacion = .mtf_txt(cfg$observacion)))
+  }
+  libro <- .mtr_libro(cfg)
+  if (!is.null(libro)) {
+    cambios <- c(if (length(libro$orden)) "orden", if (length(libro$excluidas)) .mtr_cuenta(length(libro$excluidas), "columna quitada", "columnas quitadas"),
+                 if (!is.null(libro$opciones)) "opciones de la hoja")
+    out[[length(out) + 1L]] <- .mtr_pieza("libro", "telefonica", e$id, "Columnas del libro de barrido", e$name,
+      if (length(cambios)) .mtr_frase(cambios) else "Teléfono de la encuesta",
+      c(unlist(libro$orden), if (length(libro$excluidas)) paste("Sin", unlist(libro$excluidas))), libro)
   }
   textos <- c("Más información" = .mtf_txt(cfg$mas_informacion), "Mensaje de WhatsApp" = .mtf_txt(cfg$speech_whatsapp))
   textos <- textos[nzchar(textos)]
@@ -152,6 +184,14 @@
 
 # Todo lo que un estado ofrece. De este mismo estudio, solo lo de otra campaña telefónica: lo demás es único o ya se duplica.
 .mtr_piezas <- function(origen) {
+  rondas <- .mtr_rondas(origen$state)
+  lapply(.mtr_piezas_sin_ronda(origen), function(p) {
+    p$ronda <- .mtf_txt(unname(rondas[if (identical(p$pieza, "correo")) paste0("correo.", p$ref) else p$ref]))
+    p
+  })
+}
+
+.mtr_piezas_sin_ronda <- function(origen) {
   st <- origen$state
   tel <- unlist(lapply(.mtr_campanas(st, "telefonica"), function(e) .mtr_piezas_telefonica(st, e)), recursive = FALSE)
   if (origen$propio) return(tel %||% list())
@@ -161,13 +201,34 @@
 
 # ---- destinos -----------------------------------------------------------------
 
+.mtr_correo_en_salida <- function(c) {
+  !is.null(c$en_campo) || any(vapply(c$estado$envios_detalle %||% list(), function(e) {
+    nzchar(.mtf_txt(e$enviado_at)) || nzchar(.mtf_txt(e$last_export_at))
+  }, TRUE))
+}
+
+# Público y ronda de cada campaña que los tiene, "<público>/<ronda>" por id: con ellos se propone el destino.
+.mtr_rondas <- function(s) {
+  o <- tryCatch(.macr_ocupadas(s, .mcamp_registry(s)), error = function(e) list())
+  stats::setNames(vapply(o, function(x) paste(.monitoreo_actor_key(x$publico), x$ronda, sep = "/"), ""), vapply(o, `[[`, "", "id"))
+}
+
+.mtr_misma_ronda <- function(p, destino, rondas) {
+  if (!nzchar(p$ronda %||% "")) return(FALSE)
+  r <- .mtr_ronda_de(destino)
+  aqui <- if (is.null(r)) unname(rondas[destino]) else paste(.monitoreo_actor_key(r$publico), r$ronda, sep = "/")
+  identical(aqui, p$ronda)
+}
+
 # Dónde puede quedar cada tipo: sus campañas abiertas y, si el estudio admite otra, la que se crearía.
 .mtr_destinos <- function(s) {
   l <- .mcamp_list(s)
   del <- .mcamp_tipos_del_estudio(s)
   out <- lapply(.MTR_TIPOS, function(tipo) {
-    abiertas <- if (identical(tipo, "correo")) list() else
-      lapply(Filter(function(c) identical(c$tipo, tipo) && !isTRUE(c$archived), l$campaigns), function(c) list(id = c$id, name = .mtf_txt(c$name), nueva = FALSE))
+    del_tipo <- Filter(function(c) identical(c$tipo, tipo) && !isTRUE(c$archived), l$campaigns)
+    # Un correo que ya salió (o se exportó para salir) no se reemplaza: sus destinatarios recibieron el de aquí.
+    if (identical(tipo, "correo")) del_tipo <- Filter(function(c) !.mtr_correo_en_salida(c), del_tipo)
+    abiertas <- lapply(del_tipo, function(c) list(id = c$id, name = .mtf_txt(c$name), nueva = FALSE))
     t <- Find(function(x) identical(x$tipo, tipo), l$tipos)
     admite <- isTRUE(t$disponible) && (is.null(del) || tipo %in% del)
     nuevas <- if (!admite) list() else if (length(t$rondas_libres)) {
@@ -189,7 +250,17 @@
     Find(function(q) identical(q$pieza, p$pieza), .mtr_piezas_telefonica(s, list(id = destino, name = "")))
   } else if (identical(p$tipo, "territorial") && !startsWith(destino, "nueva")) {
     Find(function(q) identical(q$pieza, p$pieza), .mtr_piezas_territorial(s, list(id = destino, name = "")))
+  } else if (identical(p$pieza, "correo")) {
+    c <- if (startsWith(destino, "correo.")) .mtr_correo_por_id(s, destino)
+    limpio <- function(t, envios) list(t[setdiff(names(t), c("template_id", "revision", "template_sha256", "title"))],
+                                       lapply(envios, function(e) e[intersect(c("subject", "preheader", "opening"), names(e))]))
+    return(!is.null(c) && identical(huella(limpio(c$template, .cmail_sends_of(c))), huella(limpio(p$valor$template, p$valor$sends))))
   } else if (identical(p$pieza, "ficha")) list(valor = .mcamp_state(s)$material_template) else NULL
+  if (identical(p$pieza, "libro") && !startsWith(destino, "nueva")) {
+    cfg <- .mtel_config(s, destino)
+    return(identical(huella(.mtr_libro_aqui(cfg, p$valor)),
+                     huella(.mtr_libro_aqui(cfg, .mtr_libro(.mtel_config_cruda(s$material_telefonica_config, destino)) %||% list()))))
+  }
   if (is.null(aqui$valor)) return(FALSE)
   # Los textos se copian uno por uno: el que el otro estudio dejó vacío no borra el de aquí.
   if (identical(p$pieza, "textos")) aqui$valor <- aqui$valor[names(aqui$valor) %in% names(p$valor)]
@@ -200,6 +271,7 @@
 # Lo que hoy tiene la campaña y la copia reemplazaría; "" si no tiene nada propio.
 .mtr_actual <- function(s, p, destino) {
   if (startsWith(destino, "nueva")) return("")
+  if (identical(p$pieza, "correo")) return("el correo y sus recordatorios")
   if (identical(p$pieza, "ficha")) return(if (is.null(.mcamp_state(s)$material_template)) "" else "Diseño de la ficha y sus textos")
   piezas <- switch(p$tipo, telefonica = .mtr_piezas_telefonica(s, list(id = destino, name = "")),
                    territorial = .mtr_piezas_territorial(s, list(id = destino, name = "")), list())
@@ -212,14 +284,14 @@
   hit$resumen
 }
 
-.mtr_publica <- function(s, p, destinos, propio) {
+.mtr_publica <- function(s, p, destinos, propio, rondas = .mtr_rondas(s)) {
   libre <- destinos[[p$tipo]]
   ds <- if (p$pieza %in% c("secciones", "logos", "ficha")) list(list(id = "estudio", name = "Este estudio", nueva = FALSE)) else
     Filter(function(d) !(propio && identical(d$id, p$ref)), libre$destinos %||% list())
   c(p[c("id", "pieza", "tipo", "titulo", "campana", "resumen", "detalle")],
     list(enlaces = length(if (identical(p$pieza, "correo")) p$valor$enlaces),
          motivo = if (length(ds)) "" else if (propio) "No hay otra campaña donde copiarlo." else libre$motivo,
-         destinos = lapply(ds, function(d) c(d, list(actual = .mtr_actual(s, p, d$id), igual = .mtr_igual(s, p, d$id))))))
+         destinos = lapply(ds, function(d) c(d, list(misma_ronda = .mtr_misma_ronda(p, d$id, rondas), actual = .mtr_actual(s, p, d$id), igual = .mtr_igual(s, p, d$id))))))
 }
 
 #' Lo que otro `.pulso` (o, sin ruta, otra campaña de este estudio) ofrece para copiar. No escribe nada.
@@ -230,8 +302,9 @@ collection_traer_peek <- function(sid, path = NULL) {
   origen <- .mtr_origen(sid, path, stage)
   s <- session_get(sid)
   destinos <- .mtr_destinos(s)
+  rondas <- .mtr_rondas(s)
   list(ok = TRUE, estudio = origen$name, propio = origen$propio,
-       piezas = lapply(.mtr_piezas(origen), function(p) .mtr_publica(s, p, destinos, origen$propio)))
+       piezas = lapply(.mtr_piezas(origen), function(p) .mtr_publica(s, p, destinos, origen$propio, rondas)))
 }
 
 # ---- escritura ----------------------------------------------------------------
@@ -281,8 +354,41 @@ collection_traer_peek <- function(sid, path = NULL) {
   list(template = template, faltan = faltan)
 }
 
+.mtr_correo_por_id <- function(s, id) {
+  Find(function(c) identical(paste0("correo.", c$campaign_id), id), .cmail_campaigns_of(.mcamp_state(s))$campaigns)
+}
+
+# Los envíos de aquí con los textos del otro correo, por posición. Conservan su id, su fecha y su recopilador; los
+# recordatorios que faltan se agregan sin fecha y los que sobran quedan como estaban.
+.mtr_envios_sobre <- function(campaign, sends) {
+  aqui <- .cmail_sends_of(campaign)
+  k <- .cmail_send_seq(campaign)
+  for (i in seq_along(sends)) {
+    if (i <= length(aqui)) {
+      for (campo in c("subject", "preheader", "opening")) aqui[[i]][[campo]] <- sends[[i]][[campo]]
+    } else if (i <= 10L) {
+      k <- k + 1L
+      nuevo <- sends[[i]]
+      nuevo$send_id <- sprintf("recordatorio-%d", k)
+      aqui[[i]] <- nuevo
+    }
+  }
+  campaign$sends <- aqui
+  if (k > 0L) campaign$send_seq <- k
+  campaign
+}
+
 .mtr_escribir_correo <- function(sid, p, destino, origen, stage) {
   con <- .mtr_correo_con_fotos(sid, p$valor$template, origen, stage)
+  if (startsWith(destino, "correo.")) {
+    current <- .collection_current(session_get(sid))
+    set <- .cmail_campaigns_of(current)$campaigns
+    campaign <- Find(function(c) identical(paste0("correo.", c$campaign_id), destino), set)
+    antes <- suppressWarnings(as.integer(.mtf_txt(campaign$template$revision)))
+    campaign$template <- .cmail_campaign_template(con$template, campaign$campaign_id, revision = if (is.na(antes)) 1L else antes + 1L)
+    .cmail_campaigns_commit(sid, current, .cmail_campaigns_upsert(set, .mtr_envios_sobre(campaign, p$valor$sends)))
+    return(list(id = destino, faltan = con$faltan))
+  }
   r <- .mtr_ronda_de(destino)
   rev <- as.integer(.collection_current(session_get(sid))$state_revision)
   name <- if (is.null(r)) p$valor$name else substr(sprintf("Correo, %s, ronda %d", r$publico, r$ronda), 1L, 80L)
@@ -317,6 +423,10 @@ collection_traer_peek <- function(sid, path = NULL) {
   switch(p$pieza,
     guion = collection_telefonica_guion_put(sid, id, collection_telefonica_guion_get(sid, id)$revision, pasos = v$pasos, objeciones = v$objeciones),
     status = collection_telefonica_config_put(sid, id, status = v$status, observacion = if (nzchar(v$observacion)) v$observacion),
+    libro = {
+      x <- .mtr_libro_aqui(.mtel_config(session_get(sid), id), v)
+      collection_telefonica_config_put(sid, id, columnas = x$columnas, opciones = x$opciones, telefono_encuesta = x$telefono_encuesta)
+    },
     textos = collection_telefonica_config_put(sid, id, mas_informacion = v$mas_informacion, speech_whatsapp = v$speech_whatsapp),
     codigos = collection_territorial_formatos_put(sid, id, rotulos = v$rotulos, en_uso = v$en_uso, propios = v$propios),
     formatos = collection_territorial_formatos_put(sid, id, columna_criterio = v$columna_criterio, caras_ruteo = v$caras_ruteo,

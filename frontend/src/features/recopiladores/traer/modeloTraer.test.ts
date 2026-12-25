@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { DestinoDePieza, PiezaImportable } from "../../../api/materialTraer";
 import { normalizarOferta } from "../../../api/materialTraer";
-import { avisoDeLaCopia, choque, destinoPropuesto, eleccionInicial, gruposDeLaOferta, motivoDelGrupo, piezaDeLaPestana, sePuedeCopiar } from "./modeloTraer";
+import { avisoDeLaCopia, choque, destinoPropuesto, elegirGrupo, eleccionInicial, gruposDeLaOferta, motivoDelGrupo, piezaDeLaPestana, sePuedeCopiar } from "./modeloTraer";
 
-const destino = (id: string, cambio: Partial<DestinoDePieza> = {}): DestinoDePieza => ({ id, name: id, nueva: false, actual: "", igual: false, ...cambio });
+const destino = (id: string, cambio: Partial<DestinoDePieza> = {}): DestinoDePieza => ({ id, name: id, nueva: false, actual: "", igual: false, misma_ronda: false, ...cambio });
 const pieza = (id: string, cambio: Partial<PiezaImportable> = {}): PiezaImportable => ({
   id, pieza: "guion", tipo: "telefonica", titulo: "Guion de llamada", campana: "Barrido", resumen: "6 pasos", detalle: [], enlaces: 0, motivo: "",
   destinos: [destino("telefonica.principal")], ...cambio,
@@ -15,7 +15,7 @@ describe("Importar de otro estudio", () => {
   it("propone lo que no reemplaza nada y deja a mano correos y contacto", () => {
     const o = oferta(
       pieza("guion:a"),
-      pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 Status" })] }),
+      pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 status" })] }),
       pieza("correo:x", { pieza: "correo", tipo: "correo", destinos: [destino("nueva", { nueva: true })] }),
       pieza("contacto:t", { pieza: "contacto", tipo: "territorial", destinos: [destino("territorial.principal")] }),
     );
@@ -29,7 +29,7 @@ describe("Importar de otro estudio", () => {
   });
 
   it("desde una pestaña marca solo su pieza, aunque reemplace lo que hay", () => {
-    const o = oferta(pieza("guion:a"), pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 Status" })] }));
+    const o = oferta(pieza("guion:a"), pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 status" })] }));
     expect(eleccionInicial(o, "status")).toEqual({ "status:a": "telefonica.principal" });
   });
 
@@ -50,6 +50,14 @@ describe("Importar de otro estudio", () => {
   it("lo que ya es igual no se ofrece y el destino vacío va primero", () => {
     expect(sePuedeCopiar(pieza("g", { destinos: [destino("a", { igual: true })] }))).toBe(false);
     expect(destinoPropuesto(pieza("g", { destinos: [destino("a", { igual: true }), destino("b", { actual: "2 pasos" }), destino("c")] }))?.id).toBe("c");
+  });
+
+  it("elegir todos manda cada correo a su mismo público y ronda, y ninguno a otra", () => {
+    const rondas = (mia: string) => ["correo.est-r1", "correo.doc-r1"].map((id) => destino(id, { actual: "el correo", misma_ronda: id === mia }));
+    const correo = (id: string, mia: string) => pieza(id, { pieza: "correo", tipo: "correo", destinos: rondas(mia) });
+    const piezas = [correo("correo:a", "correo.doc-r1"), correo("correo:b", "correo.est-r1"), correo("correo:c", "")];
+    expect(elegirGrupo(piezas, {})).toEqual({ "correo:a": "correo.doc-r1", "correo:b": "correo.est-r1" });
+    expect(destinoPropuesto(piezas[0])?.id).toBe("correo.doc-r1");
   });
 
   it("agrupa por tipo de campaña y lee la respuesta de R con escalares sueltos", () => {

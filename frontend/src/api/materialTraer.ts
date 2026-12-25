@@ -8,8 +8,8 @@
 
 import { apiFetch, handle, headers } from "./core";
 
-export type TipoDePieza = "guion" | "status" | "textos" | "codigos" | "formatos" | "contacto" | "ficha" | "correo" | "secciones" | "logos";
-const TIPOS: readonly string[] = ["guion", "status", "textos", "codigos", "formatos", "contacto", "ficha", "correo", "secciones", "logos"];
+export type TipoDePieza = "guion" | "status" | "libro" | "textos" | "codigos" | "formatos" | "contacto" | "ficha" | "correo" | "secciones" | "logos";
+const TIPOS: readonly string[] = ["guion", "status", "libro", "textos", "codigos", "formatos", "contacto", "ficha", "correo", "secciones", "logos"];
 
 export type DestinoDePieza = {
   id: string;
@@ -18,6 +18,8 @@ export type DestinoDePieza = {
   nueva: boolean;
   /** Lo que hoy tiene esa campaña y la copia reemplazaría; "" si no tiene nada propio. */
   actual: string;
+  /** Es la campaña del mismo público y la misma ronda que en el otro estudio. */
+  misma_ronda: boolean;
   /** Lo de aquí ya es lo mismo. */
   igual: boolean;
 };
@@ -82,6 +84,7 @@ export function normalizarOferta(valor: unknown): OfertaDeEstudio {
       motivo: texto(p.motivo),
       destinos: registros(p.destinos).map((d) => ({
         id: texto(d.id), name: texto(d.name), nueva: escalar(d.nueva) === true, actual: texto(d.actual), igual: escalar(d.igual) === true,
+        misma_ronda: escalar(d.misma_ronda) === true,
       })),
     })),
   };
