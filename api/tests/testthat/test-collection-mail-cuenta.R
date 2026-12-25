@@ -128,7 +128,7 @@ test_that("las rutas nuevas responden por HTTP", {
                         .cmail_fx_json(list(campaign_id = "profesores", correos = list("p1@uni.edu.pe"), motivo = "correo_ajeno")))
   expect_identical(put$status, 200L)
   cta <- .cmail_fx_call(pr, sid, "GET", "/api/recopiladores/mail-contacts/cuenta")
-  expect_identical(cta$body$cuenta$no_contactar, 1L)
+  expect_identical(unlist(cta$body$cuenta$no_contactar), 1L)
   # Sin elegir a la persona, el código de la ficha llega al cliente.
   expect_identical(.cmail_fx_call(pr, sid, "GET", "/api/recopiladores/mail-contacts/persona")$status, 404L)
 })
