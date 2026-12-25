@@ -50,7 +50,7 @@ source("setup-load-all.R")
 
 test_that("registro: excluir_grupos con la forma de p_histograma y formal de cada constructor", {
   ref <- Filter(function(a) identical(a$name, "excluir_grupos"), .GRAFICADORES_META$p_histograma$args)[[1]]
-  for (g in c("p_barras_apiladas", "p_barras_agrupadas", "p_barras_multiapiladas")) {
+  for (g in c("p_barras_apiladas", "p_barras_agrupadas", "p_barras_multiapiladas", "p_numerico", "p_boxplot", "p_media_rango")) {
     a <- Filter(function(a) identical(a$name, "excluir_grupos"), .GRAFICADORES_META[[g]]$args)
     expect_length(a, 1L)
     expect_identical(a[[1]]$tipo_input, ref$tipo_input, info = g)
@@ -354,4 +354,44 @@ test_that("los presets llegan explícitos: el cruce heredado se excluye en el ex
   # Sin `presets`, `.plan_excluir_grupos` ya no los toma del marco que lo llama.
   plan <- p_plan(slides = list(p_slide_1_grafico(p_barras_agrupadas("doc$q1", excluir_grupos = "3"), titulo = "Grupos")))
   expect_message(.plan_excluir_grupos(plan, src$data_sources, src$inst_sources, "doc"), "no tiene variable de grupo")
+})
+
+test_that("numérico, cajas y media con rango: el grupo excluido sale y queda el gráfico filtrado a mano", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("ggplot2")
+  src <- .eg_fuentes()
+  src$data_sources$doc$edad <- rep(c(20, 31, 42, 53, 64), 18)
+  src$inst_sources$doc$survey <- dplyr::bind_rows(src$inst_sources$doc$survey, data.frame(type = "integer", name = "edad", label = "Edad"))
+  for (g in c("p_numerico", "p_boxplot", "p_media_rango")) {
+    a <- list(var = "doc$edad", cruce = "doc$sexo")
+    todos <- .eg_render(g, a, src)
+    sin <- .eg_render(g, c(a, list(excluir_grupos = list("Otro"))), src)
+    mano <- .eg_render(g, c(a, list(filtros = list(sexo = c("1", "2")))), src)
+    expect_identical(sin$base, mano$base, info = g)
+    # Lo que se dibuja (el lienzo no guarda sus datos en `p$data`).
+    espec <- function(r) attr(r$p, "pulso_espec", exact = TRUE)
+    expect_false(is.null(espec(sin)), info = g)
+    expect_equal(espec(sin), espec(mano), info = g)
+    expect_false(isTRUE(all.equal(espec(sin), espec(todos))), info = g)
+    expect_identical(attr(sin$p, "note_outside", exact = TRUE), "Excluye el grupo Otro.", info = g)
+  }
+})
+
+test_that("torta y dona: la respuesta excluida sale del dibujo y de la base, por código o por rótulo", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("ggplot2")
+  for (g in c("p_pie", "p_donut")) {
+    todos <- .eg_render(g, list(var = "doc$sexo"))
+    mano <- .eg_render(g, list(var = "doc$sexo", filtros = list(sexo = c("1", "2"))))
+    for (pedido in c("3", "otro")) {
+      sin <- .eg_render(g, list(var = "doc$sexo", excluir_opciones = list(pedido)))
+      expect_false(is.null(attr(sin$p, "pulso_espec", exact = TRUE)), info = g)
+      expect_equal(attr(sin$p, "pulso_espec", exact = TRUE), attr(mano$p, "pulso_espec", exact = TRUE), info = g)
+      expect_identical(sin$base, mano$base, info = g)
+    }
+    expect_false(identical(todos$base, mano$base), info = g)
+  }
+  # Quitarlas todas dejaría el gráfico vacío: sale con todas y se avisa.
+  el <- list(.element_type = "pie", var = "doc$sexo", excluir_opciones = c("1", "2", "3"), filtros = list())
+  src <- .eg_fuentes()
+  expect_null(suppressWarnings(.excluir_porciones_elemento(el, src$data_sources, src$inst_sources))$excluir_opciones)
+  expect_length(suppressWarnings(.excluir_porciones_elemento(el, src$data_sources, src$inst_sources))$filtros, 0L)
 })

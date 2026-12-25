@@ -1684,6 +1684,8 @@
     blueprint     = "pie",
     args = c(list(
       list(name = "var", label = "Variable", tipo_input = "variable", grupo = "datos"),
+      list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
+           descripcion = "Respuestas que no entran: salen del dibujo y de la base, y el 100 % es el de las que quedan."),
       list(name = "casos_leyenda", label = "Casos en la leyenda", tipo_input = "bool", grupo = "valores", default = FALSE,
            descripcion = "Escribe bajo cada respuesta de la leyenda sus casos, por ejemplo \"150 de 178 egresados\". Solo en láminas de un gráfico con leyenda: la dona de dos respuestas ya los dice en su frase."),
       list(name = "top_k", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
@@ -1701,6 +1703,8 @@
     blueprint     = "donut",
     args = c(list(
       list(name = "var", label = "Variable", tipo_input = "variable", grupo = "datos"),
+      list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
+           descripcion = "Respuestas que no entran: salen del dibujo y de la base, y el 100 % es el de las que quedan."),
       # Recetario p70: la respuesta del centro y su frase. La pestaña Gráfico los edita con su tarjeta (DonaCentro).
       list(name = "al_centro", label = "Al centro", tipo_input = "string", grupo = "valores",
            descripcion = "La respuesta cuya cifra va al centro de la dona y abre la lectura. Vacío: en lámina completa, la primera; en un panel, ninguna (cada cifra va en su porción)."),
@@ -1733,6 +1737,8 @@
              list(value = "N",      label = "Conteo (N)", hint = "Cantidad de casos válidos.")
            )),
       list(name = "cruce",   label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos"),
+      list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Grupos de esa variable que no entran en el gráfico, por ejemplo uno con pocos casos. Salen del dibujo y de la base, y el pie de la lámina lo dice."),
       list(name = "decimales", label = "Decimales", tipo_input = "number", grupo = "valores", default = 1, min = 0, max = 4, step = 1,
            descripcion = "Decimales de la cifra. No lo gobierna Reglas: el numérico no rotula porcentajes."),   # O7c
       list(name = "mostrar_leyenda", label = "Mostrar la leyenda", tipo_input = "bool", grupo = "valores", default = TRUE,
@@ -1856,6 +1862,8 @@
     args = c(list(
       list(name = "var",                label = "Variable numérica", tipo_input = "variable",     grupo = "datos"),
       list(name = "cruce",              label = "Variable de grupo",       tipo_input = "variable_opt", grupo = "datos"),
+      list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Grupos de esa variable que no entran en el gráfico, por ejemplo uno con pocos casos. Salen del dibujo y de la base, y el pie de la lámina lo dice."),
       list(name = "chip_decimales",     label = "Decimales del promedio", tipo_input = "number",   grupo = "filtro"),
       list(name = "cortes_chip",        label = "Cortes del semáforo",    tipo_input = "codigos_list", grupo = "semaforo",
            descripcion = "Valores numéricos que separan los colores (ej. [3, 4] → rojo <3, amarillo 3-4, verde >4)."),
@@ -1878,6 +1886,8 @@
     args = c(list(
       list(name = "var",                label = "Variable numérica", tipo_input = "variable",     grupo = "datos"),
       list(name = "cruce",              label = "Variable de grupo",       tipo_input = "variable_opt", grupo = "datos"),
+      list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Grupos de esa variable que no entran en el gráfico, por ejemplo uno con pocos casos. Salen del dibujo y de la base, y el pie de la lámina lo dice."),
       # C40: el formal de `p_media_rango()` es `decimales_promedio` (lo traduce a `chip_decimales` del graficador); con
       # el nombre del graficador el slot lo descartaba en `.clean_rebuild_args`. Default 1 = graficador y recetario.
       list(name = "decimales_promedio", label = "Decimales",         tipo_input = "number",       grupo = "filtro",
