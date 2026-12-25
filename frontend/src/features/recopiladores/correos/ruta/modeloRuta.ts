@@ -194,7 +194,7 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
     push("contactos", e.reglas.control_desfasado ? "aviso" : "hecho",
       e.reglas.control_desfasado
         ? "La lista cambió después de elegir el grupo de control: vuelve a elegirlo en Reglas."
-        : `${personas(e.contactos.efectivos)} con la etiqueta "${e.etiqueta_publico}"${control}.`);
+        : `${e.contactos.se_cargan < e.contactos.efectivos ? `${formatoConteo(e.contactos.se_cargan)} de ` : ""}${personas(e.contactos.efectivos)} con la etiqueta "${e.etiqueta_publico}"${control}.`);
   }
 
   // 5. Enlace a la encuesta

@@ -26,12 +26,12 @@ export function cifrasDeLaCampana(c: Campana, siguiente: EnvioDeLaRuta | null): 
       : { id: "respondieron", rotulo: "Respondieron", valor: "Sin leer" },
     // Kobo guarda solo encuestas enviadas: ahí no hay a medias que contar.
     ...(leida && c.plataforma !== "kobo" && c.a_medias !== null
-      ? [{ id: "a-medias", rotulo: "A medias", valor: formatoConteo(c.a_medias), ...(siguiente ? { nota: "siguen recibiendo recordatorios" } : {}) }]
+      ? [{ id: "a-medias", rotulo: "A medias", valor: conteoConPct(c.a_medias, c.con_enlace), ...(siguiente ? { nota: "siguen recibiendo recordatorios" } : {}) }]
       : []),
     siguiente
       ? {
         id: "siguiente", rotulo: siguiente.label, valor: siguiente.llega_a.personas === null ? "Sin dato" : formatoConteo(siguiente.llega_a.personas),
-        nota: siguiente.llega_a.personas === null ? "se sabe al leer quién respondió" : "contactos por recibirlo",
+        nota: siguiente.llega_a.personas === null ? "se sabe al leer quién respondió" : "contactos lo reciben",
       }
       : { id: "siguiente", rotulo: "Envíos por salir", valor: "0" },
     { id: "lectura", rotulo: "Última lectura", valor: c.leido_en ? fechaHoraLegible(c.leido_en) : "Todavía no" },

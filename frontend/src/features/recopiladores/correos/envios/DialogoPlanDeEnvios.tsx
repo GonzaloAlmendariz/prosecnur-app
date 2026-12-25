@@ -9,6 +9,7 @@ import { CampoFecha } from "../../../../components/CampoFecha";
 import { Dialog } from "../../../../components/Dialog";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
+import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { fechaDia } from "../../../../lib/formatoFecha";
@@ -36,6 +37,12 @@ const DETALLE: Readonly<Record<CambioDelPlan["tipo"], (c: CambioDelPlan) => stri
   se_quita: () => "Se quita",
   cambia: (c) => (c.antes ? `Antes, ${fechaDia(c.antes)}` : "Sin fecha hasta ahora"),
 };
+
+const COLUMNAS: PulsoTableColumna<CambioDelPlan>[] = [
+  { id: "envio", encabezado: "Envío", ancho: 170, celda: (c) => (c.tipo === "se_quita" ? <s>{c.label}</s> : <b>{c.label}</b>) },
+  { id: "fecha", encabezado: "Fecha", ancho: 130, celda: (c) => (c.despues ? fechaDia(c.despues) : "") },
+  { id: "cambio", encabezado: "Cambio", ancho: 200, celda: (c) => DETALLE[c.tipo](c) },
+];
 
 export function DialogoPlanDeEnvios({ envios, salidas, eventos, hoy, asunto, plataforma, onAplicar }: Props) {
   const { abierto, cerrar } = usePanelDireccionable(PANEL_CORREO_PLAN);
@@ -101,18 +108,7 @@ export function DialogoPlanDeEnvios({ envios, salidas, eventos, hoy, asunto, pla
           onCheckedChange={(sinFinDeSemana) => setPlan((p) => ({ ...p, sinFinDeSemana }))}
           label={eventos.length ? "Evitar fines de semana y fechas del calendario académico" : "Evitar fines de semana"}
         />
-        <table className="rec-envplan-tabla" aria-label="Fechas del plan">
-          <thead><tr><th scope="col">Envío</th><th scope="col">Fecha</th><th scope="col">Cambio</th></tr></thead>
-          <tbody>
-            {cambios.map((c) => (
-              <tr key={c.sendId} data-tipo={c.tipo}>
-                <th scope="row">{c.label}</th>
-                <td>{c.despues ? fechaDia(c.despues) : ""}</td>
-                <td>{DETALLE[c.tipo](c)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PulsoTable ariaLabel="Fechas del plan" columnas={COLUMNAS} filas={cambios} idDeFila={(c) => c.sendId} />
       </div>
     </Dialog>
   );

@@ -19,6 +19,7 @@ import { apiEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../../api/mailchim
 import type { MailPlatform } from "../../../../api/materialMail";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { LoadingBlock } from "../../../../components/States";
 import { AlertTriangle, CheckCircle2, ChevronDown, Circle, Clock, Mail, RotateCw } from "../../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA } from "../dialectos";
@@ -138,7 +139,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
     <div className="rec-ruta" data-qa-geometry-group="material-campo/correo/entrega/mailchimp" data-qa-geometry-contract="intrinsic">
       <nav className="rec-ruta-pasos" aria-label="Pasos del envío por Mailchimp">
         <div className="rec-ruta-avance">
-          <span>{enviada ? `Campaña enviada: ${estado.envios.length} de ${estado.envios.length} envíos` : `${hechos} de ${total} pasos hechos`}</span>
+          <span>{enviada ? `Campaña enviada: ${fraccion(estado.envios.length, estado.envios.length)} envíos` : `${fraccion(hechos, total)} pasos hechos`}</span>
           <span className="rec-ruta-barra" role="progressbar" aria-label="Pasos hechos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={enviada ? total : hechos}>
             <span className="rec-ruta-barra-relleno" style={{ transform: `scaleX(${enviada ? 1 : hechos / total})` }} />
           </span>
@@ -154,7 +155,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
           return (
             <details key={`${g.id}/${listos}`} className="rec-ruta-grupo" open={!listos || conElAbierto || g.id === "salida"}>
               <summary className="rec-ruta-grupo-titulo">
-                <span>{g.titulo}<small>{listos ? `${delGrupo.length} de ${delGrupo.length} pasos hechos` : g.nota}</small></span>
+                <span>{g.titulo}<small>{listos ? `${fraccion(delGrupo.length, delGrupo.length)} pasos hechos` : g.nota}</small></span>
                 <ChevronDown size={16} aria-hidden />
               </summary>
               <ol>
@@ -209,6 +210,8 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
     </div>
   );
 }
+
+const fraccion = (n: number, de: number) => `${formatoConteo(n)} de ${formatoConteo(de)}`;
 
 function Detalle({ id, estado, irA, onCambio }: { id: IdDePaso; estado: EstadoDeLaRuta; irA: IrA; onCambio: () => void }) {
   switch (id) {

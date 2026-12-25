@@ -17,7 +17,7 @@ describe("seguimiento de una campaña", () => {
 
   it("las cifras son de la campaña y llevan su base", () => {
     const c = cifrasDeLaCampana(campana, envio("Recordatorio 1", false));
-    expect(texto(c)).toMatchObject({ enlace: "1,761", respondieron: "317 (18.0 %)", "a-medias": "12", siguiente: "1,444" });
+    expect(texto(c)).toMatchObject({ enlace: "1,761", respondieron: "317 (18.0 %)", "a-medias": "12 (0.68 %)", siguiente: "1,444" });
     expect(c.find((x) => x.id === "siguiente")?.rotulo).toBe("Recordatorio 1");
   });
 

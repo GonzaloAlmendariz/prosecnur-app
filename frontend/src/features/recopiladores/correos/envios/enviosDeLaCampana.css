@@ -28,15 +28,4 @@
 .rec-envplan { display: flex; flex-direction: column; gap: var(--pulso-space-4); }
 .rec-envplan-campos { display: grid; gap: var(--pulso-space-3); grid-template-columns: 1.4fr 1fr 1fr; }
 .rec-envplan-fijo { align-items: center; display: flex; font-weight: var(--pulso-weight-semibold); min-height: 36px; }
-.rec-envplan-tabla { border-collapse: collapse; font-size: var(--pulso-type-body-size); width: 100%; }
-.rec-envplan-tabla :is(th, td) {
-  border-bottom: 1px solid var(--pulso-border);
-  font-variant-numeric: tabular-nums;
-  padding: var(--pulso-space-2);
-  text-align: left;
-}
-.rec-envplan-tabla thead th { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
-.rec-envplan-tabla tbody th { font-weight: var(--pulso-weight-semibold); }
-.rec-envplan-tabla td:last-child { color: var(--pulso-text-soft); }
-.rec-envplan-tabla tr[data-tipo="se_quita"] th { color: var(--pulso-text-soft); text-decoration: line-through; }
 .rec-envdet .rec-mail-input { min-height: 36px; }

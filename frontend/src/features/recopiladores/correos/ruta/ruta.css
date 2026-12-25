@@ -5,11 +5,11 @@
   align-items: start;
   display: grid;
   gap: var(--pulso-space-4);
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   width: 100%;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .rec-ruta {
     grid-template-columns: minmax(0, 1fr);
   }

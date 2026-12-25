@@ -5,6 +5,7 @@ import type { EstadoDeLaRuta, RevisionDelEnvio } from "../../../../api/mailchimp
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { fechaCorta } from "../../../../lib/formatoFecha";
 import { AlertTriangle, CheckCircle2, ListChecks, Mail, Send } from "../../../../vendor/lucide-react";
+import { yaSalio } from "../estadoDelEnvio";
 import { causaDelChequeo } from "../comoArreglar";
 import { PANEL_CORREO_REVISION } from "../panelesCorreos";
 import type { IrA } from "./tipos";
@@ -45,7 +46,7 @@ export function PasoRevision({ estado, irA }: Props) {
     return { id: s.send_id, label: s.label, texto, listo: Boolean(r?.listo) };
   });
   const apr = estado.aprobacion;
-  const puntos = puntosDeLaRevision(estado.envios);
+  const puntos = puntosDeLaRevision(estado.envios.filter((s) => !yaSalio(s)));
   return (
     <div className="rec-ruta-bloque">
       <dl className="rec-ruta-datos">
@@ -81,7 +82,7 @@ export function PasoRevision({ estado, irA }: Props) {
         <PulsoButton variant="secondary" size="sm" onClick={() => irA("revision", "prueba")}>
           <Send size={14} aria-hidden /> Lista de prueba
         </PulsoButton>
-        <PulsoButton variant="secondary" size="sm" onClick={() => irA("revision", "aprobacion")}>
+        <PulsoButton variant={apr?.estado === "aprobado" ? "secondary" : "primary"} size="sm" onClick={() => irA("revision", "aprobacion")}>
           <Mail size={14} aria-hidden /> Aprobación del cliente
         </PulsoButton>
       </div>

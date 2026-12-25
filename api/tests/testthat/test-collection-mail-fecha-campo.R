@@ -7,9 +7,12 @@
 .mfc_camp <- list(campaign_id = "c1", actor = "Estudiantes")
 
 test_that("una fecha posterior al cierre se señala en su bloque con la fecha que corresponde", {
-  chk <- .cmail_field_dates_check(.mfc_sesion(), .mfc_tpl("Puedes responder hasta el **viernes 18 de diciembre**."), .mfc_camp)
+  tpl <- .mfc_tpl("Puedes responder hasta el **viernes 18 de diciembre**.")
+  chk <- .cmail_field_dates_check(.mfc_sesion(), tpl, .mfc_camp, hoy = as.Date("2026-12-11"))
   expect_identical(chk$status, "warning")
-  expect_identical(chk$detail, "El campo cierra el viernes 11 de diciembre.")
+  expect_identical(chk$detail, "El texto pasa del cierre del campo, el viernes 11 de diciembre.")
+  cerrado <- .cmail_field_dates_check(.mfc_sesion(), tpl, .mfc_camp, hoy = as.Date("2026-12-12"))
+  expect_identical(cerrado$detail, "El texto pasa del cierre del campo, que fue el viernes 11 de diciembre.")
   expect_identical(chk$targets[[1]]$block_id, "p1")
   expect_identical(chk$items[[1]]$texto, "viernes 18 de diciembre")
   expect_identical(chk$items[[1]]$propuesta, "viernes 11 de diciembre")
