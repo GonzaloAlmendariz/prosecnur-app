@@ -280,10 +280,13 @@ collection_mail_ruta_audiencia_crear <- function(sid, nombre = NULL, from_name =
     r <- .cmail_review_checks(session, t, campaign, "completo", send)
     s <- .cmail_review_summary(r$checks)
     bloqueo <- Filter(function(c) identical(c$status, "error") && c$code %in% .MC_AUDIENCE_CHECKS, r$checks)
+    puntos <- Filter(function(c) c$status %in% c("error", "warning"), r$checks)
     list(listo = isTRUE(s$ready), errores = as.integer(s$errors), avisos = as.integer(s$warnings),
+         puntos = lapply(.cmail_mask_pii(puntos), function(c) list(code = .mruta_txt(c$code), status = .mruta_txt(c$status),
+                                                                   detail = .mruta_txt(c$detail))),
          bloquea_audiencia = lapply(.cmail_mask_pii(bloqueo), function(c) list(code = .mruta_txt(c$code),
                                                                                 detalle = .mruta_detalle_bloqueo(c, store))))
-  }, error = function(e) list(listo = FALSE, errores = NA_integer_, avisos = NA_integer_, bloquea_audiencia = list()))
+  }, error = function(e) list(listo = FALSE, errores = NA_integer_, avisos = NA_integer_, puntos = list(), bloquea_audiencia = list()))
 }
 
 #' `GET /api/recopiladores/mail-sync/ruta?campaign_id=`: lo que el recorrido de
@@ -327,6 +330,8 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
   cuenta <- .cmail_cuenta_de(session, campaign, store, reglas_cfg, fuera, previas)
   reglas <- .mreg_estado_de(session, campaign, reglas_cfg, cuenta)
   etiqueta <- tryCatch(.mc_audience_tag(session, campaign), error = function(e) "")
+  # Lo que Mailchimp ya envió según la última lectura de Monitoreo: un envío salió aunque aquí no quede su borrador.
+  enviados <- tryCatch(.mcamp_correo_enviados(session, cid), error = function(e) list())
   envios <- lapply(sends, function(s) {
     sid_envio <- .mruta_txt(s$send_id)
     b <- borradores[[sid_envio]]
@@ -334,7 +339,8 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     if (is.list(b)) b$otra_etiqueta <- !identical(.mruta_txt(b$etiqueta), etiqueta)
     if (is.list(b) && conectado && isTRUE(red)) b$mailchimp <- .mruta_estado_borrador(key, b)
     if (is.list(b)) {
-      if (!(.mruta_txt(b$mailchimp$estado) %in% c("sent", "sending", "borrado")) && !is.null(tpl)) {
+      # Con `[[`: sin conexión no hay `mailchimp` y `$` completaría el nombre con `mailchimp_campaign_id`.
+      if (!(.mruta_txt(b[["mailchimp"]]$estado) %in% c("sent", "sending", "borrado")) && !is.null(tpl)) {
         b$diferencias <- .mborr_diferencias_de_hoy(session, campaign, tpl, s, b, remitente)
       }
       b$anteriores <- if (conectado && isTRUE(red)) .mborr_anteriores(key, cfg, cid, sid_envio, .mruta_txt(b$mailchimp_campaign_id)) else list()
@@ -346,6 +352,7 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
       excluye = if (es_mc) .mruta_txt(.mc_exclude_tag(session, campaign, s, base = cfg$tag)) else "",
       revision = if (is.null(tpl)) NULL else .mruta_resumen_revision(session, campaign, tpl, s, store),
       borrador = if (is.list(b)) b else NULL,
+      enviado_at = .mruta_txt(enviados[[sid_envio]]),
       llega_a = .cmail_llega_a(store, reglas_cfg, s, plataforma, unlist(fuera), previas)
     )
   })
