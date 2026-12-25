@@ -127,7 +127,7 @@ export function EstudioDeCampanas({
             <>
               {onCalendarioDeEnvios ? (
                 <PulsoButton variant="secondary" size="sm" onClick={onCalendarioDeEnvios} data-retorno="calendario-envios">
-                  <CalendarRange size={14} aria-hidden /> Fechas de envío
+                  <CalendarRange size={14} aria-hidden /> Cronograma de envíos
                 </PulsoButton>
               ) : null}
               {conEnvios ? <PulsoButton variant="secondary" size="sm" onClick={() => panelEnvios.abrir()}><Mail size={14} aria-hidden /> Envíos por campaña</PulsoButton> : null}

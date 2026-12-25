@@ -50,7 +50,7 @@ export const PANEL_CANALES_PUBLICOS: PanelDeclarado = {
  */
 export const PANEL_CALENDARIO_ENVIOS: PanelDeclarado = {
   id: "calendario-envios",
-  label: "Calendario de envíos",
+  label: "Cronograma de envíos",
   clase: "dialogo",
 };
 
