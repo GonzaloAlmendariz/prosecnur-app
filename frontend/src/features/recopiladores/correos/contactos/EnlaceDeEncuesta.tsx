@@ -28,7 +28,8 @@ import { ConectarKobo } from "../ruta/ConectarKobo";
 import { RecorridoDelCodigo } from "./RecorridoDelCodigo";
 
 type Props = {
-  efectivos: number;
+  /** `null` mientras se lee la lista. */
+  efectivos: number | null;
   conEnlace: number;
   onGenerar: () => void;
 };
@@ -153,7 +154,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
               onChange={(event) => setVariable(event.target.value)}
             />
           </label>
-          <PulsoButton type="submit" variant="primary" size="sm" disabled={enlace.generando || sinEfectivos}>
+          <PulsoButton type="submit" variant="primary" size="sm" disabled={enlace.generando || !efectivos}>
             {enlace.generando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null}
             {enlace.generando ? "Generando" : "Generar enlaces"}
           </PulsoButton>

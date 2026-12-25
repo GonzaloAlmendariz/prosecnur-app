@@ -28,7 +28,7 @@ describe("Lista importada en Contactos (ADR 0161)", () => {
     const html = renderToStaticMarkup(
       <TarjetaDeLaLista destinatarios={destinatarios} ocupado={false} error={null} onImportar={noop} onMapear={noop} onOlvidar={noop} />,
     );
-    expect(html).toContain("lista.csv: 4 filas; quedan fuera 1 sin correo.");
+    expect(html).toContain("lista.csv: 4 filas.");
     expect(html).toContain("Leído como Windows-1252");
     expect(html).toContain("1 fila vacía descartada");
     expect(html).toContain('aria-label="Columna del correo"');

@@ -389,7 +389,7 @@
     mapping = .cmail_mask_pii(.cmc_drop_nulls_deep(mapping)),
     counts = resolved$counts,
     archivo = store$archivo_leido,
-    dudosos = .cmail_dominios_dudosos(resolved),
+    dudosos = .cmail_dominios_dudosos(resolved, store),
     # Saludo por sexo: conteos y lectura de la columna, sin el sexo de nadie.
     trato = .cmail_mask_pii(.cmail_trato_summary(tres)),
     sample = sample

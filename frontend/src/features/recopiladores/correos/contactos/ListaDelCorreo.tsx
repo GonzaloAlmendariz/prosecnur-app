@@ -107,13 +107,8 @@ export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, on
   const archivo = destinatarios.archivo ?? null;
   const notas = [...notasDelArchivo(archivo), ...notasDeLectura(destinatarios.encoding ?? null, counts)];
   const dominios = avisoDeDominios(destinatarios.dudosos);
-  const fuera = counts
-    ? [
-      counts.without_email ? `${formatoConteo(counts.without_email)} sin correo` : "",
-      counts.invalid_email ? `${formatoConteo(counts.invalid_email)} con correo inválido` : "",
-      counts.duplicated ? `${formatoConteo(counts.duplicated)} ${counts.duplicated === 1 ? "repetido" : "repetidos"}` : "",
-    ].filter(Boolean)
-    : [];
+  // Cuántas quedan fuera y por qué está en el resumen, junto a la lista, con el filtro de cada motivo.
+  const todas = counts !== null && !counts.without_email && !counts.invalid_email && !counts.duplicated;
   const cambiarMapeo = (patch: Partial<MailRecipientsMapping>) => {
     if (!mapping) return;
     onMapear({ ...mapping, ...patch });
@@ -129,7 +124,7 @@ export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, on
         {destinatarios.ronda ? `${destinatarios.ronda.origen}${destinatarios.ronda.corte ? `, corte del ${fechaCorta(destinatarios.ronda.corte)}` : ""}. ` : ""}
         {destinatarios.file_name ? `${destinatarios.file_name}: ` : ""}
         {counts ? `${formatoConteo(counts.total)} ${counts.total === 1 ? "fila" : "filas"}` : ""}
-        {counts ? (fuera.length ? `; quedan fuera ${fuera.join(", ")}.` : ", todas con correo válido.") : ""}
+        {counts ? (todas ? ", todas con correo válido." : ".") : ""}
       </p>
       {notas.length ? <p className="rec-contactos-nota">{notas.join(". ")}.</p> : null}
       {dominios ? <p className="rec-contactos-aviso" role="status">{dominios}</p> : null}

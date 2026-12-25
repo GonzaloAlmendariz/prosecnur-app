@@ -4,15 +4,19 @@ import type { CampanaSeguimiento } from "../../../api/mailSeguimiento";
 import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../api/mailchimpRuta";
 import type { CifraEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { formatoPorcentaje, proporcion } from "../correos/contactos/modeloContactos";
 import { yaSalio } from "../correos/estadoDelEnvio";
-import { conteoConPct, fechaHoraLegible } from "./modeloSeguimiento";
+import { fechaHoraLegible } from "./modeloSeguimiento";
 
 /** El primer envío del plan que todavía no salió; `null` si salieron todos. */
 export function siguienteEnvio(ruta: Pick<EstadoDeLaRuta, "envios">): EnvioDeLaRuta | null {
   return ruta.envios.find((s) => !yaSalio(s)) ?? null;
 }
 
-type Campana = Pick<CampanaSeguimiento, "personas" | "con_enlace" | "respondieron" | "a_medias" | "leido_en" | "plataforma">;
+type Campana = Pick<CampanaSeguimiento, "personas" | "con_enlace" | "respondieron" | "a_medias" | "leido_en" | "sin_leer" | "plataforma">;
+
+/** "421 (52.6 %)", con un decimal como Contactos. */
+const conteoConPct = (n: number, base: number) => (base > 0 ? `${formatoConteo(n)} (${formatoPorcentaje(proporcion(n, base))})` : formatoConteo(n));
 
 export function cifrasDeLaCampana(c: Campana, siguiente: EnvioDeLaRuta | null): CifraEnTarjeta[] {
   const leida = c.respondieron !== null;
@@ -34,6 +38,6 @@ export function cifrasDeLaCampana(c: Campana, siguiente: EnvioDeLaRuta | null): 
         nota: siguiente.llega_a.personas === null ? "se sabe al leer quién respondió" : "contactos lo reciben",
       }
       : { id: "siguiente", rotulo: "Envíos por salir", valor: "0" },
-    { id: "lectura", rotulo: "Última lectura", valor: c.leido_en ? fechaHoraLegible(c.leido_en) : "Todavía no" },
+    { id: "lectura", rotulo: "Última lectura", valor: c.leido_en ? fechaHoraLegible(c.leido_en) : "Todavía no", ...(c.leido_en && c.sin_leer ? { nota: `${formatoConteo(c.sin_leer)} ${c.sin_leer === 1 ? "contacto entró" : "contactos entraron"} después` } : {}) },
   ];
 }

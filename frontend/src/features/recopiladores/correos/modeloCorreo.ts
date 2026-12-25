@@ -432,7 +432,7 @@ const DUDOSOS_A_LA_VISTA = 3;
 /** Dominios mal escritos, con la fila donde se corrigen; `null` si no hay. */
 export function avisoDeDominios(dudosos: readonly MailRecipientsDudoso[] | undefined): string | null {
   if (!dudosos?.length) return null;
-  const vistos = dudosos.slice(0, DUDOSOS_A_LA_VISTA).map((d) => `fila ${formatoConteo(d.fila)}, ${d.dominio} en lugar de ${d.sugerido}`);
+  const vistos = dudosos.slice(0, DUDOSOS_A_LA_VISTA).map((d) => `${d.hoja ? `${d.hoja}, ` : ""}fila ${formatoConteo(d.fila)}, ${d.dominio} en lugar de ${d.sugerido}`);
   const resto = dudosos.length - vistos.length;
   return `${cuenta(dudosos.length, "correo tiene", "correos tienen")} el dominio mal escrito y no llegará${dudosos.length === 1 ? "" : "n"} (${vistos.join("; ")}${resto ? ` y ${formatoConteo(resto)} más` : ""}). Corrígelo en el archivo e impórtalo de nuevo.`;
 }

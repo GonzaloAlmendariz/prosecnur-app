@@ -3,11 +3,11 @@
 // 2026-12-10). Puro: sale del estado de la campaña que lee Envío por Mailchimp (`api/mailchimpRuta.ts`).
 //
 // Un envío avanza por un solo recorrido:
-//   En preparación → Listo → En Mailchimp (o Exportado, en SurveyMonkey) → Programado → Enviado → Medido
+//   En preparación → Listo → En Mailchimp (o Exportado, en SurveyMonkey) → Programado → Enviado (medido)
 // y aparte lleva avisos que no cambian su estado: la fecha ya pasó sin que saliera, el correo cambió después de
 // aprobarlo, o quién respondió no está al día para un recordatorio.
 //
-// "Medido" es un envío que salió y cuya lectura de quién respondió es posterior a su salida: la cifra de respuestas
+// Medido es un envío que salió y cuya lectura de quién respondió es posterior a su salida: la cifra de respuestas
 // ya incluye lo que trajo. La app no envía ni programa (ADR 0110 §2): "Programado" y "Enviado" los lee de Mailchimp.
 
 import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../api/mailchimpRuta";
@@ -22,7 +22,8 @@ export const ROTULO_DEL_ESTADO: Readonly<Record<EstadoDeEnvio, string>> = {
   exportado: "Exportado",
   programado: "Programado",
   enviado: "Enviado",
-  medido: "Medido",
+  // Para quien mira la lista es un envío que salió, igual que en Envío por Mailchimp.
+  medido: "Enviado",
 };
 
 export const TONO_DEL_ESTADO: Readonly<Record<EstadoDeEnvio, "neutral" | "info" | "success" | "warn">> = {

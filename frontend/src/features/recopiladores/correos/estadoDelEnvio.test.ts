@@ -27,7 +27,7 @@ describe("estado de un envío", () => {
   test("la invitación que salió y se midió después; el recordatorio listo, con a cuántos llega", () => {
     const e = campana();
     const inv = leerEnvio(e, e.envios[0], OP);
-    expect(inv.rotulo).toBe("Medido");
+    expect(inv.rotulo).toBe("Enviado");
     expect(inv.falta).toEqual([]);
     const r = leerEnvio(e, e.envios[1], OP);
     expect(r.rotulo).toBe("Listo para salir");

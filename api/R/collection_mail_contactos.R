@@ -167,11 +167,15 @@
 
 .cmail_no_store_resumen <- function() {
   list(importados = 0L, efectivos = 0L, sin_correo = 0L, correo_invalido = 0L, repetidos = 0L,
-       con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, leido_en = NA_character_, enlace_url = NA_character_,
+       con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, sin_leer = 0L, leido_en = NA_character_, enlace_url = NA_character_,
        enlace_variable = NA_character_) |> c(.cmail_enlace_publico(NULL))
 }
 
+# Quien entró a la lista después de la última lectura todavía no se cruzó con las respuestas (`sin_leer`). Si son todos,
+# la lectura es de otra lista: no hay cifra, en vez de un cero.
 .cmail_contact_resumen <- function(store, fr) {
+  sin_leer <- if (fr$leidas) sum(fr$tiene_enlace & is.na(fr$respondio)) else 0L
+  leida <- fr$leidas && (sin_leer == 0L || sin_leer < sum(fr$tiene_enlace))
   list(
     importados = as.integer(fr$n),
     efectivos = as.integer(sum(fr$efectivo)),
@@ -179,8 +183,9 @@
     correo_invalido = as.integer(sum(fr$estado == "correo_invalido")),
     repetidos = as.integer(sum(fr$estado == "repetido")),
     con_enlace = as.integer(sum(fr$efectivo & fr$tiene_enlace)),
-    respondieron = if (fr$leidas) as.integer(sum(fr$efectivo & fr$respondio %in% TRUE)) else NA_integer_,
-    a_medias = if (fr$leidas) as.integer(sum(fr$parcial)) else NA_integer_,
+    respondieron = if (leida) as.integer(sum(fr$efectivo & fr$respondio %in% TRUE)) else NA_integer_,
+    a_medias = if (leida) as.integer(sum(fr$parcial)) else NA_integer_,
+    sin_leer = as.integer(sin_leer),
     leido_en = if (fr$leidas) as.character(store$lectura$leido_en %||% NA_character_) else NA_character_,
     # El enlace del recopilador y la variable de la encuesta con que se
     # generaron los enlaces (store$enlace, collection_mail_enlace.R); null si

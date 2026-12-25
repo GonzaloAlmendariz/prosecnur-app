@@ -685,7 +685,7 @@ export type MailRecipientsArchivo = {
 };
 
 /** Correo con forma válida y un dominio mal escrito; sin la dirección. */
-export type MailRecipientsDudoso = { fila: number; dominio: string; sugerido: string };
+export type MailRecipientsDudoso = { hoja?: string | null; fila: number; dominio: string; sugerido: string };
 
 export type MailRecipients = {
   loaded: boolean;
@@ -1684,7 +1684,7 @@ function normalizeRecipientsArchivo(value: unknown): MailRecipientsArchivo | nul
 
 function normalizeDudosos(value: unknown): MailRecipientsDudoso[] {
   return (Array.isArray(value) ? value : []).filter(isRecord)
-    .map((d) => ({ fila: int(d.fila, 0), dominio: str(d.dominio), sugerido: str(d.sugerido) }));
+    .map((d) => ({ hoja: strOrNull(d.hoja), fila: int(d.fila, 0), dominio: str(d.dominio), sugerido: str(d.sugerido) }));
 }
 
 export function normalizeRecipientsTrato(value: unknown): MailRecipientsTrato | null {

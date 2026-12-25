@@ -291,14 +291,21 @@
 )
 
 # Correos con forma válida y un dominio que casi seguro rebota. Se señalan con su fila; no se cambian, porque el
-# correo identifica a la persona. Sin la dirección: esta respuesta nunca lleva correos.
-.cmail_dominios_dudosos <- function(resolved) {
+# correo identifica a la persona. Con las hojas unidas, la fila es la de su hoja.
+# Sin la dirección: esta respuesta nunca lleva correos.
+.cmail_dominios_dudosos <- function(resolved, store = NULL) {
   dominio <- tolower(sub("^.*@", "", resolved$email[resolved$rows]))
   sugerido <- unname(.CMAIL_DOMINIOS_ERRADOS[dominio])
   final <- is.na(sugerido) & grepl("\\.(con|cmo|ocm|vom|comm)$", dominio)
   sugerido[final] <- sub("\\.[a-z]+$", ".com", dominio[final])
   hay <- which(!is.na(sugerido))
   lapply(hay, function(i) {
-    list(fila = resolved$source_row[[resolved$rows[[i]]]], dominio = dominio[[i]], sugerido = sugerido[[i]])
+    fila <- resolved$rows[[i]]
+    donde <- if (identical(store$archivo_leido$hoja, .CMAIL_HOJAS_TODAS)) {
+      list(hoja = store$rows[["Hoja"]][[fila]], fila = as.integer(store$rows[["Fila de la hoja"]][[fila]]))
+    } else {
+      list(fila = resolved$source_row[[fila]])
+    }
+    c(donde, list(dominio = dominio[[i]], sugerido = sugerido[[i]]))
   })
 }

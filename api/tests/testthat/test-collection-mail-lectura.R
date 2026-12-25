@@ -83,6 +83,10 @@ test_that("la vista cuenta lo arreglado y señala por fila los dominios mal escr
   expect_identical(r$archivo[c("corregidos", "varios")], list(corregidos = 1L, varios = 1L))
   expect_identical(r$dudosos, list(list(fila = 4L, dominio = "gmail.con", sugerido = "gmail.com")))
   expect_false(grepl("eva@", jsonlite::toJSON(r, auto_unbox = TRUE, null = "null"), fixed = TRUE))
+  # Con las hojas unidas, dice en qué hoja y fila está.
+  xl <- .lec_xlsx(list(Uno = .lec_fila(.LEC_H, .LEC_A), Dos = .lec_fila(.LEC_H, .LEC_B, c("3", "Eva", "eva@hotmial.com", "X"))))
+  j <- collection_mail_recipients_import(sid, file_raw = xl, file_name = "l.xlsx", campaign_id = "egresados", hoja = "*")
+  expect_identical(j$dudosos, list(list(hoja = "Dos", fila = 3L, dominio = "hotmial.com", sugerido = "hotmail.com")))
   # Sin lectura de respuestas, nada de esto se confunde con ella.
   expect_true(is.na(collection_mail_contacts_list(sid, "egresados")$resumen$respondieron))
 })
@@ -107,4 +111,18 @@ test_that("cambiar u olvidar la lista se deshace con sus enlaces, y la elección
   collection_mail_recipients_restaurar(sid, "egresados")
   expect_identical(.cmail_recipients_load(session_get(sid), "egresados")$tokens, c("a2@e.org" = "AAAAAAAAAA"))
   expect_error(collection_mail_recipients_restaurar(sid, "egresados"), class = "api_error")
+})
+
+test_that("una lista nueva no hereda la lectura de respuestas de la anterior", {
+  sid <- .lec_sesion(); on.exit(session_delete(sid), add = TRUE)
+  .lec_importar(sid, "Nombres,Correo", "Ana,ana@e.org", "Luis,luis@e.org")
+  collection_mail_enlace_put(sid, "egresados", url = "https://es.surveymonkey.com/r/abc")
+  tokens <- .cmail_recipients_load(session_get(sid), "egresados")$tokens
+  .cmail_respuestas_apply(sid, "egresados", unname(tokens["ana@e.org"]))
+  resumen <- function() collection_mail_contacts_list(sid, "egresados")$resumen[c("respondieron", "sin_leer")]
+  expect_identical(resumen(), list(respondieron = 1L, sin_leer = 0L))
+  .lec_importar(sid, "Nombres,Correo", "Ana,ana@e.org", "Eva,eva@e.org")
+  expect_identical(resumen(), list(respondieron = 1L, sin_leer = 1L))
+  .lec_importar(sid, "Nombres,Correo", "Paz,paz@e.org", "Eva,eva@e.org")
+  expect_identical(resumen(), list(respondieron = NA_integer_, sin_leer = 2L))
 })
