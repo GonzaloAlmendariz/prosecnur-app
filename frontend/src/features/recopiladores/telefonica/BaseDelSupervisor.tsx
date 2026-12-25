@@ -82,7 +82,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
         className="rec-tel-tarjeta rec-sup-panel"
         data-entra="sube"
         data-qa-geometry-member
-        title={<><FileSpreadsheet size={16} aria-hidden /> Dónde va la base</>}
+        title={<><FileSpreadsheet size={16} aria-hidden /> Destino de la base</>}
       >
         <p className="rec-terr-nota">
           La hoja Links del libro guarda estos dos enlaces. Cada corte toma las encuestas de sus fechas y solo los casos con
@@ -96,7 +96,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
             getOptionValue={(o) => o[0]}
             onValueChange={(v) => { if (v !== libro) void guardar({ libro: v }); }}
             className="rec-terr-opciones"
-            aria-label="Dónde va la base"
+            aria-label="Destino de la base"
             getOptionProps={() => ({ disabled: bloqueado })}
           >
             {(o) => <span>{o[1]}</span>}

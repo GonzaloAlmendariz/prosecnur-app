@@ -361,7 +361,7 @@ export function DialogoImportarHtml({ panel, activa, campanas, plataformaPorDefe
 
           {!r ? (
             <form className="rec-imp-fuente" onSubmit={alLeer} data-qa-geometry-capacity="owned">
-              <Segmented aria-label="De dónde sale el HTML" value={estado.fuente} options={FUENTES} onChange={(fuente) => despachar({ type: "fuente", fuente })} />
+              <Segmented aria-label="Origen del HTML" value={estado.fuente} options={FUENTES} onChange={(fuente) => despachar({ type: "fuente", fuente })} />
               {estado.fuente === "archivo" ? (
                 <label className="rec-imp-archivo">
                   <input type="file" accept=".html,.htm,text/html" className="pulso-sr-only" onChange={alElegirArchivo} disabled={trabajando} />

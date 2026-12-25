@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { apiRecopiladoresSeed, type CollectionStatePayload, type CollectionUnit } from "../../api/recopiladores";
 import { agruparEnCadenas, ordenarPorCadenaOperativa } from "../../lib/cadenaOperativa";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { ChevronLeft, ChevronRight, ClipboardList, DatabaseZap, Loader2 } from "../../vendor/lucide-react";
@@ -260,7 +261,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
     try {
       onState(await apiRecopiladoresSeed());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo sembrar el plan.");
+      setError(mensajeDeError(cause, "No se pudo sembrar el plan."));
     } finally {
       setSeeding(false);
     }
@@ -374,7 +375,6 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
       </div>
       <Panel
         className="rec-data-card"
-        eyebrow="Plan congelado"
         title="Unidades que entran a recolección"
         actions={(
           // Pasada de elegancia: los cursos-horario y el banco ya los dice el resumen de al lado, y el

@@ -20,6 +20,7 @@ import {
   apiMaterialTelefonicaSheetsDrive,
   type ConfigTelefonica,
 } from "../../../api/materialTelefonica";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
@@ -135,7 +136,7 @@ function useTomarDeMonitoreo(campaignId: string, onCambio: () => void) {
     setError("");
     pedir(campaignId)
       .then(() => onCambio())
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ \u00b7 E_[A-Z_]+$/, "") : mensaje))
+      .catch((e: unknown) => setError(mensajeDeError(e, mensaje)))
       .finally(() => setOcupado(false));
   }, [campaignId, onCambio]);
   return {

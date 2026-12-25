@@ -15,6 +15,7 @@ import {
   type PerfilDeKobo,
   type PlataformaDelEnlace,
 } from "../../../../api/mailContactos";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
@@ -50,7 +51,7 @@ function useFormulariosDeKobo(activo: boolean, vuelta: number): FormulariosDeKob
     apiMailContactosFormulariosKobo()
       .then((perfiles) => { if (vigente) setFormularios({ estado: "listo", perfiles }); })
       .catch((causa: unknown) => {
-        if (vigente) setFormularios({ estado: "error", mensaje: causa instanceof Error && causa.message ? causa.message : "No se pudieron leer los formularios de Kobo." });
+        if (vigente) setFormularios({ estado: "error", mensaje: mensajeDeError(causa, "No se pudieron leer los formularios de Kobo.") });
       });
     return () => { vigente = false; };
   }, [activo, vuelta]);

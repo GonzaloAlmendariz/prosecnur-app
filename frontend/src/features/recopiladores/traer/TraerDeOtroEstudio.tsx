@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiCopiarPiezas, apiDeshacerCopia, apiOfertaDeEstudio, type OfertaDeEstudio, type ResultadoDeCopia } from "../../../api/materialTraer";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { Dialog } from "../../../components/Dialog";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -32,7 +33,7 @@ type Props = {
   onCambio: (resultado: ResultadoDeCopia | null) => void | Promise<unknown>;
 };
 
-const causaDe = (e: unknown, porDefecto: string) => (e instanceof Error && e.message ? e.message : porDefecto);
+const causaDe = (e: unknown, porDefecto: string) => (mensajeDeError(e, porDefecto));
 
 export function TraerDeOtroEstudio({ entreCampanas, onCambio }: Props) {
   const panel = usePanelDireccionable(PANEL_TRAER_DE_OTRO_ESTUDIO);

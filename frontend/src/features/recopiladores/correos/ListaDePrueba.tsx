@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   apiGuardarListaDePrueba, apiIncluirEnPrueba, apiListaDePrueba, apiPrepararPruebaReal, type ListaDePrueba as Lista, type PersonaDePrueba,
 } from "../../../api/materialCorreoPrueba";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
@@ -43,7 +44,7 @@ type Props = {
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function causaDe(e: unknown, porDefecto: string): string {
-  return e instanceof Error && e.message ? e.message : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function ListaDePrueba({ campaignId, onListo }: Props) {

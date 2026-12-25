@@ -23,9 +23,10 @@ import { BaseDelSupervisor } from "./BaseDelSupervisor";
 import { CortesDeSupervision } from "./CortesDeSupervision";
 import { hoyIso } from "./modeloCortes";
 import "./supervision.css";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export type GuardarSupervision = (cambio: CambioDeSupervision) => Promise<boolean>;

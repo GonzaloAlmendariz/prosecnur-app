@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiPlanDelEstudio, type PlanDelEstudio as Plan } from "../../../api/materialPlanDelEstudio";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Panel } from "../../../components/Panel";
 import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -79,7 +80,7 @@ export function PlanDelEstudio({ revision, publicos, hrefDeId }: Props) {
     const ctl = new AbortController();
     apiPlanDelEstudio(ctl.signal)
       .then((plan) => setLectura({ fase: "lista", plan }))
-      .catch((e: unknown) => { if (!ctl.signal.aborted) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer el plan del estudio." }); });
+      .catch((e: unknown) => { if (!ctl.signal.aborted) setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el plan del estudio.") }); });
     return () => ctl.abort();
   }, [revision, relectura]);
 

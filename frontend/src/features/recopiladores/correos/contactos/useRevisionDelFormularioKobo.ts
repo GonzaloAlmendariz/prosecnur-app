@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { apiMailContactosRevisarFormularioKobo } from "../../../../api/mailContactos";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 
 export type RevisionDelFormulario =
   | { estado: "revisando" }
@@ -36,7 +37,7 @@ export function useRevisionDelFormularioKobo(
         })
         .catch((causa: unknown) => {
           if (control.signal.aborted) return;
-          const detalle = causa instanceof Error && causa.message ? causa.message : "Kobo no respondió.";
+          const detalle = mensajeDeError(causa, "Kobo no respondió.");
           setRevision({ estado: "error", mensaje: `No se pudo revisar el formulario: ${detalle}` });
         });
     }, ESPERA_REVISION_MS);

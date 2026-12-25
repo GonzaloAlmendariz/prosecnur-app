@@ -16,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 import { apiMailContactos, type ResumenDeContactos } from "../../../api/mailContactos";
 import { apiGuardarReglas, apiReglasDeCampana, apiSortearControl, type CambioDeReglas, type ReglasDeCampana } from "../../../api/mailReglas";
 import { apiSeguimiento, type HorarioSeguimiento } from "../../../api/mailSeguimiento";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -36,7 +37,7 @@ type Datos = {
   fallaReglas: string | null;
 };
 
-const mensajeDe = (e: unknown, porDefecto: string) => (e instanceof Error && e.message ? e.message : porDefecto);
+const mensajeDe = (e: unknown, porDefecto: string) => (mensajeDeError(e, porDefecto));
 
 type Props = {
   campaignId: string;

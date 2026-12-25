@@ -18,6 +18,7 @@ import {
 } from "../../api/recopiladores";
 import { FichaPruebaControl } from "./FichaPruebaControl";
 import { FichasPruebaHistorico } from "./FichasPruebaHistorico";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { ContenedorEntregable } from "../../components/entregables/ContenedorEntregable";
 import type { Articulo } from "../../components/entregables/generacionModelo";
 import { useGeneracion } from "../../components/entregables/useGeneracion";
@@ -166,13 +167,13 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
         // Sin plantilla no se inventa una: el editor guardaría sobre el estado
         // real una ficha que el motor nunca produjo.
         if (!result.template) {
-          setError("No llegó la receta en uso; las fichas no se arman con una inventada.");
+          setError("No llegó el diseño de la ficha. Vuelve a cargar la campaña.");
           return;
         }
         setTemplate(result.template);
       })
       .catch((cause) => {
-        if (alive) setError(cause instanceof Error ? cause.message : "No se pudo leer la plantilla.");
+        if (alive) setError(mensajeDeError(cause, "No se pudo leer la plantilla."));
       })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -218,7 +219,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
     try {
       await crearInstancias();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron crear las fichas.");
+      setError(mensajeDeError(cause, "No se pudieron crear las fichas."));
     }
   };
 
@@ -288,7 +289,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
       setDrivePub(pub);
       await onStateRefresh();
     } catch (cause) {
-      setDriveError(cause instanceof Error ? cause.message : "No se pudo subir al Drive.");
+      setDriveError(mensajeDeError(cause, "No se pudo subir al Drive."));
     } finally {
       setDriveBusy(false);
     }
@@ -354,7 +355,6 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
         <Panel
           className="rec-render-card"
           data-qa-geometry-capacity="owned"
-          eyebrow="Lo genera Pulso"
           title="PNG, PDF o paquete"
         >
           {/* **Un boton apagado dice por que lo esta, y en su sitio.** Los tres

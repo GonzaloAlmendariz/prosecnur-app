@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 
 import { apiMailPreview } from "../../../api/materialMail";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Panel } from "../../../components/Panel";
 import { Inbox } from "../../../vendor/lucide-react";
 import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
@@ -38,7 +39,7 @@ export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, c
     setLectura({ fase: "leyendo" });
     apiMailPreview({ mode: "preview", campaign_id: campaignId, ejemplo: "femenino", envio: sendId ? { send_id: sendId } : null })
       .then((p) => { if (vivo) setLectura({ fase: "lista", asunto: p.subject, preheader: p.preheader }); })
-      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer el correo." }); });
+      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el correo.") }); });
     return () => { vivo = false; };
   }, [campaignId, sendId]);
 

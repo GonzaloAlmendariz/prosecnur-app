@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 import { apiMaterialCorreoCronograma, apiMaterialCorreoCronogramaExcel, type CronogramaDeEnvios as Cronograma } from "../../../api/materialCorreoCronograma";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -36,7 +37,7 @@ export function CronogramaDeEnvios({ onListo }: Props) {
     try {
       setLectura({ fase: "lista", cronograma: await apiMaterialCorreoCronograma() });
     } catch (e) {
-      setLectura({ fase: "error", causa: e instanceof Error && e.message ? e.message : "No se pudo leer el cronograma." });
+      setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el cronograma.") });
     }
   }, []);
   useEffect(() => { void leer(); }, [leer]);

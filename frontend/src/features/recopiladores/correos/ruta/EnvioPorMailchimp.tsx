@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import type { MailPlatform } from "../../../../api/materialMail";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { LoadingBlock } from "../../../../components/States";
@@ -83,7 +84,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
       const e = await apiEstadoDeLaRuta(campaignId, control.signal);
       if (!control.signal.aborted) { setEstado(e); setError(""); }
     } catch (e) {
-      if (!control.signal.aborted) setError(e instanceof Error && e.message ? e.message : "No se pudo leer la campaña.");
+      if (!control.signal.aborted) setError(mensajeDeError(e, "No se pudo leer la campaña."));
     } finally {
       if (!control.signal.aborted) setLeyendo(false);
     }

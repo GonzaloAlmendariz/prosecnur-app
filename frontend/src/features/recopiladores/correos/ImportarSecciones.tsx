@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import {
   apiMailSectionsImportPeek, type MailSectionsImportPeek, type MailSectionsImportResult,
 } from "../../../api/materialMailMisSecciones";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { RecentProject } from "../../project/types";
 import { FolderOpen } from "../../../vendor/lucide-react";
@@ -21,7 +22,7 @@ type Props = {
   onCerrar: () => void;
 };
 
-const mensaje = (e: unknown) => (e instanceof Error ? e.message : "No se pudo leer ese estudio.");
+const mensaje = (e: unknown) => (mensajeDeError(e, "No se pudo leer ese estudio."));
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Lo que dice cada sección del otro estudio: su tipo, sus fotos y por qué no se puede elegir. */

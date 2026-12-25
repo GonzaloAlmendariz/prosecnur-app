@@ -233,7 +233,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
     <>
       {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial (etapa 7: libro en Drive y supervisión). */}
       {config ? <TraspasoTelefonico config={config} /> : null}
-      <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
+      <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lectura de Monitoreo</>}>
         {/* R14 del mapa de responsabilidades (2 nov 2026): de dónde sale el Sheets y a dónde va. */}
         <p className="rec-terr-nota">
           La base sale del libro de barrido, que Material sube al Drive del estudio (o construye en un Sheets propio) y el equipo
@@ -247,7 +247,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
           <p className="rec-terr-nota">Esta campaña no declara columnas de lectura para Monitoreo.</p>
         ) : <CargaDeBloque label="Leyendo la campaña" />}
       </Panel>
-      {/* Par de "Lo que lee Monitoreo": comparten alto en la fila y el aire bajo la lista es suyo (C3). */}
+      {/* Par de "Lectura de Monitoreo": comparten alto en la fila y el aire bajo la lista es suyo (C3). */}
       <Panel data-qa-geometry-member data-qa-geometry-capacity="owned" title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>
         <ul className="rec-tel-lista">
           <li>No cambies los encabezados de la fila 1 ni la llave: Monitoreo deja de reconocer el barrido.</li>

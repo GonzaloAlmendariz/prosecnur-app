@@ -6,6 +6,7 @@
 import { useId, useMemo, useState } from "react";
 
 import { apiTelefonicaSupervisionElegir, type CasoDeSupervision, type CasosDelCorte } from "../../../api/materialTelefonicaSupervision";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, PULSO_TABLE_ALTO_FILA, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { fechaDia } from "../../../lib/formatoFecha";
@@ -60,7 +61,7 @@ export function CasosDelCortePorMotivo({ campaignId, corteId, nombre, casos, bas
     setError("");
     apiTelefonicaSupervisionElegir(campaignId, corteId, llaves, supervisar)
       .then((r) => { onCambio(r); setCambio(true); })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo guardar la selección."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo guardar la selección.")))
       .finally(() => setOcupado(false));
   };
 

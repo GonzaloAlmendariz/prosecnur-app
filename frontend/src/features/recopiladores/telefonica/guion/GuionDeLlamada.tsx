@@ -27,6 +27,7 @@ import {
   type ObjecionDelGuion,
   type PasoDelGuion,
 } from "../../../../api/materialTelefonicaGuion";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -59,7 +60,7 @@ type Props = {
 };
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) {

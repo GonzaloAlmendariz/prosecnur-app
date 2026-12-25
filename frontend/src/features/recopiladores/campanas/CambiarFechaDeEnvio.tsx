@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import { apiMailTemplate, apiMailTemplatePut } from "../../../api/materialMail";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { CampoFecha } from "../../../components/CampoFecha";
 import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -38,7 +39,7 @@ export function CambiarFechaDeEnvio({ envio, hoy, onCerrar, onGuardada }: Props)
     setError("");
     guardarFechaDeEnvio(envio, fecha)
       .then(onGuardada)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "No se pudo guardar la fecha."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo guardar la fecha.")))
       .finally(() => setGuardando(false));
   };
 

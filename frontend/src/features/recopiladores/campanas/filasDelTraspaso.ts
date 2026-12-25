@@ -83,7 +83,7 @@ function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso 
   const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
   if (!plan) return { ...base, detalle: "Falta sembrar el plan en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
   const forma = formaDelOperativo(plan.units);
-  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null])}${plan.input_fingerprint ? ", con su huella" : ""}`;
+  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null])}`;
   if (!receipt) return { ...base, detalle, estado: "sin-entregar" };
   if (receipt.plan_fingerprint && plan.input_fingerprint && receipt.plan_fingerprint !== plan.input_fingerprint) {
     return { ...base, detalle, estado: "desactualizado", causa: "El plan cambió después de entregar: hay que volver a entregar." };
@@ -174,7 +174,7 @@ function filaDeAsignacion(lectura: LecturaDeAsignacion, cobertura: CoberturaDeAs
 function filaDeMuestra(unidades: UnidadesTerritoriales): FilaDelTraspaso {
   const cuotas = unidades.kind === "cuotas";
   const cuando = fechaDelEnvio(unidades.enviado_at);
-  const detalle = `${cuando ? `Envío de Hojas de ruta del ${cuando}` : "Envío de Hojas de ruta"}${unidades.sample_fingerprint ? ", con huella" : ""}`;
+  const detalle = `${cuando ? `Envío de Hojas de ruta del ${cuando}` : "Envío de Hojas de ruta"}`;
   const base = { id: "muestra", que: cuotas ? "Zonas y cuotas" : "Muestra", detalle, como: "lee" as const, donde: cuotas ? "Modelo › Cuotas" : "Modelo › Metas y muestra" };
   if (unidades.stale) return { ...base, estado: "desactualizado", causa: "Hojas de ruta volvió a hacer la selección aleatoria después de este envío." };
   return { ...base, estado: "al-dia" };

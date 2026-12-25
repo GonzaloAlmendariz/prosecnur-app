@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
 
 import { apiMailPreview } from "../../../api/materialMail";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Panel } from "../../../components/Panel";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -52,7 +53,7 @@ export function PreviaDelCorreoGuardado({ campaignId, titulo = "Vista previa del
     setLectura({ fase: "leyendo" });
     apiMailPreview({ mode: "preview", campaign_id: campaignId, ejemplo: "femenino", envio: sendId ? { send_id: sendId } : null })
       .then((p) => { if (vivo) setLectura({ fase: "lista", html: p.html }); })
-      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo pintar el correo." }); });
+      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo pintar el correo.") }); });
     return () => { vivo = false; };
   }, [campaignId, sendId]);
 

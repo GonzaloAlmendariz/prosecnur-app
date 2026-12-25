@@ -166,8 +166,8 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
       etiqueta: "Vigente",
       titulo: "Al día con la fuente",
       frases: origen.solo_corrida
-        ? ["La lista coincide con la huella de la fuente.", "Hay una selección aleatoria más reciente con las mismas unidades."]
-        : ["La lista coincide con la huella de la fuente."],
+        ? ["La lista coincide con la fuente.", "Hay una selección aleatoria más reciente con las mismas unidades."]
+        : ["La lista coincide con la fuente."],
     };
   }
 

@@ -165,7 +165,7 @@ describe("InspectorDeBloque", () => {
     expect(html).toContain("QR de acceso");
     expect(html).not.toContain(">access_qr<");
     expect(html).toContain('data-qa-geometry-group="material-editor-inspector-filas"');
-    expect(html).toContain("Dueño del dato");
+    expect(html).toContain("Fuente del dato");
     expect(html).toContain("Accesos");
     expect(html).toContain("Sin accesos, la ficha no se genera");
     expect(html).toContain('data-pulso-panel="bloque"');
@@ -192,7 +192,7 @@ describe("InspectorDeBloque", () => {
   });
 
   it("el QR no se quita de la receta", () => {
-    expect(inspector("qr")).toMatch(/<button[^>]*disabled=""[^>]*>.*Quitar de esta receta/);
+    expect(inspector("qr")).toMatch(/<button[^>]*disabled=""[^>]*>.*Quitar bloque/);
     expect(inspector("titulo")).not.toMatch(/<button[^>]*disabled=""[^>]*title="El QR/);
   });
 
@@ -299,12 +299,12 @@ describe("BarraDelEditor", () => {
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>Dorso/);
     expect(html).toContain("revisión 7");
     expect(html).toContain("cambios sin guardar");
-    expect(html).toContain("Guardar receta");
+    expect(html).toContain("Guardar ficha");
   });
 
-  it('sin cambios, "Guardar receta" se apaga y dice por qué', () => {
+  it('sin cambios, "Guardar ficha" se apaga y dice por qué', () => {
     const html = barra({ conCambios: false, puedeGuardar: false, motivoSinGuardar: "Sin cambios que guardar" });
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="Sin cambios que guardar"[^>]*>.*Guardar receta/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="Sin cambios que guardar"[^>]*>.*Guardar ficha/);
     expect(barra()).not.toContain("Sin cambios que guardar");
   });
 
@@ -313,14 +313,14 @@ describe("BarraDelEditor", () => {
     const html = barra({ confirmacion: "Las 193 fichas creadas habrá que generarlas de nuevo." });
     expect(html).toContain("Las 193 fichas creadas habrá que generarlas de nuevo.");
     expect(html).toContain("Guardar igual");
-    expect(html).not.toContain("Guardar receta");
+    expect(html).not.toContain("Guardar ficha");
   });
 });
 
 describe("contratos del editor", () => {
   it("el inspector del bloque está declarado en el manifiesto de Material de campo", () => {
     expect(PANELES_POR_MODULO["material-campo"]).toContainEqual(PANEL_EDITOR_BLOQUE);
-    expect(PANEL_EDITOR_BLOQUE).toEqual({ id: "bloque", label: "Bloque de la receta", clase: "inspector" });
+    expect(PANEL_EDITOR_BLOQUE).toEqual({ id: "bloque", label: "Bloque de la ficha", clase: "inspector" });
   });
 
   it("el editor no escribe `panel`: el bloque lo elige el foco", () => {

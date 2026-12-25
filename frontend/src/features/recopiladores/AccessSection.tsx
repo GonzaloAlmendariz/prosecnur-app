@@ -12,6 +12,7 @@ import {
   type CollectionStatePayload,
   type CollectionTarget,
 } from "../../api/recopiladores";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { CheckCircle2, Eye, Link2, Loader2, Save, ShieldCheck } from "../../vendor/lucide-react";
@@ -265,7 +266,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         target_ref: targetParaEnviar(target, pendientes),
       }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo comprobar la conexión.");
+      setError(mensajeDeError(cause, "No se pudo comprobar la conexión."));
     } finally {
       setBusy(null);
     }
@@ -281,7 +282,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
       // comprobación, así que la vista previa salía y no se veía. Se muestra donde vive: Vinculación.
       if (activeTab === "canales") onVerVinculacion?.();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo construir la vista previa.");
+      setError(mensajeDeError(cause, "No se pudo construir la vista previa."));
     } finally {
       setBusy(null);
     }
@@ -295,7 +296,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
     try {
       onState(await apiRecopiladoresDeploymentPut(payload.state_revision, deployment));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron guardar los accesos.");
+      setError(mensajeDeError(cause, "No se pudieron guardar los accesos."));
     } finally {
       setBusy(null);
     }
@@ -308,7 +309,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
     try {
       onState(await apiRecopiladoresDeploymentPrepare(payload.state_revision, candidate));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron preparar los accesos.");
+      setError(mensajeDeError(cause, "No se pudieron preparar los accesos."));
     } finally {
       setBusy(null);
     }

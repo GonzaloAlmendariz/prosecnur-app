@@ -8,6 +8,7 @@
 // C4, el formulario de anotar queda a la vista bajo el historial y el scroll vertical es del panel de la pestaña.
 
 import { useCallback, useEffect, useState } from "react";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { CampoFechaHora } from "../../../components/CampoFechaHora";
 
 import {
@@ -51,7 +52,7 @@ export function fechaDelHito(fecha: string): string {
 }
 
 function causaDe(e: unknown, porDefecto: string): string {
-  return e instanceof Error && e.message ? e.message : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function AprobacionDelCliente({ campaignId, nombre, onListo }: Props) {

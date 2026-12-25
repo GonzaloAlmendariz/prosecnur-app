@@ -19,6 +19,7 @@ import {
   type EstadoDeCorte,
 } from "../../../api/materialTelefonicaSupervision";
 import type { SupervisionEnSheets } from "../../../api/materialSupervision";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -46,7 +47,7 @@ export const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo"
 const ACCION_EN_SHEETS = { sembrada: "creada", respetada: "ya existía, sin tocar" } as const;
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 /** Cambiar las fechas o quitar el corte: solo mientras Monitoreo no eligió sus casos ni se generó su base. */
@@ -156,7 +157,7 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
           ) : null}
           <dt>Quién lo definió</dt>
           <dd>{corte.origen === "monitoreo" ? "Lo mandó Monitoreo con sus casos ya elegidos" : "Material, con sus fechas"}</dd>
-          <dt>Dónde va la base</dt>
+          <dt>Destino de la base</dt>
           <dd>{libro === "dentro" ? "Dentro del libro de la ronda" : "En un libro aparte"}</dd>
           {corte.generada ? (
             <>

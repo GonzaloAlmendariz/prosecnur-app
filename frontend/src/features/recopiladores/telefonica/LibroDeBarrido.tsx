@@ -18,6 +18,7 @@ import {
   type CambioTelefonico,
   type ConfigTelefonica,
 } from "../../../api/materialTelefonica";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { GlidingTabList } from "../../../components/GlidingTabList";
 import { Panel } from "../../../components/Panel";
 import { ColumnasDelBarrido } from "./ColumnasDelBarrido";
@@ -38,7 +39,7 @@ export type HojaDelLibro = (typeof HOJAS_DEL_LIBRO)[number]["id"];
 export type GuardarLibro = (cambio: CambioTelefonico) => void;
 
 function mensaje(e: unknown): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo guardar el libro.";
+  return mensajeDeError(e, "No se pudo guardar el libro.");
 }
 
 type Pendiente = { id: number; cambio: CambioTelefonico };

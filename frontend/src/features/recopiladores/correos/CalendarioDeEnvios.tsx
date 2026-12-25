@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 
 import { apiEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../api/mailchimpRuta";
 import { apiMaterialCorreoCronograma, type CronogramaDeEnvios as Cronograma } from "../../../api/materialCorreoCronograma";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
@@ -66,7 +67,7 @@ export function CalendarioDeEnvios({ campaignId, exportados, hrefEnvios, hrefs, 
     try {
       setLectura({ fase: "lista", cronograma: await apiMaterialCorreoCronograma() });
     } catch (e) {
-      setLectura({ fase: "error", causa: e instanceof Error && e.message ? e.message : "No se pudo leer el calendario." });
+      setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el calendario.") });
     }
   }, []);
   useEffect(() => { void leer(); }, [leer]);

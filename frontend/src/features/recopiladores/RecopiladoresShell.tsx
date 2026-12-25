@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ChipDeEntradaProps } from "./campanas/ChipDeEntrada";
+import { mensajeDeError } from "../../components/errorPresentation";
 import type { ChromeStatusChip } from "../../components/ModuleCommandBar";
 import { CabeceraDeMaterial } from "./CabeceraDeMaterial";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -147,7 +148,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
     try {
       setPayload(await apiRecopiladoresState());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo leer Material de campo.");
+      setError(mensajeDeError(cause, "No se pudo leer Material de campo."));
     } finally {
       setLoading(false);
     }
@@ -162,7 +163,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
     try {
       setPayload(await apiRecopiladoresState());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo leer Material de campo.");
+      setError(mensajeDeError(cause, "No se pudo leer Material de campo."));
     }
   }, []);
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiHojasRutaPersistWorkspace, apiHojasRutaState, type HojasRutaPlanSupuestos, type HojasRutaState } from "../../../api/hojasRuta";
 import { apiMaterialTerritorialUnidades, type UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { olvidarCuotasDeHoja } from "./useCuotaDeHoja";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export type CargaTerritorial = "cargando" | "lista" | "error";
 
@@ -42,7 +43,7 @@ export function useCampanaTerritorial(campaignId: string) {
       setCarga("lista");
     } catch (causa) {
       if (pedido !== turno.current) return;
-      setError(causa instanceof Error ? causa.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo leer la campaña territorial.");
+      setError(mensajeDeError(causa, "No se pudo leer la campaña territorial."));
       setCarga("error");
     }
   }, [campaignId]);

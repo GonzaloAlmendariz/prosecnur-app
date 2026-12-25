@@ -6,6 +6,7 @@ import {
   type CollectionArtifactReceipt,
   type CollectionStatePayload,
 } from "../../api/recopiladores";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { Panel } from "../../components/Panel";
 import { AbrirEnModulo } from "../../components/AbrirEnModulo";
 import { PulsoButton } from "../../components/PulsoButton";
@@ -121,7 +122,7 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
       onState(await apiRecopiladoresHandoff(payload.state_revision, readiness.fingerprint));
     } catch (cause) {
       // El sufijo con el código del error es del motor: al pie del traspaso va sólo el mensaje.
-      setError(cause instanceof Error ? cause.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo completar la entrega.");
+      setError(mensajeDeError(cause, "No se pudo completar la entrega."));
     } finally {
       setBusy(false);
     }
@@ -173,20 +174,19 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
       <Panel
         className="rec-receipt-card"
         data-qa-geometry-capacity="owned"
-        eyebrow="Recibo estable"
         title={<><FileCheck2 size={18} aria-hidden /> Recibo de lo entregado</>}
       >
         {receipt ? (
           <article className="rec-receipt">
-            {/* La fecha legible y las huellas cortas, como en Origen › Cadena de entrega: la huella entera va en el title. */}
+            {/* La fecha legible y las huellas cortas, como en Origen › Recorrido de la lista: la huella entera va en el title. */}
             <strong>Entrega registrada</strong>
             <dl>
               <div><dt>Fecha</dt><dd title={receipt.handed_off_at}>{fechaConHora(receipt.handed_off_at) || receipt.handed_off_at}</dd></div>
               <div><dt>Revisión</dt><dd>{receipt.state_revision}</dd></div>
             </dl>
             <DetalleTecnico datos={[
-              { rotulo: "Huella del plan", valor: huellaCorta(receipt.plan_fingerprint), completo: receipt.plan_fingerprint },
-              { rotulo: "Huella de los accesos", valor: huellaCorta(receipt.deployment_fingerprint), completo: receipt.deployment_fingerprint },
+              { rotulo: "Versión del plan", valor: huellaCorta(receipt.plan_fingerprint), completo: receipt.plan_fingerprint },
+              { rotulo: "Versión de los accesos", valor: huellaCorta(receipt.deployment_fingerprint), completo: receipt.deployment_fingerprint },
             ]} />
             {/* El traspaso enlaza al que recibe: Material entrega y no hace seguimiento. */}
             <p className="rec-receipt-siguiente">

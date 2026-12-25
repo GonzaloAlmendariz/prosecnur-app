@@ -10,6 +10,7 @@ import {
   type UnidadesTerritoriales,
   type UnidadTerritorial,
 } from "../../../api/materialTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { fechaDia } from "../../../lib/formatoFecha";
@@ -38,7 +39,7 @@ export function RevisionDeManzana({ campaignId, unidad, estado, referencia, href
     setError("");
     pedido
       .then((r) => { setEscribiendo(false); setNota(""); onUnidades(r); })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo guardar la nota."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo guardar la nota.")))
       .finally(() => setOcupado(false));
   };
 

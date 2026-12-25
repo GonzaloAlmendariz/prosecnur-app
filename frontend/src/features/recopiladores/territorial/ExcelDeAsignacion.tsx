@@ -14,6 +14,7 @@ import {
   type EstadoDeclarado,
   type ImportacionAsignacion,
 } from "../../../api/materialTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -45,7 +46,7 @@ export function ExcelDeAsignacion({ campaignId, deshabilitado, aplicar }: Props)
     setLectura(null);
     apiMaterialTerritorialImportarAsignacion(campaignId, archivo)
       .then(setLectura)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "No se pudo leer el Excel"))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo leer el Excel")))
       .finally(() => setOcupado(""));
   };
 

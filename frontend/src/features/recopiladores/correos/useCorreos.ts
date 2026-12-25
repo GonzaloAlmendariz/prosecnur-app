@@ -20,6 +20,7 @@ import {
   type MailTemplate,
 } from "../../../api/materialMail";
 import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
@@ -102,7 +103,7 @@ export function causaDeExportacion(cause: unknown): ErrorLegible {
 
 function mensajeDe(cause: unknown, fallback: string): string {
   if (cause instanceof MailApiError && cause.code === GUARDADA_INVALIDA) return AVISO_GUARDADA_INVALIDA;
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /**

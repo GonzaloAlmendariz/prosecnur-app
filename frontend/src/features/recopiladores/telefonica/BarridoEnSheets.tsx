@@ -7,6 +7,7 @@
 import { useState } from "react";
 
 import { apiMaterialTelefonicaSheets, type BarridoEnSheets as Resultado } from "../../../api/materialTelefonica";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 
@@ -31,7 +32,7 @@ export function BarridoEnSheets({ campaignId, sensibles, construido = false, onH
     setError("");
     apiMaterialTelefonicaSheets(campaignId, enlace.trim())
       .then((r) => { setHecho(r); onHecho?.(); })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo construir el barrido en el Sheets."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo construir el barrido en el Sheets.")))
       .finally(() => setOcupado(false));
   };
   return (

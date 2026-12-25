@@ -54,7 +54,7 @@ export function BarraDelEditor({
   onCancelar,
 }: Props) {
   return (
-    <div className="rec-ed-barra" role="toolbar" aria-label="Receta del material">
+    <div className="rec-ed-barra" role="toolbar" aria-label="Diseño de la ficha">
       <nav className="rec-ed-miga" aria-label="Ruta del editor">
         {onIrAlCatalogo ? (
           <button type="button" className="rec-ed-enlace rec-ed-miga-raiz" onClick={onIrAlCatalogo}>Tipos de ficha</button>
@@ -93,7 +93,7 @@ export function BarraDelEditor({
           title={!puedeGuardar && motivoSinGuardar ? motivoSinGuardar : undefined}
           onClick={onGuardar}
         >
-          {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Save size={14} aria-hidden />} Guardar receta
+          {guardando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Save size={14} aria-hidden />} Guardar ficha
         </PulsoButton>
       )}
     </div>

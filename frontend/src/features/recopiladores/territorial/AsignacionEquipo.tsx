@@ -13,6 +13,7 @@ import {
   type EstadoDeclarado,
   type SupervisoresTerritoriales,
 } from "../../../api/materialTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { AlertTriangle } from "../../../vendor/lucide-react";
@@ -48,7 +49,7 @@ export function useAsignacionEquipo(campaignId: string | null) {
         setDatos(a);
         setBorrador(borradorDe(a));
       })
-      .catch((e: unknown) => vivo && setError(e instanceof Error ? e.message : "No se pudo leer la asignación"));
+      .catch((e: unknown) => vivo && setError(mensajeDeError(e, "No se pudo leer la asignación")));
     return () => {
       vivo = false;
     };
@@ -70,7 +71,7 @@ export function useAsignacionEquipo(campaignId: string | null) {
           return true;
         })
         .catch((e: unknown) => {
-          setError(e instanceof Error ? e.message : "No se pudo guardar la asignación");
+          setError(mensajeDeError(e, "No se pudo guardar la asignación"));
           setEstado("");
           // Tras un 409/422 se relee lo guardado (revisión, bloqueo) sin perder el borrador.
           apiMaterialTerritorialAsignacion(campaignId).then(setDatos).catch(() => undefined);
@@ -96,7 +97,7 @@ export function useAsignacionEquipo(campaignId: string | null) {
           return true;
         })
         .catch((e: unknown) => {
-          setErrorSupervisores(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudieron guardar los supervisores");
+          setErrorSupervisores(mensajeDeError(e, "No se pudieron guardar los supervisores"));
           apiMaterialTerritorialAsignacion(campaignId).then(setDatos).catch(() => undefined);
           return false;
         })

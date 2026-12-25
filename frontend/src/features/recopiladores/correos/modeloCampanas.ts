@@ -24,6 +24,7 @@ import {
 } from "../../../api/materialMail";
 import { SEPARADOR_FOCO } from "../editor/modeloEditor";
 import { CABECERA, SOBRE } from "./modeloCorreo";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export const LIMITE_CAMPANAS = 20;
 export const LARGO_NOMBRE = 80;
@@ -357,7 +358,7 @@ const AVISO_DE_CAMPANA: Readonly<Record<string, string>> = {
 /** El aviso de una escritura de campañas rechazada; nunca repite el valor escrito. */
 export function avisoDeCampana(cause: unknown, fallback: string): string {
   if (cause instanceof MailApiError && AVISO_DE_CAMPANA[cause.code]) return AVISO_DE_CAMPANA[cause.code];
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /** Rechazos tras los que la lista local ya no es la del servidor. */
