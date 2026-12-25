@@ -1,0 +1,35 @@
+/* Opciones que se eligen por su dibujo (OpcionesConDibujo.tsx). Los tonos son mezclas del azul del informe; el acento del
+   módulo solo marca la elegida. Solo tokens. */
+.pulso-od.pulso-gliding-tab-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pulso-space-2); width: 100%; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.pulso-od.pulso-gliding-tab-list[data-columnas="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pulso-od-fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pulso-space-2); min-width: 0; }
+.pulso-od > .pulso-gliding-tab-indicator { display: none; }
+.pulso-od.pulso-gliding-tab-list > button, .pulso-od-boton {
+  box-sizing: border-box; display: grid; grid-template-rows: 36px auto; justify-items: center; align-items: center; gap: 6px; min-width: 0; height: auto; min-height: 0; margin: 0;
+  padding: 10px 6px var(--pulso-space-2); border: 1.5px solid transparent; border-radius: var(--pulso-radius); background: var(--pulso-surface-3); box-shadow: none; transform: none;
+  color: var(--pulso-text-soft); font: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); line-height: 1.25; text-align: center; white-space: normal; cursor: pointer;
+}
+.pulso-od.pulso-gliding-tab-list > button:hover:not(:disabled), .pulso-od-boton:hover:not(:disabled) { background: color-mix(in srgb, var(--pulso-border) 55%, var(--pulso-surface-3)); color: var(--pulso-text); box-shadow: none; transform: none; }
+.pulso-od.pulso-gliding-tab-list > button[aria-checked="true"], .pulso-od-boton[aria-pressed="true"] { border-color: var(--module-accent); background: var(--module-accent-soft); color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.pulso-od.pulso-gliding-tab-list > button:focus-visible, .pulso-od-boton:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+.pulso-od-boton:disabled { cursor: default; opacity: 1; color: var(--pulso-text-faint); }
+.pulso-od-boton:disabled > .pulso-od-dibujo { opacity: .4; }
+.pulso-od-rotulo { align-self: start; min-width: 0; overflow-wrap: anywhere; }
+.pulso-od-dibujo { --od-tinta: var(--pulso-brand-navy); display: block; width: 66px; height: 35px; overflow: hidden; }
+.pulso-od-dibujo .od-1 { fill: color-mix(in srgb, var(--od-tinta) 78%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-2 { fill: color-mix(in srgb, var(--od-tinta) 46%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-3 { fill: color-mix(in srgb, var(--od-tinta) 22%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-n { fill: color-mix(in srgb, var(--pulso-border-strong) 65%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-t { fill: var(--pulso-text); }
+.pulso-od-dibujo .od-v { fill: var(--pulso-accent-green); }
+.pulso-od-dibujo .od-c { fill: var(--pulso-data-brazo-b); }
+.pulso-od-dibujo .od-likert .od-1 { fill: color-mix(in srgb, var(--pulso-accent-green) 80%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-likert .od-2 { fill: color-mix(in srgb, var(--pulso-accent-green) 42%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-likert .od-3 { fill: color-mix(in srgb, var(--pulso-accent-gold, var(--pulso-warn-border)) 60%, var(--pulso-surface)); }
+.pulso-od-dibujo .od-likert .od-n { fill: color-mix(in srgb, var(--pulso-data-brazo-b) 45%, var(--pulso-surface)); }
+.pulso-od-dibujo :is(.od-eje, .od-guia, .od-linea, .od-linea-2, .od-area-1, .od-area-2) { fill: none; stroke: var(--pulso-text-faint); stroke-width: 1; }
+.pulso-od-dibujo .od-guia { stroke: var(--pulso-border-strong); }
+.pulso-od-dibujo .od-linea { stroke: color-mix(in srgb, var(--od-tinta) 78%, var(--pulso-surface)); stroke-width: 1.8; }
+.pulso-od-dibujo .od-linea-2 { stroke: color-mix(in srgb, var(--od-tinta) 40%, var(--pulso-surface)); stroke-width: 1.8; }
+.pulso-od-dibujo .od-area-1 { fill: color-mix(in srgb, var(--od-tinta) 24%, transparent); stroke: color-mix(in srgb, var(--od-tinta) 78%, var(--pulso-surface)); stroke-width: 1.6; }
+.pulso-od-dibujo .od-area-2 { fill: color-mix(in srgb, var(--od-tinta) 12%, transparent); stroke: color-mix(in srgb, var(--od-tinta) 46%, var(--pulso-surface)); stroke-width: 1.6; }

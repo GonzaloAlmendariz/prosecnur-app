@@ -58,7 +58,7 @@ export function ListaDelBloque({ refs, onChange, resolver, conPublico, otraEscal
             <VariablePicker value={ref} ocultarBase fuenteInicial={fuente || undefined} excluir={new Set(refs.filter((r) => r !== ref))}
               escalaAncla={refs.length > 1 ? resolver(refs[i === 0 ? 1 : 0]) : undefined}
               etiquetaCelda={`Cambiar la pregunta ${codigo}`}
-              celda={<BarraDePregunta texto={enunciado} codigo={codigo} publico={conPublico ? nombrePublico(fuente) : undefined} casos={typeof n === "number" ? casosDe(n) : undefined}
+              celda={<BarraDePregunta texto={enunciado} codigo={codigo} publico={conPublico ? nombrePublico(fuente) : undefined} casos={typeof n === "number" ? casosDe(n) : undefined} barra={clave ? barras.get(clave) : undefined}
                 nota={!v ? <span className="pulso-tv-nota">No está en la base</span> : ajena ? <span className="pulso-tv-nota">Otra escala: {describeScale(v)}</span> : undefined} />}
               onChange={(r) => { if (r) onChange(refs.map((x, j) => (j === i ? r : x))); }} />
           </FilaDeBarra>

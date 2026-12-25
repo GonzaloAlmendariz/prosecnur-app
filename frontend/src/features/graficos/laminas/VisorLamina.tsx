@@ -107,8 +107,8 @@ type Props = {
   formas?: PreviewFormas | null;
   /** Lleva a la parte de Formato donde se cambia esa pieza para todas las láminas (marcas bajo la hoja y guías). */
   onEditarEnFormato?: (pieza: ClavePieza) => void;
-  /** Se está editando un gráfico: la barra vuelve a la lámina y lleva el tipo del gráfico (editorGrafico/mesaEdicion.tsx). */
-  edicion?: { onVolver: () => void; zonaTipo: (el: HTMLElement | null) => void } | null;
+  /** Se está editando un gráfico: la barra solo vuelve a la lámina y recorre el informe (editorGrafico/mesaEdicion.tsx). */
+  edicion?: { onVolver: () => void } | null;
 };
 
 
@@ -219,9 +219,7 @@ export function VisorLamina({
             <span className="pulso-f6-solo-ancho pulso-f6-rotulo-estrecho">Estructura</span>
           </PulsoButton>
         </BotonConTecla>}
-        {anterior}
-        {edicion ? posicion : siguiente}
-        {edicion && siguiente}
+        {edicion ? <span className="pulso-mesa-recorrido">{anterior}{posicion}{siguiente}</span> : <>{anterior}{siguiente}</>}
         {!edicion && <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
           <PulsoButton variant="primary" className="pulso-f6-visor-insertar" aria-label="Insertar lámina" onClick={onInsertarLamina}>
             <Plus aria-hidden="true" />
@@ -265,7 +263,6 @@ export function VisorLamina({
             <BotonesPartes lamina={l} activa={parteActiva} onParte={onParte} />
           </span>
         )}
-        {edicion && <span className="pulso-mesa-tipo" ref={edicion.zonaTipo} />}
         <span className="pulso-f6-col-sp" />
         {l && l.avisos.length > 0 && (
           <PulsoButton variant="secondary" className="pulso-f6-visor-avisos" onClick={onVerAvisos}>

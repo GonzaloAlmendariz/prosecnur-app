@@ -100,6 +100,7 @@ export const GRAFICADORES_NO_NATIVOS: ReadonlySet<string> = new Set<string>([
   // se borró con el ADR 0137 fase 2. Las cuatro formas de Síntesis salieron el 2026-12-20 (lamina_sintesis.R).
 ]);
 const TABLA = ["p_tabla"];
+const SINTESIS = ["p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente"];
 const CUADRANTES = ["p_matriz_cuadrantes", "p_cuadrantes_indicadores"];
 
 /**
@@ -161,14 +162,14 @@ export const tieneVars = (v: Valores) =>
  * `.MAPA_DIST$cortes_conteo`; personas: contrato del 2026-11-03).
  */
 export function cortesDistribucion(v: Valores): Pick<Entrada, "rotulo" | "ayuda" | "placeholder"> {
-  if (v.medida === "tasa") return { rotulo: "Dónde empieza cada clase (por 10 000)", ayuda: "Desde la segunda clase.", placeholder: "0.5, 1, 2, 3" };
+  if (v.medida === "tasa") return { rotulo: "Inicio de cada clase (por 10 000)", ayuda: "Desde la segunda clase.", placeholder: "0.5, 1, 2, 3" };
   const personas = v.unidad === "personas";
   // Sin cortes escritos, las clases salen de los datos del mapa (graficos_mapa_lugar.R); un plan guardado con `area` y sin
   // nivel conserva su escala de siempre.
   const legado = !!v.area && !v.nivel;
   const placeholder = !legado ? "" : personas ? "6, 11, 21, 51" : v.area === "peru" ? "3, 6, 11" : "3, 6, 11, 21";
   return {
-    rotulo: `Dónde empieza cada clase (${personas ? "personas" : "encuestados"})`,
+    rotulo: `Inicio de cada clase (${personas ? "personas" : "encuestados"})`,
     ayuda: legado ? "Desde la segunda clase. Ninguna área queda fuera de la escala." : "Desde la segunda clase. Vacío: las clases salen de los datos del mapa.",
     placeholder,
   };
@@ -265,8 +266,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     soloEn: ["p_mapa_distribucion"],
     cuando: (v) => preguntasDelMapa(v).length > 0 || (v.agrupar_lista !== undefined && v.agrupar_lista !== null),
   },
-  medida: { rotulo: "Qué se pinta", soloEn: ["p_mapa_distribucion"] },
-  unidad: { rotulo: "Se cuentan", soloEn: ["p_mapa_distribucion"] },
+  medida: { rotulo: "Dato del mapa", soloEn: ["p_mapa_distribucion"] },
+  unidad: { rotulo: "Unidad de conteo", soloEn: ["p_mapa_distribucion"] },
   otra_respuesta: {
     rotulo: "Áreas de otra respuesta",
     ayuda: "Van en gris rayado, porque las cubre otra respuesta de la pregunta filtro.",
@@ -282,6 +283,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     cuando: (v) => Array.isArray(v.otra_respuesta) ? v.otra_respuesta.length > 0 : typeof v.otra_respuesta === "string" && v.otra_respuesta.trim() !== "",
   },
   encuadre: { rotulo: "Encuadre", soloEn: ["p_mapa_distribucion"] },
+  ancho_mapa: { rotulo: "Ancho del mapa", ayuda: "Parte de la lámina que ocupa, de 0.25 a 0.8. El resto queda para la lista.", placeholder: "Automático", soloEn: ["p_mapa_distribucion"] },
+  rotulo: { rotulo: "Rótulo del resultado", control: "texto", placeholder: "El de la pregunta", soloEn: ["p_mapa_resultado_distrital"] },
   puntos: { rotulo: "Puntos de referencia", control: "texto", placeholder: "PUCP | -12.0693, -77.0794", soloEn: ["p_mapa_distribucion"] },
   // G12 (2026-10-13): en multiapiladas el grupo se elige dentro de su modo («Una pregunta por grupos»…); un «Dividir por»
   // suelto en la tarjeta era un segundo camino a lo mismo.
@@ -389,7 +392,11 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   n_negativas: { rotulo: "Categorías negativas", placeholder: "La mitad" },
   incluir_neutro: { rotulo: "Incluir el punto medio" },
   orden_barras: { rotulo: "Orden" },
-  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores"] },
+  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores", ...SINTESIS] },
+  // Las cuatro formas de Síntesis (lamina_sintesis.R): el orden de las preguntas y, en la batería, con qué público se ordena.
+  orden_por: { rotulo: "Público que ordena", soloEn: ["p_sintesis_premisas"], cuando: (v) => v.orden !== "declarado" },
+  etiqueta_anterior: { rotulo: "Nombre de la medición anterior", control: "texto", soloEn: ["p_sintesis_pendiente"] },
+  etiqueta_actual: { rotulo: "Nombre de la medición actual", control: "texto", soloEn: ["p_sintesis_pendiente"] },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.
@@ -439,6 +446,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     soloEn: ["p_barras_apiladas", "p_barras_multiapiladas"],
   },
   // N2 (Renzo, 2026-10-22): la línea gris entre un tema y el siguiente de la multiapilada.
+  prefijo_grupos: { rotulo: "Numeración de los grupos", ayuda: '"OE" escribe "OE 1", "OE 2" antes de cada grupo.', control: "texto", placeholder: "Sin numerar", soloEn: ["p_barras_multiapiladas"], cuando: (v) => v.modo === "cruce" || v.modo === "var_cruce" },
   filete_temas: { rotulo: "Línea entre temas", soloEn: ["p_barras_multiapiladas"] },
   // G11 (2026-10-13): la nube con su ranking de las diez palabras más dichas (lámina 101 del diseño), o sola.
   mostrar_ranking: { rotulo: "Ranking de palabras", soloEn: ["p_nube_palabras"] },
@@ -453,7 +461,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Nombre del eje vertical", placeholder: "Importancia", soloEn: CUADRANTES,
     textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Nombre del eje vertical", placeholder: "El nombre del indicador" }) },
   },
-  linea: { rotulo: "Dónde cortan las líneas", soloEn: CUADRANTES },
+  linea: { rotulo: "Posición de las líneas", soloEn: CUADRANTES },
   linea_x: {
     rotulo: "Línea del eje horizontal (%)", soloEn: CUADRANTES, cuando: (v) => v.linea === "valor",
     textosEn: { p_cuadrantes_indicadores: () => ({ rotulo: "Línea del eje horizontal" }) },
@@ -483,10 +491,10 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     cuando: (v) => !comparaPublicos(v) && v.modo !== "var_cruce",
   },
   excluir_opciones: {
-    rotulo: "Excluir respuestas",
+    rotulo: "Respuestas",
     ayuda: AYUDA_CODIGOS,
     // En el mapa no es un ajuste de categorías: define a quién retrata (nacidos fuera de Lima Metropolitana y el Callao).
-    textosEn: { p_mapa_distribucion: () => ({ rotulo: "Quitar del mapa", ayuda: "Salen del mapa y de su base." }) },
+    textosEn: { p_mapa_distribucion: () => ({ rotulo: "Respuestas del mapa", ayuda: "Salen del mapa y de su base." }) },
   },
   // Histograma por grupos: la tarjeta no tenía dónde elegir la pregunta que divide, y «Excluir grupos» pedía elegirla
   // (pasada final 2026-10-15). Sin grupo elegido no hay grupos que excluir.
@@ -495,7 +503,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // R6-15: el histograma divide por `grupo`; las apiladas, agrupadas y multiapiladas (en modo cruce) por `cruces`
   // (b606cb545 en el motor). La guarda sigue a la variable que divide (variableQueExcluye).
   excluir_grupos: {
-    rotulo: "Excluir grupos", cuando: (v) => variableQueExcluye("", v) !== "",
+    rotulo: "Grupos", cuando: (v) => variableQueExcluye("", v) !== "",
     porGraficador: { p_barras_multiapiladas: { cuando: (v) => variableQueExcluye("p_barras_multiapiladas", v) !== "" } },
   },
   // Tabla (5a, ruta anterior): formales de p_tabla (p_radar_split.R); `sm_omit_na = TRUE` sin default en el registro.
@@ -551,7 +559,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   },
   max_palabras: { rotulo: "Máximo de palabras", soloEn: ["p_nube_palabras"] },
   min_chars: { rotulo: "Mínimo de letras por palabra", soloEn: ["p_nube_palabras"] },
-  decimales: { rotulo: "Decimales", soloEn: ["p_numerico", "p_histograma"] },
+  decimales: { rotulo: "Decimales", soloEn: ["p_numerico", "p_histograma", "p_barras_indicadores", "p_tabla_indicadores"] },
+  max_citas: { rotulo: "Máximo de citas", soloEn: ["p_citas"] },
+  leyenda_series: { rotulo: "Leyenda de las líneas", soloEn: ["p_lineas_nivel"] },
   mostrar_leyenda: { rotulo: "Mostrar la leyenda", soloEn: ["p_serie_temporal", "p_numerico", "p_panorama"] },
   mostrar_valores: { rotulo: "Mostrar cifras", soloEn: ["p_serie_temporal"], cuando: serieEnMarco },
   max_series_con_cifras: {

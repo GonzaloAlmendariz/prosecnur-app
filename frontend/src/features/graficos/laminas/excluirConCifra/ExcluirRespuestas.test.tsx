@@ -126,6 +126,6 @@ describe("Excluir respuestas con su cifra", () => {
     pintar(["99"]);
     await esperar();
     expect(host.querySelector('[data-qa="excluir-base"]')).toBeNull();
-    expect(ficha("Sí").textContent).toBe("Sí 240");
+    expect(ficha("Sí").textContent).toBe("Sí 240 casos");
   });
 });

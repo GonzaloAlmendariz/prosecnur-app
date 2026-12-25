@@ -1,55 +1,100 @@
-/* Mesa de edición de un gráfico: una sola barra arriba, la lámina y un panel a la derecha con dos pestañas, Variables y
-   Ajustes. La lámina y el panel son dueños de su desplazamiento. */
+/* Mesa de edición de un gráfico: un fondo común con la lámina y, a su derecha, un panel de tarjetas con dos pestañas,
+   Variables y Ajustes. La lámina y el panel son dueños de su desplazamiento. Solo tokens. */
 .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) {
   --pulso-mesa-panel: 432px;
+  --pulso-mesa-fondo: color-mix(in srgb, var(--pulso-border-strong) 52%, var(--pulso-bg));
+  --pulso-mesa-orilla: var(--pulso-space-4);
+  --pulso-mesa-entre: var(--pulso-space-3);
   grid-template-columns: minmax(0, 1fr) var(--pulso-mesa-panel);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas: "barra barra" "lienzo pestanas" "lienzo panel";
+  grid-template-rows: 56px auto minmax(0, 1fr);
+  grid-template-areas: "barra cabecera" "lienzo cabecera" "lienzo panel";
+  background: var(--pulso-mesa-fondo);
 }
-@media (min-width: 1700px) { .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) { --pulso-mesa-panel: 460px; } }
-@media (max-width: 1180px) { .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) { --pulso-mesa-panel: 372px; } }
+@media (min-width: 1700px) { .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) { --pulso-mesa-panel: 468px; } }
+@media (max-width: 1180px) { .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) { --pulso-mesa-panel: 380px; --pulso-mesa-orilla: var(--pulso-space-3); } }
+@media (max-height: 760px) { .pulso-f6-laminas.is-editando.is-sin-estructura:not(.is-sin-inspector) { --pulso-mesa-entre: 10px; grid-template-rows: 48px auto minmax(0, 1fr); } }
 
 /* Mientras se edita, la pantalla es la lámina: salen el menú del estudio, la cabecera de Láminas y el riel, y la mesa
    ocupa su lugar. "Láminas", en la barra, vuelve. */
 .pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-command-bar, .pulso-page-frame-toolbar, .pulso-adaptive-rail) { display: none; }
 .pulso-shell:has(.pulso-f6-laminas.is-editando) > .pulso-main.pulso-main--processing { padding: 0; }
-.pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-graficos-frame, .pulso-page-frame-body, .pulso-adaptive-split) { gap: 0; margin: 0; padding: 0; }
+.pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-graficos-frame, .pulso-page-frame-body, .pulso-adaptive-split) { gap: 0; margin: 0; padding: 0; border-radius: 0; }
 .pulso-shell:has(.pulso-f6-laminas.is-editando) .pulso-adaptive-split.pulso-graficos-pestanas { border: 0; border-radius: 0; box-shadow: none; }
 .pulso-shell:has(.pulso-f6-laminas.is-editando) .pulso-adaptive-main.pulso-graficos-pestana { grid-column: 1 / -1; }
 
 .pulso-f6-laminas.is-editando > .pulso-f6-estructura { display: none; }
-/* La barra y el lienzo son zonas de la mesa; la barra se compacta por su propio ancho. */
+/* La barra va sobre el mismo fondo que la lámina, sin franja propia: volver, el recorrido al centro y lo que se hace con
+   la lámina. Se compacta por su propio ancho. */
 .pulso-f6-laminas.is-editando > .pulso-f6-visor { display: contents; }
-.is-editando .pulso-f6-visor-barra { grid-area: barra; container: pulso-f6-visor / inline-size; height: 52px; padding-inline: var(--pulso-space-3) var(--pulso-space-4); }
+.is-editando .pulso-f6-visor-barra { grid-area: barra; container: pulso-f6-visor / inline-size; position: relative; height: 100%; padding-inline: var(--pulso-space-3) var(--pulso-space-5); border: 0; background: transparent; }
 .is-editando .pulso-f6-visor-barra :is(.pulso-button--icon, .pulso-button--ghost, .pulso-button--secondary) { --pulso-button-height: 32px; }
-.is-editando .pulso-f6-visor-barra .pulso-f6-visor-pos { font-variant-numeric: tabular-nums; }
+.is-editando .pulso-f6-visor-barra :is(.pulso-button--icon, .pulso-button--ghost):is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--pulso-surface) 70%, transparent); }
+.is-editando .pulso-f6-visor-barra .pulso-f6-visor-pos { min-width: 76px; text-align: center; font-variant-numeric: tabular-nums; }
+.is-editando .pulso-f6-visor-barra .pulso-f6-visor-pos .pulso-f6-rotulo-angosto { display: none; }
+.pulso-mesa-recorrido { position: absolute; left: 50%; display: inline-flex; align-items: center; transform: translateX(-50%); }
+.is-editando .pulso-f6-previsualizar.pulso-button { border-color: transparent; background: var(--module-accent); color: var(--pulso-surface); }
+.is-editando .pulso-f6-previsualizar.pulso-button:hover:not(:disabled) { background: color-mix(in srgb, var(--module-accent) 86%, var(--pulso-text)); color: var(--pulso-surface); }
+.is-editando .pulso-f6-previsualizar.pulso-button[aria-pressed="true"] { background: var(--pulso-surface); color: var(--module-accent); }
 .is-editando .pulso-f6-visor-entrega { grid-area: barra; align-self: end; }
 .is-editando .pulso-f6-partes { grid-area: lienzo; align-self: end; z-index: 1; }
-.is-editando .pulso-f6-lienzo { --pulso-f6-marcas-alto: 0px; grid-area: lienzo; padding: 24px 28px; background: var(--pulso-bg-deep); }
-.is-editando .pulso-f6-hoja { outline: 1px solid var(--pulso-border); box-shadow: none; }
-/* El tipo ya está en la barra, y la base se achica con la lámina para no pisar el dibujo. */
+.is-editando .pulso-f6-lienzo { --pulso-f6-marcas-alto: 0px; grid-area: lienzo; align-content: start; align-items: start; padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-5); background: transparent; }
+.is-editando .pulso-f6-hoja { overflow: hidden; border-radius: var(--pulso-control-radius); outline: 1px solid var(--pulso-surface); box-shadow: none; }
+/* El gráfico que se edita es el único: no hace falta marcarlo con un marco que se pega a sus textos. */
+.is-editando .pulso-f6-maqueta-ranura.is-activa:not(:focus-visible) { border-color: transparent; box-shadow: none; }
+/* El tipo ya está en el panel, y la base se achica con la lámina para no pisar el dibujo. */
 .is-editando .pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie { max-width: 72%; font-size: clamp(9px, 1.9cqw, 13px); }
 .is-editando .pulso-f6-maqueta-tipo:not(.is-aviso) { display: none; }
-
-/* El tipo del gráfico, en la barra: un botón que abre el catálogo. */
 .pulso-mesa-volver { flex: none; }
-.pulso-mesa-tipo { display: inline-flex; flex: 0 1 auto; min-width: 0; margin-left: var(--pulso-space-2); padding-left: var(--pulso-space-3); border-left: 1px solid var(--pulso-border); }
-.pulso-mesa-tipo-boton.pulso-button { min-width: 0; color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.pulso-mesa-tipo-boton .pulso-f6-ranura-miniatura { flex: none; width: 24px; }
-.pulso-mesa-tipo-boton > svg { width: 14px; height: 14px; }
 .pulso-mesa-volver > svg { width: 16px; height: 16px; }
-.pulso-mesa-tipo-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* El panel. */
-.pulso-mesa-pestanas { grid-area: pestanas; min-width: 0; padding: var(--pulso-space-3) 20px var(--pulso-space-2); border-left: 1px solid var(--pulso-border); background: var(--pulso-surface); }
-.pulso-f6-segmento.pulso-mesa-vistas.pulso-gliding-tab-list { height: 32px; }
-.pulso-f6-segmento.pulso-mesa-vistas.pulso-gliding-tab-list > button { font-size: var(--pulso-type-body-size); }
-.pulso-mesa-avisos:not(:empty) { padding-top: var(--pulso-space-2); }
-.pulso-mesa-variables { --pulso-mesa-margen: 20px; grid-area: panel; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--pulso-border); background: var(--pulso-surface); }
-.pulso-mesa-variables-cuerpo.pulso-f6-datos { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; padding: 0 var(--pulso-mesa-margen) var(--pulso-space-5); scrollbar-width: thin; }
-.pulso-mesa-variables-cuerpo > * { flex: none; }
-.pulso-f6-laminas.is-editando > .pulso-f6-inspector-marco { grid-area: panel; position: static; width: auto; box-shadow: none; animation: none; }
-.is-editando .pulso-f6-inspector { width: 100%; }
+/* La tarjeta: la misma superficie para la cabecera, cada enunciado, cada grupo de campos y cada tema de ajustes. */
+.pulso-mesa-cabecera,
+.pulso-mesa-variables-cuerpo > :not(.pulso-mapi),
+.pulso-mesa-variables-cuerpo .pulso-mapi :is(.pulso-mapi-tipo, .pulso-mesa-suelto),
+.pulso-mesa-variables-cuerpo .pulso-mapi .pulso-lb-enunciado,
+.pulso-mesa-variables-cuerpo .pulso-mapi .pulso-lb-lista:has(> .is-sola),
+.pulso-mesa-variables-cuerpo .pulso-mapi :is(.pulso-mapi-decisiones > .pulso-mapi-campo, .pulso-lg, .pulso-mapi-plegable),
+.is-editando .pulso-f6-inspector :is(.pulso-mesa-tarjeta, .pulso-f6-agregados-cuerpo > *, .pulso-f6-mas-ajustes),
+.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo:not(.is-por-temas) {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 14px var(--pulso-space-4);
+  border: 0;
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+.pulso-mesa-variables-cuerpo .pulso-mapi .pulso-lb-lista:has(> .is-sola) { padding-block: 6px; }
+.pulso-mesa-variables-cuerpo .pulso-mapi .pulso-mapi-rotulo { padding-left: var(--pulso-space-4); }
+.pulso-mesa-variables-cuerpo :is(.pulso-mapi .pulso-mapi-tipo, .pulso-mesa-suelto.pulso-mesa-suelto) { min-height: 48px; padding-block: var(--pulso-space-2); }
+.pulso-mesa-variables-cuerpo .pulso-mapi-plegable > summary { padding: 0; color: var(--pulso-text); font-size: var(--pulso-type-card-size); }
+.pulso-mesa-variables-cuerpo .pulso-mapi-plegable-cuerpo { padding: var(--pulso-space-3) 0 0; }
+.pulso-mesa-variables-cuerpo > :empty, .pulso-mesa-tarjeta:not(:has(> .pulso-mesa-tarjeta-cuerpo > *)), .is-editando .pulso-f6-agregados:not(:has(> .pulso-f6-agregados-cuerpo > *)) { display: none; }
+
+/* La cabecera del panel: el dibujo del tipo, su nombre, cuánto dibuja y las pestañas. */
+.pulso-mesa-cabecera.pulso-mesa-cabecera { grid-area: cabecera; margin: var(--pulso-mesa-entre) var(--pulso-mesa-orilla) 0 0; padding-bottom: 0; }
+.pulso-mesa-tipo { display: flex; align-items: center; gap: var(--pulso-space-3); min-width: 0; }
+.pulso-mesa-tipo-miniatura { display: grid; flex: none; place-items: center; box-sizing: border-box; width: 52px; height: 38px; padding: 3px; border-radius: var(--pulso-control-radius); background: var(--pulso-surface-3); }
+.pulso-mesa-tipo-miniatura > svg { width: 100%; height: 100%; }
+.pulso-mesa-tipo-texto { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.pulso-mesa-tipo-texto > strong { overflow: hidden; color: var(--pulso-text); font-size: var(--pulso-type-title-size); font-weight: var(--pulso-weight-semibold); letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pulso-mesa-tipo-resumen { overflow: hidden; color: var(--pulso-text-faint); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.pulso-mesa-tipo-cambiar.pulso-button { --pulso-button-height: 32px; flex: none; font-size: var(--pulso-type-body-size); }
+
+/* Las pestañas del panel son texto subrayado: los segmentados quedan para elegir dentro de una tarjeta. */
+.pulso-f6-segmento.pulso-mesa-vistas.pulso-gliding-tab-list { --pulso-gliding-indicator-bg: transparent; --pulso-gliding-indicator-border: transparent; --pulso-gliding-indicator-shadow: inset 0 -2px 0 var(--module-accent); --pulso-gliding-indicator-radius: 0px; gap: var(--pulso-space-5); height: 40px; margin-top: 6px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.pulso-f6-segmento.pulso-mesa-vistas.pulso-gliding-tab-list > button { padding: 0; border-radius: 0; color: var(--pulso-text-faint); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-medium); }
+.pulso-f6-segmento.pulso-mesa-vistas.pulso-gliding-tab-list > button[aria-checked="true"] { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.pulso-mesa-avisos:not(:empty) { padding-block: var(--pulso-space-3); }
+.pulso-mesa-avisos .pulso-f6-inspector-avisos { margin: 0; padding: 0; }
+
+/* Los dos cuerpos del panel: tarjetas en columna, con su propio desplazamiento. */
+.pulso-mesa-variables { --pulso-mesa-margen: 10px; grid-area: panel; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.is-editando .pulso-mesa-variables-cuerpo.pulso-f6-datos,
+.is-editando .pulso-f6-inspector-cuerpo { box-sizing: border-box; display: flex; flex: 1; flex-direction: column; gap: var(--pulso-mesa-entre); min-height: 0; overflow: hidden auto; padding: var(--pulso-mesa-entre) var(--pulso-mesa-orilla) var(--pulso-mesa-orilla) 0; background: transparent; scrollbar-width: thin; }
+.pulso-mesa-variables-cuerpo > *, .is-editando .pulso-f6-inspector-cuerpo > * { flex: none; }
+.pulso-f6-laminas.is-editando > .pulso-f6-inspector-marco { grid-area: panel; position: static; width: auto; border: 0; background: transparent; box-shadow: none; animation: none; }
+.is-editando .pulso-f6-inspector { width: 100%; border: 0; background: transparent; }
 .pulso-f6-laminas.is-editando[data-vista="variables"]:has(.pulso-mesa-variables-cuerpo > *) > .pulso-f6-inspector-marco,
 .pulso-f6-laminas.is-editando[data-vista="ajustes"] > .pulso-mesa-variables,
 .pulso-f6-laminas.is-editando:not(:has(.pulso-mesa-variables-cuerpo > *)) > .pulso-mesa-variables { display: none; }
@@ -65,47 +110,81 @@
 .pulso-mesa-variables-cuerpo .pulso-gv2-variable-trigger-copy small { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-regular); }
 
 .pulso-mesa-variables-cuerpo .pulso-gv2-variable-picker:not(.is-celda, .is-agregar) .pulso-gv2-variable-trigger-chevron { grid-column: -2 / -1; justify-self: end; }
-/* El "?" no agranda la línea del rótulo, y ninguna lista del panel lleva otro desplazamiento ni sombra. */
-.is-editando .pulso-f6-dato-rotulo .pulso-f6-ayuda { margin-block: -4px; vertical-align: middle; }
-.pulso-mesa-variables-cuerpo :is(.pulso-f6-grupos-filas, .pulso-f6-regla-filas) { max-height: none; overflow: visible; }
-.pulso-mesa-variables-cuerpo .pulso-panel { box-shadow: none; }
+/* Una tarjeta de campos: el rótulo arriba y su control debajo; un filete entre un campo y el siguiente. */
+.pulso-mesa-campos > .pulso-f6-dato { padding-block: 0; border-top: 0; }
+.pulso-mesa-campos > .pulso-f6-dato ~ .pulso-f6-dato { margin-top: var(--pulso-space-3); padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); }
+.pulso-mesa-variables-cuerpo .pulso-f6-dato.is-apilado { gap: var(--pulso-space-2); }
+.pulso-mesa-variables-cuerpo .pulso-f6-segmento:not(.pulso-mesa-vistas).pulso-gliding-tab-list > button { font-size: var(--pulso-type-body-size); line-height: 1.2; }
+.pulso-mesa-variables-cuerpo .pulso-f6-dato-rotulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-mesa-campos > .pulso-f6-dato + :not(.pulso-f6-dato, :empty) { margin-top: var(--pulso-space-3); }
+.pulso-mesa-variables-cuerpo > .pulso-f6-dato, .pulso-mapi > .pulso-f6-dato { border-top: 0; }
+/* El filtro cierra la lista: una fila. */
+.pulso-mesa-suelto.pulso-f6-dato { grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 0; }
 
-/* Una fila de Variables: el rótulo arriba y su control debajo, sin filetes entre controles sueltos. */
-.pulso-mesa-variables-cuerpo > .pulso-f6-dato, .pulso-mapi > .pulso-f6-dato { padding-block: var(--pulso-space-2); border-top: 0; }
-.pulso-mesa-variables-cuerpo > .pulso-f6-dato.is-apilado { gap: 6px; }
-.pulso-mesa-variables-cuerpo .pulso-f6-dato.is-apilado:has(> .pulso-lpreg-fichas) { row-gap: var(--pulso-space-2); }
-.pulso-mesa-variables-cuerpo .pulso-f6-segmento.pulso-gliding-tab-list > button { font-size: var(--pulso-type-body-size); line-height: 1.2; }
-.pulso-mesa-variables-cuerpo .pulso-f6-dato-rotulo { font-size: var(--pulso-type-body-size); }
-.pulso-mesa-variables-cuerpo .pulso-f6-dato-con-accion { grid-template-columns: minmax(0, 1fr) auto; margin-top: var(--pulso-space-2); padding-top: var(--pulso-space-3); border-top: 1px solid var(--pulso-border); }
-
-@media (max-height: 760px) {
-  .is-editando .pulso-f6-visor-barra { height: 46px; }
-  .is-editando .pulso-f6-lienzo { padding: 16px; }
-  .pulso-mesa-pestanas { padding: 9px 16px 7px; }
-  .pulso-mesa-variables { --pulso-mesa-margen: 16px; }
-}
-
-/* Ajustes: rótulo a la izquierda y control a la derecha. Los grupos se separan con un filete; dentro de uno, con aire. */
-.is-editando .pulso-f6-inspector-cuerpo { padding: 0 20px var(--pulso-space-6); }
+/* Ajustes: una tarjeta por tema. Rótulo a la izquierda y control a la derecha, sin filetes entre filas. */
+.is-editando .pulso-f6-panel-grafico, .is-editando .pulso-f6-grupo.is-por-temas, .is-editando .pulso-f6-grupo.is-por-temas > .pulso-f6-grupo-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-mesa-entre); min-width: 0; margin: 0; padding: 0; border: 0; }
+.is-editando .pulso-f6-grupo.is-por-temas:is(:not(:has(> .pulso-f6-grupo-cuerpo > *)), :not(:has(.pulso-mesa-tarjeta-cuerpo > *, .pulso-f6-agregados-cuerpo > *, .pulso-f6-mas-ajustes))), .is-editando .pulso-f6-grupo.is-por-temas > .pulso-f6-grupo-titulo-fijo { display: none; }
+/* La tarjeta "Respuestas" abre con el orden: su rótulo va como el de cualquier otro campo. */
+.is-editando .pulso-f6-panel-grafico .pulso-f6-grupo-titulo-fijo, .pulso-mesa-tarjeta-titulo { min-height: 0; margin: 0; padding: 0; border: 0; color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); letter-spacing: 0; line-height: 1.4; }
+.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo:not(.is-por-temas) > .pulso-f6-grupo-cuerpo { margin-top: var(--pulso-space-2); }
+/* Un tema con un solo ajuste, o que abre con el orden, se titula con el rótulo de ese ajuste: no se nombra dos veces. */
+.pulso-mesa-tarjeta:is(:has(> .pulso-mesa-tarjeta-cuerpo > .pulso-f6-dato:only-child), :has(> .pulso-mesa-tarjeta-cuerpo > [data-qa="opciones-orden"]:first-child)) > .pulso-mesa-tarjeta-titulo { display: none; }
+.is-editando .pulso-f6-inspector .pulso-mesa-tarjeta-cuerpo > :is(.pulso-f6-dato:only-child, [data-qa="opciones-orden"]:first-child) > .pulso-f6-dato-rotulo,
+.is-editando .pulso-f6-agregados-cuerpo > * > .pulso-f6-dato:first-child > .pulso-f6-dato-rotulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); }
+.is-editando .pulso-f6-inspector .pulso-mesa-tarjeta-cuerpo > .pulso-f6-dato:only-child { min-height: 0; padding-block: 0; }
+.pulso-mesa-tarjeta-titulo + * { margin-top: var(--pulso-space-2); }
 .is-editando .pulso-f6-inspector .pulso-f6-dato { min-height: 38px; box-sizing: border-box; padding-block: 5px; border-top: 0; }
 .is-editando .pulso-f6-inspector .pulso-f6-dato:has(> .pulso-switch) { grid-template-columns: minmax(0, 1fr) auto; }
 .is-editando .pulso-f6-inspector .pulso-f6-dato-rotulo, .is-editando .pulso-f6-inspector .pulso-barra-extra-rotulo { color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); }
 .is-editando .pulso-f6-inspector .pulso-f6-segmento.pulso-gliding-tab-list { height: 30px; }
 .is-editando .pulso-f6-inspector .pulso-f6-segmento.pulso-gliding-tab-list > button { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); }
-.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo { margin-top: var(--pulso-space-3); padding-top: var(--pulso-space-3); }
-.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo > .pulso-f6-grupo-titulo-fijo { min-height: 0; font-size: var(--pulso-type-card-size); line-height: 1.4; }
-/* El primer grupo con contenido abre el panel, sin filete encima. */
-.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo[data-seccion-tarjeta="datos"],
-.is-editando .pulso-f6-panel-grafico > [data-seccion-tarjeta="datos"]:not(:has(> .pulso-f6-grupo-cuerpo > *)) + .pulso-f6-grupo,
-.is-editando .pulso-f6-panel-grafico > [data-seccion-tarjeta="datos"]:not(:has(> .pulso-f6-grupo-cuerpo > *)) + [data-seccion-tarjeta="forma"]:not(:has(> .pulso-f6-grupo-cuerpo > :not(.pulso-f6-agregados), .pulso-f6-agregados-cuerpo > *)) + .pulso-f6-grupo { margin-top: 0; padding-top: var(--pulso-space-1); border-top: 0; }
-.is-editando .pulso-f6-agregados { margin-top: var(--pulso-space-1); border-top: 0; }
-.is-editando .pulso-f6-agregados:first-child { margin-top: 0; padding-top: var(--pulso-space-1); }
-.is-editando .pulso-f6-agregados-titulo { font-size: var(--pulso-type-body-size); }
-.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo > .pulso-f6-grupo-cuerpo { margin-top: 6px; }
-.is-editando .pulso-f6-panel-grafico > .pulso-f6-grupo > .pulso-f6-grupo-cuerpo:empty { margin-top: 0; }
 .is-editando .pulso-f6-inspector .pulso-f6-dato.is-apilado { row-gap: 6px; }
 .is-editando .pulso-f6-inspector :is(.pulso-f6-cats.is-elegir, .pulso-f6-nombres-base) { gap: var(--pulso-space-2); }
-/* "Más ajustes" sin nada antes: el título del grupo ya lo separa. */
-.is-editando .pulso-f6-grupo-cuerpo > .pulso-f6-mas-ajustes:first-child > .pulso-f6-grupo { margin-top: 0; border-top: 0; }
-.pulso-mesa-avisos .pulso-f6-inspector-avisos { margin: 0; padding: 0; }
-@media (max-height: 760px) { .is-editando .pulso-f6-inspector-cuerpo { padding-inline: 16px; } }
+.is-editando .pulso-f6-agregados.pulso-f6-agregados { margin: 0; padding: 0; border: 0; background: transparent; }
+.is-editando .pulso-f6-agregados-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-mesa-entre); padding: 0; }
+.is-editando .pulso-f6-agregados-cuerpo .pulso-barra-extra-cabeza > .pulso-barra-extra-rotulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); }
+.is-editando .pulso-f6-agregados-cuerpo .pulso-barra-extra { padding: 0; gap: 10px; }
+.is-editando .pulso-mesa-tarjeta-cuerpo > :not(:first-child):is(.is-apilado, .pulso-f6-orden), .is-editando .pulso-mesa-tarjeta-cuerpo > .is-apilado:has(> .pulso-od) + * { margin-top: var(--pulso-space-2); }
+.is-editando .pulso-f6-inspector .pulso-f6-dato.is-apilado:has(> .pulso-od) { padding-bottom: 0; row-gap: var(--pulso-space-2); }
+.is-editando .pulso-f6-agregados-titulo { display: none; }
+/* "Más ajustes" es una tarjeta que se pliega. */
+.is-editando .pulso-f6-mas-ajustes.pulso-f6-mas-ajustes > .pulso-f6-grupo { margin: 0; padding: 0; border: 0; }
+.is-editando .pulso-f6-mas-ajustes.pulso-f6-mas-ajustes > .pulso-f6-grupo > .pulso-f6-grupo-titulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); }
+/* El "?" no agranda la línea del rótulo, y ninguna lista del panel lleva otro desplazamiento ni sombra. */
+.is-editando .pulso-f6-dato-rotulo .pulso-f6-ayuda { margin-block: -4px; vertical-align: middle; }
+.pulso-mesa-variables-cuerpo :is(.pulso-f6-grupos-filas, .pulso-f6-regla-filas) { max-height: none; overflow: visible; }
+.pulso-mesa-variables-cuerpo .pulso-panel { box-shadow: none; }
+
+/* El resumen de diferencias ya está dentro de su tarjeta: sin otro marco, sombra ni franja. */
+.is-editando .pulso-f6-inspector .pulso-sig-caja:is(.is-neutro, .is-sugerencia) { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.is-editando .pulso-f6-inspector .pulso-sig-texto.is-referencia { padding-left: 0; border-left: 0; }
+
+/* La regla que elige las preguntas: una opción por fila, con su marca. */
+.is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list { width: 100%; height: auto; gap: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.is-editando .pulso-f6-regla-tipos > .pulso-gliding-tab-indicator { display: none; }
+.is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0; color: var(--pulso-text); font-weight: var(--pulso-weight-regular); }
+.is-editando .pulso-f6-regla-tipo::before { content: ""; flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--pulso-text-faint); border-radius: 50%; background: var(--pulso-surface); }
+.is-editando .pulso-f6-regla-tipo[aria-checked="true"]::before { border: 5px solid var(--module-accent); }
+.is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo[aria-checked="true"] { font-weight: var(--pulso-weight-semibold); }
+.is-editando .pulso-f6-agregados .pulso-barra-extra + :not(:empty) { margin-top: var(--pulso-space-3); }
+
+/* La primera fila de una tarjeta empieza en su relleno, tenga o no título encima. */
+.is-editando .pulso-f6-inspector .pulso-mesa-tarjeta:is(:has(> .pulso-mesa-tarjeta-cuerpo > .pulso-f6-dato:only-child), :has(> .pulso-mesa-tarjeta-cuerpo > [data-qa="opciones-orden"]:first-child)) > .pulso-mesa-tarjeta-cuerpo { margin-top: 0; }
+.is-editando .pulso-f6-inspector .pulso-f6-agregados-cuerpo > * > .pulso-f6-dato:first-child { min-height: 0; padding-top: 0; }
+.is-editando .pulso-f6-inspector .pulso-f6-agregados-cuerpo > * > .pulso-f6-dato:only-child { padding-block: 0; }
+.pulso-mesa-variables-cuerpo .pulso-lg-titulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); }
+
+/* Lo heredado informa: el formato y sus rasgos en una sola superficie. */
+.is-editando .pulso-f6-heredado .pulso-formato-rasgos { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.is-editando .pulso-f6-heredado .pulso-formato-rasgo { border: 0; background: var(--pulso-surface-3); box-shadow: none; }
+.is-editando .pulso-f6-heredado .pulso-pg-cuerpo { padding: 0; border: 0; background: transparent; }
+
+/* Los lados de la escala, con el nombre completo de cada respuesta. */
+.is-editando .pulso-f6-lados-nivel { display: grid; place-items: center; min-height: 38px; line-height: 1.2; text-overflow: clip; white-space: normal; }
+
+/* La tabla de temas: filetes y encabezados en el mismo margen que el resto de la tarjeta. */
+.pulso-mesa-campos .pulso-tv-marco { margin-inline: 0; }
+.pulso-mesa-campos .pulso-tv :is(th, td).pulso-tv-enunciado { padding-left: 0; }
+.pulso-mesa-campos .pulso-tv thead th:not(.pulso-tv-enunciado) { padding-left: var(--pulso-space-2); }
+.pulso-mesa-campos .pulso-tv :is(th, td).pulso-tv-acciones { width: 24px; padding-right: 0; }
+.pulso-mesa-campos .pulso-tv tbody th.pulso-tv-enunciado { padding-block: 6px; }

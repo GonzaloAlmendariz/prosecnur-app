@@ -31,7 +31,6 @@ const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
 
 /** Foto del 2 nov 2026. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
-  "BarraExtraControl.css": 1,
   "armarDesde/armarDesde.css": 1,
   "avisosExportacion/avisosExportacion.css": 3,
   "compartir/compartir.css": 2,
@@ -52,6 +51,8 @@ const SNAPSHOT: Record<string, number> = {
   "laminas/guias/guias.css": 3,
   "laminas/inspectorLamina.css": 4,
   "laminas/laminasWorkbench.css": 1,
+  // El botón de una opción con dibujo, en su grupo de una sola elección y suelto (antes, la ficha de BarraExtraControl.css).
+  "laminas/opcionesDibujadas/opcionesDibujadas.css": 2,
   "laminas/ordenCategorias.css": 2,
   "laminas/panelAvisos.css": 1,
   "laminas/selectores/selectores.css": 5,

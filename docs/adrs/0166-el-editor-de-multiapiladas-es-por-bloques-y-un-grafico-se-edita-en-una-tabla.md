@@ -46,7 +46,8 @@ dos zonas a la vez:
 
 - La lámina, con las cifras del motor, en el espacio mayor.
 - Un panel a la derecha con dos pestañas. "Variables" dice qué preguntas usa el gráfico y de qué forma, y termina con el
-  filtro de casos. "Ajustes" reúne lo demás en los grupos fijos (Datos, Forma con sus Agregados, Detalle y Lo heredado).
+  filtro de casos. "Ajustes" reúne lo demás por tema (el dibujo del tipo, Orden, Cifras, Ejes, Textos, las columnas
+  agregadas y Lo heredado), una tarjeta por tema.
 
 En "Variables" la forma de la lista depende de lo que dibuja el gráfico:
 
@@ -61,6 +62,16 @@ Señalar una fila señala su barra en la lámina, y al revés. Pulsar una barra 
 identificadores que el motor envía en cada fila (`id` y `grupo_id`), nunca de los rótulos ni de la posición.
 
 Se pasa de una lámina a otra desde la barra superior.
+
+Los dos paneles son tarjetas (dirección visual elegida por Gonzalo el 2026-12-25) y su contenido depende del tipo:
+
+- La cabecera dice el tipo y cuánto dibuja ("6 barras, 5 respuestas").
+- Con qué se hace el gráfico va entero en "Variables": las preguntas, la variable de grupo, las respuestas y los grupos.
+  Los grupos fijos del panel siguen en el código (`data-seccion-tarjeta`) para los enlaces directos.
+- Las respuestas y los grupos que se pueden quitar van en lista, con su casilla y su cifra. Si la cifra no es la del
+  gráfico (varias preguntas, un ordenamiento), no se muestra.
+- Una opción que cambia el dibujo se elige por su dibujo (`opcionesDibujadas/`). Un tipo nuevo agrega ahí el suyo.
+- Una opción del motor se ofrece solo si se comprobó que cambia la lámina.
 
 ### 3. Una pieza por función en todos los tipos
 

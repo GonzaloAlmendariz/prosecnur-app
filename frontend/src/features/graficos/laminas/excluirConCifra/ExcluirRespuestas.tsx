@@ -27,9 +27,10 @@ type Props = {
   valor: unknown;
   onCambio: (codigos: string[]) => void;
   textoRespaldo: ReactNode;
+  variasPreguntas?: boolean;
 };
 
-export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, args, argName, valor, onCambio, textoRespaldo }: Props) {
+export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, args, argName, valor, onCambio, textoRespaldo, variasPreguntas = false }: Props) {
   // Las fichas y su lista, sobre la base de la lámina (sus filtros): la misma que cuenta el motor.
   const filtros = filtrosDeLaLamina(args.filtros);
   const cats = useCategoriasGrafico(variable, scope, graficador, filtros);
@@ -65,7 +66,7 @@ export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, a
   const conEfecto = !!actual && !actual.sinDetalle && !!sondeada && !det[SONDEO]?.sinDetalle;
 
   return (
-    <SelectorCategorias id={id} etiqueta={etiqueta} variable={variable} scope={scope} graficador={graficador} valor={valor} modo="excluir" filtros={filtros}
+    <SelectorCategorias id={id} etiqueta={etiqueta} variable={variable} scope={scope} graficador={graficador} valor={valor} modo="excluir" filtros={filtros} variasPreguntas={variasPreguntas}
       textoRespaldo={textoRespaldo} nota={null} onCambio={onCambio} cifraDe={cifraDe} onSondear={setSondeo}
       estado={<CifraEstado texto={base} vigente={!!actual?.vigente && (!elegidos.length || !!sin?.vigente)} esperando={!actual?.sinDetalle && !actual?.vigente} qa="excluir-base" />}
       efecto={conEfecto ? (

@@ -1,14 +1,11 @@
 /* Editor de multiapiladas y nombre y sugerencias de los temas (que también usan el radar, la brecha y la serie). Una
    columna: el panel es el dueño del desplazamiento. Solo tokens. */
-.pulso-mapi { display: flex; flex-direction: column; min-width: 0; }
-/* Con la lista corta, el pie queda al fondo del panel; con la larga, a la vista mientras se recorre. */
-.pulso-mesa-variables-cuerpo.pulso-f6-datos:has(> .pulso-mapi) { padding-bottom: 0; }
+.pulso-mapi { display: flex; flex-direction: column; gap: var(--pulso-mesa-entre, var(--pulso-space-3)); min-width: 0; }
 .pulso-mesa-variables-cuerpo > .pulso-mapi { flex: 1 0 auto; }
-.pulso-mapi-bloques { min-width: 0; }
-.pulso-mapi-bloque { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; padding-block: var(--pulso-space-1) var(--pulso-space-2); }
-.pulso-mapi-bloque + .pulso-mapi-bloque { margin-inline: calc(-1 * var(--pulso-mesa-margen, 0px)); padding: var(--pulso-space-3) var(--pulso-mesa-margen, 0px) var(--pulso-space-2); border-top: 6px solid var(--pulso-bg); }
-.pulso-mapi-bloque-cabeza { display: flex; align-items: center; gap: var(--pulso-space-2); min-width: 0; margin-right: calc(-1 * var(--pulso-space-2)); }
-.pulso-mapi-bloque-cabeza > h5 { flex: none; max-width: 60%; margin: 0; color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-bold); overflow-wrap: anywhere; }
+.pulso-mapi-bloques { display: grid; gap: var(--pulso-space-5); min-width: 0; }
+.pulso-mapi-bloque { display: flex; flex-direction: column; gap: var(--pulso-mesa-entre, var(--pulso-space-3)); min-width: 0; }
+.pulso-mapi-bloque-cabeza { display: flex; align-items: center; gap: var(--pulso-space-2); min-width: 0; margin-bottom: calc(-1 * var(--pulso-space-1)); padding-left: 6px; }
+.pulso-mapi-bloque-cabeza > h5 { flex: none; max-width: 60%; margin: 0; color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); overflow-wrap: anywhere; }
 .pulso-mapi-bloque-escala { flex: 1; min-width: 0; overflow: hidden; color: var(--pulso-text-faint); font-size: var(--pulso-type-body-size); text-overflow: ellipsis; white-space: nowrap; }
 
 /* Cada barra: rótulo a la izquierda y las tres opciones a la derecha. */
@@ -45,7 +42,6 @@
 .pulso-mapi-sugerencia-escala { flex: none; color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
 @media (prefers-reduced-motion: reduce) { .pulso-mapi-sugerencia { transition: none; } }
 /* Tope de seis barras (2026-10-14): el conteo va al lado de "Agregar bloque" y solo cambia de tono si ya se pasó. */
-.pulso-mapi-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-1) var(--pulso-space-3); margin-top: auto; padding-block: 10px; border-top: 1px solid var(--pulso-border); background: var(--pulso-surface); }
-.pulso-mesa-variables-cuerpo .pulso-mapi-pie { position: sticky; bottom: 0; z-index: 2; margin-inline: calc(-1 * var(--pulso-mesa-margen)); padding-inline: var(--pulso-mesa-margen); }
+.pulso-mapi-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-1) var(--pulso-space-3); padding-left: 6px; }
 .pulso-mapi-conteo { color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; }
 .pulso-mapi-conteo.is-excede { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }

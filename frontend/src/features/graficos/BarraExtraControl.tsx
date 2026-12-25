@@ -23,6 +23,8 @@ import {
   type OpcionBarraExtra,
 } from "./barraExtra";
 import { Top2BoxSelector } from "./Top2BoxSelector";
+import { dibujoDeOpcion } from "./laminas/opcionesDibujadas/dibujos";
+import "./laminas/opcionesDibujadas/opcionesDibujadas.css";
 import "./BarraExtraControl.css";
 import { CargaDeBloque } from "../../components/CargaDeBloque";
 
@@ -97,7 +99,7 @@ export function BarraExtraControl({
 
       {encendida && (
         <>
-          <div role="group" aria-label={`Qué muestra la ${rotulo.toLowerCase()}`} className="pulso-barra-extra-chips" data-qa={`${qa}-opciones`}>
+          <div role="group" aria-label={`Qué muestra la ${rotulo.toLowerCase()}`} className="pulso-od-fila" data-qa={`${qa}-opciones`}>
             {OPCIONES_BARRA_EXTRA.map((o) => {
               const e = estadoOpcion(valor, o);
               const inactivo = e.deshabilitada || bloqueada(o);
@@ -105,13 +107,14 @@ export function BarraExtraControl({
                 <button
                   key={o}
                   type="button"
-                  className="pulso-barra-extra-chip"
+                  className="pulso-od-boton"
                   aria-pressed={e.activa}
                   disabled={inactivo}
                   title={e.motivo ?? (bloqueada(o) ? bottomBloqueado : AYUDA_OPCION[o])}
                   onClick={() => alElegir(o)}
                 >
-                  {ROTULO_OPCION[o]}
+                  {dibujoDeOpcion("", "barra_extra", o)}
+                  <span className="pulso-od-rotulo">{ROTULO_OPCION[o]}</span>
                 </button>
               );
             })}

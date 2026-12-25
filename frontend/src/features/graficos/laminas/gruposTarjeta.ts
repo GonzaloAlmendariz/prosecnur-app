@@ -48,10 +48,10 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   var: DATOS, vars: DATOS, regla: DATOS, modo: DATOS, scope: DATOS, ubigeo: DATOS, unit: DATOS, coverage_mode: DATOS,
   area: DATOS, nivel: DATOS, recorte: DATOS, por_zonas: DATOS, juntar: DATOS, agrupar_lista: DATOS, medida: DATOS, unidad: DATOS, otra_respuesta: DATOS,
   cruces: DATOS, cruce: DATOS, grupos: DATOS, grupo: DATOS, excluir_opciones: DATOS, excluir_grupos: DATOS,
-  series: DATOS, total_arriba: DATOS, segmentos_total: DATOS, grafico_sub: DATOS, tabla_encabezados: DATOS,
+  series: DATOS, total_arriba: DATOS, segmentos_total: DATOS, tabla_encabezados: DATOS,
   categoria: DATOS, universos: DATOS, variable: DATOS, universo_categorias: DATOS, tolerancia_pts: DATOS,
   // Forma: la forma elegida y lo que cuenta
-  estilo: FORMA, forma: FORMA, fallback_pocos: FORMA, disposicion: FORMA,
+  estilo: FORMA, forma: FORMA, fallback_pocos: FORMA, disposicion: FORMA, grafico_sub: FORMA,
   corte: FORMA, corte_etiqueta: FORMA, metrica: FORMA, direccion_escala: FORMA, n_negativas: FORMA,
   incluir_neutro: FORMA, referencia: FORMA, tipo_rango: FORMA, mostrar_significancia: FORMA, cortes: FORMA, cortes_chip: FORMA,
   min_n: FORMA, sm_omit_na: FORMA, paleta_calor: FORMA, color_calor: FORMA,
@@ -71,6 +71,8 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   marca_mediana: DETALLE, mostrar_frecuencia: DETALLE, titulo_seccion: DETALLE, publico: DETALLE,
   casos_leyenda: DETALLE, nombre_nivel: DETALLE, lectura: DETALLE, rotulo_total: DETALLE, encuadre: DETALLE, puntos: DETALLE,
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
+  orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
+  etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
 };
 
 /**
@@ -82,6 +84,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "orden_barras", "orden", "orden_periodos", "max_categorias", "top_k", "top_n", "primeros", "agrupar_resto_en_otros", "etiqueta_otros",
   "mostrar_leyenda", "casos_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
+  "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
 ]);
 
 /** ¿El campo del Detalle va a la vista o plegado en "Más ajustes"? */

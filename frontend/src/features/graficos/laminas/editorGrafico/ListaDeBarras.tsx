@@ -9,6 +9,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { textoPlano } from "../../textoPlano";
 import { parseVarRef, type VarWithSource } from "../../useVariables";
 import { CeldaDeBarra, casosDe } from "./CeldaDeBarra";
+import { DistribucionDeBarra } from "./DistribucionDeBarra";
 import type { BarraDibujada } from "./graficoEnEdicion";
 import "./listaDeBarras.css";
 
@@ -68,13 +69,14 @@ export function BarraDePublico({ publico, conTexto = false, nota, ...leida }: Le
       <span className="pulso-lb-codigo">{variable ? parseVarRef(refPregunta).name : `${parseVarRef(refPregunta).name}, no está en la base`}</span>
       {typeof n === "number" && <span className="pulso-lb-casos" aria-label={casosDe(n)}>{casosDe(n)}</span>}
       {propio && conTexto && <span className="pulso-lb-otro">{propio}</span>}
+      <DistribucionDeBarra barra={leida.barra} />
       {nota}
     </span>
   );
 }
 
 /** Lo que se lee en la fila de una pregunta que es una barra: su enunciado y, debajo, código, público y casos. */
-export function BarraDePregunta({ texto, codigo, publico, casos, nota }: { texto: string; codigo?: string; publico?: string; casos?: string; nota?: ReactNode }) {
+export function BarraDePregunta({ texto, codigo, publico, casos, barra, nota }: { texto: string; codigo?: string; publico?: string; casos?: string; barra?: BarraDibujada; nota?: ReactNode }) {
   return (
     <span className="pulso-lb-pregunta">
       <span className="pulso-lb-texto">{texto}</span>
@@ -85,6 +87,7 @@ export function BarraDePregunta({ texto, codigo, publico, casos, nota }: { texto
           {casos && <span className="pulso-lb-casos">{casos}</span>}
         </span>
       )}
+      <DistribucionDeBarra barra={barra} />
       {nota}
     </span>
   );

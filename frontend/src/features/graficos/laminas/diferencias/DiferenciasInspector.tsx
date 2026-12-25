@@ -196,6 +196,9 @@ function Resumen({ lamina, regla, estado, etiquetaCruce, onQuitarCruce, onVerPor
   const c = conteosLamina(lamina);
   const chicos = gruposNoComparables(lamina.grupos);
   const redaccion = redaccionLamina(lamina.pares);
+  const notaChicos = notaBasesChicas((regla ?? REGLA_DIFERENCIAS_POR_DEFECTO).base_minima);
+  // La nota de la lámina puede ser la misma de las bases chicas, que abajo lleva además qué grupos son.
+  const notaPropia = chicos.length > 0 && lamina.nota?.replace(/\s+/g, " ").trim() === notaChicos ? "" : lamina.nota;
   const copiar = () => {
     copiarTexto(redaccion).then(() => toast.exito("Redacción copiada")).catch(() => toast.error("No se pudo copiar la redacción"));
   };
@@ -208,10 +211,10 @@ function Resumen({ lamina, regla, estado, etiquetaCruce, onQuitarCruce, onVerPor
         {estado === "con_marcas" && <li className="pulso-sig-chip is-fragil">{c.fragiles === 1 ? "1 frágil" : `${c.fragiles} frágiles`}</li>}
         <li className="pulso-sig-chip">{c.bajoUmbral} bajo el umbral</li>
       </ul>
-      <p className="pulso-sig-texto">{estado === "ninguna" ? (lamina.nota || "Ninguna diferencia entre grupos es significativa. La nota lo dice en la lámina.") : descripcionComparacion(lamina, etiquetaCruce)}</p>
+      <p className="pulso-sig-texto">{estado === "ninguna" ? (notaPropia || "Ninguna diferencia entre grupos es significativa. La nota lo dice en la lámina.") : descripcionComparacion(lamina, etiquetaCruce)}</p>
       {chicos.length > 0 && (
         <p className="pulso-sig-texto is-referencia">
-          {notaBasesChicas((regla ?? REGLA_DIFERENCIAS_POR_DEFECTO).base_minima)} {chicos.join("; ")}.
+          {notaChicos} {chicos.join("; ")}.
         </p>
       )}
       {estado === "con_marcas" ? (

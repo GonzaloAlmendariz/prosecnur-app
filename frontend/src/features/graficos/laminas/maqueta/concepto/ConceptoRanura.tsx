@@ -35,7 +35,7 @@ export function ConceptoRanura({ clave, recalculando = false, enEdicion = false,
   return (
     <svg className={`pulso-concepto${nuevo && hay ? " is-entrada" : ""}${recalculando ? " is-recalculando" : ""}`} viewBox={`0 0 ${escena.w} ${escena.h}`} preserveAspectRatio="xMidYMid meet"
       aria-hidden="true" focusable="false" data-concepto={dibujo?.forma ?? "espera"}>
-      {escena.piezas.map((p, i) => p.tipo === "zona" ? (enEdicion ? <ZonaDeBarra key={`zona-${p.fila}`} zona={p} /> : null) : <PiezaConcepto key={`${p.tipo}-${i}`} p={p} />)}
+      {escena.piezas.map((p, i) => p.tipo === "zona" ? (enEdicion ? <ZonaDeBarra key={`zona-${p.fila}-${i}`} zona={p} /> : null) : <PiezaConcepto key={`${p.tipo}-${i}`} p={p} />)}
     </svg>
   );
 }

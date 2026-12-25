@@ -501,7 +501,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
         onCambiarGrafico={abrirSelectorGrafico}
         onInsertarLamina={() => abrirSelectorLamina("insertar")}
         formas={vista.formas}
-        edicion={editando ? { onVolver: volverDeEdicion, zonaTipo: setZonaTipo } : null}
+        edicion={editando ? { onVolver: volverDeEdicion } : null}
         onEditarEnFormato={(pieza) => navigate({ pathname: location.pathname, search: searchDePiezaIdentidad(location.search, pieza) })}
       />
       <div
@@ -523,7 +523,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
           onCambiarGrafico={abrirSelectorGrafico}
         />
       </div>
-      {editando && <PestanasDeEdicion zonaAvisos={setZonaAvisos} />}
+      {editando && <PestanasDeEdicion zonaTipo={setZonaTipo} zonaAvisos={setZonaAvisos} />}
       {editando && <ZonaVariables ref={setZonaVariables} />}
       <EditorAmplio />
       {avisos.abierto && <PanelAvisos panel={avisos} grupos={grupos} estructura={estructura} onIr={irA} enfocarAlAbrir={avisosDesdeModal} coloresPendientes={coloresPendientes} baseImplicita={baseImplicita}

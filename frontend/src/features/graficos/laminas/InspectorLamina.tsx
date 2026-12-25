@@ -6,7 +6,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { escapeDeComboboxAbierto } from "./useSideoverModal";
-import { ArrowLeft, BarChart3, ChevronDown } from "../../../vendor/lucide-react";
+import { ArrowLeft, BarChart3 } from "../../../vendor/lucide-react";
 import type { GraficadorRef, Slide } from "../../../api/graficos";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -14,11 +14,13 @@ import { avisoDentroDeLamina } from "./avisoEnLamina";
 import { faltaEnLamina } from "./faltaLamina";
 import { DatosGrafico } from "./DatosGrafico";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
+import { ResumenDelGrafico } from "./editorGrafico/ResumenDelGrafico";
 import { AvisosLamina } from "./AvisosLamina";
 import { UnaLaminaSalida } from "./UnaLaminaSalida";
 import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
+import { nombreTipo } from "../catalogoGraficos";
 import { conSlideMeta, leerSlideMeta } from "../slideMeta";
 import { IconoTipo } from "../iconos/IconoTipo";
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
@@ -294,14 +296,17 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
-  // En la mesa de edición el tipo es un solo botón de la barra: su nombre abre el catálogo.
+  // En la mesa de edición el tipo encabeza el panel, sobre sus pestañas.
   const cabezaForma = mesa ? (
     <EnZona zona="tipo">
-      <PulsoButton ref={cambiarRef} variant="ghost" className="pulso-mesa-tipo-boton" data-qa="forma-del-grafico" aria-haspopup="dialog"
-        title="Cambiar el tipo de gráfico" aria-label={`${nombre}, cambiar el tipo del ${rotulo}`} onClick={() => onCambiarGrafico(k)}>
-        {tecnico && <span className="pulso-f6-ranura-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
-        <span className="pulso-mesa-tipo-nombre">{nombre}</span>
-        <ChevronDown aria-hidden="true" />
+      {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
+      <span className="pulso-mesa-tipo-texto">
+        <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}</strong>
+        <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
+      </span>
+      <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"
+        aria-label={`Cambiar el tipo del ${rotulo}`} onClick={() => onCambiarGrafico(k)}>
+        {tecnico ? "Cambiar" : "Elegir"}
       </PulsoButton>
     </EnZona>
   ) : (

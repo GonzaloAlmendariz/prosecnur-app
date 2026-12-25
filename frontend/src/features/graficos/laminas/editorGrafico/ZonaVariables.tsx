@@ -1,15 +1,16 @@
-// El panel de la mesa de edición: sus dos pestañas y la zona de Variables. El contenido lo pone el panel del gráfico
+// El panel de la mesa de edición: su cabecera (el tipo del gráfico y las dos pestañas) y la zona de Variables. El contenido lo pone el panel del gráfico
 // (EnZona). La pestaña Ajustes es el inspector de siempre, que ocupa la misma zona (mesaEdicion.css).
 
 import { forwardRef } from "react";
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
 import { useEdicionUi, type VistaEdicion } from "./graficoEnEdicion";
 
-export function PestanasDeEdicion({ zonaAvisos }: { zonaAvisos: (el: HTMLElement | null) => void }) {
+export function PestanasDeEdicion({ zonaTipo, zonaAvisos }: { zonaTipo: (el: HTMLElement | null) => void; zonaAvisos: (el: HTMLElement | null) => void }) {
   const vista = useEdicionUi((s) => s.vista);
   return (
-    <div className="pulso-mesa-pestanas">
-      <RadioSegmentado<VistaEdicion> etiqueta="Panel del gráfico" ancho className="pulso-mesa-vistas" valor={vista}
+    <div className="pulso-mesa-cabecera">
+      <div ref={zonaTipo} className="pulso-mesa-tipo" />
+      <RadioSegmentado<VistaEdicion> etiqueta="Panel del gráfico" className="pulso-mesa-vistas" valor={vista}
         onCambiar={(v) => useEdicionUi.setState({ vista: v })}
         opciones={[{ clave: "variables", rotulo: "Variables" }, { clave: "ajustes", rotulo: "Ajustes" }]} />
       <div ref={zonaAvisos} className="pulso-mesa-avisos" />
