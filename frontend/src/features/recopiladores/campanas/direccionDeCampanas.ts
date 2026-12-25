@@ -3,6 +3,10 @@
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
 import { conCampana, conNivel } from "../../../lib/navegacion/direccion";
+import { PROSECNUR_MODULES } from "../../../lib/modules";
+import { etapasCerradasDe } from "./etapasDeMaterial";
+import { ETAPAS, type Etapa } from "./etapas";
+import { etapaVigente } from "./etapaSegunCampo";
 import type { DireccionDeCampanas } from "./redirecciones";
 
 export const RUTA_MATERIAL_CAMPO = "/material-campo";
@@ -23,17 +27,34 @@ export function searchDeCampanas(search: string, direccion: DireccionDeCampanas)
   return out;
 }
 
+/** Lo que decide el aterrizaje; una campaña recién creada solo tiene id y tipo, y abre en Preparación. */
+export type CampanaPorAbrir = Pick<CampanaMaterial, "id" | "tipo"> & Partial<Pick<CampanaMaterial, "archived" | "secciones_cerradas" | "en_campo">>;
+
+/**
+ * La etapa donde se retoma una campaña (ADR 0167): con el campo empezado, Seguimiento o Cierre; antes, la primera
+ * etapa que nadie cerró. Cerrada entera, Cierre.
+ */
+export function etapaDeApertura(campana: CampanaPorAbrir): Etapa {
+  const c = { ...campana, archived: campana.archived ?? false };
+  const cerradas = etapasCerradasDe(c) ?? [];
+  return etapaVigente(c) ?? ETAPAS.find((e) => !cerradas.includes(e)) ?? "cierre";
+}
+
+/** La primera pestaña de la etapa según el manifiesto: es donde aterriza al pulsar la etapa. */
+function primeraPestana(tipo: string, etapa: Etapa): string {
+  const modo = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos?.find((m) => m.id === tipo);
+  return modo?.sections.find((s) => s.id === etapa)?.tabs?.[0]?.id ?? "";
+}
+
 /** Donde aterriza una campaña al abrirla desde la lista. */
-export function direccionDeApertura(campana: Pick<CampanaMaterial, "id" | "tipo">): DireccionDeCampanas {
-  if (campana.tipo === "correo") return { modo: "correo", campana: campana.id, seccion: "preparacion", pestana: "contactos" };
-  if (campana.tipo === "telefonica") return { modo: "telefonica", campana: campana.id, seccion: "preparacion", pestana: "casos" };
+export function direccionDeApertura(campana: CampanaPorAbrir): DireccionDeCampanas {
   // Una supervisión por lote de antes no tiene vista propia: con solo su id, la dirección lleva al corte de su lote en
   // la telefónica (redirecciones.ts, decisión de Gonzalo 2026-12-11).
   if (campana.tipo === "supervision") return { campana: campana.id };
-  if (campana.tipo === "territorial") return { modo: "territorial", campana: campana.id, seccion: "preparacion", pestana: "manzanas" };
-  return { modo: campana.tipo, campana: campana.id, seccion: "preparacion", pestana: "fuente" };
+  const seccion = etapaDeApertura(campana);
+  return { modo: campana.tipo, campana: campana.id, seccion, pestana: primeraPestana(campana.tipo, seccion) };
 }
 
-export function hrefDeCampana(campana: Pick<CampanaMaterial, "id" | "tipo">): string {
+export function hrefDeCampana(campana: CampanaPorAbrir): string {
   return `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", direccionDeApertura(campana))}`;
 }
