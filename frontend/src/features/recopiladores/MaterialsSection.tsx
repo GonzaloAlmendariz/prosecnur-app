@@ -61,7 +61,7 @@ type Props = {
 // `bloquesDeMaterial.ts`; se reexportan aquí por compatibilidad.
 export { bindingLabel, materialFieldBinding, materialFieldCanvasLabel } from "./bloquesDeMaterial";
 
-const A_ACCESOS = serializarDireccion({ modulo: "material-campo", seccion: "preparacion", pestana: "canales" });
+const A_ACCESOS = serializarDireccion({ modulo: "material-campo", modo: "aulas", seccion: "preparacion", pestana: "canales" });
 const SIN_UNIDADES: readonly CollectionUnit[] = [];
 
 // Semilla vacía: sólo ocupa el estado hasta que resuelve el GET, y no se

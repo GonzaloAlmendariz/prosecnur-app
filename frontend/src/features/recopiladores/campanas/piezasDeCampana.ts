@@ -115,10 +115,10 @@ function textoDeMaterial(c: CampanaMaterial, p: Pieza): Texto {
       detalle: p.estado === "cambio" ? "Los enlaces cambiaron: se preparan otra vez" : p.estado === "listo" ? "Una ficha por aula" : "Falta preparar los enlaces",
       href: p.estado === "listo" ? aEtapa(c, "salida", "paquetes") : aEtapa(c, "preparacion", "vinculacion"),
     };
-    case "hoja": return { valor: "Libro de barrido", detalle: cuando ? `En Google Sheets desde el ${cuando}` : "En Google Sheets", href: aEtapa(c, "preparacion", "plantilla") };
-    case "hoja_del_cliente": return { valor: "Hoja del cliente", detalle: "La que lee Monitoreo", href: aEtapa(c, "preparacion", "plantilla") };
-    case "hoja_de_monitoreo": return { valor: "Hoja de llamadas", detalle: "Conectada desde Monitoreo", href: aEtapa(c, "preparacion", "plantilla") };
-    case "excel": return { valor: "Libro de barrido", detalle: cuando ? `Descargado el ${cuando}` : "Descargado", href: aEtapa(c, "preparacion", "plantilla") };
+    case "hoja": return { valor: "Libro de barrido", detalle: cuando ? `En Google Sheets desde el ${cuando}` : "En Google Sheets", href: aEtapa(c, "salida", "entrega") };
+    case "hoja_del_cliente": return { valor: "Hoja del cliente", detalle: "La que lee Monitoreo", href: aEtapa(c, "salida", "entrega") };
+    case "hoja_de_monitoreo": return { valor: "Hoja de llamadas", detalle: "Conectada desde Monitoreo", href: aEtapa(c, "salida", "entrega") };
+    case "excel": return { valor: "Libro de barrido", detalle: cuando ? `Descargado el ${cuando}` : "Descargado", href: aEtapa(c, "salida", "entrega") };
     case "sin_hoja": return { valor: "Sin libro de barrido", detalle: "Falta generarlo", href: aEtapa(c, "salida", "asignacion") };
     case "aprobado": return { valor: "Correo aprobado", detalle: cuando ? `Por el cliente, el ${cuando}` : "Por el cliente", href: aEtapa(c, "preparacion", "editor") };
     case "cambio_despues": return { valor: "Correo modificado", detalle: `${formatoConteoDe(n(p.extra), "cambio")} después de la aprobación`, href: aEtapa(c, "revision", "aprobacion") };
