@@ -26,6 +26,7 @@ import { Alert } from "../../../components/Alert";
 import { ArchivoLocal } from "../../../components/entregables/archivoLocal";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { Panel } from "../../../components/Panel";
@@ -63,7 +64,7 @@ function mensajeDe(e: unknown): string {
   if (e instanceof MaterialPreviewError && e.code === PREVIEW_UNAVAILABLE) {
     return "Este equipo no puede dibujar imágenes PNG, así que las fichas no se ven aquí; el PDF del lote sí se genera.";
   }
-  return e instanceof Error ? e.message.replace(/\s\u00b7\sE_[A-Z_]+$/, "") : "No se pudo dibujar la ficha.";
+  return mensajeDeError(e, "No se pudo dibujar la ficha.");
 }
 
 export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {

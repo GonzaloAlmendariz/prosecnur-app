@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { apiFichasImprimibles, type FichasImprimibles } from "../../../api/materialFichas";
 import type { CollectionUnit } from "../../../api/recopiladores";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -67,7 +68,7 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
 
   const leer = useCallback(() => apiFichasImprimibles()
     .then((r) => { setLectura(r); setError(""); })
-    .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo leer la agenda de las aulas.")), []);
+    .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo leer la agenda de las aulas."))), []);
   useEffect(() => { void leer(); }, [leer, unidades]);
 
   const filas = useMemo(() => {

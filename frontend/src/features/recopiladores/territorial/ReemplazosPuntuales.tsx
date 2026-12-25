@@ -16,6 +16,7 @@ import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -67,7 +68,7 @@ export function ReemplazosPuntuales({ campaignId, unidades, hojas, onRecargar, f
 
   const leer = useCallback(() => apiReemplazosEntregados(campaignId)
     .then((r) => { setEntregados(r); setError(""); })
-    .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudieron leer los reemplazos entregados.")), [campaignId]);
+    .catch((e: unknown) => setError(mensajeDeError(e, "No se pudieron leer los reemplazos entregados."))), [campaignId]);
   useEffect(() => { void leer(); }, [leer]);
 
   const ss = config?.sample_size;
@@ -137,7 +138,7 @@ export function ReemplazosPuntuales({ campaignId, unidades, hojas, onRecargar, f
       id: "quitar", encabezado: "Quitar", ancho: 96,
       cabecera: <span className="pulso-sr-only">Quitar</span>,
       celda: (r) => (
-        <PulsoButton variant="ghost" size="sm" aria-label={`Quitar ${r.label || r.id_manzana}`} onClick={() => { quitar(r).catch((e: unknown) => setError(e instanceof Error ? e.message : "No se pudo quitar el reemplazo.")); }}>
+        <PulsoButton variant="ghost" size="sm" aria-label={`Quitar ${r.label || r.id_manzana}`} onClick={() => { quitar(r).catch((e: unknown) => setError(mensajeDeError(e, "No se pudo quitar el reemplazo."))); }}>
           Quitar
         </PulsoButton>
       ),
