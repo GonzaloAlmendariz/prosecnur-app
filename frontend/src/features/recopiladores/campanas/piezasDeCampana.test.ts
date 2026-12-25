@@ -85,6 +85,11 @@ describe("los pendientes del estudio", () => {
     expect(p.map((x) => [x.id, x.urgente])).toEqual([["correo.egresados/material", true], ["correo.egresados/fecha", true]]);
   });
 
+  it("el reparto que no coincide con la hoja de llamadas se avisa y lleva a la asignación", () => {
+    const [p] = pendientesDelEstudio([tel], [preparar(tel, { ...LISTAS, responsable: { estado: "cambio", clave: "reparto_distinto", hecho: 10, total: 10, extra: 535 } })]);
+    expect(p).toMatchObject({ texto: "535 casos con otro operador en la hoja de llamadas", rotuloAccion: "Revisar reparto", urgente: true });
+  });
+
   it("sin muestra, la campaña tiene un solo pendiente", () => {
     const falta = { estado: "falta", clave: "sin_envio" };
     const p = pendientesDelEstudio([ump], [preparar(ump, { muestra: falta, material: falta, responsable: falta, fecha: { estado: "no_aplica", clave: "plan_de_campo" }, entrega: falta })]);

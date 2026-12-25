@@ -142,6 +142,7 @@ function textoDeResponsable(c: CampanaMaterial, p: Pieza): Texto {
     };
     case "sin_equipo": return { valor: "Sin equipo", detalle: "El padrón se carga en Monitoreo", href: serializarDireccion({ modulo: "monitoreo", modo: "territorial", seccion: "insumos", pestana: "padron" }) };
     case "operadores": return { valor: formatoConteoDe(n(p.hecho), "operador", "operadores"), detalle: "Con sus casos repartidos", href: aEtapa(c, "salida", "asignacion") };
+    case "reparto_distinto": return { valor: formatoConteoDe(n(p.hecho), "operador", "operadores"), detalle: `${formatoConteoDe(n(p.extra), "caso")} de otro operador en la hoja`, href: aEtapa(c, "salida", "asignacion") };
     case "cuotas_sin_operador": return { valor: formatoConteoDe(n(p.hecho), "operador", "operadores"), detalle: `${formatoConteoDe(n(p.extra), "cuota")} sin operador: ${p.nombre}`, href: aEtapa(c, "salida", "asignacion") };
     case "sin_operadores": return { valor: "Sin operadores", detalle: "Falta la lista del equipo", href: aEtapa(c, "preparacion", "operadores") };
     // Quién aplica y cuándo se coordina en las tablas del estudio, que son de Monitoreo.
@@ -254,7 +255,7 @@ const ACCION: Readonly<Record<string, string>> = {
   sin_casos: "Cargar casos", sin_contactos: "Cargar contactos", contactos: "Completar enlaces",
   sin_hoja: "Generar libro", cambio_despues: "Revisar aprobación", sin_aprobar: "Anotar aprobación",
   textos_por_completar: "Completar correo", sin_equipo: "Cargar equipo", sin_operadores: "Agregar operadores",
-  cuotas_sin_operador: "Asignar", corte_por_generar: "Generar base", corte_sin_seleccion: "Ver cortes",
+  cuotas_sin_operador: "Asignar", reparto_distinto: "Revisar reparto", corte_por_generar: "Generar base", corte_sin_seleccion: "Ver cortes",
   sin_fecha: "Poner fecha", proximo_envio: "Poner fecha", recibo: "Entregar", sin_recibo: "Entregar", otro_documento: "Ver traspaso",
 };
 
@@ -278,6 +279,7 @@ const FRASE: Readonly<Record<string, (p: Pieza) => string>> = {
   "responsable/zona": (p) => (p.estado === "cambio" ? "La asignación es de una muestra anterior" : `${deUnidad("zona", n(p.total) - n(p.hecho))} sin encuestador`),
   "responsable/sin_equipo": () => "Falta el equipo de encuestadores",
   "responsable/sin_operadores": () => "Faltan los operadores",
+  "responsable/reparto_distinto": (p) => `${formatoConteoDe(n(p.extra), "caso")} con otro operador en la hoja de llamadas`,
   "responsable/cuotas_sin_operador": (p) => `${formatoConteoDe(n(p.extra), "cuota")} sin operador`,
   "fecha/corte_por_generar": (p) => `Base de supervisión del ${p.nombre} por generar`,
   "fecha/corte_sin_seleccion": (p) => `${p.nombre} sin casos elegidos`,

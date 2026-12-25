@@ -129,6 +129,7 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   list(
     unidades = as.integer(conteos$unidades),
     titulares = as.integer(conteos$titulares),
+    fuera_de_muestra = sum(vapply(plan$units %||% list(), .collection_es_fuera_de_muestra, logical(1))),
     con_enlace = as.integer(conteos$con_enlace),
     deployment_status = if (is.list(state$deployment)) .cm_aulas_scalar(state$deployment$status %||% "", "") else NA_character_,
     plan_desfasado = isTRUE(vig$desfasado)

@@ -59,6 +59,31 @@ test_that("supervisión telefónica: manda el corte por generar y todos van al c
   expect_equal(vapply(fechas, `[[`, "", "id"), c("c1", "c2", "c3"))
 })
 
+test_that("telefónica: los casos que trabaja otro operador en la hoja cuentan hasta que se decide conservar el reparto", {
+  casos <- function(...) {
+    testthat::local_mocked_bindings(collection_telefonica_casos_revision = function(...) list(reparto_de_la_hoja = r))
+    .mprep_casos_de_otro_operador("sid", list(id = "telefonica.principal"))
+  }
+  r <- list(disponible = TRUE, casos = 535L, conservado = FALSE)
+  expect_identical(casos(), 535L)
+  r$conservado <- TRUE
+  expect_identical(casos(), 0L)
+  r <- list(disponible = FALSE, casos = 0L)
+  expect_identical(casos(), 0L)
+  r <- NULL
+  expect_identical(casos(), 0L)
+})
+
+test_that("aulas: la reserva no cuenta las aulas agregadas fuera de la muestra", {
+  roles <- c("titular", "titular", "chain_reserve", "extra_reserve_pool", "fuera_de_muestra")
+  unidades <- lapply(seq_along(roles), function(i) list(unit_id = paste0("u", i), role = roles[i]))
+  state <- list(plan = list(units = unidades), deployment = NULL)
+  estado <- .mcamp_aulas_estado(list(), state)
+  expect_identical(estado$fuera_de_muestra, 1L)
+  p <- .mprep_aulas(list(), state, list(estado = estado))$muestra
+  expect_identical(p[c("total", "extra")], list(total = 2L, extra = 2L))
+})
+
 test_that("territorial: sin asignar, cada titular está pendiente y su reemplazo no se cuenta", {
   sid <- .hre_session(); on.exit(session_delete(sid), add = TRUE)
   hojas_ruta_enviar(sid)

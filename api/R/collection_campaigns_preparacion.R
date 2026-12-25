@@ -75,10 +75,12 @@ MATERIAL_PREPARACION_SCHEMA <- "material_preparacion/v1"
   recibo <- if (is.list(dep) && is.list(dep$handoff)) dep$handoff else NULL
   entregado <- !is.null(recibo) && nzchar(.mtf_txt(recibo$handed_off_at))
   total <- if (e$titulares > 0L) e$titulares else e$unidades
+  # Las aulas agregadas a mano no respaldan a ninguna titular: no son reserva.
+  reserva <- max(0L, e$unidades - e$fuera_de_muestra - total)
   sin_plan <- !isTRUE(e$unidades > 0L)
   list(
     muestra = if (sin_plan) .mprep_pieza("falta", "sin_plan")
-              else .mprep_pieza(if (isTRUE(e$plan_desfasado)) "cambio" else "listo", "aulas", total, total, e$unidades - total),
+              else .mprep_pieza(if (isTRUE(e$plan_desfasado)) "cambio" else "listo", "aulas", total, total, reserva),
     material = .mprep_pieza(if (identical(e$deployment_status, "stale")) "cambio" else .mprep_cuenta(e$con_enlace, total),
                             "accesos", e$con_enlace, total),
     # Quién aplica y cuándo se agenda con las tablas del estudio, que coordina Monitoreo.
@@ -117,7 +119,11 @@ MATERIAL_PREPARACION_SCHEMA <- "material_preparacion/v1"
       r <- .mbb_reparto_publico(sid, s, cfg, campaign_id = c$id)
       sin <- .mbp_textos(r$sin_operadores)
       if (length(sin)) .mprep_pieza("parcial", "cuotas_sin_operador", extra = length(sin), hecho = operadores, nombre = paste(sin, collapse = ", "))
-      else .mprep_pieza("listo", "operadores", operadores, operadores)
+      else {
+        otros <- .mprep_casos_de_otro_operador(sid, c)
+        if (otros > 0L) .mprep_pieza("cambio", "reparto_distinto", operadores, operadores, extra = otros)
+        else .mprep_pieza("listo", "operadores", operadores, operadores)
+      }
     })
 
   cortes <- .mprep_segura(.mts_publica(s, c$id, .mts_config(s, c$id))$cortes)
@@ -128,6 +134,13 @@ MATERIAL_PREPARACION_SCHEMA <- "material_preparacion/v1"
     else .mprep_pieza("falta", "sin_hoja")
   list(muestra = muestra, material = material, responsable = responsable, fecha = fecha, entrega = entrega,
        fechas = if (identical(cortes$estado, "sin_dato")) list() else .mprep_fechas_de_cortes(cortes))
+}
+
+# Cuántos casos trabaja en la hoja de llamadas alguien distinto del operador asignado. Cero sin lectura de la hoja o si ya
+# se eligió conservar el reparto de Material. Es la misma cuenta del aviso de Salida a campo, Asignación.
+.mprep_casos_de_otro_operador <- function(sid, c) {
+  r <- collection_telefonica_casos_revision(sid, c$id)$reparto_de_la_hoja
+  if (!isTRUE(r$disponible) || isTRUE(r$conservado)) 0L else as.integer(r$casos)
 }
 
 # Los cortes con su cierre, para el calendario del estudio.
