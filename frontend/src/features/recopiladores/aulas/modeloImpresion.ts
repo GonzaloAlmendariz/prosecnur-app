@@ -37,6 +37,7 @@ export const DESDE_HOY = "desde_hoy";
 export const POR_APLICAR = "por_aplicar";
 export const PENDIENTES = "pendientes";
 export const TITULAR = "Titular";
+const FUERA_DE_LA_MUESTRA = "Fuera de la muestra";
 
 const ROL_DE_CARPETA: Record<string, string> = { Titulares: TITULAR, Reemplazos: "Reemplazo", Adicionales: "Adicional" };
 
@@ -61,10 +62,10 @@ export function filasDeImpresion(unidades: readonly CollectionUnit[], fichas: re
   });
 }
 
-/** La que ya tiene día y no tiene ficha, o la que se imprimió y cambió, si su visita sigue pendiente. */
-export function porActualizar(f: Pick<FilaDeImpresion, "estado" | "fecha" | "visita">): boolean {
+/** La que no tiene ficha y ya tiene día o se agregó a mano, o la que se imprimió y cambió, si su visita sigue pendiente. */
+export function porActualizar(f: Pick<FilaDeImpresion, "estado" | "fecha" | "visita" | "rol">): boolean {
   if (f.visita) return false;
-  return f.estado === "cambio" || (f.estado === "sin_generar" && f.fecha !== "");
+  return f.estado === "cambio" || (f.estado === "sin_generar" && (f.fecha !== "" || f.rol === FUERA_DE_LA_MUESTRA));
 }
 
 /** El día de hoy en la hora de esta computadora, como lo escribe la agenda: "2026-05-04". */

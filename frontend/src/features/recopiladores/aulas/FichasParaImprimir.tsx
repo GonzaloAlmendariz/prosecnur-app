@@ -24,7 +24,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { FileText, Printer } from "../../../vendor/lucide-react";
 import { capitalizarDelMarco } from "../textoDelMarco";
 import {
-  causaDelCambio, DESDE_HOY, enOrden, filasDeImpresion, filtrarFilas, opcionesDeFiltro, POR_APLICAR, porActualizar, rotuloDeImprimir, TITULAR, TODAS, VISITA,
+  causaDelCambio, enOrden, filasDeImpresion, filtrarFilas, opcionesDeFiltro, POR_APLICAR, porActualizar, rotuloDeImprimir, TITULAR, TODAS, VISITA,
   type Entrega, type FilaDeImpresion, type FiltrosDeImpresion,
 } from "./modeloImpresion";
 import { PaquetePorFacultad } from "./PaquetePorFacultad";
@@ -46,7 +46,7 @@ function EstadoDeLaFicha({ fila, sinFicha }: { fila: FilaDeImpresion; sinFicha: 
 export type PedidoDeImpresion = { entrega: Entrega; unitRefs: string[]; aplicadores: number };
 
 type Props = {
-  /** En Seguimiento solo entran las que ya tienen fecha y no tienen ficha, y las que cambiaron después de generarse. */
+  /** En Seguimiento solo entran las que tienen fecha o se agregaron a mano y no tienen ficha, y las que cambiaron después de generarse. */
   soloPorActualizar?: boolean;
   unidades: readonly CollectionUnit[];
   plantilla: string;
@@ -62,7 +62,7 @@ type Props = {
 export function FichasParaImprimir({ soloPorActualizar = false, unidades, plantilla, motivoBloqueo, generando, onGenerar, children }: Props) {
   const [lectura, setLectura] = useState<FichasImprimibles | null>(null);
   const [error, setError] = useState("");
-  const [filtros, setFiltros] = useState<FiltrosDeImpresion>({ rol: soloPorActualizar ? TODAS : TITULAR, facultad: TODAS, dia: "", estado: "", busqueda: "" });
+  const [filtros, setFiltros] = useState<FiltrosDeImpresion>({ rol: soloPorActualizar ? TODAS : TITULAR, facultad: TODAS, dia: TODAS, estado: "", busqueda: "" });
   const [entrega, setEntrega] = useState<Entrega>("pdf");
   const [porFecha, setPorFecha] = useState(soloPorActualizar);
 
@@ -76,11 +76,9 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
     return soloPorActualizar ? todas.filter(porActualizar) : todas;
   }, [lectura, soloPorActualizar, unidades]);
   const opciones = useMemo(() => opcionesDeFiltro(filas), [filas]);
-  // Sin una fecha elegida, Seguimiento empieza por las aulas que faltan visitar.
-  const dia = filtros.dia || (soloPorActualizar && opciones.dia.some((o) => o.value === DESDE_HOY) ? DESDE_HOY : TODAS);
   // Paquetes empieza por las aulas que faltan aplicar: una ficha de un aula ya aplicada o reemplazada no se imprime.
   const estado = filtros.estado || (opciones.estado.some((o) => o.value === POR_APLICAR) ? POR_APLICAR : TODAS);
-  const vistas = useMemo(() => filtrarFilas(filas, { ...filtros, dia, estado }), [dia, estado, filas, filtros]);
+  const vistas = useMemo(() => filtrarFilas(filas, { ...filtros, estado }), [estado, filas, filtros]);
   const conVisita = vistas.some((f) => f.visita);
   const seleccion = useSeleccionDeFilas(useMemo(() => vistas.map((f) => f.id), [vistas]));
   const conAgenda = lectura?.con_agenda ?? false;
@@ -97,7 +95,7 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
   }, [elegidas, unidades]);
 
   const cambiar = (k: keyof FiltrosDeImpresion) => (v: string) => setFiltros((f) => ({ ...f, [k]: v }));
-  const filtrado = filtros.rol !== TODAS || filtros.facultad !== TODAS || dia !== TODAS || estado !== TODAS || filtros.busqueda.trim() !== "";
+  const filtrado = filtros.rol !== TODAS || filtros.facultad !== TODAS || filtros.dia !== TODAS || estado !== TODAS || filtros.busqueda.trim() !== "";
   const generar = () => {
     const aplicadores = new Set(elegidas.map((f) => f.aplicador)).size;
     void onGenerar({ entrega, unitRefs: enOrden(elegidas, entrega === "pdf" && conAgenda && porFecha), aplicadores })
@@ -147,7 +145,7 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
             <div className="rec-aul-imp-filtros" role="group" aria-label="Filtros">
               <PulsoSelect size="sm" ariaLabel="Muestra" value={filtros.rol} onValueChange={cambiar("rol")} options={opciones.rol} />
               {opciones.facultad.length > 2 ? <PulsoSelect size="sm" ariaLabel="Facultad" value={filtros.facultad} onValueChange={cambiar("facultad")} options={opciones.facultad} /> : null}
-              {conAgenda ? <PulsoSelect size="sm" ariaLabel="Fecha" value={dia} onValueChange={cambiar("dia")} options={opciones.dia} /> : null}
+              {conAgenda ? <PulsoSelect size="sm" ariaLabel="Fecha" value={filtros.dia} onValueChange={cambiar("dia")} options={opciones.dia} /> : null}
               {soloPorActualizar ? null : <PulsoSelect size="sm" ariaLabel="Estado de la ficha" value={estado} onValueChange={cambiar("estado")} options={opciones.estado} />}
               <PulsoInput type="search" size="sm" aria-label="Buscar una ficha" placeholder="Buscar código, curso o aplicador" value={filtros.busqueda} onChange={(ev) => cambiar("busqueda")(ev.target.value)} />
             </div>

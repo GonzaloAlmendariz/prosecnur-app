@@ -45,7 +45,7 @@ generó. Se imprime lo marcado o, sin marcas, lo que muestran los filtros. La fi
 
 ### 4. Lo que hay que volver a imprimir está en Seguimiento
 
-- Aulas: "Fichas por actualizar" es la primera pestaña de Seguimiento. Lista las aulas con fecha y sin ficha, que
+- Aulas: "Fichas por actualizar" es la primera pestaña de Seguimiento. Lista las aulas sin ficha que ya tienen fecha o se agregaron a mano, que
   incluye los reemplazos que entraron, y las fichas que cambiaron por el aula, la plantilla o el enlace.
 - Territorial: "Material por encuestador" dice a quién le cambiaron las UMP desde la última vez que se generó su juego.
 

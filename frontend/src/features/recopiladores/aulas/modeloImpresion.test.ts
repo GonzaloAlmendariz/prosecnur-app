@@ -65,16 +65,20 @@ describe("fichas para imprimir", () => {
 
 describe("Fichas por actualizar", () => {
   it("son las que tienen fecha y no tienen ficha, y las que cambiaron después de generarse", () => {
-    expect(porActualizar({ estado: "sin_generar", fecha: "2026-05-04", visita: "" })).toBe(true);
-    expect(porActualizar({ estado: "cambio", fecha: "", visita: "" })).toBe(true);
-    expect(porActualizar({ estado: "sin_generar", fecha: "", visita: "" })).toBe(false);
-    expect(porActualizar({ estado: "al_dia", fecha: "2026-05-04", visita: "" })).toBe(false);
+    expect(porActualizar({ estado: "sin_generar", fecha: "2026-05-04", visita: "", rol: TITULAR })).toBe(true);
+    expect(porActualizar({ estado: "cambio", fecha: "", visita: "", rol: TITULAR })).toBe(true);
+    expect(porActualizar({ estado: "sin_generar", fecha: "", visita: "", rol: TITULAR })).toBe(false);
+    expect(porActualizar({ estado: "al_dia", fecha: "2026-05-04", visita: "", rol: TITULAR })).toBe(false);
+  });
+
+  it("un aula agregada a mano pide ficha aunque no tenga fecha", () => {
+    expect(filas.filter(porActualizar).map((f) => f.id)).toEqual(["a", "c", "e"]);
   });
 
   it("un aula aplicada, reemplazada o con rechazo ya no pide ficha", () => {
     for (const visita of ["aplicada", "reemplazada", "rechazo"] as const) {
-      expect(porActualizar({ estado: "sin_generar", fecha: "2026-05-04", visita })).toBe(false);
-      expect(porActualizar({ estado: "cambio", fecha: "2026-05-04", visita })).toBe(false);
+      expect(porActualizar({ estado: "sin_generar", fecha: "2026-05-04", visita, rol: TITULAR })).toBe(false);
+      expect(porActualizar({ estado: "cambio", fecha: "2026-05-04", visita, rol: TITULAR })).toBe(false);
     }
   });
 
