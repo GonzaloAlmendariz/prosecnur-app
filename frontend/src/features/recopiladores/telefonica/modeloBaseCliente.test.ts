@@ -1,75 +1,47 @@
 // Los textos de la base del cliente (ADR 0156): concordancia con el número y filas afectadas legibles.
 import { describe, expect, it } from "vitest";
 
-import type { ColumnaPedida } from "../../../api/materialTelefonica";
 import {
-  columnaRepetida,
-  columnasAEnviar,
-  columnasPedidas,
-  detalleDelFormato,
-  eleccionInicial,
-  hayQuePreguntar,
-  obligatoriasSinElegir,
+  cambiosEnLaCampana,
+  elegirUso,
+  faltaEnLosUsos,
   estadoDeRonda,
-  resumenDeLectura,
   rondaEditable,
   rotuloDeProblema,
+  textoDeCasos,
   textoDeFilas,
   textoDeProblemas,
-  textoDeTelefonos,
   textoDeVistaPrevia,
 } from "./modeloBaseCliente";
 
 describe("modelo de la base del cliente", () => {
-  it("el formato nombra la llave, los teléfonos y los estratos de la campaña", () => {
-    expect(detalleDelFormato({ llave: "Código de usuario", telefonos: 3, estratos: ["Región"], reemplazo: false }))
-      .toBe("Excel con las columnas que pide el barrido: Código de usuario, nombre, teléfono 1 a 3 y estratos");
-    expect(detalleDelFormato({ llave: "Código", telefonos: 1, estratos: [], reemplazo: false }))
-      .toBe("Excel con las columnas que pide el barrido: Código, nombre y teléfono");
-    // Con respaldo, Origen va en el formato; sin respaldo no se pide (pedido de Gonzalo, 2026-12-10).
-    expect(detalleDelFormato({ llave: "Código", telefonos: 1, estratos: [], reemplazo: true }))
-      .toBe("Excel con las columnas que pide el barrido: Código, Origen, nombre y teléfono");
+  it("lo que falta para leer la base sigue la regla del motor", () => {
+    const bien = { ID: "llave", Celular: "telefono", Sede: "estrato", DNI: "ninguno" } as const;
+    expect(faltaEnLosUsos(bien, 4)).toBe("");
+    expect(faltaEnLosUsos({ ...bien, ID: "ninguno" }, 4)).toBe("Falta elegir la columna con el código del caso.");
+    expect(faltaEnLosUsos({ ...bien, DNI: "llave" }, 4)).toBe("Solo una columna puede ser el código del caso.");
+    expect(faltaEnLosUsos({ ...bien, Celular: "ninguno" }, 4)).toBe("Falta elegir al menos una columna de teléfono.");
+    expect(faltaEnLosUsos({ ...bien, Fijo: "telefono" }, 1)).toBe("El libro admite hasta 1 teléfono por caso.");
   });
 
-  it("las columnas que pide la campaña: Origen solo con respaldo, el primer teléfono obligatorio", () => {
-    const sin = columnasPedidas({ llave: "Código", telefonos: 2, estratos: ["Región"], reemplazo: false });
-    expect(sin.map((c) => [c.columna, c.obligatoria])).toEqual([
-      ["Código", true], ["Nombre", false], ["Teléfono 1", true], ["Teléfono 2", false], ["Región", false],
+  it("elegir el código en otra columna lo quita de la anterior; los teléfonos se acumulan", () => {
+    const usos = { ID: "llave", DNI: "ninguno", Celular: "telefono", Fijo: "ninguno" } as const;
+    expect(elegirUso(usos, "DNI", "llave")).toEqual({ ID: "ninguno", DNI: "llave", Celular: "telefono", Fijo: "ninguno" });
+    expect(elegirUso(usos, "Fijo", "telefono")).toMatchObject({ Celular: "telefono", Fijo: "telefono" });
+  });
+
+  it("los cambios se dicen solo si la campaña ya tenía casos o estratos", () => {
+    const usos = { ID: "llave", Celular: "telefono", Sede: "estrato" } as const;
+    expect(cambiosEnLaCampana({ llave: "Código", estratos: [], telefonos: 2, muestra: 0, backup: 0 }, usos)).toEqual([]);
+    expect(cambiosEnLaCampana({ llave: "Código", estratos: ["Región"], telefonos: 2, muestra: 10, backup: 0 }, usos)).toEqual([
+      'Código del caso: "ID" en lugar de "Código"', 'Estrato retirado: "Región"', 'Estrato nuevo: "Sede"', "Teléfonos por caso: 1 en lugar de 2",
     ]);
-    const con = columnasPedidas({ llave: "Código", telefonos: 1, estratos: [], reemplazo: true });
-    expect(con.map((c) => c.columna)).toEqual(["Código", "Origen", "Nombre", "Teléfono 1"]);
+    expect(cambiosEnLaCampana({ llave: "ID", estratos: ["Sede"], telefonos: 1, muestra: 10, backup: 0 }, usos)).toEqual([]);
   });
 
-  it("al subir se pregunta solo si falta una obligatoria o hay una parecida; viaja solo lo elegido con otro nombre", () => {
-    const p = (columna: string, obligatoria: boolean, encontrada: string | null, sugerida: string | null): ColumnaPedida =>
-      ({ columna, rol: "telefono", obligatoria, para: "", encontrada, sugerida });
-    const todas = [p("Código", true, "Código", null), p("Nombre", false, null, null), p("Teléfono 1", true, "Teléfono 1", null)];
-    expect(hayQuePreguntar(todas)).toBe(false);
-    const celular = [p("Código", true, "Código", null), p("Nombre", false, null, "Nombres"), p("Teléfono 1", true, null, "Celular")];
-    expect(hayQuePreguntar(celular)).toBe(true);
-    const eleccion = eleccionInicial(celular);
-    expect(eleccion).toEqual({ Código: "Código", Nombre: "Nombres", "Teléfono 1": "Celular" });
-    expect(obligatoriasSinElegir(celular, eleccion)).toEqual([]);
-    expect(obligatoriasSinElegir(celular, { ...eleccion, "Teléfono 1": "" })).toEqual(["Teléfono 1"]);
-    expect(columnasAEnviar(celular, eleccion)).toEqual({ Nombre: "Nombres", "Teléfono 1": "Celular" });
-    expect(columnaRepetida({ a: "X", b: "Y", c: "" })).toBeNull();
-    expect(columnaRepetida({ a: "X", b: "X" })).toBe("X");
-  });
-
-  it("si falta un estrato y el Excel trae columnas sin usar, también se pregunta", () => {
-    const pedidas: ColumnaPedida[] = [
-      { columna: "Código", rol: "llave", obligatoria: true, para: "", encontrada: "Código", sugerida: null },
-      { columna: "Teléfono 1", rol: "telefono", obligatoria: true, para: "", encontrada: "Teléfono 1", sugerida: null },
-      { columna: "Región", rol: "estrato", obligatoria: false, para: "", encontrada: null, sugerida: null },
-    ];
-    expect(hayQuePreguntar(pedidas, ["Código", "Teléfono 1", "Zona"])).toBe(true);
-    expect(hayQuePreguntar(pedidas, ["Código", "Teléfono 1"])).toBe(false);
-  });
-
-  it("el resumen de lectura concuerda con el número", () => {
-    expect(resumenDeLectura({ archivo: "Base.xlsx", filas: 1401, muestra: 1001, respaldo: 400 }))
-      .toBe("Base.xlsx: 1,401 filas leídas, 1,001 de muestra y 400 de respaldo");
-    expect(resumenDeLectura({ archivo: "", filas: 1, muestra: 1, respaldo: 0 })).toBe("1 fila leída y 1 de muestra");
+  it("los casos se dicen con su reparto solo si hay respaldo", () => {
+    expect(textoDeCasos({ filas: 1401, muestra: 1001, respaldo: 400 })).toBe("1,401: 1,001 de muestra y 400 de respaldo");
+    expect(textoDeCasos({ filas: 60, muestra: 60, respaldo: 0 })).toBe("60");
   });
 
   it("las filas afectadas se listan hasta diez y el resto se cuenta", () => {
@@ -80,12 +52,9 @@ describe("modelo de la base del cliente", () => {
     expect(textoDeFilas(Array.from({ length: 45 }, (_, i) => i + 2))).toBe("Filas 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 y 35 más");
   });
 
-  it("rótulos, teléfonos, vista previa y rondas", () => {
-    expect(rotuloDeProblema("llave_repetida")).toBe("Llave repetida");
+  it("rótulos, vista previa y rondas", () => {
+    expect(rotuloDeProblema("llave_repetida")).toBe("Código repetido");
     expect(rotuloDeProblema("otro")).toBe("Problema de lectura");
-    expect(textoDeTelefonos(0)).toBe("Sin columnas de teléfono");
-    expect(textoDeTelefonos(1)).toBe("1");
-    expect(textoDeTelefonos(3)).toBe("Hasta 3");
     expect(textoDeProblemas(1)).toBe("1 problema");
     expect(textoDeVistaPrevia(4, 1401)).toBe("Mostrando 4 de 1,401 filas del Excel, tal como entran al libro de barrido.");
     expect(textoDeVistaPrevia(1, 1)).toBe("Mostrando 1 de 1 fila del Excel, tal como entran al libro de barrido.");

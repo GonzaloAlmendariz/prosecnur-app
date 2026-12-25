@@ -162,6 +162,10 @@
         "rotulos": ["Docentes", "Estudiantes", "Egresados", "Autoridades", "Administrativos", "Empleadores"],
         "uso": "Cada público conserva su color en todo el informe; si el nombre ya está junto a la barra, no necesita color."
       },
+      "lineas": {
+        "colores": ["#081F5C", "#2A9D8F", "#C8742B", "#7B5BA6", "#9DC3E6", "#E9C46A", "#8A93A8", "#B4506B"],
+        "uso": "Serie con cinco líneas o más: cada línea con un color distinto, porque la rampa de azules no las separa."
+      },
       "grupos": {
         "colores": ["#0B4F8C", "#C8742B", "#2A9D8F", "#7B5BA6"],
         "uso": "Grupos de un mismo público en un contraste de puntos (dedicación, pertenencia, ciclo): cada grupo con su color y su forma, que lo distinguen también impreso en blanco y negro."
@@ -441,6 +445,80 @@
         "publico_min": 1.5,
         "publico_max": 2.2
       },
+      "barras_rotulos": {
+        "columna": [0.35, 0.4, 0.45],
+        "columna_max": 0.7,
+        "paso": 0.025,
+        "aire_lineas": {
+          "preferido": 0.07,
+          "minimo": 0.03
+        },
+        "sobre_fila": 1.25
+      },
+      "barras_paneles": {
+        "barra_min": 0.15,
+        "aire_cifras": 0.045,
+        "alto_numero": 0.73,
+        "rotulo_pt": [14, 13.5, 13, 12.5, 12, 11.5, 11],
+        "columna": [0.3, 0.35, 0.4],
+        "rotulo_min": 1.4,
+        "aire_lineas": 0.06,
+        "cifra_pt": 12,
+        "sep_cifra": 0.06,
+        "barra_larga_min": 0.7,
+        "nombre_pt": 13,
+        "sobre_franja": 0.04,
+        "franja": 0.07,
+        "bajo_franja": 0.06,
+        "entre": 0.22,
+        "sep_rotulo": 0.08,
+        "fila_max": 0.62,
+        "barra_max": 0.36,
+        "barra_frac": 0.6
+      },
+      "escala_unica": {
+        "forma": "categorias",
+        "texto_pt": 20,
+        "alto_texto": 0.65,
+        "fila_max": 0.86,
+        "fila_min": 0.42,
+        "barra_frac": 0.62,
+        "columna_min": 1.6,
+        "columna_max": 0.4,
+        "llave": 0.32
+      },
+      "serie_tabla": {
+        "nombre_pt": [12, 11.5, 11],
+        "nombre_max": 4.8,
+        "marca": 0.42,
+        "cifra_pt": 12,
+        "fila": 0.29,
+        "grafico_comodo": 2,
+        "grafico_min": 1.6
+      },
+      "numericos_muchos": {
+        "laminas_max": 4,
+        "sobre_filas": 0.35,
+        "fila_max": 0.62,
+        "fila_min": 0.28,
+        "rotulo_pt": [13, 12, 11],
+        "columna": [0.3, 0.35, 0.4],
+        "columna_densa": 4.6,
+        "barra_max": 0.36,
+        "barra_frac": 0.62,
+        "barra_larga_min": 3
+      },
+      "cifra_sola": {
+        "valor": 96,
+        "valor_min": 40,
+        "rotulo": 24,
+        "detalle": 14,
+        "aire": 0.08,
+        "ancho_rotulo": 0.7
+      },
+      "texto_lado": {
+        "escala_min": 0.85
+      },
       "barra_pista": {
         "cifra_fuera_hasta": 0.5,
         "cifra_fuera_junto": 0.65,
@@ -450,6 +528,8 @@
         "titulo_pt": 16,
         "rotulo_pt": [13, 12.5, 12, 11.5, 11],
         "rotulo_pt_con_tarjetas": [10.5, 10],
+        "columna_ancha_desde": 6.3,
+        "columna_ancha": 0.42,
         "grosor_max_cm": 0.99,
         "grosor_frac": 0.7,
         "aire_fila": 0.06,

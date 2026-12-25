@@ -19,14 +19,26 @@
 #' Los rótulos en una columna de ancho fijo `w`: el cuerpo (de `size` hasta el piso) con el que caben en su fila, o NULL
 #' @return `list(wlab, size)` o NULL.
 #' @keywords internal
-.lam_barras_ancho_en <- function(rotulos, w, size, fila, nb = FALSE) {
+.lam_barras_ancho_en <- function(rotulos, w, size, fila, nb = FALSE, aire = "minimo") {
   U <- .LAM_BARRAS_ANCHO
-  piso <- min(size, max(U$piso_pt, .std_valor("ppt", "tipografia", "cifra_minimo") %||% 8))
+  piso <- .lam_barras_piso_pt(size)
   for (s in unique(c(seq(size, piso, by = -0.5), piso))) {
     if (s < piso) next
     lin <- .lam_lineas_tinta(rotulos, w, s, nb)
-    if (all(lin <= U$lineas) && all(.lam_alto_tinta(rotulos, w, s, nb) <= fila + 0.02) &&
-        all(vapply(rotulos, function(r) .lam_alto_txt(r, w, s) <= fila + 0.02, TRUE))) return(list(wlab = w, size = s))
+    if (all(lin <= U$lineas) && all(.lam_barras_fila_rotulo(rotulos, w, s, nb, aire) <= fila + 0.005)) return(list(wlab = w, size = s))
   }
   NULL
+}
+
+#' Ancho del cuadro con el que un rótulo partido reparte su texto parejo entre las mismas líneas
+#'
+#' A todo el ancho de la columna la última línea se quedaba con una palabra ("... necesidades del / mercado"). El cuadro se
+#' angosta mientras el texto no pida otra línea, con una décima de pulgada de holgura por la letra del equipo que lo abra.
+#' @return Ancho (in); el de la columna si el rótulo va en una línea.
+#' @keywords internal
+.lam_barras_ancho_parejo <- function(rotulo, wlab, size, nb = FALSE) {
+  n <- .lam_lineas_tinta(rotulo, wlab, size, nb); if (n < 2L) return(wlab)
+  w <- wlab
+  while (w > 1 && .lam_lineas_tinta(rotulo, w - 0.05, size, nb) == n) w <- w - 0.05
+  min(wlab, w + 0.1)
 }

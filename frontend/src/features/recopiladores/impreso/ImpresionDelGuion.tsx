@@ -51,8 +51,8 @@ function Pasos({ borrador, valores }: { borrador: BorradorDelGuion; valores: Rec
         <li key={p.id} className="rec-imp-paso">
           <span className="rec-imp-num">{i + 1}</span>
           <div>
-            <h3 className="rec-imp-paso-titulo">{p.titulo}</h3>
-            <p className="rec-imp-paso-texto"><TextoConCampos texto={p.texto} valores={valores} /></p>
+            <h3 className="rec-imp-paso-titulo">{p.titulo}{p.indicacion ? ", no se lee" : ""}</h3>
+            <p className={`rec-imp-paso-texto${p.indicacion ? " is-indicacion" : ""}`}><TextoConCampos texto={p.texto} valores={valores} /></p>
           </div>
         </li>
       ))}
@@ -118,6 +118,14 @@ function Hoja({ children }: { children: ReactNode }) {
   return <section className="rec-imp-hoja">{children}</section>;
 }
 
+const RELLAMADA = ["Fecha de rellamada", "Hora de rellamada"] as const;
+
+/** Dónde anota el operador la llamada acordada: las dos columnas de rellamada que el libro lleva o, sin ellas, la observación. */
+export function dondeSeAnotaLaRellamada(config: Pick<ConfigTelefonica, "columnas" | "observacion">): string {
+  const lleva = RELLAMADA.filter((n) => config.columnas.some((c) => c.nombre === n && c.incluida));
+  return lleva.length ? `anótala en ${lleva.join(" y ")}` : `anota la fecha y la hora en ${config.observacion}`;
+}
+
 export function ImpresionDelGuion({ campana, estudio, borrador, config, operadores, variableDeCuota, alTerminar, imprimir }: Props) {
   useImpresion(alTerminar, true, imprimir);
 
@@ -140,7 +148,8 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
             </table>
           </div>
           <p className="rec-imp-nota">
-            Tus casos están en el libro de barrido, filtrados por Responsable{sheets ? `: ${sheets}` : "."} Registra cada intento con su Status; si acuerdas otra llamada, anota la hora en {config.observacion}.
+            Tus casos están en el libro de barrido, filtrados por Responsable. Registra cada intento con su Status. Si acuerdas otra llamada, {dondeSeAnotaLaRellamada(config)}.
+            {sheets ? <><br />Libro de barrido: {sheets}</> : null}
           </p>
           <section className="rec-imp-bloque">
             <h2 className="rec-imp-h2">Guion de llamada</h2>

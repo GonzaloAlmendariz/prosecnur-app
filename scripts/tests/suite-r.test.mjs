@@ -52,6 +52,17 @@ test('si los procesos se cortan todos, lo que quedó sin tomar también sale en 
   assert.match(r.salida, /Ningún proceso pudo empezar|test-c\.R no terminó/)
 })
 
+test('el proceso que pasa el margen de memoria se releva por otro, y no se pierde ningún archivo ni ningún rojo', () => {
+  const anota = 'test_that("p", { cat(Sys.getpid(), "\\n", file = "procesos.txt", append = TRUE); expect_true(TRUE) })\n'
+  const cuenta = 'test_that("c", { system.time(1); expect_length(unique(readLines("procesos.txt")), 4) })\n'
+  const falla = 'test_that("f", { expect_equal(1, 2) })\n'
+  // Con un margen negativo, cada proceso se cierra al terminar su primer archivo.
+  const r = correr({ a: anota, b: anota, c: anota, d: anota, falla, 'z-cuenta': cuenta }, '--procesos', '2', '--margen-mb', '-1')
+  assert.equal(r.estado, 1, r.salida)
+  assert.match(r.salida, /6\/6 .* z-cuenta /)
+  assert.match(r.salida, /5 comprobaciones bien, 1 en rojo/)
+})
+
 test('las partes cubren todos los archivos una sola vez, con los lentos repartidos', () => {
   const codigo = `source("scripts/suite-r.R")
     f <- sort(c(sprintf("test-%03d.R", 1:203), paste0("test-", LENTOS, ".R")))

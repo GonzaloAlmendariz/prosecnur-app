@@ -470,13 +470,13 @@ export function normalizarBarridoEnSheets(r: unknown): BarridoEnSheets {
 }
 
 /** Siembra en el Sheets del enlace las hojas del libro (Barrido, Información, Incidencias y las ocultas); una pestaña que ya existe no se toca. */
-export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: string): Promise<BarridoEnSheets> {
+export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: string, conCasos = false): Promise<BarridoEnSheets> {
   return normalizarBarridoEnSheets(
     await handle<unknown>(
       await apiFetch("/api/recopiladores/campaigns/telefonica/sheets", {
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId, enlace }),
+        body: JSON.stringify({ id: campaignId, enlace, con_casos: conCasos }),
       }),
     ),
   );
@@ -522,16 +522,16 @@ export function normalizarBarridoEnDrive(r: unknown): BarridoEnDrive {
 
 /**
  * Crea el libro de barrido como Sheets en la carpeta del estudio y lo siembra; si ya existe, siembra lo que falte
- * sin borrar nada. Errores: E_DRIVE_SIN_GOOGLE, E_DRIVE_SCOPE (reconectar), E_COLLECTION_TELEFONICA_DRIVE (502) y
+ * sin borrar nada. Con `conCasos`, una pestaña nueva nace con los casos. Errores: E_DRIVE_SIN_GOOGLE, E_DRIVE_SCOPE (reconectar), E_COLLECTION_TELEFONICA_DRIVE (502) y
  * E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO (422).
  */
-export async function apiMaterialTelefonicaSheetsDrive(campaignId: string): Promise<BarridoEnDrive> {
+export async function apiMaterialTelefonicaSheetsDrive(campaignId: string, conCasos = false): Promise<BarridoEnDrive> {
   return normalizarBarridoEnDrive(
     await handle<unknown>(
       await apiFetch("/api/recopiladores/campaigns/telefonica/sheets/drive", {
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId }),
+        body: JSON.stringify({ id: campaignId, con_casos: conCasos }),
       }),
     ),
   );
@@ -596,26 +596,26 @@ export type BaseDelCliente = {
 
 export type ColumnaEmparejada = { columna: string; del_excel: string };
 
-export type RolDeColumna = "llave" | "origen" | "nombre" | "telefono" | "estrato";
+/** Para qué se usa una columna del Excel: identifica el caso, dice si es de respaldo, es el nombre, un teléfono o un estrato. */
+export type UsoDeColumna = "llave" | "nombre" | "telefono" | "origen" | "estrato" | "ninguno";
 
-/** Una columna que pide la campaña y, leído un Excel, cuál de sus columnas la trae o se le parece. */
-export type ColumnaPedida = {
+export type ColumnaDelExcel = {
   columna: string;
-  rol: RolDeColumna;
-  obligatoria: boolean;
-  para: string;
-  encontrada: string | null;
-  sugerida: string | null;
+  /** El uso propuesto, por el nombre de la columna y sus valores. */
+  uso: UsoDeColumna;
+  motivo: string;
+  /** Hasta tres valores distintos. */
+  ejemplos: string[];
 };
 
-/** Los encabezados de un Excel frente a lo que pide la campaña (`POST .../base-cliente/columnas`). */
-export type EmparejamientoDeColumnas = {
+/** Las columnas de un Excel, o de la base que ya tiene la ronda, con el uso propuesto (`POST .../base-cliente/columnas`). */
+export type ColumnasDelExcel = {
   archivo: string;
   filas: number;
-  columnas: string[];
-  pedidas: ColumnaPedida[];
-  /** Todas las obligatorias están por nombre: se puede leer sin preguntar. */
-  completo: boolean;
+  columnas: ColumnaDelExcel[];
+  /** Hay algo que confirmar antes de leer; con el mismo formato de la ronda anterior, no. */
+  preguntar: boolean;
+  telefonosMax: number;
 };
 
 export type EstadoBaseDelCliente =
@@ -628,7 +628,7 @@ export const FILAS_DE_VISTA_PREVIA = 5;
 function textos(valor: unknown): string[] {
   return (typeof valor === "string" ? [valor] : lista(valor)).map(texto).filter(Boolean);
 }
-export const SIN_BASE_DEL_CLIENTE = "Falta subir el Excel llenado con la base del cliente.";
+export const SIN_BASE_DEL_CLIENTE = "La ronda no tiene una base del cliente.";
 export const SIN_LECTURA_DE_LA_BASE = "Esta versión de la app aún no lee la base del cliente.";
 
 function vistaPrevia(valor: unknown): VistaPreviaDeLaBase {
@@ -692,30 +692,22 @@ export function normalizarBaseDelCliente(valor: unknown, rondaPedida = 1): Estad
   };
 }
 
-const ROLES: readonly RolDeColumna[] = ["llave", "origen", "nombre", "telefono", "estrato"];
+const USOS: readonly UsoDeColumna[] = ["llave", "nombre", "telefono", "origen", "estrato", "ninguno"];
 
-export function normalizarEmparejamiento(valor: unknown): EmparejamientoDeColumnas {
+export function normalizarColumnasDelExcel(valor: unknown): ColumnasDelExcel {
   const o = esRegistro(valor) ? valor : {};
-  const pedidas = lista(o.pedidas).flatMap((p): ColumnaPedida[] => {
-    if (!esRegistro(p)) return [];
-    const columna = texto(p.columna);
-    const rol = texto(p.rol) as RolDeColumna;
-    if (!columna || !ROLES.includes(rol)) return [];
-    return [{
-      columna,
-      rol,
-      obligatoria: escalar(p.obligatoria) === true,
-      para: texto(p.para),
-      encontrada: texto(p.encontrada) || null,
-      sugerida: texto(p.sugerida) || null,
-    }];
+  const columnas = lista(o.propuesta).flatMap((c): ColumnaDelExcel[] => {
+    if (!esRegistro(c)) return [];
+    const columna = texto(c.columna);
+    const uso = texto(c.uso) as UsoDeColumna;
+    return columna ? [{ columna, uso: USOS.includes(uso) ? uso : "ninguno", motivo: texto(c.motivo), ejemplos: textos(c.ejemplos) }] : [];
   });
   return {
     archivo: texto(o.archivo),
     filas: entero(o.filas),
-    columnas: textos(o.columnas),
-    pedidas,
-    completo: escalar(o.completo) === true,
+    columnas,
+    preguntar: columnas.length > 0 && escalar(o.preguntar) !== false,
+    telefonosMax: entero(o.telefonos_max) || 4,
   };
 }
 
@@ -737,47 +729,36 @@ export async function apiMaterialTelefonicaBaseCliente(campaignId: string, ronda
   }
 }
 
+async function pedirBaseCliente(ruta: string, cuerpo: Record<string, unknown>, archivo: File | null): Promise<unknown> {
+  const subido = archivo ? { file_id: (await apiUpload(archivo, "telefonica_base_cliente")).file_id } : {};
+  return handle<unknown>(
+    await apiFetch(ruta, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ ...cuerpo, ...subido }),
+    }),
+  );
+}
+
 /**
- * Sube el Excel llenado y lo lee: R valida, guarda la base en el .pulso y devuelve el resumen. `columnas` empareja
- * una columna que pide la campaña con la del Excel que la trae con otro nombre.
+ * Lee la base del cliente: R la valida, la guarda en el .pulso y devuelve el resumen. `usos` dice para qué es cada
+ * columna y deja configurada la campaña. Sin `archivo`, los usos se aplican a la base que la ronda ya tiene.
  */
 export async function apiMaterialTelefonicaSubirBaseCliente(
   campaignId: string,
   ronda: number,
-  archivo: File,
-  columnas?: Readonly<Record<string, string>>,
+  archivo: File | null,
+  usos?: Readonly<Record<string, UsoDeColumna>>,
 ): Promise<EstadoBaseDelCliente> {
-  const subido = await apiUpload(archivo, "telefonica_base_cliente");
-  const r = await handle<unknown>(
-    await apiFetch(RUTA_BASE, {
-      method: "POST",
-      headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ id: campaignId, ronda, file_id: subido.file_id, ...(columnas && Object.keys(columnas).length ? { columnas } : {}) }),
-    }),
-  );
+  const r = await pedirBaseCliente(RUTA_BASE, { id: campaignId, ronda, ...(usos ? { usos } : {}) }, archivo);
   const leida = normalizarBaseDelCliente(r, ronda);
   if (!leida.disponible) throw new Error(leida.causa === SIN_BASE_DEL_CLIENTE ? "El Excel no trae filas para leer." : leida.causa);
   return leida;
 }
 
-/**
- * Lee solo los encabezados del Excel y dice cómo se emparejan con las columnas que pide la campaña. No guarda nada.
- * Sin la ruta (backend anterior), `null`: se sube como antes y R dice qué columna falta.
- */
-export async function apiMaterialTelefonicaColumnasBaseCliente(campaignId: string, archivo: File): Promise<EmparejamientoDeColumnas | null> {
-  const subido = await apiUpload(archivo, "telefonica_base_cliente");
-  try {
-    return normalizarEmparejamiento(await handle<unknown>(
-      await apiFetch(`${RUTA_BASE}/columnas`, {
-        method: "POST",
-        headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId, file_id: subido.file_id }),
-      }),
-    ));
-  } catch (e: unknown) {
-    if (rutaAusente(e)) return null;
-    throw e;
-  }
+/** Las columnas del Excel con el uso propuesto; sin `archivo`, las de la base que la ronda ya tiene. No guarda nada. */
+export async function apiMaterialTelefonicaColumnasBaseCliente(campaignId: string, ronda: number, archivo: File | null): Promise<ColumnasDelExcel> {
+  return normalizarColumnasDelExcel(await pedirBaseCliente(`${RUTA_BASE}/columnas`, { id: campaignId, ronda }, archivo));
 }
 
 export async function apiMaterialTelefonicaQuitarBaseCliente(campaignId: string, ronda: number): Promise<void> {

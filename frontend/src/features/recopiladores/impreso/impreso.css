@@ -99,6 +99,7 @@
   font-size: 12pt;
   line-height: 1.45;
 }
+.rec-impresion .rec-imp-paso-texto.is-indicacion { font-size: 10.5pt; font-style: italic; }
 
 .rec-impresion .rec-guion-dato {
   padding: 0 0.6mm;
@@ -190,7 +191,8 @@
 .rec-impresion .rec-imp-nota {
   margin: 0;
   padding: 3mm 4mm;
-  border-left: 1.5pt solid var(--pulso-module-fieldkit);
+  border: 0.5pt solid var(--pulso-border);
+  border-radius: 1.5mm;
   background: var(--pulso-surface-2);
   font-size: 10pt;
   line-height: 1.45;

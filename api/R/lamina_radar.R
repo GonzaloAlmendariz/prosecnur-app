@@ -297,7 +297,7 @@
   # G11: con más de 4 públicos el radar va solo (o sobre la tabla) y la tabla, debajo o en la lámina siguiente.
   disp <- .lam_radar_disposicion(espec)
   if (identical(disp, "debajo")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp), titulo, sub))
-  if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp), titulo, sub) && isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec))))
+  if (identical(disp, "siguiente")) return(.lam_radar_cabe(.lam_radar_espec_solo(espec, disp), titulo, sub) && .lam_radar_tabla_sola_cabe(espec))
   g_ <- .std_geom; yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   alto <- suppressWarnings(as.numeric(espec$alto_radar %||% NA))[1]
   abajo <- !.lam_radar_sintetica(espec) && !.lam_radar_leyenda_en_tabla(espec) && !.lam_leyenda_va_arriba(espec$grupos)   # la leyenda de abajo reserva su franja, como la lámina
@@ -307,5 +307,5 @@
   if (!is.finite(alto)) alto <- (yf - (if (abajo) 0.45 else 0.05)) - y0 else y0 <- yt + 0.1
   if (!isTRUE(.lam_radar_nat_geom(espec, .lam_radar_nat_caja(espec, y0, alto))$cabe)) return(FALSE)
   if (!isTRUE(espec$con_tabla)) return(TRUE)
-  .lam_radar_angosta_cabe(espec)   # hasta 5 públicos, la tabla al costado (lamina_radar_costado.R)
+  .lam_radar_angosta_cabe(espec)   # la tabla al costado (lamina_radar_costado.R)
 }

@@ -23,6 +23,12 @@
     return(.lam_laminas_divergentes_resumen(doc, espec, titulo, ante = ante, base = base, folio = folio, sub = sub,
                                             layout = layout, master = master, por_lamina = por_lamina))
   }
+  partes <- .lam_divergentes_laminas(espec)   # más de ocho afirmaciones: varias láminas (lamina_divergentes_partes.R)
+  if (length(partes) > 1L) {
+    for (z in seq_along(partes)) doc <- .lam_laminas_divergentes(doc, partes[[z]], if (z == 1L) titulo else .particion_titulo_cont(titulo), ante, base, if (is.null(folio)) NULL else folio + z - 1L,
+                                                                 sub, layout, master, por_lamina)$doc
+    return(list(doc = doc, partes = length(partes)))
+  }
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der")
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
@@ -34,7 +40,7 @@
   neu <- which(C$lado == "neu"); mitades <- if (length(neu)) rowSums(U[, neu, drop = FALSE]) / 2 else rep(0, n)
   # L10-4: la escala va del desacuerdo más largo al acuerdo más largo (antes reservaba 100 puntos a la derecha), con
   # el sitio de la suma de cada lado (0.8 in) fuera de las barras.
-  izq <- max(espec$total_neg + mitades, 1); der <- max(espec$total_pos + mitades, 1)
+  izq <- espec$lados[1] %||% max(espec$total_neg + mitades, 1); der <- espec$lados[2] %||% max(espec$total_pos + mitades, 1)
   px <- (wa - 1.6) / (izq + der); xc <- xa + 0.8 + izq * px
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)

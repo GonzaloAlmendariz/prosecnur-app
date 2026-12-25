@@ -70,7 +70,7 @@ export function estudioEnLaLlamada(g: Pick<BorradorDelGuion, "estudio">, deLaFic
 }
 
 export function mismoGuion(a: BorradorDelGuion, b: BorradorDelGuion): boolean {
-  const p = (x: PasoDelGuion) => `${x.id}\u0000${x.titulo.trim()}\u0000${x.texto.trim()}`;
+  const p = (x: PasoDelGuion) => `${x.id}\u0000${x.titulo.trim()}\u0000${x.texto.trim()}\u0000${Boolean(x.indicacion)}`;
   const o = (x: ObjecionDelGuion) => `${x.id}\u0000${x.objecion.trim()}\u0000${x.respuesta.trim()}`;
   return (a.estudio ?? "").trim() === (b.estudio ?? "").trim() && a.pasos.length === b.pasos.length && a.objeciones.length === b.objeciones.length
     && a.pasos.every((x, i) => p(x) === p(b.pasos[i])) && a.objeciones.every((x, i) => o(x) === o(b.objeciones[i]));
@@ -84,13 +84,13 @@ export function problemasDelGuion(g: BorradorDelGuion, campos: readonly string[]
     if (!p.titulo.trim()) out.push(`Falta el título del paso ${i + 1}.`);
     if (!p.texto.trim()) out.push(`Falta el texto del paso ${i + 1}.`);
     const ajenos = camposAjenos(`${p.titulo} ${p.texto}`, campos);
-    if (ajenos.length) out.push(`El paso ${i + 1} usa {{${ajenos[0]}}}, que no es un campo.`);
+    if (ajenos.length) out.push(`El paso ${i + 1} usa {{${ajenos[0]}}}, que no es un campo de esta campaña.`);
   });
   g.objeciones.forEach((o, i) => {
     if (!o.objecion.trim()) out.push(`Falta la objeción ${i + 1}.`);
     if (!o.respuesta.trim()) out.push(`Falta la respuesta de la objeción ${i + 1}.`);
     const ajenos = camposAjenos(`${o.objecion} ${o.respuesta}`, campos);
-    if (ajenos.length) out.push(`La objeción ${i + 1} usa {{${ajenos[0]}}}, que no es un campo.`);
+    if (ajenos.length) out.push(`La objeción ${i + 1} usa {{${ajenos[0]}}}, que no es un campo de esta campaña.`);
   });
   return out;
 }
@@ -115,9 +115,9 @@ export function rellenosPendientes(g: BorradorDelGuion): string[] {
   return vistos;
 }
 
-/** Cuánto se tarda en leer el guion en voz alta, a 150 palabras por minuto (ritmo de una llamada). */
+/** Cuánto se tarda en leer el guion en voz alta, a 150 palabras por minuto (ritmo de una llamada), sin las indicaciones. */
 export function minutosDeLectura(g: BorradorDelGuion): number {
-  const palabras = g.pasos.reduce((n, p) => n + p.texto.split(/\s+/).filter(Boolean).length, 0);
+  const palabras = g.pasos.filter((p) => !p.indicacion).reduce((n, p) => n + p.texto.split(/\s+/).filter(Boolean).length, 0);
   return palabras / 150;
 }
 

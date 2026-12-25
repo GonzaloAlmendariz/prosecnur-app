@@ -1,7 +1,7 @@
 // Telefónica › Material › Guion de llamada: lo que el operador dice en cada llamada, paso por paso, y cómo responde
 // a las objeciones frecuentes. A la izquierda se edita; a la derecha, la vista del operador con un caso de ejemplo
 // (los campos con su valor) y el catálogo de Status con el que registra el resultado. "Imprimir" saca el guion en A4
-// para la sala de operadores; la ficha por operador se imprime desde Entrega › Asignación.
+// para la sala de operadores; la ficha por operador se imprime desde Salida a campo › Entrega al equipo.
 //
 // Guardado explícito con la revisión leída (409 si otra pestaña guardó antes). Sin guion guardado, la campaña lee el
 // guion de partida y lo dice.
@@ -32,6 +32,7 @@ import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../../components/PulsoTextarea";
 import { SaveStatusIndicator, type SaveState } from "../../../../components/SaveStatusIndicator";
 import { fechaConHora } from "../../../../lib/formatoFecha";
@@ -208,7 +209,8 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
           {faltaCompletar} Son los datos del estudio que el guion de partida deja entre corchetes.
         </p>
       ) : null}
-      {sucio && problemas.length ? (
+      {/* También sin cambios: un campo deja de existir si su estrato sale de la campaña. */}
+      {problemas.length ? (
         <p className="rec-guion-aviso" role="status">{problemas[0]}{problemas.length > 1 ? ` (y ${problemas.length - 1} más)` : ""}</p>
       ) : null}
 
@@ -268,6 +270,9 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                           {c}
                         </button>
                       ))}
+                      <span className="rec-guion-indicacion">
+                        <PulsoSwitch size="sm" label="Indicación, no se lee" checked={Boolean(p.indicacion)} onCheckedChange={(v) => cambiarPaso(p.id, { indicacion: v })} />
+                      </span>
                     </div> : null}
                   </div>
                   <div className="rec-guion-paso-acciones">

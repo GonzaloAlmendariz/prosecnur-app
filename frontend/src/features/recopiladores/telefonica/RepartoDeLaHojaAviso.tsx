@@ -25,10 +25,10 @@ type Props = {
 };
 
 const COLUMNAS: PulsoTableColumna<DiferenciaConLaHoja>[] = [
-  { id: "cuota", encabezado: "Cuota", ancho: 180, celda: (d) => d.cuota, valor: (d) => d.cuota },
+  { id: "cuota", encabezado: "Cuota", ancho: 130, celda: (d) => d.cuota, valor: (d) => d.cuota },
   { id: "casos", encabezado: "Casos", ancho: 80, tipo: "cifra", celda: (d) => formatoConteo(d.casos), valor: (d) => d.casos },
-  { id: "hoja", encabezado: "En la hoja", ancho: 200, celda: (d) => d.enLaHoja, valor: (d) => d.enLaHoja },
-  { id: "material", encabezado: "En Material", ancho: 320, celda: (d) => (d.enMaterial.length ? enumerar(d.enMaterial) : "Sin operadores"), valor: (d) => d.enMaterial.join(", ") },
+  { id: "hoja", encabezado: "En la hoja", ancho: 170, celda: (d) => d.enLaHoja, valor: (d) => d.enLaHoja },
+  { id: "material", encabezado: "En Material", ancho: 440, celda: (d) => (d.enMaterial.length ? enumerar(d.enMaterial) : "Sin operadores"), valor: (d) => d.enMaterial.join(", ") },
 ];
 
 export function RepartoDeLaHojaAviso({ campaignId, datos, vigente, guardando, pedir }: Props) {

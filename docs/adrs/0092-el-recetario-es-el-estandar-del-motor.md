@@ -178,6 +178,8 @@ Formato: **fecha · decisión** — origen · token · ítem del checklist.
   centrada en la tabla y sin salir de su ancho, en dos filas si hace falta (Gonzalo: "la leyenda se debe ajustar al
   gráfico y estar centrada y puede estar en dos filas"). Reemplaza en esa lámina a la leyenda en el antetítulo (G4) y a
   la tabla a 11 pt del 20-12; con seis públicos o más sigue la tabla aparte (G11) — `ppt.composicion.tabla_radar`.
+- **2026-12-23 · La tabla sigue al costado hasta siete públicos** mientras quepa a 11 pt; la aparte queda para cuando no
+  cabe. Enmienda G11 (ADR 0165) — `ppt.composicion.tabla_radar`.
 - **2026-10-26 · Grilla de seis** con filete vertical en las dos filas — `b433855dc` · G1.
 
 ### Texto

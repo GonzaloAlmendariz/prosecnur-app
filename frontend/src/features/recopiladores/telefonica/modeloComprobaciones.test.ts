@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { normalizarRevisionTelefonica } from "../../../api/materialTelefonicaCasos";
-import { comprobacionesDeCasos, comprobacionesTelefonicas } from "./modeloComprobaciones";
+import { normalizarGuion } from "../../../api/materialTelefonicaGuion";
+import { comprobacionDelGuion, comprobacionesDeCasos, comprobacionesTelefonicas } from "./modeloComprobaciones";
 
 function config(parcial: Partial<ConfigTelefonica>): ConfigTelefonica {
   return {
@@ -28,7 +29,7 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
       barrido: { construido: false, url: null, pestana: null, actualizado_en: null, conectado_en_monitoreo: false, monitoreo_lo_toma: null, del_cliente: false, de_monitoreo: null },
     }));
     expect(filas.filter((f) => !f.ok).map((f) => [f.id, f.pestana])).toEqual([
-      ["casos", "casos"], ["operadores", "operadores"], ["status", "estados"], ["informacion", "plantilla"], ["libro", "plantilla"],
+      ["casos", "casos"], ["operadores", "operadores"], ["status", "estados"], ["informacion", "plantilla"],
     ]);
     expect(filas.find((f) => f.id === "informacion")?.detalle).toBe("Falta la fecha de campo y el enlace de la encuesta");
     expect(filas.every((f) => f.seccion === "preparacion")).toBe(true);
@@ -59,5 +60,31 @@ describe("revisión de los casos", () => {
   it("sin otro canal no hay fila de respuestas, y sin casos no agrega nada", () => {
     expect(comprobacionesDeCasos(normalizarRevisionTelefonica({ disponible: true, total: 1, sin_telefono: bien, repetidos: bien, respondieron: {} }))).toHaveLength(2);
     expect(comprobacionesDeCasos(normalizarRevisionTelefonica({ disponible: false, causa: "Sin casos" }))).toEqual([]);
+  });
+});
+
+describe("reparto y guion en la revisión", () => {
+  const bien = { disponible: true, causa: "", casos: 0, lista: [] };
+  const filas = (extra: object) => comprobacionesDeCasos(normalizarRevisionTelefonica({ disponible: true, total: 9, sin_telefono: bien, repetidos: bien, ...extra }));
+
+  it("los casos sin operador y la diferencia con la hoja llevan a Asignación; una diferencia conservada no falta", () => {
+    const reparto = { disponible: true, casos: 2, leidos: 9 };
+    const f = filas({ sin_asignar: { ...bien, casos: 3 }, reparto_de_la_hoja: reparto });
+    expect(f.slice(2).map((x) => [x.id, x.ok, x.seccion, x.pestana])).toEqual([
+      ["sin-asignar", false, "salida", "asignacion"], ["reparto-hoja", false, "salida", "asignacion"],
+    ]);
+    expect(f[2].detalle).toBe("3 casos de una cuota sin operadores");
+    expect(filas({ reparto_de_la_hoja: { ...reparto, conservado: true } }).at(-1)?.ok).toBe(true);
+    // Sin operadores en la campaña, R escribe el NULL como {}.
+    expect(filas({ sin_asignar: {} })).toHaveLength(2);
+  });
+
+  it("el guion falta mientras tenga datos entre corchetes o un campo que ya no existe", () => {
+    const guion = (texto: string, campos = ["Nombre"]) => comprobacionDelGuion(normalizarGuion({
+      campaign_id: "telefonica.principal", campos, pasos: [{ id: "a", titulo: "Saludo", texto }], objeciones: [],
+    }));
+    expect(guion("Toma [minutos] minutos.")).toMatchObject({ ok: false, detalle: "Falta completar [minutos]" });
+    expect(guion("Hola {{Zona}}")).toMatchObject({ ok: false, detalle: "El paso 1 usa {{Zona}}, que no es un campo de esta campaña" });
+    expect(guion("Hola {{Zona}}", ["Nombre", "Zona"])).toMatchObject({ ok: true, detalle: "1 paso y 0 objeciones preparadas" });
   });
 });

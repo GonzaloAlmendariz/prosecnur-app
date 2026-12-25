@@ -96,7 +96,7 @@ async function pintar(responsables = RESPONSABLES) {
   await act(async () => {
     raiz.render(
       <MemoryRouter>
-        <AsignacionTelefonica config={config} hrefOperadores="/material-campo?modo=telefonica&seccion=origen&pestana=operadores" />
+        <AsignacionTelefonica config={config} hrefOperadores="/material-campo?modo=telefonica&seccion=origen&pestana=operadores" hrefEntrega="/entrega" />
       </MemoryRouter>,
     );
   });
@@ -116,7 +116,7 @@ describe("Telefónica › Asignación a operadores", () => {
     expect(boton("Abrir Operadores")).toBeDefined();
   });
 
-  it("pinta las cifras del backend y el aviso de cuotas sin operadores antes de Asignar", async () => {
+  it("pinta las cifras del backend y el aviso de cuotas sin operadores antes de entregar", async () => {
     await pintar();
     const tabla = contenedor.querySelector("table");
     const fila = (o: string) => [...(tabla?.querySelectorAll("tbody tr") ?? [])].find((tr) => tr.textContent?.includes(o));
@@ -124,7 +124,9 @@ describe("Telefónica › Asignación a operadores", () => {
     expect([...(fila("Luis Paz")?.querySelectorAll("td") ?? [])].map((td) => td.textContent)).toEqual(["Luis Paz", "", "3", "0", "3"]);
     expect(contenedor.textContent).toContain("Norte: sin operadores marcados; sus casos quedan sin asignar.");
     expect(contenedor.textContent).toContain("Semilla 20261201");
-    expect(boton("Asignar")?.disabled).toBe(false);
+    // La descarga y las fichas viven en Entrega al equipo: aquí solo el paso siguiente.
+    expect([...contenedor.querySelectorAll("a")].find((a) => a.textContent === "Entrega al equipo")?.getAttribute("href")).toBe("/entrega");
+    expect(boton("Imprimir fichas")).toBeUndefined();
   });
 
   it("arrastrar un operador a una cuota manda operadores_por_cuota con la revisión leída", async () => {
@@ -218,7 +220,7 @@ describe("con un reparto en uso", () => {
     await act(async () => {
       raiz.render(
         <MemoryRouter>
-          <AsignacionTelefonica config={normalizarConfigTelefonica(payload(5, ASIGNACION))} hrefOperadores="/x" />
+          <AsignacionTelefonica config={normalizarConfigTelefonica(payload(5, ASIGNACION))} hrefOperadores="/x" hrefEntrega="/entrega" />
         </MemoryRouter>,
       );
       await new Promise((r) => setTimeout(r, 30));

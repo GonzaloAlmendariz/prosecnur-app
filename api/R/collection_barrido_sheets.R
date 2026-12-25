@@ -10,9 +10,10 @@
 # la protección de la identidad y el resaltado de "Contactar después" salen de la configuración.
 #
 # Lo que este archivo NO hace, a propósito:
-#   - No escribe datos personales: sólo encabezados, el correlativo "Cod pulso", el Origen cuando el
+#   - No escribe datos personales si no se pide: sólo encabezados, el correlativo "Cod pulso", el Origen cuando el
 #     estudio declara muestra y backup, los vocabularios de "Listas" y lo de "Información" (textos de la
-#     campaña y la definición de cada Status). Material sigue sin guardarlos.
+#     campaña y la definición de cada Status). Con `con_casos`, que marca el analista al crearlo, la pestaña nueva
+#     lleva además cada caso con su código, nombre, teléfonos, estratos no sensibles y operador (ADR 0156 §3).
 #   - No copia las columnas sensibles (en rojo en la plantilla): no van al Sheets compartido.
 #   - No toca una pestaña que ya existe. Sembrar es sólo crear lo que falta: si «Barrido» ya está, es
 #     del equipo (alguien puede estar llenándola en vivo) y queda `respetada`, sin un solo request.
@@ -61,13 +62,17 @@
 }
 
 # Lo que se siembra: encabezados y cuerpo no personal de cada pestaña, en el orden en que se crean.
-.mbs_pestanas <- function(p, nombres = .mbs_nombres(.MCAMP_TELEFONICA_ID)) {
+# `casos` son las filas ya armadas de la base (.mbb_filas_libro); sin ellas van solo el correlativo y el Origen.
+.mbs_pestanas <- function(p, nombres = .mbs_nombres(.MCAMP_TELEFONICA_ID), casos = NULL) {
   col <- .mbp_columnas(p)
   cabecera <- setdiff(col$todas, p$sensibles)
   filas <- p$filas
   cuerpo <- matrix("", nrow = filas, ncol = length(cabecera))
   cuerpo[, match(.MBP_COD_PULSO, cabecera)] <- as.character(seq_len(filas))
-  if (p$reemplazo && "Origen" %in% cabecera && (p$muestra + p$backup) > 0L) {
+  if (!is.null(casos)) {
+    cuerpo <- vapply(cabecera, function(k) { v <- as.character(casos[[k]]); v[is.na(v)] <- ""; v }, character(nrow(casos)))
+    dim(cuerpo) <- c(nrow(casos), length(cabecera))
+  } else if (p$reemplazo && "Origen" %in% cabecera && (p$muestra + p$backup) > 0L) {
     origen <- c(rep("Muestra", min(p$muestra, filas)), rep(.MBP_ORIGEN[[2]], max(0L, min(p$backup, filas - p$muestra))))
     cuerpo[seq_along(origen), match("Origen", cabecera)] <- origen
   }
@@ -87,6 +92,13 @@
     list(valores = matrix(.MBL_INCIDENCIAS, nrow = 1L)),
     list(valores = tabla_listas, listas = listas, oculta = TRUE)
   ), unname(nombres[c("barrido", "informacion", "incidencias", "listas")]))
+}
+
+.mbs_pide_casos <- function(x) isTRUE(as.logical(unlist(x)[1L]))
+
+# Una hoja nueva de Google nace con 1000 filas y 26 columnas, y escribir fuera de ella es un error.
+.mbs_cuadricula <- function(valores) {
+  list(rowCount = max(1000L, nrow(valores) + 50L), columnCount = max(26L, ncol(valores)))
 }
 
 .mbs_color <- function(hex) {
@@ -188,13 +200,14 @@
 #' Siembra la base de barrido en el Sheets del estudio con la configuración de la campaña telefónica.
 #'
 #' Crea sólo las pestañas que faltan ("Barrido", "Información", "Incidencias" y "Listas", oculta); una que
-#' existe queda `respetada`. Devuelve la URL y qué le pasó a cada pestaña.
+#' existe queda `respetada`. Devuelve la URL y qué le pasó a cada pestaña. Con `con_casos`, "Barrido" nace con
+#' los casos y su operador, y ese reparto queda como el que está en uso.
 #' @keywords internal
-collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace = NULL) {
+collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace = NULL, con_casos = FALSE) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
-  .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Libro de barrido.")
+  .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Entrega al equipo.")
   id <- .monitoreo_extract_spreadsheet_id(.mtf_txt(enlace))
   del_estudio <- .mtf_txt((s$material_telefonica_sheets %||% list())$spreadsheet_id)
   if (!nzchar(id)) id <- del_estudio  # vacío: el documento que el estudio ya tiene
@@ -216,7 +229,10 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   p <- .mtel_parametros(cfg, hit$entry$name, if (casos > 0L) casos else 2000L)
   p$muestra <- cfg$muestra; p$backup <- cfg$backup
   nombres <- .mbs_nombres(hit$entry$id)
-  pestanas <- .mbs_pestanas(p, nombres)
+  # Los casos se arman antes de hablar con Google: si la base tiene un problema, no queda un Sheets a medias.
+  armado <- if (.mbs_pide_casos(con_casos)) .mbb_casos_de_campana(sid, s, hit, cfg)
+  if (!is.null(armado)) p <- armado$p
+  pestanas <- .mbs_pestanas(p, nombres, armado$casos$df)
 
   google <- function(expr) tryCatch(expr, error = function(e) {
     if (inherits(e, "api_error")) stop(e)  # conserva su código (ver errors.R)
@@ -228,7 +244,8 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   faltan <- setdiff(names(pestanas), existentes)
   if (length(faltan)) {
     google(.monitoreo_sheets_batch_update(id, lapply(faltan, function(h) {
-      list(addSheet = list(properties = c(list(title = h), if (isTRUE(pestanas[[h]]$oculta)) list(hidden = TRUE))))
+      list(addSheet = list(properties = c(list(title = h, gridProperties = .mbs_cuadricula(pestanas[[h]]$valores)),
+                                          if (isTRUE(pestanas[[h]]$oculta)) list(hidden = TRUE))))
     })))
     mapa <- google(.monitoreo_sheets_tab_map(.monitoreo_sheets_metadata(id)))
     google(.monitoreo_google_api(
@@ -256,8 +273,10 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
   previo[c("campaign_id", "spreadsheet_id", "pestanas", "actualizado_en")] <- list(
     previo$campaign_id %||% hit$entry$id, id, pestanas_de, .collection_now_iso())
   session_set(sid, "material_telefonica_sheets", previo)
+  casos_escritos <- !is.null(armado) && nombres[["barrido"]] %in% faltan
+  if (casos_escritos) .mtrv_descargado(sid, hit$entry$id, armado$casos$reparto)
   list(
-    ok = TRUE, campaign_id = hit$entry$id, spreadsheet_id = id,
+    ok = TRUE, campaign_id = hit$entry$id, spreadsheet_id = id, casos_escritos = casos_escritos,
     url = sprintf("https://docs.google.com/spreadsheets/d/%s/edit", id),
     hojas = lapply(names(pestanas), function(h) list(
       hoja = h, accion = if (h %in% faltan) "sembrada" else "respetada",
@@ -278,10 +297,12 @@ collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace
 #' siembra fallan, el siguiente intento retoma ese mismo documento, lo mueve y lo completa. La pestaña vacía con la que
 #' nace (`hoja_inicial`) se quita después de la primera siembra completa.
 #' @keywords internal
-collection_telefonica_sheets_generar <- function(sid, campaign_id = NULL) {
+collection_telefonica_sheets_generar <- function(sid, campaign_id = NULL, con_casos = FALSE) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Libro de barrido.")
+  .mba_frenar_escritura(s, "Para construir uno propio, primero deja de usarlo en Entrega al equipo.")
+  # Un problema de la base se dice antes de crear el documento en Drive.
+  if (.mbs_pide_casos(con_casos)) .mbb_casos_de_campana(sid, s, hit, .mtel_config(s, hit$entry$id))
   previo <- s$material_telefonica_sheets %||% list()
   id <- .mtf_txt(previo$spreadsheet_id)
   creado <- FALSE
@@ -300,7 +321,7 @@ collection_telefonica_sheets_generar <- function(sid, campaign_id = NULL) {
     .cdr_mover_a_carpeta(id, previo$carpeta$id, token %||% .cdr_token_operativo("el libro de barrido"))
     .mbs_drive_olvidar(sid, "traslado_pendiente")
   }
-  r <- collection_telefonica_sheets_sembrar(sid, hit$entry$id)
+  r <- collection_telefonica_sheets_sembrar(sid, hit$entry$id, con_casos = con_casos)
   inicial <- session_get(sid)$material_telefonica_sheets$hoja_inicial
   avisos <- list()
   if (!is.null(inicial)) {

@@ -148,7 +148,8 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
     .mtbc_ilegible(sprintf("El Excel trae más de %s filas, el tope de una ronda.", formatC(.MTBC_MAX_FILAS, format = "d", big.mark = ",")),
                    details = list(tope = .MTBC_MAX_FILAS))
   }
-  nombres <- trimws(names(df)); nombres[is.na(nombres)] <- ""
+  # Un encabezado partido en dos líneas dentro de la celda se lee en una.
+  nombres <- trimws(gsub("[[:space:]]+", " ", names(df))); nombres[is.na(nombres)] <- ""
   vacia <- !nzchar(nombres)
   con_datos <- vacia & vapply(df, function(v) any(!is.na(v) & nzchar(trimws(v))), NA)
   if (any(con_datos)) {
@@ -187,7 +188,7 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   clave <- .mbb_clave_col(nombres)
   es_tel <- grepl("^telefono[0-9]+$", clave)
   telefonos <- nombres[es_tel][order(as.integer(sub("^telefono", "", clave[es_tel])))]
-  faltan <- c(if (is.na(llave)) sprintf("\"%s\" (la llave del caso)", cfg$llave),
+  faltan <- c(if (is.na(llave)) sprintf("\"%s\" (el código del caso)", cfg$llave),
               if (is.na(origen)) "\"Origen\" (muestra o respaldo; si la ronda no usa respaldo, elige Solo muestra)",
               if (!length(telefonos)) "\"Teléfono 1\"")
   if (length(faltan)) {
@@ -197,7 +198,7 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
     # declarada no sea la de esta base: se dice cuál y dónde se cambia.
     candidata <- if (is.na(llave)) .mtbc_llave_candidata(nombres) else NA_character_
     if (!is.na(candidata)) {
-      mensaje <- sprintf("%s Si la llave es \"%s\", se cambia en Casos del barrido antes de subir.", mensaje, candidata)
+      mensaje <- sprintf("%s Si el código es \"%s\", se elige al subir el Excel.", mensaje, candidata)
     }
     .mtbc_ilegible(mensaje, details = list(faltantes = as.list(faltan), columnas = as.list(nombres),
                                            llave_sugerida = if (is.na(candidata)) NULL else candidata))
@@ -231,7 +232,7 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   no_num <- Reduce(`|`, lapply(tel, function(v) !is.na(v) & nzchar(v) & !grepl("^[0-9]+$", v)))
   tel_rep <- .mtbc_telefono_repetido(tel)
   out <- list(
-    if (any(vacia)) .mtbc_problema("llave_vacia", fila[vacia], sprintf("Sin valor en \"%s\", la llave del caso.", m$llave)),
+    if (any(vacia)) .mtbc_problema("llave_vacia", fila[vacia], sprintf("Sin valor en \"%s\", el código del caso.", m$llave)),
     if (any(repetida)) .mtbc_problema("llave_repetida", fila[repetida],
                                       sprintf("El mismo valor de \"%s\" está en más de una fila.", m$llave)),
     if (anyNA(origen)) .mtbc_problema("origen_desconocido", fila[is.na(origen)],
@@ -304,18 +305,18 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
 }
 
 #' Lee el Excel subido con la base del cliente de una ronda, lo valida y lo guarda en la sesión.
+#'
+#' `usos` (columna del Excel -> para qué se usa) configura la campaña con lo que trae el Excel y lo lee en el mismo
+#' paso (collection_telefonica_base_cliente_usos.R). Sin `file_id`, los usos se aplican a la base que la ronda ya
+#' tiene: así se corrige una columna sin volver a subir el archivo.
 #' @keywords internal
 collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ronda = NULL, file_id = NULL,
-                                                    columnas = NULL) {
+                                                    columnas = NULL, usos = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  fid <- .mtf_txt(file_id)
-  if (!nzchar(fid)) .mtbc_ilegible("Falta el Excel subido (file_id).")
-  meta <- get_file(sid, fid)
-  if (!identical(meta$kind, .MTBC_KIND_UPLOAD)) {
-    .mtbc_ilegible("Ese archivo no se subió como base del cliente.", details = list(kind = meta$kind))
-  }
-  on.exit(.mtbc_soltar_upload(sid, fid), add = TRUE)
+  con_usos <- length(usos) > 0L
+  excel <- .mtbc_excel(sid, file_id, opcional = con_usos)
+  if (!is.null(excel)) on.exit(.mtbc_soltar_upload(sid, excel$file_id), add = TRUE)
   rondas <- .mtbc_rondas(s, hit$entry$id)
   r <- .mtbc_ronda(rondas, ronda)
   if (identical(r$ronda$estado, "cerrada")) {
@@ -324,37 +325,83 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
              details = list(ronda = r$ronda$numero, ronda_actual = .mtbc_ronda_actual(rondas)))
   }
   cfg <- .mtel_config(s, hit$entry$id)
-  tabla <- .mtbc_leer_tabla(meta$path, meta$ext %||% tools::file_ext(meta$original_name %||% ""),
-                            as.numeric(file.size(meta$path)))
-  # Lo emparejado en la pantalla se aplica antes de leer (collection_telefonica_base_cliente_columnas.R).
-  emparejado <- .mtbc_aplicar_columnas(tabla$df, columnas, cfg)
-  origen <- .mtbc_origen_por_defecto(emparejado$df, cfg)
-  tabla$df <- origen$df
-  resumen <- .mtbc_analizar(tabla$df, cfg)
-  base <- list(ronda = r$ronda$numero, archivo = .mtf_txt(meta$original_name), hoja = tabla$hoja,
-               huella = paste0("sha256:", tolower(digest::digest(file = meta$path, algo = "sha256"))),
-               leida_en = .collection_now_iso(), origen_supuesto = origen$supuesto,
-               columnas_emparejadas = emparejado$emparejadas)
-  resumen <- c(base, resumen)
-  store <- list(schema = .MTBC_SCHEMA, campaign_id = hit$entry$id, ronda = r$ronda$numero, filas = tabla$df,
+  tabla <- .mtbc_tabla(s, hit$entry$id, r$ronda$numero, excel)
+  # Lo elegido en la pantalla se aplica antes de leer: los usos de todas las columnas, o solo el emparejamiento de
+  # las que pide la campaña (collection_telefonica_base_cliente_columnas.R).
+  aplicado <- if (con_usos) .mtbc_aplicar_usos(tabla$df, usos, cfg, nueva = !is.null(excel))
+              else .mtbc_aplicar_columnas(tabla$df, columnas, cfg)
+  leida_con <- cfg
+  leida_con[names(aplicado$cambio)] <- aplicado$cambio
+  origen <- .mtbc_origen_por_defecto(aplicado$df, leida_con)
+  resumen <- .mtbc_analizar(origen$df, leida_con)
+  casos <- if (.mtbc_cantidades_de_la_base(cfg, rondas)) list(muestra = resumen$muestra, backup = resumen$respaldo) else list()
+  # Con usos, la configuración se guarda antes que la base: si no se admite, no queda ninguna de las dos.
+  if (con_usos) do.call(collection_telefonica_config_put, c(list(sid, hit$entry$id), aplicado$cambio, casos))
+  resumen <- c(list(ronda = r$ronda$numero), tabla$origen,
+               list(leida_en = .collection_now_iso(), origen_supuesto = origen$supuesto,
+                    columnas_emparejadas = .mtbc_emparejadas(aplicado$emparejadas, tabla$emparejadas_antes)), resumen)
+  store <- list(schema = .MTBC_SCHEMA, campaign_id = hit$entry$id, ronda = r$ronda$numero, filas = origen$df,
                 resumen = resumen)
   path <- .mtbc_path(s, hit$entry$id, r$ronda$numero)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   saveRDS(store, path)
   rondas[[r$indice]]$base <- .mtbc_metadata(resumen)
   .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
-  declarados <- .mtbc_declarar_desde_base(sid, hit$entry$id, cfg, resumen)
+  declarados <- if (con_usos) length(casos) > 0L else .mtbc_declarar_desde_base(sid, hit$entry$id, cfg, casos)
   c(list(ok = TRUE, disponible = TRUE, declarados_desde_base = declarados), resumen)
 }
 
-# Sin casos declarados, la base del cliente los declara: la campaña decía "Casos de muestra 0, Respaldo 0" con una
-# base de 200 y 40 (flujo entre módulos, 09-12). Lo que el analista ya declaró no se pisa: la diferencia se muestra.
-.mtbc_declarar_desde_base <- function(sid, campaign_id, cfg, resumen) {
-  muestra <- as.integer(resumen$muestra %||% 0L); respaldo <- as.integer(resumen$respaldo %||% 0L)
-  if ((cfg$muestra + cfg$backup) > 0L || (muestra + respaldo) == 0L) return(FALSE)
+# El Excel subido, o NULL si no se pide uno (`opcional`: se trabaja sobre la base que la ronda ya tiene).
+.mtbc_excel <- function(sid, file_id, opcional = FALSE) {
+  fid <- .mtf_txt(file_id)
+  if (!nzchar(fid)) {
+    if (opcional) return(NULL)
+    .mtbc_ilegible("Falta el Excel subido (file_id).")
+  }
+  meta <- get_file(sid, fid)
+  if (!identical(meta$kind, .MTBC_KIND_UPLOAD)) {
+    .mtbc_ilegible("Ese archivo no se subió como base del cliente.", details = list(kind = meta$kind))
+  }
+  c(meta, list(file_id = fid))[c("file_id", "path", "ext", "original_name")]
+}
+
+# Las filas por leer: las del Excel subido o, sin él, las de la base que la ronda ya tiene.
+.mtbc_tabla <- function(s, campaign_id, ronda, excel) {
+  if (!is.null(excel)) {
+    t <- .mtbc_leer_tabla(excel$path, excel$ext %||% tools::file_ext(excel$original_name %||% ""), as.numeric(file.size(excel$path)))
+    return(list(df = t$df, emparejadas_antes = list(),
+                origen = list(archivo = .mtf_txt(excel$original_name), hoja = t$hoja,
+                              huella = paste0("sha256:", tolower(digest::digest(file = excel$path, algo = "sha256"))))))
+  }
+  store <- .mtbc_store_leer(s, campaign_id, ronda)
+  if (is.null(store)) .mtbc_ilegible("La ronda no tiene una base del cliente: sube el Excel.")
+  df <- store$filas
+  # El Origen que se agregó por falta de la columna no es del Excel.
+  if (isTRUE(store$resumen$origen_supuesto)) df[[.MTBC_ORIGEN]] <- NULL
+  list(df = df, emparejadas_antes = store$resumen$columnas_emparejadas %||% list(),
+       origen = store$resumen[c("archivo", "hoja", "huella")])
+}
+
+# De qué columna del Excel salió cada una, también cuando la base se corrige: "Celular" pasó a "Teléfono 1" al
+# subirla y ese nombre se sigue diciendo mientras la columna conserve su uso.
+.mtbc_emparejadas <- function(ahora, antes) {
+  nombre_en_excel <- function(k) {
+    a <- Find(function(e) identical(e$columna, k), antes)
+    if (is.null(a)) k else a$del_excel
+  }
+  ahora <- lapply(ahora, function(e) { e$del_excel <- nombre_en_excel(e$del_excel); e })
+  tomadas <- c(vapply(ahora, `[[`, "", "columna"), vapply(ahora, `[[`, "", "del_excel"))
+  c(ahora, Filter(function(e) !e$columna %in% tomadas && !e$del_excel %in% tomadas, antes))
+}
+
+# Las cantidades de la campaña salen de su base mientras el analista no declare otras a mano: la campaña decía
+# "Casos de muestra 0, Respaldo 0" con una base de 200 y 40 (flujo entre módulos, 09-12).
+.mtbc_declarar_desde_base <- function(sid, campaign_id, cfg, casos) {
+  if (!length(casos) || (casos$muestra + casos$backup) == 0L) return(FALSE)
+  if (identical(as.integer(casos$muestra), cfg$muestra) && identical(as.integer(casos$backup), cfg$backup)) return(FALSE)
   # Si la configuración no admite esos casos (otra regla de la plantilla), se queda como estaba: la base ya se guardó.
   tryCatch({
-    collection_telefonica_config_put(sid, campaign_id, muestra = muestra, backup = respaldo)
+    collection_telefonica_config_put(sid, campaign_id, muestra = casos$muestra, backup = casos$backup)
     TRUE
   }, api_error = function(e) FALSE)
 }
@@ -381,7 +428,7 @@ collection_telefonica_base_cliente_get <- function(sid, campaign_id = NULL, rond
     return(.mtbc_sin_base(r$numero, sprintf("La base del cliente de la ronda %d (%s) no está en este proyecto: vuelve a subirla.",
                                             r$numero, .mtf_txt(r$base$archivo))))
   }
-  .mtbc_sin_base(r$numero, "Falta subir el Excel llenado con la base del cliente.")
+  .mtbc_sin_base(r$numero, "La ronda no tiene una base del cliente.")
 }
 
 #' Quita la base del cliente de una ronda (la acción explícita "Quitar la base del cliente").
@@ -396,7 +443,7 @@ collection_telefonica_base_cliente_quitar <- function(sid, campaign_id = NULL, r
     rondas[[r$indice]]$base <- NULL
     .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
   }
-  .mtbc_sin_base(r$ronda$numero, "Falta subir el Excel llenado con la base del cliente.")
+  .mtbc_sin_base(r$ronda$numero, "La ronda no tiene una base del cliente.")
 }
 
 # ---- Formato --------------------------------------------------------------------------------------------------

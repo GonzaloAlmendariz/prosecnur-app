@@ -722,6 +722,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "asignacion", label: "Asignación a operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=salida&pestana=asignacion", layoutPolicy: "viewport" },
+              { id: "entrega", label: "Entrega al equipo", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=salida&pestana=entrega", layoutPolicy: "viewport" },
             ],
           },
           {

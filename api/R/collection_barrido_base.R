@@ -233,13 +233,9 @@ collection_telefonica_base_barrido_resumen <- function(sid, campaign_id = NULL) 
   list(df = df[ord, , drop = FALSE], orden = ord)
 }
 
-#' La base de barrido llena con la selección de Cálculo de muestra o la base del cliente. Registra el archivo como
-#' entregable, devuelve su `file_id` y deja su reparto como el que está en uso.
-#' @keywords internal
-collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componente_id = NULL) {
-  s <- session_get(sid)
-  hit <- .mtel_campana(s, campaign_id)
-  cfg <- .mtel_config(s, hit$entry$id)
+# Los casos de la campaña con su operador, listos para el libro: de la base del cliente de la ronda en curso o, sin
+# ella, de la selección de Cálculo de muestra. Lo comparten el Excel de la base y el Sheets creado con los casos.
+.mbb_casos_de_campana <- function(sid, s, hit, cfg, componente_id = NULL) {
   fuente <- .mtbc_fuente(s, hit$entry$id)
   if (!is.null(fuente)) {
     conteo <- .mtbc_conteo(fuente, cfg)
@@ -259,14 +255,26 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
                   marco_hash = .mtf_txt(cr$marco_hash))
     extra <- list(origen_casos = "seleccion", componente_id = sel$id, semilla = cr$semilla)
   }
-  path <- .mbb_libro(p, casos, sello, conteo, cfg$asignacion)
+  list(p = p, casos = casos, conteo = conteo, sello = sello, extra = extra)
+}
+
+#' La base de barrido llena con la selección de Cálculo de muestra o la base del cliente. Registra el archivo como
+#' entregable, devuelve su `file_id` y deja su reparto como el que está en uso.
+#' @keywords internal
+collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componente_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  cfg <- .mtel_config(s, hit$entry$id)
+  a <- .mbb_casos_de_campana(sid, s, hit, cfg, componente_id)
+  casos <- a$casos
+  path <- .mbb_libro(a$p, casos, a$sello, a$conteo, cfg$asignacion)
   meta <- entregable_registrar(sid, path, "base_barrido")
   .mtrv_descargado(sid, hit$entry$id, casos$reparto)
   entregable_respuesta(c(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                               version = COLLECTION_BARRIDO_BASE_VERSION, columnas = as.list(casos$columnas$todas),
-                              sensibles = as.list(p$sensibles), nombre_en_marco = casos$nombre_en_marco,
+                              sensibles = as.list(a$p$sensibles), nombre_en_marco = casos$nombre_en_marco,
                               reparto = .mbr_publico(casos$reparto, cfg$asignacion, cfg$responsables)),
-                         extra, conteo), meta)
+                         a$extra, a$conteo), meta)
 }
 
 # El libro con los casos: los mismos constructores de la plantilla, con el sello de su origen en Control (la

@@ -113,7 +113,7 @@
 .rec-terr .rec-terr-tarjetas > .rec-tel-recorrido { grid-column: 1 / -1; }
 .rec-terr .rec-terr-tarjetas:has(> .rec-tel-recorrido) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* ADR 0161, Revisión: lo que falta antes de repartir los casos, una fila por punto con su enlace. */
+/* ADR 0161, Revisión: lo que falta antes de salir a campo, una fila por punto con su enlace. */
 .rec-terr .rec-terr-tarjetas > .rec-tel-revision { grid-column: 1 / -1; }
 .rec-tel-comprobaciones {
   border: 1px solid var(--pulso-border);
@@ -139,3 +139,6 @@
 .rec-tel-comprobacion-texto span { color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); }
 .rec-tel-comprobacion-acciones { align-items: center; display: inline-flex; gap: var(--pulso-space-3); }
 .rec-tel-comprobacion-enlace { font-size: var(--pulso-type-body-size); white-space: nowrap; }
+
+/* Cierre › Traspaso: el cierre va a todo el ancho, bajo la tabla del traspaso, y deja juntas las dos tarjetas del Sheets. */
+.rec-tel-cierre { grid-column: 1 / -1; }

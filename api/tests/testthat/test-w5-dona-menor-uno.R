@@ -4,10 +4,10 @@
 #    Desde el 2026-12-23 la leyenda sólo lleva la categoría (Gonzalo): el «<1%» se lee en la guía de su porción.
 #  - En la leyenda, «209 de 397 respuestas» quedaba más cerca de la categoría siguiente que de la suya: va pegado a su rótulo.
 
-.u5_espec <- function(rot, v) {
-  attr(suppressWarnings(graficar_pie(data.frame(c = rot, p = v / sum(v), n = v), "c", "p", var_n = "n", tipo_pie = "donut")), "pulso_espec")
+.u5_espec <- function(rot, v, ...) {
+  attr(suppressWarnings(graficar_pie(data.frame(c = rot, p = v / sum(v), n = v), "c", "p", var_n = "n", tipo_pie = "donut", ...)), "pulso_espec")
 }
-.u5_genero <- function() .u5_espec(c("Femenino", "Masculino", "Persona de género no binario", "Prefiero no responder"), c(209, 181, 6, 1))
+.u5_genero <- function(...) .u5_espec(c("Femenino", "Masculino", "Persona de género no binario", "Prefiero no responder"), c(209, 181, 6, 1), ...)
 .u5_xml <- function(o) { out <- tempfile(fileext = ".pptx"); print(o$doc, target = out); xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", length(o$doc)))) }
 .u5_sp <- function(x, n) xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n))
 .u5_y <- function(sp) as.numeric(xml2::xml_attr(xml2::xml_find_first(sp, "p:spPr/a:xfrm/a:off"), "y")) / 914400
@@ -34,8 +34,8 @@ test_that("U5: la dona de lámina completa escribe «<1%» en la guía de su por
   expect_identical(trimws(xml2::xml_text(.u5_sp(x, "dona:rotulo_leyenda"))), .u5_genero()$rotulos)
 })
 
-test_that("U5: «n de N» va pegado a su rótulo, no a medio camino de la categoría siguiente", {
-  x <- .u5_xml(.lam_laminas_dona(.u5_doc(), .u5_genero(), "Género", base = "Base: 397", folio = 8))
+test_that("U5: «n de N», si el analista lo enciende, va pegado a su rótulo y no a medio camino de la categoría siguiente", {
+  x <- .u5_xml(.lam_laminas_dona(.u5_doc(), .u5_genero(casos_leyenda = TRUE), "Género", base = "Base: 397", folio = 8))
   rot <- .u5_sp(x, "dona:rotulo_leyenda"); cas <- .u5_sp(x, "dona:casos")
   expect_length(cas, 4L)
   y_rot <- .u5_y(rot); y_cas <- .u5_y(cas)

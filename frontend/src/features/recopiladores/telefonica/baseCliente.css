@@ -1,6 +1,5 @@
-/* Telefónica › Origen › Casos (ADR 0156): rondas, base del cliente, casos y filas leídas. Geometría del
-   prototipo aprobado (`telefonica.origen.casos`) con tokens de la casa; el aire de los paneles es el de
-   las tarjetas vecinas de Origen. */
+/* Telefónica › Preparación › Casos (ADR 0156): rondas, base del cliente, columnas, ajustes y filas leídas. El
+   aire de los paneles es el de las tarjetas vecinas. */
 
 .rec-terr .rec-terr-tarjetas > .rec-tel-casos { grid-column: 1 / -1; }
 
@@ -50,14 +49,14 @@
   font-size: var(--pulso-type-body-size);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .rec-tel-ronda > b { font-weight: var(--pulso-weight-semibold); }
 .rec-tel-ronda > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
 .rec-tel-ronda:hover { border-color: var(--pulso-module-fieldkit-border); }
 .rec-tel-ronda.is-on {
   border-color: var(--pulso-module-fieldkit);
-  box-shadow: 0 0 0 3px var(--pulso-module-fieldkit-soft);
+  background: var(--pulso-module-fieldkit-soft);
 }
 .rec-tel-ronda:focus-visible {
   outline: 2px solid var(--pulso-module-fieldkit);
@@ -76,68 +75,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rec-tel-ronda { transition: none; }
-}
-
-/* ---- Base del cliente: tres pasos ---------------------------------------------------------- */
-
-.rec-tel-pasos {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rec-tel-paso {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--pulso-space-2);
-  padding: 6px 0;
-}
-
-.rec-tel-paso-marca {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-  border: 1.5px solid var(--pulso-border);
-  border-radius: 50%;
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-.rec-tel-paso.is-hecho .rec-tel-paso-marca {
-  border-color: var(--pulso-module-fieldkit);
-  color: var(--pulso-module-fieldkit);
-}
-
-.rec-tel-paso-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  font-size: var(--pulso-type-body-size);
-}
-.rec-tel-paso-texto > b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.rec-tel-paso-texto > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); overflow-wrap: anywhere; }
-
-.rec-tel-paso-estado {
-  padding: 1px 8px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  white-space: nowrap;
-}
-.rec-tel-paso.is-hecho .rec-tel-paso-estado {
-  border-color: var(--pulso-success-border);
-  background: var(--pulso-success-bg);
-  color: var(--pulso-success-fg);
 }
 
 /* Quitar va abajo, lejos de subir: es destructivo y pide confirmación. */
@@ -214,79 +151,58 @@
 .rec-tel-problema-texto > span { color: var(--pulso-text-soft); overflow-wrap: anywhere; }
 .rec-tel-problema-texto > .rec-tel-problema-filas { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
 
-/* "Ir a la llave" dentro del aviso de la base del cliente: un enlace del mismo color del aviso. */
-.rec-tel-ir-llave {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: var(--pulso-weight-semibold);
-  text-decoration: underline;
-  cursor: pointer;
+/* ---- Sin base: la zona donde se suelta el Excel -------------------------------------------- */
+
+.rec-tel-soltar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-7) var(--pulso-space-4);
+  border: 1px dashed var(--pulso-module-fieldkit-border);
+  border-radius: var(--pulso-radius-card);
+  color: var(--pulso-module-fieldkit);
+  text-align: center;
 }
+.rec-tel-soltar.is-encima { border-style: solid; background: var(--pulso-module-fieldkit-soft); }
+.rec-tel-soltar > b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.rec-tel-soltar > span { max-width: 62ch; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); line-height: 1.5; text-wrap: balance; }
+.rec-tel-soltar-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--pulso-space-2); margin-top: var(--pulso-space-2); }
 
-/* ---- ¿Usa respaldo? y columnas que pide la base (2026-12-10) ------------------------------- */
-
-.rec-tel-respaldo {
+.rec-tel-otras {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--pulso-space-2) var(--pulso-space-3);
-  padding-bottom: var(--pulso-space-3);
-  border-bottom: 1px solid var(--pulso-border);
-}
-.rec-tel-respaldo-pregunta {
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
 }
-.rec-tel-respaldo > .rec-terr-nota { flex-basis: 100%; margin: 0; }
 
-.rec-tel-pedidas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
-}
-/* Una sola grilla para toda la lista: la descripción arranca en la misma línea vertical en cada fila. */
-.rec-tel-pedidas-lista {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--pulso-space-1) var(--pulso-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rec-tel-pedida { display: contents; }
-.rec-tel-pedida > .rec-tel-col { justify-self: start; }
-.rec-tel-pedida-para { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.rec-tel-pedida-marca {
-  color: var(--pulso-text-faint);
+/* ---- Ajustes que no salen del Excel --------------------------------------------------------- */
+
+.rec-tel-ajuste > span:first-child > small {
+  display: block;
+  color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
-  white-space: nowrap;
+  font-weight: var(--pulso-type-caption-weight);
 }
-.rec-tel-pedida-marca.is-obligatoria { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.rec-tel-pedidas > .rec-terr-nota { margin: 0; }
+.rec-tel-sensibles { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2) var(--pulso-space-4); }
+.rec-tel-casos .rec-tel-ajuste:first-child { border-top: 0; padding-top: 0; }
 
-/* ---- Emparejar columnas (diálogo) ------------------------------------------------------------ */
+/* ---- Uso de cada columna (diálogo) ----------------------------------------------------------- */
 
-.rec-tel-emparejar-intro { margin: 0 0 var(--pulso-space-3); }
-.rec-tel-emparejar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.rec-tel-usos-columna { font-weight: var(--pulso-weight-semibold); }
+.rec-tel-usos-sin-uso { color: var(--pulso-text-soft); }
+.rec-tel-usos-falta { margin-right: auto; color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); }
+
+.rec-tel-usos-cambios {
+  margin-bottom: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-warn-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
 }
-.rec-tel-emparejar-fila {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
-  align-items: center;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-2) 0;
-  border-bottom: 1px solid var(--pulso-border);
-}
-.rec-tel-emparejar-fila:last-child { border-bottom: 0; }
-.rec-tel-emparejar-pedida { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rec-tel-emparejar-pedida > span { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.rec-tel-usos-cambios > ul { margin: var(--pulso-space-1) 0 0; padding-left: 18px; }
+.rec-tel-usos-cambios > p { margin: var(--pulso-space-2) 0 0; }
