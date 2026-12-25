@@ -19,7 +19,7 @@
 
 # La banda de la hoja lleva zona, manzana, encuestas y a quién reemplaza; el distrito va en su campo.
 .mtp_subtitulo_ump <- function(zona, manzana, rango, reemplaza_a) {
-  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", zona),
+  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", .hojas_ruta_rotulo_zona(zona)),
                    if (nzchar(.mtp_txt(manzana))) paste("manzana", manzana)), collapse = ", ")
   partes <- Filter(nzchar, c(lugar,
                              if (length(rango)) sprintf("encuestas %d a %d", rango[1], rango[2]) else "",
@@ -528,7 +528,7 @@
       n <- max(1L, floor((y - cab_h - .MTP_PISO) / fila_h))
       .mtp_grilla(cols, anchos, margen, y, cab_h, fila_h, n, tk, geo, primera = n0 + seq_len(n), guia = 5L)
       n0 <- n0 + n
-      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo), paginas, tk, ty, geo)
+      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d, %s", cara, f$caras_ruteo, cab$label), paginas, tk, ty, geo)
     }
   }
   attr(out_pdf, "paginas") <- paginas
@@ -564,7 +564,10 @@
     notas_oc <- c(sprintf("(%s)", vapply(no_apl, `[[`, "", "codigo")), "",
                   if (length(efectiva)) sprintf("(%s)", efectiva[[1]]$codigo), "", sprintf("(%s)", vapply(manzana, `[[`, "", "codigo")))
     oscuras_oc <- c(rep(FALSE, length(no_apl)), TRUE, if (length(efectiva)) TRUE, TRUE, rep(FALSE, length(manzana)))
-    yb <- .mtp_grilla(cols_oc, rep(ancho / length(cols_oc), length(cols_oc)), margen, y, .mtp_py(32, geo), .mtp_py(28, geo), 1L, tk, geo,
+    # La cabecera crece con el rótulo más largo de la lista de códigos: con cuatro líneas y su código, 32 pt no alcanzan.
+    w_oc <- ancho / length(cols_oc)
+    renglones <- max(lengths(lapply(cols_oc, .mtp_partir, w_oc - .mtp_px(6, geo), 6.8, "bold")) + nzchar(notas_oc))
+    yb <- .mtp_grilla(cols_oc, rep(w_oc, length(cols_oc)), margen, y, .mtp_py(max(32, 6.8 * 1.12 * renglones + 6), geo), .mtp_py(28, geo), 1L, tk, geo,
                       oscuras = oscuras_oc, notas = notas_oc)
 
     # --- Registro de encuestados: una fila por cuestionario del rango de la unidad (prenumerado, decisión d) ---
