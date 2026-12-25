@@ -60,6 +60,16 @@
   transform: translateX(16px);
 }
 
+/* A medio camino: el grupo tiene algunos encendidos. La regla de la pista apagada lo dejaba igual que uno apagado. */
+.pulso-switch[aria-checked="mixed"] {
+  border-color: var(--pulso-switch-accent);
+  background: color-mix(in srgb, var(--pulso-switch-accent) 50%, var(--pulso-surface));
+}
+
+.pulso-switch.pulso-switch--sm[aria-checked="mixed"] .pulso-switch-thumb {
+  transform: translateX(8px);
+}
+
 /* Zona de clic de 28 px de alto aunque la pista mida 20 o 24 (A16): un pseudo-elemento transparente que no ocupa
    flujo. */
 .pulso-switch::before {

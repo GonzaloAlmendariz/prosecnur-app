@@ -90,7 +90,6 @@
 }
 
 /* El switch encendido es azul marino en el lenguaje común (estándar §2a). */
-.is-acreditacion-profile .mon-switch-line input:checked,
 .is-acreditacion-profile .mon-acr-use-switch input[type="checkbox"]:checked {
   border-color: var(--pulso-brand-navy) !important;
   background: var(--pulso-brand-navy);

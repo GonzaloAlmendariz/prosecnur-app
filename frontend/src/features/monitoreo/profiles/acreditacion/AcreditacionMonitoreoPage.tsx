@@ -10,6 +10,7 @@ import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
 import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
   apiConnectionTokenLoad,
   apiMonitoreoAcreditacionCaseReconciliation,
@@ -3433,7 +3434,7 @@ function AcreditacionEventsEditor({
               </select>
             </label>
             <label><span>Resultado</span><input value={event.outcome} onChange={(e) => update(index, { outcome: e.target.value })} /></label>
-            <label className="mon-switch-line"><input type="checkbox" checked={event.counts_complete} onChange={(e) => update(index, { counts_complete: e.target.checked })} /><span>Completa</span></label>
+            <PulsoSwitch size="sm" label="Completa" checked={event.counts_complete} onCheckedChange={(valor) => update(index, { counts_complete: valor })} />
           </article>
         ))}
         {!events.length ? <p className="mon-profile-muted">Sin eventos configurados.</p> : null}
@@ -6629,10 +6630,11 @@ function AcreditacionCollectorsSourceView({
                 </div>
                 <div className="mon-collector-controls mon-acr-collector-controls">
                   <label className="mon-switch-line">
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={row.enabled}
-                      onChange={(event) => updateCollector(row, { enabled: event.currentTarget.checked })}
+                      ariaLabel={`Incluir ${row.platformName}`}
+                      onCheckedChange={(valor) => updateCollector(row, { enabled: valor })}
                     />
                     <span>
                       <strong>{row.enabled ? "Incluido" : "Excluido"}</strong>
@@ -7920,10 +7922,11 @@ function AcreditacionAssistedReviewBlock({
       ) : null}
       {selectedCandidate ? (
         <label className="mon-assisted-confirm">
-          <input
-            type="checkbox"
+          <PulsoSwitch
+            size="sm"
             checked={assignmentConfirmed}
-            onChange={(event) => setAssignmentConfirmed(event.target.checked)}
+            ariaLabel="Confirmar esta asignación"
+            onCheckedChange={setAssignmentConfirmed}
           />
           <span>Confirmo esta asignación. La evidencia por correo/código solo orienta; no decide automáticamente.</span>
         </label>

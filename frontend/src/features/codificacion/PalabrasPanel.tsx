@@ -11,6 +11,7 @@ import { useInRouterContext } from "react-router-dom";
 import type { FraseDetectada, PalabraReconocida } from "../../api/textoAbierto";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { ErrorBlock, LoadingBlock } from "../../components/States";
 import { enumerar } from "../../lib/enumerar";
 import { formatoConteo } from "../../lib/formatoNumero";
@@ -302,7 +303,7 @@ function GruposSeccion({ estado, despachar }: CuerpoProps) {
   );
 }
 
-// Misma fila que «Respuestas únicas» del estandarizador: check, texto, conteo debajo. El check alimenta «Unir» y
+// Misma fila que "Respuestas únicas" del estandarizador: interruptor, texto, conteo debajo. El interruptor alimenta «Unir» y
 // «Excluir» de la barra.
 function PalabraFila({ p, estado, despachar }: { p: PalabraReconocida } & CuerpoProps) {
   const grupo = grupoDePalabra(p, estado.borrador);
@@ -310,13 +311,14 @@ function PalabraFila({ p, estado, despachar }: { p: PalabraReconocida } & Cuerpo
   const marcada = estado.seleccion.includes(p.clave);
   return (
     // Toda la fila marca la palabra (es un `label`): en la demo del 16-12, un clic en la palabra no hacía nada y solo
-    // respondía la casilla.
+    // respondía el control.
     <label className={`pulso-cv2-resp-row${grupo ? " is-assigned" : ""}${marcada ? " is-marcada" : ""}`} data-qa-geometry-member="palabra">
-      <input
-        type="checkbox"
+      <PulsoSwitch
+        size="sm"
+        className="pulso-cod-interruptor"
         checked={marcada}
-        onChange={() => despachar({ tipo: "marcar", clave: p.clave })}
-        aria-label={`Marcar "${p.forma}"`}
+        onCheckedChange={() => despachar({ tipo: "marcar", clave: p.clave })}
+        ariaLabel={`Marcar "${p.forma}"`}
       />
       <div className="pulso-cv2-resp-main">
         <div className="pulso-cv2-resp-text">{p.forma}</div>

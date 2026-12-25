@@ -127,10 +127,6 @@
   color: var(--pulso-text-muted);
   text-decoration: line-through;
 }
-.pulso-cv2-pal-fila input[type="checkbox"] {
-  margin: 0;
-  accent-color: var(--module-accent);
-}
 
 .pulso-cv2-pal-texto {
   display: flex;
