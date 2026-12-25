@@ -20,7 +20,7 @@ const pintar = (variable: string, valor: unknown, modo: "excluir" | "elegir" = "
 
 // Gonzalo: no pedir códigos separados por comas; mostrar las categorías de la pregunta.
 describe("selector de categorías", () => {
-  it("con la pregunta elegida muestra sus categorías en lista, con la casilla quitada en las excluidas", () => {
+  it("con la pregunta elegida muestra sus categorías en lista, con el interruptor apagado en las excluidas", () => {
     const html = pintar("b$p1", ["99"]);
     expect(html).toContain("No sabe");
     expect(html).toMatch(/aria-checked="false"[^>]*title="Código 99/);

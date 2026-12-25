@@ -53,13 +53,13 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); });
 
 describe("grupos del cruce", () => {
-  const casillas = () => [...host.querySelectorAll<HTMLButtonElement>('[role="checkbox"]')];
-  it("cada grupo con sus casos; el de pocos casos, marcado; quitar la casilla lo excluye por su rótulo", async () => {
+  const interruptores = () => [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
+  it("cada grupo con sus casos; el de pocos casos, marcado; apagar su interruptor lo excluye por su rótulo", async () => {
     pintar(true);
     await esperar();
-    expect(casillas().map((e) => e.textContent)).toEqual(["Lima300 casos", "SelvaPocos casos12 casos"]);
-    expect(casillas().map((e) => e.getAttribute("aria-checked"))).toEqual(["true", "true"]);
-    act(() => { casillas()[1].click(); });
+    expect(interruptores().map((e) => e.textContent)).toEqual(["Lima300 casos", "SelvaPocos casos12 casos"]);
+    expect(interruptores().map((e) => e.getAttribute("aria-checked"))).toEqual(["true", "true"]);
+    act(() => { interruptores()[1].click(); });
     // R7-16: el rótulo del grupo que se ve, no el código de la lista original.
     expect(cambios).toEqual([["Selva"]]);
   });
@@ -67,14 +67,14 @@ describe("grupos del cruce", () => {
     respuesta = detalle(CATS, { forma: "escala", filas: [fila("Total", CATS, { esTotal: true }, 312), fila("1", CATS, { rotulo: "Lima" }, 300), fila("7", CATS, { rotulo: "Selva, Amazonía" }, 12)] });
     pintar(true, ["Costa"]);
     await esperar();
-    act(() => { casillas().find((e) => e.textContent?.startsWith("Selva"))!.click(); });
+    act(() => { interruptores().find((e) => e.textContent?.startsWith("Selva"))!.click(); });
     expect(cambios).toEqual([["Costa", "Selva, Amazonía"]]);
     expect(gruposExcluidos("Selva, Amazonía")).toEqual(["Selva, Amazonía"]);
   });
-  it("un grupo excluido sigue en la lista sin su casilla, y marcarlo lo devuelve", async () => {
+  it("un grupo excluido sigue en la lista con su interruptor apagado, y encenderlo lo devuelve", async () => {
     pintar(true, ["Costa"]);
     await esperar();
-    const costa = casillas().find((e) => e.textContent === "Costa")!;
+    const costa = interruptores().find((e) => e.textContent === "Costa")!;
     expect(costa.getAttribute("aria-checked")).toBe("false");
     expect(host.textContent).toContain("2 de 3");
     act(() => { costa.click(); });
@@ -89,7 +89,7 @@ describe("grupos del cruce", () => {
   it("sin Excluir grupos en el gráfico, la lista solo informa", async () => {
     pintar(false);
     await esperar();
-    expect(casillas()).toEqual([]);
+    expect(interruptores()).toEqual([]);
     expect(host.textContent).toContain("Pocos casos");
   });
   it("sin detalle o con una sola barra, nada", async () => {

@@ -4,14 +4,14 @@
 // (`useCategoriasGrafico`, el mismo de Orden). Sin pregunta se pide elegirla; el campo de texto de códigos queda sólo
 // para la pregunta sin lista (oleada I2, ítem 1): con error se dice y se ofrece reintentar.
 //
-// Para excluir (25-12), las categorías van en lista: casilla, rótulo, barra y cifra. Para elegir, en fichas.
+// Para excluir (25-12), las categorías van en lista: interruptor, rótulo, barra y cifra. Para elegir, en fichas.
 //
 // Oleada I2 del inspector: quien lo monta puede dar la cifra de cada ficha (`cifraDe`), una línea de estado junto al
 // resumen (`estado`, «Base 412 → 380») y otra debajo con el efecto de la ficha bajo el cursor o el foco (`efecto`, que
 // sigue a `onSondear`).
 
 import type { ReactNode } from "react";
-import { AlertTriangle, Check, RefreshCw } from "../../../vendor/lucide-react";
+import { AlertTriangle, RefreshCw } from "../../../vendor/lucide-react";
 import { codigosATexto, textoACodigos } from "./argsDatosGrafico";
 import { useCategoriasGrafico } from "./useCategoriasGrafico";
 import { rotuloVisible } from "./rotuloCortoDeLista";
@@ -20,6 +20,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { fichaBloqueada, largosDeBarra, marcadas, RESPUESTA, resumenFichas, trasPulsar, type Sustantivo } from "./modeloSelectorCategorias";
 import { ChipSeleccion } from "../../../components/ChipSeleccion";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { InterruptorDeFila } from "./InterruptorDeFila";
 import "./respuestasEnLista.css";
 
 type Props = {
@@ -132,11 +133,11 @@ export function SelectorCategorias({
         {filas.map(({ c, activo, bloqueada, rotulo, title, cifra }, i) => {
           const sondear = onSondear ? () => onSondear(claveDe(c)) : undefined;
           const cola = cifra ? cifra.texto : Number.isFinite(c.n) ? (c.n === 0 ? SIN_CASOS : modo === "excluir" ? textoCasos(c.n) : formatoConteo(c.n)) : null;
-          // Lo que se quita del gráfico se ve en lista: la casilla marcada es lo que sale, con su cifra y su barra.
+          // Lo que se quita del gráfico se ve en lista: el interruptor encendido es lo que sale, con su cifra y su barra.
           if (modo === "excluir") return (
-            <button key={c.codigo} type="button" role="checkbox" aria-checked={!activo} className={`pulso-lr-fila${c.residual ? " is-residual" : ""}`}
+            <button key={c.codigo} type="button" role="switch" aria-checked={!activo} className={`pulso-lr-fila${c.residual ? " is-residual" : ""}`}
               title={title} onClick={() => alternar(claveDe(c))} onMouseEnter={sondear} onFocus={sondear}>
-              <span className="pulso-lr-casilla" aria-hidden="true">{!activo && <Check size={12} />}</span>
+              <InterruptorDeFila />
               <span className="pulso-lr-rotulo">{rotulo}</span>{" "}
               {cola !== null && <span className="pulso-lr-pista" aria-hidden="true"><span style={{ width: `${largos[i]}%` }} /></span>}
               {cola !== null && <span className={`pulso-lr-cifra${cifra && !cifra.vigente ? " is-anterior" : ""}`} data-qa={cifra ? "cifra-ficha" : undefined}>{cola}</span>}

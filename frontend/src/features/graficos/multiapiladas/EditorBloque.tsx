@@ -8,7 +8,7 @@ import { categoriasDeEscala } from "../top2boxSeleccion";
 import { textoPlano } from "../textoPlano";
 import { parseVarRef, type VarWithSource } from "../useVariables";
 import VariablePicker from "../VariablePicker";
-import { CasillasDeGrupos } from "../laminas/cruce/CasillasDeGrupos";
+import { InterruptoresDeGrupos } from "../laminas/cruce/InterruptoresDeGrupos";
 import { gruposDelBloque, gruposExcluidos } from "../laminas/cruce/modeloGrupos";
 import { useBarrasDibujadas } from "../laminas/editorGrafico/graficoEnEdicion";
 import { ListaDelBloque } from "./ListaDelBloque";
@@ -80,7 +80,7 @@ export function EditorBloque({ bloque, posicion, enLista, onTipo, onCambio, onSe
           onChange={(r) => onCambio(tipo === "grupo" ? datosDeGrupo(r, grupo, titulos) : datosDePreguntas(r))} />
       )}
       {tipo === "grupo" && grupo && refs.length > 0 && (
-        <CasillasDeGrupos grupos={gruposDelBloque(barras, posicion, refs)} excluidos={onExcluirGrupos ? gruposExcluidos(argsGrafico.excluir_grupos) : []} onCambiar={onExcluirGrupos} />
+        <InterruptoresDeGrupos grupos={gruposDelBloque(barras, posicion, refs)} excluidos={onExcluirGrupos ? gruposExcluidos(argsGrafico.excluir_grupos) : []} onCambiar={onExcluirGrupos} />
       )}
       {pendientes.length > 0 && (
         <ul className="pulso-mapi-problemas" role="status" aria-label="Pendientes del bloque">

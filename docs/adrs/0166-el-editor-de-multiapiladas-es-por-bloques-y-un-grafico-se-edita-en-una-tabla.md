@@ -55,7 +55,7 @@ En "Variables" la forma de la lista depende de lo que dibuja el gráfico:
   pregunta y sus casos. El enunciado de la pregunta se repite en la fila solo si cambia de un público a otro.
 - Si un público es una línea o un punto de todos los temas (radar, brecha, serie) o hay dos ejes, es una tabla con una
   columna por público o eje.
-- Si el gráfico se divide por una variable, sus grupos van en una lista con casillas. Quitar una excluye el grupo y la lista
+- Si el gráfico se divide por una variable, sus grupos van en una lista con interruptores. Apagar uno excluye el grupo y la lista
   conserva su lugar y sus casos.
 
 Señalar una fila señala su barra en la lámina, y al revés. Pulsar una barra abre "Variables" en su fila. La unión sale de los
@@ -68,7 +68,7 @@ Los dos paneles son tarjetas (dirección visual elegida por Gonzalo el 2026-12-2
 - La cabecera dice el tipo y cuánto dibuja ("6 barras, 5 respuestas").
 - Con qué se hace el gráfico va entero en "Variables": las preguntas, la variable de grupo, las respuestas y los grupos.
   Los grupos fijos del panel siguen en el código (`data-seccion-tarjeta`) para los enlaces directos.
-- Las respuestas y los grupos que se pueden quitar van en lista, con su casilla y su cifra. Si la cifra no es la del
+- Las respuestas y los grupos que se pueden quitar van en lista, con su interruptor y su cifra. Si la cifra no es la del
   gráfico (varias preguntas, un ordenamiento), no se muestra.
 - Una opción que cambia el dibujo se elige por su dibujo (`opcionesDibujadas/`). Un tipo nuevo agrega ahí el suyo.
 - Una opción del motor se ofrece solo si se comprobó que cambia la lámina.

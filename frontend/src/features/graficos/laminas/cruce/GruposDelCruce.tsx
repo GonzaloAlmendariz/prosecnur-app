@@ -5,7 +5,7 @@
 
 import { CifraEstado } from "../cifrasInspector/CifraEstado";
 import { useDetalleCifras } from "../cifrasInspector/useDetalleCifras";
-import { CasillasDeGrupos } from "./CasillasDeGrupos";
+import { InterruptoresDeGrupos } from "./InterruptoresDeGrupos";
 import { gruposDe, gruposExcluidos } from "./modeloGrupos";
 
 type Props = {
@@ -21,5 +21,5 @@ export function GruposDelCruce({ graficador, scope, args, onExcluir }: Props) {
   const grupos = gruposDe(det?.detalle ?? null);
   const excluidos = onExcluir ? gruposExcluidos(args.excluir_grupos) : [];
   if (!grupos.length && !excluidos.length) return det && !det.vigente && !det.detalle ? <CifraEstado texto={null} vigente={false} qa="grupos-cruce-carga" /> : null;
-  return <CasillasDeGrupos grupos={grupos} excluidos={excluidos} onCambiar={onExcluir} />;
+  return <InterruptoresDeGrupos grupos={grupos} excluidos={excluidos} onCambiar={onExcluir} />;
 }
