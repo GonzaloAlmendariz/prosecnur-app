@@ -101,12 +101,12 @@ test_that("la ficha trae el enlace, el motivo por el que no recibe y los envíos
   sid <- .cnt_sesion()
   collection_mail_enlace_put(sid, "profesores", "https://es.surveymonkey.com/r/ABC")
   collection_mail_no_contactar_put(sid, "profesores", "p2@uni.edu.pe", "correo_ajeno")
-  f <- collection_mail_persona(sid, "profesores", "P2@uni.edu.pe")
+  f <- collection_mail_persona(sid, "profesores", 3)
   expect_identical(f$renglon, "no_contactar")
   expect_identical(f$no_contactar$motivo, "correo_ajeno")
   expect_match(f$enlace, paste0(f$codigo, "$"))
   expect_length(f$envios, 0L)
-  expect_identical(.cnt_code(collection_mail_persona(sid, "profesores", "sin-arroba")), "E_COLLECTION_MAIL_PERSONA")
+  expect_identical(.cnt_code(collection_mail_persona(sid, "profesores", 999)), "E_COLLECTION_MAIL_PERSONA")
 
   s <- session_get(sid)
   s$monitoreo_mailchimp <- list(
@@ -115,7 +115,7 @@ test_that("la ficha trae el enlace, el motivo por el que no recibe y los envíos
     personas = data.frame(campaign_id = c("m2", "m1", "m1"), token = c(f$codigo, f$codigo, "ZZZZ"), entrega = c("hard", "sent", "sent"),
                           abrio = c(FALSE, TRUE, TRUE), clic = FALSE, stringsAsFactors = FALSE))
   .session_env[[sid]] <- s
-  e <- collection_mail_persona(sid, "profesores", "p2@uni.edu.pe")$envios
+  e <- collection_mail_persona(sid, "profesores", 3)$envios
   expect_identical(vapply(e, `[[`, "", "envio"), c("Invitación", "Recordatorio 1"))
   expect_identical(vapply(e, `[[`, "", "entrega"), c("entregado", "rebote"))
   expect_identical(vapply(e, `[[`, NA, "abrio"), c(TRUE, FALSE))

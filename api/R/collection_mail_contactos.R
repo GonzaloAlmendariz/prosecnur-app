@@ -199,7 +199,7 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
   .cmail_contactos_assert_local()
   session <- session_get(sid)
   pick <- .cmail_campaign_for(session, .collection_current(session), campaign_id)
-  estado <- .cmail_choice_arg(estado, c(.CMAIL_CONTACT_ESTADOS, .CMAIL_CONTACT_RENGLONES, "todos"), "todos", "estado")
+  estado <- .cmail_choice_arg(estado, c(.CMAIL_CONTACT_ESTADOS, .CMAIL_CONTACT_RENGLONES, "fuera", "todos"), "todos", "estado")
   respondio <- .cmail_choice_arg(respondio, c("si", "no", "parcial", "todos"), "todos", "respondio")
   page <- .cmail_int_arg(page, 1L, 1L, .Machine$integer.max, "page")
   per_page <- .cmail_int_arg(per_page, .CMAIL_CONTACTS_PER_PAGE, 1L, .CMAIL_CONTACTS_PER_PAGE_MAX, "per_page")
@@ -212,8 +212,11 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
   cols <- .cmail_list_columns(store)
   labels <- .cmail_column_labels(store, .cmail_contactos_template(pick$campaign), cols)
   mask <- .cmail_contact_filter_mask(store, filtros)
-  if (estado %in% .CMAIL_CONTACT_RENGLONES) {
-    mask <- mask & .cmail_renglones_de(session, pick$campaign, store) == estado
+  renglones <- .cmail_renglones_de(session, pick$campaign, store)
+  if (identical(estado, "fuera")) {
+    mask <- mask & renglones != "reciben"
+  } else if (estado %in% .CMAIL_CONTACT_RENGLONES) {
+    mask <- mask & renglones == estado
   } else if (!identical(estado, "todos")) mask <- mask & fr$estado == estado
   if (identical(respondio, "si")) mask <- mask & fr$respondio %in% TRUE
   if (identical(respondio, "no")) mask <- mask & fr$respondio %in% FALSE
@@ -237,7 +240,7 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
     vals <- lapply(values, function(v) na_if_empty(v[[i]]))
     if (!length(vals)) vals <- structure(list(), names = character(0))
     list(fila = fr$fila[[i]], email = na_if_empty(fr$email[[i]]), nombre = na_if_empty(fr$nombre[[i]]),
-         estado = fr$estado[[i]], tiene_enlace = isTRUE(fr$tiene_enlace[[i]]), codigo = na_if_empty(fr$codigo[[i]]),
+         estado = fr$estado[[i]], renglon = renglones[[i]], tiene_enlace = isTRUE(fr$tiene_enlace[[i]]), codigo = na_if_empty(fr$codigo[[i]]),
          respondio = fr$respondio[[i]], no_contactar = if (fr$efectivo[[i]]) motivo[[i]] else NA_character_,
          a_medias = isTRUE(fr$parcial[[i]]), valores = vals)
   })
@@ -246,7 +249,7 @@ collection_mail_contacts_list <- function(sid, campaign_id = NULL, q = NULL, est
     total = length(idx), page = page, per_page = per_page,
     columnas = lapply(cols, function(c) list(key = c, label = labels[[c]])),
     rows = rows,
-    resumen = .cmail_contact_resumen(store, fr)
+    resumen = c(.cmail_contact_resumen(store, fr), list(cuenta = .cmail_cuenta(renglones)))
   )
 }
 

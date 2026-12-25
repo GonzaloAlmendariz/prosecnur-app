@@ -1,7 +1,9 @@
 # collection_mail_persona.R: la ficha de una persona de la lista. Responde a quien escribe "no me llegó el correo":
 # si recibe y por qué no, su enlace personal para reenviarlo, si ya respondió y qué pasó con cada envío.
 #
-#   GET /api/recopiladores/mail-contacts/persona?campaign_id=&correo=
+#   GET /api/recopiladores/mail-contacts/persona?campaign_id=&fila=
+#
+# `fila` es la de la lista (la misma que trae cada renglón de Contactos): la dirección de la vista no lleva el correo.
 #
 # Los envíos salen de la última lectura de Mailchimp que hizo Monitoreo (`session$monitoreo_mailchimp`), por el código
 # personal; sin esa lectura la ficha lo dice (`envios_leidos_en` vacío) y no afirma que no se le envió nada. Trae el correo y
@@ -34,16 +36,17 @@
 
 #' `GET /api/recopiladores/mail-contacts/persona`.
 #' @keywords internal
-collection_mail_persona <- function(sid, campaign_id = NULL, correo = NULL) {
+collection_mail_persona <- function(sid, campaign_id = NULL, fila = NULL) {
   .cmail_contactos_assert_local()
   session <- session_get(sid)
   campaign <- .cmail_campaign_for(session, .collection_current(session), campaign_id)$campaign
   store <- .cmail_recipients_load(session, campaign$campaign_id)
-  correo <- tolower(trimws(.mseg_chr(correo)))
+  fila <- suppressWarnings(as.integer(.mseg_chr(fila)))
   fr <- if (is.null(store)) NULL else .cmail_contact_frame(store)
-  i <- if (is.null(fr)) integer(0) else which(fr$efectivo & fr$key == correo)
+  i <- if (is.null(fr)) integer(0) else which(fr$efectivo & fr$fila == fila)
   if (!length(i)) stop_api(404, "E_COLLECTION_MAIL_PERSONA", "Esa persona ya no está en la lista de la campaña.")
   i <- i[[1L]]
+  correo <- fr$key[[i]]
   renglon <- .cmail_renglones_de(session, campaign, store)[[i]]
   marca <- .mnoc_de(store)
   marca <- marca[marca$correo == correo, , drop = FALSE]
@@ -51,7 +54,7 @@ collection_mail_persona <- function(sid, campaign_id = NULL, correo = NULL) {
   mc <- session$monitoreo_mailchimp
   leido <- if (is.list(mc)) .mcm_chr(mc$leido_at) else ""
   list(
-    ok = TRUE, campaign_id = campaign$campaign_id, correo = fr$email[[i]], nombre = fr$nombre[[i]],
+    ok = TRUE, campaign_id = campaign$campaign_id, fila = fr$fila[[i]], correo = fr$email[[i]], nombre = fr$nombre[[i]],
     renglon = renglon,
     no_contactar = if (nrow(marca)) list(motivo = marca$motivo[[1L]], en = marca$en[[1L]]) else NULL,
     codigo = fr$codigo[[i]], enlace = if (isTRUE(fr$tiene_enlace[[i]])) enlace else "",

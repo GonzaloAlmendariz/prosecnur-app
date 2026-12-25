@@ -74,8 +74,8 @@ mount_mail_ruta <- function(pr) {
     plumber::pr_get("/api/recopiladores/mail-contacts/cuenta", wrap_endpoint(function(req, res, campaign_id = NULL, ...) {
       collection_mail_cuenta(session_header(req), campaign_id = campaign_id)
     })) |>
-    plumber::pr_get("/api/recopiladores/mail-contacts/persona", wrap_endpoint(function(req, res, campaign_id = NULL, correo = NULL, ...) {
-      collection_mail_persona(session_header(req), campaign_id = campaign_id, correo = correo)
+    plumber::pr_get("/api/recopiladores/mail-contacts/persona", wrap_endpoint(function(req, res, campaign_id = NULL, fila = NULL, ...) {
+      collection_mail_persona(session_header(req), campaign_id = campaign_id, fila = fila)
     })) |>
     plumber::pr_handle("PUT", "/api/recopiladores/mail-contacts/no-contactar", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
