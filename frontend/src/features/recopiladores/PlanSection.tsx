@@ -349,7 +349,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
       <Panel
         className="rec-data-card"
         eyebrow="Plan congelado"
-        title="Unidades que entran a recolección"
+        title="Cursos-horario titulares"
         actions={(
           // Pasada de elegancia: los cursos-horario y el banco ya los dice el resumen de al lado, y el
           // rango, la paginación del pie. Aquí queda sólo lo que la tabla no dice: con qué instrumento
@@ -408,10 +408,10 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                             type="button"
                             className="rec-plan-cadena-toggle"
                             aria-expanded={abierta}
+                            aria-label={cadena.reservas.length === 1 ? "1 reemplazo" : `${cadena.reservas.length} reemplazos`}
                             onClick={() => alternar(unit.unit_id)}
                           >
-                            {cadena.reservas.length}{" "}
-                            {cadena.reservas.length === 1 ? "reemplazo" : "reemplazos"}
+                            {cadena.reservas.length}
                           </button>
                         ) : <span className="rec-plan-sin-reservas">sin reemplazos</span>}
                       </td>

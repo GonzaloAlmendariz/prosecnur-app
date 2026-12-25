@@ -420,7 +420,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
             </PulsoButton>
           ) : null}
           <PulsoButton variant="primary" size="sm" onClick={() => { void runPreview(); }} disabled={Boolean(busy) || blocked}>
-            {busy === "preview" ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />} Vista previa local
+            {busy === "preview" ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />} Ver los enlaces
           </PulsoButton>
         </div>
         {/* La garantía es real —el motor declara `remote_write` deshabilitada en
