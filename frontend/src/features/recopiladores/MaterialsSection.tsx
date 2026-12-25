@@ -129,7 +129,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
   // Por qué están apagados los botones de generar. `null` cuando no lo están.
   const motivoBloqueo = deployment
     ? null
-    : "Todavía no hay accesos preparados, así que la ficha no tiene enlace que codificar.";
+    : "Las aulas todavía no tienen enlace, así que su ficha saldría sin QR.";
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -264,13 +264,14 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
 
   // Sin plan no hay unidades que empaquetar: el armado entero (fichas, PNG,
   // PDF, paquete, ficha de ensayo) quedaba pintado con todo apagado.
-  if (activeTab === "paquetes" && !payload?.state.plan) {
+  if ((activeTab === "paquetes" || activeTab === "pendientes") && !payload?.state.plan) {
     return <VacioSinPlanCard vacio={vacioSinPlan("paquetes")} icono={<Archive size={18} />} onIr={onIr} />;
   }
 
   if (loading) return <LoadingBlock label="Leyendo la plantilla de la ficha" />;
 
-  if (activeTab === "paquetes") {
+  if (activeTab === "paquetes" || activeTab === "pendientes") {
+    const enSeguimiento = activeTab === "pendientes";
     // El archivo, su espera y su fallo, en el contenedor del kit; "Enviar al Drive del operativo" va al pie como botón
     // neutro y lo que contesta el Drive, debajo.
     const archivo = (
@@ -308,7 +309,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
       <div className="rec-paquetes-pagina">
       {/* Pasada de diseño (2 nov 2026): las cifras del lote arriba, en tarjetas; el motivo del bloqueo una
           sola vez, con su acción, y no repetido en un vacío al pie del panel de render. */}
-      <CifrasEnTarjeta
+      {enSeguimiento ? null : <CifrasEnTarjeta
         grupo="material-campo/aulas/revision/paquetes/cifras"
         cifras={[
           { id: "titulares", rotulo: "Titulares", valor: composicion.titulares.toLocaleString("es-PE"), nota: "aulas que se visitan" },
@@ -316,19 +317,20 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
           { id: "adicionales", rotulo: "Adicionales", valor: composicion.adicionales.toLocaleString("es-PE"), nota: "para sumar aulas si faltan encuestas" },
           ...(composicion.fueraDeMuestra ? [{ id: "fuera", rotulo: "Fuera de la muestra", valor: composicion.fueraDeMuestra.toLocaleString("es-PE"), nota: "agregadas a mano" }] : []),
         ]}
-      />
+      />}
       {motivoBloqueo ? (
         <Alert
           kind="warn"
-          acciones={onIr ? <PulsoButton variant="secondary" size="sm" onClick={() => onIr(A_ACCESOS)}>Ir a Accesos</PulsoButton> : undefined}
+          acciones={onIr ? <PulsoButton variant="secondary" size="sm" onClick={() => onIr(A_ACCESOS)}>Ir a Formulario</PulsoButton> : undefined}
         >
           <span className="rec-paq-bloqueo">
             <strong>{motivoBloqueo}</strong>{" "}
-            Los accesos se preparan en la sección Accesos: cada curso-horario recibe ahí el enlace que va en su QR.
+            Los enlaces se preparan en Preparación, Formulario.
           </span>
         </Alert>
       ) : null}
       <FichasParaImprimir
+        soloPorActualizar={enSeguimiento}
         unidades={payload?.state.plan?.units ?? SIN_UNIDADES}
         plantilla={nombreDeReceta(template)}
         motivoBloqueo={motivoBloqueo}
@@ -337,7 +339,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
       >
         {pruebaEnCurso ? null : archivo}
       </FichasParaImprimir>
-      <Panel data-qa-geometry-member className="rec-render-card" aria-label="Ficha de prueba" title={<><FlaskConical size={16} aria-hidden /> Ficha de prueba</>}>
+      {enSeguimiento ? null : <Panel data-qa-geometry-member className="rec-render-card" aria-label="Ficha de prueba" title={<><FlaskConical size={16} aria-hidden /> Ficha de prueba</>}>
           {/* **La ficha de ensayo no es un formato mas, por eso va aparte.**
               No sale del plan ni deja instancia: es una hoja con el MISMO
               enlace del operativo y un colector inventado, para escanearla
@@ -358,7 +360,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
           />
           {pruebaEnCurso ? archivo : null}
           {error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
-      </Panel>
+      </Panel>}
       </div>
     );
   }

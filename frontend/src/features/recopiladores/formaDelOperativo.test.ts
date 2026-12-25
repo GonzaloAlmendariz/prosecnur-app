@@ -88,7 +88,7 @@ const forma = (p: Partial<ReturnType<typeof formaDelOperativo>>) => ({
 describe("lecturaDelRespaldo", () => {
   it("dice el rango cuando ninguna aula está sola", () => {
     expect(lecturaDelRespaldo(forma({})))
-      .toBe("Ninguna aula se queda sin plan B: cada una lleva entre 2 y 4 reservas detrás.");
+      .toBe("Cada titular tiene entre 2 y 4 reemplazos.");
   });
 
   it("las aulas sin respaldo mandan sobre cualquier otra lectura", () => {
@@ -96,22 +96,21 @@ describe("lecturaDelRespaldo", () => {
     // media y once aulas sin ninguna está DESCUBIERTO en esas once, y decir el
     // rango primero lo esconde detrás de una buena noticia.
     const texto = lecturaDelRespaldo(forma({ sinReserva: 11, minReservas: 0 }));
-    expect(texto).toContain("11 cursos-horario se quedaron sin ninguna reserva");
-    expect(texto).toContain("no hay plan B");
+    expect(texto).toContain("11 cursos-horario titulares no tienen reemplazo");
     expect(texto).not.toContain("Ninguna aula se queda");
   });
 
   it('no dice "1 cursos-horario se quedaron"', () => {
     expect(lecturaDelRespaldo(forma({ sinReserva: 1, minReservas: 0 })))
-      .toBe("Un curso-horario se quedó sin ninguna reserva detrás: si cae, no hay plan B.");
+      .toBe("1 curso-horario titular no tiene reemplazo.");
   });
 
   it("no da un rango cuando todas las cadenas miden lo mismo", () => {
     // «entre 3 y 3 reservas» es un rango que no es un rango.
     expect(lecturaDelRespaldo(forma({ minReservas: 3, maxReservas: 3 })))
-      .toBe("Cada aula lleva 3 reservas detrás.");
+      .toBe("Cada titular tiene 3 reemplazos.");
     expect(lecturaDelRespaldo(forma({ minReservas: 1, maxReservas: 1 })))
-      .toBe("Cada aula lleva 1 reserva detrás.");
+      .toBe("Cada titular tiene 1 reemplazo.");
   });
 
   it("un plan sin aulas lo dice, en vez de afirmar que están cubiertas", () => {
@@ -131,7 +130,7 @@ describe("formaDesdeCadenas", () => {
       huerfanas: [],
     });
     expect(f).toMatchObject({ titulares: 2, reservas: 2, banco: 1, minReservas: 1, maxReservas: 1, sinReserva: 0 });
-    expect(lecturaDelRespaldo(f)).toBe("Cada aula lleva 1 reserva detrás.");
+    expect(lecturaDelRespaldo(f)).toBe("Cada titular tiene 1 reemplazo.");
   });
 
   it("una cadena sin reservas se cuenta como sin plan B", () => {

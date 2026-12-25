@@ -155,7 +155,7 @@ test_that("el rol se imprime en espanol y dice a quien reemplaza", {
   expect_identical(.crf_role_label("titular"), "Titular")
   expect_identical(.crf_role_label("chain_reserve", "CH 3"), "Reemplazo de CH 3")
   expect_identical(.crf_role_label("chain_reserve"), "Reemplazo")
-  expect_identical(.crf_role_label("extra_reserve_pool"), "Reserva adicional")
+  expect_identical(.crf_role_label("extra_reserve_pool"), "Adicional")
 })
 
 test_that("la jerga del motor nunca llega al papel", {

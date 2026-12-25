@@ -196,7 +196,7 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
         <p className="rec-aul-nota">El QR de estas fichas es de ejemplo: los accesos no están preparados o sus enlaces son reservados.</p>
       ) : null}
       {accesos.has("sin_enlace") ? (
-        <p className="rec-aul-nota">Hay fichas cuyo acceso no tiene enlace, así que su QR no abre la encuesta; se revisa en Accesos, Vinculación.</p>
+        <p className="rec-aul-nota">Hay fichas cuyo acceso no tiene enlace, así que su QR no abre la encuesta; se revisa en Enlaces por aula.</p>
       ) : null}
       {actual.fichas.length ? (
         <ul

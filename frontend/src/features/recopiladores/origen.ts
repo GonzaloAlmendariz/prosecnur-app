@@ -234,7 +234,7 @@ export function queEntrega(origen: CollectionOrigen): string[] {
     return ["Las unidades del plan, con su código y su rol"];
   }
   return [
-    "Cursos-horario titulares, con sus reservas y el banco",
+    "Cursos-horario titulares, con sus reemplazos y los adicionales",
     "Docente, aula, horario, facultad y matriculados",
     "El código operativo de cada aula",
   ];
@@ -289,9 +289,9 @@ export type FilaDeDiferencia = {
 
 const ROTULO_ROL: Readonly<Record<string, string>> = {
   titular: "Titular",
-  chain_reserve: "Reserva",
-  reserva: "Reserva",
-  extra_reserve_pool: "Banco",
+  chain_reserve: "Reemplazo",
+  reserva: "Reemplazo",
+  extra_reserve_pool: "Adicional",
   fuera_de_muestra: "Fuera de la muestra",
 };
 

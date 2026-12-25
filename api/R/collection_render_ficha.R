@@ -237,7 +237,7 @@ collection_qr_matrix <- function(link, correction = "M", quiet_zone = 4L) {
     titular = "Titular",
     chain_reserve = "Reemplazo",
     reserva = "Reemplazo",
-    extra_reserve_pool = "Reserva adicional",
+    extra_reserve_pool = "Adicional",
     fuera_de_muestra = "Fuera de la muestra",
     # Un rol que no conocemos se imprime tal cual: inventarle una etiqueta
     # seria peor que mostrar la clave.

@@ -28,8 +28,8 @@ export const PESTANAS_POR_SECCION = {
   preparacion: ["fuente", "cursos", "canales", "vinculacion", "tipos", "editor"],
   revision: ["fichas"],
   salida: ["paquetes", "plantillas"],
-  // Las aulas agregadas a mano después de la selección (PR 120).
-  seguimiento: ["fuera"],
+  // Las fichas que hay que volver a imprimir (ADR 0170) y las aulas agregadas a mano (PR 120).
+  seguimiento: ["pendientes", "fuera"],
   cierre: ["traspaso"],
 } as const satisfies Record<RecopiladoresSeccion, readonly string[]>;
 

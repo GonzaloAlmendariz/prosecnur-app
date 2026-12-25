@@ -41,7 +41,7 @@ import { FormularioDeCaptura } from "./aulas/FormularioDeCaptura";
 import { filaDeFormulario, hechosDelCanal } from "./aulas/modeloFormularioDeCaptura";
 import { EnlaceDeAula } from "./aulas/EnlaceDeAula";
 import { filasDeVinculacion } from "./aulas/accesosDeVinculacion";
-import { BotonExcelDeAccesos, CuerpoDeVinculacion, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
+import { BotonExcelDeAccesos, CuerpoDeVinculacion, useFiltroDeEnlaces, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
 import { TableScroll } from "./TableScroll";
 import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
 
@@ -217,6 +217,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
   const formulario = filaDeFormulario(payload, aulasDelPlan, conAcceso);
   // Vinculación con el enlace que va en cada QR (prototipo v42): curso-horario, código, enlace y QR.
   const filasVinculacion = useMemo(() => filasDeVinculacion(plan, candidate), [plan, candidate]);
+  const filtro = useFiltroDeEnlaces(filasVinculacion);
   const qrDeFila = useQrDeVinculacion();
   const backendBlocking = preflight?.blocking ?? [];
   const blocked = localBlocking.length > 0 || backendBlocking.length > 0;
@@ -432,10 +433,10 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
       <Panel
         className="rec-access-result"
         data-qa-geometry-capacity="owned"
-        title={activeTab === "canales" ? "Comprobación del canal" : "Accesos por aula"}
+        title={activeTab === "canales" ? "Comprobación del formulario" : "Enlace y QR"}
         actions={activeTab === "canales" ? undefined : (
           <div className="rec-result-actions">
-            <BotonExcelDeAccesos filas={filasVinculacion} />
+            <BotonExcelDeAccesos filas={filtro.vistas} />
             <PulsoButton variant="secondary" size="sm" onClick={() => { void save(); }} disabled={!deploymentFromPreview(preview) || Boolean(busy)}><Save size={14} /> Guardar borrador</PulsoButton>
             <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar</PulsoButton>
           </div>
@@ -464,12 +465,13 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
           <>
             {filasVinculacion.length ? (
               <>
+                {filtro.controles}
                 {qrDeFila.contenedor}
-                <TableScroll>
+                {filtro.vistas.length ? <TableScroll>
                   <table className="rec-vinculacion-tabla">
-                    <CuerpoDeVinculacion filas={filasVinculacion} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
+                    <CuerpoDeVinculacion filas={filtro.vistas} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
                   </table>
-                </TableScroll>
+                </TableScroll> : null}
               </>
             ) : (
               // El vacío decía «la vista previa no produjo enlaces», que es

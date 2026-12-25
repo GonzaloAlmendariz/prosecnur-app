@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizarFichasImprimibles, type FichaImprimible } from "../../../api/materialFichas";
 import type { CollectionUnit } from "../../../api/recopiladores";
-import { causaDelCambio, CON_FECHA, enOrden, filasDeImpresion, filtrarFilas, opcionesDeFiltro, PENDIENTES, rotuloDeImprimir, SIN_FECHA, TITULAR, TODAS } from "./modeloImpresion";
+import { causaDelCambio, CON_FECHA, DESDE_HOY, enOrden, filasDeImpresion, filtrarFilas, opcionesDeFiltro, PENDIENTES, porActualizar, rotuloDeImprimir, SIN_FECHA, TITULAR, TODAS, type FilaDeImpresion } from "./modeloImpresion";
 
 const u = (id: string, codigo: string, role: string, faculty: string, extra: Record<string, unknown> = {}): CollectionUnit => ({
   unit_id: id, label: codigo, role, dimensions: { legacy_ref: codigo, faculty, course_name: `Curso ${codigo}`, ...extra },
@@ -60,5 +60,28 @@ describe("fichas para imprimir", () => {
     expect(r.fichas).toHaveLength(1);
     expect(r.fichas[0].cambios).toEqual(["aula"]);
     expect(r).toMatchObject({ con_agenda: true, con_reparto: false });
+  });
+});
+
+describe("Fichas por actualizar", () => {
+  it("son las que tienen fecha y no tienen ficha, y las que cambiaron después de generarse", () => {
+    expect(porActualizar({ estado: "sin_generar", fecha: "2026-05-04" })).toBe(true);
+    expect(porActualizar({ estado: "cambio", fecha: "" })).toBe(true);
+    expect(porActualizar({ estado: "sin_generar", fecha: "" })).toBe(false);
+    expect(porActualizar({ estado: "al_dia", fecha: "2026-05-04" })).toBe(false);
+  });
+
+  it("\"Desde hoy\" deja las visitas de hoy en adelante y solo se ofrece si separa algo", () => {
+    const fila = (id: string, fecha: string) => ({
+      id, codigo: id, curso: "", facultad: "", rol: "Titular", reemplazaA: "", fecha, hora: "", aula: "", aplicador: "",
+      estado: "sin_generar", generadaEn: "", cambios: [],
+    }) as FilaDeImpresion;
+    const filas = [fila("a", "2026-05-03"), fila("b", "2026-05-04"), fila("c", "")];
+    const f = { rol: TODAS, facultad: TODAS, dia: DESDE_HOY, estado: TODAS, busqueda: "" };
+    expect(filtrarFilas(filas, f, "2026-05-04").map((x) => x.id)).toEqual(["b"]);
+    const dias = (hoy: string) => opcionesDeFiltro(filas, hoy).dia.map((o) => o.label);
+    expect(dias("2026-05-04")).toContain("Desde hoy (1)");
+    expect(dias("2026-05-01").some((d) => d.startsWith("Desde hoy"))).toBe(false);
+    expect(dias("2026-06-01").some((d) => d.startsWith("Desde hoy"))).toBe(false);
   });
 });

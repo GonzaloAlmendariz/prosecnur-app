@@ -267,7 +267,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
 
   // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
   // El chip dice de dónde entra el plan (la selección aleatoria de Cálculo de muestra o el plan de Monitoreo)
-  // y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reservas y banco.
+  // y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reemplazos y adicionales.
   const origenDeCampana: ChipDeEntradaProps | null = state?.plan ? {
             origen: state.plan.source_ref?.module === "monitoreo" ? "monitoreo" : "calculo",
             dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
@@ -343,8 +343,9 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIrAPaquetes={() => navigate(`${location.pathname}${searchFor(location.search, "salida", "paquetes")}`)}
         />
       ) : null}
-      {!loading && direction.pestana === "paquetes" ? (
+      {!loading && (direction.pestana === "paquetes" || direction.pestana === "pendientes") ? (
         <MaterialsSection
+          key={direction.pestana}
           payload={payload}
           activeTab={direction.pestana}
           onStateRefresh={refreshSilent}

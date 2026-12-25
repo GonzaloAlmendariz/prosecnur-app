@@ -31,6 +31,7 @@ export type Entrega = "pdf" | "facultad" | "aplicador";
 export const TODAS = "todas";
 export const CON_FECHA = "con_fecha";
 export const SIN_FECHA = "sin_fecha";
+export const DESDE_HOY = "desde_hoy";
 export const PENDIENTES = "pendientes";
 export const TITULAR = "Titular";
 
@@ -57,6 +58,17 @@ export function filasDeImpresion(unidades: readonly CollectionUnit[], fichas: re
   });
 }
 
+/** La que ya tiene día y no tiene ficha, o la que se imprimió y cambió: lo que hay que llevar de nuevo al campo. */
+export function porActualizar(f: Pick<FilaDeImpresion, "estado" | "fecha">): boolean {
+  return f.estado === "cambio" || (f.estado === "sin_generar" && f.fecha !== "");
+}
+
+/** El día de hoy en la hora de esta computadora, como lo escribe la agenda: "2026-05-04". */
+export function diaDeHoy(ahora: Date = new Date()): string {
+  const dos = (v: number) => String(v).padStart(2, "0");
+  return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
+}
+
 const PLURAL: Record<string, string> = { [TITULAR]: "Titulares", Adicional: "Adicionales" };
 const n = (v: number) => v.toLocaleString("es-PE");
 const cuentas = (valores: readonly string[]) => {
@@ -67,18 +79,25 @@ const cuentas = (valores: readonly string[]) => {
 
 export type OpcionDeFiltro = { value: string; label: string };
 
-export function opcionesDeFiltro(filas: readonly FilaDeImpresion[]): Record<"rol" | "facultad" | "dia" | "estado", OpcionDeFiltro[]> {
+/** Las opciones del filtro por lugar en la muestra: titulares, cada nivel de reemplazo, adicionales y las agregadas a mano. */
+export function opcionesDeMuestra(lugares: readonly string[]): OpcionDeFiltro[] {
   const orden = (rol: string) => (rol === TITULAR ? "0" : rol.startsWith("Reemplazo") ? `1${rol.replace(/\D/g, "").padStart(3, "0")}` : rol === "Adicional" ? "2" : "3");
-  const roles = [...cuentas(filas.map((f) => f.rol))].sort((a, b) => orden(a[0]).localeCompare(orden(b[0])));
+  const roles = [...cuentas(lugares)].sort((a, b) => orden(a[0]).localeCompare(orden(b[0])));
+  return [{ value: TODAS, label: `Toda la muestra (${n(lugares.length)})` }, ...roles.map(([r, c]) => ({ value: r, label: `${PLURAL[r] ?? r} (${n(c)})` }))];
+}
+
+export function opcionesDeFiltro(filas: readonly FilaDeImpresion[], hoy: string = diaDeHoy()): Record<"rol" | "facultad" | "dia" | "estado", OpcionDeFiltro[]> {
   const facultades = [...cuentas(filas.map((f) => f.facultad))].sort((a, b) => a[0].localeCompare(b[0], "es"));
   const dias = [...cuentas(filas.map((f) => f.fecha))].sort((a, b) => a[0].localeCompare(b[0]));
   const conFecha = filas.filter((f) => f.fecha).length;
+  const desdeHoy = filas.filter((f) => f.fecha >= hoy).length;
   const pendientes = filas.filter((f) => f.estado !== "al_dia").length;
   return {
-    rol: [{ value: TODAS, label: `Toda la muestra (${n(filas.length)})` }, ...roles.map(([r, c]) => ({ value: r, label: `${PLURAL[r] ?? r} (${n(c)})` }))],
+    rol: opcionesDeMuestra(filas.map((f) => f.rol)),
     facultad: [{ value: TODAS, label: "Todas las facultades" }, ...facultades.map(([f, c]) => ({ value: f, label: `${f} (${n(c)})` }))],
     dia: [
       { value: TODAS, label: "Todas las fechas" },
+      ...(desdeHoy && desdeHoy < conFecha ? [{ value: DESDE_HOY, label: `Desde hoy (${n(desdeHoy)})` }] : []),
       { value: CON_FECHA, label: `Con fecha (${n(conFecha)})` },
       { value: SIN_FECHA, label: `Sin fecha (${n(filas.length - conFecha)})` },
       ...dias.map(([d, c]) => ({ value: d, label: `${fechaDia(d)} (${n(c)})` })),
@@ -87,14 +106,15 @@ export function opcionesDeFiltro(filas: readonly FilaDeImpresion[]): Record<"rol
   };
 }
 
-const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-PE");
+/** Sin tildes ni mayúsculas, para buscar. */
+export const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-PE");
 
-export function filtrarFilas(filas: readonly FilaDeImpresion[], f: FiltrosDeImpresion): FilaDeImpresion[] {
+export function filtrarFilas(filas: readonly FilaDeImpresion[], f: FiltrosDeImpresion, hoy: string = diaDeHoy()): FilaDeImpresion[] {
   const partes = plano(f.busqueda).split(/\s+/).filter(Boolean);
   return filas.filter((x) => {
     if (f.rol !== TODAS && x.rol !== f.rol) return false;
     if (f.facultad !== TODAS && x.facultad !== f.facultad) return false;
-    if (f.dia === CON_FECHA ? !x.fecha : f.dia === SIN_FECHA ? Boolean(x.fecha) : f.dia !== TODAS && x.fecha !== f.dia) return false;
+    if (f.dia === DESDE_HOY ? !(x.fecha >= hoy) : f.dia === CON_FECHA ? !x.fecha : f.dia === SIN_FECHA ? Boolean(x.fecha) : f.dia !== TODAS && x.fecha !== f.dia) return false;
     if (f.estado === PENDIENTES && x.estado === "al_dia") return false;
     if (!partes.length) return true;
     const t = plano(`${x.codigo} ${x.curso} ${x.facultad} ${x.aula} ${x.aplicador}`);

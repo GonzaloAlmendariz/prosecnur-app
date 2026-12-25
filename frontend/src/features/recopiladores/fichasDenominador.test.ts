@@ -58,7 +58,7 @@ describe("el panel de render explica su propio bloqueo", () => {
   it("el motivo dice la causa, no sólo el hecho", () => {
     // «Sin accesos» es el hecho; que la ficha no tenga enlace que codificar es
     // la causa, y es lo que deja actuar.
-    expect(fuente).toContain("no tiene enlace que codificar");
-    expect(fuente).toContain("Los accesos se preparan en la sección Accesos");
+    expect(fuente).toContain("su ficha saldría sin QR");
+    expect(fuente).toContain("Los enlaces se preparan en Preparación, Formulario.");
   });
 });

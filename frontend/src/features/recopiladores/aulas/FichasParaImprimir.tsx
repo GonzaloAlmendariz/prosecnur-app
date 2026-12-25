@@ -23,7 +23,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { FileText, Printer } from "../../../vendor/lucide-react";
 import { capitalizarDelMarco } from "../textoDelMarco";
 import {
-  causaDelCambio, enOrden, filasDeImpresion, filtrarFilas, opcionesDeFiltro, rotuloDeImprimir, TITULAR, TODAS,
+  causaDelCambio, DESDE_HOY, enOrden, filasDeImpresion, filtrarFilas, opcionesDeFiltro, porActualizar, rotuloDeImprimir, TITULAR, TODAS,
   type Entrega, type FilaDeImpresion, type FiltrosDeImpresion,
 } from "./modeloImpresion";
 import { PaquetePorFacultad } from "./PaquetePorFacultad";
@@ -45,6 +45,8 @@ function EstadoDeLaFicha({ fila }: { fila: FilaDeImpresion }) {
 export type PedidoDeImpresion = { entrega: Entrega; unitRefs: string[]; aplicadores: number };
 
 type Props = {
+  /** En Seguimiento solo entran las que ya tienen fecha y no tienen ficha, y las que cambiaron después de generarse. */
+  soloPorActualizar?: boolean;
   unidades: readonly CollectionUnit[];
   plantilla: string;
   /** Sin accesos preparados la ficha no tiene enlace: el motivo va en el aviso de la pestaña y en el botón. */
@@ -56,21 +58,26 @@ type Props = {
   children?: ReactNode;
 };
 
-export function FichasParaImprimir({ unidades, plantilla, motivoBloqueo, generando, onGenerar, children }: Props) {
+export function FichasParaImprimir({ soloPorActualizar = false, unidades, plantilla, motivoBloqueo, generando, onGenerar, children }: Props) {
   const [lectura, setLectura] = useState<FichasImprimibles | null>(null);
   const [error, setError] = useState("");
-  const [filtros, setFiltros] = useState<FiltrosDeImpresion>({ rol: TITULAR, facultad: TODAS, dia: TODAS, estado: TODAS, busqueda: "" });
+  const [filtros, setFiltros] = useState<FiltrosDeImpresion>({ rol: soloPorActualizar ? TODAS : TITULAR, facultad: TODAS, dia: "", estado: TODAS, busqueda: "" });
   const [entrega, setEntrega] = useState<Entrega>("pdf");
-  const [porFecha, setPorFecha] = useState(false);
+  const [porFecha, setPorFecha] = useState(soloPorActualizar);
 
   const leer = useCallback(() => apiFichasImprimibles()
     .then((r) => { setLectura(r); setError(""); })
     .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo leer la agenda de las aulas.")), []);
   useEffect(() => { void leer(); }, [leer, unidades]);
 
-  const filas = useMemo(() => filasDeImpresion(unidades, lectura?.fichas ?? []), [lectura, unidades]);
+  const filas = useMemo(() => {
+    const todas = filasDeImpresion(unidades, lectura?.fichas ?? []);
+    return soloPorActualizar ? todas.filter(porActualizar) : todas;
+  }, [lectura, soloPorActualizar, unidades]);
   const opciones = useMemo(() => opcionesDeFiltro(filas), [filas]);
-  const vistas = useMemo(() => filtrarFilas(filas, filtros), [filas, filtros]);
+  // Sin una fecha elegida, Seguimiento empieza por las aulas que faltan visitar.
+  const dia = filtros.dia || (soloPorActualizar && opciones.dia.some((o) => o.value === DESDE_HOY) ? DESDE_HOY : TODAS);
+  const vistas = useMemo(() => filtrarFilas(filas, { ...filtros, dia }), [dia, filas, filtros]);
   const seleccion = useSeleccionDeFilas(useMemo(() => vistas.map((f) => f.id), [vistas]));
   const conAgenda = lectura?.con_agenda ?? false;
   const conReparto = lectura?.con_reparto ?? false;
@@ -86,12 +93,18 @@ export function FichasParaImprimir({ unidades, plantilla, motivoBloqueo, generan
   }, [elegidas, unidades]);
 
   const cambiar = (k: keyof FiltrosDeImpresion) => (v: string) => setFiltros((f) => ({ ...f, [k]: v }));
-  const filtrado = filtros.rol !== TODAS || filtros.facultad !== TODAS || filtros.dia !== TODAS || filtros.estado !== TODAS || filtros.busqueda.trim() !== "";
+  const filtrado = filtros.rol !== TODAS || filtros.facultad !== TODAS || dia !== TODAS || filtros.estado !== TODAS || filtros.busqueda.trim() !== "";
   const generar = () => {
     const aplicadores = new Set(elegidas.map((f) => f.aplicador)).size;
     void onGenerar({ entrega, unitRefs: enOrden(elegidas, entrega === "pdf" && conAgenda && porFecha), aplicadores })
       .then((ok) => { if (ok) { seleccion.limpiar(); void leer(); } });
   };
+
+  const titulo = soloPorActualizar ? "Fichas por actualizar" : "Fichas para imprimir";
+  const vacio = filas.length && filtrado ? "Ninguna ficha coincide con los filtros."
+    : !soloPorActualizar ? "El plan no tiene aulas."
+    : conAgenda ? "Todas las aulas con fecha tienen su ficha al día."
+    : "Ninguna ficha cambió, y Monitoreo todavía no tiene fechas de visita.";
 
   const columnas: PulsoTableColumna<FilaDeImpresion>[] = [
     {
@@ -113,8 +126,8 @@ export function FichasParaImprimir({ unidades, plantilla, motivoBloqueo, generan
     <>
       <Panel
         data-qa-geometry-member
-        aria-label="Fichas para imprimir"
-        title={<><FileText size={16} aria-hidden /> Fichas para imprimir</>}
+        aria-label={titulo}
+        title={<><FileText size={16} aria-hidden /> {soloPorActualizar ? "Aulas con fecha y sin ficha, y fichas con cambios" : titulo}</>}
         hint={`Plantilla: ${plantilla}`}
         className="rec-aul-imp"
       >
@@ -129,18 +142,18 @@ export function FichasParaImprimir({ unidades, plantilla, motivoBloqueo, generan
             <div className="rec-aul-imp-filtros" role="group" aria-label="Filtros">
               <PulsoSelect size="sm" ariaLabel="Muestra" value={filtros.rol} onValueChange={cambiar("rol")} options={opciones.rol} />
               {opciones.facultad.length > 2 ? <PulsoSelect size="sm" ariaLabel="Facultad" value={filtros.facultad} onValueChange={cambiar("facultad")} options={opciones.facultad} /> : null}
-              {conAgenda ? <PulsoSelect size="sm" ariaLabel="Fecha" value={filtros.dia} onValueChange={cambiar("dia")} options={opciones.dia} /> : null}
-              <PulsoSelect size="sm" ariaLabel="Estado de la ficha" value={filtros.estado} onValueChange={cambiar("estado")} options={opciones.estado} />
+              {conAgenda ? <PulsoSelect size="sm" ariaLabel="Fecha" value={dia} onValueChange={cambiar("dia")} options={opciones.dia} /> : null}
+              {soloPorActualizar ? null : <PulsoSelect size="sm" ariaLabel="Estado de la ficha" value={filtros.estado} onValueChange={cambiar("estado")} options={opciones.estado} />}
               <PulsoInput type="search" size="sm" aria-label="Buscar una ficha" placeholder="Buscar código, curso o aplicador" value={filtros.busqueda} onChange={(ev) => cambiar("busqueda")(ev.target.value)} />
             </div>
             <PulsoTable
               columnas={columnas}
               filas={vistas}
               idDeFila={(f) => f.id}
-              ariaLabel="Fichas para imprimir"
+              ariaLabel={titulo}
               densidad="compacta"
               altoMaximo={332}
-              vacio={filtrado ? "Ninguna ficha coincide con los filtros." : "El plan no tiene aulas."}
+              vacio={vacio}
             />
             <div className="rec-aul-imp-entrega" data-qa-geometry-group="material-campo/aulas/paquetes/entrega" data-qa-geometry-contract="intrinsic">
               <div className="rec-aul-imp-campo">

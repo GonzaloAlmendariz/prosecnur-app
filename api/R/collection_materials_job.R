@@ -47,7 +47,7 @@
 #' Ingenieria tiene 574 PDF y encontrar la de un titular concreto es imposible.
 #'
 #' Los nombres salen del diccionario de la propia ficha que va dentro
-#' (`.crf_role_label`): «Titular», «Reemplazo», «Reserva adicional». Que la
+#' (`.crf_role_label`): «Titular», «Reemplazo», «Adicional». Que la
 #' carpeta se llame como el rol impreso en el papel que contiene es lo que
 #' evita tener que traducir dos veces.
 #'

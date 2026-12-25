@@ -83,7 +83,7 @@ function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso 
   const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
   if (!plan) return { ...base, detalle: "Falta sembrar el plan en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
   const forma = formaDelOperativo(plan.units);
-  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null])}${plan.input_fingerprint ? ", con su huella" : ""}`;
+  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reemplazo"), forma.banco ? de(forma.banco, "adicional", "adicionales") : null])}${plan.input_fingerprint ? ", con su huella" : ""}`;
   if (!receipt) return { ...base, detalle, estado: "sin-entregar" };
   if (receipt.plan_fingerprint && plan.input_fingerprint && receipt.plan_fingerprint !== plan.input_fingerprint) {
     return { ...base, detalle, estado: "desactualizado", causa: "El plan cambió después de entregar: hay que volver a entregar." };

@@ -567,8 +567,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "fuente", label: "Origen de la lista", icon: DatabaseZap, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente", layoutPolicy: "viewport" },
               { id: "cursos", label: "Cursos-horario", icon: ClipboardList, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=cursos", layoutPolicy: "viewport" },
-              { id: "canales", label: "Canales", icon: Link2, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=canales", layoutPolicy: "viewport" },
-              { id: "vinculacion", label: "Vinculación", icon: Search, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=vinculacion", layoutPolicy: "viewport" },
+              { id: "canales", label: "Formulario", icon: Link2, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=canales", layoutPolicy: "viewport" },
+              { id: "vinculacion", label: "Enlaces por aula", icon: Search, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=vinculacion", layoutPolicy: "viewport" },
               { id: "tipos", label: "Tipos de ficha", icon: LayoutGrid, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=tipos", layoutPolicy: "viewport" },
               { id: "editor", label: "Editor", icon: IconTemplate, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=editor", layoutPolicy: "viewport" },
             ],
@@ -601,6 +601,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=aulas&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
+              { id: "pendientes", label: "Fichas por actualizar", icon: FileText, to: "/material-campo?modo=aulas&seccion=seguimiento&pestana=pendientes", layoutPolicy: "viewport" },
               { id: "fuera", label: "Aulas fuera de la muestra", icon: Users, to: "/material-campo?modo=aulas&seccion=seguimiento&pestana=fuera", layoutPolicy: "viewport" },
             ],
           },

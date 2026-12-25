@@ -6,7 +6,7 @@
 # 574 PDF y encontrar la de un titular concreto es imposible.
 #
 # Los nombres salen del diccionario de la propia ficha que va dentro
-# —`.crf_role_label`: «Titular», «Reemplazo», «Reserva adicional»— para no tener
+# —`.crf_role_label`: «Titular», «Reemplazo», «Adicional»— para no tener
 # dos vocabularios para lo mismo.
 
 test_that("cada rol tiene su cajon, con el nombre que la ficha imprime", {

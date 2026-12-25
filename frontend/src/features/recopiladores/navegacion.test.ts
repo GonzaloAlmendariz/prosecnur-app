@@ -39,7 +39,7 @@ describe("direcciones de Material de campo", () => {
     expect(resolverDireccion("preparacion")).toEqual({ seccion: "preparacion", pestana: "fuente" });
     expect(resolverDireccion("revision")).toEqual({ seccion: "revision", pestana: "fichas" });
     expect(resolverDireccion("salida")).toEqual({ seccion: "salida", pestana: "paquetes" });
-    expect(resolverDireccion("seguimiento")).toEqual({ seccion: "seguimiento", pestana: "fuera" });
+    expect(resolverDireccion("seguimiento")).toEqual({ seccion: "seguimiento", pestana: "pendientes" });
     expect(resolverDireccion("cierre")).toEqual({ seccion: "cierre", pestana: "traspaso" });
   });
 
@@ -178,10 +178,10 @@ describe("contrato con el manifiesto de módulos", () => {
 describe("Preparación de aulas", () => {
   test("el manifiesto publica las etapas y pestañas con sus rótulos (ADR 0161)", () => {
     expect(modoAulas?.sections.map((s) => ({ id: s.id, label: s.label, tabs: (s.tabs ?? []).map((t) => [t.id, t.label]) }))).toEqual([
-      { id: "preparacion", label: "Preparación", tabs: [["fuente", "Origen de la lista"], ["cursos", "Cursos-horario"], ["canales", "Canales"], ["vinculacion", "Vinculación"], ["tipos", "Tipos de ficha"], ["editor", "Editor"]] },
+      { id: "preparacion", label: "Preparación", tabs: [["fuente", "Origen de la lista"], ["cursos", "Cursos-horario"], ["canales", "Formulario"], ["vinculacion", "Enlaces por aula"], ["tipos", "Tipos de ficha"], ["editor", "Editor"]] },
       { id: "revision", label: "Revisión", tabs: [["fichas", "Fichas del lote"]] },
       { id: "salida", label: "Salida a campo", tabs: [["paquetes", "Paquetes"], ["plantillas", "Plantillas del equipo"]] },
-      { id: "seguimiento", label: "Seguimiento", tabs: [["fuera", "Aulas fuera de la muestra"]] },
+      { id: "seguimiento", label: "Seguimiento", tabs: [["pendientes", "Fichas por actualizar"], ["fuera", "Aulas fuera de la muestra"]] },
       { id: "cierre", label: "Cierre", tabs: [["traspaso", "Traspaso a Monitoreo"]] },
     ]);
     const fuente = modoAulas?.sections.find((s) => s.id === "preparacion")?.tabs?.find((t) => t.id === "fuente");

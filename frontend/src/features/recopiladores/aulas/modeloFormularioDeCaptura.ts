@@ -31,7 +31,7 @@ export function filaDeFormulario(payload: CollectionStatePayload | null, total: 
     id: f.id || f.proveedor,
     nombre: f.nombre || f.id || "Sin nombre",
     plataforma: PLATAFORMA[f.proveedor] ?? f.proveedor,
-    listos: `${miles(conAcceso)} de ${miles(total)}`,
+    listos: `${miles(conAcceso)} de ${miles(total)} ${total === 1 ? "titular" : "titulares"}`,
     ultimaLectura: fechaConHora(f.ultima_lectura) || (f.proveedor === "manual" ? "No se lee" : "Sin lectura en Monitoreo"),
     estado: estadoDelFormulario(total, conAcceso),
   };
@@ -45,7 +45,7 @@ export function hechosDelCanal(payload: CollectionStatePayload | null, total: nu
   const estado = payload?.state.deployment?.status;
   return {
     ...(lectura ? { plataforma: `Leído el ${lectura}` } : {}),
-    ...(total > 0 && conAcceso >= total ? { pulso: `${miles(conAcceso)} de ${miles(total)} listos` } : {}),
+    ...(total > 0 && conAcceso >= total ? { pulso: `${miles(conAcceso)} de ${miles(total)} titulares con enlace` } : {}),
     ...(estado === "handed_off" ? { version: "Entregado a Monitoreo" } : estado === "prepared" ? { version: "Preparado" } : {}),
   };
 }

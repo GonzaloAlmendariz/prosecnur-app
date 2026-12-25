@@ -66,7 +66,7 @@ export function unitRoleLabel(
   const target = (titular ? codigoOperativoDe(titular) : "") || nombre;
   if (key === "titular") return "Titular";
   if (key === "chain_reserve" || key === "reserva") return target ? `Reemplazo de ${target}` : "Reemplazo";
-  if (key === "extra_reserve_pool") return "Reserva adicional";
+  if (key === "extra_reserve_pool") return "Adicional";
   return value(unit.role);
 }
 
@@ -83,13 +83,13 @@ export function lecturaDelRespaldo(forma: FormaDelOperativo): string {
   if (forma.sinReserva > 0) {
     const n = forma.sinReserva.toLocaleString("es-PE");
     return forma.sinReserva === 1
-      ? `Un curso-horario se quedó sin ninguna reserva detrás: si cae, no hay plan B.`
-      : `${n} cursos-horario se quedaron sin ninguna reserva detrás: si caen, no hay plan B.`;
+      ? "1 curso-horario titular no tiene reemplazo."
+      : `${n} cursos-horario titulares no tienen reemplazo.`;
   }
   if (forma.minReservas === forma.maxReservas) {
-    return `Cada aula lleva ${forma.minReservas} ${forma.minReservas === 1 ? "reserva" : "reservas"} detrás.`;
+    return `Cada titular tiene ${forma.minReservas} ${forma.minReservas === 1 ? "reemplazo" : "reemplazos"}.`;
   }
-  return `Ninguna aula se queda sin plan B: cada una lleva entre ${forma.minReservas} y ${forma.maxReservas} reservas detrás.`;
+  return `Cada titular tiene entre ${forma.minReservas} y ${forma.maxReservas} reemplazos.`;
 }
 
 /** Una dimensión que se va a pintar: string limpio o vacío, nunca `undefined`. */
@@ -113,32 +113,6 @@ function elegibles(unit: Pick<CollectionUnit, "dimensions">): string {
   return Number.isFinite(n) && texto(bruto) !== "" || typeof bruto === "number"
     ? n.toLocaleString("es-PE")
     : "—";
-}
-
-/**
- * La cadena a la que pertenece la unidad.
- *
- * La columna decía «M1» —la ola de muestra, `wave`— para todas las titulares y
- * «Extra» para el banco. Eso no ubica a nadie: lo que hace falta es saber qué
- * titular y qué reservas forman un mismo grupo, que es la unidad con la que se
- * decide en campo cuando un aula cae.
- */
-function unitChainLabel(unit: Pick<CollectionUnit, "role" | "group" | "dimensions">): string {
-  const key = (unit.role ?? "").toLowerCase().replace(/[ -]+/g, "_");
-  if (key === "extra_reserve_pool") return "Banco";
-  const target = typeof unit.dimensions?.replacement_for === "string"
-    ? unit.dimensions.replacement_for.trim() : "";
-  if (target) return target;
-  const propio = codigoOperativoDe(unit);
-  // Un titular es cabeza de su propia cadena.
-  if (key === "titular") return propio || value(unit.group);
-  // Una reserva sin `replacement_for` —los planes anteriores a que ese campo
-  // viajara— todavía lleva la cadena en su propio código: «R1.6» es de la 1.
-  // Repetir aquí «R1.6», que es lo que ya dice la columna Unidad, no informa de
-  // nada; el número de la cadena sí ubica la fila.
-  const delCodigo = /^[A-Za-zÁÉÍÓÚÑ]+\s*(\d+)\./.exec(propio);
-  if (delCodigo) return `Cadena ${delCodigo[1]}`;
-  return propio || value(unit.group);
 }
 
 // `.collection_instrument_ref()` (api/R/collection_engine.R) devuelve el
@@ -278,7 +252,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
         icono={<DatabaseZap size={18} />}
         onIr={onIr}
         descripcion={seedAvailable
-          ? "Ya hay una selección de cursos-horario lista: al sembrarla, sus aulas y reservas entran al plan."
+          ? "Ya hay una selección de cursos-horario lista: al sembrarla, sus titulares, reemplazos y adicionales entran al plan."
           : undefined}
         accionPropia={seedAvailable ? {
           label: "Sembrar las unidades",
@@ -326,11 +300,11 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
         <div className="rec-forma">
           <div>
             <strong>{forma.reservas.toLocaleString("es-PE")}</strong>
-            <span>reservas encadenadas</span>
+            <span>{forma.reservas === 1 ? "reemplazo" : "reemplazos"}</span>
           </div>
           <div>
             <strong>{forma.banco.toLocaleString("es-PE")}</strong>
-            <span>en banco</span>
+            <span>{forma.banco === 1 ? "adicional" : "adicionales"}</span>
           </div>
         </div>
         <p className="rec-forma-lectura">
@@ -394,7 +368,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                   <th>Curso</th>
                   {conDocente ? <th>Docente</th> : null}
                   <th className="rec-plan-num">Elegibles</th>
-                  <th>Reservas</th>
+                  <th>Reemplazos</th>
                 </tr></thead>
                 <tbody>
                   {pagination.items.flatMap((cadena) => {
@@ -425,7 +399,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                         </td>
                       ) : null}
                       <td className="rec-plan-num">{elegibles(unit)}</td>
-                      {/* El plan B, contado y no desplegado: «3 reservas» ocupa
+                      {/* Los reemplazos, contados y no desplegados: "3 reemplazos" ocupa
                           una celda donde tres filas ocupaban tres renglones de
                           trabajo que probablemente no se haga. */}
                       <td>
@@ -437,9 +411,9 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                             onClick={() => alternar(unit.unit_id)}
                           >
                             {cadena.reservas.length}{" "}
-                            {cadena.reservas.length === 1 ? "reserva" : "reservas"}
+                            {cadena.reservas.length === 1 ? "reemplazo" : "reemplazos"}
                           </button>
-                        ) : <span className="rec-plan-sin-reservas">sin reservas</span>}
+                        ) : <span className="rec-plan-sin-reservas">sin reemplazos</span>}
                       </td>
                     </tr>,
                     ...(abierta ? cadena.reservas.map((reserva) => (
