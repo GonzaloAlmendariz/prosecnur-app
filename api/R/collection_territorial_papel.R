@@ -257,6 +257,7 @@
 
 # Rótulo y valor de la casilla de la unidad: "UMP" con el número, "Reemplazo", "Zona" o "Ficha".
 .mtp_casilla_unidad <- function(cab) {
+  if (is.list(cab$casilla)) return(cab$casilla)  # la relación de entrega lleva el código de la persona
   rol <- cab$role %||% "titular"
   rotulo <- switch(rol, reemplazo = "Reemplazo", zona = "Zona", ficha = "Ficha", "UMP")
   valor <- sub("^(UMP|Ficha)\\s+", "", .mtp_txt(cab$label))
@@ -277,7 +278,7 @@
   uni_w <- max(.mtp_px(52, geo), .mtp_ancho_txt(unidad$valor, 10, "bold") + .mtp_px(14, geo))
   x_hoja <- R - hoja_w
   x_uni <- x_hoja - .mtp_px(8, geo) - uni_w
-  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", ""))) {
+  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", .mtp_txt(cab$hoja)))) {
     .hojas_ruta_hd_txt_at(cj[[3]], cj[[1]] + cj[[2]] / 2, caja_y + .mtp_py(6, geo), 6.8, tk$soft, just = c("center", "center"))
     .mtp_caja(cj[[1]], caja_y, cj[[2]], caja_h, fill = "white", col = tk$navy, lwd = 0.8)
     if (nzchar(cj[[4]])) .hojas_ruta_hd_txt_at(cj[[4]], cj[[1]] + cj[[2]] / 2, caja_y - caja_h / 2, 10, tk$navy, "bold", just = c("center", "center"))

@@ -163,6 +163,8 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_recopiladores_fuera_muestra(pr)  # aulas fuera de la muestra en la campaña de aulas
     pr <- mount_telefonica_base_cliente(pr)    # ADR 0156: base del cliente y rondas; fuera del modo público
     pr <- mount_collection_telefonica_reparto(pr) # reparto en uso: vista previa del cambio y vuelta al anterior
+    pr <- mount_territorial_reemplazos(pr)     # reemplazos puntuales entregados (ADR 0170)
+    pr <- mount_territorial_por_encuestador(pr)  # material impreso por encuestador (ADR 0170)
     pr <- mount_territorial_contacto(pr)       # contacto de confirmación de credenciales y cartas
     pr <- mount_collection_territorial_pendientes(pr) # hojas de conteo con cuotas por completar
     pr <- mount_territorial_conservadas(pr)    # manzanas observadas que se conservan con una nota
