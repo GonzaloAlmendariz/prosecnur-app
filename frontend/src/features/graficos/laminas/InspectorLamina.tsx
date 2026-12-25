@@ -6,7 +6,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { escapeDeComboboxAbierto } from "./useSideoverModal";
-import { ArrowLeft, BarChart3 } from "../../../vendor/lucide-react";
+import { ArrowLeft, BarChart3, ChevronDown } from "../../../vendor/lucide-react";
 import type { GraficadorRef, Slide } from "../../../api/graficos";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -167,7 +167,7 @@ export function InspectorLamina({
       )}
 
       {/* H4: los avisos, plegados en un chip que se despliega. */}
-      <AvisosLamina avisos={avisos} />
+      <EnZona zona="avisos"><AvisosLamina avisos={avisos} /></EnZona>
 
       <div
         ref={cuerpoRef}
@@ -274,6 +274,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
 }) {
   const { registry, graficadoresById } = useGraficosRegistry();
   const formato = useFormatoVigente();
+  const mesa = useMesa();
   const { variables } = useVariables();
   const nFiltrada = useNBaseFiltrada(slide);   // la lámina de un servicio: su base es la del filtro, no la tabla entera
   const nBase = nBaseDeLamina(slide, variables, nFiltrada);
@@ -293,8 +294,17 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
-  const cabezaForma = (
+  // En la mesa de edición el tipo es un solo botón de la barra: su nombre abre el catálogo.
+  const cabezaForma = mesa ? (
     <EnZona zona="tipo">
+      <PulsoButton ref={cambiarRef} variant="ghost" className="pulso-mesa-tipo-boton" data-qa="forma-del-grafico" aria-haspopup="dialog"
+        title="Cambiar el tipo de gráfico" aria-label={`${nombre}, cambiar el tipo del ${rotulo}`} onClick={() => onCambiarGrafico(k)}>
+        {tecnico && <span className="pulso-f6-ranura-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
+        <span className="pulso-mesa-tipo-nombre">{nombre}</span>
+        <ChevronDown aria-hidden="true" />
+      </PulsoButton>
+    </EnZona>
+  ) : (
     <div className="pulso-f6-ranura-fila pulso-f6-forma-cabeza" data-qa="forma-del-grafico">
       <div className="pulso-f6-ranura-cabeza">
         {tecnico && <span className="pulso-f6-ranura-miniatura"><GlifoGrafico tipo={tecnico} /></span>}
@@ -317,7 +327,6 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
         {tecnico ? "Cambiar forma" : "Elegir forma"}
       </PulsoButton>
     </div>
-    </EnZona>
   );
 
   if (!tecnico) {

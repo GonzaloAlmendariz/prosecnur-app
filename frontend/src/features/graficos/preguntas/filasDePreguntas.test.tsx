@@ -8,15 +8,17 @@ import { RespuestasQueSuman } from "./RespuestasQueSuman";
 
 const v = { name: "p1", label: "La Unidad <b>informa</b> a tiempo", tipo: "select_one", seccion: "", source: "docentes", n_non_empty: 1 } as unknown as VarWithSource;
 let root: Root | null = null;
-let host: HTMLDivElement;
+let host: HTMLDivElement | undefined;
 function montar(nodo: React.ReactNode) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  host = document.createElement("div");
+  host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
   act(() => root?.render(nodo));
 }
-afterEach(() => { act(() => root?.unmount()); root = null; });
-const pulsar = (nombre: string) => act(() => host.querySelector<HTMLButtonElement>(`[aria-label="${nombre}"]`)?.click());
+afterEach(() => { act(() => root?.unmount()); root = null; host?.remove(); });
+const abrir = (fila: string) => act(() => host!.querySelector<HTMLButtonElement>(`[aria-label="Acciones de ${fila}"]`)!.click());
+const accion = (rotulo: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].reverse().find((b) => b.textContent === rotulo);
+const elegir = (fila: string, rotulo: string) => { abrir(fila); act(() => accion(rotulo)!.click()); };
 
 describe("filas de preguntas", () => {
   it("dice enunciado, código, público y casos con el número concordado", () => {
@@ -28,12 +30,14 @@ describe("filas de preguntas", () => {
     const onChange = vi.fn();
     const f = (ref: string) => ({ ref, texto: ref.toUpperCase() });
     montar(<FilasDePreguntas etiqueta="Preguntas" filas={[f("a"), f("b"), f("c")]} onChange={onChange} />);
-    pulsar("Bajar A");
+    elegir("A", "Bajar");
     expect(onChange).toHaveBeenLastCalledWith(["b", "a", "c"]);
-    pulsar("Quitar B");
+    elegir("B", "Quitar");
     expect(onChange).toHaveBeenLastCalledWith(["a", "c"]);
     act(() => root?.render(<FilasDePreguntas etiqueta="Preguntas" filas={[f("a")]} onChange={onChange} />));
-    expect(host.querySelector('[aria-label="Subir A"]')).toBeNull();
+    abrir("A");
+    expect(accion("Quitar")).toBeTruthy();
+    expect(accion("Subir")).toBeUndefined();
   });
 });
 
@@ -41,7 +45,7 @@ describe("respuestas que suman", () => {
   it("cada respuesta es una ficha que se marca y se desmarca", () => {
     const alternar = vi.fn();
     montar(<RespuestasQueSuman rotulo="Respuestas que suman el indicador" escala={[{ codigo: "3", etiqueta: "De acuerdo" }, { codigo: "4", etiqueta: "Muy de acuerdo" }]} marcadas={new Set(["4"])} onAlternar={alternar} />);
-    const fichas = [...host.querySelectorAll<HTMLButtonElement>("button")];
+    const fichas = [...host!.querySelectorAll<HTMLButtonElement>("button")];
     expect(fichas.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
     act(() => fichas[0].click());
     expect(alternar).toHaveBeenCalledWith("3", true);

@@ -1,4 +1,4 @@
-// Un bloque de la multiapilada: qué es cada barra, su lista y sus ajustes. Con varios, IndiceDeBloques elige cuál se edita.
+// Un bloque de la multiapilada: qué es cada barra, su lista y sus ajustes.
 
 import type { ReactNode } from "react";
 import { ChevronDown, Split } from "../../../vendor/lucide-react";
@@ -8,6 +8,9 @@ import { categoriasDeEscala } from "../top2boxSeleccion";
 import { textoPlano } from "../textoPlano";
 import { parseVarRef, type VarWithSource } from "../useVariables";
 import VariablePicker from "../VariablePicker";
+import { CasillasDeGrupos } from "../laminas/cruce/CasillasDeGrupos";
+import { gruposDelBloque, gruposExcluidos } from "../laminas/cruce/modeloGrupos";
+import { useBarrasDibujadas } from "../laminas/editorGrafico/graficoEnEdicion";
 import { ListaDelBloque } from "./ListaDelBloque";
 import {
   datosDeGrupo, datosDePreguntas, datosDeTemas, grupoDeBloque, preguntasDeBloque, preguntasDeOtraEscala, temaNuevo, temasDe,
@@ -37,11 +40,11 @@ type Props = {
   conteo: ConteoBarras;
   /** Args del gráfico: de ahí hereda el bloque la columna que no declara. */
   argsGrafico: Registro;
-  /** Agregar otro bloque y el conteo de barras van en la misma línea que agregar una fila. */
-  pie?: ReactNode;
+  /** Con la división por grupos en un solo bloque: guarda los grupos excluidos. */
+  onExcluirGrupos?: (excluidos: string[]) => void;
 };
 
-export function EditorBloque({ bloque, posicion, enLista, onTipo, onCambio, onSeparar, problemas, motivos, resolver, publicos, variables, matriz, conteo, argsGrafico, pie }: Props) {
+export function EditorBloque({ bloque, posicion, enLista, onTipo, onCambio, onSeparar, problemas, motivos, resolver, publicos, variables, matriz, conteo, argsGrafico, onExcluirGrupos }: Props) {
   const tipo = tipoDeBloque(bloque);
   const refs = preguntasDeBloque(bloque);
   const grupo = grupoDeBloque(bloque);
@@ -49,10 +52,13 @@ export function EditorBloque({ bloque, posicion, enLista, onTipo, onCambio, onSe
   const ajenas = preguntasDeOtraEscala(bloque, resolver);
   const cupo = cupoBarras(conteo);
   const varios = publicos.length > 1;
+  // La pregunta de otra escala ya lo dice en su fila: aquí va solo si se puede separar.
+  const pendientes = problemas.filter((p) => p.tipo !== "escala" || onSeparar);
+  const barras = useBarrasDibujadas();
   return (
     <>
       <div className="pulso-mapi-decisiones">
-        <SelectorTipoBarra etiqueta={enLista ? `Cada barra del bloque ${posicion + 1}` : "Cada barra"} valor={tipo} onCambiar={onTipo} motivos={motivos} />
+        <SelectorTipoBarra etiqueta={enLista ? `Cada barra del bloque ${posicion + 1}` : "Cada barra"} valor={tipo} onCambiar={onTipo} motivos={motivos} conMotivo={posicion === 0} />
         {tipo === "grupo" && (
           <Campo rotulo="Variable de grupo">
             <VariablePicker value={grupo || null} allowEmpty placeholder="Elegir variable" fuenteInicial={parseVarRef(refs[0] ?? "").source ?? undefined}
@@ -66,17 +72,19 @@ export function EditorBloque({ bloque, posicion, enLista, onTipo, onCambio, onSe
           temas={temasDe(bloque.vars, bloque.titulos_grupo)}
           publicos={publicos} variables={variables} matriz={matriz} nuevoTema={temaNuevo} unidad="enunciado" bloque={posicion}
           cupo={cupo} cupoOtroTema={cupoConOtraPremisa(conteo)} tope={conteo.tope ?? MAX_BARRAS_MULTIAPILADAS}
-          pie={pie}
           onChange={(temas) => onCambio(datosDeTemas(temas))}
         />
       ) : (
         <ListaDelBloque refs={refs} resolver={resolver} conPublico={varios} otraEscala={ajenas} etiqueta="Preguntas del bloque"
-          pie={pie} bloque={posicion} porGrupos={tipo === "grupo"} bloqueo={tipo === "pregunta" && cupo < 1 ? MOTIVO_TOPE : undefined}
+          bloque={posicion} porGrupos={tipo === "grupo"} bloqueo={tipo === "pregunta" && cupo < 1 ? MOTIVO_TOPE : undefined}
           onChange={(r) => onCambio(tipo === "grupo" ? datosDeGrupo(r, grupo, titulos) : datosDePreguntas(r))} />
       )}
-      {problemas.length > 0 && (
+      {tipo === "grupo" && grupo && refs.length > 0 && (
+        <CasillasDeGrupos grupos={gruposDelBloque(barras, posicion, refs)} excluidos={onExcluirGrupos ? gruposExcluidos(argsGrafico.excluir_grupos) : []} onCambiar={onExcluirGrupos} />
+      )}
+      {pendientes.length > 0 && (
         <ul className="pulso-mapi-problemas" role="status" aria-label="Pendientes del bloque">
-          {problemas.map((p) => (
+          {pendientes.map((p) => (
             <li key={p.mensaje}>
               <span>{p.mensaje}</span>
               {p.tipo === "escala" && onSeparar && (

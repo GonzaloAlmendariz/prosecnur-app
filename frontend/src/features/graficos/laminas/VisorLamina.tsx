@@ -179,6 +179,23 @@ export function VisorLamina({
     else if (e.key === "Escape" && ranuraActiva !== null) { e.preventDefault(); onRanura(null); }
   };
 
+  const anterior = (
+    <PulsoButton variant="icon" tone="quiet" aria-label="Lámina anterior" disabled={lamina.posicion <= 1} onClick={() => onIr(lamina.posicion - 1)}>
+      <ChevronLeft aria-hidden="true" />
+    </PulsoButton>
+  );
+  const siguiente = (
+    <PulsoButton variant="icon" tone="quiet" aria-label="Lámina siguiente" disabled={lamina.posicion >= total} onClick={() => onIr(lamina.posicion + 1)}>
+      <ChevronRight aria-hidden="true" />
+    </PulsoButton>
+  );
+  const posicion = (
+    <p className="pulso-f6-visor-pos" aria-live="polite">
+      <strong><span className="pulso-f6-rotulo-angosto">Lámina </span>{lamina.posicion} de {total}</strong>
+      {nPartes > 1 && <span className="pulso-sr-only">, parte {parteActiva} de {nPartes}</span>}
+    </p>
+  );
+
   return (
     // Mientras el motor dibuja la vista previa pedida (U6), la vista no está lista: el QA espera la imagen, no la maqueta.
     <section className="pulso-f6-visor" aria-label="Visor de la lámina" data-audit-ready={cargando && prepOk && verComoQueda ? "false" : "true"}>
@@ -186,9 +203,9 @@ export function VisorLamina({
         {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); "+ Lámina" es EL primario; ‹ ›
             y la descarga son íconos quietos. */}
         {edicion ? (
-          <PulsoButton variant="secondary" data-volver-a-la-lamina="" onClick={edicion.onVolver}>
+          <PulsoButton variant="ghost" className="pulso-mesa-volver" data-volver-a-la-lamina="" title="Volver a la lámina" onClick={edicion.onVolver}>
             <ArrowLeft aria-hidden="true" />
-            Volver a la lámina
+            Láminas
           </PulsoButton>
         ) : <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
           <PulsoButton
@@ -202,24 +219,18 @@ export function VisorLamina({
             <span className="pulso-f6-solo-ancho pulso-f6-rotulo-estrecho">Estructura</span>
           </PulsoButton>
         </BotonConTecla>}
-        <PulsoButton variant="icon" tone="quiet" aria-label="Lámina anterior" disabled={lamina.posicion <= 1} onClick={() => onIr(lamina.posicion - 1)}>
-          <ChevronLeft aria-hidden="true" />
-        </PulsoButton>
-        <PulsoButton variant="icon" tone="quiet" aria-label="Lámina siguiente" disabled={lamina.posicion >= total} onClick={() => onIr(lamina.posicion + 1)}>
-          <ChevronRight aria-hidden="true" />
-        </PulsoButton>
+        {anterior}
+        {edicion ? posicion : siguiente}
+        {edicion && siguiente}
         {!edicion && <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
           <PulsoButton variant="primary" className="pulso-f6-visor-insertar" aria-label="Insertar lámina" onClick={onInsertarLamina}>
             <Plus aria-hidden="true" />
             <span className="pulso-f6-rotulo-minimo">Lámina</span>
           </PulsoButton>
         </BotonConTecla>}
-        <DeshacerEnBarra />
+        {!edicion && <DeshacerEnBarra />}
         {!edicion && <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} titulo={lamina.tipoLabel} className="pulso-f6-visor-tipo" />}
-        <p className="pulso-f6-visor-pos" aria-live="polite">
-          <strong><span className="pulso-f6-rotulo-angosto">Lámina </span>{lamina.posicion} de {total}</strong>
-          {nPartes > 1 && <span className="pulso-sr-only">, parte {parteActiva} de {nPartes}</span>}
-        </p>
+        {!edicion && posicion}
         {estado && !cargando && (
           <span className={`pulso-f6-chip-estado is-${estado === "ruta_anterior" ? "ruta" : estado === "sin_grafico" ? "neutro" : "nativa"}`} title={motivoDeEstado(estado, motorNativoApagado, (l?.avisos.length ?? 0) > 0)}>
             {estado === "ruta_anterior" ? <History size={13} aria-hidden="true" /> : <CheckCircle2 size={13} aria-hidden="true" />}
@@ -284,6 +295,7 @@ export function VisorLamina({
             <Download aria-hidden="true" />
           </PulsoButton>
         )}
+        {edicion && <DeshacerEnBarra />}
         {/* Previsualizar es un interruptor: secundario pulsado como Estructura y Ajustes, no un relleno del acento. */}
         <PulsoButton
           variant="secondary"

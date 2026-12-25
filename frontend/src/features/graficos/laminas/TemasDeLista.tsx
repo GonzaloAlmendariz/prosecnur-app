@@ -1,7 +1,8 @@
 // Los temas con sus preguntas por base (`vars` con nombre, la tabla de resultados), en la tabla de variables: se cambia la
 // pregunta de una celda, el nombre, el orden, o se quita el tema. Las columnas son las bases que el gráfico ya usa.
 
-import { AccionesDeFila, CeldaDeBarra, ContenidoDePregunta, TablaVariables } from "./editorGrafico/TablaVariables";
+import { CeldaDeBarra } from "./editorGrafico/CeldaDeBarra";
+import { AccionesDeFila, ContenidoDePregunta, TablaVariables } from "./editorGrafico/TablaVariables";
 import { buscar, nombrePublico } from "../multiapiladas/temasPublicos";
 import { parseVarRef, type VarWithSource } from "../useVariables";
 import VariablePicker from "../VariablePicker";
@@ -31,8 +32,8 @@ export function TemasDeLista({ temas, variables, onChange }: Props) {
       filas={temas.map(([tema, refs], i) => ({
         id: tema,
         enunciado: (
-          <input className="pulso-f6-input pulso-mapi-tema-nombre" aria-label={`Tema ${i + 1}`} defaultValue={tema}
-            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+          <textarea rows={1} className="pulso-f6-input pulso-mapi-tema-nombre" aria-label={`Tema ${i + 1}`} defaultValue={tema}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
             onBlur={(e) => {
               const s = conNombre(temas, i, e.currentTarget.value);
               if (s === temas) e.currentTarget.value = tema;
@@ -42,7 +43,7 @@ export function TemasDeLista({ temas, variables, onChange }: Props) {
         celdas: bases.map((b) => refs.map((ref, j) => ({ ref, j })).filter(({ ref }) => baseDe(ref, variables) === b).map(({ ref, j }) => (
           <CeldaDeBarra key={`${ref}-${j}`} clave={null}>
             <VariablePicker value={ref} ocultarBase fuenteInicial={b || undefined} etiquetaCelda={`Cambiar la pregunta de ${tema}`}
-              celda={<ContenidoDePregunta refPregunta={ref} variable={buscar(variables, ref)} enunciado={tema} />}
+              celda={<ContenidoDePregunta refPregunta={ref} variable={buscar(variables, ref)} />}
               onChange={(r) => { if (r) onChange(temas.map((t, k) => (k === i ? [tema, refs.map((x, m) => (m === j ? r : x))] : t))); }} />
           </CeldaDeBarra>
         ))),

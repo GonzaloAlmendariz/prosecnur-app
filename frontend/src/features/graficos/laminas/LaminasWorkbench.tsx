@@ -22,7 +22,8 @@ import { usePlanValidator } from "../usePlanValidator";
 import { EstructuraInforme, type MarcaValidacion } from "./EstructuraInforme";
 import { InspectorLamina, ranuraEditada } from "./InspectorLamina";
 import { ContextoMesa } from "./editorGrafico/mesaEdicion";
-import { ZonaVariables } from "./editorGrafico/ZonaVariables";
+import { PestanasDeEdicion, ZonaVariables } from "./editorGrafico/ZonaVariables";
+import { useEdicionUi } from "./editorGrafico/graficoEnEdicion";
 import { VisorLamina } from "./VisorLamina";
 import { useVistaEstructura, vieneDeCambioDeVista } from "./vistaEstructura";
 import { RepetirLaminaDialog } from "./repetir/RepetirLaminaDialog";
@@ -311,7 +312,9 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   }, [compacto, lamina, elegirFondo, setSeccion, navigate, location.pathname, location.search, searchConLateral, setLateralPreferido]);
   const [zonaVariables, setZonaVariables] = useState<HTMLElement | null>(null);
   const [zonaTipo, setZonaTipo] = useState<HTMLElement | null>(null);
-  const zonas = useMemo(() => (editando ? { variables: zonaVariables, tipo: zonaTipo } : null), [editando, zonaVariables, zonaTipo]);
+  const [zonaAvisos, setZonaAvisos] = useState<HTMLElement | null>(null);
+  const vistaEdicion = useEdicionUi((s) => s.vista);
+  const zonas = useMemo(() => (editando ? { variables: zonaVariables, tipo: zonaTipo, avisos: zonaAvisos } : null), [editando, zonaVariables, zonaTipo, zonaAvisos]);
   const inspectorModal = compacto && visible === "inspector" && !panelSelector && !editando;
   const cerrarInspector = useCallback(() => ponerLateral(null), [ponerLateral]);
   // La X y el velo cierran por la misma vía que Escape: el foco vuelve a «Ajustes» (D2).
@@ -421,6 +424,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
     <span className="pulso-sr-only" role="status" aria-live="polite">{anuncioMover}</span>
     <ContextoMesa.Provider value={zonas}>
     <div
+      data-vista={editando ? vistaEdicion : undefined}
       className={`pulso-f6-laminas${editando ? " is-editando" : ""}${entraDeOtraVista ? " is-cambio-vista" : ""}${visible === "inspector" ? " is-inspector-abierto" : ""}${visible === "estructura" ? "" : " is-sin-estructura"}${visible === "inspector" ? "" : " is-sin-inspector"}`}
       data-qa-surface="graficos/f6-laminas"
     >
@@ -519,6 +523,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
           onCambiarGrafico={abrirSelectorGrafico}
         />
       </div>
+      {editando && <PestanasDeEdicion zonaAvisos={setZonaAvisos} />}
       {editando && <ZonaVariables ref={setZonaVariables} />}
       <EditorAmplio />
       {avisos.abierto && <PanelAvisos panel={avisos} grupos={grupos} estructura={estructura} onIr={irA} enfocarAlAbrir={avisosDesdeModal} coloresPendientes={coloresPendientes} baseImplicita={baseImplicita}

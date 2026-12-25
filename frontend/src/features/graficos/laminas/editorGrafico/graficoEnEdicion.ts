@@ -1,5 +1,5 @@
-// Lo que comparten la lámina y la tabla de variables del gráfico que se edita: qué barra está señalada y las cifras que
-// la maqueta dibuja. La tabla muestra esas mismas barras; no calcula otras.
+// Lo que comparten la lámina y el panel del gráfico que se edita: la pestaña abierta, qué barra está señalada y las
+// cifras que la maqueta dibuja. La lista de variables muestra esas mismas barras; no calcula otras.
 
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { create } from "zustand";
@@ -7,16 +7,18 @@ import type { CategoriaEscala, DibujoMaqueta, FilaEscala } from "../../../../api
 import type { CifraDeRanura } from "../maqueta/concepto/useCifrasMaqueta";
 import { claveDeBarra, claveDePar, claveDePregunta, parteDeFila } from "./clavesDeBarra";
 
+/** La pestaña del panel de edición. */
+export type VistaEdicion = "variables" | "ajustes";
+
 type Estado = {
-  /** La barra que se pulsó en la lámina: el editor abre su bloque. */
-  pedida: string | null;
+  vista: VistaEdicion;
   senalada: string | null;
   senalar: (clave: string | null) => void;
   dibujos: Readonly<Record<string, DibujoMaqueta>>;
 };
 
 export const useEdicionUi = create<Estado>((set) => ({
-  pedida: null,
+  vista: "variables",
   senalada: null,
   senalar: (senalada) => set((s) => (s.senalada === senalada ? s : { senalada })),
   dibujos: {},
@@ -25,7 +27,7 @@ export const useEdicionUi = create<Estado>((set) => ({
 /** Publica las cifras de cada gráfico de la lámina. Mientras se recalculan quedan las anteriores, como en la maqueta: la
     clave de cada barra sale de su pregunta, así que una celda recién cambiada espera la suya. */
 export function usePublicarDibujos(slideId: string, cifras: ReadonlyMap<string, CifraDeRanura>): void {
-  useEffect(() => useEdicionUi.setState({ senalada: null, pedida: null }), [slideId]);   // la misma pregunta en otra lámina es otra barra
+  useEffect(() => useEdicionUi.setState({ senalada: null }), [slideId]);   // la misma pregunta en otra lámina es otra barra
   useEffect(() => {
     const dibujos: Record<string, DibujoMaqueta> = {};
     for (const [slot, c] of cifras) if (c.dibujo) dibujos[`${slideId}|${slot}`] = c.dibujo;

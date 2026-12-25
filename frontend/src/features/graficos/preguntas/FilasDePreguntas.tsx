@@ -1,10 +1,9 @@
-// La lista de preguntas de un gráfico, la misma en todos los tipos: la tabla de variables con una fila por pregunta (su
-// enunciado, su público, su código y sus casos), en el orden de la lámina, y al pie el selector para agregar otra. La
-// usan la brecha y los gráficos de varias preguntas (ListaPreguntas).
+// La lista de preguntas de un gráfico, la misma en todos los tipos: una fila por pregunta (su enunciado y, debajo,
+// código, público y casos), en el orden de la lámina, y al pie el selector para agregar otra. La usan la brecha y los gráficos de varias preguntas (ListaPreguntas).
 
 import type { ComponentProps, ReactNode } from "react";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { AccionesDeFila, CeldaDeBarra, TablaVariables } from "../laminas/editorGrafico/TablaVariables";
+import { accionesDeOrden, BarraDePregunta, FilaDeBarra, ListaDeBarras, MenuDeFila } from "../laminas/editorGrafico/ListaDeBarras";
 import { textoPlano } from "../textoPlano";
 import { parseVarRef, type VarWithSource } from "../useVariables";
 import VariablePicker from "../VariablePicker";
@@ -58,44 +57,24 @@ export function FilasDePreguntas({ filas, onChange, etiqueta, entre, selector, o
     [siguiente[i], siguiente[i + d]] = [siguiente[i + d], siguiente[i]];
     onChange(siguiente);
   };
-  const conPublico = filas.some((f) => f.publico);
-  const conPregunta = filas.some((f) => f.codigo);
   return (
     <div className="pulso-lpreg">
-      {filas.length > 0 && (
-        <TablaVariables ordenLamina={ordenLamina} etiqueta={etiqueta} cabecera={conPregunta ? "Enunciado" : "Nombre"}
-          columnas={[
-            ...(conPublico ? [{ id: "publico", titulo: "Público", ancho: "corta" as const }] : []),
-            ...(conPregunta ? [{ id: "pregunta", titulo: "Pregunta" }] : []),
-          ]}
-          filas={filas.map((f, i) => {
-            const contenido = (
-              <span className={`pulso-tv-pregunta${selector ? "" : " is-lectura"}`}>
-                <span className="pulso-tv-linea"><strong>{f.codigo}</strong>{f.casos && <span className="pulso-tv-casos">{f.casos}</span>}</span>
-                {f.ausente && <span className="is-aviso">No está en el instrumento cargado</span>}
-                {f.aviso && <span className="is-aviso">{f.aviso}</span>}
-              </span>
-            );
-            return {
-              id: `${f.ref}-${i}`,
-              enunciado: <span className="pulso-tv-texto">{f.texto}</span>,
-              celdas: [
-                ...(conPublico ? [<span key="p" className="pulso-tv-publico">{f.publico}</span>] : []),
-                ...(conPregunta ? [f.codigo ? (
-                  <CeldaDeBarra key="q" clave={null} aviso={!!f.aviso || f.ausente}>
-                    {selector
-                      ? <VariablePicker {...selector} value={f.ref} ocultarBase excluir={new Set(refs.filter((r) => r !== f.ref))} etiquetaCelda={`Cambiar la pregunta ${f.codigo}`} celda={contenido}
-                          onChange={(r) => { if (r) onChange(refs.map((x, j) => (j === i ? r : x))); }} />
-                      : contenido}
-                  </CeldaDeBarra>
-                ) : null] : []),
-              ],
-              acciones: <AccionesDeFila nombre={f.texto} i={i} total={filas.length} onMover={ordenLamina ? undefined : (d) => mover(i, d)} onQuitar={() => onChange(refs.filter((_, j) => j !== i))} />,
-              debajo: entre && i < filas.length - 1 ? entre(i) : undefined,
-            };
-          })} />
-      )}
-      {children}
+      <ListaDeBarras ordenLamina={filas.length > 1 ? ordenLamina : null} etiqueta={etiqueta} pie={children}>
+        {filas.map((f, i) => {
+          const nota = f.ausente ? "No está en el instrumento cargado" : f.aviso;
+          const contenido = <BarraDePregunta texto={f.texto} codigo={f.codigo} publico={f.publico} casos={f.casos} nota={nota && <span className="pulso-tv-nota">{nota}</span>} />;
+          return (
+            <FilaDeBarra key={`${f.ref}-${i}`} sola clave={null} aviso={!!nota}
+              acciones={<MenuDeFila nombre={f.texto} acciones={accionesDeOrden({ i, total: filas.length, onMover: ordenLamina ? undefined : (d) => mover(i, d), onQuitar: () => onChange(refs.filter((_, j) => j !== i)) })} />}
+              debajo={entre && i < filas.length - 1 ? entre(i) : undefined}>
+              {selector && f.codigo
+                ? <VariablePicker {...selector} value={f.ref} ocultarBase excluir={new Set(refs.filter((r) => r !== f.ref))} etiquetaCelda={`Cambiar la pregunta ${f.codigo}`} celda={contenido}
+                    onChange={(r) => { if (r) onChange(refs.map((x, j) => (j === i ? r : x))); }} />
+                : <span className="pulso-lb-lectura">{contenido}</span>}
+            </FilaDeBarra>
+          );
+        })}
+      </ListaDeBarras>
     </div>
   );
 }

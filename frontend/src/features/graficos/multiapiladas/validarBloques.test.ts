@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateScaleCompat, type ScaleVar } from "../multiApiladasScale";
 import { problemasDelGrafico } from "./validarBloques";
-import { resumenDeBloque } from "./resumenBloque";
 
 const v = (name: string, labels: string[]): ScaleVar => ({ name, scale_signature: labels.join("|"), choices: labels.map((label, i) => ({ name: String(i + 1), label })) });
 const ACUERDO = ["En desacuerdo", "De acuerdo", "Totalmente de acuerdo"];
@@ -28,10 +27,4 @@ describe("problemas por bloque", () => {
     expect(mensajes({ modo: "cruce" })).toEqual([["Falta al menos una pregunta.", "Falta la variable de grupo."]]);
     expect(mensajes({ modo: "var_cruce", vars: { t: [] }, titulos_grupo: { t: "Trámites" } })).toEqual([['El enunciado "Trámites" no tiene preguntas.']]);
   });
-});
-
-it("el resumen de un bloque contraído nombra lo que compara, con el número concordado", () => {
-  expect(resumenDeBloque({ modo: "var", vars: ["a"] })).toBe("1 pregunta");
-  expect(resumenDeBloque({ modo: "var_cruce", vars: ["a", "b"], cruces: "sexo" })).toBe("2 preguntas por grupos");
-  expect(resumenDeBloque({ modo: "var_cruce", vars: { t: ["d$a", "e$a"] } })).toBe("1 enunciado, 2 barras");
 });

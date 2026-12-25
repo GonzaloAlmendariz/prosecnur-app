@@ -14,7 +14,5 @@ export function parteDeFila(f: FilaConId): string {
   return f.grupoId && id.startsWith(`${f.grupoId}__`) ? id.slice(f.grupoId.length + 2).replace(/^\d+__/, "") : id;
 }
 
-export const bloqueDeClave = (clave: string | null): number | null => (clave === null ? null : Number(clave.slice(0, clave.indexOf("|"))));
-
 export const claveDeBarra = (bloque: number, f: FilaConId): string =>
   f.grupoId ? claveDePar(bloque, f.grupoId, parteDeFila(f)) : claveDePregunta(bloque, f.id ?? "");

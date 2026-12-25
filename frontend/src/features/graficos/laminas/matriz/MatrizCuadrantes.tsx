@@ -13,7 +13,8 @@ import { RespuestasQueSuman } from "../../preguntas/RespuestasQueSuman";
 import "../brecha/brechaEntreGrupos.css";
 import "../../multiapiladas/multiapiladas.css";
 import { buscar, nombrePublico } from "../../multiapiladas/temasPublicos";
-import { AccionesDeFila, CeldaDeBarra, CeldaVacia, ContenidoDePregunta, TablaVariables } from "../editorGrafico/TablaVariables";
+import { CeldaDeBarra } from "../editorGrafico/CeldaDeBarra";
+import { AccionesDeFila, CeldaVacia, ContenidoDePregunta, TablaVariables } from "../editorGrafico/TablaVariables";
 
 type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void };
 
@@ -64,7 +65,7 @@ export function MatrizCuadrantes({ args, onCambio }: Props) {
                   <CeldaDeBarra key={eje} clave={null}>
                     <VariablePicker value={t[eje] || null} allowEmpty filter={esSelectOne}
                       etiquetaCelda={`${rotulo}, ${nombre}: ${t[eje] ? parseVarRef(t[eje]).name : "elegir pregunta"}`}
-                      celda={t[eje] ? <ContenidoDePregunta refPregunta={t[eje]} variable={buscar(variables, t[eje])} enunciado={t.nombre} /> : <CeldaVacia />}
+                      celda={t[eje] ? <ContenidoDePregunta refPregunta={t[eje]} variable={buscar(variables, t[eje])} /> : <CeldaVacia />}
                       onChange={(v) => cambiarTema(i, { [eje]: v ?? "" })} />
                   </CeldaDeBarra>
                 )),

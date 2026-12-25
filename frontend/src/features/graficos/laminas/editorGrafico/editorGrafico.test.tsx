@@ -9,7 +9,7 @@ import { claveDeBarra, claveDePar, claveDePregunta } from "./clavesDeBarra";
 import { escenaDeEdicion } from "./escenaDeEdicion";
 import { barrasDe, ContextoGrafico, gruposDibujados, useEdicionUi } from "./graficoEnEdicion";
 import { ContextoMesa, EnZona } from "./mesaEdicion";
-import { mismoTexto } from "./TablaVariables";
+import { mismoTexto } from "./CeldaDeBarra";
 
 vi.mock("../../VariablePicker", () => ({ default: (p: { celda?: unknown }) => createElement("span", null, p.celda as never) }));
 
@@ -47,16 +47,16 @@ describe("la clave que une una barra con su celda", () => {
   });
 });
 
-describe("la tabla de enunciados y públicos", () => {
+describe("los enunciados con sus públicos", () => {
   // Sin DOM, el store entrega su estado inicial.
   const dibujar = (dibujos: Record<string, DibujoMaqueta>) => Object.assign(useEdicionUi.getInitialState(), { dibujos });
   afterEach(() => dibujar({}));
   const v = (source: string, name: string) => ({ source, name, label: `Etiqueta ${name}`, tipo: "select_one", seccion: "", n_non_empty: 999 }) as unknown as VarWithSource;
-  const pintar = () => renderToStaticMarkup(createElement(ContextoGrafico.Provider, { value: { slideId: "s1", slot: "grafico" } },
+  const pintar = (unidad: "enunciado" | "tema" = "enunciado") => renderToStaticMarkup(createElement(ContextoGrafico.Provider, { value: { slideId: "s1", slot: "grafico" } },
     createElement(TemasPorPublico, {
       temas: [{ key: "tema_1", title: "Tutoría", vars: ["docentes$p1", "estudiantes$q1"] }, { key: "tema_2", title: "Tema 2", vars: ["estudiantes$q2"] }],
       publicos: ["docentes", "estudiantes"], variables: [v("docentes", "p1"), v("estudiantes", "q1"), v("estudiantes", "q2")],
-      onChange: () => undefined, nuevoTema: (n: number) => ({ key: `tema_${n}`, title: "", vars: [] }), unidad: "enunciado",
+      onChange: () => undefined, nuevoTema: (n: number) => ({ key: `tema_${n}`, title: "", vars: [] }), unidad,
     })));
 
   it("cada celda dice la pregunta y los casos de su barra, no los de la variable", () => {
@@ -65,13 +65,16 @@ describe("la tabla de enunciados y públicos", () => {
     expect(html).toContain("52 casos");
     expect(html).toContain("172 casos");
     expect(html).not.toContain("999");
-    expect(html.match(/pulso-tv-barra/g)).toHaveLength(3);
-    expect(html.match(/Elegir pregunta/g)).toHaveLength(1);
   });
-  it("sin cifras todavía, muestra los casos de la pregunta y ninguna barra", () => {
-    const html = pintar();
-    expect(html).toContain("999 casos");
-    expect(html).not.toContain("pulso-tv-barra");
+  it("sin cifras todavía, muestra los casos de la pregunta", () => expect(pintar()).toContain("999 casos"));
+  it("en las multiapiladas es una lista en el orden de la lámina; en la brecha o el radar, una tabla", () => {
+    const lista = pintar();
+    expect(lista.match(/class="pulso-lb-enunciado"/g)).toHaveLength(2);
+    expect(lista.match(/class="pulso-lb-publico"/g)).toHaveLength(3);
+    expect(lista.indexOf("Docentes")).toBeLessThan(lista.indexOf("Estudiantes"));
+    expect(lista).not.toContain("pulso-tv-marco");
+    expect(pintar("tema")).toContain("pulso-tv-marco");
+    expect(pintar("tema")).not.toContain("pulso-lb-enunciado");
   });
   it("el nombre puesto solo no se muestra como escrito", () => expect(pintar()).not.toContain(">Tema 2<"));
 });
@@ -103,5 +106,5 @@ describe("la lámina reducida", () => {
 it("fuera de la mesa, lo que iría a otra zona se dibuja en su lugar; dentro, espera su destino", () => {
   const nodo = <EnZona zona="variables">Preguntas</EnZona>;
   expect(renderToStaticMarkup(nodo)).toBe("Preguntas");
-  expect(renderToStaticMarkup(createElement(ContextoMesa.Provider, { value: { variables: null, tipo: null } }, nodo))).toBe("");
+  expect(renderToStaticMarkup(createElement(ContextoMesa.Provider, { value: { variables: null, tipo: null, avisos: null } }, nodo))).toBe("");
 });

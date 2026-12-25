@@ -1,11 +1,11 @@
 import { useEdicionUi } from "./graficoEnEdicion";
 
-/** Cuadros que se espera a que aparezca la tabla del bloque recién abierto. */
+/** Cuadros que se espera a que aparezca la pestaña recién abierta. */
 const CUADROS = 30;
 
-/** Abre el bloque de una barra, lleva el foco a su celda y la deja a la vista. */
+/** Abre Variables, lleva el foco a la fila de una barra y la deja a la vista. */
 export function irACelda(clave: string): void {
-  useEdicionUi.setState({ pedida: clave });
+  useEdicionUi.setState({ vista: "variables" });
   const intentar = (quedan: number) => window.requestAnimationFrame(() => {
     if (!enfocarCelda(clave) && quedan > 0) intentar(quedan - 1);
   });

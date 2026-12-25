@@ -1,7 +1,7 @@
 // Editor de las multiapiladas, dentro del panel del gráfico y con la lámina a la vista. Un gráfico es uno o más bloques;
 // en cada uno se decide qué es cada barra y con qué lista. Los cuatro modos del plan se escriben solos (modeloBloques.ts).
 
-import { useEffect, useState } from "react";
+import { useRef, type ReactNode } from "react";
 import { useSession } from "../../../lib/SessionContext";
 import { nBasesPrincipalesDeEstado } from "../../../lib/tablasDependientes";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
@@ -15,12 +15,11 @@ import { textoPlano } from "../textoPlano";
 import { useVariables } from "../useVariables";
 import { ConteoBarrasMultiapiladas } from "./ConteoBarras";
 import { EditorBloque } from "./EditorBloque";
-import { IndiceDeBloques } from "./IndiceDeBloques";
-import { bloqueDeClave } from "../laminas/editorGrafico/clavesDeBarra";
-import { useEdicionUi } from "../laminas/editorGrafico/graficoEnEdicion";
+import { accionesDeOrden, MenuDeFila } from "../laminas/editorGrafico/ListaDeBarras";
+import { describeScale } from "../multiApiladasScale";
 import { guardarLectura, olvidarLecturas, recuperarLectura } from "./memoriaLecturas";
 import {
-  argsConBloques, bloqueParaLista, bloquesDe, bloqueVacio, conTipo, esMultilista, separarPorEscala, tieneContenido, tipoDeBloque,
+  argsConBloques, bloqueParaLista, bloquesDe, bloqueVacio, conTipo, esMultilista, preguntasDeBloque, separarPorEscala, tieneContenido, tipoDeBloque,
   type Bloque, type Registro, type TipoBarra,
 } from "./modeloBloques";
 import { buscar } from "./temasPublicos";
@@ -35,19 +34,18 @@ type Props = {
   onArgs: (args: Registro) => void;
   /** Lámina y ranura: cada bloque recuerda lo que tenía al cambiar de tipo. */
   memoriaKey: string;
+  /** Lo que va tras los bloques y antes del pie: el filtro de casos. */
+  children?: ReactNode;
 };
 
 const GRUPO_CON_VARIOS = "La división por grupos requiere un solo bloque.";
 const BLOQUE_CON_GRUPOS = "Un gráfico dividido por grupos lleva un solo bloque.";
 
-export function EditorMultiapiladas({ args, onArgs, memoriaKey }: Props) {
+export function EditorMultiapiladas({ args, onArgs, memoriaKey, children }: Props) {
   const { variables, multi, sources, baseActiva, loading } = useVariables();
   const { state } = useSession();
   const presets = usePlanStore((s) => s.presets);
-  // La barra que se pulsó en la lámina abre su bloque.
-  const pedida = useEdicionUi((s) => s.pedida);
-  const [abierto, setAbierto] = useState(() => bloqueDeClave(pedida) ?? 0);
-  useEffect(() => { const b = bloqueDeClave(pedida); if (b !== null) setAbierto(b); }, [pedida]);
+  const lista = useRef<HTMLDivElement>(null);
 
   const bloques = bloquesDe(args);
   const enLista = esMultilista(args);
@@ -84,55 +82,65 @@ export function EditorMultiapiladas({ args, onArgs, memoriaKey }: Props) {
   /** Los bloques del gráfico listos para sumar otro: el único toma la columna de Top Two Box que mostraba. */
   const comoLista = (): Bloque[] => enLista ? bloques
     : [bloqueParaLista(args, leerTwoBox("p_barras_multiapiladas", args, presets)?.valor)];
-  const agregar = () => { reemplazar([...comoLista(), bloqueVacio()]); setAbierto(bloques.length); };
+  const agregar = () => {
+    reemplazar([...comoLista(), bloqueVacio()]);
+    requestAnimationFrame(() => lista.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" }));
+  };
 
   const porGrupos = bloques.some((b) => tipoDeBloque(b) === "grupo");
+  const sinPreguntas = bloques.some((b) => !tieneContenido(b));
   const motivoAgregar = porGrupos ? BLOQUE_CON_GRUPOS
     : cupoBarras(conteo) < 1 ? MOTIVO_TOPE
-      : bloques.some((b) => !tieneContenido(b)) ? "Falta elegir las preguntas del bloque." : null;
+      : sinPreguntas ? "Falta elegir las preguntas del bloque." : null;
 
-  const pie = (
-    <>
-      <PulsoButton variant="secondary" size="sm" className="pulso-mapi-agregar-bloque" disabled={!!motivoAgregar} title={motivoAgregar ?? undefined} onClick={agregar}>
-        <Plus aria-hidden="true" /> Agregar bloque con otra escala
-      </PulsoButton>
-      {conteo.barras > 0 && <ConteoBarrasMultiapiladas conteo={conteo} />}
-      {motivoAgregar && <p className="pulso-mapi-motivo">{motivoAgregar}</p>}
-    </>
-  );
-
-  const i = Math.min(abierto, bloques.length - 1);
-  const bloque = bloques[i];
-  const partes = porGrupos ? null : separarPorEscala(bloque, resolver);
-  const problemas = bloques.map((b) => problemasDeBloque(b, { resolver, varios: bloques.length > 1 }));
-  const conIndice = bloques.length > 1;
+  const varios = bloques.length > 1;
+  const mover = (i: number, d: -1 | 1) => {
+    const siguientes = [...bloques];
+    [siguientes[i], siguientes[i + d]] = [siguientes[i + d], siguientes[i]];
+    reemplazar(siguientes);
+  };
   return (
     <div className="pulso-mapi" data-qa="editor-multiapiladas">
-      {conIndice && (
-        <IndiceDeBloques bloques={bloques} pendientes={problemas.map((p) => p.length > 0)} activo={i} onAbrir={setAbierto}
-          onMover={(d) => {
-            const siguientes = [...bloques];
-            [siguientes[i], siguientes[i + d]] = [siguientes[i + d], siguientes[i]];
-            reemplazar(siguientes);
-            setAbierto(i + d);
-          }}
-          onQuitar={() => { reemplazar(bloques.filter((_, j) => j !== i)); setAbierto(Math.max(0, i - 1)); }} />
-      )}
-      <div className="pulso-mapi-bloque" {...(conIndice ? { role: "group", "aria-label": `Bloque ${i + 1}` } : {})}>
-        <EditorBloque
-          key={i}
-          bloque={bloque} posicion={i} enLista={enLista}
-          onTipo={(t) => cambiarTipo(i, t)}
-          onCambio={(patch) => cambiar(i, patch)}
-          onSeparar={partes ? () => {
-            const lista = comoLista();
-            reemplazar([...lista.slice(0, i), ...(separarPorEscala(lista[i], resolver) ?? [lista[i]]), ...lista.slice(i + 1)]);
-          } : undefined}
-          problemas={problemas[i]}
-          motivos={{ ...(sinPublicos ? { publico: sinPublicos } : {}), ...(conIndice ? { grupo: GRUPO_CON_VARIOS } : {}) }}
-          resolver={resolver} publicos={publicos} variables={variables} matriz={matriz} conteo={conteo} argsGrafico={args} pie={pie}
-        />
+      <div className="pulso-mapi-bloques" ref={lista}>
+        {bloques.map((bloque, i) => {
+          const partes = porGrupos ? null : separarPorEscala(bloque, resolver);
+          const nombre = typeof bloque.titulo === "string" && bloque.titulo.trim() ? bloque.titulo.trim() : `Bloque ${i + 1}`;
+          const escala = preguntasDeBloque(bloque).map(resolver).find(Boolean);
+          return (
+            <section key={i} className="pulso-mapi-bloque" {...(varios ? { "aria-label": nombre } : {})}>
+              {varios && (
+                <header className="pulso-mapi-bloque-cabeza">
+                  <h5>{nombre}</h5>
+                  <span className="pulso-mapi-bloque-escala">{escala ? describeScale(escala) : null}</span>
+                  <MenuDeFila nombre={nombre} acciones={accionesDeOrden({ i, total: bloques.length, onMover: (d) => mover(i, d), onQuitar: () => reemplazar(bloques.filter((_, j) => j !== i)), quitar: "Quitar bloque" })} />
+                </header>
+              )}
+              <EditorBloque
+                bloque={bloque} posicion={i} enLista={enLista}
+                onTipo={(t) => cambiarTipo(i, t)}
+                onCambio={(patch) => cambiar(i, patch)}
+                onSeparar={partes ? () => {
+                  const actuales = comoLista();
+                  reemplazar([...actuales.slice(0, i), ...(separarPorEscala(actuales[i], resolver) ?? [actuales[i]]), ...actuales.slice(i + 1)]);
+                } : undefined}
+                onExcluirGrupos={enLista ? undefined : (excluidos) => onArgs({ ...args, excluir_grupos: excluidos.length ? excluidos : null })}
+                problemas={problemasDeBloque(bloque, { resolver, varios })}
+                motivos={{ ...(sinPublicos ? { publico: sinPublicos } : {}), ...(varios ? { grupo: GRUPO_CON_VARIOS } : {}) }}
+                resolver={resolver} publicos={publicos} variables={variables} matriz={matriz} conteo={conteo} argsGrafico={args}
+              />
+            </section>
+          );
+        })}
       </div>
+      {children}
+      {!(porGrupos && !varios) && <div className="pulso-mapi-pie">
+        <PulsoButton variant="secondary" size="sm" disabled={!!motivoAgregar} title={motivoAgregar ?? undefined} aria-label="Agregar un bloque con otra escala" onClick={agregar}>
+          <Plus aria-hidden="true" /> Agregar bloque
+        </PulsoButton>
+        {conteo.barras > 0 && <ConteoBarrasMultiapiladas conteo={conteo} />}
+        {/* Un bloque vacío ya lo avisa en su lugar. */}
+        {motivoAgregar && !sinPreguntas && <p className="pulso-mapi-motivo">{motivoAgregar}</p>}
+      </div>}
     </div>
   );
 }
