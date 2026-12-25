@@ -154,9 +154,9 @@ export function envioEnCamino(s: EnvioDeLaRuta): boolean {
   return s.borrador?.mailchimp?.estado === "schedule" || yaSalio(s);
 }
 
-/** Todos los envíos de la campaña salieron: no queda nada que cargar ni que crear en Mailchimp. */
+/** Todos los envíos salieron y nadie de la lista quedó sin la invitación: no hay nada que cargar ni que crear en Mailchimp. */
 export function campanaEnviada(e: EstadoDeLaRuta): boolean {
-  return e.envios.length > 0 && e.envios.every(yaSalio);
+  return e.envios.length > 0 && e.envios.every(yaSalio) && !e.ingresos;
 }
 
 export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
@@ -243,7 +243,9 @@ export function pasosDeLaRuta(e: EstadoDeLaRuta): Paso[] {
     const viejos = e.envios.filter((s) => (["save", "paused", "schedule"].includes(s.borrador?.mailchimp?.estado ?? "") && (s.borrador?.diferencias.length ?? 0) > 0) || borradorConOtraEtiqueta(s)).length;
     if (viejos) partes.push(`${viejos} ${uno(viejos, "desactualizado", "desactualizados")}`);
     if (repetidos) partes.push(`${repetidos} con más de un borrador`);
-    push("envios", viejos || repetidos ? "aviso" : conBorrador === e.envios.length ? "hecho" : "falta", `${partes.join(", ")}.`);
+    const ingresos = e.ingresos?.personas ?? 0;
+    if (ingresos) partes.push(`${personas(ingresos)} sin la invitación`);
+    push("envios", viejos || repetidos || ingresos ? "aviso" : conBorrador === e.envios.length ? "hecho" : "falta", `${partes.join(", ")}.`);
   }
 
   // 9. Quién respondió (solo con recordatorios)

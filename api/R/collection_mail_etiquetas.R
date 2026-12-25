@@ -298,6 +298,7 @@ collection_mail_publico_elegido_put <- function(sid, campaign_id, decisiones) {
   session <- session_get(sid)
   store <- .cmail_recipients_load(session, campaign_id)
   if (is.null(store)) return(invisible(NULL))
+  store$primera_carga <- .ming_primera_carga(store, emails)
   store$cargado <- list(etiqueta = etiqueta, emails = emails, merge = merge)
   .cmail_recipients_save(session, campaign_id, store)
   .cmail_contactos_touch(sid)

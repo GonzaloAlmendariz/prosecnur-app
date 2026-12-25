@@ -412,9 +412,15 @@ const cuenta = (n: number, uno: string, varios: string) => `${formatoConteo(n)} 
 /** Aviso tras cambiar una lista por otra; `null` si no había una anterior. */
 export function mensajeDeCambioDeLista(cambios: MailRecipientsArchivo["cambios"]): string | null {
   if (!cambios) return null;
-  const { entran, salen } = cambios;
-  if (!entran && !salen) return "Lista cambiada, con las mismas personas";
-  return `Lista cambiada: ${[entran ? `${cuenta(entran, "persona nueva", "personas nuevas")}` : "", salen ? `${cuenta(salen, "ya no está", "ya no están")}` : ""].filter(Boolean).join(" y ")}`;
+  const { entran, salen, cambian } = cambios;
+  if (!entran && !salen && !cambian) return "Lista cambiada, con las mismas personas";
+  const partes = [
+    entran ? cuenta(entran, "persona nueva", "personas nuevas") : "",
+    salen ? cuenta(salen, "ya no está", "ya no están") : "",
+    // Reconocidas por su código o su nombre: su enlace y lo que se sabe de ellas siguen siendo los mismos.
+    cambian ? `${cuenta(cambian, "cambió de correo y conserva", "cambiaron de correo y conservan")} su enlace` : "",
+  ].filter(Boolean);
+  return `Lista cambiada: ${partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}` : partes[0]}`;
 }
 
 /** Lo que se decidió al leer el archivo: dónde estaba el encabezado y qué celdas se arreglaron. */

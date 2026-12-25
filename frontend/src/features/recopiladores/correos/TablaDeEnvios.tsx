@@ -103,11 +103,21 @@ export function TablaDeEnvios({ estado, filas, lecturas, salidas, hoy, hrefs, el
         return estado ? <span className="rec-tabenv-suave">Leyendo</span> : null;
       },
     },
-    ...(alguno ? [{
+    ...(alguno || estado?.ingresos ? [{
       id: "falta", encabezado: "Pendientes", ancho: 240,
       celda: (s: EnvioDeLaRuta) => {
         const l = lecturas.get(s.send_id) ?? null;
-        if (!l || salidas.has(s.send_id)) return null;
+        if (!l) return null;
+        if (salidas.has(s.send_id)) {
+          // De un envío que ya salió solo queda pendiente quien entró después a la lista.
+          const a = l.avisos.find((x) => x.clave === "ingresos");
+          return a ? (
+            <ul className="rec-tabenv-falta">
+              <li className="is-aviso"><AlertTriangle size={13} aria-hidden /> {a.texto}</li>
+              <li><a href={hrefs.borrador} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); navigate(hrefs.borrador); }}>Crear su invitación</a></li>
+            </ul>
+          ) : null;
+        }
         if (!l.falta.length && !l.avisos.length) return <span className="rec-tabenv-suave">Ninguno</span>;
         return (
           <ul className="rec-tabenv-falta">

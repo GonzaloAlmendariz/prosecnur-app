@@ -30,7 +30,7 @@
 #' Anota la campaña de Mailchimp recién creada para un envío del plan.
 #' @keywords internal
 .mc_envios_registrar <- function(sid, mc_id, campaign, send, uso = "envio", grupo = NULL,
-                                 etiqueta = NULL, excluye = NULL) {
+                                 etiqueta = NULL, excluye = NULL, ingresos = FALSE) {
   mc_id <- .mseg_chr(mc_id)
   if (!nzchar(mc_id) || !(uso %in% .MC_ENVIOS_USOS)) return(invisible(NULL))
   cfg <- .mseg_get(sid)
@@ -42,6 +42,8 @@
     # A quién se dirige y a quién deja fuera (collection_mail_etiquetas.R).
     etiqueta = if (nzchar(.mseg_chr(etiqueta))) .mseg_chr(etiqueta) else NULL,
     excluye = if (nzchar(.mseg_chr(excluye))) .mseg_chr(excluye) else NULL,
+    # La misma invitación para quienes entraron después: no es otro borrador que sobre.
+    ingresos = if (isTRUE(ingresos)) TRUE else NULL,
     at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
   ))
   # Tope: se quedan los más recientes (cada borrador suma uno).

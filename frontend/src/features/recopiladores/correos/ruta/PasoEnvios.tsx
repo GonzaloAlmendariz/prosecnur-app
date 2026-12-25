@@ -4,6 +4,7 @@
 
 import type { EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import { FilaDeEnvio } from "./FilaDeEnvio";
+import { InvitacionDeIngresos } from "./InvitacionDeIngresos";
 import { campanaEnviada, cargaVigente, remitenteListo } from "./modeloRuta";
 
 type Props = { estado: EstadoDeLaRuta; onCambio: () => void };
@@ -21,7 +22,11 @@ export function PasoEnvios({ estado, onCambio }: Props) {
       {falta ? <p className="rec-ruta-nota">{falta}</p> : null}
       <ul className="rec-ruta-envios">
         {estado.envios.map((s) => (
-          <FilaDeEnvio key={s.send_id} envio={s} estado={estado} bloqueado={falta} onCambio={onCambio} />
+          <FilaDeEnvio key={s.send_id} envio={s} estado={estado} bloqueado={falta} onCambio={onCambio}>
+            {s.kind === "invitacion" && estado.ingresos ? (
+              <InvitacionDeIngresos ingresos={estado.ingresos} estado={estado} bloqueado={falta} onCambio={onCambio} />
+            ) : null}
+          </FilaDeEnvio>
         ))}
       </ul>
     </div>

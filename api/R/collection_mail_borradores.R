@@ -78,7 +78,7 @@
 .mborr_anteriores_ids <- function(cfg, campaign_id, send_id, vigente) {
   reg <- if (is.list(cfg$envios_mc)) cfg$envios_mc else list()
   propios <- Filter(function(r) identical(.mseg_chr(r$campaign_id), campaign_id) && identical(.mseg_chr(r$send_id), send_id) &&
-                      identical(.mseg_chr(r$uso), "envio") && !isTRUE(r$eliminado), reg)
+                      identical(.mseg_chr(r$uso), "envio") && !isTRUE(r$eliminado) && !isTRUE(r$ingresos), reg)
   propios[setdiff(names(propios), vigente)]
 }
 

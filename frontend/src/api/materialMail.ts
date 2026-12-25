@@ -682,8 +682,8 @@ export type MailRecipientsArchivo = {
   /** Celdas con un correo mal escrito que se pudo leer, y celdas con más de uno (queda el primero). */
   corregidos: number;
   varios: number;
-  /** Frente a la lista anterior; `null` si es la primera. */
-  cambios: { entran: number; salen: number } | null;
+  /** Frente a la lista anterior; `null` si es la primera. `cambian`: siguen en la lista con otro correo. */
+  cambios: { entran: number; salen: number; cambian: number } | null;
 };
 
 /** Correo con forma válida y un dominio mal escrito; sin la dirección. */
@@ -1681,7 +1681,7 @@ function normalizeRecipientsArchivo(value: unknown): MailRecipientsArchivo | nul
     hojas: (Array.isArray(value.hojas) ? value.hojas : []).filter(isRecord).map((h) => ({ nombre: str(h.nombre), filas: Math.max(0, int(h.filas, 0)) })),
     corregidos: Math.max(0, int(value.corregidos, 0)),
     varios: Math.max(0, int(value.varios, 0)),
-    cambios: cambios ? { entran: Math.max(0, int(cambios.entran, 0)), salen: Math.max(0, int(cambios.salen, 0)) } : null,
+    cambios: cambios ? { entran: Math.max(0, int(cambios.entran, 0)), salen: Math.max(0, int(cambios.salen, 0)), cambian: Math.max(0, int(cambios.cambian, 0)) } : null,
   };
 }
 

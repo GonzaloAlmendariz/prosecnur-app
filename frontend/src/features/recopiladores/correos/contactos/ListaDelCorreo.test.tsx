@@ -54,8 +54,9 @@ describe("Lista importada en Contactos (ADR 0161)", () => {
 
   it("al cambiar de lista dice quiénes entran y salen, y nada si es la primera", () => {
     expect(mensajeDeCambioDeLista(null)).toBeNull();
-    expect(mensajeDeCambioDeLista({ entran: 12, salen: 1 })).toBe("Lista cambiada: 12 personas nuevas y 1 ya no está");
-    expect(mensajeDeCambioDeLista({ entran: 0, salen: 0 })).toBe("Lista cambiada, con las mismas personas");
+    expect(mensajeDeCambioDeLista({ entran: 12, salen: 1, cambian: 0 })).toBe("Lista cambiada: 12 personas nuevas y 1 ya no está");
+    expect(mensajeDeCambioDeLista({ entran: 3, salen: 1, cambian: 2 })).toBe("Lista cambiada: 3 personas nuevas, 1 ya no está y 2 cambiaron de correo y conservan su enlace");
+    expect(mensajeDeCambioDeLista({ entran: 0, salen: 0, cambian: 0 })).toBe("Lista cambiada, con las mismas personas");
   });
 
   it("sin lista no se dibuja la tarjeta; el vacío de Contactos importa aquí mismo", () => {
