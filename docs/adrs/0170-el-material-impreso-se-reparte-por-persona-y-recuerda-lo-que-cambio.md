@@ -23,7 +23,7 @@ Al recorrer las campañas territorial y de aulas con los proyectos de prueba apa
 
 ### 1. Un juego por persona
 
-- Territorial: "Por encuestador" en Salida a campo, Paquetes. Cada encuestador recibe un PDF con la relación de
+- Territorial: "Material por encuestador" en Salida a campo, Paquetes. Cada encuestador recibe un PDF con la relación de
   entrega y, por cada UMP, su ficha, su hoja de ruteo y su hoja de consolidados. Se eligen las piezas, los reemplazos y
   la impresión a doble cara, y la elección se guarda por campaña.
 - Aulas: "PDF por aplicador" en Paquetes, con su relación de entrega y sus fichas.
@@ -47,9 +47,15 @@ generó. Se imprime lo marcado o, sin marcas, lo que muestran los filtros. La fi
 
 - Aulas: "Fichas por actualizar" es la primera pestaña de Seguimiento. Lista las aulas con fecha y sin ficha, que
   incluye los reemplazos que entraron, y las fichas que cambiaron por el aula, la plantilla o el enlace.
-- Territorial: "Por encuestador" dice a quién le cambiaron las UMP desde la última vez que se generó su juego.
+- Territorial: "Material por encuestador" dice a quién le cambiaron las UMP desde la última vez que se generó su juego.
 
-### 5. Nombres
+### 5. Un cambio de equipo se hace en la app
+
+"Pasar a otro encuestador", en Encuestador por zona, mueve las UMP elegidas de una persona a otra y se puede deshacer.
+Se suma a la edición del Excel, que sigue disponible para cambios grandes. Después, Paquetes genera "Solo los cambios":
+lo que entra a cada persona, con una relación que dice también qué debe devolver.
+
+### 6. Nombres
 
 - "Titular", "Reemplazo 1" y "Adicional" en toda la campaña de aulas y en la ficha impresa. "Reserva" y "banco" dejan de
   usarse para lo mismo. En el motor y en el `.pulso` las claves no cambian.
