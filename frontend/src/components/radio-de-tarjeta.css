@@ -1,6 +1,7 @@
 /* El radio de una tarjeta de opción (RadioDeTarjeta): presente para el teclado y el lector de pantalla, sin círculo.
    El foco lo muestra la tarjeta. Va dentro de un `label`, que es quien se pulsa. */
-input.pulso-radio-de-tarjeta[type="radio"] {
+input.pulso-radio-de-tarjeta[type="radio"],
+input.pulso-radio-de-tarjeta[type="radio"]:disabled {
   position: absolute;
   width: 1px;
   min-width: 1px;
