@@ -233,3 +233,13 @@ test_that("las columnas del libro llegan sin los estratos que aquí no existen",
   expect_false(cfg$opciones$filtro)
   expect_true(.tr_pieza(collection_traer_peek(sid, src), id)$destinos[[1]]$igual)
 })
+
+test_that("el correo de un público no se ofrece para otro público que el estudio también tiene", {
+  rondas <- c("correo.est-r3" = "estudiantes/3", "correo.doc-r1" = "docentes/1", "correo.egr-r2" = "egresados/2")
+  ds <- lapply(c("correo.est-r3", "correo.egr-r2", "correo.suelto"), function(id) list(id = id))
+  ids <- function(ronda) vapply(.mtr_del_mismo_publico(list(pieza = "correo", ronda = ronda), ds, rondas), `[[`, "", "id")
+  expect_identical(ids("estudiantes/1"), "correo.est-r3")
+  expect_length(ids("docentes/1"), 0L)
+  expect_length(ids("padres/1"), 3L)
+  expect_length(ids(""), 3L)
+})

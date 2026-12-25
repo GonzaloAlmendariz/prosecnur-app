@@ -50,6 +50,7 @@ creada abre en Preparación.
 - Un correo que cae en una campaña existente reemplaza textos y asuntos, y conserva el nombre, las fechas y los
   envíos de aquí. Una campaña con un envío exportado o realizado no se ofrece.
 - El destino propuesto es la campaña del mismo público y ronda. "Elegir todos" nunca manda un correo a otra ronda.
+  El correo de un público no se ofrece para otro público que el estudio también tiene.
 - Del libro de barrido viajan el orden, las columnas excluidas y las opciones, sin las columnas que aquí no existen.
 - Con dos campañas telefónicas, el mismo diálogo copia de una a otra.
 - Se abre desde la lista de campañas o desde la pestaña del elemento, que llega marcado.

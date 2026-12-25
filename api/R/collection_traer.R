@@ -213,11 +213,25 @@
   stats::setNames(vapply(o, function(x) paste(.monitoreo_actor_key(x$publico), x$ronda, sep = "/"), ""), vapply(o, `[[`, "", "id"))
 }
 
-.mtr_misma_ronda <- function(p, destino, rondas) {
-  if (!nzchar(p$ronda %||% "")) return(FALSE)
+# "publico/ronda" de un destino; NA si la campaña no declara público.
+.mtr_ronda_del_destino <- function(destino, rondas) {
   r <- .mtr_ronda_de(destino)
-  aqui <- if (is.null(r)) unname(rondas[destino]) else paste(.monitoreo_actor_key(r$publico), r$ronda, sep = "/")
-  identical(aqui, p$ronda)
+  if (is.null(r)) unname(rondas[destino]) else paste(.monitoreo_actor_key(r$publico), r$ronda, sep = "/")
+}
+
+.mtr_misma_ronda <- function(p, destino, rondas) {
+  nzchar(p$ronda %||% "") && identical(.mtr_ronda_del_destino(destino, rondas), p$ronda)
+}
+
+# El correo de un público no se ofrece para otro público que este estudio también tiene. Si el público no existe aquí
+# (otro nombre, otro estudio), se ofrecen todos los destinos y la persona elige.
+.mtr_del_mismo_publico <- function(p, destinos, rondas) {
+  publico <- function(x) sub("/[^/]*$", "", x)
+  if (!identical(p$pieza, "correo") || !nzchar(p$ronda %||% "")) return(destinos)
+  mio <- publico(p$ronda)
+  de <- vapply(destinos, function(d) publico(.mtr_ronda_del_destino(d$id, rondas)), "")
+  if (!mio %in% c(de, publico(rondas))) return(destinos)
+  destinos[!is.na(de) & de == mio]
 }
 
 # Dónde puede quedar cada tipo: sus campañas abiertas y, si el estudio admite otra, la que se crearía.
@@ -288,6 +302,11 @@
   libre <- destinos[[p$tipo]]
   ds <- if (p$pieza %in% c("secciones", "logos", "ficha")) list(list(id = "estudio", name = "Este estudio", nueva = FALSE)) else
     Filter(function(d) !(propio && identical(d$id, p$ref)), libre$destinos %||% list())
+  if (!propio) {
+    antes <- length(ds)
+    ds <- .mtr_del_mismo_publico(p, ds, rondas)
+    if (antes && !length(ds)) libre$motivo <- "Las campañas de este público ya tienen un envío exportado o realizado."
+  }
   c(p[c("id", "pieza", "tipo", "titulo", "campana", "resumen", "detalle")],
     list(enlaces = length(if (identical(p$pieza, "correo")) p$valor$enlaces),
          motivo = if (length(ds)) "" else if (propio) "No hay otra campaña donde copiarlo." else libre$motivo,
