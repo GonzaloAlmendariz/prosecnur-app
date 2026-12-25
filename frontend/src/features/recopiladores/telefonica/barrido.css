@@ -78,57 +78,6 @@
   gap: var(--pulso-space-2);
 }
 
-.rec-tel-pasos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
-}
-.rec-tel-pasos li {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-4);
-}
-.rec-tel-pasos li + li { border-top: 1px solid var(--pulso-border); }
-.rec-tel-paso-num {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-3);
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: 700;
-}
-.rec-tel-pasos li[data-estado="hecho"] .rec-tel-paso-num {
-  background: var(--pulso-module-fieldkit);
-  color: var(--pulso-surface);
-}
-.rec-tel-paso-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rec-tel-paso-texto strong { font-size: var(--pulso-type-body-size); color: var(--pulso-text); }
-.rec-tel-paso-texto small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); }
-.rec-tel-paso-estado {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 var(--pulso-space-2);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: 600;
-  color: var(--pulso-text-soft);
-  white-space: nowrap;
-}
-.rec-tel-paso-estado[data-estado="hecho"] {
-  border-color: var(--pulso-success-border);
-  background: var(--pulso-success-bg);
-  color: var(--pulso-success-fg);
-}
 .rec-tel-alterno {
   display: flex;
   flex-wrap: wrap;
@@ -191,5 +140,4 @@
 .rec-tel-reglas > small { font-size: var(--pulso-type-body-size); line-height: 1.5; color: var(--pulso-text-soft); }
 
 /* Un enlace con forma de botón no lleva el subrayado de los enlaces de texto. */
-.rec-tel-pasos a.pulso-button,
 .rec-tel-doc a.pulso-button { text-decoration: none; }

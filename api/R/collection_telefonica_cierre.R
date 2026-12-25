@@ -114,8 +114,8 @@ COLLECTION_TELEFONICA_CIERRE_VERSION <- "cierre_telefonico/v1"
   repetidas <- unique(llave[va][duplicated(llave[va])])
   if (length(repetidas)) {
     stop_api(422, "E_COLLECTION_TELEFONICA_CIERRE_LLAVE_REPETIDA",
-             if (length(repetidas) == 1L) sprintf("La llave \"%s\" está en más de una fila del libro de barrido.", repetidas)
-             else sprintf("%d llaves están en más de una fila del libro de barrido. La primera es \"%s\".", length(repetidas), repetidas[[1]]),
+             if (length(repetidas) == 1L) sprintf("El código \"%s\" está en más de una fila del libro de barrido.", repetidas)
+             else sprintf("%d códigos están en más de una fila del libro de barrido. El primero es \"%s\".", length(repetidas), repetidas[[1]]),
              details = list(n = length(repetidas), llaves = as.list(utils::head(repetidas, 20L))))
   }
   if (!any(va)) {

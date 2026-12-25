@@ -65,19 +65,19 @@ test_that("lee el Excel por nombre de columna y cuenta muestra y respaldo sin de
   expect_false(any(vapply(session_get(sid)$files, function(m) identical(m$kind, "telefonica_base_cliente"), NA)))
 })
 
-test_that("sin casos declarados, la base del cliente los declara; lo ya declarado no se pisa", {
+test_that("las cantidades salen de la base; las que el analista declara a mano no se pisan", {
   sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
-  cfg <- collection_telefonica_config_get(sid)
-  expect_identical(c(cfg$muestra, cfg$backup), c(0L, 0L))
-  r <- .tbc_subir(sid)
-  expect_true(r$declarados_desde_base)
-  cfg <- collection_telefonica_config_get(sid)
-  expect_identical(c(cfg$muestra, cfg$backup), c(6L, 6L))
-  # Otra base con otra cantidad: lo declarado queda y la diferencia la muestra la pestaña.
-  r2 <- .tbc_subir(sid, .tbc_base(20L), nombre = "Base corregida.xlsx")
-  expect_false(r2$declarados_desde_base)
-  cfg <- collection_telefonica_config_get(sid)
-  expect_identical(c(cfg$muestra, cfg$backup), c(6L, 6L))
+  cantidades <- function() { cfg <- collection_telefonica_config_get(sid); c(cfg$muestra, cfg$backup) }
+  expect_identical(cantidades(), c(0L, 0L))
+  expect_true(.tbc_subir(sid)$declarados_desde_base)
+  expect_identical(cantidades(), c(6L, 6L))
+  # Otra base con más casos: las cantidades anteriores eran de la base, así que la siguen.
+  expect_true(.tbc_subir(sid, .tbc_base(20L), nombre = "Base corregida.xlsx")$declarados_desde_base)
+  expect_identical(cantidades(), c(10L, 10L))
+  # Declaradas a mano: quedan, y la pantalla muestra la diferencia.
+  collection_telefonica_config_put(sid, muestra = 15L)
+  expect_false(.tbc_subir(sid)$declarados_desde_base)
+  expect_identical(cantidades(), c(15L, 10L))
 })
 
 test_that("cada problema de lectura se lista con su tipo y sus filas del Excel", {
@@ -131,7 +131,7 @@ test_that("lo que no se puede leer es 422 con la causa: sin llave, sin Origen, s
   }
   # Con la llave declarada distinta de la columna del Excel, el aviso nombra la columna que parece llave.
   e <- tryCatch(.tbc_subir(sid, stats::setNames(df, sub("^Código de usuario$", "ID cliente", names(df)))), api_error = function(e) e)
-  expect_match(conditionMessage(e), "Si la llave es \"ID cliente\", se cambia en Casos del barrido", fixed = TRUE)
+  expect_match(conditionMessage(e), "Si el código es \"ID cliente\", se elige al subir el Excel", fixed = TRUE)
   expect_identical(.mtbc_llave_candidata(c("Origen", "Nombre")), NA_character_)
   e <- tryCatch(.tbc_subir(sid, df[, setdiff(names(df), c("Teléfono 1", "Teléfono 2"))]), api_error = function(e) e)
   expect_match(conditionMessage(e), "Teléfono 1", fixed = TRUE)
@@ -228,7 +228,7 @@ test_that("GET sin base dice la causa; quitar la saca de la ronda y del estado",
   g <- collection_telefonica_base_cliente_get(sid)
   expect_false(g$disponible)
   expect_identical(g$ronda, 1L)
-  expect_match(g$motivo, "Falta subir", fixed = TRUE)
+  expect_match(g$motivo, "no tiene una base del cliente", fixed = TRUE)
   .tbc_subir(sid)
   expect_true(collection_telefonica_base_cliente_get(sid, ronda = 1)$disponible)
   expect_identical(.tbc_codigo(collection_telefonica_base_cliente_get(sid, ronda = 7)), "E_COLLECTION_TELEFONICA_RONDA_NO_EXISTE")
@@ -423,7 +423,7 @@ test_that("anonimizado y reabierto, la ronda queda sin base: ni archivo del clie
   for (n in 1:2) {
     g <- collection_telefonica_base_cliente_get(lsid, ronda = n)
     expect_false(g$disponible)
-    expect_match(g$motivo, "Falta subir", fixed = TRUE)
+    expect_match(g$motivo, "no tiene una base del cliente", fixed = TRUE)
   }
   # El barrido vuelve a la selección de Cálculo: sin ella, la causa de siempre, no la base ausente.
   expect_identical(.tbc_codigo(collection_telefonica_base_barrido(lsid)), "E_COLLECTION_BARRIDO_SIN_SELECCION")
@@ -456,6 +456,114 @@ test_that("el formato trae las columnas que pide el barrido, sin filas, y se reg
   expect_false(grepl("<dimension ref=\"A1\"/>", hoja1, fixed = TRUE))
 })
 
+# El Excel tal como lo manda un cliente: otros nombres, el nombre partido, un documento y una columna de texto libre.
+.tbc_excel_del_cliente <- function(n = 40L) {
+  data.frame(
+    `N° expediente` = sprintf("EXP-%04d", seq_len(n)),
+    `Apellido paterno` = paste0("Paterno", seq_len(n)), Nombres = paste0("Persona", seq_len(n)),
+    DNI = sprintf("%08d", 40000000L + seq_len(n)),
+    Celular = sprintf("9%08d", seq_len(n)), `Otro contacto` = c(sprintf("9%08d", 500L + seq_len(n - 5L)), rep("", 5L)),
+    Tipo = rep(c("Muestra", "Muestra", "Respaldo", "Muestra"), length.out = n),
+    Sede = rep(c("Norte", "Sur", "Centro"), length.out = n),
+    Edad = as.character(18L + seq_len(n)),
+    Comentario = paste("Nota", seq_len(n)), Lote = rep("A", n),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+}
+.tbc_sin_configurar <- function() {
+  sid <- session_create()
+  collection_campaign_create(sid, "telefonica", "Barrido de prueba")
+  sid
+}
+.tbc_usos <- function(r) stats::setNames(vapply(r$propuesta, `[[`, "", "uso"), vapply(r$propuesta, `[[`, "", "columna"))
+
+test_that("el Excel del cliente propone el uso de cada columna por su nombre y sus valores", {
+  sid <- .tbc_sin_configurar(); on.exit(session_delete(sid), add = TRUE)
+  r <- collection_telefonica_base_cliente_columnas(sid, file_id = .tbc_subir_archivo(sid, .tbc_excel_del_cliente()))
+  expect_true(r$preguntar)
+  expect_identical(.tbc_usos(r), c(
+    `N° expediente` = "llave", `Apellido paterno` = "nombre", Nombres = "nombre", DNI = "ninguno", Celular = "telefono",
+    `Otro contacto` = "telefono", Tipo = "origen", Sede = "estrato", Edad = "ninguno", Comentario = "ninguno", Lote = "ninguno"))
+  por <- stats::setNames(r$propuesta, names(.tbc_usos(r)))
+  expect_match(por$DNI$motivo, "Dato personal", fixed = TRUE)
+  expect_identical(por$Sede$motivo, "3 categorías")
+  expect_identical(por$Lote$motivo, "1 valor distinto")
+  expect_identical(unlist(por$Sede$ejemplos), c("Norte", "Sur", "Centro"))
+  # Un código con repetidos no identifica al caso; sin otra columna única, la llave queda por elegir.
+  df <- .tbc_excel_del_cliente(40L)[, c("N° expediente", "DNI", "Celular", "Sede")]
+  df[["N° expediente"]][40] <- "EXP-0001"
+  r <- collection_telefonica_base_cliente_columnas(sid, file_id = .tbc_subir_archivo(sid, df))
+  expect_false("llave" %in% .tbc_usos(r))
+  expect_identical(r$propuesta[[1]]$motivo, "No identifica al caso: 1 valor repetido")
+})
+
+test_that("los usos configuran la campaña y leen la base en un paso", {
+  sid <- .tbc_sin_configurar(); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_excel_del_cliente()
+  usos <- as.list(.tbc_usos(collection_telefonica_base_cliente_columnas(sid, file_id = .tbc_subir_archivo(sid, df))))
+  r <- collection_telefonica_base_cliente_subir(sid, file_id = .tbc_subir_archivo(sid, df), usos = usos)
+  expect_length(r$problemas, 0L)
+  expect_identical(c(r$filas, r$muestra, r$respaldo), c(40L, 30L, 10L))
+  cfg <- collection_telefonica_config_get(sid)
+  expect_identical(cfg$llave, "N° expediente")
+  expect_identical(unlist(cfg$estratos), "Sede")
+  expect_identical(c(cfg$telefonos, cfg$muestra, cfg$backup), c(2L, 30L, 10L))
+  expect_true(cfg$reemplazo)
+  expect_identical(r$vista_previa[[1]][["Nombre"]], "Paterno1 Persona1")
+  expect_true(all(c("DNI", "Edad") %in% unlist(r$otras_columnas)))
+  # El libro sale de esta base, sin el documento ni lo que quedó sin uso.
+  libro <- collection_telefonica_base_barrido(sid)
+  hoja <- openxlsx::read.xlsx(session_get(sid)$files[[libro$file_id]]$path, sheet = "Barrido", check.names = FALSE, sep.names = " ")
+  expect_true(all(c("N° expediente", "Nombre", "Teléfono 1", "Teléfono 2", "Sede") %in% names(hoja)))
+  expect_false(any(c("DNI", "Edad", "Comentario") %in% names(hoja)))
+  # La misma forma en la ronda siguiente se lee sin preguntar por los usos ya decididos.
+  expect_identical(collection_telefonica_base_cliente_get(sid)$filas, 40L)
+})
+
+test_that("los usos se corrigen sobre la base leída, sin volver a subir el Excel", {
+  sid <- .tbc_sin_configurar(); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_excel_del_cliente()
+  usos <- as.list(.tbc_usos(collection_telefonica_base_cliente_columnas(sid, file_id = .tbc_subir_archivo(sid, df))))
+  collection_telefonica_base_cliente_subir(sid, file_id = .tbc_subir_archivo(sid, df), usos = usos)
+  collection_telefonica_config_put(sid, sensibles = list("Sede"))
+  r <- collection_telefonica_base_cliente_columnas(sid)
+  expect_true(r$preguntar)
+  actuales <- .tbc_usos(r)
+  expect_identical(actuales[c("N° expediente", "Nombre", "Teléfono 1", "Teléfono 2", "Origen", "Sede", "Nombres")],
+                   c(`N° expediente` = "llave", Nombre = "nombre", `Teléfono 1` = "telefono", `Teléfono 2` = "telefono",
+                     Origen = "origen", Sede = "estrato", Nombres = "ninguno"))
+  # Sale Sede (marcada sensible) y entra Lote; Teléfono 2 deja de usarse y no se lee como teléfono.
+  actuales[c("Sede", "Lote", "Teléfono 2")] <- c("ninguno", "estrato", "ninguno")
+  r <- collection_telefonica_base_cliente_subir(sid, usos = as.list(actuales))
+  cfg <- collection_telefonica_config_get(sid)
+  expect_identical(unlist(cfg$estratos), "Lote")
+  expect_length(cfg$sensibles, 0L)
+  expect_identical(cfg$telefonos, 1L)
+  expect_identical(unlist(r$telefonos), "Teléfono 1")
+  expect_identical(r$archivo, "Base ronda 1.xlsx")
+  por <- stats::setNames(vapply(r$columnas_emparejadas, `[[`, "", "del_excel"), vapply(r$columnas_emparejadas, `[[`, "", "columna"))
+  expect_identical(por[["Teléfono 1"]], "Celular")
+  expect_identical(por[["Nombre"]], "Apellido paterno + Nombres")
+})
+
+test_that("un uso que no arma el barrido es 422 y no guarda ni la base ni la configuración", {
+  sid <- .tbc_sin_configurar(); on.exit(session_delete(sid), add = TRUE)
+  df <- .tbc_excel_del_cliente()
+  names(df)[names(df) == "Sede"] <- "Status"
+  antes <- collection_telefonica_config_get(sid)
+  mal <- function(usos) .tbc_codigo(collection_telefonica_base_cliente_subir(sid, file_id = .tbc_subir_archivo(sid, df), usos = usos))
+  invalido <- "E_COLLECTION_TELEFONICA_BASE_CLIENTE_COLUMNAS"
+  expect_identical(mal(list(Celular = "telefono")), invalido)
+  expect_identical(mal(list(DNI = "llave", Comentario = "llave", Celular = "telefono")), invalido)
+  expect_identical(mal(list(DNI = "llave")), invalido)
+  expect_identical(mal(list(DNI = "llave", Celular = "whatsapp")), invalido)
+  expect_identical(mal(list(DNI = "llave", Movil = "telefono")), invalido)
+  # "Status" es una columna del libro: no puede ser estrato.
+  expect_identical(mal(list(DNI = "llave", Celular = "telefono", Status = "estrato")), "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA")
+  expect_false(collection_telefonica_base_cliente_get(sid)$disponible)
+  expect_identical(collection_telefonica_config_get(sid)$revision, antes$revision)
+})
+
 test_that("HTTP: las seis rutas con el serializador de producción", {
   testthat::skip_if_not_installed("plumber")
   sid <- .tbc_sesion(); on.exit(session_delete(sid), add = TRUE)
@@ -477,6 +585,15 @@ test_that("HTTP: las seis rutas con el serializador de producción", {
                   body = .hre_json(list(id = "telefonica.principal", file_id = .tbc_subir_archivo(sid, .tbc_base()))))
   expect_identical(em$status, 200L)
   expect_true(em$body$completo)
+  # Con todo por nombre no hay nada que confirmar; sin archivo se corrige la base de la ronda y sí.
+  expect_false(em$body$preguntar)
+  em <- .hre_call(pr, sid, "POST", paste0(B, "/columnas"), body = .hre_json(list(id = "telefonica.principal", ronda = 1L)))
+  expect_true(em$body$preguntar)
+  usos <- stats::setNames(lapply(em$body$propuesta, `[[`, "uso"), vapply(em$body$propuesta, function(x) x$columna, ""))
+  usos[["Sexo"]] <- "ninguno"
+  u <- .hre_call(pr, sid, "POST", B, body = .hre_json(list(id = "telefonica.principal", ronda = 1L, usos = usos)))
+  expect_identical(u$status, 200L)
+  expect_identical(unlist(u$body$estratos), "Región")
   f <- .hre_call(pr, sid, "POST", paste0(B, "/formato"), body = .hre_json(list(id = "telefonica.principal")))
   expect_identical(f$status, 200L)
   expect_true(nzchar(f$body$file_id))

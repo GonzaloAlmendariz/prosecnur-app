@@ -21,7 +21,7 @@ const contar = (n: number, uno: string, varios: string) => `${formatoConteo(n)} 
 export function lineasDelCierre(c: CierreTelefonico): string[] {
   const lineas = [`${contar(c.casos, "caso", "casos")}, ${formatoConteo(c.sin_llamar)} sin llamar.`];
   if (c.sin_status) lineas.push(`${contar(c.sin_status, "caso tiene", "casos tienen")} intentos o fecha y no status: en el archivo el status va vacío.`);
-  if (c.sin_llave) lineas.push(`${contar(c.sin_llave, "fila con datos no tiene", "filas con datos no tienen")} llave y no ${c.sin_llave === 1 ? "está" : "están"} en el archivo.`);
+  if (c.sin_llave) lineas.push(`${contar(c.sin_llave, "fila con datos no tiene", "filas con datos no tienen")} código y no ${c.sin_llave === 1 ? "está" : "están"} en el archivo.`);
   if (c.fechas_ilegibles) lineas.push(`${contar(c.fechas_ilegibles, "fecha no se pudo leer y va vacía", "fechas no se pudieron leer y van vacías")}.`);
   return lineas;
 }
@@ -51,7 +51,7 @@ export function CierreDelBarrido({ config }: { config: ConfigTelefonica }) {
     >
       <p className="rec-terr-nota">
         {construido
-          ? "Excel con la llave, el status final y la fecha de la última llamada de cada caso, sin nombres, teléfonos ni respuestas."
+          ? "Excel con el código, el status final y la fecha de la última llamada de cada caso, sin nombres, teléfonos ni respuestas."
           : "La campaña no tiene su libro de barrido en Google Sheets: el cierre se lee de ahí."}
       </p>
       {cierre ? (

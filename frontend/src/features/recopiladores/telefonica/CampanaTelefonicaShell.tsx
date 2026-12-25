@@ -4,7 +4,7 @@
 // sección a otra, como en el correo).
 //
 // Contrato de Superficie: el panel activo es `material-campo/telefonica/<sección>/<pestaña>`
-// (equal en Preparación › Casos, intrinsic en las demás; también en Seguimiento) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
+// (intrinsic) y es el único dueño del scroll (`.rec-tab-panel`, No Scroll Jail).
 
 import type { ChipDeEntradaProps } from "../campanas/ChipDeEntrada";
 import type { ChromeStatusChip } from "../../../components/ModuleCommandBar";
@@ -102,21 +102,20 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
         <CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} origen={origenDeCampana} entrega={entregaDeCampana} />
         {/* Las cifras del barrido, una vez: en Casos y en el libro de barrido (auditoría M4, 09-12).
             Solo números; el estado del libro de barrido va como chip en la cabecera. */}
-        {config && (pestana === "casos" || pestana === "plantilla") ? (
+        {config && config.muestra + config.backup > 0 && (pestana === "casos" || pestana === "plantilla") ? (
           <CifrasEnTarjeta
             grupo="material-campo/telefonica/cifras"
             cifras={[
-              { id: "muestra", rotulo: "Casos de muestra", valor: formatoConteo(config.muestra), nota: "los que entrega el cliente" },
+              { id: "muestra", rotulo: "Casos de muestra", valor: formatoConteo(config.muestra), nota: "los que se llaman primero" },
               { id: "backup", rotulo: "Respaldo", valor: formatoConteo(config.backup), nota: "para reponer los que no contestan" },
-              { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: `llave "${config.llave}"` },
+              { id: "telefonos", rotulo: "Teléfonos por caso", valor: formatoConteo(config.telefonos), nota: `código en "${config.llave}"` },
             ]}
           />
         ) : null}
-        {/* Revamp v5: en Casos los bloques son pares y comparten alto (C2); el resto son secciones independientes. */}
         <div
-          className={`rec-terr-tarjetas${esCasos ? " rec-tel-pares" : ""}`}
+          className="rec-terr-tarjetas"
           data-qa-geometry-group={`material-campo/telefonica/${seccion}/${pestana}`}
-          data-qa-geometry-contract={esCasos ? "equal" : "intrinsic"}
+          data-qa-geometry-contract="intrinsic"
         >
           {esCasos ? <CasosTelefonicos datos={datos} /> : null}
           {pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
