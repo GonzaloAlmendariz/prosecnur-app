@@ -12,6 +12,7 @@ import { apiGenerarMaterialPorEncuestador, apiMaterialPorEncuestador, type Mater
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { Panel } from "../../../components/Panel";
@@ -25,7 +26,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { ContactRound, Printer } from "../../../vendor/lucide-react";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { MODULO_MATERIAL, causaConPista } from "../entregas/modeloEntrega";
-import { PIEZAS_POR_ENVIO, causaDelCambio, conAsignacion, resumenDelReparto, rotuloDeGenerar } from "./modeloPorEncuestador";
+import { PIEZAS_POR_ENVIO, causaDelCambio, conAsignacion, conCambios, rotuloDeGenerar } from "./modeloPorEncuestador";
 import "./porEncuestador.css";
 
 const CARAS = [[false, "Una cara"], [true, "Doble cara"]] as const;
@@ -33,7 +34,7 @@ const CARAS = [[false, "Una cara"], [true, "Doble cara"]] as const;
 function EstadoDelMaterial({ persona }: { persona: PersonaConMaterial }) {
   if (persona.estado === "sin_generar") return <span className="rec-terr-material-estado">No</span>;
   if (persona.estado === "al_dia") return <span className="rec-terr-material-estado" data-estado="al_dia">{fechaConHora(persona.generado_en)}</span>;
-  return <span className="rec-terr-material-estado" data-estado="cambio">{causaDelCambio(persona)}</span>;
+  return <span className="rec-terr-material-estado" data-estado="cambio" title={[persona.entran.length ? `Entran ${persona.entran.join(", ")}` : "", persona.salen.length ? `Salen ${persona.salen.join(", ")}` : ""].filter(Boolean).join(". ") || undefined}>{causaDelCambio(persona)}</span>;
 }
 
 type Props = {
@@ -61,7 +62,7 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
       setOpciones((o) => o ?? r.opciones);
       onReparto?.(r);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo leer el reparto por encuestador.");
+      setError(mensajeDeError(e, "No se pudo leer el reparto por encuestador."));
     }
   }, [campaignId, onReparto]);
   useEffect(() => { void leer(); }, [leer]);
@@ -72,8 +73,8 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
   const cuotas = reparto?.kind === "cuotas";
   // La pestaña donde se asigna tiene otro nombre en un envío por cuotas.
   const plan = cuotas ? "Encuestador por zona" : "Plan de campo";
-  const resumen = reparto ? resumenDelReparto(reparto) : null;
-  const pendientes = imprimibles.filter((p) => p.estado !== "al_dia");
+  const cambios = conCambios(personas, seleccion.elegidas);
+  const sinGenerar = imprimibles.filter((p) => p.estado === "sin_generar");
   const piezas = opciones?.piezas ?? [];
 
   const columnas: PulsoTableColumna<PersonaConMaterial>[] = [
@@ -91,12 +92,12 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
     { id: "estado", encabezado: "Material generado", ancho: 156, celda: (p) => <EstadoDelMaterial persona={p} />, valor: (p) => (p.estado === "cambio" ? causaDelCambio(p) : p.estado === "al_dia" ? "Generado" : "Sin generar") },
   ];
 
-  const generar = (codigos: readonly string[]) => {
+  const generar = (codigos: readonly string[], soloCambios = false) => {
     if (!opciones) return;
-    const una = codigos.length === 1 ? imprimibles.find((p) => p.codigo === codigos[0]) : null;
+    const una = codigos.length === 1 ? personas.find((p) => p.codigo === codigos[0]) : null;
     void gen
-      .ejecutar(() => apiGenerarMaterialPorEncuestador(campaignId, codigos, opciones), {
-        titulo: una ? `Material de ${una.nombre || una.codigo}` : "Material por encuestador",
+      .ejecutar(() => apiGenerarMaterialPorEncuestador(campaignId, codigos, opciones, soloCambios), {
+        titulo: una ? `${soloCambios ? "Cambios" : "Material"} de ${una.nombre || una.codigo}` : "Material por encuestador",
         formato: codigos.length === 1 || (!codigos.length && imprimibles.length === 1) ? "pdf" : "zip",
       })
       .then((r) => { if (r.ok) void leer(); });
@@ -138,14 +139,14 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
               <legend>Contenido de cada PDF</legend>
               <div className="rec-terr-material-piezas">
                 {PIEZAS_POR_ENVIO[reparto.kind].map(([id, rotulo]) => (
-                  <label key={id}>
-                    <input
-                      type="checkbox"
-                      checked={piezas.includes(id)}
-                      onChange={(ev) => setOpciones((o) => (o ? { ...o, piezas: ev.target.checked ? [...o.piezas, id] : o.piezas.filter((p) => p !== id) } : o))}
-                    />
-                    {rotulo}
-                  </label>
+                  <PulsoSwitch
+                    key={id}
+                    size="sm"
+                    label={rotulo}
+                    checked={piezas.includes(id)}
+                    disabled={generando}
+                    onCheckedChange={(v) => setOpciones((o) => (o ? { ...o, piezas: v ? [...o.piezas, id] : o.piezas.filter((p) => p !== id) } : o))}
+                  />
                 ))}
               </div>
             </fieldset>
@@ -171,9 +172,14 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
             <PulsoButton variant="primary" disabled={bloqueada || generando || !piezas.length || !imprimibles.length} onClick={() => generar(seleccion.elegidas)}>
               <Printer size={14} aria-hidden /> {rotuloDeGenerar(seleccion.elegidas.length, imprimibles.length)}
             </PulsoButton>
-            {!seleccion.elegidas.length && resumen && resumen.alDia > 0 && pendientes.length ? (
-              <PulsoButton variant="secondary" disabled={bloqueada || generando || !piezas.length} onClick={() => generar(pendientes.map((p) => p.codigo))}>
-                Solo {pendientes.length === 1 ? "la pendiente" : `las ${formatoConteo(pendientes.length)} pendientes`}
+            {cambios.length ? (
+              <PulsoButton variant="secondary" disabled={bloqueada || generando || !piezas.length} onClick={() => generar(cambios, true)}>
+                Solo los cambios de {cambios.length === 1 ? "1 persona" : `${formatoConteo(cambios.length)} personas`}
+              </PulsoButton>
+            ) : null}
+            {!seleccion.elegidas.length && sinGenerar.length && sinGenerar.length < imprimibles.length ? (
+              <PulsoButton variant="secondary" disabled={bloqueada || generando || !piezas.length} onClick={() => generar(sinGenerar.map((p) => p.codigo))}>
+                Solo {sinGenerar.length === 1 ? "1 persona" : `las ${formatoConteo(sinGenerar.length)} personas`} sin material
               </PulsoButton>
             ) : null}
             {!piezas.length ? <span className="rec-terr-nota">Falta elegir un documento</span> : null}

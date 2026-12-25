@@ -50,6 +50,44 @@ test_that("tras imprimir queda al día; al reasignar dice qué entró y qué sal
   expect_identical(.mtpe_persona(g, "P844")$titulares, 0L)
 })
 
+test_that("solo lo que cambió: las hojas de la UMP que entra y, en la relación, la que se devuelve", {
+  sid <- .mtpe_sesion(); on.exit(session_delete(sid), add = TRUE)
+  op <- list(piezas = c("ruteo", "carta"), con_reemplazos = FALSE, doble_cara = FALSE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844"), list(id_manzana = T2, codigo = "P930")))
+  t <- .mtpe_trabajo(sid, NULL, NULL, op); .mtpe_registrar(sid, t$cid, t$opciones, t$huellas)
+  expect_identical(.mtpe_codigo_error(.mtpe_trabajo(sid, NULL, NULL, op, solo_cambios = TRUE)), "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR")
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P930"), list(id_manzana = T2, codigo = "P930")))
+  dibujar <- function(cod) {
+    x <- .mtpe_trabajo(sid, NULL, cod, op, solo_cambios = TRUE)
+    f <- tempfile(fileext = ".pdf"); collection_territorial_por_encuestador_dibujar(x$trabajo, f)
+    list(t = x, txt = pdftools::pdf_text(f))
+  }
+  recibe <- dibujar("P930")
+  expect_identical(vapply(recibe$t$trabajo$personas[[1]]$unidades, `[[`, "", "unit_id"), T1)
+  expect_length(recibe$txt, 3L)  # la relación y la hoja de ruteo de UMP 1 por las dos caras
+  expect_match(recibe$txt[[1]], "Cambios en el material")
+  expect_match(recibe$txt[[1]], "1 por entregar")
+  entrega <- dibujar("P844")
+  expect_length(entrega$txt, 1L)
+  expect_match(entrega$txt[[1]], "Por devolver")
+  expect_match(entrega$txt[[1]], "UMP 1")
+  todo <- .mtpe_trabajo(sid, NULL, NULL, op, solo_cambios = TRUE)
+  .mtpe_registrar(sid, todo$cid, todo$opciones, todo$huellas)
+  g <- collection_territorial_por_encuestador_get(sid)
+  expect_identical(vapply(g$personas, `[[`, "", "codigo"), "P930")  # P844 ya devolvió lo suyo
+  expect_identical(g$personas[[1]]$estado, "al_dia")
+})
+
+test_that("se reimprime la UMP cuyos datos impresos son otros, no las demás", {
+  sid <- .mtpe_sesion(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844"), list(id_manzana = T2, codigo = "P844")))
+  t <- .mtpe_trabajo(sid, NULL, NULL, list(piezas = "ruteo", con_reemplazos = FALSE))
+  otra <- t$huellas; otra$P844$por_unidad[[T1]] <- "otra"; otra$P844$huella <- "otra"
+  .mtpe_registrar(sid, t$cid, t$opciones, otra)
+  x <- .mtpe_trabajo(sid, NULL, NULL, list(piezas = "ruteo"), solo_cambios = TRUE)
+  expect_identical(vapply(x$trabajo$personas[[1]]$unidades, `[[`, "", "unit_id"), T1)
+})
+
 test_that("un supervisor nuevo cambia lo impreso", {
   sid <- .mtpe_sesion(); on.exit(session_delete(sid), add = TRUE)
   collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844")))

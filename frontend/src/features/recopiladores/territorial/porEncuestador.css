@@ -37,20 +37,6 @@
   align-items: center;
   gap: var(--pulso-space-2) var(--pulso-space-4);
 }
-.rec-terr-material-piezas label {
-  display: inline-flex;
-  min-height: 24px;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  font-size: var(--pulso-type-body-size);
-  cursor: pointer;
-}
-.rec-terr-material-piezas input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--pulso-module-fieldkit);
-}
 .rec-terr-material-acciones { align-items: center; }
 /* En una ventana baja la acción queda a la vista mientras se recorre la tabla. */
 @media (max-height: 760px) {

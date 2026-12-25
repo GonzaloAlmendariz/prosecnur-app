@@ -36,11 +36,13 @@ export function resumenDelReparto(m: MaterialPorEncuestador): { personas: number
 /** Por qué el material generado ya no vale: lo que entra, lo que sale o un dato de lo impreso. */
 export function causaDelCambio(p: PersonaConMaterial): string {
   if (p.estado !== "cambio") return "";
-  const partes = [
-    p.entran.length ? `Se agrega ${p.entran.join(", ")}` : "",
-    p.salen.length ? `${p.entran.length ? "se retira" : "Se retira"} ${p.salen.join(", ")}` : "",
-  ].filter(Boolean);
-  return partes.length ? partes.join("; ").replace(";", " y") : "Cambió un dato de lo impreso";
+  // Con una, su nombre; con más, la cuenta: la lista no cabe en la columna y va en la relación impresa.
+  const que = (l: readonly string[]) => (l.length === 1 ? l[0] : formatoConteo(l.length));
+  const texto = [
+    p.entran.length ? `${p.entran.length === 1 ? "Entra" : "Entran"} ${que(p.entran)}` : "",
+    p.salen.length ? `${p.salen.length === 1 ? "sale" : "salen"} ${que(p.salen)}` : "",
+  ].filter(Boolean).join(", ");
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : "Otros datos impresos";
 }
 
 /** El botón dice a quién se le genera: las elegidas o todas. */
@@ -48,4 +50,9 @@ export function rotuloDeGenerar(elegidas: number, total: number): string {
   const n = elegidas || total;
   if (elegidas === 1 || (!elegidas && total === 1)) return "Generar PDF de 1 persona";
   return `Generar PDF de ${elegidas ? "" : "las "}${formatoConteo(n)} personas`;
+}
+
+/** A quién le cambió algo desde su último PDF, entre las elegidas o en todo el equipo. */
+export function conCambios(personas: readonly PersonaConMaterial[], elegidas: readonly string[]): string[] {
+  return personas.filter((p) => p.estado === "cambio" && (!elegidas.length || elegidas.includes(p.codigo))).map((p) => p.codigo);
 }

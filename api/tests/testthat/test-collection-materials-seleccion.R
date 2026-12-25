@@ -107,3 +107,12 @@ test_that("una ficha generada pasa a cambiada si la agenda mueve el aula", {
   expect_identical(estado(), c("cambio", "sin_generar"))
   expect_identical(collection_material_fichas_get(fx$sid)$fichas[[1]]$cambios, list("aula"))
 })
+
+test_that("la columna Observaciones de las relaciones de entrega da para escribir a mano", {
+  ancho <- 1 - 2 * pulso_pdf_geo("portrait")$margin
+  for (w in list(.cmsel_columnas(ancho), .mtpe_columnas(FALSE, TRUE, ancho), .mtpe_columnas(TRUE, FALSE, ancho))) {
+    expect_equal(sum(w), ancho)
+    # Un quinto de una A4 son 4 cm.
+    expect_gte(w[["Observaciones"]], 0.2)
+  }
+})

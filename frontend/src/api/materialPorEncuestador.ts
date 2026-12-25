@@ -120,8 +120,8 @@ export async function apiMaterialPorEncuestador(campaignId: string): Promise<Mat
 }
 
 /** Arranca el trabajo: un PDF si es una persona, un ZIP con uno por persona si son varias. Sin `codigos`, todas. */
-export async function apiGenerarMaterialPorEncuestador(campaignId: string, codigos: readonly string[], opciones: OpcionesPorEncuestador): Promise<JobStart> {
-  return (await enviar(`${RUTA}/por-encuestador`, { id: campaignId, codigos, ...opciones })) as JobStart;
+export async function apiGenerarMaterialPorEncuestador(campaignId: string, codigos: readonly string[], opciones: OpcionesPorEncuestador, soloCambios = false): Promise<JobStart> {
+  return (await enviar(`${RUTA}/por-encuestador`, { id: campaignId, codigos, ...opciones, solo_cambios: soloCambios })) as JobStart;
 }
 
 export async function apiReemplazosEntregados(campaignId: string): Promise<ReemplazoEntregado[]> {

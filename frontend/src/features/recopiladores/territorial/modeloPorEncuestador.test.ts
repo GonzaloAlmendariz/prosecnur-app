@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarMaterialPorEncuestador } from "../../../api/materialPorEncuestador";
-import { causaDelCambio, resumenDelReparto, rotuloDeGenerar } from "./modeloPorEncuestador";
+import { causaDelCambio, conCambios, resumenDelReparto, rotuloDeGenerar } from "./modeloPorEncuestador";
 
 const leido = normalizarMaterialPorEncuestador({
   kind: "ump", stale: false, equipo: 3, titulares: 4, sin_encuestador: 1, opciones: { piezas: ["relacion", "ruteo"], con_reemplazos: true, doble_cara: false },
@@ -18,8 +18,13 @@ describe("material por encuestador", () => {
     expect(leido.personas[1].distritos).toEqual(["LIMA"]);
   });
   it("dice qué cambió", () => {
-    expect(leido.personas.map(causaDelCambio)).toEqual(["Se agrega UMP 2 y se retira UMP 7", "", "Se retira UMP 4"]);
-    expect(causaDelCambio({ ...leido.personas[0], entran: [], salen: [] })).toBe("Cambió un dato de lo impreso");
+    expect(leido.personas.map(causaDelCambio)).toEqual(["Entra UMP 2, sale UMP 7", "", "Sale UMP 4"]);
+    expect(causaDelCambio({ ...leido.personas[0], entran: [], salen: [] })).toBe("Otros datos impresos");
+    expect(causaDelCambio({ ...leido.personas[0], entran: ["UMP 1", "R 1"], salen: [] })).toBe("Entran 2");
+  });
+  it("los cambios incluyen a quien se quedó sin UMP: tiene material por devolver", () => {
+    expect(conCambios(leido.personas, [])).toEqual(["P1", "P3"]);
+    expect(conCambios(leido.personas, ["P1", "P2"])).toEqual(["P1"]);
   });
   it("el botón nombra a cuántas personas", () => {
     expect([rotuloDeGenerar(0, 14), rotuloDeGenerar(3, 14), rotuloDeGenerar(1, 14), rotuloDeGenerar(0, 1)]).toEqual([

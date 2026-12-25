@@ -8,13 +8,16 @@
 # Con doble cara, cada documento empieza en una hoja nueva. Las credenciales no van: se imprimen ocho por hoja en
 # cartulina (collection_territorial_credenciales.R).
 #
+# Con el campo en marcha se puede imprimir solo lo que cambió: las hojas de las UMP que entraron o cuyos datos impresos
+# son otros, y una relación que también lista las que la persona devuelve.
+#
 # Quién lleva qué sale de la asignación (collection_territorial_asignacion.R); un reemplazo va con su titular salvo
 # que tenga a otra persona. Al generar se anota la fecha y una huella de lo impreso por persona, para saber después a
 # quién hay que volver a imprimirle y qué UMP entraron o salieron.
 #
 # Clave de sesión `material_territorial_por_encuestador` (persistible):
 #   list(schema, por_campana = list(<id> = list(opciones = list(piezas, con_reemplazos, doble_cara),
-#                                               personas = list(<codigo> = list(en, huella, unidades)))))
+#                                               personas = list(<codigo> = list(en, huella, unidades, por_unidad)))))
 
 MATERIAL_TERRITORIAL_POR_ENCUESTADOR_SCHEMA <- "material_territorial_por_encuestador/v1"
 .MTPE_PIEZAS <- list(ump = c("relacion", "carta", "fichas", "ruteo", "consolidados"),
@@ -80,6 +83,32 @@ MATERIAL_TERRITORIAL_POR_ENCUESTADOR_SCHEMA <- "material_territorial_por_encuest
   digest::digest(list(persona$codigo, persona$nombre, filas, asig$supervisores$mesa, formatos, contacto), algo = "xxhash64")
 }
 
+# Las unidades que cuentan para comparar con lo impreso: con sus reemplazos, salvo que se imprimiera sin ellos.
+.mtpe_vigentes <- function(persona, impreso) {
+  if (is.list(impreso) && isFALSE(unlist(impreso$con_reemplazos))) Filter(function(u) !identical(u$role, "reemplazo"), persona$unidades) else persona$unidades
+}
+
+# La huella de cada unidad, para reimprimir solo las que cambiaron. El contacto va en la carta, no en sus hojas.
+.mtpe_huellas_unidad <- function(persona, asig, formatos, unidades = persona$unidades) {
+  h <- lapply(unidades, function(u) .mtpe_huella(persona, asig, formatos, NULL, list(u)))
+  stats::setNames(h, vapply(unidades, `[[`, "", "unit_id"))
+}
+
+# Lo que hay que imprimirle a quien ya tiene material: `unidades`, las que entran o cambiaron, y `retiradas`, las que
+# devuelve. Quien no tiene material, o a quien le cambió algo común a todo (la carta), recibe el juego entero.
+.mtpe_solo_cambios <- function(persona, impreso, por_unidad, todas) {
+  if (!is.list(impreso)) return(persona)
+  antes <- impreso$por_unidad %||% list()
+  ids <- vapply(persona$unidades, `[[`, "", "unit_id")
+  cambia <- vapply(ids, function(id) !identical(.mtp_txt(antes[[id]]), .mtp_txt(por_unidad[[id]])), TRUE)
+  salen <- setdiff(as.character(unlist(impreso$unidades)), ids)
+  if (!any(cambia) && !length(salen)) return(persona)
+  persona$unidades <- persona$unidades[cambia]
+  persona$retiradas <- Filter(function(u) u$unit_id %in% salen, todas)
+  persona$parcial <- TRUE
+  persona
+}
+
 # La campaña, su envío y el reparto; los mismos 409 que las hojas cuando la muestra no está o cambió.
 .mtpe_contexto <- function(sid, campaign_id, exigir_vigente = TRUE) {
   s <- session_get(sid)
@@ -119,8 +148,7 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
     rem <- Filter(function(u) identical(u$role, "reemplazo"), p$unidades)
     g <- generadas[[p$codigo]]
     impresas <- if (is.list(g)) as.character(unlist(g$unidades)) else character(0)
-    con_rem <- if (is.list(g)) !isFALSE(unlist(g$con_reemplazos)) else TRUE
-    ahora <- if (con_rem) p$unidades else tit
+    ahora <- .mtpe_vigentes(p, g)
     ids <- vapply(ahora, `[[`, "", "unit_id")
     rotulo <- function(x) { l <- unname(label_de[x]); ifelse(is.na(l), x, l) }
     estado <- if (!is.list(g)) "sin_generar"
@@ -214,33 +242,39 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
   }
 }
 
+# Columnas de la relación. Observaciones es lo único que se escribe en prosa: se lleva todo el ancho que dejan las demás.
+.mtpe_columnas <- function(cuotas, con_mapa, ancho) {
+  w <- c(UMP = 0.115, `Distrito y zona` = 0.175, Encuestas = 0.085, if (con_mapa) c(`Ubicación` = 0.09), Entregado = 0.08, Devuelto = 0.075)
+  if (cuotas) names(w)[[1]] <- "Unidad"
+  c(w, Observaciones = ancho - sum(w))
+}
+
 .mtpe_relacion_pdf <- function(ctx, persona, piezas, out_pdf) {
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   m <- geo$margin; ancho <- 1 - 2 * m
   filas <- persona$filas
   con_mapa <- any(!is.na(vapply(filas, function(f) f$enlace %||% NA_character_, "")))
-  col <- function(rotulo, w) list(rotulo = rotulo, w = w)
-  cols <- c(list(col("UMP", 0.125), col("Distrito y zona", NA), col("Manzana", 0.08), col("Encuestas", 0.095)),
-            if (con_mapa) list(col("Ubicación", 0.10)), list(col("Entregado", 0.085), col("Devuelto", 0.08), col("Observaciones", 0.14)))
-  if (identical(persona$kind, "cuotas")) { cols[[1]]$rotulo <- "Unidad"; cols <- cols[vapply(cols, function(c) c$rotulo != "Manzana", TRUE)] }
-  rot <- vapply(cols, `[[`, "", "rotulo"); anchos <- vapply(cols, `[[`, 0, "w")
-  anchos[is.na(anchos)] <- ancho - sum(anchos, na.rm = TRUE)
+  anchos <- .mtpe_columnas(identical(persona$kind, "cuotas"), con_mapa, ancho); rot <- names(anchos)
   xs <- m + c(0, cumsum(anchos))
-  fila_h <- .mtp_py(if (con_mapa) .MTPE_FILA_PT else 24, geo); cab_h <- .mtp_py(18, geo)
+  fila_h <- .mtp_py(if (con_mapa) .MTPE_FILA_PT else 32, geo); cab_h <- .mtp_py(18, geo)
   firmas_h <- .mtp_py(98, geo)
   pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
-  tit <- sum(!vapply(filas, `[[`, TRUE, "reemplazo")); rem <- length(filas) - tit
   cuenta <- function(n, uno, varios) sprintf("%d %s", n, if (n == 1L) uno else varios)
-  sub <- paste(c(if (identical(persona$kind, "cuotas")) cuenta(tit, "unidad", "unidades") else cuenta(tit, "titular", "titulares"),
+  parcial <- isTRUE(persona$parcial)
+  titulo <- if (parcial) "Cambios en el material" else "Relación de entrega"
+  salen <- length(Filter(function(f) isTRUE(f$retirada), filas))
+  tit <- sum(!vapply(filas, function(f) f$reemplazo || isTRUE(f$retirada), TRUE)); rem <- length(filas) - tit - salen
+  sub <- if (parcial) paste(c(if (tit + rem) paste(tit + rem, "por entregar"), if (salen) paste(salen, "por devolver")), collapse = ", ") else paste(c(if (identical(persona$kind, "cuotas")) cuenta(tit, "unidad", "unidades") else cuenta(tit, "titular", "titulares"),
                  if (rem) cuenta(rem, "reemplazo", "reemplazos"), cuenta(persona$encuestas, "encuesta", "encuestas")), collapse = ", ")
+  if (tit + rem == 0L) piezas <- character(0)
   juego <- unname(.MTPE_ROTULOS[intersect(names(.MTPE_ROTULOS), piezas)])
   juego_txt <- if (length(juego) > 1L) paste(paste(utils::head(juego, -1L), collapse = ", "), "y", utils::tail(juego, 1L)) else juego
   i <- 1L; pagina <- 0L; firmado <- FALSE
   while (i <= length(filas) || !firmado) {
     grid::grid.newpage(); pagina <- pagina + 1L
     cab <- list(casilla = list(rotulo = "Código", valor = persona$codigo), hoja = as.character(pagina), subtitulo = sub)
-    y <- .mtp_cabecera(ctx, cab, "Relación de entrega", "Material asignado", geo, tk)
+    y <- .mtp_cabecera(ctx, cab, titulo, if (parcial) "UMP que cambian" else "Material asignado", geo, tk)
     y <- .mtp_fila_campos(list(list("Encuestador", persona$nombre, peso = 3), list("Supervisor de campo", persona$supervisor, peso = 2)),
                           m, y - .mtp_py(4, geo), ancho, tk, geo)
     if (length(juego_txt)) {
@@ -270,12 +304,11 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
           }
           switch(rot[[c]],
             UMP = , Unidad = dos(f$ump, f$reemplaza, "bold"),
-            `Distrito y zona` = dos(f$distrito, f$zona),
-            Manzana = dos(f$manzana, ""),
+            `Distrito y zona` = dos(f$distrito, paste(c(.mtp_txt(f$zona), if (nzchar(.mtp_txt(f$manzana))) paste("manzana", f$manzana)), collapse = ", ")),
             Encuestas = dos(f$encuestas, ""),
-            `Ubicación` = if (!is.na(f$enlace %||% NA)) .mtpe_qr(f$enlace, xs[[c]] + anchos[[c]] / 2, yc, .MTPE_QR_PT, geo)
+            `Ubicación` = if (isTRUE(f$retirada)) NULL else if (!is.na(f$enlace %||% NA)) .mtpe_qr(f$enlace, xs[[c]] + anchos[[c]] / 2, yc, .MTPE_QR_PT, geo)
                           else .hojas_ruta_hd_txt_at("Sin mapa", x, yc, 6.8, tk$soft),
-            Entregado = , Devuelto = grid::grid.rect(x = xs[[c]] + anchos[[c]] / 2, y = yc, width = .mtp_px(11, geo), height = .mtp_py(11, geo),
+            Entregado = , Devuelto = if (!(isTRUE(f$retirada) && rot[[c]] == "Entregado")) grid::grid.rect(x = xs[[c]] + anchos[[c]] / 2, y = yc, width = .mtp_px(11, geo), height = .mtp_py(11, geo),
                                                      gp = grid::gpar(fill = "white", col = tk$ink, lwd = 0.7)))
         }
         y <- y - fila_h
@@ -287,7 +320,7 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
       .mtpe_firmas(m, y - .mtp_py(24, geo), ancho, tk, geo)
       firmado <- TRUE
     }
-    .mtp_pie(ctx, "Relación de entrega", pagina, tk, ty, geo)
+    .mtp_pie(ctx, titulo, pagina, tk, ty, geo)
   }
   attr(out_pdf, "paginas") <- pagina
   invisible(out_pdf)
@@ -327,7 +360,7 @@ collection_territorial_por_encuestador_dibujar <- function(trabajo, result_path,
   ids <- vapply(unidades, `[[`, "", "unit_id")
   ruta <- function(pieza, id) file.path(stage, sprintf("%s_%04d.pdf", pieza, match(id, ids)))
 
-  if ("fichas" %in% piezas) {
+  if ("fichas" %in% piezas && length(ids)) {
     sample <- .hojas_ruta_prepare_delivery_sample(trabajo$config, trabajo$sample)
     qt <- .hojas_ruta_rows_df(sample$quota$table %||% list())
     render_ctx <- .hojas_ruta_render_context(sample)
@@ -360,9 +393,9 @@ collection_territorial_por_encuestador_dibujar <- function(trabajo, result_path,
     p <- personas[[k]]
     partes <- character(0)
     if ("relacion" %in% piezas) {
-      p$filas <- lapply(p$unidades, function(u) {
+      p$filas <- lapply(c(p$unidades, lapply(p$retiradas, function(u) c(u, list(retirada = TRUE)))), function(u) {
         es_rem <- identical(u$role, "reemplazo")
-        list(ump = u$label, reemplazo = es_rem, reemplaza = if (es_rem && !is.na(u$titular_id %||% NA)) paste("Reemplaza a", unname(label_de[u$titular_id])) else "",
+        list(ump = u$label, reemplazo = es_rem, retirada = isTRUE(u$retirada), reemplaza = if (isTRUE(u$retirada)) "Por devolver" else if (es_rem && !is.na(u$titular_id %||% NA)) paste("Reemplaza a", unname(label_de[u$titular_id])) else "",
              distrito = .hojas_ruta_ficha_nombre(.mtp_txt(u$distrito %||% u$zona_o_area_nombre)),
              zona = if (!identical(trabajo$kind, "cuotas") && nzchar(.mtp_txt(u$zona))) paste("Zona", u$zona) else .mtp_txt(u$estrato_rotulo), manzana = .mtp_txt(u$manzana),
              encuestas = if (!is.na(u$rango_inicio %||% NA) && !is.na(u$rango_fin %||% NA)) sprintf("%d a %d", u$rango_inicio, u$rango_fin) else .mtp_txt(u$n),
@@ -398,23 +431,43 @@ collection_territorial_por_encuestador_dibujar <- function(trabajo, result_path,
 }
 
 # Lo que el proceso necesita, ya resuelto con la sesión. Devuelve también las huellas que se anotan al terminar.
-.mtpe_trabajo <- function(sid, campaign_id, codigos, opciones) {
+.mtpe_trabajo <- function(sid, campaign_id, codigos, opciones, solo_cambios = FALSE) {
   ctx <- .mtpe_contexto(sid, campaign_id)
   op <- .mtpe_opciones(opciones, ctx$kind)
   piezas <- as.character(unlist(op$piezas))
   if (!length(piezas)) stop_api(422, "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR", "Elige al menos un documento para imprimir.")
   pedidos <- unique(Filter(nzchar, as.character(unlist(codigos))))
   personas <- if (length(pedidos)) Filter(function(p) p$codigo %in% pedidos, ctx$personas) else ctx$personas
-  if (!op$con_reemplazos) personas <- lapply(personas, function(p) { p$unidades <- Filter(function(u) !identical(u$role, "reemplazo"), p$unidades); p })
-  personas <- Filter(function(p) length(p$unidades) > 0L, personas)
+  generadas <- ctx$estado$personas %||% list()
+  if (solo_cambios) {
+    # Quien se quedó sin UMP también entra: tiene material por devolver.
+    nombre_de <- stats::setNames(vapply(ctx$asig$equipo, `[[`, "", "nombre"), vapply(ctx$asig$equipo, `[[`, "", "codigo"))
+    vacias <- setdiff(names(generadas), vapply(ctx$personas, `[[`, "", "codigo"))
+    if (length(pedidos)) vacias <- intersect(vacias, pedidos)
+    personas <- c(personas, lapply(vacias, function(cod) list(codigo = cod, nombre = if (is.na(nombre_de[cod])) "" else trimws(unname(nombre_de[cod])), unidades = list())))
+    # El material anterior manda sobre los reemplazos: sin él, los suyos saldrían como devueltos.
+    personas <- Filter(function(p) {
+      g <- generadas[[p$codigo]]
+      is.list(g) && !identical(.mtp_txt(g$huella), .mtpe_huella(p, ctx$asig, ctx$formatos, ctx$contacto, .mtpe_vigentes(p, g)))
+    }, personas)
+    if (!length(personas)) stop_api(422, "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR", "Nadie tiene cambios desde el último PDF.", details = list(codigos = as.list(pedidos)))
+    personas <- lapply(personas, function(p) { p$unidades <- .mtpe_vigentes(p, generadas[[p$codigo]]); p })
+  } else if (!op$con_reemplazos) personas <- lapply(personas, function(p) { p$unidades <- Filter(function(u) !identical(u$role, "reemplazo"), p$unidades); p })
+  if (!solo_cambios) personas <- Filter(function(p) length(p$unidades) > 0L, personas)
   if (!length(personas)) {
     stop_api(422, "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR", "Ninguna de las personas elegidas tiene UMP asignadas.", details = list(codigos = as.list(pedidos)))
   }
   huellas <- lapply(personas, function(p) list(huella = .mtpe_huella(p, ctx$asig, ctx$formatos, ctx$contacto),
-                                               unidades = as.list(vapply(p$unidades, `[[`, "", "unit_id")), con_reemplazos = op$con_reemplazos))
+                                               unidades = as.list(vapply(p$unidades, `[[`, "", "unit_id")), con_reemplazos = if (solo_cambios) !isFALSE(unlist(generadas[[p$codigo]]$con_reemplazos)) else op$con_reemplazos,
+                                               por_unidad = .mtpe_huellas_unidad(p, ctx$asig, ctx$formatos)))
   names(huellas) <- vapply(personas, `[[`, "", "codigo")
+  if (solo_cambios) {
+    # La relación va siempre: es la que dice qué se entrega y qué se devuelve. La carta ya la tienen.
+    piezas <- union("relacion", setdiff(piezas, "carta"))
+    personas <- lapply(personas, function(p) .mtpe_solo_cambios(p, generadas[[p$codigo]], huellas[[p$codigo]]$por_unidad, ctx$unidades))
+  }
   personas <- lapply(personas, function(p) {
-    sup <- unique(Filter(nzchar, vapply(p$unidades, function(u) .mts_de_unidad(ctx$asig$supervisores, u)$supervisor_campo, "")))
+    sup <- unique(Filter(nzchar, vapply(c(p$unidades, p$retiradas), function(u) .mts_de_unidad(ctx$asig$supervisores, u)$supervisor_campo, "")))
     p$supervisor <- paste(sup, collapse = ", ")
     p$encuestas <- .mtpe_encuestas(p$unidades)
     p
@@ -433,16 +486,18 @@ collection_territorial_por_encuestador_dibujar <- function(trabajo, result_path,
   ahora <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   estado$opciones <- opciones
   estado$personas <- estado$personas %||% list()
-  for (cod in names(huellas)) estado$personas[[cod]] <- c(list(en = ahora), huellas[[cod]])
+  # Quien ya no lleva nada sale del registro: su devolución quedó impresa.
+  for (cod in names(huellas)) estado$personas[[cod]] <- if (length(huellas[[cod]]$unidades)) c(list(en = ahora), huellas[[cod]])
   .mtpe_estado_guardar(sid, cid, estado)
 }
 
 #' Genera el material de una o varias personas: un PDF, o un ZIP con uno por persona. Devuelve el trabajo.
 #' @param codigos códigos del equipo; vacío, todas las personas con UMP.
 #' @param opciones `list(piezas, con_reemplazos, doble_cara)`.
+#' @param solo_cambios Solo lo que cambió desde el último PDF de cada persona.
 #' @keywords internal
-collection_territorial_por_encuestador_generar <- function(sid, campaign_id = NULL, codigos = NULL, opciones = list()) {
-  t <- .mtpe_trabajo(sid, campaign_id, codigos, opciones)
+collection_territorial_por_encuestador_generar <- function(sid, campaign_id = NULL, codigos = NULL, opciones = list(), solo_cambios = FALSE) {
+  t <- .mtpe_trabajo(sid, campaign_id, codigos, opciones, solo_cambios = solo_cambios)
   uno <- length(t$trabajo$personas) == 1L
   kind <- if (uno) "material_encuestador" else "material_encuestadores"
   detalle <- if (uno) trimws(paste(t$trabajo$personas[[1]]$codigo, t$trabajo$personas[[1]]$nombre)) else sprintf("%d personas", length(t$trabajo$personas))
@@ -476,6 +531,7 @@ mount_territorial_por_encuestador <- function(pr) {
     plumber::pr_post(B, wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)
       collection_territorial_por_encuestador_generar(session_header(req), b[["id"]], b[["codigos"]],
-                                                      list(piezas = b[["piezas"]], con_reemplazos = b[["con_reemplazos"]], doble_cara = b[["doble_cara"]]))
+                                                      list(piezas = b[["piezas"]], con_reemplazos = b[["con_reemplazos"]], doble_cara = b[["doble_cara"]]),
+                                                      solo_cambios = isTRUE(as.logical(unlist(b[["solo_cambios"]]))))
     }))
 }
