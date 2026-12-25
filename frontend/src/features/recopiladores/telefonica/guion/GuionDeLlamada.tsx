@@ -31,6 +31,7 @@ import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../../components/PulsoTextarea";
 import { SaveStatusIndicator, type SaveState } from "../../../../components/SaveStatusIndicator";
 import { fechaConHora } from "../../../../lib/formatoFecha";
@@ -268,6 +269,9 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                           {c}
                         </button>
                       ))}
+                      <span className="rec-guion-indicacion">
+                        <PulsoSwitch size="sm" label="Indicación, no se lee" checked={Boolean(p.indicacion)} onCheckedChange={(v) => cambiarPaso(p.id, { indicacion: v })} />
+                      </span>
                     </div> : null}
                   </div>
                   <div className="rec-guion-paso-acciones">

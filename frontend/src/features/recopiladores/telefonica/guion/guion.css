@@ -159,6 +159,8 @@
   font-weight: var(--pulso-type-caption-weight);
 }
 
+.rec-guion-campos > .rec-guion-indicacion { margin-left: auto; }
+
 .rec-guion-campos-rotulo {
   margin-right: var(--pulso-space-1);
 }
@@ -325,6 +327,7 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.rec-guion-linea-texto.is-indicacion { color: var(--pulso-text-soft); font-style: italic; }
 
 .rec-guion-dato {
   padding: 0 2px;

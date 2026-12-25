@@ -26,7 +26,11 @@
   c(.MTG_CAMPOS, e)
 }
 
-.mtg_paso <- function(id, titulo, texto) list(id = id, titulo = titulo, texto = texto)
+# `indicacion`: el paso es para el operador y no se lee en voz alta.
+.mtg_paso <- function(id, titulo, texto, indicacion = FALSE) list(id = id, titulo = titulo, texto = texto, indicacion = indicacion)
+
+# Un guion guardado antes de que existiera la marca no la lleva: solo el paso "encuesta" de partida era una indicación.
+.mtg_es_indicacion <- function(p) if (is.null(p$indicacion)) identical(.mtf_txt(p$id), "encuesta") else isTRUE(as.logical(.mtf_txt(p$indicacion)))
 .mtg_objecion <- function(id, objecion, respuesta) list(id = id, objecion = objecion, respuesta = respuesta)
 
 # El guion de partida: la estructura habitual de una llamada de encuesta, con frases neutras que el estudio
@@ -44,7 +48,8 @@
       .mtg_paso("consentimiento", "Consentimiento",
                 "Su participación es voluntaria y sus respuestas son confidenciales: solo se usan de forma agregada. ¿Podemos empezar?"),
       .mtg_paso("encuesta", "Encuesta",
-                "Abra la encuesta con el enlace de la hoja Información del libro y anote el código del caso antes de la primera pregunta."),
+                "Abra la encuesta con el enlace de la hoja Información del libro y anote el código del caso antes de la primera pregunta.",
+                indicacion = TRUE),
       .mtg_paso("cierre", "Cierre",
                 "Esas fueron todas las preguntas. Muchas gracias por su tiempo, {{Nombre}}. Que tenga un buen día.")
     ),
@@ -124,7 +129,7 @@
     t <- .mtg_validar_texto(p$titulo, .MTG_TITULO_MAX, "pasos", i, "titulo", "el título del paso", campos = campos)
     x <- .mtg_validar_texto(p$texto, .MTG_TEXTO_MAX, "pasos", i, "texto", "el texto del paso", campos = campos)
     problemas <<- c(problemas, Filter(Negate(is.null), list(t$problema, x$problema)))
-    .mtg_paso(id_de(p, "paso", i), t$valor, x$valor)
+    .mtg_paso(id_de(p, "paso", i), t$valor, x$valor, .mtg_es_indicacion(p))
   })
   limpias_o <- lapply(seq_along(objeciones), function(i) {
     o <- objeciones[[i]]
@@ -149,7 +154,10 @@
     revision = .mtg_entero(g$revision, 0L),
     actualizado_en = if (propio) .mtf_txt(g$actualizado_en) else NULL,
     campos = as.list(.mtg_campos(s, hit$entry$id)),
-    pasos = base$pasos %||% list(),
+    pasos = lapply(base$pasos %||% list(), function(p) {
+      p$indicacion <- .mtg_es_indicacion(p)
+      p
+    }),
     objeciones = base$objeciones %||% list(),
     # El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha.
     estudio = if (propio) .mtf_txt(g$estudio) else ""

@@ -120,3 +120,18 @@ test_that("el caso de ejemplo trae el valor de cada campo que sale de una column
   expect_identical(x$caso, "U-2")
   expect_identical(x$datos, list(list(campo = "Sede", valor = "Sur")))
 })
+
+test_that("un paso puede ser una indicación para el operador, y un guion anterior a la marca conserva la de partida", {
+  sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
+  marcas <- function(g) vapply(g$pasos, function(p) isTRUE(p$indicacion), NA)
+  expect_identical(which(marcas(collection_telefonica_guion_get(sid, .tg_tel))), 5L)
+  pasos <- list(list(id = "a", titulo = "Saludo", texto = "Hola.", indicacion = FALSE),
+                list(id = "b", titulo = "Registro", texto = "Anote el código.", indicacion = TRUE))
+  expect_identical(marcas(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, pasos = pasos)), c(FALSE, TRUE))
+  # Guardado sin la marca, como lo dejaba la versión anterior.
+  s <- session_get(sid)
+  s$material_telefonica_guion[[.tg_tel]]$pasos <- list(list(id = "saludo", titulo = "Saludo", texto = "Hola."),
+                                                       list(id = "encuesta", titulo = "Encuesta", texto = "Abra la encuesta."))
+  .session_env[[sid]] <- s
+  expect_identical(marcas(collection_telefonica_guion_get(sid, .tg_tel)), c(FALSE, TRUE))
+})

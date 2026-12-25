@@ -51,8 +51,8 @@ function Pasos({ borrador, valores }: { borrador: BorradorDelGuion; valores: Rec
         <li key={p.id} className="rec-imp-paso">
           <span className="rec-imp-num">{i + 1}</span>
           <div>
-            <h3 className="rec-imp-paso-titulo">{p.titulo}</h3>
-            <p className="rec-imp-paso-texto"><TextoConCampos texto={p.texto} valores={valores} /></p>
+            <h3 className="rec-imp-paso-titulo">{p.titulo}{p.indicacion ? ", no se lee" : ""}</h3>
+            <p className={`rec-imp-paso-texto${p.indicacion ? " is-indicacion" : ""}`}><TextoConCampos texto={p.texto} valores={valores} /></p>
           </div>
         </li>
       ))}

@@ -93,8 +93,8 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
               <button type="button" className="rec-guion-linea-boton" onClick={() => onElegirPaso(p.id)} aria-label={`Editar el paso ${i + 1}`}>
                 <span className="rec-guion-linea-num" aria-hidden>{i + 1}</span>
                 <span className="rec-guion-linea-cuerpo">
-                  <span className="rec-guion-linea-titulo">{p.titulo || "Paso sin título"}</span>
-                  <span className="rec-guion-linea-texto">
+                  <span className="rec-guion-linea-titulo">{p.titulo || "Paso sin título"}{p.indicacion ? ", no se lee" : ""}</span>
+                  <span className={`rec-guion-linea-texto${p.indicacion ? " is-indicacion" : ""}`}>
                     {p.texto.trim() ? <TextoConCampos texto={p.texto} valores={valores} /> : <em>Sin texto</em>}
                   </span>
                 </span>

@@ -9,6 +9,12 @@ describe("lectura y nombre del estudio", () => {
     expect(resumenDeLectura(g(150))).toBe("1 paso, cerca de 1 minuto de lectura en voz alta.");
     expect(resumenDeLectura(g(450))).toBe("1 paso, cerca de 3 minutos de lectura en voz alta.");
   });
+  it("una indicación para el operador no cuenta como lectura, y marcarla queda por guardar", () => {
+    const a = g(300);
+    const b = { ...a, pasos: [...a.pasos, { id: "b", titulo: "Encuesta", texto: Array(300).fill("abra").join(" "), indicacion: true }] };
+    expect(minutosDeLectura(b)).toBe(2);
+    expect(mismoGuion(b, { ...b, pasos: b.pasos.map((p) => ({ ...p, indicacion: false })) })).toBe(false);
+  });
   it("el nombre de la llamada manda sobre el de la Ficha y su cambio queda por guardar", () => {
     expect(estudioEnLaLlamada({ estudio: " Encuesta de servicio " }, "Proyecto interno")).toBe("Encuesta de servicio");
     expect(estudioEnLaLlamada({ estudio: "" }, "Proyecto interno")).toBe("Proyecto interno");

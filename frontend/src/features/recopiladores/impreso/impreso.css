@@ -99,6 +99,7 @@
   font-size: 12pt;
   line-height: 1.45;
 }
+.rec-impresion .rec-imp-paso-texto.is-indicacion { font-size: 10.5pt; font-style: italic; }
 
 .rec-impresion .rec-guion-dato {
   padding: 0 0.6mm;
