@@ -14,7 +14,7 @@
 import type { ChipDeEntradaProps } from "../campanas/ChipDeEntrada";
 import type { ChromeStatusChip } from "../../../components/ModuleCommandBar";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
@@ -157,7 +157,12 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   }, [direccion?.pestana, direccion?.seccion, envio, focoDeLaUrl, hrefDe, navigate, panelDeLaUrl, pestana, seccion]);
 
   const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, envio)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
-  const pestanas = pestanasDeLaSeccion(seccion, envio);
+  // Al releer se conservan las pestañas del último envío; en la primera lectura van las comunes y la abierta.
+  const ultimoEnvio = useRef<{ campana: string; envio: typeof envio }>({ campana: campana.id, envio });
+  if (envio || ultimoEnvio.current.campana !== campana.id) ultimoEnvio.current = { campana: campana.id, envio };
+  const envioDelRiel = envio ?? (carga === "cargando" ? ultimoEnvio.current.envio : null);
+  const pestanas = pestanasDeLaSeccion(seccion, envioDelRiel)
+    .filter((t) => envioDelRiel || carga !== "cargando" || !t.variantes || t.id === pestana);
   const conRail = pestanas.length > 0;
   const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
   const copia = COPIA[seccion];
@@ -298,6 +303,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       chrome={(
         <BarraDeCampana
           tipo="territorial"
+          etapa={seccion}
           cabecera={cabecera}
           secciones={(
             <SectionPillbar

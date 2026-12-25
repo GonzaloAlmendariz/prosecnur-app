@@ -7,6 +7,8 @@ import { destinoPropuesto, gruposDeLaOferta, motivoDelGrupo, sePuedeCopiar, type
 
 type Props = { oferta: OfertaDeEstudio; eleccion: Eleccion; ocupado: boolean; onCambiar: (e: Eleccion) => void };
 
+const CON_CONTENIDO_DE_PARTIDA: readonly string[] = ["guion", "status", "codigos", "formatos", "ficha"];
+
 /** Lo que pasa en el destino elegido, o por qué no se puede. */
 function consecuencia(p: PiezaImportable, destino: string | undefined): string {
   if (!p.destinos.length) return p.motivo;
@@ -16,7 +18,9 @@ function consecuencia(p: PiezaImportable, destino: string | undefined): string {
   if (p.pieza === "correo") return p.enlaces ? `Crea una campaña. ${p.enlaces === 1 ? "Tiene 1 enlace escrito" : `Tiene ${p.enlaces} enlaces escritos`} por revisar` : "Crea una campaña";
   if (p.pieza === "secciones" || p.pieza === "logos") return "Se suman a los de este estudio";
   if (d.actual) return `Reemplaza lo actual: ${d.actual.charAt(0).toLowerCase()}${d.actual.slice(1)}`;
-  return d.nueva ? "Crea la campaña" : "";
+  if (d.nueva) return "Crea la campaña";
+  // Lo que la campaña trae sin que nadie lo haya editado también cambia a la vista.
+  return CON_CONTENIDO_DE_PARTIDA.includes(p.pieza) ? "Reemplaza el contenido de partida" : "";
 }
 
 /** "Guion de llamada, catálogo de Status, textos para el operador"; los correos, con su nombre propio. */
@@ -51,7 +55,7 @@ export function ElementosDelEstudio({ oferta, eleccion, ocupado, onCambiar }: Pr
                   <Casilla nombre={`Importar ${nombre}`} marcada={Boolean(destino)} deshabilitada={!libre || ocupado} onCambio={() => alternar(p)} />
                   <div className="rec-traer-texto">
                     <span><b>{nombre}</b><small>{[p.pieza !== "correo" && varias ? p.campana : "", p.resumen].filter(Boolean).join(", ")}</small></span>
-                    {nota ? <small className={libre && p.destinos.find((d) => d.id === destino)?.actual ? "is-reemplaza" : undefined}>{nota}</small> : null}
+                    {nota ? <small className={libre && (p.destinos.find((d) => d.id === destino) ?? destinoPropuesto(p))?.actual ? "is-reemplaza" : undefined}>{nota}</small> : null}
                     {p.detalle.length ? (
                       <details>
                         <summary>Contenido</summary>

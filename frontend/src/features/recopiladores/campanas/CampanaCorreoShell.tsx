@@ -153,6 +153,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
       chrome={(
         <BarraDeCampana
           tipo="correo"
+          etapa={seccion}
           cabecera={cabecera}
           secciones={secciones}
           onActualizar={actualizar}

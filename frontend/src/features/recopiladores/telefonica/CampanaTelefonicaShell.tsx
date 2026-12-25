@@ -150,6 +150,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       chrome={(
         <BarraDeCampana
           tipo="telefonica"
+          etapa={seccion}
           cabecera={cabecera}
           secciones={(
             <SectionPillbar

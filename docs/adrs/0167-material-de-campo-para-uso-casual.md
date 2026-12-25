@@ -27,7 +27,8 @@ con su globo. Es la variante de un módulo de uso esporádico: los demás rieles
 ### 2. Una campaña se retoma en su etapa
 
 `direccionDeApertura` resuelve la etapa: Seguimiento si Monitoreo ya leyó campo, Cierre si Seguimiento se cerró y, sin
-campo, la primera etapa que nadie cerró. Una campaña recién creada abre en Preparación.
+campo, la primera etapa que nadie cerró. Un correo con un envío fechado también abre en Seguimiento. Una campaña recién
+creada abre en Preparación.
 
 ### 3. "Importar de otro estudio" copia lo que el equipo ya escribió
 
@@ -42,7 +43,8 @@ campo, la primera etapa que nadie cerró. Una campaña recién creada abre en Pr
 - Es una copia, sin vínculo entre estudios (ADR 0113). El otro archivo solo se lee.
 - Nunca se copian casos, destinatarios, operadores, enlaces de la encuesta, recopiladores ni fechas. Los enlaces
   escritos dentro de un correo se cuentan y se avisan, porque pueden apuntar al otro estudio.
-- El diálogo dice qué reemplaza cada elemento. De entrada solo marca lo que no reemplaza nada. El contacto de
+- El diálogo dice qué reemplaza cada elemento. De entrada solo marca lo que no reemplaza nada escrito en este
+  estudio; si la campaña usa el contenido de partida, lo dice. El contacto de
   confirmación y los correos se eligen a mano.
 - La copia se aplica entera o no se aplica. Se deshace desde el aviso, salvo que algo se haya editado después.
 - Con dos campañas telefónicas, el mismo diálogo copia de una a otra.
@@ -50,7 +52,7 @@ campo, la primera etapa que nadie cerró. Una campaña recién creada abre en Pr
 
 ### 4. "Ver cómo funciona" en cada campaña
 
-El botón "?" de la barra abre un recorrido de cinco pasos como máximo sobre la pantalla real: etapas, cierre, menú,
+El botón de la barra, con su texto cuando cabe, abre un recorrido de cinco pasos como máximo sobre la pantalla real: etapas, cierre, menú,
 importar y pestañas. Se abre solo cuando la persona lo pide y no ejecuta acciones. Los textos están en
 `recorridoDeCampana.ts` y la pieza es del kit (`components/recorrido`). La lleva una pantalla con etapas, de uso
 esporádico y con efectos en otro módulo; una lista o un formulario claro no la necesitan.

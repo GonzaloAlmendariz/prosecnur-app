@@ -70,7 +70,7 @@ export function ElegirEstudio({ ocupado, entreCampanas, onElegir }: Props) {
           <label htmlFor={`${id}-ruta`}>Ruta del archivo .pulso</label>
           <span>
             <input id={`${id}-ruta`} type="text" value={ruta} placeholder="/ruta/al/estudio.pulso" onChange={(e) => setRuta(e.target.value)} />
-            <PulsoButton type="submit" variant="secondary" size="sm" disabled={ocupado || !ruta.trim()}>Leer</PulsoButton>
+            <PulsoButton type="submit" variant="secondary" size="sm" disabled={ocupado || !ruta.trim()}>Ver elementos</PulsoButton>
           </span>
         </form>
       )}

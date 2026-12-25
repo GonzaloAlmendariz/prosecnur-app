@@ -20,7 +20,7 @@ const CIERRE: Record<TipoConRecorrido, string> = {
   territorial: "Dice si Monitoreo recibe la muestra y la asignación de encuestadores.",
 };
 
-export function recorridoDeCampana(tipo: TipoConRecorrido): PasoDeRecorrido[] {
+export function recorridoDeCampana(tipo: TipoConRecorrido, etapa: string): PasoDeRecorrido[] {
   return [
     {
       en: '.rec-barra-campana [data-zone="secciones"] .pulso-phase-pillbar',
@@ -41,7 +41,9 @@ export function recorridoDeCampana(tipo: TipoConRecorrido): PasoDeRecorrido[] {
     {
       en: ".pulso-context-tab-rail",
       titulo: "Pestañas de la etapa",
-      texto: `En Preparación están ${PREPARACION[tipo]}. Se trabajan de arriba abajo, empezando por la primera.`,
+      texto: etapa === "preparacion"
+        ? `En Preparación están ${PREPARACION[tipo]}. Se trabajan de arriba abajo, empezando por la primera.`
+        : `Cada pestaña es una parte de esta etapa. En Preparación siguen ${PREPARACION[tipo]}, y se pueden editar con el campo empezado.`,
     },
   ];
 }

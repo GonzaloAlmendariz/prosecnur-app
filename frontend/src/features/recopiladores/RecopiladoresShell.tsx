@@ -376,6 +376,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       chrome={(
         <BarraDeCampana
           tipo="aulas"
+          etapa={direction.seccion}
           cabecera={cabecera}
           secciones={sectionSelector}
           onActualizar={() => { void refresh(); }}

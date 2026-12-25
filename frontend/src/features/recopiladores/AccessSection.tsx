@@ -479,7 +479,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
               aulasDelPlan > 0 ? (
                 <AulasSinAcceso codigos={titulares.map((u) => codigosDeUnidad.get(u.unit_id) || u.label)} />
               ) : (
-                <EstadoVacio icono={<Link2 size={16} aria-hidden />} titulo="Todavía no hay plan del que colgar accesos" />
+                <EstadoVacio icono={<Link2 size={16} aria-hidden />} titulo="Falta el plan de aulas para preparar los accesos" />
               )
             )}
           </>

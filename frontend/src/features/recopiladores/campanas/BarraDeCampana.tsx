@@ -28,6 +28,8 @@ import "./barraDeCampana.css";
 export type BarraDeCampanaProps = {
   /** Tipo de la campaña: con él, la barra ofrece "Ver cómo funciona". */
   tipo?: TipoConRecorrido;
+  /** Etapa abierta: el recorrido habla de sus pestañas. */
+  etapa?: string;
   /** Volver a la lista, tipo, nombre y menú de la campaña (`CabeceraDeCampana`, la arma MaterialCampoShell). */
   cabecera?: ReactNode;
   /**
@@ -63,6 +65,7 @@ function ajustarFilas(nodo: HTMLElement): boolean {
 
 export function BarraDeCampana({
   tipo,
+  etapa = "",
   cabecera = null,
   secciones,
   onActualizar,
@@ -107,9 +110,15 @@ export function BarraDeCampana({
         contexto={cabecera}
         secciones={secciones}
         herramientas={tipo ? (
-          <PulsoButton variant="icon" size="sm" aria-label="Ver cómo funciona" ayuda="Ver cómo funciona" aria-haspopup="dialog" onClick={() => setRecorrido(true)}>
-            <CircleHelp size={16} aria-hidden />
-          </PulsoButton>
+          densidad === "normal" ? (
+            <PulsoButton variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => setRecorrido(true)}>
+              <CircleHelp size={16} aria-hidden /> Ver cómo funciona
+            </PulsoButton>
+          ) : (
+            <PulsoButton variant="icon" size="sm" aria-label="Ver cómo funciona" ayuda="Ver cómo funciona" aria-haspopup="dialog" onClick={() => setRecorrido(true)}>
+              <CircleHelp size={16} aria-hidden />
+            </PulsoButton>
+          )
         ) : null}
         acciones={[{
           id: "refresh",
@@ -122,7 +131,7 @@ export function BarraDeCampana({
         }]}
         ariaLabel={ariaLabel}
       />
-      {tipo ? <RecorridoGuiado modulo="material-campo" pasos={recorridoDeCampana(tipo)} open={recorrido} onClose={() => setRecorrido(false)} /> : null}
+      {tipo ? <RecorridoGuiado modulo="material-campo" pasos={recorridoDeCampana(tipo, etapa)} open={recorrido} onClose={() => setRecorrido(false)} /> : null}
     </div>
   );
 }
