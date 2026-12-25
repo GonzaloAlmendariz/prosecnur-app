@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "r
 
 import { apiMailPreview } from "../../../api/materialMail";
 import { mensajeDeError } from "../../../components/errorPresentation";
+import { Alert } from "../../../components/Alert";
 import { Panel } from "../../../components/Panel";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -39,9 +40,11 @@ type Props = {
   /** Con dos envíos o más, la tarjeta ofrece elegir cuál se ve. */
   envios?: readonly { send_id: string; label: string }[];
   onSendId?: (sendId: string) => void;
+  /** Lo que conviene ver antes de dar por bueno este correo. */
+  avisos?: readonly string[];
 };
 
-export function PreviaDelCorreoGuardado({ campaignId, titulo = "Vista previa del correo", sendId = null, envios = [], onSendId }: Props) {
+export function PreviaDelCorreoGuardado({ campaignId, titulo = "Vista previa del correo", sendId = null, envios = [], onSendId, avisos = [] }: Props) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   const [dispositivo, setDispositivo] = useState<Dispositivo>("computadora");
   const [ancho, setAncho] = useState(0);
@@ -104,6 +107,7 @@ export function PreviaDelCorreoGuardado({ campaignId, titulo = "Vista previa del
           />
         </div>
       ) : null}
+      {avisos.map((a) => <Alert key={a} kind="warn">{a}</Alert>)}
       <div ref={marco} className="rec-previa-marco" data-qa-geometry-capacity="owned">
         {lectura.fase === "leyendo" ? (
           <p className="rec-previa-estado" role="status"><Loader2 size={14} className="pulso-spin" aria-hidden /> Pintando el correo</p>

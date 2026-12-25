@@ -14,7 +14,7 @@
 // - C4: un solo dueño de scroll vertical, el panel de la pestaña; la barra se
 //   queda pegada arriba y las tablas se desplazan en horizontal dentro de sí.
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -70,6 +70,7 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
   const refrescar = useContactosStore((s) => s.refrescar);
   const refresco = useContactosStore((s) => s.refresco);
   const noContactar = useNoContactar(campaignId, refrescar);
+  const origen = useRef<HTMLDivElement>(null);
   const limpiarFiltros = useContactosStore((s) => s.limpiarFiltros);
 
   // Una dirección con el panel y sin una fila no deja la ficha abierta sin contenido.
@@ -155,9 +156,14 @@ export function ContactosVista({ campaignId, cabecera = null, onCargando, onIrAI
                 abierta={filaAbierta}
                 onAbrir={(fila) => ficha.abrir(String(fila))}
                 onMarcar={noContactar.marcar}
+                accion={(
+                  <PulsoButton className="rec-contactos-ir-al-origen" variant="secondary" size="sm" onClick={() => origen.current?.scrollIntoView({ block: "start" })}>
+                    Lista importada y enlaces
+                  </PulsoButton>
+                )}
               />
             </div>
-            <div className="rec-contactos-der">
+            <div className="rec-contactos-der" ref={origen}>
               <ListaDelCorreo onCambio={refrescar} />
               <EnlaceDeEncuesta
                 efectivos={resumen?.efectivos ?? null}

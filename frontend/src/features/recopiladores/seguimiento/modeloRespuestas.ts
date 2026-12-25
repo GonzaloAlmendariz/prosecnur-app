@@ -21,7 +21,7 @@ const conteoConPct = (n: number, base: number) => (base > 0 ? `${formatoConteo(n
 export function cifrasDeLaCampana(c: Campana, siguiente: EnvioDeLaRuta | null): CifraEnTarjeta[] {
   const leida = c.respondieron !== null;
   return [
-    { id: "enlace", rotulo: "Contactos con enlace", valor: formatoConteo(c.con_enlace), de: c.personas, nota: "de los contactos válidos" },
+    { id: "enlace", rotulo: "Contactos con enlace", valor: conteoConPct(c.con_enlace, c.personas), nota: `de ${formatoConteo(c.personas)} correos válidos` },
     leida
       ? {
         id: "respondieron", rotulo: "Respondieron", valor: conteoConPct(c.respondieron ?? 0, c.con_enlace),
@@ -34,8 +34,8 @@ export function cifrasDeLaCampana(c: Campana, siguiente: EnvioDeLaRuta | null): 
       : []),
     siguiente
       ? {
-        id: "siguiente", rotulo: siguiente.label, valor: siguiente.llega_a.personas === null ? "Sin dato" : formatoConteo(siguiente.llega_a.personas),
-        nota: siguiente.llega_a.personas === null ? "se sabe al leer quién respondió" : "contactos lo reciben",
+        id: "siguiente", rotulo: `Reciben: ${siguiente.label}`, valor: siguiente.llega_a.personas === null ? "Sin dato" : formatoConteo(siguiente.llega_a.personas),
+        nota: siguiente.llega_a.personas === null ? "se sabe al leer quién respondió" : "es el próximo envío",
       }
       : { id: "siguiente", rotulo: "Envíos por salir", valor: "0" },
     { id: "lectura", rotulo: "Última lectura", valor: c.leido_en ? fechaHoraLegible(c.leido_en) : "Todavía no", ...(c.leido_en && c.sin_leer ? { nota: `${formatoConteo(c.sin_leer)} ${c.sin_leer === 1 ? "contacto entró" : "contactos entraron"} después` } : {}) },

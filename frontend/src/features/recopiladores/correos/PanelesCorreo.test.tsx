@@ -329,3 +329,35 @@ describe("PanelDestinatarios › cómo se leyó la lista", () => {
     expect(html).toContain("3 destinatarios");
   });
 });
+
+describe("asunto propio de un envío", () => {
+  const sobre = (envio: { label: string; subject: string; preheader: string }) => renderToStaticMarkup(
+    <PanelDeBloque
+      template={PLANTILLA}
+      seleccion="__sobre"
+      problemas={repartirProblemas([], PLANTILLA)}
+      persona={null}
+      propioDelEnvio={{ envio, onEditar: noop }}
+      onEditar={noop}
+      onEditarBloque={noop}
+      onDestino={noop}
+      onMover={noop}
+      onQuitar={noop}
+      onAbrirIdentidad={noop}
+    />,
+  );
+
+  it("el campo muestra el del envío y dice cuál es el general", () => {
+    const html = sobre({ label: "Recordatorio 1", subject: "Últimos días", preheader: "" });
+    expect(html).toContain("Asunto de Recordatorio 1");
+    expect(html).toContain('value="Últimos días"');
+    expect(html).toContain("Vacío, usa el general: &quot;Perfil 2026: invitación&quot;.");
+    expect(html).not.toContain("Texto de vista previa de");
+  });
+
+  it("sin asunto propio, el campo es el general", () => {
+    const html = sobre({ label: "Invitación", subject: "", preheader: "" });
+    expect(html).toContain('value="Perfil 2026: invitación"');
+    expect(html).not.toContain("Solo de este envío");
+  });
+});

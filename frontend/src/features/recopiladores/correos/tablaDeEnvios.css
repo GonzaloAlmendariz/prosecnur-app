@@ -2,7 +2,7 @@
 
 /* PulsoTable pinta una línea por celda; el nombre lleva a quién va en su segunda línea y los pendientes crecen hacia abajo. */
 .rec-tabenv .pulso-table td { vertical-align: middle; }
-.rec-tabenv .pulso-table td:is(:first-child, :last-child) {
+.rec-tabenv .pulso-table td:is(:nth-child(-n + 2), :last-child) {
   height: auto;
   min-height: var(--pulso-density-row);
   padding-top: var(--pulso-space-2);
@@ -11,7 +11,8 @@
 }
 .rec-tabenv-falta { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .rec-tabenv-falta li { font-size: var(--pulso-type-caption-size); line-height: 1.35; }
-.rec-tabenv-falta li.is-aviso { display: flex; align-items: center; gap: 4px; color: var(--pulso-warn-fg); }
+.rec-tabenv-falta li.is-aviso { display: flex; align-items: flex-start; gap: 4px; color: var(--pulso-warn-fg); }
+.rec-tabenv-falta li.is-aviso svg { flex: none; margin-top: 2px; }
 .rec-tabenv-falta a { color: var(--pulso-module-fieldkit); text-decoration: underline; text-underline-offset: 2px; }
 .rec-tabenv-falta a:focus-visible { outline: var(--mov-foco); outline-offset: 2px; border-radius: 2px; }
 

@@ -12,7 +12,7 @@
 .rec-envcam > .rec-envdet { grid-area: detalle; }
 .rec-envcam > .rec-calenv-panel { grid-area: calendario; }
 .rec-envcam > .pulso-panel { margin-bottom: 0; }
-@media (max-width: 1100px) {
+@container rec-correo-vista (max-width: 1135px) {
   .rec-envcam {
     grid-template-areas: "tabla" "detalle" "calendario";
     grid-template-columns: minmax(0, 1fr);

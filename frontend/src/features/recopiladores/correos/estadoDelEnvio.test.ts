@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizarEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../api/mailchimpRuta";
-import { leerEnvio, programadosTrasElCierre } from "./estadoDelEnvio";
+import { fechasTrasElCierre, leerEnvio, programadosTrasElCierre } from "./estadoDelEnvio";
 
 const LISTO = { listo: true, errores: 0, avisos: 0, bloquea_audiencia: [] };
 
@@ -123,4 +123,15 @@ describe("envíos frente al cierre del campo", () => {
     expect(programadosTrasElCierre(conRecordatorio("2026-12-11", "2026-12-12", { estado: "save", send_time: "", emails_sent: 0 }))).toBe("");
     expect(claves(conRecordatorio("2026-12-11", "2026-12-12", { estado: "sent", send_time: "2026-12-12T15:00:00Z", emails_sent: 6 }))).toEqual([]);
   });
+});
+
+test("las fechas del texto que pasan del cierre se leen del envío que se mira", () => {
+  const punto = (detail: string) => ({ code: "field_dates", status: "warning", title: "Fechas del campo", detail, block_id: null });
+  const e = campana({}, [
+    { send_id: "invitacion", kind: "invitacion", label: "Invitación", date: "", revision: { ...LISTO, puntos: [punto("De la invitación.")] } },
+    { send_id: "r1", kind: "recordatorio", label: "Recordatorio 1", date: "", revision: { ...LISTO, puntos: [{ ...punto("Otro."), code: "subject" }] } },
+  ]);
+  expect(fechasTrasElCierre(e, "invitacion")).toEqual(["De la invitación."]);
+  expect(fechasTrasElCierre(e, "r1")).toEqual([]);
+  expect(fechasTrasElCierre(null, null)).toEqual([]);
 });

@@ -96,6 +96,7 @@ test_that("router de Recopiladores declara exactamente las rutas V1 (diecinueve 
     "/api/recopiladores/mail-revision",
     "/api/recopiladores/mail-textos-word",
     "/api/recopiladores/mail-recipients/import",
+    "/api/recopiladores/mail-recipients/restaurar",
     "/api/recopiladores/mail-recipients",
     "/api/recopiladores/mail-recipients/mapping",
     # «Actualizar quién respondió» y Mailchimp (jobs con avance). Faltaban en

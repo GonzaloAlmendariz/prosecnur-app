@@ -249,8 +249,8 @@
 .rec-ruta-bloque {
   display: grid;
   gap: var(--pulso-space-3);
-  max-width: 760px;
 }
+.rec-ruta-bloque > :is(p, form, fieldset) { max-width: 760px; }
 
 .rec-ruta-texto {
   color: var(--pulso-text);

@@ -31,7 +31,7 @@ export function GuiaDelEditor() {
     <p className="rec-guia" role="note">
       <MousePointer2 size={15} aria-hidden />
       <span>
-        <b>Haz clic en un texto para editarlo.</b> El "+" inserta un bloque.
+        <b>Los textos se editan con un clic.</b> El "+" inserta un bloque y la manija lo mueve. Los errores van en rojo y los avisos, en ámbar.
       </span>
       <button type="button" className="rec-guia-cerrar" onClick={cerrar}>
         <X size={13} aria-hidden /> Entendido

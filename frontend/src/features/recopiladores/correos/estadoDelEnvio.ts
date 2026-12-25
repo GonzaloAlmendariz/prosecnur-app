@@ -89,6 +89,12 @@ export function saleTrasElCierre(e: EstadoDeLaRuta, s: EnvioDeLaRuta): boolean {
   return !yaSalio(s) && ES_FECHA.test(e.cierre) && ES_FECHA.test(dia) && dia > e.cierre;
 }
 
+/** Las fechas del texto que pasan del cierre del campo, para verlas junto al correo que se prueba o se aprueba. */
+export function fechasTrasElCierre(e: EstadoDeLaRuta | null, sendId: string | null): string[] {
+  const s = e?.envios.find((x) => x.send_id === sendId) ?? e?.envios[0];
+  return (s?.revision?.puntos ?? []).filter((p) => p.code === "field_dates").map((p) => p.detail);
+}
+
 /** Los envíos que Mailchimp mandará con el campo cerrado si nadie los cancela allá. Vacío si no hay ninguno. */
 export function programadosTrasElCierre(e: EstadoDeLaRuta): string {
   const suyos = e.envios.filter((s) => s.borrador?.mailchimp?.estado === "schedule" && saleTrasElCierre(e, s)).map((s) => s.label);
@@ -144,7 +150,8 @@ export function leerEnvio(
   const avisos: AvisoDelEnvio[] = [];
   const dia = diaDeSalida(s);
   if (!salio && ES_FECHA.test(dia) && dia < opciones.hoy) avisos.push({ clave: "fecha_pasada", texto: "La fecha ya pasó y no salió" });
-  if (saleTrasElCierre(e, s)) avisos.push({ clave: "tras_el_cierre", texto: `Sale el ${fechaCorta(dia)}, después del cierre del campo (${fechaCorta(e.cierre)})` });
+  // Con la fecha ya vencida basta ese aviso: primero hay que ponerle otra.
+  else if (saleTrasElCierre(e, s)) avisos.push({ clave: "tras_el_cierre", texto: `Sale el ${fechaCorta(dia)}, después del cierre del campo (${fechaCorta(e.cierre)})` });
   if (e.aprobacion?.estado === "cambio_despues") avisos.push({ clave: "cambio_despues", texto: "El correo cambió después de aprobarlo" });
   if (st === "borrado") avisos.push({ clave: "borrado", texto: "El borrador se borró en Mailchimp" });
   // M1: la revisión de Mailchimp del borrador sin enviar (lo que su botón Send bloquearía o advertiría).
