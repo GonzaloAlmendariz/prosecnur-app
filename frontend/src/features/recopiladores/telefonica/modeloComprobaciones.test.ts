@@ -91,6 +91,18 @@ describe("reparto y guion en la revisión", () => {
     expect(filas({ sin_asignar: {} })).toHaveLength(2);
   });
 
+  it("el guion falta si menciona al estudio y la Ficha no tiene su nombre", () => {
+    const guion = (estudio: string, deLaFicha: string | undefined, texto = "Le llamo por {{Estudio}}.") => comprobacionDelGuion(normalizarGuion({
+      campaign_id: "telefonica.principal", campos: ["Estudio"], estudio, pasos: [{ id: "a", titulo: "Saludo", texto }], objeciones: [],
+    }), deLaFicha);
+    expect(guion("", "")).toMatchObject({ ok: false, detalle: "Falta completar el nombre del estudio" });
+    expect(guion("Satisfacción 2026", "").ok).toBe(true);
+    expect(guion("", "Satisfacción 2026").ok).toBe(true);
+    expect(guion("", "", "Buenos días.").ok).toBe(true);
+    // La Ficha no se pudo leer: no se afirma que falte.
+    expect(guion("", undefined).ok).toBe(true);
+  });
+
   it("el guion falta mientras tenga datos entre corchetes o un campo que ya no existe", () => {
     const guion = (texto: string, campos = ["Nombre"]) => comprobacionDelGuion(normalizarGuion({
       campaign_id: "telefonica.principal", campos, pasos: [{ id: "a", titulo: "Saludo", texto }], objeciones: [],

@@ -54,7 +54,7 @@ import "./guion.css";
 type Props = {
   campaignId: string;
   config: ConfigTelefonica;
-  /** Nombre del estudio para {{Estudio}}. */
+  /** Nombre del estudio para {{Estudio}}; vacío si la Ficha no lo declara. */
   estudio: string;
   onListo?: (listo: boolean) => void;
 };
@@ -231,7 +231,7 @@ export function GuionDeLlamada({ campaignId, config, estudio, onListo }: Props) 
                 size="sm"
                 value={borrador.estudio ?? ""}
                 maxLength={GUION_ESTUDIO_MAX}
-                placeholder={estudio}
+                placeholder={estudio || "Nombre con que se menciona el estudio"}
                 onChange={(e) => { const v = e.target.value; setRecienGuardado(false); setBorrador((b) => ({ ...b, estudio: v })); }}
               />
             </label>

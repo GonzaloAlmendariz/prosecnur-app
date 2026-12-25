@@ -8,7 +8,7 @@ import type { GuionTelefonico } from "../../../api/materialTelefonicaGuion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { Etapa } from "../campanas/etapas";
 import { textoSinEntregar } from "./modeloSinEntregar";
-import { problemasDelGuion, rellenosPendientes } from "./guion/modeloGuion";
+import { faltaElEstudio, problemasDelGuion, rellenosPendientes } from "./guion/modeloGuion";
 
 export type Comprobacion = {
   id: string;
@@ -136,15 +136,15 @@ export function comprobacionesDeCasos(r: RevisionTelefonica): Comprobacion[] {
   ];
 }
 
-/** El guion se puede leer en la llamada: sin datos entre corchetes por completar ni campos que ya no existen. */
-export function comprobacionDelGuion(g: GuionTelefonico): Comprobacion {
+/** El guion se puede leer en la llamada: sin datos entre corchetes por completar, con el nombre del estudio y sin campos que ya no existen. */
+export function comprobacionDelGuion(g: GuionTelefonico, estudioDeLaFicha?: string): Comprobacion {
   const problemas = problemasDelGuion(g, g.campos);
-  const rellenos = rellenosPendientes(g);
+  const rellenos = [...rellenosPendientes(g), ...(faltaElEstudio(g, estudioDeLaFicha) ? ["el nombre del estudio"] : [])];
   return {
     id: "guion", rotulo: "Guion de llamada", seccion: "preparacion", pestana: "guion",
     ok: !problemas.length && !rellenos.length,
     detalle: problemas[0]?.replace(/\.$/, "") ?? (rellenos.length
-      ? `Falta completar ${rellenos.join(", ")}`
+      ? `Falta completar ${enumerar(rellenos)}`
       : `${plural(g.pasos.length, "paso", "pasos")} y ${plural(g.objeciones.length, "objeción preparada", "objeciones preparadas")}`),
   };
 }

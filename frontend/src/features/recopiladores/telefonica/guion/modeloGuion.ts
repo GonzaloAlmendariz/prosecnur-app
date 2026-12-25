@@ -69,6 +69,13 @@ export function estudioEnLaLlamada(g: Pick<BorradorDelGuion, "estudio">, deLaFic
   return g.estudio?.trim() || deLaFicha;
 }
 
+/** El guion menciona al estudio y nadie declaró su nombre. `deLaFicha` sin definir es que la Ficha no se pudo leer: no se afirma. */
+export function faltaElEstudio(g: BorradorDelGuion, deLaFicha: string | undefined): boolean {
+  if (deLaFicha === undefined || estudioEnLaLlamada(g, deLaFicha)) return false;
+  return [...g.pasos.map((p) => p.texto), ...g.objeciones.map((o) => o.respuesta)]
+    .some((t) => trozosDe(t, {}).some((x) => x.tipo === "campo" && x.campo === "Estudio"));
+}
+
 export function mismoGuion(a: BorradorDelGuion, b: BorradorDelGuion): boolean {
   const p = (x: PasoDelGuion) => `${x.id}\u0000${x.titulo.trim()}\u0000${x.texto.trim()}\u0000${Boolean(x.indicacion)}`;
   const o = (x: ObjecionDelGuion) => `${x.id}\u0000${x.objecion.trim()}\u0000${x.respuesta.trim()}`;

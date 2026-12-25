@@ -1,11 +1,10 @@
 // Revisión de la campaña telefónica (ADR 0161): lo que debe estar listo antes de salir a campo, cada
 // punto con su enlace a la pestaña que lo resuelve.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { apiRevisionTelefonica, type CasoRevisado, type RevisionTelefonica } from "../../../api/materialTelefonicaCasos";
-import { apiGuionTelefonico, type GuionTelefonico } from "../../../api/materialTelefonicaGuion";
+import type { CasoRevisado } from "../../../api/materialTelefonicaCasos";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { Dialog } from "../../../components/Dialog";
@@ -15,13 +14,14 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { AlertTriangle, CheckCircle2, ListChecks, Phone } from "../../../vendor/lucide-react";
 import type { Etapa } from "../campanas/etapas";
-import { comprobacionDelGuion, comprobacionesDeCasos, comprobacionesTelefonicas, type Comprobacion } from "./modeloComprobaciones";
+import type { Comprobacion } from "./modeloComprobaciones";
+import type { RevisionDeLaCampana } from "./useRevisionDeLaCampana";
 
 type Props = {
   config: ConfigTelefonica | null;
+  /** La revisión de la campaña, que también da la marca de la barra. */
+  lectura: RevisionDeLaCampana;
   hrefDe: (seccion: Etapa, pestana: string) => string;
-  /** Cuántos puntos faltan, cuando ya se leyó todo. */
-  onFaltan?: (faltan: number) => void;
 };
 
 const COLUMNAS: PulsoTableColumna<CasoRevisado>[] = [
@@ -31,51 +31,10 @@ const COLUMNAS: PulsoTableColumna<CasoRevisado>[] = [
   { id: "responsable", encabezado: "Operador", ancho: 170, celda: (c) => c.responsable || "Sin asignar", valor: (c) => c.responsable },
 ];
 
-/** La revisión de los casos, que cruza el libro con la última lectura de Monitoreo: llega después de la configuración. */
-function useRevisionDeCasos(config: ConfigTelefonica | null) {
-  const [revision, setRevision] = useState<RevisionTelefonica | null>(null);
-  const [fase, setFase] = useState<"leyendo" | "lista" | "error">("leyendo");
-  const [intento, setIntento] = useState(0);
-  const id = config?.campaign_id ?? "";
-  const rev = config?.revision ?? 0;
-  useEffect(() => {
-    if (!id) return undefined;
-    const ctl = new AbortController();
-    setFase("leyendo");
-    apiRevisionTelefonica(id, ctl.signal)
-      .then((r) => { setRevision(r); setFase("lista"); })
-      .catch(() => { if (!ctl.signal.aborted) setFase("error"); });
-    return () => ctl.abort();
-  }, [id, rev, intento]);
-  return { revision, fase, reintentar: () => setIntento((n) => n + 1) };
-}
-
-/** El guion de la campaña; mientras no llega, la revisión no tiene su fila. */
-function useGuion(id: string) {
-  const [guion, setGuion] = useState<GuionTelefonico | null>(null);
-  useEffect(() => {
-    if (!id) return undefined;
-    let vigente = true;
-    apiGuionTelefonico(id).then((g) => { if (vigente) setGuion(g); }).catch(() => undefined);
-    return () => { vigente = false; };
-  }, [id]);
-  return guion;
-}
-
-export function ComprobacionesTelefonicas({ config, hrefDe, onFaltan }: Props) {
-  const { revision, fase, reintentar } = useRevisionDeCasos(config);
-  const guion = useGuion(config?.campaign_id ?? "");
-  const filas = config ? [
-    ...comprobacionesTelefonicas(config),
-    ...(guion ? [comprobacionDelGuion(guion)] : []),
-    ...(revision ? comprobacionesDeCasos(revision) : []),
-    // Lo que falta va primero; dentro de cada grupo se conserva el orden de la campaña.
-  ].sort((a, b) => Number(a.ok) - Number(b.ok)) : [];
-  const faltan = filas.filter((f) => !f.ok).length;
+export function ComprobacionesTelefonicas({ config, lectura, hrefDe }: Props) {
+  const { revision, fase, puntos: filas, faltan, completa, reintentar } = lectura;
   // Con la base ya entregada, la revisión es de una campaña en marcha.
   const enCampo = Boolean(revision?.sinEntregar);
-  const completa = Boolean(guion) && fase === "lista";
-  useEffect(() => { if (completa) onFaltan?.(faltan); }, [completa, faltan, onFaltan]);
   const [abierta, setAbierta] = useState<Comprobacion | null>(null);
   if (!config) {
     return (
