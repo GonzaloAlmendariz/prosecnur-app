@@ -830,6 +830,10 @@ export async function apiRecopiladoresMaterialsRender(input: {
   page?: number;
   resolved_access?: Record<string, string>;
   audience?: "field_team" | "client" | "internal";
+  /** Unidades a dibujar, en ese orden; sin esto salen todas las de la instancia. */
+  unit_refs?: readonly string[];
+  /** Carpetas del ZIP por facultad, o la relación y las fichas de cada aplicador. */
+  agrupar?: "facultad" | "aplicador";
 }) {
   const raw = await handle<unknown>(await apiFetch(
     "/api/recopiladores/materials/render",
