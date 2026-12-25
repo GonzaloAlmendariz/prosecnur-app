@@ -18,7 +18,7 @@ export type GuionTelefonico = {
   propio: boolean;
   revision: number;
   actualizado_en: string | null;
-  /** Los campos que admite el texto, sin llaves: Nombre, Operador, Estudio. */
+  /** Los campos que admite el texto, sin llaves: Nombre, Operador, Estudio y los estratos que el operador ve en su hoja. */
   campos: string[];
   pasos: PasoDelGuion[];
   objeciones: ObjecionDelGuion[];

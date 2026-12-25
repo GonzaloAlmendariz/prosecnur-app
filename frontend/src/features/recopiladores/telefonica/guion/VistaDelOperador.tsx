@@ -47,7 +47,7 @@ export function VistaDelOperador({ borrador, config, estudio, activo, onElegirPa
     if (caso.responsable) setOperador((o) => (o === (operadores[0] ?? SIN_OPERADOR) ? caso.responsable : o));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caso]);
-  const valores = { Nombre: nombre, Operador: operador, Estudio: estudio };
+  const valores = { ...caso?.datos, Nombre: nombre, Operador: operador, Estudio: estudio };
   const grupos = statusPorClase(config.status);
 
   return (

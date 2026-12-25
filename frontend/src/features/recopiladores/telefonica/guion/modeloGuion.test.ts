@@ -48,7 +48,7 @@ describe("modeloGuion", () => {
     const p = problemasDelGuion({ pasos: [{ id: "a", titulo: "", texto: "Hola {{Apellido}}" }], objeciones: [{ id: "o", objecion: "X", respuesta: "" }] }, CAMPOS);
     expect(p).toEqual([
       "Falta el título del paso 1.",
-      "El paso 1 usa {{Apellido}}, que no es un campo.",
+      "El paso 1 usa {{Apellido}}, que no es un campo de esta campaña.",
       "Falta la respuesta de la objeción 1.",
     ]);
     expect(problemasDelGuion({ pasos: [], objeciones: [] }, CAMPOS)).toEqual(["El guion necesita al menos un paso."]);
