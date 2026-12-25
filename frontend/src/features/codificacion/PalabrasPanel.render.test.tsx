@@ -43,7 +43,7 @@ describe("PalabrasCuerpo", () => {
     expect(html).toContain("estudiantes");
     expect(html).toContain("<strong>11</strong> personas");
 
-    expect(html).toContain('type="checkbox"');
+    expect(html).toContain('role="switch"');
     expect(html).toContain("Se muestra como &quot;estudiantes&quot;");
     expect(html).toContain('aria-label="Deshacer el grupo &quot;estudiantes&quot;"');
     expect(html).toContain("13 personas");
@@ -53,7 +53,7 @@ describe("PalabrasCuerpo", () => {
     expect(html).toContain("Palabras más frecuentes");
     expect(html).toContain("Palabras excluidas");
     expect(html).toContain('aria-label="Volver a contar &quot;gracias&quot;"');
-    // La misma fila del estandarizador de respuestas: check, texto y conteo.
+    // La misma fila del estandarizador de respuestas: interruptor, texto y conteo.
     expect(html).toContain("pulso-cv2-resp-row");
     expect(html).toContain('aria-label="Marcar &quot;docentes&quot;"');
     // La excluida no está entre las frecuentes.

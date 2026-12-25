@@ -73,16 +73,6 @@ const KIT = new Set([
  * hoy: 79 en 53 archivos. Solo baja.
  */
 const SNAPSHOT_CASILLAS: Record<string, number> = {
-  "features/analitica/panes/ComparativosLista.tsx": 2,
-  "features/carga/ArmonizacionFilaEditor.tsx": 1,
-  // L6: las 3 casillas de BasesPanel se fueron con el asistente independiente y su auditoría.
-  // R21: la casilla de marcar se movió con la tabla del mapa a MapaDeCodigosSegmento.
-  "features/carga/segmentos/MapaDeCodigosSegmento.tsx": 1,
-  "features/codificacion/PalabrasPanel.tsx": 1,
-  "features/codificacion/RespuestasCodificador.tsx": 1,
-  "features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 3,
-  "features/monitoreo/profiles/aulas/AulasFiltrosDeEfectiva.tsx": 1,
-  "features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 4,
   "features/recopiladores/AccessSection.tsx": 1,
   // Elegir a qué campañas aplicar (L16): selección múltiple, no un booleano.
   "features/recopiladores/correos/AplicarAHermanas.tsx": 1,

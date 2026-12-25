@@ -3,6 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Grupo, RespuestaUnica } from "../../../api/codificacion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PULSO_TABLE_UMBRAL_VIRTUAL } from "../../../components/PulsoTable";
+import { InterruptorDeRespuesta } from "../InterruptorDeRespuesta";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ArrowDown, ArrowUp, Inbox, Search } from "../../../vendor/lucide-react";
 import { BuscadorRespuestas } from "./BuscadorRespuestas";
@@ -309,14 +310,11 @@ export function TablaCodificar({
               <div role="row" aria-rowindex={1} className="pulso-ct-cab-fila">
                 {conCasillas ? (
                   <div role="columnheader" className="pulso-ct-c-elegir">
-                    {/* Elegir todas las filas a la vista: botón de dos estados, como la elección de una fila. */}
-                    <button
-                      type="button"
-                      className="pulso-ct-casilla"
-                      aria-pressed={todasElegidas ? true : algunaElegida ? "mixed" : false}
-                      aria-label={todasElegidas ? "Soltar todas las respuestas a la vista" : "Elegir todas las respuestas a la vista"}
+                    <InterruptorDeRespuesta
+                      elegida={todasElegidas ? true : algunaElegida ? "mixed" : false}
+                      nombre="Elegir todas las respuestas a la vista"
                       title={todasElegidas ? "Soltar todas" : "Elegir todas"}
-                      onClick={() => onAlternar?.(todasElegidas ? visiblesClaves.filter((c) => elegidas?.has(c)) : visiblesClaves.filter((c) => !elegidas?.has(c)))}
+                      onAlternar={() => onAlternar?.(todasElegidas ? visiblesClaves.filter((c) => elegidas?.has(c)) : visiblesClaves.filter((c) => !elegidas?.has(c)))}
                     />
                   </div>
                 ) : null}
