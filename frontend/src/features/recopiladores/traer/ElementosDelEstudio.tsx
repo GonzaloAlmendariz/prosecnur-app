@@ -53,7 +53,7 @@ export function ElementosDelEstudio({ oferta, eleccion, ocupado, onCambiar }: Pr
       {gruposDeLaOferta(oferta).map((g) => (motivoDelGrupo(g.piezas) ? (
         <section key={g.titulo} className="rec-traer-grupo" aria-label={g.titulo}>
           <h3>{g.titulo}</h3>
-          <p className="rec-traer-nota">{nombresDe(g.piezas)}. {motivoDelGrupo(g.piezas)}</p>
+          <p className="rec-traer-nota">{nombresDe(g.piezas)}. {motivoDelGrupo(g.piezas).replace(/\.?$/, ".")}</p>
         </section>
       ) : (
         <section key={g.titulo} className="rec-traer-grupo" aria-label={g.titulo}>

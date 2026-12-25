@@ -175,7 +175,7 @@ export function ListaDeCampanas({
             />
           </section>
         ) : soloFaltaLaMuestra(registro) ? (
-          <div className="rec-campanas-vacio" data-qa-geometry-capacity="owned">
+          <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
             <EstadoVacio
               tamano="normal"
               icono={<Layers size={18} />}
