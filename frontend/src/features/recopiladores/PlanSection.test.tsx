@@ -75,7 +75,7 @@ describe("rol de cada unidad, traducido igual que la ficha impresa", () => {
     // este test protege de verdad sigue en pie: que ninguna clave del motor
     // salga cruda, abajo.
     // Las reservas de cadena y el banco ya NO son filas de la tabla: la lista
-    // primaria son las titulares y el plan B se cuenta —«1 reserva»— hasta que
+    // primaria son las titulares y el plan B se cuenta —"1 reemplazo"— hasta que
     // alguien lo despliega. La traducción de sus roles sigue viva y se prueba
     // sobre el modelo en `lib/cadenaOperativa.test.ts` y al desplegar.
     expect(markup).toContain("1 reemplazo");
@@ -145,7 +145,7 @@ describe("de quién es reemplazo cada reserva", () => {
     // Un titular nunca se anuncia como reemplazo de nadie.
     expect(unitRoleLabel(titular, titular)).toBe("Titular");
     // Y el banco no cuelga de ninguna cadena.
-    expect(unitRoleLabel({ role: "extra_reserve_pool", dimensions: {} })).toBe("Reserva adicional");
+    expect(unitRoleLabel({ role: "extra_reserve_pool", dimensions: {} })).toBe("Adicional");
   });
 });
 

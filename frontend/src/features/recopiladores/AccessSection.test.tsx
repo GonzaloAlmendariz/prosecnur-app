@@ -99,14 +99,14 @@ describe("H27 — procedencia del deployment_active deducido", () => {
 
   it("con target.deployment_active deducido, el interruptor sale encendido y con su procedencia", () => {
     const markup = renderDerivado(["target.deployment_active"]);
-    expect(markup).toMatch(/aria-checked="true"[^>]*aria-describedby="rec-activo-deducido"/);
+    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-describedby="[^"]*rec-activo-deducido/);
     expect(markup).toContain("Deducido del último chequeo.");
     expect(markup).toContain(">Confirmar<");
   });
 
   it("sin derivados, el interruptor encendido es un dato observado y no lleva marca", () => {
     const markup = renderDerivado([]);
-    expect(markup).toContain('aria-checked="true"');
+    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"/);
     expect(markup).not.toContain("Deducido del último chequeo");
     expect(markup).not.toContain("rec-activo-deducido");
   });

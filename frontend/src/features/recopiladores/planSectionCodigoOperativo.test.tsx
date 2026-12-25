@@ -60,7 +60,7 @@ describe("la tabla del plan habla en códigos de campo", () => {
     ]);
     expect(html).toContain("Curso-horario");
     expect(html).toContain("Reemplazos");
-    expect(html).toContain("1 reemplazo");
+    expect(html).toContain('"1 reemplazo"');
     expect(html).not.toContain(">M2<");
   });
 
@@ -127,7 +127,7 @@ describe("la tabla lista titulares y cuenta sus reservas", () => {
     const html = render([
       u("CH 1", "titular", 1), u("R 1.1", "chain_reserve", 1, 1, "CH 1"),
     ]);
-    expect(html).toContain("1 reemplazo");
+    expect(html).toContain('"1 reemplazo"');
     expect(html).not.toContain("1 reemplazos");
   });
 

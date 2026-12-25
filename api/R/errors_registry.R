@@ -282,6 +282,9 @@ errores_registrados <- function() {
     # Pieza que no existe; también la lanza collection_territorial_leeme.R cuando el LEEME se pide por UMP (422).
     "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA",                  "collection_territorial_papel.R",    "422",
     "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD",                 "collection_territorial_papel.R",    "404",
+    # Material por encuestador y reemplazos puntuales (ADR 0170).
+    "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR",              "collection_territorial_por_encuestador.R", "422",
+    "E_COLLECTION_TERRITORIAL_REEMPLAZO",                    "collection_territorial_reemplazos.R", "404",
     # Dimensión de la cuota en columnas de la hoja de conteo (etapa 10).
     "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS",           "collection_territorial_papel.R",    "422",
     # Hojas de conteo pendientes: sin corte de Monitoreo o sin cuotas por completar.
@@ -711,6 +714,7 @@ errores_registrados <- function() {
     "E_COLLECTION_MATERIAL_INSTANCE_NOT_FOUND",              "collection_materials.R",            "404",
     "E_COLLECTION_MATERIAL_INSTANCE_STALE",                  "collection_materials.R",            "409",
     "E_COLLECTION_MATERIAL_RENDER_INVALID",                  "collection_materials.R",            "422",
+    "E_COLLECTION_MATERIAL_SIN_REPARTO",                     "collection_materials_seleccion.R",  "409",
     "E_COLLECTION_MATERIAL_TEMPLATE_INVALID",                "collection_materials.R",            "422",
     "E_COLLECTION_PLAN_INVALID",                             "collection_engine.R",               "422",
     "E_COLLECTION_PLAN_REQUIRED",                            "collection_engine.R",               "409",

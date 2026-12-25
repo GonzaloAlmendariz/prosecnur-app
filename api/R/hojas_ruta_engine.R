@@ -4973,6 +4973,7 @@ hojas_ruta_generar_reemplazos_manual_pdf <- function(config = list(), sample = N
     stop(as.character(blocking[[1]]$message %||% "No se pudieron generar reemplazos puntuales."), call. = FALSE)
   }
   replacements <- .hojas_ruta_apply_replacement_route_ranges(assignment$blocks, blocks)
+  replacements <- material_territorial_continuar_orden(replacements, replacement_existing)
   replacements <- .hojas_ruta_add_operational_values(replacements, manual_cfg)
   replacements <- .hojas_ruta_order_replacements(replacements)
   if (!nrow(replacements)) {

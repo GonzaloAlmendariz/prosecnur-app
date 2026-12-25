@@ -10,7 +10,7 @@ import type { FilaDeFormulario } from "./modeloFormularioDeCaptura";
 const COLUMNAS: readonly PulsoTableColumna<FilaDeFormulario>[] = [
   { id: "nombre", encabezado: "Formulario", ancho: 300, celda: (f) => <strong title={f.id}>{f.nombre}</strong> },
   { id: "plataforma", encabezado: "Plataforma", ancho: 130, celda: (f) => f.plataforma },
-  { id: "listos", encabezado: "Enlaces listos", ancho: 120, tipo: "cifra", celda: (f) => f.listos },
+  { id: "listos", encabezado: "Enlaces listos", ancho: 150, tipo: "cifra", celda: (f) => f.listos },
   { id: "lectura", encabezado: "Última lectura", ancho: 190, celda: (f) => f.ultimaLectura },
   { id: "estado", encabezado: "Estado", ancho: 160, celda: (f) => <EstadoChip label={f.estado.rotulo} tone={f.estado.tono} /> },
 ];

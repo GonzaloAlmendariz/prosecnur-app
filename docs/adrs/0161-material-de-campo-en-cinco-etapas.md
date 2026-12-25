@@ -41,10 +41,10 @@ Las pestañas de cada sección dependen del canal:
 
 | Sección | Correo | Telefónica | Aulas | Territorial |
 |---|---|---|---|---|
-| Preparación | Contactos, Reglas, Editor, Envíos | Casos, Operadores, Status del barrido, Libro de barrido, Guion | Origen de la lista, Cursos-horario, Canales, Vinculación, Tipos de ficha, Editor | Origen de la muestra o Zonas y cuotas, las hojas, Códigos, Credenciales |
+| Preparación | Contactos, Reglas, Editor, Envíos | Casos, Operadores, Status del barrido, Libro de barrido, Guion | Origen de la lista, Cursos-horario, Formulario, Enlaces por aula, Tipos de ficha, Editor | Origen de la muestra o Zonas y cuotas, las hojas, Códigos, Credenciales |
 | Revisión | Lista de prueba, Aprobación del cliente | Comprobaciones | Fichas del lote | Material de una UMP |
 | Salida a campo | Envío por Mailchimp | Asignación a operadores, Entrega al equipo | Paquetes, Plantillas del equipo | Plan de campo, Paquetes |
-| Seguimiento | Quién respondió, Flujo de respuesta, Prueba de horarios, Correo personal | Cortes de supervisión, Base del supervisor | Aulas fuera de la muestra | Reemplazos puntuales |
+| Seguimiento | Quién respondió, Flujo de respuesta, Prueba de horarios, Correo personal | Cortes de supervisión, Base del supervisor | Fichas por actualizar, Aulas fuera de la muestra | Reemplazos puntuales |
 | Cierre | Traspaso a Monitoreo | Traspaso a Monitoreo | Traspaso a Monitoreo | Traspaso a Monitoreo |
 
 Una acción tiene un solo lugar. Lo que se repetía se quita de los otros lugares y deja un enlace al suyo.

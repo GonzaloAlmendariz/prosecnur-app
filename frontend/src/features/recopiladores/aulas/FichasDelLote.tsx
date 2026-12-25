@@ -150,13 +150,6 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
       className="rec-aul-fichas"
       data-qa-geometry-member
       aria-label="Fichas del lote"
-      actions={(
-        <>
-          <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
-            <FlaskConical size={14} aria-hidden /> Ficha de prueba
-          </PulsoButton>
-        </>
-      )}
     >
       <div className="rec-aul-fichas-barra">
         <GlidingRadioGroup
@@ -191,13 +184,16 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
             <ChevronRight size={15} aria-hidden />
           </PulsoButton>
         </div>
+        <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
+          <FlaskConical size={14} aria-hidden /> Ficha de prueba
+        </PulsoButton>
       </div>
       {errores.length ? <Alert kind="warn">{errores[0].mensaje}</Alert> : null}
       {accesos.has("ejemplo") ? (
         <p className="rec-aul-nota">El QR de estas fichas es de ejemplo: los accesos no están preparados o sus enlaces son reservados.</p>
       ) : null}
       {accesos.has("sin_enlace") ? (
-        <p className="rec-aul-nota">Hay fichas cuyo acceso no tiene enlace, así que su QR no abre la encuesta; se revisa en Accesos, Vinculación.</p>
+        <p className="rec-aul-nota">Hay fichas cuyo acceso no tiene enlace, así que su QR no abre la encuesta; se revisa en Enlaces por aula.</p>
       ) : null}
       {actual.fichas.length ? (
         <ul

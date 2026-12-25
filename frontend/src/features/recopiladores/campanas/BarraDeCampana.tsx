@@ -92,8 +92,11 @@ export function BarraDeCampana({
     ajustarFilas(nodo);
     const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(pedirAjuste);
     observador?.observe(nodo);
+    // La marca de la sección activa se desliza: mientras viaja a su sitio ensancha la fila y la medida sale de más.
+    nodo.addEventListener("transitionend", pedirAjuste);
     return () => {
       observador?.disconnect();
+      nodo.removeEventListener("transitionend", pedirAjuste);
       if (cuadro.current) cancelAnimationFrame(cuadro.current);
       cuadro.current = 0;
     };

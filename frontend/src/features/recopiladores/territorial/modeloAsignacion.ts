@@ -1,45 +1,50 @@
-// Asignación UMP → encuestador por columna del calendario (decisión I3, «la de Monitoreo»).
-// Lógica pura: el borrador es un mapa id_manzana → código, sólo con lo explícito (los
-// reemplazos heredan del titular en el backend, no aquí).
+// Asignación UMP → encuestador (decisión I3, «la de Monitoreo»). Lógica pura: se guarda solo lo explícito; un reemplazo
+// hereda en el backend el encuestador de su titular.
 
 import type { AsignacionTerritorial } from "../../../api/materialTerritorial";
+import type { TableroDeEntrega, UmpDelTablero } from "./modeloTablero";
 
-export type Borrador = Record<string, string>;
-
-/** Lo explícito de lo guardado: el punto de partida del borrador. */
-export function borradorDe(a: AsignacionTerritorial | null): Borrador {
-  const b: Borrador = {};
-  for (const u of a?.asignacion ?? []) if (u.origen === "explicita") b[u.id_manzana] = u.codigo;
-  return b;
+/** Lo explícito de lo guardado, con la forma que pide el PUT (reemplaza la asignación completa). */
+export function cuerpoGuardado(a: AsignacionTerritorial | null): FilaDeAsignacion[] {
+  return (a?.asignacion ?? [])
+    .filter((f) => f.origen === "explicita" && f.codigo)
+    .map((f) => (f.parte === null ? { id_manzana: f.id_manzana, codigo: f.codigo } : { id_manzana: f.id_manzana, codigo: f.codigo, parte: f.parte }));
 }
 
-/** El código de la columna: el común a todas sus UMP, "" si ninguna tiene, `null` si están mezcladas. */
-export function codigoDeColumna(umps: readonly string[], b: Borrador): string | null {
-  const codigos = new Set(umps.map((id) => b[id] ?? ""));
-  if (codigos.size === 0) return "";
-  return codigos.size === 1 ? [...codigos][0] : null;
+/**
+ * El cuerpo del PUT con las UMP o fichas elegidas a nombre de otra persona. El reemplazo que iba con quien las tenía
+ * vuelve a heredar de su titular; el que el Excel dio a una tercera persona se queda con ella.
+ */
+export function cuerpoConPase(
+  a: AsignacionTerritorial | null,
+  ids: readonly string[],
+  codigo: string,
+  titularDe: ReadonlyMap<string, string> = new Map(),
+): FilaDeAsignacion[] {
+  const pasan = new Set(ids);
+  const antes = new Map((a?.asignacion ?? []).map((f) => [f.id_manzana, f.codigo]));
+  const quedan = cuerpoGuardado(a).filter((f) => {
+    if (pasan.has(f.id_manzana)) return false;
+    const titular = titularDe.get(f.id_manzana);
+    return !(titular && pasan.has(titular) && antes.get(titular) === f.codigo);
+  });
+  return [...quedan, ...ids.map((id_manzana) => ({ id_manzana, codigo }))];
 }
 
-/** Asigna (o quita, con "") el código a todas las UMP de la columna. */
-export function asignarColumna(b: Borrador, umps: readonly string[], codigo: string): Borrador {
-  const n: Borrador = { ...b };
-  for (const id of umps) {
-    if (codigo) n[id] = codigo;
-    else delete n[id];
-  }
-  return n;
+export type PiezaDePase = UmpDelTablero & { grupo: string };
+
+/** Quién tiene piezas hoy, también quien ya no está en la lista de Monitoreo; primero esas personas. */
+export function origenesDelPase(tablero: TableroDeEntrega): { codigo: string; nombre: string; fuera: boolean; piezas: PiezaDePase[] }[] {
+  const porCodigo = new Map<string, PiezaDePase[]>();
+  for (const d of tablero.distritos) for (const u of d.umps) if (u.codigo) porCodigo.set(u.codigo, [...(porCodigo.get(u.codigo) ?? []), { ...u, grupo: d.distrito }]);
+  const nombres = new Map(tablero.equipo.map((p) => [p.codigo, p.nombre]));
+  return [...porCodigo.entries()]
+    .map(([codigo, piezas]) => ({ codigo, nombre: nombres.get(codigo) ?? codigo, fuera: !nombres.has(codigo), piezas }))
+    .sort((x, y) => Number(y.fuera) - Number(x.fuera) || x.nombre.localeCompare(y.nombre, "es-PE", { numeric: true }));
 }
 
-export function cuerpoDelBorrador(b: Borrador): { id_manzana: string; codigo: string }[] {
-  return Object.entries(b)
-    .filter(([, codigo]) => Boolean(codigo))
-    .map(([id_manzana, codigo]) => ({ id_manzana, codigo }))
-    .sort((x, y) => x.id_manzana.localeCompare(y.id_manzana));
-}
-
-export function hayCambios(b: Borrador, a: AsignacionTerritorial | null): boolean {
-  return JSON.stringify(cuerpoDelBorrador(b)) !== JSON.stringify(cuerpoDelBorrador(borradorDe(a)));
-}
+/** Lo que campo ya cerró no se marca de partida: sus encuestas las hizo quien lo tenía. */
+export const porHacer = (u: Pick<UmpDelTablero, "enCampo">): boolean => u.enCampo === null || u.enCampo === "pendiente" || u.enCampo === "en-campo";
 
 /** Por qué no se puede asignar ahora; `null` si se puede. */
 export function motivoDeBloqueo(a: AsignacionTerritorial | null): string | null {
@@ -59,9 +64,7 @@ export type FilaDeAsignacion = { id_manzana: string; codigo: string; parte?: num
  * nadie con "". Las demás zonas van como estaban, con su parte: el PUT reemplaza la asignación completa.
  */
 export function cuerpoConZona(a: AsignacionTerritorial | null, idZona: string, codigo: string): FilaDeAsignacion[] {
-  const otras: FilaDeAsignacion[] = (a?.asignacion ?? [])
-    .filter((f) => f.origen === "explicita" && f.id_manzana !== idZona && f.codigo)
-    .map((f) => (f.parte === null ? { id_manzana: f.id_manzana, codigo: f.codigo } : { id_manzana: f.id_manzana, codigo: f.codigo, parte: f.parte }));
+  const otras = cuerpoGuardado(a).filter((f) => f.id_manzana !== idZona);
   return codigo ? [...otras, { id_manzana: idZona, codigo }] : otras;
 }
 

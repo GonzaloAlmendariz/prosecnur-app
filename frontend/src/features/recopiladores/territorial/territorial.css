@@ -209,8 +209,7 @@
 }
 
 .rec-terr-ump-enlace:focus-visible,
-.rec-terr-ump-hoja:focus-visible,
-.rec-terr-chip:focus-visible {
+.rec-terr-ump-hoja:focus-visible {
   outline: 2px solid var(--pulso-module-fieldkit);
   outline-offset: 1px;
 }
@@ -347,87 +346,6 @@
 .rec-terr-pasos small {
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-soft);
-}
-
-.rec-terr-filas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.rec-terr-filas li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  padding: var(--pulso-space-1) var(--pulso-space-2);
-  border-radius: var(--pulso-radius-chip);
-}
-
-.rec-terr-filas li:hover {
-  background: var(--pulso-surface-2);
-}
-
-.rec-terr-filas span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.rec-terr-filas strong {
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-type-subtitle-weight);
-}
-
-.rec-terr-filas small {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-caption-weight);
-  color: var(--pulso-text-soft);
-}
-
-.rec-terr-sugeridas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-1);
-}
-
-.rec-terr-sugeridas > small {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
-  color: var(--pulso-text-soft);
-}
-
-.rec-terr-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pulso-space-1);
-}
-
-.rec-terr-chip {
-  padding: 3px 9px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rec-terr-chip[aria-pressed="true"] {
-  border-color: var(--pulso-module-fieldkit-border);
-  background: var(--pulso-module-fieldkit-soft);
-  color: var(--pulso-module-fieldkit);
-}
-
-.rec-terr-chip:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* ---- Unidades: herramientas, tabla e inspector (checklist M3–M5, revamp v5) en unidades.css ---- */

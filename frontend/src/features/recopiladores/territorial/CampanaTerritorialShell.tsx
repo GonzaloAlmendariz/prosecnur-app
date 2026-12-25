@@ -22,6 +22,7 @@ import { apiMaterialTerritorialAsignacion, apiMaterialTerritorialEstadoDeclarado
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PageFrame } from "../../../components/PageFrame";
 import { SeccionesDeCampana } from "../campanas/SeccionesDeCampana";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
@@ -33,10 +34,11 @@ import { CredencialesYCarta } from "./CredencialesYCarta";
 import { EsperaDeImpresos, olvidarSiCambiaElEnvio } from "./VistaImpresa";
 import { HojaDeConteoPorZona } from "./HojaDeConteoPorZona";
 import { MaterialDeUnaUmp } from "./MaterialDeUnaUmp";
-import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
+import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, entradasDelRail, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { resumenDelEnvio } from "./modeloCuotas";
 import { PaquetesTerritoriales } from "./PaquetesTerritoriales";
+import { ReemplazosPuntuales } from "./ReemplazosPuntuales";
 import { PaquetesDeCuotas } from "./PaquetesDeCuotas";
 import { recorridoTerritorial } from "./recorridoTerritorial";
 import { revisarUnidades } from "./revisionUnidades";
@@ -164,7 +166,12 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const pestanas = pestanasDeLaSeccion(seccion, envioDelRiel)
     .filter((t) => envioDelRiel || carga !== "cargando" || !t.variantes || t.id === pestana);
   const conRail = pestanas.length > 0;
-  const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
+  // Las hojas que se imprimen por UMP van en una sola entrada del rail y se eligen en su cabecera.
+  const entradas = entradasDelRail(pestanas);
+  const entrada = entradas.find((e) => e.pestanas.includes(pestana));
+  const claveDelRail = entrada?.key ?? pestana;
+  const hermanas = entrada && entrada.pestanas.length > 1 ? pestanas.filter((t) => entrada.pestanas.includes(t.id)) : [];
+  const rail: readonly ContextTabRailItem<string>[] = entradas.map((e) => ({ key: e.key, label: e.label, icon: e.icon }));
   const copia = COPIA[seccion];
   const cargando = carga === "cargando";
 
@@ -199,15 +206,21 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const panel = (
     <section
       key={seccion}
-      id={conRail ? `rec-terr-panel-${pestana}` : undefined}
+      id={conRail ? `rec-terr-panel-${claveDelRail}` : undefined}
       className="rec-tab-panel rec-terr"
       role={conRail ? "tabpanel" : undefined}
-      aria-labelledby={conRail ? `rec-terr-tab-${pestana}` : undefined}
+      aria-labelledby={conRail ? `rec-terr-tab-${claveDelRail}` : undefined}
       aria-busy={cargando}
       data-qa-geometry-group={`material-campo/territorial/${seccion}/${pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
-      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} primera={pestana === primeraDe(seccion)} origen={origenDeCampana} entrega={entregaDeCampana} />
+      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} primera={pestana === primeraDe(seccion)} origen={origenDeCampana} entrega={entregaDeCampana}
+        control={hermanas.length ? (
+          <GlidingRadioGroup value={pestana} options={hermanas} getOptionValue={(t) => t.id} onValueChange={irAPestana} className="rec-terr-opciones" aria-label="Hoja de campo">
+            {(t) => <span>{t.label}</span>}
+          </GlidingRadioGroup>
+        ) : undefined}
+      />
       <EsperaDeImpresos.Provider value={lecturaAsignacion === "leyendo"}>
       {cargando && !hojas ? (
         <LoadingBlock label="Leyendo la muestra enviada" />
@@ -279,8 +292,12 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           )}
         </div>
       ) : null}
-      {!cargando && (pestana === "paquetes" || pestana === "reemplazos") ? (
-        <PaquetesTerritoriales key={pestana} vista={pestana} campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
+      {!cargando && pestana === "paquetes" ? (
+        <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} hrefPlan={hrefDe("salida", "plan")} />
+      ) : null}
+      {/* Sin `cargando`: releer la muestra tras entregar o quitar un reemplazo no desmonta el resultado a la vista. */}
+      {pestana === "reemplazos" && (unidades || !cargando) ? (
+        <ReemplazosPuntuales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} estadoDeCampo={estadoDeCampo} hrefPlan={hrefDe("salida", "plan")} />
       ) : null}
       {!cargando && (pestana === "plan" || pestana === "traspaso") ? (
         <EntregaTerritorial unidades={unidades} vista={pestana} estadoDeCampo={estadoDeCampo} hrefDeUmp={(foco) => hrefDe("preparacion", envio === "cuotas" ? "zonas" : "manzanas", { foco })} />
@@ -337,11 +354,11 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
               <ContextTabRail
                 showLabels
                 ariaLabel={`Pestañas de ${copia.title}`}
-                activeKey={pestana}
+                activeKey={claveDelRail}
                 items={rail}
                 panelId={(key) => `rec-terr-panel-${key}`}
                 tabId={(key) => `rec-terr-tab-${key}`}
-                onChange={irAPestana}
+                onChange={(key) => irAPestana(entradas.find((e) => e.key === key)?.pestanas[0] ?? key)}
               />
             )}
           >

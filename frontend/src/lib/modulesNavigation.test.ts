@@ -314,7 +314,7 @@ describe("manifiesto primario de navegación", () => {
           etapa("aulas", "preparacion", ["fuente", "cursos", "canales", "vinculacion", "tipos", "editor"]),
           etapa("aulas", "revision", ["fichas"]),
           etapa("aulas", "salida", ["paquetes", "plantillas"]),
-          etapa("aulas", "seguimiento", ["fuera"]),
+          etapa("aulas", "seguimiento", ["pendientes", "fuera"]),
           etapa("aulas", "cierre", ["traspaso"]),
         ],
       },

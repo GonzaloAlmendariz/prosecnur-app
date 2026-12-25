@@ -159,7 +159,7 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
       )}
       // Revisión con ojo de usuario (2 nov 2026): "Falta preparar los accesos" no llevaba a ningún lado.
       accionDeFila={(fila) => (fila.accion === "ir-a-accesos" && onIrAAccesos
-        ? <PulsoButton variant="secondary" size="sm" onClick={onIrAAccesos}>Ir a Accesos</PulsoButton>
+        ? <PulsoButton variant="secondary" size="sm" onClick={onIrAAccesos}>Ir a Formulario</PulsoButton>
         : null)}
       pie={error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
     />

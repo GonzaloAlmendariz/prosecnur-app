@@ -19,7 +19,7 @@
 
 # La banda de la hoja lleva zona, manzana, encuestas y a quién reemplaza; el distrito va en su campo.
 .mtp_subtitulo_ump <- function(zona, manzana, rango, reemplaza_a) {
-  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", zona),
+  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", .hojas_ruta_rotulo_zona(zona)),
                    if (nzchar(.mtp_txt(manzana))) paste("manzana", manzana)), collapse = ", ")
   partes <- Filter(nzchar, c(lugar,
                              if (length(rango)) sprintf("encuestas %d a %d", rango[1], rango[2]) else "",
@@ -257,6 +257,7 @@
 
 # Rótulo y valor de la casilla de la unidad: "UMP" con el número, "Reemplazo", "Zona" o "Ficha".
 .mtp_casilla_unidad <- function(cab) {
+  if (is.list(cab$casilla)) return(cab$casilla)  # la relación de entrega lleva el código de la persona
   rol <- cab$role %||% "titular"
   rotulo <- switch(rol, reemplazo = "Reemplazo", zona = "Zona", ficha = "Ficha", "UMP")
   valor <- sub("^(UMP|Ficha)\\s+", "", .mtp_txt(cab$label))
@@ -277,7 +278,7 @@
   uni_w <- max(.mtp_px(52, geo), .mtp_ancho_txt(unidad$valor, 10, "bold") + .mtp_px(14, geo))
   x_hoja <- R - hoja_w
   x_uni <- x_hoja - .mtp_px(8, geo) - uni_w
-  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", ""))) {
+  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", .mtp_txt(cab$hoja)))) {
     .hojas_ruta_hd_txt_at(cj[[3]], cj[[1]] + cj[[2]] / 2, caja_y + .mtp_py(6, geo), 6.8, tk$soft, just = c("center", "center"))
     .mtp_caja(cj[[1]], caja_y, cj[[2]], caja_h, fill = "white", col = tk$navy, lwd = 0.8)
     if (nzchar(cj[[4]])) .hojas_ruta_hd_txt_at(cj[[4]], cj[[1]] + cj[[2]] / 2, caja_y - caja_h / 2, 10, tk$navy, "bold", just = c("center", "center"))
@@ -527,7 +528,7 @@
       n <- max(1L, floor((y - cab_h - .MTP_PISO) / fila_h))
       .mtp_grilla(cols, anchos, margen, y, cab_h, fila_h, n, tk, geo, primera = n0 + seq_len(n), guia = 5L)
       n0 <- n0 + n
-      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo), paginas, tk, ty, geo)
+      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d, %s", cara, f$caras_ruteo, cab$label), paginas, tk, ty, geo)
     }
   }
   attr(out_pdf, "paginas") <- paginas
@@ -563,7 +564,10 @@
     notas_oc <- c(sprintf("(%s)", vapply(no_apl, `[[`, "", "codigo")), "",
                   if (length(efectiva)) sprintf("(%s)", efectiva[[1]]$codigo), "", sprintf("(%s)", vapply(manzana, `[[`, "", "codigo")))
     oscuras_oc <- c(rep(FALSE, length(no_apl)), TRUE, if (length(efectiva)) TRUE, TRUE, rep(FALSE, length(manzana)))
-    yb <- .mtp_grilla(cols_oc, rep(ancho / length(cols_oc), length(cols_oc)), margen, y, .mtp_py(32, geo), .mtp_py(28, geo), 1L, tk, geo,
+    # La cabecera crece con el rótulo más largo de la lista de códigos: con cuatro líneas y su código, 32 pt no alcanzan.
+    w_oc <- ancho / length(cols_oc)
+    renglones <- max(lengths(lapply(cols_oc, .mtp_partir, w_oc - .mtp_px(6, geo), 6.8, "bold")) + nzchar(notas_oc))
+    yb <- .mtp_grilla(cols_oc, rep(w_oc, length(cols_oc)), margen, y, .mtp_py(max(32, 6.8 * 1.12 * renglones + 6), geo), .mtp_py(28, geo), 1L, tk, geo,
                       oscuras = oscuras_oc, notas = notas_oc)
 
     # --- Registro de encuestados: una fila por cuestionario del rango de la unidad (prenumerado, decisión d) ---
