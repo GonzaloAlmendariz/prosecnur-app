@@ -61,7 +61,7 @@ export function nombreDeEntrada(id: string): string {
 // ---------------------------------------------------------------------------
 
 /** El nombre del tipo de gráfico (`titulo_humano`), o el id si el catálogo no lo tiene. */
-const nombreTipo = (graficador: string): string => NOMBRE_TIPO_GRAFICO[graficador] ?? graficador;
+export const nombreTipo = (graficador: string): string => NOMBRE_TIPO_GRAFICO[graficador] ?? graficador;
 
 /** El nombre corto de la variante como versión de su tipo (`nombre_version`); sin él, su `nombre`. */
 export function nombreVersion(variante: VarianteGraficoCatalogo): string {

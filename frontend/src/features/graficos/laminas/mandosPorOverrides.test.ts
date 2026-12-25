@@ -94,15 +94,16 @@ describe("camposDeDatos · mandos por overrides", () => {
     const campos = camposDeDatos([MEDIANA, num("mostrar_frecuencia", "bool"), num("ancho_bin", "number"), num("mostrar_bins_vacios", "bool")], {}, "p_histograma");
     expect(campos.map((c) => c.arg.name)).toEqual(["marca_mediana", "mostrar_frecuencia"]);
   });
-  it("paleta y color del mapa de calor: en el mapa por cruce siempre; en el radar sólo entre públicos, y van a Forma", () => {
+  it("paleta y color del mapa de calor: en el mapa por cruce siempre; en el radar sólo entre seis públicos o más, y van a Forma", () => {
     const dep = { arg: "modo", valores: ["publicos"] };
     const PALETA = { ...choice("paleta_calor", ["azul", "likert"], "azul") } as ArgMetadata;
     const COLOR_CALOR = { ...choice("color_calor", ["continuo", "tramos"], "continuo") } as ArgMetadata;
     const conDep = (a: ArgMetadata) => ({ ...a, depende: dep }) as ArgMetadata;
     const MODO = choice("modo", ["sm", "box", "publicos"], "sm");
+    const vars = Object.fromEntries(["A", "B", "C", "D", "E"].map((t) => [t, [1, 2, 3, 4, 5, 6].map((b) => `b${b}$${t}`)]));
     const de = (campos: ReturnType<typeof camposDeDatos>) => campos.map((c) => c.arg.name).filter((n) => n.endsWith("_calor"));
     expect(de(camposDeDatos([PALETA, COLOR_CALOR], {}, "p_heatmap_cruce"))).toEqual(["paleta_calor", "color_calor"]);
-    expect(de(camposDeDatos([MODO, conDep(PALETA), conDep(COLOR_CALOR)], { modo: "publicos" }, "p_radar"))).toEqual(["paleta_calor", "color_calor"]);
+    expect(de(camposDeDatos([MODO, conDep(PALETA), conDep(COLOR_CALOR)], { modo: "publicos", vars }, "p_radar"))).toEqual(["paleta_calor", "color_calor"]);
     expect(de(camposDeDatos([MODO, conDep(PALETA), conDep(COLOR_CALOR)], { modo: "sm" }, "p_radar"))).toEqual([]);
     expect(de(camposDeDatos([PALETA, COLOR_CALOR], {}, "p_barras_agrupadas"))).toEqual([]);
     expect([grupoDeCampo("paleta_calor"), grupoDeCampo("color_calor")]).toEqual(["forma", "forma"]);

@@ -51,6 +51,10 @@ describe("M5 · gráficos sin `var` que sí tienen pregunta", () => {
     expect(matriz.faltaPregunta).toBe(false);
     expect(matriz.preguntas).toContain("Tutoría");
   });
+  it("la cobertura sin públicos elegidos usa los de todo el estudio; otro resumen sin preguntas sí las pide", () => {
+    expect(ficha(slide("p_cobertura", {})).faltaPregunta).toBe(false);
+    expect(ficha(slide("p_fortalezas", {})).faltaPregunta).toBe(true);
+  });
 });
 
 describe("M6 · sin cifras de ejemplo", () => {

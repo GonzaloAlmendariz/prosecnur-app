@@ -46,7 +46,9 @@ export function EtiquetasCortasPreguntas({ args, onCambio }: Props & { slideId?:
   return (
     <div className="pulso-f6-dato is-apilado" data-qa="etiquetas-por-pregunta">
       <div className="pulso-f6-etiquetas-cabeza">
-        <span className="pulso-f6-dato-rotulo" id={id}>Nombre corto de cada pregunta</span>
+        <span className="pulso-f6-dato-rotulo" id={id}>
+          Nombre corto de cada pregunta<AyudaGlobo rotulo="Nombre corto de cada pregunta" detalle="Texto de la barra en la lámina y el Word. Vacío, usa el enunciado del instrumento." />
+        </span>
       </div>
       <ul className="pulso-f6-etiquetas-preguntas" aria-labelledby={id}
         data-qa-geometry-group="graficos/f6-etiquetas-preguntas" data-qa-geometry-contract="intrinsic">
@@ -63,7 +65,6 @@ export function EtiquetasCortasPreguntas({ args, onCambio }: Props & { slideId?:
           );
         })}
       </ul>
-      <span className="pulso-f6-dato-ayuda">Vacía, la barra lleva el enunciado del instrumento.</span>
     </div>
   );
 }

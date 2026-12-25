@@ -4487,7 +4487,7 @@ reporte_ppt_plan <- function(
 
         row <- tibble::tibble(
           categoria = label_v,
-          N         = unname(N_by_v[v]), .base = ctx_v$source
+          N         = unname(N_by_v[v]), .base = ctx_v$source, .ref = v
         )
         for (i in seq_along(all_opts)) {
           opt <- all_opts[i]
@@ -7461,7 +7461,7 @@ reporte_ppt_plan <- function(
         p <- .plan_canvas_render_nulo("No se pudo renderizar elemento: ", etype, " (", vv, ").")
       }
 
-      rendered[[length(rendered) + 1]] <- p
+      rendered[[length(rendered) + 1]] <- .solo_espec_con_pie(p, el_plot, .base_auto_from_element(el_plot, sufijo_auto = presets$base$args$sufijo_auto %||% NULL, formato = presets$base$args$formato %||% "Base: %s"), .ppt_note_from(p, el_plot$overrides$nota_pie %||% el_plot$nota_pie %||% NULL))
 
       if (isTRUE(build_render_meta)) {
         # Inyectar titulo del slide en el elemento para render_meta Word

@@ -58,7 +58,8 @@ export function MaximoCategorias({ id, rotulo, marcas, graficador, scope, args, 
         recorrido={{ pista: { min, max }, valores: { min, max } }} campo={{ min, max: TOPE_CAMPO }} paso={1} grande={2}
         onMover={mover} onSoltar={cifra.soltar} />
       {marcas ? <span className="pulso-f6-numdesl-marcas">{marcas}</span> : null}
-      <ol className={`pulso-f6-recorte-lista${vigente ? "" : " is-anterior"}`} style={estilo} aria-label={`Categorías del gráfico, ${rotulo.toLowerCase()}`}>
+      {/* La lista muestra dónde corta el máximo: si nada queda fuera, repite las categorías de la lámina. */}
+      {visto.filas.some((f) => f.tipo === "otros" || f.fuera) && <ol className={`pulso-f6-recorte-lista${vigente ? "" : " is-anterior"}`} style={estilo} aria-label={`Categorías del gráfico, ${rotulo.toLowerCase()}`}>
         {visto.filas.map((f) => f.tipo === "otros" ? (
           <li key={`otros:${f.clave}`} className="pulso-f6-recorte-fila is-otros" data-qa="recorte-otros">
             <span className="pulso-f6-recorte-nombre" title={f.clave}>{f.clave}</span>
@@ -73,7 +74,7 @@ export function MaximoCategorias({ id, rotulo, marcas, graficador, scope, args, 
           </li>
         ))}
         {visto.corte < visto.filas.length && <li className="pulso-f6-recorte-linea" aria-hidden="true" />}
-      </ol>
+      </ol>}
       <CifraEstado texto={resumen} vigente={vigente} esperando={!!vista && !vista.vigente && resumen !== null} qa="recorte-fuera" className="pulso-f6-recorte-estado" />
     </div>
   );

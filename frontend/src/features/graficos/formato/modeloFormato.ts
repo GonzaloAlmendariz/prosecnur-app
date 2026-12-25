@@ -359,9 +359,10 @@ export type RasgoFormato =
  * Los rasgos que el inspector dibuja para el gráfico de ESA lámina (hallazgo 9): su forma con este formato (barras
  * horizontales, columnas, torta o dona), los decimales, la base y, si el gráfico es de barras horizontales, su referencia
  * (guías o barra de fondo). Un tipo que la maqueta no dibuja, o las escalas, llevan sólo los comunes: decimales y base.
+ * `decimalesPropios`: el gráfico fija los suyos, así que los del formato no rigen y no se nombran.
  * La base lleva la n real de la lámina; sin ella, dice dónde va (no se inventa un número).
  */
-export function rasgosDeFormato(f: AparienciaFormato, n?: string | null, graficador?: string | null): RasgoFormato[] {
+export function rasgosDeFormato(f: AparienciaFormato, n?: string | null, graficador?: string | null, decimalesPropios = false): RasgoFormato[] {
   const g = f.graf;
   const lugar = f.lamina.base.lugar === "pie-der" ? "Base sobre el pie, a la derecha" : "Base abajo a la izquierda";
   const dibujo = graficador ? graficoDeTipo(graficador) : null;
@@ -373,7 +374,7 @@ export function rasgosDeFormato(f: AparienciaFormato, n?: string | null, grafica
   const NOMBRE: Record<FormaRasgo, string> = { barras: "Barras horizontales", columnas: "Columnas", torta: "Pie", dona: "Dona" };
   return [
     ...(forma ? [{ clave: "forma" as const, texto: NOMBRE[forma], forma }] : []),
-    { clave: "decimales", texto: g.decimales ? "Un decimal" : "Sin decimales" },
+    ...(decimalesPropios ? [] : [{ clave: "decimales" as const, texto: g.decimales ? "Un decimal" : "Sin decimales" }]),
     { clave: "base", texto: n ? textoBase(f, n) : lugar },
     ...(forma === "barras" ? [{ clave: "referencia" as const, texto: g.guias ? "Guías de 0 a 100" : g.pista ? "Barra de fondo" : "Sin guías" }] : []),
   ];

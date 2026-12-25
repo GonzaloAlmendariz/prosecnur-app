@@ -1,12 +1,14 @@
+import { nombrePublico } from "./multiapiladas/temasPublicos";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Database, Search, X } from "lucide-react";
+import { Check, ChevronDown, Database, Plus, Search, X } from "lucide-react";
 import { useVariables, parseVarRef, formatVarRef } from "./useVariables";
 import { safeText } from "./safeText";
 import { getDerivedReportVariable } from "./derivedReportVariables";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { CargaDeBloque } from "../../components/CargaDeBloque";
+import { describeScale, scaleKeyOf, type ScaleVar } from "./multiApiladasScale";
 import { textoPlano } from "./textoPlano";
 import { contextoConBaseDeLamina, estadoBaseDeRef, nombreVisibleDeFuente } from "./baseDeReferencia";
 import { FijarEnOtraBase, PastillaBaseRef } from "./PastillaBaseRef";
@@ -19,7 +21,7 @@ import { GrupoIndicadores } from "./GrupoIndicadores";
 import { NOMBRE_DE_TIPO } from "../analitica/indicadores/modeloDeIndicadores";
 import { usePlanStore } from "./store";
 import { laminasDePregunta, laminasPorPregunta, rotuloUso } from "./usoDePreguntas";
-import "./usoDePreguntas.css";
+import "./variablePicker.css";
 
 type Props = {
   value: string | null | undefined;
@@ -53,6 +55,20 @@ type Props = {
   /** Dónde se monta la lista (un diálogo modal con `translate`, que no deja tocar lo que queda fuera): sin él, el
    *  documento. La posición se mide contra ese contenedor. */
   portalEn?: () => HTMLElement | null;
+  /** Preguntas que ya están en la lista que se arma: no se ofrecen otra vez. */
+  excluir?: ReadonlySet<string>;
+  /** La pregunta que fija la escala de la lista: cada opción dice la suya y marca la que no coincide. */
+  escalaAncla?: ScaleVar;
+  /** Por qué no se puede elegir otra (el tope de barras): el selector queda deshabilitado con ese motivo. */
+  bloqueo?: string;
+  /** El título bajo el que va la pregunta: si su enunciado es el mismo, se muestra su código y no el texto repetido. */
+  tituloDeLista?: string;
+  /** El selector agrega a una lista: se muestra como acción, con "+". */
+  agrega?: boolean;
+  /** Contenido propio del disparador: la celda de la tabla de variables (código, barra y casos). */
+  celda?: ReactNode;
+  /** Nombre accesible del disparador con `celda`. */
+  etiquetaCelda?: string;
   /** Título de la lista abierta, cuando la ranura nombra lo que pide ("Elegir la pregunta" en el catálogo). */
   tituloLista?: string;
 };
@@ -74,6 +90,7 @@ type Props = {
 export default function VariablePicker({
   value, onChange, placeholder = "Sin variable seleccionada", filter, allowEmpty = false, ocultarBase = false, fuenteInicial, sinAvisoDeBase = false, soloBase = null, soloBases = null, baseDeRefSuelta = null,
   admiteIndicadores: admiteIndicadoresProp = false, excluirTiposIndicador, soloIndicadores = false, portalEn, tituloLista,
+  excluir, escalaAncla, bloqueo, tituloDeLista, agrega = false, celda, etiquetaCelda,
 }: Props) {
   const admiteIndicadores = admiteIndicadoresProp || soloIndicadores;
   const { sources: todas, multi, variables, relacionBases, baseActiva, scope, loading, error } = useVariables();
@@ -192,8 +209,9 @@ export default function VariablePicker({
   // Variables de la fuente activa (con filtro de tipo + búsqueda).
   const source = tabs.find((s) => s.name === pickerSource) ?? tabs[0];
   const allVars = source ? variablesDeEncuesta(sources, relacionBases, source.name) : [];
-  let eligible = allVars;
-  if (filter) eligible = eligible.filter((v) => filter(v.tipo));
+  const elegibles = <V extends { name: string; tipo: string; fuente?: string | null }>(vars: readonly V[], fuente?: string): V[] => vars.filter((v) =>
+    (!filter || filter(v.tipo)) && !excluir?.has(formatVarRef(v.fuente ?? fuente ?? null, safeText(v.name), conPrefijo)));
+  const eligible = elegibles(allVars);
   let filtered = eligible;
   const q = query.trim().toLowerCase();
   if (q) {
@@ -247,6 +265,8 @@ export default function VariablePicker({
     // Una pregunta de la tabla lleva su fuente: es la que el motor lee.
     const deOtraFuente = !!fuente && fuente !== pickerSource;
     onChange(formatVarRef(fuente ?? pickerSource, newName, conPrefijo || deOtraFuente));
+    // El que agrega a una lista queda abierto: se eligen varias preguntas seguidas y se cierra con Esc o fuera.
+    if (agrega) return;
     setOpen(false);
     setQuery("");
   }
@@ -301,34 +321,41 @@ export default function VariablePicker({
     setOpen(true);
   }
 
+  const repetida = !!selectedVar && !!tituloDeLista && textoPlano(tituloDeLista).trim() === String(selectedLabel).trim();
   return (
-    <div className={`pulso-gv2-variable-picker${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
+    <div className={`pulso-gv2-variable-picker${agrega ? " is-agregar" : ""}${celda ? " is-celda" : ""}${allowEmpty && (selectedVar || idIndicador) ? " has-clear" : ""}`} ref={rootRef}>
       <button
         type="button"
         className={`pulso-gv2-variable-trigger ${selectedVar || indicadorElegido ? "has-value" : ""}`}
         onClick={toggleOpen}
+        disabled={!!bloqueo}
+        title={bloqueo ?? (repetida ? String(selectedLabel) : undefined)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={celda ? etiquetaCelda : undefined}
       >
+        {celda && <ChevronDown size={14} aria-hidden="true" className="pulso-gv2-variable-flecha" />}
+        {celda ?? <>
         <span className="pulso-gv2-variable-trigger-icon" aria-hidden="true">
-          <Database size={14} />
+          {agrega ? <Plus size={14} /> : <Database size={14} />}
         </span>
         <span className="pulso-gv2-variable-trigger-copy">
-          <strong>{rotuloIndicador ?? (selectedVar ? selectedLabel : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder)}</strong>
+          <strong>{rotuloIndicador ?? (selectedVar ? (repetida ? selectedCode : selectedLabel) : estadoBase.tipo === "en-ninguna" ? parsed.name : placeholder)}</strong>
           <small>
             {soloIndicadores && !idIndicador ? null : idIndicador
               ? (indicadorElegido ? `Indicador, ${NOMBRE_DE_TIPO[indicadorElegido.tipo].toLowerCase()}` : indicadores.fase === "lista" ? "Ya no está en la base" : "")
               : selectedVar
-              ? selectedCode
+              ? (repetida ? respuestasDe(selectedVar.n_non_empty) : selectedCode)
               : `${formatoConteo(eligible.length)} pregunta${eligible.length === 1 ? "" : "s"} disponible${eligible.length === 1 ? "" : "s"}`}
           </small>
         </span>
         {sinPrefijo ? (
           <PastillaBaseRef estado={estadoBase} ocultarNeutra={ocultarBase} />
         ) : (selectedVar || (indicadorElegido && multi)) && selectedSourceLabel && !ocultarBase && !sinPrefijo ? (
-          <span className="pulso-gv2-variable-trigger-source">{selectedSourceLabel}</span>
+          <span className="pulso-gv2-variable-trigger-source">{nombrePublico(selectedSourceLabel)}</span>
         ) : null}
         <ChevronDown size={14} className="pulso-gv2-variable-trigger-chevron" />
+        </>}
       </button>
 
       {allowEmpty && (selectedVar || idIndicador) && (
@@ -355,11 +382,10 @@ export default function VariablePicker({
           aria-label={soloIndicadores ? "Seleccionar indicador" : "Seleccionar variable"}
         >
           <div className="pulso-gv2-variable-popover-head">
-            <span aria-hidden="true"><Database size={15} /></span>
             <div>
               <strong>{tituloLista ?? (soloIndicadores ? "Elegir indicador" : "Elegir variable")}</strong>
               {/* Con una sola base, su nombre interno ("default") no dice nada: solo la cuenta. */}
-              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 ? `${source?.name ?? "Base activa"}, ${formatoConteo(eligible.length)} disponibles` : `${formatoConteo(eligible.length)} disponibles`}</small>
+              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 ? null : `${formatoConteo(eligible.length)} disponibles`}</small>
             </div>
           </div>
 
@@ -372,8 +398,8 @@ export default function VariablePicker({
                   className={s.name === pickerSource ? "is-active" : ""}
                   onClick={() => handleSourceChange(s.name)}
                 >
-                  <span>{s.name}</span>
-                  <b>{formatoConteo(s.variables.length)}</b>
+                  <span>{nombrePublico(s.name)}</span>
+                  <b>{formatoConteo(elegibles(s.variables, s.name).length)}</b>
                 </button>
               ))}
             </div>
@@ -385,7 +411,7 @@ export default function VariablePicker({
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={soloIndicadores ? "Buscar indicador" : "Buscar por código, pregunta, sección o lista…"}
+              placeholder={soloIndicadores ? "Buscar indicador" : "Buscar por código, pregunta, sección o lista"}
               aria-label={soloIndicadores ? "Buscar indicador" : "Buscar variable"}
             />
             {query && (
@@ -440,12 +466,14 @@ export default function VariablePicker({
                       <code>{name}</code>
                     </span>
                     <span className="pulso-gv2-variable-option-meta">
-                      {tabs.length > 1 && source?.name && <em>{source.name}</em>}
                       {/* ADR 0157: una pregunta del grupo que se repite cuenta registros, no encuestados. */}
                       {v.deTabla && <em>Grupo que se repite</em>}
                       {v.seccion && <em>{textoPlano(v.seccion)}</em>}
                       {v.tipo && <em>{friendlyVarType(v.tipo)}</em>}
-                      {typeof v.n_non_empty === "number" && <em>{v.n_non_empty} {v.deTabla ? "registros" : "respuestas"}</em>}
+                      {typeof v.n_non_empty === "number" && <em>{formatoConteo(v.n_non_empty)} {v.deTabla ? (v.n_non_empty === 1 ? "registro" : "registros") : (v.n_non_empty === 1 ? "respuesta" : "respuestas")}</em>}
+                      {escalaAncla && !!v.choices?.length && (
+                        <em className={esOtraEscala(escalaAncla, v) ? "is-muted" : undefined}>{esOtraEscala(escalaAncla, v) ? `Otra escala: ${describeScale(v)}` : describeScale(v)}</em>
+                      )}
                       {v.is_recoded && <em>recodificada</em>}
                       {v.data_available === false && <em className="is-muted">sin datos</em>}
                       {(() => {
@@ -487,6 +515,12 @@ export default function VariablePicker({
     </div>
   );
 }
+
+const respuestasDe = (n: number | null | undefined): string =>
+  typeof n === "number" ? `${formatoConteo(n)} ${n === 1 ? "respuesta" : "respuestas"}` : "";
+
+const esOtraEscala = (ancla: ScaleVar, v: ScaleVar): boolean =>
+  !!scaleKeyOf(ancla) && !!scaleKeyOf(v) && scaleKeyOf(ancla) !== scaleKeyOf(v);
 
 function friendlyVarType(tipo: string) {
   const normalized = safeText(tipo).toLowerCase();

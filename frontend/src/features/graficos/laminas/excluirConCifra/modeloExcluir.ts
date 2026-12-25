@@ -17,6 +17,8 @@ export const SIN = "sin";
 export const SONDEO = "sondeo";
 /** Lo que dice la ficha de una respuesta excluida (R7-12). */
 export const EXCLUIDA = "Excluida";
+/** Una respuesta que ese gráfico no dibuja aunque esté incluida. */
+export const FUERA = "Fuera del gráfico";
 
 export function variantesExcluir(
   args: Args, argName: string, elegidos: readonly string[], sondeo: string | null, claves: readonly string[],

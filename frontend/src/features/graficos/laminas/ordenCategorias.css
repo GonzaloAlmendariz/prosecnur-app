@@ -150,6 +150,12 @@
   color: var(--pulso-text-faint);
 }
 
+/* La estrella que destaca la respuesta en el gráfico: llena, en el tono del módulo, si está elegida. */
+.pulso-f6-orden-estrella.pulso-button { color: var(--pulso-border-strong); }
+.pulso-f6-orden-estrella.pulso-button:hover { color: var(--module-accent); }
+.pulso-f6-orden-item > .pulso-f6-orden-estrella.pulso-button[aria-pressed="true"] { border-color: transparent; background: transparent; box-shadow: none; color: var(--module-accent); }
+.pulso-f6-orden-estrella[aria-pressed="true"] > svg { fill: currentColor; }
+
 /* Avisos de la pregunta (decisión 4): notas sobrias encima de la lista; parten línea, nunca se recortan (C4). La de
    «base por defecto» se destaca: las categorías que se ven son de otra base. */
 .pulso-f6-orden-avisos {

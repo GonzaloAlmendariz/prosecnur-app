@@ -2682,11 +2682,12 @@ p_barras_multiapiladas <- function(
 #' @param filtros Lista nombrada de filtros por igualdad/inclusion.
 #' @examples
 #' p_pie("p108", filtros = list(sexo = "Mujer", edad_grupo = c("60-69", "70+")))
+#' @param excluir_opciones Códigos o rótulos de las respuestas que no entran: salen del dibujo y de la base.
 #' @family reporte
 #' @export
 p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
                   overrides = list(), base = list(), filtros = list(), orden_categorias = NULL,
-                  casos_leyenda = NULL) {
+                  casos_leyenda = NULL, excluir_opciones = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
     .plan_spec_abort("`var` debe ser character(1) no vacio.")
   }
@@ -2712,6 +2713,7 @@ p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
     var           = var,
     title_slide   = titulo,
     orden_categorias = .graficos_orden_cat_normalizar(orden_categorias),   # D8 (graficos_orden_categorias.R)
+    excluir_opciones = .ppt_norm_chr_vec_arg(excluir_opciones, "excluir_opciones"),   # graficos_excluir_grupos.R
     overrides     = overrides,
     base          = base,
     filtros       = filtros
@@ -2722,11 +2724,12 @@ p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
 
 #' @title Donut
 #' @param filtros Lista nombrada de filtros por igualdad/inclusion.
+#' @param excluir_opciones Códigos o rótulos de las respuestas que no entran: salen del dibujo y de la base.
 #' @family reporte
 #' @export
 p_donut <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
                   overrides = list(), base = list(), filtros = list(), orden_categorias = NULL,
-                  al_centro = NULL, frase_centro = NULL, casos_leyenda = NULL) {
+                  al_centro = NULL, frase_centro = NULL, casos_leyenda = NULL, excluir_opciones = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
     .plan_spec_abort("`var` debe ser character(1) no vacio.")
   }
@@ -2755,6 +2758,7 @@ p_donut <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
     var           = var,
     title_slide   = titulo,
     orden_categorias = .graficos_orden_cat_normalizar(orden_categorias),   # D8 (graficos_orden_categorias.R)
+    excluir_opciones = .ppt_norm_chr_vec_arg(excluir_opciones, "excluir_opciones"),   # graficos_excluir_grupos.R
     overrides     = overrides,
     base          = base,
     filtros       = filtros
@@ -2881,6 +2885,8 @@ p_citas <- function(var, citas_aprobadas = NULL, max_citas = 5L, titulo = NULL, 
   unname(clave)
 }
 
+#' @param excluir_grupos Rótulos o códigos de los grupos que no entran: salen del dibujo y de la base, y la lámina lo
+#'   dice en su pie (graficos_excluir_grupos.R). `NULL`: todos los grupos.
 #' @family reporte
 #' @export
 p_numerico <- function(
@@ -2895,7 +2901,8 @@ p_numerico <- function(
     filtros = list(),
     decimales = NULL,
     mostrar_leyenda = NULL,
-    invertir_barras = NULL
+    invertir_barras = NULL,
+    excluir_grupos = NULL
 ) {
   # H41: nombre exacto o alias en espanol. `match.arg` aceptaba prefijos y «media» terminaba en «median».
   metrica <- .plan_metrica_numerica(metrica)
@@ -2925,6 +2932,7 @@ p_numerico <- function(
 
   el <- list(
     .element_type = "numerico",
+    excluir_grupos = .ppt_norm_chr_vec_arg(excluir_grupos, "excluir_grupos"),   # graficos_excluir_grupos.R
     var           = var,
     metrica       = metrica,
     cruce         = cruce,
@@ -3029,6 +3037,8 @@ p_histograma <- function(
 #'   (por ejemplo, `mostrar_puntos`, `mostrar_media`, `orientacion`). Se
 #'   incorporan como `overrides`.
 #'
+#' @param excluir_grupos Rótulos o códigos de los grupos que no entran: salen del dibujo y de la base, y la lámina lo
+#'   dice en su pie (graficos_excluir_grupos.R). `NULL`: todos los grupos.
 #' @return Objeto `"ppt_element"`.
 #' @family reporte
 #' @export
@@ -3044,6 +3054,7 @@ p_boxplot <- function(
     overrides = list(),
     base = list(),
     filtros = list(),
+    excluir_grupos = NULL,
     ...
 ) {
   modo_semaforo <- .dim_normalize_semaforo_modo(modo_semaforo)
@@ -3120,6 +3131,7 @@ p_boxplot <- function(
 
   el <- list(
     .element_type = "boxplot",
+    excluir_grupos = .ppt_norm_chr_vec_arg(excluir_grupos, "excluir_grupos"),   # graficos_excluir_grupos.R
     var           = var,
     cruce         = cruce,
     title_slide   = titulo,
@@ -3141,6 +3153,8 @@ p_boxplot <- function(
 #' @param ... Argumentos adicionales de conveniencia para `graficar_media_rango()`
 #'   (por ejemplo, `limites_y`, `mostrar_chip`). Se incorporan como `overrides`.
 #'
+#' @param excluir_grupos Rótulos o códigos de los grupos que no entran: salen del dibujo y de la base, y la lámina lo
+#'   dice en su pie (graficos_excluir_grupos.R). `NULL`: todos los grupos.
 #' @return Objeto `"ppt_element"`.
 #' @family reporte
 #' @export
@@ -3158,6 +3172,7 @@ p_media_rango <- function(
     base = list(),
     filtros = list(),
     tipo_rango = NULL,
+    excluir_grupos = NULL,
     ...
 ) {
   modo_semaforo <- .dim_normalize_semaforo_modo(modo_semaforo)
@@ -3244,6 +3259,7 @@ p_media_rango <- function(
 
   el <- list(
     .element_type = "media_rango",
+    excluir_grupos = .ppt_norm_chr_vec_arg(excluir_grupos, "excluir_grupos"),   # graficos_excluir_grupos.R
     var           = var,
     cruce         = cruce,
     title_slide   = titulo,

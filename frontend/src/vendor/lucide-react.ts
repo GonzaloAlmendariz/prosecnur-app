@@ -264,6 +264,7 @@ export { default as Sliders } from "lucide-react/dist/esm/icons/sliders-vertical
 export { default as SlidersHorizontal } from "lucide-react/dist/esm/icons/sliders-horizontal.mjs";
 export { default as Smartphone } from "lucide-react/dist/esm/icons/smartphone.mjs";
 export { default as Sparkles } from "lucide-react/dist/esm/icons/sparkles.mjs";
+export { default as Star } from "lucide-react/dist/esm/icons/star.mjs";
 export { default as Split } from "lucide-react/dist/esm/icons/split.mjs";
 export { default as Square } from "lucide-react/dist/esm/icons/square.mjs";
 export { default as Stethoscope } from "lucide-react/dist/esm/icons/stethoscope.mjs";
