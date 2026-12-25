@@ -156,7 +156,8 @@
     recordatorios <- length(envios) - 1L
     .mtr_pieza("correo", "correo", c$campaign_id, "Correo", c$name,
       if (recordatorios > 0L) sprintf("Invitación y %s", .mtr_cuenta(recordatorios, "recordatorio", "recordatorios")) else "Invitación",
-      c(.mtf_txt(t$subject), vapply(envios[-1L], function(s) paste0(s$label, if (nzchar(.mtf_txt(s$subject))) paste0(": ", .mtf_txt(s$subject))), "")),
+      c(.mtf_txt(t$subject), vapply(envios[-1L], function(s) paste0(s$label, if (nzchar(.mtf_txt(s$subject))) paste0(": ", .mtf_txt(s$subject))), ""),
+        sprintf("Enlace escrito: %s", .mtr_enlaces_fijos(t))),
       list(template = t, sends = envios, platform = .cmail_platform_of(c), name = c$name,
            enlaces = .mtr_enlaces_fijos(t)))
   })

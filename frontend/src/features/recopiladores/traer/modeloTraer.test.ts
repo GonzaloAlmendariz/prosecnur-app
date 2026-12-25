@@ -28,6 +28,12 @@ describe("Importar de otro estudio", () => {
     expect(motivoDelGrupo([pieza("a", sin), pieza("b")])).toBe("");
   });
 
+  it("lo que este estudio no usa va después de lo que se puede importar", () => {
+    const sin = { destinos: [], motivo: "El estudio abierto no usa este tipo de campaña." };
+    const o = oferta(pieza("a", sin), pieza("b", { pieza: "correo", tipo: "correo", destinos: [destino("nueva", { nueva: true })] }));
+    expect(gruposDeLaOferta(o).map((g) => g.titulo)).toEqual(["Correo", "Campaña telefónica"]);
+  });
+
   it("desde una pestaña marca solo su pieza, aunque reemplace lo que hay", () => {
     const o = oferta(pieza("guion:a"), pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 status" })] }));
     expect(eleccionInicial(o, "status")).toEqual({ "status:a": "telefonica.principal" });

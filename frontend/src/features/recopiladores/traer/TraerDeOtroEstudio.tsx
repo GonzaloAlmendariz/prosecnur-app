@@ -84,7 +84,14 @@ export function TraerDeOtroEstudio({ entreCampanas, onCambio }: Props) {
         await apiDeshacerCopia(r.deshacer);
         await onCambio(null);
       });
-      if (aviso.revisar) toast.info("Correos por revisar", { detalle: aviso.revisar, duracion: 0 });
+      if (aviso.revisar) {
+        const correo = r.campanas.find((id) => id.startsWith("correo."));
+        toast.info("Correos por revisar", {
+          detalle: aviso.revisar,
+          duracion: 0,
+          accion: correo ? { label: "Abrir correo", onSelect: () => navigate(`/material-campo?modo=correo&campana=${encodeURIComponent(correo)}&seccion=preparacion&pestana=editor`) } : undefined,
+        });
+      }
     } catch (e) {
       setError(causaDe(e, "No se pudo importar. El estudio quedó como estaba."));
     } finally {
@@ -136,8 +143,8 @@ export function TraerDeOtroEstudio({ entreCampanas, onCambio }: Props) {
           <EstadoVacio
             tamano="normal"
             icono={<FolderOpen size={18} />}
-            titulo={origen.oferta.propio ? "Las otras campañas no tienen textos propios" : "Ese estudio no tiene nada para importar"}
-            descripcion="Se importan guiones, catálogos, códigos, fichas y correos que alguien haya editado."
+            titulo={origen.oferta.propio ? "Las otras campañas no tienen textos propios" : "Ese estudio no tiene textos ni diseños propios"}
+            descripcion="Usa los que trae la aplicación, que este estudio ya tiene."
           />
         ) : (
           <ElementosDelEstudio oferta={origen.oferta} eleccion={eleccion} ocupado={ocupado !== null} onCambiar={setEleccion} />

@@ -13,8 +13,10 @@ export const GRUPOS: readonly { tipo: string; titulo: string }[] = [
   { tipo: "estudio", titulo: "Estudio" },
 ];
 
+/** Primero lo que se puede importar; lo que este estudio no usa va al final. */
 export function gruposDeLaOferta(oferta: OfertaDeEstudio): { titulo: string; piezas: PiezaImportable[] }[] {
-  return GRUPOS.map((g) => ({ titulo: g.titulo, piezas: oferta.piezas.filter((p) => p.tipo === g.tipo) })).filter((g) => g.piezas.length);
+  const grupos = GRUPOS.map((g) => ({ titulo: g.titulo, piezas: oferta.piezas.filter((p) => p.tipo === g.tipo) })).filter((g) => g.piezas.length);
+  return [...grupos.filter((g) => !motivoDelGrupo(g.piezas)), ...grupos.filter((g) => motivoDelGrupo(g.piezas))];
 }
 
 /** El motivo por el que ninguna pieza del grupo tiene destino, cuando es el mismo para todas: se dice una vez. */
