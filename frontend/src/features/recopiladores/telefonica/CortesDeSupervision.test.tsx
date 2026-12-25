@@ -155,8 +155,11 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(texto).toContain("Marcado en Monitoreo");
     expect(texto).not.toMatch(/sorteo|Ronda \d/i);
 
-    const enlace = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Marcar casos en Monitoreo"));
+    // Con sus casos ya elegidos, el paso 2 lleva a verlos en Monitoreo.
+    const enlace = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Ver en Monitoreo"));
     expect(enlace?.getAttribute("href")).toBe("/monitoreo?modo=telefonico&seccion=control&pestana=supervision");
+    const pasos = [...contenedor.querySelectorAll(".rec-sup-paso")].map((p) => p.className.replace("rec-sup-paso ", ""));
+    expect(pasos).toEqual(["is-hecho", "is-hecho", "is-ahora", "is-despues"]);
   });
 
   it("crear un corte manda el PUT con la revisión leída y la lista entera", async () => {
@@ -278,9 +281,13 @@ describe("Supervisión › Cortes de supervisión", () => {
     expect(texto).toContain("Corte III, encuestas del 30 nov al 2 dic");
     expect(texto).toContain("Encuestas en curso");
     expect(texto).toContain("Monitoreo los elige al cerrar el corte");
-    // Con el libro aparte, la base va a Drive; el Excel queda como descarga.
-    expect(boton("Generar y subir a Drive").disabled).toBe(true);
-    expect(boton("Descargar Excel").disabled).toBe(true);
+    // Sin casos, el paso 2 abre "Nueva ronda" en Monitoreo sobre este corte.
+    const elegir = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Elegir los casos en Monitoreo"));
+    expect(elegir?.getAttribute("href")).toContain("panel=nueva-ronda");
+    expect(decodeURIComponent(elegir?.getAttribute("href") ?? "")).toContain("foco=corte:telefonica.principal:");
+    // Sin casos, la base del supervisor espera: el paso 3 todavía no ofrece generarla.
+    expect([...contenedor.querySelectorAll("button")].some((b) => b.textContent?.includes("Generar y subir a Drive"))).toBe(false);
+    expect([...contenedor.querySelectorAll(".rec-sup-paso")].map((p) => p.className.replace("rec-sup-paso ", ""))).toEqual(["is-hecho", "is-despues", "is-despues", "is-despues"]);
   });
 
   it("Generar y subir a Drive manda el corte, muestra la carpeta y pasa a Abrir en Drive (etapa 7)", async () => {

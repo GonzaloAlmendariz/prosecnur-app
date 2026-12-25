@@ -295,3 +295,88 @@
   gap: var(--pulso-space-2);
   margin-bottom: var(--pulso-space-2);
 }
+
+/* Los cuatro pasos del corte (PasosDelCorte). */
+.rec-sup-pasos {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--pulso-space-4);
+  padding: 0;
+  border: 1px solid var(--pulso-border);
+  border-radius: 12px;
+  list-style: none;
+}
+
+.rec-sup-paso {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+}
+
+.rec-sup-paso + .rec-sup-paso {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.rec-sup-paso-numero {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 999px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-sup-paso.is-hecho .rec-sup-paso-numero {
+  border-color: transparent;
+  background: var(--pulso-success-bg);
+  color: var(--pulso-success-fg);
+}
+
+.rec-sup-paso.is-ahora .rec-sup-paso-numero {
+  border-color: var(--module-accent, var(--pulso-primary));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.rec-sup-paso.is-ahora {
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 5%, var(--pulso-surface));
+}
+
+.rec-sup-paso-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rec-sup-paso-texto > span {
+  color: var(--pulso-text-soft);
+}
+
+.rec-sup-paso.is-despues .rec-sup-paso-texto b {
+  color: var(--pulso-text-soft);
+}
+
+.rec-sup-paso-accion,
+.rec-sup-paso-accion .rec-sup-editar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pulso-space-2);
+}
+
+@media (max-width: 1100px) {
+  .rec-sup-paso {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .rec-sup-paso-accion {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

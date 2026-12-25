@@ -31,7 +31,9 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import { Activity, CalendarDays, ExternalLink, FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { direccionElegirCasos, PasosDelCorte, type PasoDelCorte } from "./PasosDelCorte";
 import {
+  rangoCorto,
   rotuloDelEstado,
   rotuloDeMotivo,
   sePuedeGenerar,
@@ -45,6 +47,8 @@ import { fechaConHora } from "../../../lib/formatoFecha";
 
 /** Monitoreo, Control › Supervisión del perfil telefónico: donde se ven y se marcan los casos. */
 export const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
+/** En el multiactor la supervisión es la sub-vista de Control › Calidad. */
+const A_MONITOREO_SUPERVISION_MULTIACTOR = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "control", pestana: "calidad", panel: "supervision" });
 
 const COLUMNAS_DE_CASOS: readonly PulsoTableColumna<CasoDeSupervision>[] = [
   { id: "caso", encabezado: "Caso", ancho: 150, celda: (c) => <b>{c.llave}</b>, valor: (c) => c.llave },
@@ -73,12 +77,17 @@ type Props = {
   estado: EstadoDeCorte;
   libro: DondeVaLaBase;
   edicion?: EdicionDelCorte | null;
+  /** Multiactor: el público de la campaña telefónica (su supervisión vive en Control › Calidad). */
+  publico?: string | null;
 };
 
-export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = null }: Props) {
+export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = null, publico = null }: Props) {
   const [confirmarQuitar, setConfirmarQuitar] = useState(false);
   const navigate = useNavigate();
-  const hrefMonitoreo = useHref(A_MONITOREO_SUPERVISION);
+  const aMonitoreo = publico ? A_MONITOREO_SUPERVISION_MULTIACTOR : A_MONITOREO_SUPERVISION;
+  const aElegir = direccionElegirCasos(campaignId, corte.id, publico);
+  const hrefMonitoreo = useHref(aMonitoreo);
+  const hrefElegir = useHref(aElegir);
   const [casos, setCasos] = useState<CasosDelCorte | null>(null);
   const [errorCasos, setErrorCasos] = useState("");
   const conCasos = (corte.casos ?? 0) > 0;
@@ -104,14 +113,106 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
   const conDrive = libro === "aparte";
   const enDrive = drive.hecho?.url || (corte.generada?.tipo === "sheets" ? corte.generada.url : "");
 
-  const irAMonitoreo = (e: MouseEvent<HTMLAnchorElement>) => {
+  const irA = (destino: string) => (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    navigate(A_MONITOREO_SUPERVISION);
+    navigate(destino);
   };
 
   const m = corte.por_motivo;
   const filas = casos?.casos ?? [];
+  const elegidos = corte.casos !== null;
+  const generada = estado === "generada" || estado === "subida";
+  const cerrado = estado !== "proximo" && estado !== "en_curso";
+
+  const accionesDeLaBase = (
+    <>
+      {conDrive && enDrive ? (
+        <PulsoButtonEnlace variant="secondary" size="sm" href={enDrive} target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={14} aria-hidden /> Abrir en Drive
+        </PulsoButtonEnlace>
+      ) : conDrive ? (
+        <PulsoButton
+          variant={puedeGenerar && !generada ? "primary" : "secondary"}
+          size="sm"
+          disabled={!puedeGenerar || drive.ocupado}
+          aria-busy={drive.ocupado}
+          title={puedeGenerar ? undefined : "La base se genera cuando el corte tiene sus casos"}
+          onClick={drive.ejecutar}
+        >
+          <UploadCloud size={14} aria-hidden /> {drive.ocupado ? "Subiendo a Drive" : "Generar y subir a Drive"}
+        </PulsoButton>
+      ) : null}
+      <PulsoButton
+        variant={!conDrive && puedeGenerar && !generada ? "primary" : "secondary"}
+        size="sm"
+        disabled={!puedeGenerar || enCurso}
+        title={puedeGenerar ? undefined : "La base se genera cuando el corte tiene sus casos"}
+        onClick={generar}
+      >
+        <FileSpreadsheet size={14} aria-hidden /> {conDrive ? "Descargar Excel" : "Generar base"}
+      </PulsoButton>
+    </>
+  );
+
+  const pasos: PasoDelCorte[] = [
+    {
+      titulo: "Fechas",
+      estado: "hecho",
+      detalle: `Encuestas del ${rangoCorto(corte)}. ${rotuloDelEstado(corte, estado)}.`,
+      accion: edicion ? (
+        confirmarQuitar ? (
+          <div className="rec-sup-editar" role="group" aria-label={`Fechas del ${corte.nombre}`}>
+            <PulsoButton variant="danger" confirm size="sm" disabled={edicion.ocupado} onClick={() => { setConfirmarQuitar(false); edicion.onQuitar(); }}>
+              <Trash2 size={14} aria-hidden /> Quitar
+            </PulsoButton>
+            <PulsoButton variant="secondary" size="sm" onClick={() => setConfirmarQuitar(false)}>Cancelar</PulsoButton>
+          </div>
+        ) : (
+          <div className="rec-sup-editar" role="group" aria-label={`Fechas del ${corte.nombre}`}>
+            <PulsoButton variant="secondary" size="sm" disabled={edicion.ocupado} onClick={edicion.onCambiarFechas}>
+              <CalendarDays size={14} aria-hidden /> Cambiar fechas
+            </PulsoButton>
+            <PulsoButton variant="ghost" size="sm" disabled={edicion.ocupado} onClick={() => setConfirmarQuitar(true)}>
+              <Trash2 size={14} aria-hidden /> Quitar el corte
+            </PulsoButton>
+          </div>
+        )
+      ) : undefined,
+    },
+    {
+      titulo: "Casos",
+      estado: elegidos ? "hecho" : cerrado ? "ahora" : "despues",
+      detalle: elegidos && m
+        ? `${formatoConteo(corte.casos ?? 0)} ${corte.casos === 1 ? "caso" : "casos"}: ${formatoConteo(m.sospecha)} ${m.sospecha === 1 ? "sospechoso" : "sospechosos"}, ${formatoConteo(m.marcado)} ${m.marcado === 1 ? "marcado" : "marcados"} y ${formatoConteo(m.sorteo)} al azar.`
+        : elegidos
+          ? `${formatoConteo(corte.casos ?? 0)} ${corte.casos === 1 ? "caso" : "casos"}.`
+          : "Se eligen en Monitoreo con \"Nueva ronda\" sobre este corte: los sospechosos, los marcados, los que elijas a mano y una parte al azar por operador."
+            + (cerrado ? "" : " Conviene esperar a que terminen sus encuestas."),
+      accion: elegidos ? (
+        <PulsoButtonEnlace variant="secondary" size="sm" href={hrefMonitoreo} onClick={irA(aMonitoreo)}>
+          <Activity size={14} aria-hidden /> Ver en Monitoreo
+        </PulsoButtonEnlace>
+      ) : (
+        <PulsoButtonEnlace variant={cerrado ? "primary" : "secondary"} size="sm" href={hrefElegir} onClick={irA(aElegir)}>
+          <Activity size={14} aria-hidden /> Elegir los casos en Monitoreo
+        </PulsoButtonEnlace>
+      ),
+    },
+    {
+      titulo: "Base del supervisor",
+      estado: generada ? "hecho" : puedeGenerar ? "ahora" : "despues",
+      detalle: corte.generada
+        ? `Generada ${fechaConHora(corte.generada.en) || corte.generada.en || ""}, ${libro === "dentro" ? "dentro del libro de la ronda" : "en un libro aparte"}.`.replace(" ,", ",")
+        : `Un Excel o un Sheets con los casos del corte, ${libro === "dentro" ? "dentro del libro de la ronda" : "en un libro aparte"}.`,
+      accion: elegidos ? accionesDeLaBase : undefined,
+    },
+    {
+      titulo: "Resultados",
+      estado: generada ? "ahora" : "despues",
+      detalle: "El supervisor llena Observaciones, Estatus de la llamada y Veredicto; Monitoreo los lee en su Supervisión al actualizar.",
+    },
+  ];
 
   return (
     <Panel
@@ -119,39 +220,8 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
       data-entra="sube"
       data-qa-geometry-member
       title={<><ShieldCheck size={16} aria-hidden /> {tituloDelCorte(corte)}</>}
-      actions={(
-        <>
-          {conDrive && enDrive ? (
-            <PulsoButtonEnlace variant="secondary" size="sm" href={enDrive} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={14} aria-hidden /> Abrir en Drive
-            </PulsoButtonEnlace>
-          ) : conDrive ? (
-            <PulsoButton
-              variant="primary"
-              size="sm"
-              disabled={!puedeGenerar || drive.ocupado}
-              aria-busy={drive.ocupado}
-              title={puedeGenerar ? undefined : "La base se genera cuando Monitoreo eligió los casos del corte"}
-              onClick={drive.ejecutar}
-            >
-              <UploadCloud size={14} aria-hidden /> {drive.ocupado ? "Subiendo a Drive" : "Generar y subir a Drive"}
-            </PulsoButton>
-          ) : null}
-          <PulsoButton
-            variant={conDrive ? "secondary" : "primary"}
-            size="sm"
-            disabled={!puedeGenerar || enCurso}
-            title={puedeGenerar ? undefined : "La base se genera cuando Monitoreo eligió los casos del corte"}
-            onClick={generar}
-          >
-            <FileSpreadsheet size={14} aria-hidden /> {conDrive ? "Descargar Excel" : "Generar base"}
-          </PulsoButton>
-          <PulsoButtonEnlace variant="secondary" size="sm" href={hrefMonitoreo} onClick={irAMonitoreo}>
-            <Activity size={14} aria-hidden /> Marcar casos en Monitoreo
-          </PulsoButtonEnlace>
-        </>
-      )}
     >
+      <PasosDelCorte pasos={pasos} />
       <div className="rec-sup-corte" data-qa-geometry-group="material-campo/telefonica/supervision/corte" data-qa-geometry-contract="intrinsic">
         <dl className="rec-sup-kv" data-qa-geometry-member>
           <dt>Estado</dt>
@@ -181,28 +251,6 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
         </dl>
 
         <div className="rec-sup-casos" data-qa-geometry-member>
-          {edicion ? (
-            <div className="rec-sup-editar" role="group" aria-label={`Fechas del ${corte.nombre}`}>
-              {confirmarQuitar ? (
-                <>
-                  <span className="rec-terr-nota">Se quita el {corte.nombre} y sus fechas quedan libres.</span>
-                  <PulsoButton variant="danger" confirm size="sm" disabled={edicion.ocupado} onClick={() => { setConfirmarQuitar(false); edicion.onQuitar(); }}>
-                    <Trash2 size={14} aria-hidden /> Quitar
-                  </PulsoButton>
-                  <PulsoButton variant="secondary" size="sm" onClick={() => setConfirmarQuitar(false)}>Cancelar</PulsoButton>
-                </>
-              ) : (
-                <>
-                  <PulsoButton variant="secondary" size="sm" disabled={edicion.ocupado} onClick={edicion.onCambiarFechas}>
-                    <CalendarDays size={14} aria-hidden /> Cambiar fechas
-                  </PulsoButton>
-                  <PulsoButton variant="ghost" size="sm" disabled={edicion.ocupado} onClick={() => setConfirmarQuitar(true)}>
-                    <Trash2 size={14} aria-hidden /> Quitar el corte
-                  </PulsoButton>
-                </>
-              )}
-            </div>
-          ) : null}
           {conCasos ? (
             <>
               {errorCasos ? <p className="rec-terr-error" role="alert">{errorCasos}</p> : null}
@@ -220,13 +268,12 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
                 />
               ) : null}
               <p className="rec-terr-nota">
-                Los sospechosos y los marcados se ven y se marcan en Monitoreo, Control › Supervisión; aquí llegan con su motivo.
+                Los casos se eligen en Monitoreo; aquí llegan con su motivo.
               </p>
             </>
           ) : (
             <p className="rec-terr-nota rec-sup-sin-casos">
-              Cuando el corte cierre, Monitoreo hace la selección aleatoria entre las efectivas de cada operador y suma los sospechosos
-              y los casos marcados.
+              Todavía sin casos: se eligen en el paso 2.
             </p>
           )}
         </div>
