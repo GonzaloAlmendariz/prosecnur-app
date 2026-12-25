@@ -163,9 +163,9 @@
        por_campana = lapply(por_campana, .mcamp_conj_rondas), sin_publico = .mcamp_conj_rondas(sin_publico))
 }
 
-#' Rondas que Mailchimp envió para una campaña de correo fuera del plan de la app (la tarjeta lo dice).
+#' Rondas que Mailchimp envió fuera del plan de la app, por `campaign_id` (la portada lo dice en su campaña).
 #' @keywords internal
-.mcamp_correo_rondas_fuera <- function(session, campaign_id) {
+.mcamp_correo_fuera <- function(session) {
   registro <- tryCatch(.mc_envios_registro(session), error = function(e) list())
   leidos <- .mcamp_conj_leidos(session, registro)
   if (!length(leidos$envios)) return(list())
@@ -173,8 +173,7 @@
   correos <- if (is.null(state)) list() else .cmail_campaigns_of(state)$campaigns
   sueltos <- .mcamp_conj_cruce(registro, leidos)$sueltos
   ajenos <- .mcamp_conj_ajenos(session, lapply(sueltos, `[[`, "mc_id"))
-  fuera <- .mcamp_conj_fuera(session, session$mail_seguimiento, correos, sueltos, ajenos)
-  fuera$por_campana[[campaign_id]] %||% list()
+  .mcamp_conj_fuera(session, session$mail_seguimiento, correos, sueltos, ajenos)$por_campana
 }
 
 #' Cuándo salió cada envío de una campaña de correo según la última lectura de Mailchimp (la primera de sus
@@ -202,12 +201,12 @@ collection_campaigns_conjunto <- function(sid) {
 }
 
 #' @keywords internal
-.collection_campaigns_conjunto <- function(s) {
-  l <- .mcamp_list(s)
+.collection_campaigns_conjunto <- function(s, l = .mcamp_list(s)) {
   cfg <- s$mail_seguimiento
   registro <- tryCatch(.mc_envios_registro(s), error = function(e) list())
   leidos <- .mcamp_conj_leidos(s, registro)
   correos <- l$correo$campaigns
+  estado_de <- lapply(stats::setNames(l$campaigns, vapply(l$campaigns, `[[`, "", "id")), `[[`, "estado")
   # En acreditación, la ronda del público a la que pertenece cada correo.
   ronda_de <- lapply(stats::setNames(l$campaigns, vapply(l$campaigns, `[[`, "", "id")), function(c) (c$relacion %||% list())$ronda)
 
@@ -230,7 +229,7 @@ collection_campaigns_conjunto <- function(sid) {
   for (c in correos) {
     cid <- .mcamp_conj_txt(c$campaign_id)
     k <- agregar(.mcamp_conj_txt(c$actor) %||% "")
-    detalles <- .mcamp_correo_estado(s, c)$envios_detalle
+    detalles <- estado_de[[paste0("correo.", cid)]]$envios_detalle
     sends <- .cmail_sends_of(c)
     for (i in seq_along(sends)) {
       x <- sends[[i]]

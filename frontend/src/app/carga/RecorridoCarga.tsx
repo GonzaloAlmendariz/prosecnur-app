@@ -19,7 +19,7 @@ const PASOS: readonly PasoRecorrido[] = [
   { clave: "calc", slug: "calc-muestra", descripcion: "Marco, tamaño de muestra y sorteo." },
   { clave: "form", slug: "editor-xlsform", descripcion: "Cuestionario en XLSForm, condiciones y validaciones." },
   { clave: "rutas", slug: "hojas-ruta", descripcion: "Distritos, sorteo de manzanas y rutas de campo." },
-  { clave: "material", slug: "material-campo", descripcion: "Fichas, códigos QR y paquetes por campaña." },
+  { clave: "material", slug: "material-campo", descripcion: "Correos, fichas y hojas con su acceso y su responsable." },
   { clave: "monitoreo", slug: "monitoreo", descripcion: "Avance del campo contra la meta y su consistencia." },
   { clave: "proc", slug: "procesamiento", descripcion: "Validación, codificación, tablas e informe." },
   { clave: "dash", slug: "dashboard", descripcion: "Tablero interactivo y editable para el cliente." },

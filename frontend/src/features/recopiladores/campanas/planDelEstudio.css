@@ -1,15 +1,13 @@
-/* Plan del estudio: línea de tiempo por público y tabla de lo que salió y lo que sigue. Solo tokens de app/. */
+/* Calendario del estudio: línea de tiempo de los envíos por público y de los cortes de supervisión. Solo tokens de app/. */
 
-.rec-plan { margin-bottom: 0; }
+.rec-plan.rec-plan { margin-bottom: 0; box-shadow: none; }
 
-.rec-plan-lectura,
 .rec-plan-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
 }
 
 .rec-plan-nota { margin: 0; }
-.rec-plan .pulso-table-scroll + .rec-plan-nota,
 .rec-plan .rec-plan-nota + .rec-plan-nota { margin-top: var(--pulso-space-2); }
 .rec-plan-nota.is-error { color: var(--pulso-danger-fg); }
 
@@ -21,7 +19,7 @@
 
 /* — Línea de tiempo: una columna para el público y la pista con los hitos — */
 .rec-plan-linea {
-  --rec-plan-col: 150px;
+  --rec-plan-col: 180px;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--pulso-border);
@@ -170,17 +168,7 @@
 
 .rec-plan-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
 
-/* — Tabla por público (PulsoTable) — */
-.rec-plan-vacio { color: var(--pulso-text-muted); }
-
-/* Lo pendiente y su acción en una línea: la fila mide lo mismo con botón y sin él. */
-.rec-plan-resolver { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); width: 100%; min-width: 0; }
-.rec-plan-resolver > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-plan-resolver > .is-pasado { color: var(--pulso-warn-fg); }
-.rec-plan-resolver > button { flex: none; }
-
 .rec-plan-acciones { min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pulso-space-2); }
-.rec-plan-acciones > .rec-plan-lectura { margin-inline-end: var(--pulso-space-1); }
 
 /* — Mientras se lee: las mismas filas, sin envíos — */
 .rec-plan-resumen.is-error { color: var(--pulso-danger-fg); }
@@ -193,44 +181,11 @@
   background: var(--pulso-surface-3);
 }
 .rec-plan-reserva-leyenda { height: 14px; margin: var(--pulso-space-2) 0 var(--pulso-space-3); }
-.rec-plan-reserva-tabla {
-  box-sizing: border-box;
-  height: calc(34px + var(--rec-plan-filas) * 36px);
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card);
-}
-
 /* — Cambiar fecha (CambiarFechaDeEnvio.tsx) — */
 .rec-plan-fecha { display: grid; gap: var(--pulso-space-3); }
 .rec-plan-fecha dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--pulso-space-3); align-items: center; margin: 0; font-size: var(--pulso-type-body-size); }
 .rec-plan-fecha dt { color: var(--pulso-text-muted); }
 .rec-plan-fecha dd { margin: 0; }
-
-/* — Rendimiento por envío: una fila por envío o ronda, aporte con escala común por público — */
-.rec-efe { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-.rec-efe-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); flex-wrap: wrap; }
-.rec-efe-envio { display: inline-flex; align-items: center; gap: var(--pulso-space-2); min-width: 0; }
-.rec-efe-envio > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.rec-efe-envio strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-efe-envio small { color: var(--pulso-text-muted); font-size: var(--pulso-type-caption-size); }
-.rec-efe-marca {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--pulso-primary);
-  background: var(--pulso-primary-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
-  color: var(--pulso-text);
-}
-.rec-efe-marca.is-fuera { border-style: dotted; color: var(--pulso-primary); }
-.rec-efe-aporte { display: flex; align-items: center; gap: var(--pulso-space-2); width: 100%; }
-.rec-efe-pista { flex: 1; height: 8px; border-radius: 4px; background: var(--pulso-surface-2); overflow: hidden; }
-.rec-efe-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--pulso-primary); }
-.rec-efe-aporte-cifra { flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Conciliar con Mailchimp (DialogoConciliarMailchimp.tsx): una fila por campaña, el selector a la derecha. */
 .rec-conc-lista { list-style: none; margin: 0; padding: 0; }

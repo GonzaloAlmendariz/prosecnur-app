@@ -1,10 +1,9 @@
-// La etapa de una campaña según lo que Monitoreo ya leyó del campo: con entrevistas o llamadas, la campaña está en
-// Seguimiento y las etapas anteriores se proponen para cerrar. Cerrarlas es una marca: no bloquea la edición y se
+// Lo que cambia en una campaña cuando Monitoreo ya leyó entrevistas o llamadas: las etapas anteriores al campo se
+// proponen para cerrar. Cerrarlas es una marca: no bloquea la edición y se
 // reabren desde el menú de la campaña.
 
 import type { CampanaMaterial, CampoDeCampana } from "../../../api/materialCampanas";
-import { fechaCorta } from "../../../lib/formatoFecha";
-import { formatoConteo } from "../../../lib/formatoNumero";
+import { formatoConteo, formatoDecimalFijo } from "../../../lib/formatoNumero";
 import { etapasCerradasDe } from "./etapasDeMaterial";
 import { ETAPAS, type Etapa } from "./etapas";
 
@@ -17,24 +16,13 @@ export function etapasPorCerrar(c: Pick<CampanaMaterial, "tipo" | "archived" | "
   return ANTES_DEL_CAMPO.filter((e) => !cerradas.includes(e));
 }
 
-/** La etapa vigente con el campo empezado: Seguimiento, o Cierre si Seguimiento ya se cerró. */
-export function etapaVigente(c: Pick<CampanaMaterial, "tipo" | "archived" | "en_campo" | "secciones_cerradas">): Etapa | null {
-  if (c.archived || !c.en_campo) return null;
-  const cerradas = etapasCerradasDe(c) ?? [];
-  if (!cerradas.includes("seguimiento")) return "seguimiento";
-  return cerradas.includes("cierre") ? null : "cierre";
-}
+/** Qué cuenta la cifra del campo, para el renglón de detalle. */
+export const UNIDAD_DEL_CAMPO: Readonly<Record<CampoDeCampana["unidad"], string>> = {
+  entrevistas: "Entrevistas", llamadas: "Casos con llamada", respuestas: "Respuestas",
+};
 
-/** "498 de 800 entrevistas", "420 de 1,543 casos con llamada", "12 respuestas" sin meta. */
-export function cifraDelCampo(campo: CampoDeCampana): string {
-  const nombre = campo.unidad === "llamadas" ? ["caso con llamada", "casos con llamada"]
-    : campo.unidad === "respuestas" ? ["respuesta", "respuestas"] : ["entrevista", "entrevistas"];
-  const n = campo.total || campo.actual;
-  return `${formatoConteo(campo.actual)}${campo.total ? ` de ${formatoConteo(campo.total)}` : ""} ${nombre[n === 1 ? 0 : 1]}`;
-}
-
-/** "Corte del 10 dic", o vacío sin fecha. */
-export function corteDelCampo(campo: CampoDeCampana): string {
-  const dia = fechaCorta(campo.corte);
-  return dia ? `Corte del ${dia}` : "";
+/** "498 de 800 (62.3 %)", o solo el conteo sin meta o con la meta ya pasada. La unidad va en `UNIDAD_DEL_CAMPO`. */
+export function cifraDelCampo({ actual, total }: Pick<CampoDeCampana, "actual" | "total">): string {
+  if (!(total > 0) || actual > total) return formatoConteo(actual);
+  return `${formatoConteo(actual)} de ${formatoConteo(total)} (${formatoDecimalFijo((100 * actual) / total, 1)} %)`;
 }

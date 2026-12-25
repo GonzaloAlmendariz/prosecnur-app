@@ -6,7 +6,6 @@ import { conCampana, conNivel } from "../../../lib/navegacion/direccion";
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { etapasCerradasDe } from "./etapasDeMaterial";
 import { ETAPAS, type Etapa } from "./etapas";
-import { etapaVigente } from "./etapaSegunCampo";
 import type { DireccionDeCampanas } from "./redirecciones";
 
 export const RUTA_MATERIAL_CAMPO = "/material-campo";
@@ -34,15 +33,15 @@ export type CampanaPorAbrir = Pick<CampanaMaterial, "id" | "tipo"> & Partial<Pic
 const correoEnviado = ({ estado }: CampanaPorAbrir) => estado?.tipo === "correo" && estado.envios_detalle.some((e) => Boolean(e.enviado_at));
 
 /**
- * La etapa donde se retoma una campaña (ADR 0167): con el campo empezado o un correo enviado, Seguimiento o Cierre; antes, la primera
- * etapa que nadie cerró. Cerrada entera, Cierre.
+ * La etapa donde se retoma una campaña (ADR 0167): con el campo empezado o un correo enviado, Seguimiento o Cierre;
+ * antes, la primera etapa que nadie cerró. Cerrada entera, Cierre.
  */
 export function etapaDeApertura(campana: CampanaPorAbrir): Etapa {
   const c = { ...campana, archived: campana.archived ?? false };
   const cerradas = etapasCerradasDe(c) ?? [];
   const abiertas = ETAPAS.filter((e) => !cerradas.includes(e));
-  if (!c.archived && correoEnviado(c)) return abiertas.includes("seguimiento") ? "seguimiento" : "cierre";
-  return etapaVigente(c) ?? abiertas[0] ?? "cierre";
+  if (!c.archived && (c.en_campo || correoEnviado(c))) return abiertas.includes("seguimiento") ? "seguimiento" : "cierre";
+  return abiertas[0] ?? "cierre";
 }
 
 /** La primera pestaña de la etapa según el manifiesto: es donde aterriza al pulsar la etapa. */

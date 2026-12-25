@@ -96,7 +96,7 @@ test_that("lo enviado se reconoce por el registro; grupos A y B suman y la lista
 
 test_that("borrador y exportación se distinguen de lo enviado", {
   sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
-  local_mocked_bindings(.mcamp_correo_estado = function(session, campaign) list(envios_detalle = lapply(
+  local_mocked_bindings(.mcamp_correo_estado = function(session, campaign, ...) list(envios_detalle = lapply(
     .cmail_sends_of(campaign), function(x) list(
       borrador_at = if (identical(x$send_id, "invitacion")) "2026-10-20T10:00:00-0500" else NA_character_,
       last_export_at = if (identical(x$send_id, "recordatorio-1")) "2026-10-21T10:00:00-0500" else NA_character_))))
