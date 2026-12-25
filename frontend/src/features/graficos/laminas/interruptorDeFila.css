@@ -1,6 +1,6 @@
 /* Dibujo del interruptor de una fila (InterruptorDeFila.tsx): la medida chica del kit, 36x20 con perilla de 16. */
-.pulso-fila-switch { box-sizing: border-box; flex: none; display: block; width: 36px; height: 20px; padding: 1px; border: 1px solid color-mix(in srgb, var(--pulso-text-faint) 80%, var(--pulso-border-strong)); border-radius: var(--pulso-radius-chip); background: var(--pulso-surface-3); transition: background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out); }
-.pulso-fila-switch > span { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--pulso-surface); box-shadow: var(--pulso-switch-knob-shadow); transition: transform var(--motion-dur-base) var(--motion-ease-resorte, var(--motion-ease-out)); }
+.pulso-fila-switch { box-sizing: border-box; flex: none; display: block; width: 36px; height: 20px; border: 1px solid color-mix(in srgb, var(--pulso-text-faint) 80%, var(--pulso-border-strong)); border-radius: var(--pulso-radius-chip); background: var(--pulso-surface-3); transition: background var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out); }
+.pulso-fila-switch > span { display: block; width: 16px; height: 16px; margin: 1px; border-radius: 50%; background: var(--pulso-surface); box-shadow: var(--pulso-switch-knob-shadow); transition: transform var(--motion-dur-base) var(--motion-ease-resorte, var(--motion-ease-out)); }
 [aria-checked="true"] > .pulso-fila-switch { border-color: var(--module-accent); background: var(--module-accent); }
 [aria-checked="true"] > .pulso-fila-switch > span { transform: translateX(16px); }
 :disabled > .pulso-fila-switch { opacity: .5; }
