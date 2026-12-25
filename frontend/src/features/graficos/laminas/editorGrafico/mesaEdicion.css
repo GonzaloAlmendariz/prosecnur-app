@@ -161,7 +161,7 @@
 
 /* La regla que elige las preguntas: una opción por fila, con su marca. */
 .is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list { width: 100%; height: auto; gap: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.is-editando .pulso-f6-regla-tipos > .pulso-gliding-tab-indicator { display: none; }
+.is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list[data-gliding-orientation] > .pulso-gliding-tab-indicator { display: none; }
 .is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0; color: var(--pulso-text); font-weight: var(--pulso-weight-regular); }
 .is-editando .pulso-f6-regla-tipo::before { content: ""; flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--pulso-text-faint); border-radius: 50%; background: var(--pulso-surface); }
 .is-editando .pulso-f6-regla-tipo[aria-checked="true"]::before { border: 5px solid var(--module-accent); }
