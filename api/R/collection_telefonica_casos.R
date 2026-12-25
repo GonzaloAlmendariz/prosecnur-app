@@ -39,7 +39,7 @@
                                         if (nzchar(cfg$asignacion$variable_cuota)) .mbb_marco(sid, sel))
   }
   df <- casos$df
-  list(df = df, llave = as.character(df[[p$llave]]), cuota = con_cuota$cuota[match(df[[p$llave]], con_cuota$id)],
+  list(df = df, columnas = casos$columnas, llave = as.character(df[[p$llave]]), cuota = con_cuota$cuota[match(df[[p$llave]], con_cuota$id)],
        telefonos = grep("^Teléfono [0-9]+$", names(df), value = TRUE))
 }
 
@@ -142,7 +142,8 @@
   status <- columna("Status")
   out <- data.frame(id = trimws(as.character(h[[llave]])), responsable = trimws(as.character(h$Responsable)),
                     llamado = intentos > 0L | (nzchar(status) & !.monitoreo_text_key(status) %in% c("no barrido", "no barrida")),
-                    intentos = intentos, status = status, stringsAsFactors = FALSE)
+                    intentos = intentos, status = status,
+                    cod = suppressWarnings(as.integer(columna(.MBP_COD_PULSO))), stringsAsFactors = FALSE)
   out <- out[!is.na(out$id) & nzchar(out$id), , drop = FALSE]
   if (con_responsable) {
     out <- out[!is.na(out$responsable) & nzchar(out$responsable) &
@@ -202,7 +203,8 @@ collection_telefonica_casos_revision <- function(sid, campaign_id = NULL) {
   reparto$leida_en <- .mtf_txt(s$monitoreo_snapshot$synced_at)
   list(ok = TRUE, disponible = TRUE, causa = "", total = nrow(casos$df),
        ejemplo = .mtca_ejemplo(casos, .mtg_campos(s, hit$entry$id)), sin_telefono = tel$sin_telefono,
-       repetidos = tel$repetidos, sin_asignar = .mtca_sin_asignar(casos, cfg), respondieron = .mtca_respondieron(s, casos, publico, data), reparto_de_la_hoja = reparto)
+       repetidos = tel$repetidos, sin_asignar = .mtca_sin_asignar(casos, cfg), respondieron = .mtca_respondieron(s, casos, publico, data), reparto_de_la_hoja = reparto,
+       sin_entregar = .mten_pendiente(s, hit$entry$id, casos, cfg))
 }
 
 #' Conserva el reparto de Material frente al de la hoja: la misma diferencia no se vuelve a avisar.

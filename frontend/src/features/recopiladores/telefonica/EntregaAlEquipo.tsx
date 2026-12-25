@@ -5,6 +5,7 @@
 // Contrato de Superficie: sus paneles son miembros del grupo `material-campo/telefonica/salida/entrega` del shell.
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { CambiosSinEntregar } from "../../../api/materialTelefonicaCasos";
 import { Panel } from "../../../components/Panel";
 import { ClipboardList } from "../../../vendor/lucide-react";
 import { ArchivosDelBarrido } from "./ArchivosDelBarrido";
@@ -14,14 +15,14 @@ import "./asignacion.css";
 import "./baseCliente.css";
 import "./entregaAlEquipo.css";
 
-type Props = { config: ConfigTelefonica; campaignId: string; onCambio: () => void };
+type Props = { config: ConfigTelefonica; campaignId: string; sinEntregar: CambiosSinEntregar | null; onCambio: () => void };
 
-export function EntregaAlEquipo({ config, campaignId, onCambio }: Props) {
+export function EntregaAlEquipo({ config, campaignId, sinEntregar, onCambio }: Props) {
   const resumen = useResumenBaseDeBarrido(campaignId, config.revision);
   return (
     <>
-      <SheetsDelBarrido config={config} campaignId={campaignId} resumen={resumen} onCambio={onCambio} />
-      <ArchivosDelBarrido config={config} campaignId={campaignId} resumen={resumen} onCambio={onCambio} />
+      <SheetsDelBarrido config={config} campaignId={campaignId} resumen={resumen} hayCambios={sinEntregar !== null} onCambio={onCambio} />
+      <ArchivosDelBarrido config={config} campaignId={campaignId} resumen={resumen} sinEntregar={sinEntregar} onCambio={onCambio} />
       <Panel
         className="rec-tel-tarjeta"
         data-entra="sube"

@@ -258,7 +258,7 @@ test_that("una ronda nueva cierra la anterior, sigue con la configuración y no 
                                                           carga = list(`Operador 1` = 1.5)), expected_revision = 1L)
   antes <- collection_telefonica_config_get(sid)
   expect_identical(antes$ronda_actual, 1L)
-  expect_identical(antes$rondas, list(list(numero = 1L, estado = "en_curso", creada = "")))
+  expect_identical(antes$rondas, list(list(numero = 1L, estado = "en_curso", creada = "", con_base = FALSE)))
   .tbc_subir(sid)
   despues <- collection_telefonica_rondas_nueva(sid)
   expect_identical(despues$ronda_actual, 2L)

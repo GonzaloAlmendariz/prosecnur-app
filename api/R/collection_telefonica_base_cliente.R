@@ -63,7 +63,7 @@
 }
 
 .mtbc_rondas_publicas <- function(rondas) {
-  lapply(rondas, function(r) list(numero = r$numero, estado = r$estado, creada = r$creada))
+  lapply(rondas, function(r) list(numero = r$numero, estado = r$estado, creada = r$creada, con_base = !is.null(r$base)))
 }
 
 # Escribe las rondas en la configuración cruda de la campaña sin tocar lo demás (ni la revisión: el PUT de la
@@ -98,6 +98,25 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   rondas <- lapply(.mtbc_rondas(s, hit$entry$id), function(r) { r$estado <- "cerrada"; r })
   siguiente <- max(vapply(rondas, `[[`, 0L, "numero")) + 1L
   rondas[[length(rondas) + 1L]] <- list(numero = siguiente, estado = "en_curso", creada = .collection_now_iso(), base = NULL)
+  .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
+  collection_telefonica_config_get(sid, hit$entry$id)
+}
+
+#' Quita la ronda en curso y vuelve a abrir la anterior. Solo mientras no tiene base: con casos, sería perderlos.
+#' @keywords internal
+collection_telefonica_rondas_quitar <- function(sid, campaign_id = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  rondas <- .mtbc_rondas(s, hit$entry$id)
+  n <- length(rondas)
+  ultima <- rondas[[n]]
+  if (n < 2L || !identical(ultima$estado, "en_curso") || !is.null(ultima$base)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_RONDA_EN_USO",
+             if (n < 2L) "La campaña tiene una sola ronda." else sprintf("La ronda %d ya tiene su base: quita primero la base del cliente.", ultima$numero),
+             details = list(ronda = ultima$numero))
+  }
+  rondas <- rondas[-n]
+  rondas[[n - 1L]]$estado <- "en_curso"
   .mtbc_rondas_guardar(sid, hit$entry$id, rondas)
   collection_telefonica_config_get(sid, hit$entry$id)
 }
@@ -526,7 +545,7 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
   responsable <- rep(NA_character_, length(filas))
   responsable[titular] <- reparto$responsable[match(llaves[titular], reparto$ids)]
   armado <- .mbb_filas_libro(p, col, valores, if (is.na(nombre_col)) NULL else df[[nombre_col]][filas], titular,
-                             responsable)
+                             responsable, .mten_codigos(llaves, cfg$numeracion))
   list(df = armado$df, columnas = col, nombre_en_marco = !is.na(nombre_col), reparto = reparto)
 }
 
@@ -621,6 +640,7 @@ collection_telefonica_base_cliente_formato <- function(sid, campaign_id = NULL) 
 #' barrido vuelve a la selección de Cálculo; el nombre del Excel no queda en el proyecto.
 #' @keywords internal
 .mtbc_anon_estado <- function(estado) {
+  estado$material_telefonica_entrega <- NULL # las huellas de nombres y teléfonos entregados
   cfg <- estado$material_telefonica_config
   if (!is.list(cfg)) return(estado)
   sin_base <- function(x) {

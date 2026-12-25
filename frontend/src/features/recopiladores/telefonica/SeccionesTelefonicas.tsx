@@ -8,6 +8,8 @@
 import { Link } from "react-router-dom";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { CambiosSinEntregar } from "../../../api/materialTelefonicaCasos";
+import { Alert } from "../../../components/Alert";
 import { Panel } from "../../../components/Panel";
 import { CheckCircle2 } from "../../../vendor/lucide-react";
 import { AjustesDeLosCasos } from "./AjustesDeLosCasos";
@@ -20,6 +22,7 @@ import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
 import { RondasTelefonicas, useRondaVista } from "./RondasTelefonicas";
 import { TableroDeStatus } from "./TableroDeStatus";
 import { A_MONITOREO_FUENTES_TELEFONICO, TraspasoTelefonico } from "./TraspasoTelefonico";
+import { textoSinEntregar } from "./modeloSinEntregar";
 import type { useConfigTelefonica } from "./useConfigTelefonica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 
@@ -34,13 +37,13 @@ function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
 }
 
 /** Origen › Casos (ADR 0156): la base del cliente primero; debajo, los ajustes que no salen del Excel. */
-export function CasosTelefonicos({ datos, rondaDelModelo }: { datos: Datos; rondaDelModelo: boolean }) {
+export function CasosTelefonicos({ datos, sinEntregar, hrefEntrega, rondaDelModelo }: { datos: Datos; sinEntregar: CambiosSinEntregar | null; hrefEntrega: string; rondaDelModelo: boolean }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Casos del barrido" />;
-  return <CasosConBase datos={datos} config={config} rondaDelModelo={rondaDelModelo} />;
+  return <CasosConBase sinEntregar={sinEntregar} hrefEntrega={hrefEntrega} datos={datos} config={config} rondaDelModelo={rondaDelModelo} />;
 }
 
-function CasosConBase({ datos, config, rondaDelModelo }: { datos: Datos; config: ConfigTelefonica; rondaDelModelo: boolean }) {
+function CasosConBase({ datos, config, sinEntregar, hrefEntrega, rondaDelModelo }: { datos: Datos; sinEntregar: CambiosSinEntregar | null; hrefEntrega: string; config: ConfigTelefonica; rondaDelModelo: boolean }) {
   const [vista, elegir] = useRondaVista(config);
   const rondas = <RondasTelefonicas config={config} vista={vista} onElegir={elegir} onNueva={() => { void datos.recargar(); }} />;
   // Con una sola ronda no hay nada que elegir: la base va primero y "Nueva ronda" queda al final. Si la campaña ya es
@@ -48,6 +51,11 @@ function CasosConBase({ datos, config, rondaDelModelo }: { datos: Datos; config:
   const variasRondas = config.rondas.length > 1;
   return (
     <div className="rec-tel-casos" data-qa-geometry-member data-qa-geometry-group="material-campo/telefonica/casos-bloques" data-qa-geometry-contract="intrinsic">
+      {sinEntregar ? (
+        <Alert kind="warn" acciones={<Link className="rec-tel-comprobacion-enlace" to={hrefEntrega}>Ver la entrega</Link>}>
+          {`${textoSinEntregar(sinEntregar)} desde la última entrega. El equipo todavía no tiene estos cambios.`}
+        </Alert>
+      ) : null}
       {variasRondas ? rondas : null}
       <BaseDelCliente
         config={config}
@@ -92,10 +100,10 @@ export function LibroTelefonico({ datos, campaignId, hrefEntrega }: { datos: Dat
 }
 
 /** Salida a campo › Entrega al equipo: el Sheets, los archivos y los impresos. */
-export function EntregaDeLaCampana({ datos, campaignId }: { datos: Datos; campaignId: string }) {
+export function EntregaDeLaCampana({ datos, campaignId, sinEntregar }: { datos: Datos; sinEntregar: CambiosSinEntregar | null; campaignId: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Sheets del barrido" />;
-  return <EntregaAlEquipo config={config} campaignId={campaignId} onCambio={() => { void datos.recargar(); }} />;
+  return <EntregaAlEquipo sinEntregar={sinEntregar} config={config} campaignId={campaignId} onCambio={() => { void datos.recargar(); }} />;
 }
 
 export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null }) {

@@ -60,6 +60,7 @@
   "asignacion_encuestadores_cuotas|Asignación de encuestadores por cuotas|mc|0|1",
   "plantilla_barrido|Plantilla de barrido|mc|0|1",
   "base_barrido|Base de barrido|mc|0|1",
+  "barrido_cambios|Cambios de la base de barrido|mc|0|1",
   "cierre_telefonico|Cierre del barrido|mc|0|1",
   "telefonica_base_cliente_formato|Formato de la base del cliente|mc|0|1",
   "supervision_base|Base de supervisión|mc|0|1",

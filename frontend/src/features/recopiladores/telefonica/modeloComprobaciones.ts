@@ -7,6 +7,7 @@ import type { ConfigTelefonica, DiferenciaDelSheets } from "../../../api/materia
 import type { GuionTelefonico } from "../../../api/materialTelefonicaGuion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { Etapa } from "../campanas/etapas";
+import { textoSinEntregar } from "./modeloSinEntregar";
 import { problemasDelGuion, rellenosPendientes } from "./guion/modeloGuion";
 
 export type Comprobacion = {
@@ -30,9 +31,10 @@ const enumerar = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).
 /** En qué se quedó atrás el Sheets: le faltan columnas, no alcanzan sus filas o sus casos son de un Excel anterior. */
 export function textoDeLaDiferencia(d: DiferenciaDelSheets): string {
   const partes = [
+    d.ronda ? `es de la ronda ${d.ronda}` : "",
     d.columnas.length ? `no tiene ${d.columnas.length === 1 ? "la columna" : "las columnas"} ${enumerar(d.columnas.map((c) => `"${c}"`))}` : "",
     d.casos > d.filas ? `tiene ${plural(d.filas, "fila", "filas")} para ${plural(d.casos, "caso", "casos")}` : "",
-    d.otra_base ? "sus casos son de un Excel anterior" : "",
+    d.otra_base && !d.ronda ? "sus casos son de un Excel anterior" : "",
   ].filter(Boolean);
   const texto = enumerar(partes);
   return texto.charAt(0).toUpperCase() + texto.slice(1);
@@ -118,6 +120,10 @@ export function comprobacionesDeCasos(r: RevisionTelefonica): Comprobacion[] {
     ...(r.sinAsignar ? [{
       ...fila("sin-asignar", "Casos con operador", r.sinAsignar, "Todos los casos de muestra tienen operador", (n) => `${n} de una cuota sin operadores`),
       seccion: "salida" as const, pestana: "asignacion",
+    }] : []),
+    ...(r.sinEntregar?.total ? [{
+      id: "sin-entregar", rotulo: "Cambios sin entregar", ok: false, seccion: "salida" as const, pestana: "entrega",
+      detalle: `${textoSinEntregar(r.sinEntregar)} desde la última entrega`,
     }] : []),
     ...(r.reparto.disponible ? [{
       id: "reparto-hoja", rotulo: "Reparto en la hoja de llamadas", seccion: "salida" as const, pestana: "asignacion",

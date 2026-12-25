@@ -24,6 +24,7 @@ import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
 import { AsignacionDeLaCampana, CasosTelefonicos, EntregaDeLaCampana, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
+import { useSinEntregar } from "./useSinEntregar";
 import { SupervisionTelefonica } from "./SupervisionTelefonica";
 import { lecturaDelBarrido } from "./filasDelTraspasoTelefonico";
 import { useConfigTelefonica } from "./useConfigTelefonica";
@@ -61,6 +62,8 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   const hrefDe = useCallback((s: SeccionTelefonica, p: string) => (
     `${location.pathname}${searchDeCampanas(location.search, { modo: "telefonica", campana: campana.id, seccion: s, pestana: p })}`
   ), [campana.id, location.pathname, location.search]);
+  // Con la base ya entregada, lo que cambió después queda pendiente en Salida a campo.
+  const sinEntregar = useSinEntregar(config);
   const irAPestana = useCallback((p: string) => navigate(hrefDe(seccion, p)), [hrefDe, navigate, seccion]);
 
   const pestanas = SECCIONES_TELEFONICAS.find((s) => s.id === seccion)?.tabs ?? [];
@@ -120,7 +123,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           data-qa-geometry-group={`material-campo/telefonica/${seccion}/${pestana}`}
           data-qa-geometry-contract="intrinsic"
         >
-          {esCasos ? <CasosTelefonicos datos={datos} rondaDelModelo={Boolean(campana.relacion?.ronda)} /> : null}
+          {esCasos ? <CasosTelefonicos datos={datos} sinEntregar={sinEntregar} hrefEntrega={hrefDe("salida", "entrega")} rondaDelModelo={Boolean(campana.relacion?.ronda)} /> : null}
           {pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
           {/* ADR 0155 §4: los operadores como tarjetas, en su propia pestaña. */}
           {pestana === "operadores" ? <OperadoresDeLaCampana datos={datos} /> : null}
@@ -130,7 +133,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {/* ADR 0161: lo que falta antes de salir los casos, con su enlace a la pestaña que lo resuelve. */}
           {pestana === "comprobaciones" ? <ComprobacionesTelefonicas config={config} hrefDe={hrefDe} onFaltan={setFaltanEnRevision} /> : null}
           {pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("preparacion", "operadores")} hrefEntrega={hrefDe("salida", "entrega")} /> : null}
-          {pestana === "entrega" ? <EntregaDeLaCampana datos={datos} campaignId={campana.id} /> : null}
+          {pestana === "entrega" ? <EntregaDeLaCampana sinEntregar={sinEntregar} datos={datos} campaignId={campana.id} /> : null}
           {pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
           {/* ADR 0155 §2: cortes fechados y base del supervisor. */}
           {esSupervision ? <SupervisionTelefonica campaignId={campana.id} pestana={pestana} config={config} onListo={setSupervisionLista} foco={direccion?.foco ?? null} publico={campana.relacion?.publico ?? null} /> : null}
@@ -164,6 +167,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
                 const pendientes = !config ? 0
                   : id === "preparacion" ? Number(config.muestra + config.backup === 0) + Number(config.responsables.length === 0)
                   : id === "revision" ? faltanEnRevision ?? comprobacionesTelefonicas(config).filter((c) => !c.ok).length
+                  : id === "salida" ? Number(sinEntregar !== null || config.barrido.diferencia !== null)
                   : 0;
                 const lista = Boolean(config) && pendientes === 0 && (id === "preparacion" || (id === "revision" && faltanEnRevision === 0) || (id === "salida" && Boolean(config?.barrido.construido) && Boolean(config && config.muestra + config.backup > 0 && config.responsables.length > 0)));
                 return { id, label: s.label, href: hrefDe(id, PESTANAS_TELEFONICAS[id][0]), pendientes, lista };

@@ -72,6 +72,8 @@ export function ComprobacionesTelefonicas({ config, hrefDe, onFaltan }: Props) {
     // Lo que falta va primero; dentro de cada grupo se conserva el orden de la campaña.
   ].sort((a, b) => Number(a.ok) - Number(b.ok)) : [];
   const faltan = filas.filter((f) => !f.ok).length;
+  // Con la base ya entregada, la revisión es de una campaña en marcha.
+  const enCampo = Boolean(revision?.sinEntregar);
   const completa = Boolean(guion) && fase === "lista";
   useEffect(() => { if (completa) onFaltan?.(faltan); }, [completa, faltan, onFaltan]);
   const [abierta, setAbierta] = useState<Comprobacion | null>(null);
@@ -86,14 +88,14 @@ export function ComprobacionesTelefonicas({ config, hrefDe, onFaltan }: Props) {
     <Panel
       data-qa-geometry-member
       className="rec-tel-revision"
-      title={<><ListChecks size={16} aria-hidden /> Antes de salir a campo</>}
+      title={<><ListChecks size={16} aria-hidden /> {enCampo ? "Puntos por revisar" : "Antes de salir a campo"}</>}
     >
       <p className="rec-terr-nota">
         {faltan === 0 && !completa
           ? fase === "error" ? "Falta revisar los casos." : "Revisando la campaña"
           : faltan === 0
-          ? "La campaña tiene lo necesario para salir a campo."
-          : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} antes de salir a campo.`}
+          ? enCampo ? "La campaña no tiene puntos pendientes." : "La campaña tiene lo necesario para salir a campo."
+          : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} ${enCampo ? "por resolver" : "antes de salir a campo"}.`}
       </p>
       <ul className="rec-tel-comprobaciones" aria-label="Comprobaciones de la campaña">
         {filas.map((f) => (

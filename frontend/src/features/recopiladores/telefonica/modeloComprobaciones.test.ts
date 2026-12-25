@@ -39,10 +39,12 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
     const { barrido } = config({});
     const fila = (d: NonNullable<typeof barrido.diferencia>) => comprobacionesTelefonicas(config({ barrido: { ...barrido, diferencia: d } })).find((f) => f.id === "sheets");
     expect(comprobacionesTelefonicas(config({})).some((f) => f.id === "sheets")).toBe(false);
-    expect(fila({ columnas: ["Sede", "Teléfono 2"], filas: 60, casos: 200, otra_base: false })).toMatchObject({
+    expect(fila({ columnas: ["Sede", "Teléfono 2"], filas: 60, casos: 200, otra_base: false, ronda: 0 })).toMatchObject({
       ok: false, seccion: "salida", pestana: "entrega", detalle: 'No tiene las columnas "Sede" y "Teléfono 2" y tiene 60 filas para 200 casos',
     });
-    expect(fila({ columnas: [], filas: 0, casos: 0, otra_base: true })?.detalle).toBe("Sus casos son de un Excel anterior");
+    expect(fila({ columnas: [], filas: 0, casos: 0, otra_base: true, ronda: 0 })?.detalle).toBe("Sus casos son de un Excel anterior");
+    // En una ronda nueva, que el Excel sea otro es lo esperado: basta con decir de qué ronda es la pestaña.
+    expect(fila({ columnas: [], filas: 0, casos: 0, otra_base: true, ronda: 1 })?.detalle).toBe("Es de la ronda 1");
   });
 
   it("un catálogo de Status vacío no pasa por bueno", () => {

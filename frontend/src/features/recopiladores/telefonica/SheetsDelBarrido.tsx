@@ -30,10 +30,12 @@ type Props = {
   campaignId: string;
   /** Los casos que irían al Sheets; `null` mientras se leen. */
   resumen: ResumenBaseDeBarrido | null;
+  /** Hay cambios de los casos por entregar en Excel. */
+  hayCambios?: boolean;
   onCambio: () => void;
 };
 
-export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Props) {
+export function SheetsDelBarrido({ config, campaignId, resumen, hayCambios = false, onCambio }: Props) {
   const { barrido } = config;
   const [conCasos, setConCasos] = useState(false);
   const [propio, setPropio] = useState(false);
@@ -43,6 +45,8 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
   const subir = useCallback(() => apiMaterialTelefonicaSheetsDrive(campaignId, escribir), [campaignId, escribir]);
   const drive = useSubirADrive(subir, onCambio);
   const tomar = useTomarDeMonitoreo(campaignId, onCambio);
+  // Si las columnas alcanzan, basta con pasar los cambios: rehacer la pestaña obligaría a copiar las llamadas.
+  const soloCasos = hayCambios && barrido.diferencia?.columnas.length === 0 && !barrido.diferencia.ronda;
   const interruptor = (
     <div className="rec-tel-entrega-casos">
       <PulsoSwitch
@@ -102,13 +106,14 @@ export function SheetsDelBarrido({ config, campaignId, resumen, onCambio }: Prop
             <span>
               <b>El Sheets no corresponde a la base actual</b>
               <span>
-                {textoDeLaDiferencia(barrido.diferencia)}. Para rehacer la pestaña sin perder lo anotado, cambia su nombre en el Sheets y pulsa
-                "Crear las pestañas que falten".
+                {textoDeLaDiferencia(barrido.diferencia)}. {soloCasos
+                  ? "En \"Archivos e impresos\" se descargan los cambios para pasarlos a la hoja, con las filas nuevas listas para pegar."
+                  : "Para rehacer la pestaña sin perder lo anotado, cambia su nombre en el Sheets y pulsa \"Crear las pestañas que falten\"."}
               </span>
             </span>
           </div>
         ) : null}
-        {barrido.diferencia ? interruptor : null}
+        {barrido.diferencia && !soloCasos ? interruptor : null}
         {avisos}
       </Marco>
     );

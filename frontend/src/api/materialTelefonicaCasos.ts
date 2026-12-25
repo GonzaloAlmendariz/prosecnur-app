@@ -36,6 +36,16 @@ export type RepartoDeLaHoja = {
   conservado: boolean;
   leidaEn: string;
 };
+/** Lo que cambió en los casos desde la última entrega al equipo (collection_telefonica_entrega.R). */
+export type CambiosSinEntregar = {
+  desde: string;
+  total: number;
+  nuevos: number;
+  retirados: number;
+  retiradosConLlamadas: number;
+  otroOperador: number;
+  corregidos: number;
+};
 export type RevisionTelefonica = {
   disponible: boolean;
   causa: string;
@@ -49,6 +59,8 @@ export type RevisionTelefonica = {
   /** `null` en un estudio sin otro canal. */
   respondieron: RevisionDeCasos | null;
   reparto: RepartoDeLaHoja;
+  /** `null` si la base de esta ronda todavía no se entregó. */
+  sinEntregar: CambiosSinEntregar | null;
 };
 
 type Registro = Record<string, unknown>;
@@ -69,6 +81,15 @@ function ejemplo(v: unknown): CasoRevisado | null {
   if (!texto(o.nombre)) return null;
   const datos = lista(o.datos).map(registro).map((d) => [texto(d.campo), texto(d.valor)] as const).filter(([campo]) => campo);
   return { ...caso(v), datos: Object.fromEntries(datos) };
+}
+
+function sinEntregar(v: unknown): CambiosSinEntregar | null {
+  const o = registro(v);
+  if (!("total" in o)) return null;
+  return {
+    desde: texto(o.desde), total: entero(o.total), nuevos: entero(o.nuevos), retirados: entero(o.retirados),
+    retiradosConLlamadas: entero(o.retirados_con_llamadas), otroOperador: entero(o.otro_operador), corregidos: entero(o.corregidos),
+  };
 }
 
 function revision(v: unknown): RevisionDeCasos {
@@ -108,6 +129,7 @@ export function normalizarRevisionTelefonica(v: unknown): RevisionTelefonica {
       conservado: r.conservado === true,
       leidaEn: texto(r.leida_en),
     },
+    sinEntregar: sinEntregar(o.sin_entregar),
   };
 }
 

@@ -168,6 +168,7 @@
 .mtrv_config <- function(sid, s, entry, cfg = .mtel_config(s, entry$id), desde_hoja = FALSE) {
   hoja <- .mtrv_hoja(s, entry, cfg)
   g <- .mtrv_guardado(s, entry$id)
+  cfg$numeracion <- .mten_numeracion(s, entry, cfg)
   cfg$llamadas <- if (is.null(hoja)) NULL else hoja[hoja$llamado, , drop = FALSE]
   if (!desde_hoja && !is.null(g)) {
     if (identical(as.integer(g$ronda), .mtrv_ronda(s, entry$id))) {
