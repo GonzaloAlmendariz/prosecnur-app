@@ -165,7 +165,7 @@
 .is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0; color: var(--pulso-text); font-weight: var(--pulso-weight-regular); }
 .is-editando .pulso-f6-regla-tipo::before { content: ""; flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--pulso-text-faint); border-radius: 50%; background: var(--pulso-surface); }
 .is-editando .pulso-f6-regla-tipo[aria-checked="true"]::before { border: 5px solid var(--module-accent); }
-.is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo[aria-checked="true"] { font-weight: var(--pulso-weight-semibold); }
+.is-editando .pulso-f6-regla-tipos.pulso-gliding-tab-list > .pulso-f6-regla-tipo[aria-checked="true"] { border-color: transparent; background: transparent; box-shadow: none; color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
 .is-editando .pulso-f6-agregados .pulso-barra-extra + :not(:empty) { margin-top: var(--pulso-space-3); }
 
 /* La primera fila de una tarjeta empieza en su relleno, tenga o no título encima. */
