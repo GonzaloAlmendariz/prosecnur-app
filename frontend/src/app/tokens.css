@@ -381,8 +381,9 @@
   --pulso-section-pill-gap: 2px;
 
   /* Rail de pestañas: siempre comprimido, empuja el canvas, jamás overlay
-   * (ADR 0038 patrón #3). El ancho expandido no se tokeniza porque no existe. */
+   * (ADR 0038 patrón #3). La variante con nombre es fija, no se expande al pasar el cursor (ADR 0167). */
   --pulso-rail-compressed-width: 56px;
+  --pulso-rail-named-width: 188px;
   --pulso-nav-item-height: var(--pulso-rail-row-height-lg);
   --pulso-nav-item-radius: 10px;
   /* Los rails de Procesamiento leen estos dos con un literal de respaldo

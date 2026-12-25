@@ -395,6 +395,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
             className="rec-workbench-split pulso-context-tab-layout"
             rail={(
               <ContextTabRail
+                showLabels
                 ariaLabel={`Pestañas de ${copy.title}`}
                 activeKey={direction.pestana}
                 items={railItems}

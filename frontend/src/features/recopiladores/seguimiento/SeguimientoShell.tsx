@@ -81,6 +81,7 @@ export function SeguimientoShell({ pestana }: { pestana: PestanaDeSeguimiento })
           className="rec-workbench-split pulso-context-tab-layout"
           rail={(
             <ContextTabRail
+              showLabels
               ariaLabel="Pestañas del seguimiento"
               activeKey={pestana}
               items={RAIL_DE_SEGUIMIENTO}

@@ -73,9 +73,10 @@ export type ContextTabRailProps<K extends string> = {
   className?: string;
   footer?: ReactNode;
   /**
-   * Renderiza nombre y estado dentro de cada fila cuando el CSS dispone de un
-   * rail expandido. Es opt-in: sin esta prop el contrato global sigue siendo
-   * icon-only.
+   * Muestra el nombre junto al ícono desde 1180 px de ancho y ensancha la
+   * columna del riel (`--pulso-rail-named-width`). Es opt-in: sin esta prop el
+   * riel sigue siendo de íconos. Lo usa Material de campo, que se abre pocas
+   * veces y cuyos íconos no se reconocen de memoria.
    */
   showLabels?: boolean;
 };
@@ -98,7 +99,8 @@ const TOOLTIP_GAP = 8;
 const TOOLTIP_ESTIMATED_WIDTH = 220;
 const TOOLTIP_VIEWPORT_MARGIN = 10;
 const TOOLTIP_VERTICAL_SAFE_ZONE = 44;
-const LABELED_RAIL_MEDIA_QUERY = "(min-width: 1321px) and (min-height: 721px)";
+/** Igual que el `@media` de ContextTabRail.css: por debajo el riel vuelve a ser de íconos, con su globo. */
+const LABELED_RAIL_MEDIA_QUERY = "(min-width: 1180px)";
 
 function resolvePanelId<K extends string>(
   panelId: ContextTabRailProps<K>["panelId"],

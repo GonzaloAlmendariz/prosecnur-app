@@ -169,6 +169,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
           className="rec-workbench-split pulso-context-tab-layout"
           rail={(
             <ContextTabRail
+              showLabels
               ariaLabel="Pestañas del correo"
               activeKey={pestana}
               items={pestanas}

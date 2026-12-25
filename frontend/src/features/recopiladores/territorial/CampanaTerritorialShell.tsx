@@ -328,6 +328,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
             className="rec-workbench-split pulso-context-tab-layout"
             rail={(
               <ContextTabRail
+                showLabels
                 ariaLabel={`Pestañas de ${copia.title}`}
                 activeKey={pestana}
                 items={rail}
