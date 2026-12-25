@@ -134,8 +134,9 @@ export function leerEnvio(
     });
   }
   if (recordatorio && !salio && mailchimp) {
-    if (e.contactos.respondieron == null || !e.contactos.leido_en) avisos.push({ clave: "sin_lectura", texto: "Quién respondió nunca se leyó" });
-    else if (lecturaVieja(e, s, opciones.ahora)) avisos.push({ clave: "lectura_vieja", texto: "Quién respondió no está al día" });
+    if (!e.contactos.leido_en) avisos.push({ clave: "sin_lectura", texto: "Quién respondió nunca se leyó" });
+    // Sin cifra y con hora: la lectura es de la lista anterior.
+    else if (e.contactos.respondieron == null || lecturaVieja(e, s, opciones.ahora)) avisos.push({ clave: "lectura_vieja", texto: "Quién respondió no está al día" });
   }
 
   let estado: EstadoDeEnvio;
