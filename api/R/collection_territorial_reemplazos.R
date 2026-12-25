@@ -15,14 +15,19 @@
 MATERIAL_TERRITORIAL_REEMPLAZOS_SCHEMA <- "material_territorial_reemplazos/v1"
 .MTRP_MOTIVO_MAX <- 160L
 
-# Lo guardado, limpio y de la fase pedida (NULL: de todas).
-.mtrp_items <- function(s, fase = NULL) {
+# Lo guardado y limpio, con los que se quitaron: se conservan marcados para poder deshacer.
+.mtrp_todos <- function(s) {
   x <- s[["material_territorial_reemplazos"]]
   if (!is.list(x) || !identical(as.character(x$schema %||% ""), MATERIAL_TERRITORIAL_REEMPLAZOS_SCHEMA)) return(list())
   Filter(function(i) {
     is.list(i) && is.list(i$bloque) && nzchar(.hojas_ruta_envio_chr(i$id_manzana)) &&
-      nzchar(.hojas_ruta_envio_chr(i$titular_id_manzana)) && (is.null(fase) || identical(.hojas_ruta_envio_chr(i$fase), fase))
+      nzchar(.hojas_ruta_envio_chr(i$titular_id_manzana))
   }, x$items %||% list())
+}
+
+# Los registrados de la fase pedida (NULL: de todas), sin los quitados.
+.mtrp_items <- function(s, fase = NULL) {
+  Filter(function(i) !isTRUE(unlist(i$quitado)) && (is.null(fase) || identical(.hojas_ruta_envio_chr(i$fase), fase)), .mtrp_todos(s))
 }
 
 .mtrp_ids <- function(filas, campo = "id_manzana") vapply(filas, function(b) .hojas_ruta_envio_chr(b[[campo]]), "")
@@ -88,14 +93,15 @@ material_territorial_continuar_orden <- function(nuevos, previos) {
 #' @keywords internal
 material_territorial_reemplazos_registrar <- function(sid, fase, bloques, motivo = "") {
   s <- session_get(sid)
-  items <- .mtrp_items(s)
   previos <- .mtrp_ids(.mtrp_items(s, fase))
   ahora <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   nuevos <- lapply(Filter(function(b) !.hojas_ruta_envio_chr(b[["id_manzana"]]) %in% previos, .hojas_ruta_envio_rows(bloques)), function(b) {
     list(fase = fase, id_manzana = .hojas_ruta_envio_chr(b[["id_manzana"]]), titular_id_manzana = .hojas_ruta_envio_chr(b[["titular_id_manzana"]]),
          motivo = substr(trimws(.hojas_ruta_envio_chr(motivo)), 1L, .MTRP_MOTIVO_MAX), en = ahora, bloque = b)
   })
-  if (length(nuevos)) .mtrp_guardar(sid, c(items, nuevos))
+  # Una manzana quitada que vuelve a salir se registra de nuevo, con su fecha y su motivo de ahora.
+  otros <- Filter(function(i) !(identical(.hojas_ruta_envio_chr(i$fase), fase) && .hojas_ruta_envio_chr(i$id_manzana) %in% .mtrp_ids(nuevos)), .mtrp_todos(s))
+  if (length(nuevos)) .mtrp_guardar(sid, c(otros, nuevos))
   length(nuevos)
 }
 
@@ -120,18 +126,19 @@ collection_territorial_reemplazos_get <- function(sid, campaign_id = NULL) {
   list(ok = TRUE, campaign_id = hit$entry$id, fase = fase, reemplazos = reemplazos)
 }
 
-#' Quita del registro un reemplazo puntual que no se usó. Devuelve la lista que queda.
+#' Quita del registro un reemplazo puntual que no se usó, o lo devuelve. Devuelve la lista que queda.
 #' @keywords internal
-collection_territorial_reemplazos_quitar <- function(sid, campaign_id = NULL, id_manzana = NULL) {
+collection_territorial_reemplazos_quitar <- function(sid, campaign_id = NULL, id_manzana = NULL, restaurar = FALSE) {
   s <- session_get(sid)
   fase <- .mcamp_territorial_fase_of(.mta_campana(s, campaign_id)$entry)
   id <- .hojas_ruta_envio_chr(id_manzana)
-  items <- .mtrp_items(s)
-  es <- vapply(items, function(i) identical(.hojas_ruta_envio_chr(i$fase), fase) && identical(.hojas_ruta_envio_chr(i$id_manzana), id), TRUE)
+  items <- .mtrp_todos(s)
+  es <- vapply(items, function(i) identical(isTRUE(unlist(i$quitado)), isTRUE(restaurar)) && identical(.hojas_ruta_envio_chr(i$fase), fase) && identical(.hojas_ruta_envio_chr(i$id_manzana), id), TRUE)
   if (!any(es)) {
     stop_api(404, "E_COLLECTION_TERRITORIAL_REEMPLAZO", "Esa manzana no está entre los reemplazos puntuales entregados.", details = list(id_manzana = id))
   }
-  .mtrp_guardar(sid, items[!es])
+  items[es] <- lapply(items[es], function(i) { i$quitado <- if (isTRUE(restaurar)) NULL else TRUE; i })
+  .mtrp_guardar(sid, items)
   collection_territorial_reemplazos_get(sid, campaign_id)
 }
 
@@ -143,6 +150,6 @@ mount_territorial_reemplazos <- function(pr) {
     })) |>
     plumber::pr_post(paste0(B, "/quitar"), wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)
-      collection_territorial_reemplazos_quitar(session_header(req), b[["id"]], b[["id_manzana"]])
+      collection_territorial_reemplazos_quitar(session_header(req), b[["id"]], b[["id_manzana"]], isTRUE(unlist(b[["restaurar"]])))
     }))
 }

@@ -53,6 +53,13 @@ test_that("quitar la devuelve a como estaba; una manzana que no está es 404", {
   expect_identical(.mcamp_territorial_envio(session_get(sid), "field")$n_reemplazos, 1L)
   expect_identical(.hre_code(collection_territorial_reemplazos_quitar(sid, NULL, N1)), "E_COLLECTION_TERRITORIAL_REEMPLAZO")
   expect_identical(.hre_status(collection_territorial_reemplazos_quitar(sid, NULL, N1)), 404L)
+  # Deshacer la devuelve con su fecha; volver a entregarla no deja dos.
+  expect_length(collection_territorial_reemplazos_quitar(sid, NULL, N1, restaurar = TRUE)$reemplazos, 1L)
+  expect_identical(.mcamp_territorial_envio(session_get(sid), "field")$n_reemplazos, 2L)
+  collection_territorial_reemplazos_quitar(sid, NULL, N1)
+  material_territorial_reemplazos_registrar(sid, "field", list(.mtrp_bloque()), "Portón cerrado")
+  expect_length(.mtrp_todos(session_get(sid)), 1L)
+  expect_identical(collection_territorial_reemplazos_get(sid)$reemplazos[[1]]$motivo, "Portón cerrado")
 })
 
 test_that("los reemplazos nuevos se numeran después de los que la titular ya tiene", {
