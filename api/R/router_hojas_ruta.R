@@ -1017,8 +1017,8 @@ mount_hojas_ruta <- function(pr) {
         ),
         result_filename = .export_filename(sid, "hojas_ruta_reemplazos_puntuales", "pdf"),
         on_complete = function(j) {
-          meta <- .register_output_file(j$sid, "hojas_ruta_reemplazos_puntuales", j$result_path)
           material_territorial_reemplazos_registrar(j$sid, fase_puntuales, j$result_data$replacement_blocks, motivo_puntuales)
+          meta <- .register_output_file(j$sid, "hojas_ruta_reemplazos_puntuales", j$result_path)
           entregable_respuesta(list(
             ok = TRUE,
             file_id = meta$file_id,
