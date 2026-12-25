@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizarRegistroDeCampanas, type RegistroDeCampanas } from "../../../api/materialCampanas";
 import { REGISTRO_CRUDO, REGISTRO_VACIO_CRUDO } from "../../../api/materialCampanas.fixture";
+import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 import { resolverVistaDeCampanas, type EntradaDeCampanas } from "./redirecciones";
 
 const CON_LAS_DOS = normalizarRegistroDeCampanas(REGISTRO_CRUDO);
@@ -216,5 +217,11 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     expect(ir({ panel: "correo-identidad" }).reescribir).toEqual({});
     expect(ir({ seccion: "campanas" }).reescribir).toEqual({});
     expect(ir({ modo: "territorial" }).vista).toBe("lista");
+  });
+
+  it("los paneles de toda la app se abren sobre la lista", () => {
+    for (const { id } of PANELES_POR_MODULO.global ?? []) {
+      expect(ir({ panel: id }), id).toEqual({ vista: "lista", campana: null, reescribir: null });
+    }
   });
 });

@@ -11,6 +11,8 @@
 // vista y, si hace falta, la dirección canónica que la reemplaza (`replace`).
 
 import type { CampanaMaterial, RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
+import { PANEL_ESTUDIO } from "../../estudio/panelEstudio";
+import { PANEL_ATAJOS_APP, PANEL_CONFIGURACION, PANEL_MODULOS, PANEL_PALETA } from "../../home/panelesHome";
 import { SEPARADOR_FOCO } from "../editor/modeloEditor";
 import { PESTANAS_DEL_CORREO_LEGADAS } from "../navegacion";
 import { resolverSeccionCorreo } from "../correos/navegacionCorreo";
@@ -82,6 +84,12 @@ export const PANELES_DE_LA_LISTA: readonly string[] = [
   "correo-campana-borrar",
   "correo-hermanas",
   "correo-importar",
+  // Los de toda la app: sin ellos, la configuración, la búsqueda, los atajos y la Ficha no abrían desde la portada.
+  PANEL_MODULOS.id,
+  PANEL_CONFIGURACION.id,
+  PANEL_PALETA.id,
+  PANEL_ATAJOS_APP.id,
+  PANEL_ESTUDIO.id,
 ];
 
 
