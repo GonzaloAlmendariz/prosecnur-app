@@ -17,7 +17,7 @@ import {
   type MailExportPayload,
   type MailExportScope,
   type MailRecipients,
-  type MailRecipientsMapping,
+  type MailRecipientsMappingPut,
   type MailTemplate,
 } from "../../../api/materialMail";
 import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
@@ -464,7 +464,17 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     await traerLista((id) => apiUsarListaDeLaRonda(id ?? ""), (cause) => mensajeDe(cause, "No se pudo armar la lista de la ronda."));
   }, [traerLista]);
 
-  const mapear = useCallback(async (mapping: MailRecipientsMapping) => {
+  const releer = useCallback(async () => {
+    const id = s.getState().campana;
+    if (!id) return;
+    try {
+      recibirLista(id, await apiMailRecipients(id));
+    } catch (cause) {
+      if (vigente(id)) s.getState().setAviso({ tono: "error", texto: mensajeDe(cause, "No se pudo leer la lista de destinatarios.") });
+    }
+  }, [recibirLista, s, vigente]);
+
+  const mapear = useCallback(async (mapping: MailRecipientsMappingPut) => {
     // Un campo nuevo sólo se puede mapear cuando la plantilla que lo declara está guardada.
     if (hayQueGuardar(s.getState()) && !(await guardar())) return;
     s.getState().setOcupado("mapeando");
@@ -527,7 +537,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
   }, [guardar]);
 
   return {
-    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, revisar, importar, usarRonda, mapear, olvidar, subirImagen,
+    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, revisar, importar, usarRonda, mapear, olvidar, releer, subirImagen,
     /** El guardado automático de este borrador falló: la barra ofrece "Guardar" para ver la causa. */
     autoguardadoFallido: falloAutomatico !== null && falloAutomatico === clave,
   };
