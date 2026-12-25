@@ -138,7 +138,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   accionesRef.current = acciones;
   useEffect(() => {
     useListaDelCorreo.getState().setAcciones({
-      importar: (file) => accionesRef.current.importar(file),
+      importar: (file, hoja) => accionesRef.current.importar(file, hoja),
       usarRonda: () => accionesRef.current.usarRonda(),
       mapear: (mapping) => accionesRef.current.mapear(mapping),
       olvidar: () => accionesRef.current.olvidar(),

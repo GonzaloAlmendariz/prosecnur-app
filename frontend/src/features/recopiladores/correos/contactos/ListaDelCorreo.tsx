@@ -12,7 +12,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { FileSpreadsheet, Trash2, Users } from "../../../../vendor/lucide-react";
 import { Segmented } from "../../../xlsformEditor/kit";
 import { useListaDelCorreo } from "../listaDelCorreo";
-import { notasDeLectura } from "../modeloCorreo";
+import { avisoDeDominios, notasDeLectura, notasDelArchivo } from "../modeloCorreo";
 import { ImportarArchivo, SelectorDeColumna } from "../PanelDestinatarios";
 import { useCorreosStore } from "../store";
 import { ListaDeLaRonda } from "./ListaDeLaRonda";
@@ -75,6 +75,7 @@ export function ImportarLaLista({ campaignId, onCambio }: Props & { campaignId: 
 /** Con lista: de qué archivo viene, cuántas filas quedan fuera, sus columnas y cambiarla u olvidarla. */
 export function ListaDelCorreo({ onCambio }: Props) {
   const destinatarios = useCorreosStore((s) => s.destinatarios);
+  const archivo = useListaDelCorreo((s) => s.archivo);
   const { ocupado, error, correr } = useAccionesDeLaLista(onCambio);
   if (!destinatarios?.loaded) return null;
   return (
@@ -83,24 +84,29 @@ export function ListaDelCorreo({ onCambio }: Props) {
       ocupado={ocupado}
       error={error}
       onImportar={(file) => correr((a) => a.importar(file))}
+      onHoja={archivo && archivo.importedAt === destinatarios.imported_at ? (hoja) => correr((a) => a.importar(archivo.file, hoja)) : null}
       onMapear={(mapping) => correr((a) => a.mapear(mapping))}
       onOlvidar={() => correr((a) => a.olvidar())}
     />
   );
 }
 
-export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, onMapear, onOlvidar }: {
+export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, onHoja, onMapear, onOlvidar }: {
   destinatarios: MailRecipients;
   ocupado: boolean;
   error: string | null;
   onImportar: (file: File) => void;
+  /** Lee otra hoja del mismo archivo; `null` si el archivo ya no está a mano. */
+  onHoja?: ((hoja: string) => void) | null;
   onMapear: (mapping: MailRecipientsMapping) => void;
   onOlvidar: () => void;
 }) {
   const mapping = destinatarios.mapping ?? null;
   const columnas = destinatarios.columns ?? [];
   const counts = destinatarios.counts ?? null;
-  const notas = notasDeLectura(destinatarios.encoding ?? null, counts);
+  const archivo = destinatarios.archivo ?? null;
+  const notas = [...notasDelArchivo(archivo), ...notasDeLectura(destinatarios.encoding ?? null, counts)];
+  const dominios = avisoDeDominios(destinatarios.dudosos);
   const fuera = counts
     ? [
       counts.without_email ? `${formatoConteo(counts.without_email)} sin correo` : "",
@@ -125,12 +131,22 @@ export function TarjetaDeLaLista({ destinatarios, ocupado, error, onImportar, on
         {counts ? `${formatoConteo(counts.total)} ${counts.total === 1 ? "fila" : "filas"}` : ""}
         {counts ? (fuera.length ? `; quedan fuera ${fuera.join(", ")}.` : ", todas con correo válido.") : ""}
       </p>
-      {notas.length ? <p className="rec-contactos-nota">{notas.join("; ")}</p> : null}
+      {notas.length ? <p className="rec-contactos-nota">{notas.join(". ")}.</p> : null}
+      {dominios ? <p className="rec-contactos-aviso" role="status">{dominios}</p> : null}
       {/* Sin columna de correo todas las filas quedan "sin correo": la causa es la columna, no las personas. */}
       {!mapping?.email_column && (counts?.total ?? 0) > 0 ? (
         <p className="rec-contactos-error" role="status">Ninguna columna se reconoce como correo: elígela en Correo.</p>
       ) : null}
       <div className="rec-mail-mapeo">
+        {archivo && archivo.hojas.length > 1 ? (
+          <label className="rec-mail-mapeo-fila">
+            <span>Hoja</span>
+            <select className="rec-mail-select" aria-label="Hoja del archivo" value={archivo.hoja ?? ""} disabled={ocupado || !onHoja} title={onHoja ? undefined : "Para leer otra hoja, importa el archivo de nuevo"} onChange={(e) => onHoja?.(e.target.value)}>
+              {archivo.hojas.map((h) => <option key={h.nombre} value={h.nombre}>{h.nombre} ({formatoConteo(h.filas)} {h.filas === 1 ? "fila" : "filas"})</option>)}
+              <option value="*">Todas ({formatoConteo(archivo.hojas.reduce((n, h) => n + h.filas, 0))} filas)</option>
+            </select>
+          </label>
+        ) : null}
         <label className="rec-mail-mapeo-fila">
           <span>Correo</span>
           <SelectorDeColumna label="Columna del correo" value={mapping?.email_column ?? null} columnas={columnas} disabled={ocupado} onChange={(email_column) => cambiarMapeo({ email_column })} />
