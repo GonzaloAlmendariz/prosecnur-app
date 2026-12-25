@@ -63,7 +63,7 @@ export function useCategoriasGrafico(
   graficador = "",
   filtros = "",
 ): EstadoCategorias & { reintentar: () => void } {
-  const clave = claveCategorias(getSession() ?? "", scope, variable, graficador, filtros);
+  const clave = variable ? claveCategorias(getSession() ?? "", scope, variable, graficador, filtros) : "";
   const [intento, setIntento] = useState(0);
   const [estado, setEstado] = useState<EstadoCategorias>(() => {
     const c = cache.get(clave);

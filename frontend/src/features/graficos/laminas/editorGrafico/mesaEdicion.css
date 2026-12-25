@@ -37,7 +37,7 @@
 .is-editando .pulso-f6-previsualizar.pulso-button[aria-pressed="true"] { background: var(--pulso-surface); color: var(--module-accent); }
 .is-editando .pulso-f6-visor-entrega { grid-area: barra; align-self: end; }
 .is-editando .pulso-f6-partes { grid-area: lienzo; align-self: end; z-index: 1; }
-.is-editando .pulso-f6-lienzo { --pulso-f6-marcas-alto: 0px; grid-area: lienzo; align-content: start; align-items: start; padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-5); background: transparent; }
+.is-editando .pulso-f6-lienzo { --pulso-f6-marcas-alto: 0px; grid-area: lienzo; align-content: safe center; align-items: start; padding: var(--pulso-space-3) var(--pulso-space-5) var(--pulso-space-5); background: transparent; }
 .is-editando .pulso-f6-hoja { overflow: hidden; border-radius: var(--pulso-control-radius); outline: 1px solid var(--pulso-surface); box-shadow: none; }
 /* El gráfico que se edita es el único: no hace falta marcarlo con un marco que se pega a sus textos. */
 .is-editando .pulso-f6-maqueta-ranura.is-activa:not(:focus-visible) { border-color: transparent; box-shadow: none; }
@@ -150,11 +150,14 @@
 /* "Más ajustes" es una tarjeta que se pliega. */
 .is-editando .pulso-f6-mas-ajustes.pulso-f6-mas-ajustes > .pulso-f6-grupo { margin: 0; padding: 0; border: 0; }
 .is-editando .pulso-f6-mas-ajustes.pulso-f6-mas-ajustes > .pulso-f6-grupo > .pulso-f6-grupo-titulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); }
+.is-editando .pulso-f6-mas-ajustes .pulso-f6-grupo-chevron { transform: none; }
+.is-editando .pulso-f6-mas-ajustes .pulso-f6-grupo.is-abierta .pulso-f6-grupo-chevron { transform: rotate(180deg); }
 /* El "?" no agranda la línea del rótulo, y ninguna lista del panel lleva otro desplazamiento ni sombra. */
-.is-editando .pulso-f6-dato-rotulo .pulso-f6-ayuda { margin-block: -4px; vertical-align: middle; }
+.is-editando .pulso-f6-dato-rotulo .pulso-f6-ayuda { margin-block: -5px; vertical-align: -2px; }
 .pulso-mesa-variables-cuerpo :is(.pulso-f6-grupos-filas, .pulso-f6-regla-filas) { max-height: none; overflow: visible; }
 .pulso-mesa-variables-cuerpo .pulso-panel { box-shadow: none; }
 
+.is-editando .pulso-f6-inspector .pulso-sig-cuerpo:empty { display: none; }
 /* El resumen de diferencias ya está dentro de su tarjeta: sin otro marco, sombra ni franja. */
 .is-editando .pulso-f6-inspector .pulso-sig-caja:is(.is-neutro, .is-sugerencia) { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .is-editando .pulso-f6-inspector .pulso-sig-texto.is-referencia { padding-left: 0; border-left: 0; }
@@ -174,10 +177,27 @@
 .is-editando .pulso-f6-inspector .pulso-f6-agregados-cuerpo > * > .pulso-f6-dato:only-child { padding-block: 0; }
 .pulso-mesa-variables-cuerpo .pulso-lg-titulo { color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); }
 
-/* Lo heredado informa: el formato y sus rasgos en una sola superficie. */
+/* Las respuestas en su orden: filas sin marco, con la estrella que las destaca. Subir y bajar aparecen en la fila que se
+   señala o se enfoca; también se arrastra. */
+.is-editando .pulso-f6-orden-lista { gap: 0; margin-inline: calc(-1 * var(--pulso-space-2)); }
+.is-editando .pulso-f6-orden-item { grid-template-columns: 18px minmax(0, 1fr); grid-auto-columns: auto; grid-auto-flow: column; min-height: 34px; padding: 0 var(--pulso-space-1) 0 var(--pulso-space-2); border-color: transparent; border-radius: var(--pulso-control-radius); }
+.is-editando .pulso-f6-orden-item:is(:hover, :focus-within) { background: var(--pulso-surface-3); }
+.is-editando .pulso-f6-orden-item > :is(.pulso-f6-orden-asa, .pulso-f6-orden-posicion) { grid-area: 1 / 1; }
+.is-editando .pulso-f6-orden-item > .pulso-f6-orden-posicion { text-align: left; }
+.is-editando .pulso-f6-orden-item > :is(.pulso-f6-cifra-pct, .pulso-f6-orden-estrella) { order: 1; }
+.is-editando .pulso-f6-orden-item > :is(.pulso-button[data-orden-accion], .pulso-f6-orden-asa),
+.is-editando .pulso-f6-orden-item > .pulso-button[data-orden-accion]:disabled { opacity: 0; }
+.is-editando .pulso-f6-orden-item:is(:hover, :focus-within, :focus) > :is(.pulso-button[data-orden-accion], .pulso-f6-orden-asa) { opacity: 1; }
+.is-editando .pulso-f6-orden-item:is(:hover, :focus-within, :focus) > .pulso-f6-orden-posicion { opacity: 0; }
+.is-editando .pulso-f6-orden-item:is(:hover, :focus-within, :focus) > .pulso-button[data-orden-accion]:disabled { opacity: .35; }
+@media (hover: none) { .is-editando .pulso-f6-orden-item > .pulso-button[data-orden-accion] { opacity: 1; } }
+
+/* Lo del informe: el formato y sus rasgos en una sola superficie. */
 .is-editando .pulso-f6-heredado .pulso-formato-rasgos { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .is-editando .pulso-f6-heredado .pulso-formato-rasgo { border: 0; background: var(--pulso-surface-3); box-shadow: none; }
-.is-editando .pulso-f6-heredado .pulso-pg-cuerpo { padding: 0; border: 0; background: transparent; }
+.is-editando .pulso-pg-nombre { white-space: normal; font-weight: var(--pulso-weight-medium); line-height: 1.35; }
+.is-editando .pulso-pg-cuerpo > .pulso-f6-dato-ayuda { margin: 0; }
+.is-editando .pulso-pg-cuerpo { gap: var(--pulso-space-2); padding: 0; border: 0; background: transparent; }
 
 /* Los lados de la escala, con el nombre completo de cada respuesta. */
 .is-editando .pulso-f6-lados-nivel { display: grid; place-items: center; min-height: 38px; line-height: 1.2; text-overflow: clip; white-space: normal; }

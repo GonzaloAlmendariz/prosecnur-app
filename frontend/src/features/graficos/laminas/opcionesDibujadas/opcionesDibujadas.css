@@ -2,11 +2,16 @@
    módulo solo marca la elegida. Solo tokens. */
 .pulso-od.pulso-gliding-tab-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pulso-space-2); width: 100%; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .pulso-od.pulso-gliding-tab-list[data-columnas="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pulso-od.pulso-gliding-tab-list[data-columnas="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* Dos opciones: el rótulo va junto a su dibujo, en una sola fila. */
+.pulso-od.pulso-gliding-tab-list[data-columnas="2"] > button { grid-template-rows: auto; grid-template-columns: 56px minmax(0, 1fr); justify-items: start; gap: 10px; min-height: 48px; padding: 6px 10px; text-align: left; }
+.pulso-od[data-columnas="2"] .pulso-od-rotulo { align-self: center; }
+.pulso-od[data-columnas="2"] .pulso-od-dibujo { width: 56px; }
 .pulso-od-fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pulso-space-2); min-width: 0; }
 .pulso-od > .pulso-gliding-tab-indicator { display: none; }
 .pulso-od.pulso-gliding-tab-list > button, .pulso-od-boton {
-  box-sizing: border-box; display: grid; grid-template-rows: 36px auto; justify-items: center; align-items: center; gap: 6px; min-width: 0; height: auto; min-height: 0; margin: 0;
-  padding: 10px 6px var(--pulso-space-2); border: 1.5px solid transparent; border-radius: var(--pulso-radius); background: var(--pulso-surface-3); box-shadow: none; transform: none;
+  box-sizing: border-box; display: grid; grid-template-rows: 34px auto; justify-items: center; align-items: center; gap: 4px; min-width: 0; height: auto; min-height: 0; margin: 0;
+  padding: 7px 4px 7px; border: 1.5px solid transparent; border-radius: var(--pulso-radius); background: var(--pulso-surface-3); box-shadow: none; transform: none;
   color: var(--pulso-text-soft); font: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); line-height: 1.25; text-align: center; white-space: normal; cursor: pointer;
 }
 .pulso-od.pulso-gliding-tab-list > button:hover:not(:disabled), .pulso-od-boton:hover:not(:disabled) { background: color-mix(in srgb, var(--pulso-border) 55%, var(--pulso-surface-3)); color: var(--pulso-text); box-shadow: none; transform: none; }

@@ -47,7 +47,7 @@ dos zonas a la vez:
 - La lámina, con las cifras del motor, en el espacio mayor.
 - Un panel a la derecha con dos pestañas. "Variables" dice qué preguntas usa el gráfico y de qué forma, y termina con el
   filtro de casos. "Ajustes" reúne lo demás por tema (el dibujo del tipo, Orden, Cifras, Ejes, Textos, las columnas
-  agregadas y Lo heredado), una tarjeta por tema.
+  agregadas y Lo heredado, que ahora se llama Formato del informe y va plegado), una tarjeta por tema.
 
 En "Variables" la forma de la lista depende de lo que dibuja el gráfico:
 

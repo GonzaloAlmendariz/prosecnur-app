@@ -15,6 +15,7 @@ import type { ArgMetadata } from "../../../api/graficos";
 import { argAplica } from "../argDependencias";
 import { argDeLaVersion } from "./coberturaCategorias/modeloUniversoCategorias";
 import { filasEnLaTarjeta, separadoresDe } from "./brecha/separadoresFilas";
+import { criteriosDelRadar, RADAR_MIN_CRITERIOS } from "./formaRadar";
 import { preguntasDelMapa } from "./modeloAgruparLista";
 import { leerOrden, ordenAGuardar } from "./ordenCategorias";
 import { GRAFICOS_CON_RESALTE, mayorActiva } from "./realce";
@@ -134,6 +135,18 @@ export function medicionesDeSerie(valores: Valores): number {
   const fuentes = refs.map((r) => String(r).split("$")[0].trim()).filter(Boolean);
   return new Set(fuentes).size;
 }
+
+/** Los públicos de un radar entre públicos: las bases distintas de sus temas. */
+export function publicosDelRadar(v: Valores): number {
+  if (!v.vars || typeof v.vars !== "object" || Array.isArray(v.vars)) return 0;
+  const refs = Object.values(v.vars as Record<string, unknown>).flatMap((x) => (Array.isArray(x) ? x : [x]));
+  return new Set(refs.filter((r): r is string => typeof r === "string" && r.includes("$")).map((r) => r.slice(0, r.indexOf("$")))).size;
+}
+const formaAutomatica = (v: Valores) => v.forma === undefined || v.forma === null || v.forma === "" || v.forma === "auto";
+/** Con más de cinco públicos el radar automático se dibuja como mapa de calor (graficos_radar_multibase.R): ahí rigen su paleta y su color. */
+const RADAR_EN_CALOR = { p_radar: { cuando: (v: Valores) => formaAutomatica(v) && criteriosDelRadar(v) >= RADAR_MIN_CRITERIOS && publicosDelRadar(v) > 5 } };
+/** «Con menos de 5 criterios» solo decide algo con la forma automática y menos de cinco criterios elegidos. */
+const radarConPocos = (v: Valores) => formaAutomatica(v) && criteriosDelRadar(v) < RADAR_MIN_CRITERIOS;
 
 /** Con dos mediciones la serie sale nativa y no lee sus cifras; con tres o más va en el marco del recetario, que sí. */
 const serieEnMarco = (v: Valores) => medicionesDeSerie(v) >= 3;
@@ -378,7 +391,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   forma: { rotulo: "Forma del gráfico", estricto: true, soloEn: ["p_radar"] },
   // Eje y alternativa de las líneas y puntos: el front no conoce el número de criterios, así que salen siempre en
   // «entre públicos»; la ayuda del registro dice cuándo rigen. Desde/hasta sólo con el eje personalizado.
-  fallback_pocos: { rotulo: "Con menos de 5 criterios", estricto: true, soloEn: ["p_radar"] },
+  fallback_pocos: { rotulo: "Con menos de 5 criterios", estricto: true, soloEn: ["p_radar"], cuando: radarConPocos },
   eje_pocos: { rotulo: "Eje del gráfico de líneas y puntos", estricto: true, soloEn: ["p_radar"] },
   eje_pocos_min: { rotulo: "Desde (%)", estricto: true, soloEn: ["p_radar"], cuando: (v) => v.modo === "publicos" },
   eje_pocos_max: { rotulo: "Hasta (%)", estricto: true, soloEn: ["p_radar"], cuando: (v) => v.modo === "publicos" },
@@ -600,9 +613,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     soloEn: ["p_barras_agrupadas", "p_barras_categoricas", "p_cobertura"],
   },
   // Paleta y color del mapa de calor (Gonzalo, 2026-12-20; api/R/lamina_calor_paleta.R), en espejo como los de U6. En el
-  // radar rigen sólo cuando pasa a mapa de calor (más de 5 públicos): la ayuda del registro lo dice.
-  paleta_calor: { rotulo: "Paleta del mapa de calor", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true },
-  color_calor: { rotulo: "Color de las celdas", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true },
+  // radar rigen sólo cuando pasa a mapa de calor (más de 5 públicos): con menos, no se ofrecen.
+  paleta_calor: { rotulo: "Paleta del mapa de calor", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true, porGraficador: RADAR_EN_CALOR },
+  color_calor: { rotulo: "Color de las celdas", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true, porGraficador: RADAR_EN_CALOR },
 };
 
 /**

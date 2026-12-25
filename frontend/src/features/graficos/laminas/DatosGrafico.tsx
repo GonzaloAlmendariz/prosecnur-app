@@ -5,7 +5,7 @@
 // Cálculo y Aspecto, gruposTarjeta.ts) y cada control con su rótulo y un «?» que guarda su descripción; ningún
 // párrafo de ayuda debajo. Lo que sigue visible bajo un control es estado (avisos), no ayuda.
 
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, type ReactNode, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowUpRight, Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
@@ -36,9 +36,10 @@ import {
 import { useLaminasUi } from "./laminasStore";
 import { publicosDistintos, sinGruposHuerfanos } from "./argsDatosGrafico";
 import { useGraficosReportScope } from "../reportScope";
-import { aplicaOrden, varCalificada } from "./ordenCategorias";
+import { aplicaOrden, leerAvisosOrden, varCalificada } from "./ordenCategorias";
 import { useSession } from "../../../lib/SessionContext";
 import { OrdenCategoriasGrafico } from "./OrdenCategoriasGrafico";
+import { useCategoriasGrafico } from "./useCategoriasGrafico";
 import { TwoBoxGrafico } from "./tarjetaGrafico/TwoBoxGrafico";
 import { CasosGrafico } from "./CasosGrafico";
 import { TopTwoBoxCruce } from "./heatmapCruce/TopTwoBoxCruce";
@@ -47,7 +48,7 @@ import { ListaPreguntas } from "./ListaPreguntas";
 import { indicadoresDeRanura } from "../indicadoresEnLamina";
 import { PublicosGrafico } from "./publicosGrafico/PublicosGrafico";
 import { usaPublicos } from "./publicosGrafico/modeloPublicos";
-import { DestacarRespuestas, destacadasDe, GRAFICOS_CON_DESTACADAS } from "./DestacarRespuestas";
+import { DestacarRespuestas, destacadasDe, useDestacar, GRAFICOS_CON_DESTACADAS } from "./DestacarRespuestas";
 import { criteriosDelRadar, formaEfectivaRadar, rotuloTablaAuto } from "./formaRadar";
 import { NotaFormaRadar } from "./NotaFormaRadar";
 import { DonaCentro } from "./DonaCentro";
@@ -135,7 +136,7 @@ type Props = {
   slideId: string; slot: string; valor: GraficadorRef;
   /** Cabeza del panel: la forma elegida con "Cambiar forma" (la pone el panel, que abre el catálogo). */
   forma?: ReactNode;
-  /** Primera línea de "Lo heredado": cómo dibuja el formato vigente este gráfico (RasgosDelFormato). */
+  /** Primera línea de "Formato del informe": cómo dibuja el formato vigente este gráfico (RasgosDelFormato). */
   rasgos?: ReactNode;
   /** "Cambiar en Informe" y "Cambiar en Formato": llevan a la pestaña donde se declara lo heredado. */
   onIrInforme?: () => void;
@@ -295,11 +296,14 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   const masAbierto = useLaminasUi((s) => s.masAjustesAbierto);
   const alternarMas = useLaminasUi((s) => s.alternarMasAjustes);
   const abrirMas = useLaminasUi((s) => s.abrirMasAjustes);
+  const [formatoAbierto, setFormatoAbierto] = useState(false);
+  const abrirFormato = useCallback(() => setFormatoAbierto(true), []);
   const onAlternarMas = useCallback(() => alternarMas(), [alternarMas]);
   const onAbrirMas = useCallback(() => abrirMas(), [abrirMas]);
 
   // ADR 0128: «Diferencias entre grupos» reemplaza al nivel de significancia de Cifras. El interruptor es el
   // `mostrar_significancia` del gráfico (guardado, del tipo o el default del registro); el nivel es de la regla del estudio.
+  const destacar = useDestacar(slideId, slot, valor, scope);
   const tarjetaRef = useRef<HTMLDivElement>(null);
   const mesa = useMesa();
   const grafico = useMemo(() => ({ slideId, slot }), [slideId, slot]);
@@ -348,8 +352,11 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   };
 
   // GI4 (19-12): grupos fijos, a la vista y siempre en el mismo orden: Datos, Forma (con sus Agregados), Detalle de la
-  // forma y, al pie, Lo heredado. Cada grupo se oculta si ese tipo no tiene nada en él (`.pulso-f6-grupo:not(:has(...))`).
+  // forma y, al pie, plegado, Formato del informe. Cada grupo se oculta si ese tipo no tiene nada en él (`.pulso-f6-grupo:not(:has(...))`).
   const conPregunta = variable && !sinBaseCompartido ? varCalificada(variable, baseActiva, scope) : "";
+  // Donde la lista del orden está a la vista, las respuestas se destacan en ella; con una escala, que no se reordena, en fichas.
+  const categorias = useCategoriasGrafico(conOrden ? conPregunta : "", scope, valor.graficador);
+  const listaConEstrellas = conOrden && !!conPregunta && !!destacar && (categorias.fase === "cargando" || (categorias.fase === "lista" && !leerAvisosOrden(categorias.datos).escala));
   const filtro = admiteFiltros && (
     <div className="pulso-f6-dato pulso-f6-dato-con-accion pulso-mesa-suelto">
       <span className="pulso-f6-dato-rotulo">
@@ -427,18 +434,25 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
             )}
           </div>
         </div>
+        <Tarjeta titulo="Colores" tema="colores">
+          <ColoresGrafico slideId={slideId} slot={slot} valor={valor} argsDelRegistro={meta?.args ?? []} />
+          <PaletaDelGrafico valor={valor} />
+        </Tarjeta>
       </GrupoFijo>
       {/* Detalle de la forma: orden, cuántas categorías y rótulos cortos a la vista; lo poco usado, plegado. */}
       <GrupoFijo seccion="detalle">
         <Tarjeta titulo={conOrden && conPregunta ? "Respuestas" : TITULO_TEMA.orden} tema="orden">
         {conOrden && conPregunta && (
-          <OrdenCategoriasGrafico variable={conPregunta} graficador={valor.graficador} args={args} scope={scope} onCambio={(o) => set({ orden_categorias: o })} />
+          <OrdenCategoriasGrafico variable={conPregunta} graficador={valor.graficador} args={args} scope={scope} onCambio={(o) => set({ orden_categorias: o })} destacar={destacar} />
         )}
+        {listaConEstrellas && <DestacarRespuestas slideId={slideId} slot={slot} valor={valor} scope={scope} enLista />}
         {delTema("orden")}
-        <DestacarRespuestas slideId={slideId} slot={slot} valor={valor} scope={scope} />
+        {!listaConEstrellas && <DestacarRespuestas slideId={slideId} slot={slot} valor={valor} scope={scope} />}
         </Tarjeta>
         {(["cifras", "ejes", "textos"] as const).map((t) => <Fragment key={t}><Tarjeta titulo={TITULO_TEMA[t]} tema={t}>
         {delTema(t)}
+        {/* R4: método y decimales propios, como excepción a la regla del informe. */}
+        {t === "cifras" && <RedondeoDelGrafico graficador={valor.graficador} args={args} scope={scope} onCambio={(ov) => set({ overrides: ov })} />}
         {t === "textos" && <>
         {variable && !cifra && <EtiquetaCortaPregunta args={args} variable={variable} onCambio={(ov) => set({ overrides: ov })} />}
         {/* U9: en la multiapilada de una barra por pregunta, una etiqueta corta por pregunta. */}
@@ -457,23 +471,18 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
           </Plegable>
         </div>
       </GrupoFijo>
-      {/* Lo heredado: lo que viene del informe y del formato, con la excepción de este gráfico a la vista. */}
-      <section className="pulso-f6-grupo is-abierta is-fija pulso-f6-heredado" data-seccion-tarjeta="heredado" aria-labelledby={`${idAgregados}-heredado`}>
-        <h4 className="pulso-f6-grupo-titulo pulso-f6-grupo-titulo-fijo" id={`${idAgregados}-heredado`}>{TITULO_HEREDADO}</h4>
-        <div className="pulso-f6-grupo-cuerpo" data-qa-geometry-group="graficos/f6-grupo-cuerpo" data-qa-geometry-contract="intrinsic">
+      {/* Lo que viene del informe y del formato: se consulta poco, así que va plegado. */}
+      <div className="pulso-f6-mas-ajustes pulso-f6-heredado">
+        <Plegable clave="heredado" titulo={TITULO_HEREDADO} abierta={formatoAbierto} onAlternar={() => setFormatoAbierto((v) => !v)} onAbrir={abrirFormato}>
           {rasgos}
-          {/* R4: método y decimales propios, como excepción a la regla del informe. */}
-          <RedondeoDelGrafico graficador={valor.graficador} args={args} scope={scope} onCambio={(ov) => set({ overrides: ov })} />
-          <ColoresGrafico slideId={slideId} slot={slot} valor={valor} argsDelRegistro={meta?.args ?? []} />
-          <PaletaDelGrafico valor={valor} />
           {(onIrInforme || onIrFormato) && (
             <div className="pulso-f6-heredado-acciones" data-qa="heredado-acciones">
               {onIrInforme && <PulsoButton variant="secondary" size="sm" onClick={onIrInforme}>Cambiar en Informe <ArrowUpRight size={14} aria-hidden="true" /></PulsoButton>}
               {onIrFormato && <PulsoButton variant="secondary" size="sm" onClick={onIrFormato}>Cambiar en Formato <ArrowUpRight size={14} aria-hidden="true" /></PulsoButton>}
             </div>
           )}
-        </div>
-      </section>
+        </Plegable>
+      </div>
       {propios.length > 0 && (
         <div className="pulso-f6-dato pulso-f6-alcance-pie" data-qa="ajustes-del-tipo">
           <span className="pulso-f6-dato-rotulo">
@@ -496,7 +505,7 @@ const esDeVariables = (c: CampoDato): boolean => c.control === "variable" || c.c
 const esDeLista = (c: CampoDato): boolean => c.control === "codigos" || c.control === "partes" || c.control === "grupos_lista" || c.control === "universo_categorias" || c.control === "nombres_base";
 
 /** Un tema de los ajustes, en su tarjeta. Sin nada para ese tipo de gráfico no se ve (mesaEdicion.css). */
-function Tarjeta({ titulo, tema, children }: { titulo: string; tema: TemaDeAjuste; children: ReactNode }) {
+function Tarjeta({ titulo, tema, children }: { titulo: string; tema: TemaDeAjuste | "colores"; children: ReactNode }) {
   const id = useId();
   return (
     <div className="pulso-mesa-tarjeta" role="group" aria-labelledby={id} data-tema={tema}>
@@ -515,7 +524,7 @@ const DEL_EDITOR_MULTI: ReadonlySet<string> = new Set(["modo", "vars", "var", "c
 /** El índice del panel: sus tres grupos y lo heredado, con el rótulo corto. */
 const ENTRADAS_INDICE = [
   ...SECCIONES_TARJETA.map((s) => ({ clave: s as string, rotulo: ROTULO_INDICE[s], titulo: TITULO_GRUPO[s] })),
-  { clave: "heredado", rotulo: "Heredado", titulo: TITULO_HEREDADO },
+  { clave: "heredado", rotulo: "Formato", titulo: TITULO_HEREDADO },
 ];
 
 /** Un grupo fijo del panel del gráfico: título y cuerpo, sin plegar (GI4). Se oculta si queda vacío (CSS). */

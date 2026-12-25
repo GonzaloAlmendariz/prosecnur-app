@@ -164,16 +164,17 @@ describe("DatosGrafico · C40", () => {
 });
 
 describe("DatosGrafico · grupos fijos (GI4, 19-12)", () => {
-  it("Datos, Forma, Detalle de la forma y Lo heredado van a la vista, en ese orden, sin pestañas", () => {
+  it("Datos, Forma, Detalle de la forma van a la vista, en ese orden, sin pestañas; al pie, plegado, Formato del informe", () => {
     const html = pintar("p_media_rango");
     const grupos = [...html.matchAll(/data-seccion-tarjeta="([a-z-]+)"/g)].map((m) => m[1]);
     expect(grupos).toEqual(["datos", "forma", "detalle", "mas-ajustes", "heredado"]);
     expect(html).not.toContain('role="tab"');
     expect(html).not.toContain('role="tabpanel"');
     const titulos = [...html.matchAll(/<h4 class="pulso-f6-grupo-titulo pulso-f6-grupo-titulo-fijo"[^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Datos", "Forma", "Detalle de la forma", "Lo heredado"]);
-    // Sólo «Más ajustes» se pliega.
-    expect(html.match(/class="pulso-f6-grupo-boton"/g)).toHaveLength(1);
+    expect(titulos).toEqual(["Datos", "Forma", "Detalle de la forma"]);
+    // Se pliegan «Más ajustes» y «Formato del informe».
+    expect(html.match(/class="pulso-f6-grupo-boton"/g)).toHaveLength(2);
+    expect(html).toContain(">Formato del informe<");
   });
   it("Forma junta sus Agregados bajo su propio título", () => {
     const html = pintar("p_barras_apiladas");

@@ -1,6 +1,6 @@
 /* Panel del gráfico y de la lámina (GI4, 19-12): grupos fijos a la vista. Construye sobre datosGrafico.css e
    inspectorLamina.css (mismos filetes, rótulos y ritmo); aquí sólo lo nuevo: el subgrupo Agregados de Forma, «Más
-   ajustes» del Detalle, el pie Lo heredado, la lista de gráficos de la lámina y la entrada al cambiar de selección. */
+   ajustes» del Detalle, el pie Formato del informe, la lista de gráficos de la lámina y la entrada al cambiar de selección. */
 
 /* Al pasar de la lámina a un gráfico (o de un gráfico a otro) el contenido entra con un fundido corto desde abajo: se
    lee que cambió lo seleccionado sin que el marco del panel se mueva. */
@@ -71,7 +71,7 @@
 .pulso-f6-mas-ajustes > .pulso-f6-grupo.is-abierta > .pulso-f6-grupo-titulo { color: var(--pulso-text); }
 .pulso-f6-mas-ajustes:not(:has(.pulso-f6-grupo-cuerpo > *)) { display: none; }
 
-/* Lo heredado: al pie, en una caja de lectura (superficie hundida, sin sombra) con las dos idas a donde se declara. */
+/* Formato del informe: al pie, en una caja de lectura (superficie hundida, sin sombra) con las dos idas a donde se declara. */
 /* Tanda nocturna 20-12: sin caja propia. El formato vigente ya es una tarjeta y los colores otra; con el fondo del
    grupo quedaban tres cajas una dentro de otra. El grupo se distingue por su título, como los otros tres. */
 .pulso-f6-heredado > .pulso-f6-grupo-cuerpo {

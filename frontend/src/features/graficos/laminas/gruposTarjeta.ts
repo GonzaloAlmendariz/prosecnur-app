@@ -5,8 +5,8 @@
 //   Forma: la forma elegida, lo que cuenta (corte, métrica, dirección de la escala) y sus Agregados (columna de Top Two
 //          Box o de media, marcas y tarjetas de diferencias).
 //   Detalle de la forma: orden, máximo de categorías, rótulos cortos; lo poco usado queda plegado debajo.
-// Lo que el gráfico hereda del informe (redondeo, colores de la lista, rasgos del formato) va al pie, en su propio grupo
-// ("Lo heredado"), que no es una sección de campos.
+// Lo que el gráfico hereda del informe (rasgos del formato y dónde se cambian) va al pie, en su propio grupo
+// ("Formato del informe"), plegado, que no es una sección de campos.
 //
 // Cada campo de la lista blanca (argsDatosGrafico.ts) tiene su grupo en `SECCION_DE_CAMPO`, explícito: un campo nuevo
 // sin grupo hace fallar gruposTarjeta.test.ts. Un grupo sin nada para ese tipo de gráfico no se muestra (CSS).
@@ -29,7 +29,7 @@ export const TITULO_GRUPO: Readonly<Record<SeccionTarjeta, string>> = {
 export const ROTULO_INDICE: Readonly<Record<SeccionTarjeta, string>> = { datos: "Datos", forma: "Forma", detalle: "Detalle" };
 
 /** Título del grupo del pie, en lectura: lo que viene del informe y del formato. */
-export const TITULO_HEREDADO = "Lo heredado";
+export const TITULO_HEREDADO = "Formato del informe";
 
 /** Título del subgrupo de Forma con lo que se suma al gráfico (decisión GI6, el mismo nombre en Dashboard y Recorridos). */
 export const TITULO_AGREGADOS = "Agregados";

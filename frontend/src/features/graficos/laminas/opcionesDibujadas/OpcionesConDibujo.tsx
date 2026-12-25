@@ -33,11 +33,14 @@ export function OpcionesConDibujo({ id, rotulo, marcas, ...resto }: Props) {
   );
 }
 
+/** Dos opciones van a lo ancho, con el rótulo junto al dibujo; cuatro y siete u ocho, de a cuatro; el resto, de a tres. */
+export const columnasDe = (n: number): 2 | 3 | 4 => (n === 2 ? 2 : n === 4 || n > 6 ? 4 : 3);
+
 /** Solo la rejilla, para un control que ya tiene su rótulo. */
 export function RejillaDeDibujos({ etiqueta, graficador, arg, opciones, valor, onCambio }: Omit<Props, "id" | "rotulo" | "marcas"> & { etiqueta: string }) {
   return (
     <GlidingRadioGroup value={valor} options={opciones} getOptionValue={(o) => o.value} onValueChange={onCambio} aria-label={etiqueta}
-      className="pulso-od" data-columnas={opciones.length === 2 || opciones.length === 4 ? 2 : 3}
+      className="pulso-od" data-columnas={columnasDe(opciones.length)}
       getOptionProps={(o) => ({ title: o.hint ? `${o.label}. ${o.hint}` : o.label })}>
       {(o) => (
         <>

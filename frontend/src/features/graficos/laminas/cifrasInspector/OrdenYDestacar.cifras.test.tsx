@@ -10,7 +10,7 @@ import { detalle } from "./fixturaDetalle.test-utils";
 
 const lote = vi.hoisted(() => vi.fn());
 vi.mock("../../../../api/graficosCifras", async (original) => ({ ...(await original<object>()), apiGraficosCifrasDetalleLote: lote }));
-const ESTADO = { updateSlotArgs: () => undefined, plan: { rotulos_cortos: undefined }, presets: {} };
+const ESTADO = { updateSlotArgs: vi.fn(), plan: { rotulos_cortos: undefined }, presets: {} };
 vi.mock("../../store", () => ({ usePlanStore: (sel: (s: typeof ESTADO) => unknown) => sel(ESTADO) }));
 // El store simulado no tiene `getState()`: la config del editor que manda el lote (R5-12) sale de aquí.
 const CONFIG = vi.hoisted(() => ({ presets: { barras_categoricas: { decimales: 1 } } }));
@@ -28,7 +28,7 @@ vi.mock("../useCategoriasGrafico", () => ({ useCategoriasGrafico: () => ({ fase:
 
 import { olvidarDetalles } from "./cacheDetalle";
 import { ESPERA_DETALLE_MS } from "./useDetalleCifras";
-import { DestacarRespuestas } from "../DestacarRespuestas";
+import { DestacarRespuestas, useDestacar } from "../DestacarRespuestas";
 import { OrdenCategoriasGrafico } from "../OrdenCategoriasGrafico";
 
 const D = detalle([{ clave: "Sí", valor: 62 }, { clave: "No", valor: 38 }]);
@@ -61,6 +61,26 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); });
+
+function ConEstrellas({ args }: { args: Record<string, unknown> }) {
+  const valor = { graficador: "p_barras_categoricas", args } as GraficadorRef;
+  return <>
+    <OrdenCategoriasGrafico variable="b1$p1" graficador="p_barras_categoricas" args={args} scope="active" onCambio={() => undefined} destacar={useDestacar("s", "g", valor)} />
+    <DestacarRespuestas slideId="s" slot="g" valor={valor} enLista />
+  </>;
+}
+describe("Destacar en la lista del orden", () => {
+  it("cada fila lleva su estrella, que elige y suelta la respuesta; aparte queda solo la más alta", () => {
+    act(() => root.render(<ConEstrellas args={{ var: "p1", overrides: { resaltar_opciones: ["No"] } }} />));
+    const estrellas = [...host.querySelectorAll<HTMLButtonElement>(".pulso-f6-orden-estrella")];
+    expect(estrellas.map((e) => `${e.getAttribute("aria-label")}:${e.getAttribute("aria-pressed")}`)).toEqual(['Destacar "Sí":false', 'Destacar "No":true']);
+    act(() => estrellas[0].click());
+    expect(ESTADO.updateSlotArgs).toHaveBeenLastCalledWith("s", "g", { overrides: { resaltar_opciones: ["Sí", "No"] } });
+    expect(host.querySelector('[data-qa="cifra-ficha"], .pulso-f6-destacar')).toBeNull();
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Destacar la más alta"]')!.click());
+    expect(ESTADO.updateSlotArgs).toHaveBeenLastCalledWith("s", "g", { overrides: { resaltar_mayor: true } });
+  });
+});
 
 describe("Orden y Destacar con su %", () => {
   it("cada fila y cada ficha con su %, y la más alta nombrada; los dos controles comparten un pedido", async () => {

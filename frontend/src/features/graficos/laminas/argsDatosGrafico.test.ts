@@ -297,3 +297,19 @@ describe("F3.4: cuadrantes de indicadores en Datos", () => {
       .toBe("Línea del eje horizontal (%)");
   });
 });
+
+describe("radar entre públicos: solo lo que ese radar usa", () => {
+  const arg = (name: string) => ({ name, label: name, tipo_input: "choice", choices: ["a", "b"] }) as unknown as ArgMetadata;
+  const args = [arg("fallback_pocos"), arg("paleta_calor"), arg("color_calor")];
+  const vars = (temas: number, publicos: number) => Object.fromEntries(Array.from({ length: temas }, (_, t) => [`T${t}`, Array.from({ length: publicos }, (_, p) => `b${p}$v${t}`)]));
+  const de = (v: Record<string, unknown>) => camposDeDatos(args, { modo: "publicos", ...v }, "p_radar").map((c) => c.arg.name);
+  it("la paleta de celdas aparece desde seis públicos, cuando pasa a mapa de calor", () => {
+    expect(de({ vars: vars(6, 3) })).toEqual([]);
+    expect(de({ vars: vars(6, 6) })).toEqual(["paleta_calor", "color_calor"]);
+    expect(de({ vars: vars(6, 6), forma: "barras" })).toEqual([]);
+  });
+  it("la forma para pocos criterios aparece con menos de cinco y la forma automática", () => {
+    expect(de({ vars: vars(4, 3) })).toEqual(["fallback_pocos"]);
+    expect(de({ vars: vars(4, 3), forma: "radar" })).toEqual([]);
+  });
+});
