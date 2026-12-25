@@ -455,7 +455,7 @@ collection_territorial_por_encuestador_generar <- function(sid, campaign_id = NU
       collection_territorial_por_encuestador_dibujar(readRDS(trabajo_path), result_path, progress_path)
     },
     args = list(trabajo_path = trabajo_path, api_path = api_path),
-    result_filename = .export_filename(sid, kind, if (uno) "pdf" else "zip"),
+    result_filename = .export_filename(sid, kind, if (uno) "pdf" else "zip", detalle = if (uno) detalle),
     on_complete = function(j) {
       meta <- .register_output_file(j$sid, kind, j$result_path, detalle = detalle)
       .mtpe_registrar(j$sid, t$cid, t$opciones, t$huellas)
