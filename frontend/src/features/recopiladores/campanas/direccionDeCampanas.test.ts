@@ -17,6 +17,16 @@ describe("la etapa donde abre una campaña", () => {
     expect(etapaDeApertura({ ...TEL, en_campo: CAMPO, secciones_cerradas: ["seguimiento"] })).toBe("cierre");
   });
 
+  it("un correo con un envío hecho abre en Seguimiento; exportado sin enviar, no", () => {
+    const envio = { send_id: "invitacion", label: "Invitación", last_export_at: "2026-11-20T10:00:00Z", last_export_platform: "mailchimp" as const, borrador_at: null };
+    const correo = (enviado_at: string | null) => ({
+      id: "correo.x", tipo: "correo" as const,
+      estado: { tipo: "correo" as const, platform: "mailchimp" as const, envios: 1, bloques: 3, recipients_loaded: true, envios_detalle: [{ ...envio, enviado_at }] },
+    });
+    expect(etapaDeApertura(correo("2026-11-21T10:00:00Z"))).toBe("seguimiento");
+    expect(etapaDeApertura(correo(null))).toBe("preparacion");
+  });
+
   it("sin campo abre en la primera etapa abierta", () => {
     expect(etapaDeApertura({ ...TEL, secciones_cerradas: ["preparacion"] })).toBe("revision");
     expect(etapaDeApertura({ ...TEL, secciones_cerradas: ["preparacion", "revision", "salida", "seguimiento", "cierre"] })).toBe("cierre");

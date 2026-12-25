@@ -28,16 +28,21 @@ export function searchDeCampanas(search: string, direccion: DireccionDeCampanas)
 }
 
 /** Lo que decide el aterrizaje; una campaña recién creada solo tiene id y tipo, y abre en Preparación. */
-export type CampanaPorAbrir = Pick<CampanaMaterial, "id" | "tipo"> & Partial<Pick<CampanaMaterial, "archived" | "secciones_cerradas" | "en_campo">>;
+export type CampanaPorAbrir = Pick<CampanaMaterial, "id" | "tipo"> & Partial<Pick<CampanaMaterial, "archived" | "secciones_cerradas" | "en_campo" | "estado">>;
+
+/** Un correo que ya salió está en campo aunque nadie haya respondido. */
+const correoEnviado = ({ estado }: CampanaPorAbrir) => estado?.tipo === "correo" && estado.envios_detalle.some((e) => Boolean(e.enviado_at));
 
 /**
- * La etapa donde se retoma una campaña (ADR 0167): con el campo empezado, Seguimiento o Cierre; antes, la primera
+ * La etapa donde se retoma una campaña (ADR 0167): con el campo empezado o un correo enviado, Seguimiento o Cierre; antes, la primera
  * etapa que nadie cerró. Cerrada entera, Cierre.
  */
 export function etapaDeApertura(campana: CampanaPorAbrir): Etapa {
   const c = { ...campana, archived: campana.archived ?? false };
   const cerradas = etapasCerradasDe(c) ?? [];
-  return etapaVigente(c) ?? ETAPAS.find((e) => !cerradas.includes(e)) ?? "cierre";
+  const abiertas = ETAPAS.filter((e) => !cerradas.includes(e));
+  if (!c.archived && correoEnviado(c)) return abiertas.includes("seguimiento") ? "seguimiento" : "cierre";
+  return etapaVigente(c) ?? abiertas[0] ?? "cierre";
 }
 
 /** La primera pestaña de la etapa según el manifiesto: es donde aterriza al pulsar la etapa. */
