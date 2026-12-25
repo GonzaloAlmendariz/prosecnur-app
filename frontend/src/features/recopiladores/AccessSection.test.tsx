@@ -97,16 +97,16 @@ describe("H27 — procedencia del deployment_active deducido", () => {
     return renderToStaticMarkup(<AccessSection payload={payload} activeTab="canales" onState={() => undefined} />);
   }
 
-  it("con target.deployment_active deducido, la casilla sale marcada y con su procedencia", () => {
+  it("con target.deployment_active deducido, el interruptor sale encendido y con su procedencia", () => {
     const markup = renderDerivado(["target.deployment_active"]);
-    expect(markup).toMatch(/aria-describedby="rec-activo-deducido" checked=""/);
+    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-describedby="[^"]*rec-activo-deducido/);
     expect(markup).toContain("Deducido del último chequeo.");
     expect(markup).toContain(">Confirmar<");
   });
 
-  it("sin derivados, la casilla marcada es un dato observado y no lleva marca", () => {
+  it("sin derivados, el interruptor encendido es un dato observado y no lleva marca", () => {
     const markup = renderDerivado([]);
-    expect(markup).toContain('checked=""');
+    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"/);
     expect(markup).not.toContain("Deducido del último chequeo");
     expect(markup).not.toContain("rec-activo-deducido");
   });
