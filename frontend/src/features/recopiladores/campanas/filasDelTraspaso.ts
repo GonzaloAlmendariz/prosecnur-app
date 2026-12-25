@@ -80,7 +80,7 @@ export type DatosDelTraspasoAulas = {
 export const HOJAS_DEL_LIBRO = ["Aulas Agendadas", "Aulas Aplicadas (Campo)", "Base de control", "Plan del día", "Avance de campo", "Avance de agendación"] as const;
 
 function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
-  const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
+  const base = { id: "plan", que: "Cursos-horario", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
   if (!plan) return { ...base, detalle: "Falta cargar la lista en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
   const fuera = plan.units.filter(esFueraDeMuestra).length;
   const forma = formaDelOperativo(plan.units.filter((u) => !esFueraDeMuestra(u)));
@@ -90,27 +90,27 @@ function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso 
   ]);
   if (!receipt) return { ...base, detalle, estado: "sin-entregar" };
   if (receipt.plan_fingerprint && plan.input_fingerprint && receipt.plan_fingerprint !== plan.input_fingerprint) {
-    return { ...base, detalle, estado: "desactualizado", causa: "El plan cambió después de entregar: hay que volver a entregar." };
+    return { ...base, detalle, estado: "desactualizado", causa: "La lista cambió después de la entrega. Hace falta entregar de nuevo." };
   }
   return { ...base, detalle, estado: "al-dia" };
 }
 
 function filaDeAccesos({ deployment, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
-  const base = { id: "accesos", que: "Accesos", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
+  const base = { id: "accesos", que: "Enlaces por aula", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
   if (!deployment) {
-    return { ...base, detalle: "Falta preparar los accesos.", estado: "sin-entregar", rotuloEstado: "Sin preparar", accion: "ir-a-accesos" };
+    return { ...base, detalle: "Falta preparar los enlaces.", estado: "sin-entregar", rotuloEstado: "Sin preparar", accion: "ir-a-accesos" };
   }
   const total = deployment.coverage.units_total;
   // Contadas con la comprobación de la fila de Vinculación, no con la cobertura guardada (M43).
   const detalle = `${formatoConteo(Math.min(unidadesConAcceso(deployment).size, total))} de ${de(total, "aula")} con enlace`;
   if (!receipt) {
     return deployment.status === "stale"
-      ? { ...base, detalle, estado: "sin-entregar", causa: "Los accesos cambiaron: hay que volver a prepararlos." }
+      ? { ...base, detalle, estado: "sin-entregar", causa: "Los enlaces cambiaron. Hace falta prepararlos de nuevo." }
       : { ...base, detalle, estado: "sin-entregar" };
   }
   const huella = deployment.deployment_fingerprint ?? "";
   if (deployment.status === "stale" || (huella && receipt.deployment_fingerprint && huella !== receipt.deployment_fingerprint)) {
-    return { ...base, detalle, estado: "desactualizado", causa: "Los accesos cambiaron después de entregar: hay que volver a entregar." };
+    return { ...base, detalle, estado: "desactualizado", causa: "Los enlaces cambiaron después de la entrega. Hace falta entregar de nuevo." };
   }
   return { ...base, detalle, estado: "al-dia" };
 }
@@ -118,7 +118,7 @@ function filaDeAccesos({ deployment, receipt }: DatosDelTraspasoAulas): FilaDelT
 function filaDeTablas({ tablas }: DatosDelTraspasoAulas): FilaDelTraspaso {
   const base = { id: "tablas", que: "Tablas del Sheets", como: "toma" as const, donde: "Control", detalle: enumerar([...HOJAS_DEL_LIBRO]) };
   if (tablas === null) return { ...base, estado: "sin-dato", rotuloEstado: "Leyendo" };
-  if (tablas === "error") return { ...base, estado: "sin-dato", causa: "No se pudo preguntar a Monitoreo por el Sheets del estudio." };
+  if (tablas === "error") return { ...base, estado: "sin-dato", causa: "No se pudo leer el Sheets del estudio." };
   const libro = tablas.libro;
   if (!libro.destino) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "Todavía no hay un Sheets del estudio enlazado." };
   if (libro.existe === null) return { ...base, estado: "sin-dato", causa: "No se pudo leer el Sheets ahora: no se sabe si las tablas están." };
