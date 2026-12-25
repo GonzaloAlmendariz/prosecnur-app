@@ -28,8 +28,9 @@ test_that("los códigos PXXX del Excel se respetan tal cual", {
 })
 
 test_that("el código del Excel gana al que la persona tenía antes, y el resto no choca", {
-  previo <- monitoreo_territorial_enumerator_roster_desde_excel(.tlc_excel(.tlc_filas(c("", "", "", ""))))
-  # Ana tenía un código sorteado; el Excel nuevo le pone P102. Luis no trae código.
+  # Códigos anteriores fijos: sorteados, una de cada 900 veces Rosa ya tenía P103 y lo conservaba con razón.
+  previo <- monitoreo_territorial_enumerator_roster_desde_excel(.tlc_excel(.tlc_filas(c("P201", "P202", "P203", "P204"))))
+  # Ana tenía otro código; el Excel nuevo le pone P102. Luis no trae código.
   path <- .tlc_excel(.tlc_filas(c("P102", "", "P103", "103")))
   r <- monitoreo_territorial_enumerator_roster_desde_excel(path, previous = previo)
   cod <- .tlc_codigos(r)
@@ -41,7 +42,8 @@ test_that("el código del Excel gana al que la persona tenía antes, y el resto 
   expect_false(anyDuplicated(cod) > 0)
   # Luis conserva el código que ya tenía (no venía en el Excel y no choca).
   luis_antes <- .tlc_codigos(previo)[[2]]
-  if (!luis_antes %in% c("P102", "P103")) expect_identical(cod[[2]], luis_antes)
+  expect_identical(luis_antes, "P202")
+  expect_identical(cod[[2]], luis_antes)
   motivos <- vapply(r$recibo_codigos$no_respetados, `[[`, "", "motivo")
   expect_identical(sum(motivos == "se repite en el Excel"), 2L)
 })
