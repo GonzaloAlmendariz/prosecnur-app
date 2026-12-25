@@ -227,6 +227,8 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
 }
 
 # Entrega y devolución, cada una con su fecha y las dos firmas.
+# Puntos que ocupan las firmas al pie de la última página: aire sobre los títulos, paso entre renglones y alto total.
+.MTPE_FIRMAS <- c(aire = 20, paso = 21, alto = 92)
 .mtpe_firmas <- function(x0, y, w, tk, geo, quien = "quien encuesta") {
   sep <- .mtp_px(16, geo); mitad <- (w - sep) / 2
   for (k in 1:2) {
@@ -234,7 +236,7 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
     .hojas_ruta_hd_txt_at(c("Entrega del material", "Devolución del material")[[k]], x, y, 9, tk$navy, "bold")
     yy <- y
     for (campo in c("Fecha", paste("Firma de", quien), "Firma de la supervisión")) {
-      yy <- yy - .mtp_py(24, geo)
+      yy <- yy - .mtp_py(.MTPE_FIRMAS[["paso"]], geo)
       .hojas_ruta_hd_txt_at(campo, x, yy, 7.6, tk$soft)
       x1 <- x + .mtp_ancho_txt(campo, 7.6) + .mtp_px(6, geo)
       grid::grid.lines(x = c(x1, x + mitad), y = rep(yy - .mtp_py(3, geo), 2), gp = grid::gpar(col = tk$ink, lwd = 0.6))
@@ -257,7 +259,7 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
   anchos <- .mtpe_columnas(identical(persona$kind, "cuotas"), con_mapa, ancho); rot <- names(anchos)
   xs <- m + c(0, cumsum(anchos))
   fila_h <- .mtp_py(if (con_mapa) .MTPE_FILA_PT else 32, geo); cab_h <- .mtp_py(18, geo)
-  firmas_h <- .mtp_py(98, geo)
+  firmas_h <- .mtp_py(.MTPE_FIRMAS[["alto"]], geo)
   pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   cuenta <- function(n, uno, varios) sprintf("%d %s", n, if (n == 1L) uno else varios)
@@ -316,8 +318,8 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
         i <- i + 1L
       }
     }
-    if (i > length(filas) && y - .mtp_py(18, geo) - firmas_h > .MTP_PISO) {
-      .mtpe_firmas(m, y - .mtp_py(24, geo), ancho, tk, geo)
+    if (i > length(filas) && y - firmas_h > .MTP_PISO) {
+      .mtpe_firmas(m, y - .mtp_py(.MTPE_FIRMAS[["aire"]], geo), ancho, tk, geo)
       firmado <- TRUE
     }
     .mtp_pie(ctx, titulo, pagina, tk, ty, geo)
@@ -397,7 +399,7 @@ collection_territorial_por_encuestador_dibujar <- function(trabajo, result_path,
         es_rem <- identical(u$role, "reemplazo")
         list(ump = u$label, reemplazo = es_rem, retirada = isTRUE(u$retirada), reemplaza = if (isTRUE(u$retirada)) "Por devolver" else if (es_rem && !is.na(u$titular_id %||% NA)) paste("Reemplaza a", unname(label_de[u$titular_id])) else "",
              distrito = .hojas_ruta_ficha_nombre(.mtp_txt(u$distrito %||% u$zona_o_area_nombre)),
-             zona = if (!identical(trabajo$kind, "cuotas") && nzchar(.mtp_txt(u$zona))) paste("Zona", u$zona) else .mtp_txt(u$estrato_rotulo), manzana = .mtp_txt(u$manzana),
+             zona = if (!identical(trabajo$kind, "cuotas") && nzchar(.mtp_txt(u$zona))) paste("Zona", .hojas_ruta_rotulo_zona(u$zona)) else .mtp_txt(u$estrato_rotulo), manzana = .mtp_txt(u$manzana),
              encuestas = if (!is.na(u$rango_inicio %||% NA) && !is.na(u$rango_fin %||% NA)) sprintf("%d a %d", u$rango_inicio, u$rango_fin) else .mtp_txt(u$n),
              enlace = unname(enlaces[u$unit_id]))
       })

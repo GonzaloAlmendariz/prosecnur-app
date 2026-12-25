@@ -121,6 +121,24 @@ test_that("el PDF de una persona: relación con firmas, y un juego por UMP que c
   expect_identical(con$r$umps, 2L)
 })
 
+test_that("con 10 UMP y sus mapas la relación lleva las firmas en la misma página; con 11 pasan a la segunda", {
+  sid <- .mtpe_sesion(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844")))
+  ctx <- .mtp_contexto(sid, NULL, T1, "titulares")
+  fila <- list(ump = "UMP 1", distrito = "LIMA", zona = "001", manzana = "A", encuestas = 5L, reemplazo = FALSE,
+               enlace = .mtpe_enlace_mapa(-12.05, -77.04))
+  paginas <- function(n) {
+    p <- list(codigo = "P844", nombre = "Encuestador Ejemplo Uno", supervisor = "", kind = "ump", encuestas = 5L * n, filas = rep(list(fila), n))
+    f <- tempfile(fileext = ".pdf")
+    .mtpe_relacion_pdf(ctx, p, c("carta", "fichas", "ruteo", "consolidados"), f)
+    pdftools::pdf_text(f)
+  }
+  diez <- paginas(10L)
+  expect_length(diez, 1L)
+  expect_match(diez, "Devolución del material")
+  expect_length(paginas(11L), 2L)
+})
+
 test_that("con varias personas sale un ZIP con un PDF por persona", {
   sid <- .mtpe_sesion(); on.exit(session_delete(sid), add = TRUE)
   collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844"), list(id_manzana = T2, codigo = "P930")))

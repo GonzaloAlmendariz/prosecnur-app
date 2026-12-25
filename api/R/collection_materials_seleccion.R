@@ -229,7 +229,7 @@ collection_material_fichas_get <- function(sid) {
   filas <- entrega$filas
   anchos <- .cmsel_columnas(ancho); rot <- names(anchos)
   xs <- m + c(0, cumsum(anchos))
-  fila_h <- .mtp_py(32, geo); cab_h <- .mtp_py(18, geo); firmas_h <- .mtp_py(98, geo)
+  fila_h <- .mtp_py(32, geo); cab_h <- .mtp_py(18, geo); firmas_h <- .mtp_py(.MTPE_FIRMAS[["alto"]], geo)
   pulso_pdf_abrir(out_pdf, geo, incrustar = TRUE)
   on.exit(grDevices::dev.off(), add = TRUE)
   dias <- length(unique(Filter(nzchar, vapply(filas, `[[`, "", "fecha"))))
@@ -287,8 +287,8 @@ collection_material_fichas_get <- function(sid) {
       }
       grid::grid.lines(x = c(m, m + ancho), y = rep(y, 2), gp = grid::gpar(col = tk$rule, lwd = 0.5))
     }
-    if (i > length(filas) && y - .mtp_py(18, geo) - firmas_h > .MTP_PISO) {
-      .mtpe_firmas(m, y - .mtp_py(24, geo), ancho, tk, geo, quien = "quien aplica")
+    if (i > length(filas) && y - firmas_h > .MTP_PISO) {
+      .mtpe_firmas(m, y - .mtp_py(.MTPE_FIRMAS[["aire"]], geo), ancho, tk, geo, quien = "quien aplica")
       firmado <- TRUE
     }
     .mtp_pie(ctx, "Relación de entrega", pagina, tk, ty, geo)
