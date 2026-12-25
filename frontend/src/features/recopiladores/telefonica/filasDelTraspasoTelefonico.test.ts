@@ -27,9 +27,9 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       ["Cortes de supervisión", "vuelve", "Control › Supervisión", "Al día"],
     ]);
     expect(filas.map((f) => f.detalle)).toEqual([
-      "Status, intentos y responsable de cada caso; subido al Drive del estudio",
+      "Status, intentos y responsable de cada caso. Está en el Drive del estudio",
       "Una por corte de supervisión, con el Status final del supervisor",
-      "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material",
+      "Casos de cada corte, elegidos en Monitoreo",
     ]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
   });
@@ -39,7 +39,7 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       config({ construido: true, url: URL_LIBRO, pestana: "BBDD", monitoreo_lo_toma: "material", conectado_en_monitoreo: true, del_cliente: true }),
       supervision([]),
     );
-    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Status, intentos y responsable de cada caso; el Sheets que ya leía Monitoreo"]);
+    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Status, intentos y responsable de cada caso. Es el Sheets que ya leía Monitoreo"]);
   });
 
   it("sin libro, Sin generar con dónde se genera", () => {
@@ -76,7 +76,7 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
     const [, sinSubir, esperando] = filasDelTraspasoTelefonico(config(), supervision([
       corte("Corte I", "2026-11-20", "2026-11-22", { estado: "esperando_monitoreo", casos: null }),
     ]));
-    expect([rotuloDelEstado(sinSubir), sinSubir.causa]).toEqual(["Sin subir", "La base de cada corte se sube en Material › Seguimiento › Cortes."]);
+    expect([rotuloDelEstado(sinSubir), sinSubir.causa]).toEqual(["Sin subir", "La base de cada corte se sube en Material › Seguimiento › Cortes de supervisión."]);
     expect([rotuloDelEstado(esperando), esperando.causa]).toEqual(["Esperando a Monitoreo", "Sin selección de casos: Corte I."]);
   });
 

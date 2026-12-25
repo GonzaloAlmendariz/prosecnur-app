@@ -65,3 +65,21 @@ test_that("con la cuota cubierta el avance es 100 y no más", {
   expect_equal(t$avance_pct, 100)
   expect_equal(t$respuestas_validas, 80)
 })
+
+test_that("la meta del plan se reparte en personas enteras y cubierto + faltan es la meta", {
+  plan <- list(.mac_aula("A1", "FAC1", "H1"), .mac_aula("A2", "FAC2", "H2"), .mac_aula("A3", "FAC3", "H3"))
+  esperadas <- c(10.6, 12.5, 7.1)
+  for (i in seq_along(plan)) plan[[i]]$expected_valid <- esperadas[[i]]
+  # FAC1 pasa su meta y las otras dos no llegan.
+  resp <- data.frame(collectorID = c(rep("H1", 14), rep("H2", 5), rep("H3", 2)),
+                     sexo = "Femenino", stringsAsFactors = FALSE)
+  cfg <- list(enabled = TRUE, plan = plan, source_mapping = list(collector_var = "collectorID"))
+  b <- monitoreo_aulas_dashboard(plan, resp, cfg)$avance_cuota
+  cuotas <- vapply(b$facultades, function(f) as.numeric(f$cuota), numeric(1))
+  expect_identical(b$fuente, "plan_expected")
+  expect_equal(cuotas, round(cuotas))
+  expect_equal(b$total$cuota, 30)
+  expect_equal(sum(cuotas), b$total$cuota)
+  expect_equal(b$total$cubierto + b$total$brecha, b$total$cuota)
+  expect_equal(b$total$brecha, sum(vapply(b$facultades, function(f) as.numeric(f$brecha), numeric(1))))
+})

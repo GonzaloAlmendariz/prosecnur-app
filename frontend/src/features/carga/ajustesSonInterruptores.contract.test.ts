@@ -17,7 +17,6 @@ const CASILLAS_PERMITIDAS: Record<string, number> = {
   "./independiente/SmDecisionSuite.tsx": 0,
   "./independiente/IndependentSiblingsWizard.tsx": 0,
   "./ReconciliacionExtraDialog.tsx": 0,
-  "./AcreditacionBatchPanel.tsx": 0,
   "./CargaPage.tsx": 0,
   "./CargaUniverseFilter.tsx": 0,
 };

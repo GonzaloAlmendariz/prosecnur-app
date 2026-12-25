@@ -24,6 +24,7 @@ import { construirNoCuentan, fraseDeNoCuentan } from "./noCuentanModel";
 import { TablaNoCuentan } from "./TablaNoCuentan";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
 import { FilaDeCaso } from "./FilaDeCaso";
+import { GpsSinMedir } from "./GpsSinMedir";
 import { rotuloDeUmpDelCaso } from "./umpDelCaso";
 import { lineaDeUmpCorregida } from "./umpCorregida";
 import { PANEL_CASO, useFichaDelCaso } from "./useFichaDelCaso";
@@ -201,6 +202,9 @@ function BandejaTabImpl({
                   : null}
           </span>
         </header>
+        {porCuotas ? null : (
+          <GpsSinMedir n={consultas?.kpis?.gps_sin_medir ?? 0} validas={consultas?.kpis?.validas ?? 0} fase={phase} onMedido={onRecargar} />
+        )}
         <div className="mon-ban-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Casos, con desplazamiento">
           {vista === "anulados" ? (
             <TablaDeAnulados anulaciones={modelo.anulaciones} />

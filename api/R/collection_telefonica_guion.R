@@ -14,6 +14,7 @@
 .MTG_TITULO_MAX <- 80L
 .MTG_TEXTO_MAX <- 1200L
 .MTG_OBJECION_MAX <- 200L
+.MTG_ESTUDIO_MAX <- 120L
 
 .mtg_paso <- function(id, titulo, texto) list(id = id, titulo = titulo, texto = texto)
 .mtg_objecion <- function(id, objecion, respuesta) list(id = id, objecion = objecion, respuesta = respuesta)
@@ -25,7 +26,7 @@
   list(
     pasos = list(
       .mtg_paso("presentacion", "Presentación",
-                "Buenos días (buenas tardes). ¿Hablo con {{Nombre}}? Mi nombre es {{Operador}} y le llamo por {{Estudio}}."),
+                "Buenos días (buenas tardes). ¿Hablo con {{Nombre}}? Mi nombre es {{Operador}} y le llamo por el estudio \"{{Estudio}}\"."),
       .mtg_paso("confirmacion", "Confirmación de la persona",
                 "Antes de seguir, ¿me confirma que usted es {{Nombre}}? La encuesta es para esa persona."),
       .mtg_paso("objetivo", "Objetivo y duración",
@@ -39,7 +40,7 @@
     ),
     objeciones = list(
       .mtg_objecion("tiempo", "No tengo tiempo ahora",
-                    "Entiendo. ¿Le parece si le llamo en otro momento? ¿Qué día y a qué hora le acomoda? (Status \"Contactar después\" y la hora en Observación)."),
+                    "Entiendo. ¿Le parece si le llamo en otro momento? ¿Qué día y a qué hora le acomoda? (Status \"Contactar después\", con la fecha y la hora de rellamada)."),
       .mtg_objecion("numero", "¿Cómo consiguieron mi número?",
                     "Su número forma parte de la base que nos entregó la institución que encarga el estudio, solo para esta encuesta."),
       .mtg_objecion("obligatoria", "¿Es obligatorio responder?",
@@ -138,7 +139,9 @@
     actualizado_en = if (propio) .mtf_txt(g$actualizado_en) else NULL,
     campos = as.list(.MTG_CAMPOS),
     pasos = base$pasos %||% list(),
-    objeciones = base$objeciones %||% list()
+    objeciones = base$objeciones %||% list(),
+    # El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha.
+    estudio = if (propio) .mtf_txt(g$estudio) else ""
   )
 }
 
@@ -152,7 +155,7 @@ collection_telefonica_guion_get <- function(sid, campaign_id = NULL) {
 #' Guarda el guion de llamada; `restaurar = TRUE` vuelve al guion de partida.
 #' @keywords internal
 collection_telefonica_guion_put <- function(sid, campaign_id = NULL, expected_revision = NULL, pasos = NULL,
-                                            objeciones = NULL, restaurar = FALSE) {
+                                            objeciones = NULL, restaurar = FALSE, estudio = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   id <- hit$entry$id
@@ -172,10 +175,13 @@ collection_telefonica_guion_put <- function(sid, campaign_id = NULL, expected_re
   }
   base <- if (is.null(actual) || isTRUE(actual$restaurado)) .mtg_guion_defecto() else actual
   v <- .mtg_validar(if (is.null(pasos)) base$pasos else pasos, if (is.null(objeciones)) base$objeciones else objeciones)
+  nombre <- .mtg_validar_texto(if (is.null(estudio)) base$estudio else estudio, .MTG_ESTUDIO_MAX, "estudio", 0L, "estudio",
+                               "el nombre del estudio", obligatorio = FALSE)
+  if (!is.null(nombre$problema)) v$problemas <- c(v$problemas, list(nombre$problema))
   if (length(v$problemas)) {
     stop_api(422, "E_COLLECTION_TELEFONICA_GUION_INVALIDO", v$problemas[[1L]]$mensaje, details = list(problemas = v$problemas))
   }
-  todos[[id]] <- list(pasos = v$pasos, objeciones = v$objeciones, revision = revision + 1L,
+  todos[[id]] <- list(pasos = v$pasos, objeciones = v$objeciones, estudio = nombre$valor, revision = revision + 1L,
                       actualizado_en = .collection_now_iso())
   session_set(sid, "material_telefonica_guion", todos)
   .mtg_publico(session_get(sid), hit)

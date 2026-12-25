@@ -3,13 +3,14 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import {
-  apiMonitoreoTerritorialProductionAnnulmentRevert,
+  apiMonitoreoTerritorialProductionAnnulmentApply, apiMonitoreoTerritorialProductionAnnulmentRevert,
   type MonitoreoState,
   type MonitoreoTerritorialDashboard,
   type MonitoreoTerritorialPhase,
 } from "../../../../../api/client";
 import { fmt } from "../rotulos";
 import { construirAnulaciones, type TarjetaDeAnulacion, type TonoDeEstado } from "./anulacionesModel";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./anulaciones.css";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -33,7 +34,6 @@ function AnulacionesTabImpl({
   onStateChange?: (state: MonitoreoState) => void;
 }) {
   const modelo = useMemo(() => construirAnulaciones(reports), [reports]);
-  const [porRevertir, setPorRevertir] = useState<string | null>(null);
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [error, setError] = useState("");
   const maximo = Math.max(1, ...modelo.porDistrito.map((item) => item.casos));
@@ -61,7 +61,16 @@ function AnulacionesTabImpl({
     try {
       const resultado = await apiMonitoreoTerritorialProductionAnnulmentRevert({ id, phase, reason: "Revertida desde Control › Anulaciones" });
       onStateChange?.(resultado.state);
-      setPorRevertir(null);
+      const anulacion = reports?.production_annulments?.entries?.find((entrada) => entrada.id === id);
+      if (anulacion) {
+        const { scope, responsible_key, responsible_label, response_id, response_label, reason, note } = anulacion;
+        avisarConDeshacer("Anulación revertida, los casos vuelven a contar", async () => {
+          const vuelta = await apiMonitoreoTerritorialProductionAnnulmentApply({
+            phase, scope, responsible_key, responsible_label, response_id, response_label, reason: reason ?? "", note,
+          });
+          onStateChange?.(vuelta.state);
+        });
+      }
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : String(fallo));
     } finally {
@@ -119,18 +128,10 @@ function AnulacionesTabImpl({
               {tarjeta.motivo ? (
                 <p className="mon-anu-motivo"><span>Motivo</span>{tarjeta.motivo}</p>
               ) : null}
-              {porRevertir === tarjeta.id ? (
-                <span className="mon-anu-confirmar">
-                  <span className="mon-anu-base">Los casos vuelven a contar.</span>
-                  <button data-estilo-propio type="button" className="mon-anu-boton is-primario" disabled={enCurso != null} onClick={() => { void revertir(tarjeta.id); }}>
-                    {enCurso === tarjeta.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : null}
-                    Confirmar reversión
-                  </button>
-                  <button data-estilo-propio type="button" className="mon-anu-boton" onClick={() => setPorRevertir(null)}>Cancelar</button>
-                </span>
-              ) : (
-                <button data-estilo-propio type="button" className="mon-anu-boton" disabled={enCurso != null} onClick={() => setPorRevertir(tarjeta.id)}>Revertir</button>
-              )}
+              <button data-estilo-propio type="button" className="mon-anu-boton" title="Los casos vuelven a contar" disabled={enCurso != null} onClick={() => { void revertir(tarjeta.id); }}>
+                {enCurso === tarjeta.id ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : null}
+                Revertir
+              </button>
             </li>
           ))}
         </ul>

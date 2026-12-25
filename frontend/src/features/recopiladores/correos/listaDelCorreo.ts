@@ -8,6 +8,8 @@ import type { MailRecipientsMapping } from "../../../api/materialMail";
 
 export type AccionesDeLista = {
   importar: (file: File) => Promise<void>;
+  /** Arma la lista con quienes no respondieron en las rondas anteriores. */
+  usarRonda: () => Promise<void>;
   mapear: (mapping: MailRecipientsMapping) => Promise<void>;
   olvidar: () => Promise<void>;
 };

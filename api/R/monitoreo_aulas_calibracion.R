@@ -406,12 +406,17 @@ MONITOREO_AULAS_CALIBRACION_SCHEMA <- "monitoreo_aulas_avance_sexo_facultad_v1"
 #'   `hombres_esperados`).
 #' @param cuotas lista de celdas con `faculty`, `sex`, `target`, `observed`.
 #' @param pool_restante lista opcional `facultad|sexo -> aulas disponibles`.
+#' @param limite fecha del corte. Una cita anterior que sigue sin aplicarse está
+#'   vencida: no aporta a lo agendado y se publica en `aporte_vencido`, igual que
+#'   en el seguimiento por facultad. Sin fecha, ninguna cita se juzga.
 #' @return lista de celdas con logrado, previsto, proyeccion, calibracion,
 #'   brecha, estado y sus etiquetas.
 #' @export
 monitoreo_aulas_avance_sexo_facultad <- function(plan = list(), cuotas = list(),
-                                                 pool_restante = list()) {
+                                                 pool_restante = list(),
+                                                 limite = NULL) {
   if (!length(cuotas)) return(list())
+  limite <- if (is.null(limite)) as.Date(NA) else as.Date(limite)
   # Los esperados por sexo se acumulan separando APLICADAS de PENDIENTES: el
   # previsto es el denominador de la calibracion y solo puede contar aulas que
   # ya ocurrieron. Meter las pendientes ahi pintaria de rojo el primer dia.
@@ -473,7 +478,10 @@ monitoreo_aulas_avance_sexo_facultad <- function(plan = list(), cuotas = list(),
     # otro consumidor, y el arreglo es el mismo: plataforma primero, parte como
     # respaldo, y el estado del plan sigue valiendo cuando SI dice algo.
     aplicada <- estado_op %in% c("aplicada", "cerrada") || .mac_aplicada_de_hecho(fila)
-    agendada <- nzchar(.monitoreo_scalar(fila$scheduled_date %||% fila$fecha %||% "", ""))
+    fecha <- .monitoreo_scalar(fila$scheduled_date %||% fila$fecha %||% "", "")
+    dia <- suppressWarnings(as.Date(substr(fecha, 1L, 10L), optional = TRUE))
+    vencida <- !aplicada && !is.na(limite) && !is.na(dia) && dia < limite
+    agendada <- nzchar(fecha) && !vencida
     # **Las celdas del EJE, con la composición del aula.** Con la cuota por
     # nivel atribuida a la persona las celdas son niveles y ninguna casaba con
     # la facultad del plan: `previsto` NA y aporte 0 en las cuatro de CCSS. El
@@ -502,6 +510,10 @@ monitoreo_aulas_avance_sexo_facultad <- function(plan = list(), cuotas = list(),
       if (!aplicada && agendada) {
         ka <- paste0(fac, "|", sx, "|ag")
         acc[[ka]] <- (acc[[ka]] %||% 0) + esp$valores[[sx]]
+      }
+      if (vencida) {
+        kve <- paste0(fac, "|", sx, "|ve")
+        acc[[kve]] <- (acc[[kve]] %||% 0) + esp$valores[[sx]]
       }
       if (!is.null(varz)) {
         kv <- paste0(fac, "|", sx)
@@ -564,6 +576,8 @@ monitoreo_aulas_avance_sexo_facultad <- function(plan = list(), cuotas = list(),
       aporte_pendiente = round(pendiente, 1),
       # Lo comprometido, que es el subconjunto con fecha del pendiente.
       aporte_agendado = round(pendiente_ag, 1),
+      # Lo que se esperaba de las citas que pasaron sin aplicarse.
+      aporte_vencido = round(acc[[paste0(fac, "|", sx, "|ve")]] %||% 0, 1),
       proyeccion = round(proyeccion, 1),
       # Las otras dos lecturas de la misma pregunta. Van JUNTAS a proposito: la
       # diferencia entre ellas dice si el campo rinde por encima o por debajo de

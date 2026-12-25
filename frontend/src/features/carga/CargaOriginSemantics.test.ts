@@ -55,17 +55,18 @@ describe("cargaSourceModes", () => {
     ]);
   });
 
-  it("solo ofrece el handoff general para perfiles telefónico o territorial", () => {
+  it("el traslado de una sola base es para telefónico, territorial y aulas", () => {
     const source = fs.readFileSync(
       path.join(__dirname, "pestanas", "PanelMonitoreoCarga.tsx"),
       "utf8",
     );
-    const callout = source.indexOf("<FieldWorkHandoffCallout");
+    const callout = source.indexOf("<TrasladoDeUnaFuente");
     expect(callout).toBeGreaterThan(-1);
     const guard = source.slice(Math.max(0, callout - 360), callout);
 
     expect(guard).toMatch(/perfil\s*===\s*"telefonico"/u);
     expect(guard).toMatch(/perfil\s*===\s*"territorial"/u);
+    expect(guard).toMatch(/perfil\s*===\s*"aulas"/u);
     expect(guard).not.toMatch(/perfil\s*!==\s*"multi_actor"/u);
   });
 });

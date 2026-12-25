@@ -54,6 +54,7 @@
       env$segments[[length(env$segments) + 1L]] <- list(id = id, name = body$name)
       return(.mca_ok(list(id = id)))
     }
+    if (method == "GET" && grepl("/segments/[0-9]+/members$", path)) return(.mca_ok(list(members = list(), total_items = 0L)))
     if (method == "POST" && grepl("/segments/[0-9]+$", path)) return(.mca_ok(list(total_added = length(body$members_to_add), errors = list())))
     if (method == "GET" && grepl("/merge-fields$", path)) return(.mca_ok(list(merge_fields = merge_fields)))
     if (method == "POST" && grepl("/merge-fields$", path)) return(.mca_ok(list(tag = body$tag)))
@@ -299,7 +300,7 @@ test_that("borrador del recordatorio: static_is del público y static_not de «R
   conds <- srv$of("POST", "/campaigns$")[[1]]$body$recipients$segment_opts$conditions
   expect_identical(vapply(conds, `[[`, "", "op"), c("static_is", "static_not"))
   created <- srv$of("POST", "/segments$")
-  expect_identical(created[[1]]$body$name, "Respondió")
+  expect_identical(created[[1]]$body$name, "Respondió / Recuperación de estudiantes")
   expect_identical(conds[[2]]$value, 901L)
 
   # Con exclude_tag explícito en la invitación, también excluye.
@@ -393,7 +394,7 @@ test_that("worker de «quién respondió»: se llama directo, escribe el avance 
       list(response_status = "completed", custom_variables = list(t = sprintf("tok%05d", i))))),
     .mc_http = function(method, url, key, body = NULL) {
       if (.mc_fx_es_activos(url)) return(.mc_fx_activos(sprintf("p%d@ejemplo.org", seq_len(n))))
-      if (grepl("/segments\\?", url)) return(.mca_ok(list(segments = list(list(id = 1L, name = "Respondió")))))
+      if (grepl("/segments\\?", url)) return(.mca_ok(list(segments = list(list(id = 1L, name = "Respondió / Recuperación de estudiantes")))))
       .mca_ok(list(total_added = length(body$members_to_add), errors = list()))
     },
     .mc_sleep = function(...) NULL,
@@ -441,7 +442,7 @@ test_that("worker de la audiencia: se llama directo y devuelve el resultado del 
   prog <- tempfile(fileext = ".progress"); on.exit(unlink(prog), add = TRUE)
   out <- collection_mail_mailchimp_audience_job(sid, input_path, progress_path = prog)
   expect_identical(names(out), c("ok", "campaign_id", "list_id", "tag", "recipients", "created", "updated", "failed",
-                                 "failed_by_reason", "tagged", "merge_fields_created", "control", "uploaded_at"))
+                                 "failed_by_reason", "tagged", "retirados", "ya_respondieron", "fuera", "merge_fields_created", "control", "uploaded_at"))
   expect_identical(jsonlite::fromJSON(prog)$phase, "done")
   .mca_no_emails(out)
 })

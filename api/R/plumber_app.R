@@ -83,6 +83,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
   } else {
     pr <- mount_jobs(pr)
     pr <- mount_proyecto(pr)
+    pr <- mount_proyecto_recuperacion(pr)
     pr <- mount_proteccion_diseno(pr)   # ADR 0162: clave que protege el diseño del estudio
     pr <- mount_project_overview(pr)
     pr <- mount_carga(pr)
@@ -112,6 +113,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_carga_reemplazar_respuestas(pr)
     pr <- mount_carga_emparejamiento(pr)   # ítem 4: emparejar columnas por el texto de la pregunta
     pr <- mount_carga_actualizar(pr)      # vista previa, actualizar con copia y volver atrás
+    pr <- mount_carga_monitoreo_diferencias(pr) # la base recibida frente al corte vigente de Monitoreo
     pr <- mount_carga_columnas_anexadas(pr)
     pr <- mount_validacion(pr)
     pr <- mount_validacion_caso_valido_manual(pr)
@@ -119,6 +121,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_validacion_detector(pr)   # ítem 31: sugerencias del detector de consistencia
     pr <- mount_catalogo_ubigeo(pr)       # ítem 43: catálogo de ubigeos (búsqueda, cascada, papeles)
     pr <- mount_explorador_ficha(pr)          # E10/E11: ficha de la pregunta en Validación › Explorar
+    pr <- mount_explorador_diferencias(pr)   # Recibida frente a Limpia en Validación › Explorar
     pr <- mount_codificacion(pr)
     pr <- mount_codificacion_textos_en_otro(pr)
     pr <- mount_texto_abierto(pr)   # TXT-6/7: diccionario del proyecto por pregunta abierta
@@ -135,6 +138,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_label_overrides(pr)
     pr <- mount_hojas_ruta(pr)
     pr <- mount_hojas_ruta_geometria(pr)
+    pr <- mount_hojas_ruta_mapas(pr)
     pr <- mount_hojas_ruta_centros_poblados(pr)
     pr <- mount_hojas_ruta_muestra_rural(pr)  # ADR 0158
     pr <- mount_hojas_ruta_contornos(pr)
@@ -158,10 +162,15 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_recopiladores(pr)
     pr <- mount_recopiladores_fuera_muestra(pr)  # aulas fuera de la muestra en la campaña de aulas
     pr <- mount_telefonica_base_cliente(pr)    # ADR 0156: base del cliente y rondas; fuera del modo público
+    pr <- mount_collection_telefonica_reparto(pr) # reparto en uso: vista previa del cambio y vuelta al anterior
+    pr <- mount_territorial_contacto(pr)       # contacto de confirmación de credenciales y cartas
+    pr <- mount_collection_territorial_pendientes(pr) # hojas de conteo con cuotas por completar
+    pr <- mount_territorial_conservadas(pr)    # manzanas observadas que se conservan con una nota
     pr <- mount_telefonica_supervision(pr)     # ADR 0155 §2: cortes y base del supervisor; fuera del modo público
     pr <- mount_telefonica_drive(pr)           # ADR 0155 §3: generar y subir a Drive; fuera del modo público
     pr <- mount_telefonica_cierre(pr)          # el cierre de cada caso, en un archivo aparte; fuera del modo público
     pr <- mount_telefonica_guion(pr)           # Guion de llamada de los operadores; fuera del modo público
+    pr <- mount_telefonica_casos(pr)           # Comprobaciones de los casos y reparto de la hoja; fuera del modo público
     pr <- mount_mail_audiencia_columnas(pr)   # Vista previa de la carga a Mailchimp; fuera del modo público
     pr <- mount_mail_ruta(pr)                  # Correo › Entrega › Envío por Mailchimp; fuera del modo público
     pr <- mount_recopiladores_seguimiento(pr)   # Correo › Seguimiento: archivar, prueba de horarios, correo personal
@@ -177,7 +186,9 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_telefonico_discrepancias(pr)
     pr <- mount_monitoreo_supervision_rondas(pr)
     pr <- mount_monitoreo_supervision_lotes(pr)      # ADR 0125 A3: el lote que Material convierte en campaña
+    pr <- mount_monitoreo_rellamadas(pr)             # momento de una rellamada corregido a mano
     pr <- mount_monitoreo_supervision_marcados(pr)   # casos que el analista guarda para la próxima ronda
+    pr <- mount_monitoreo_temas_revisados(pr)        # temas del corte ya revisados antes de entregar
     pr <- mount_monitoreo_lecturas(pr)               # historial de lecturas del campo, los cuatro modos
     pr <- mount_monitoreo_mapeo_columnas(pr)         # columna que se lee por dato del telefónico
     pr <- mount_monitoreo_equipo_padron(pr)          # el padrón del equipo, del que asigna Material
@@ -189,6 +200,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_publicar_ensayo(pr)
     pr <- mount_monitoreo_territorial_mapeo(pr)
     pr <- mount_monitoreo_territorial_dimensiones(pr)  # ADR 0147 §8: dimensión de cuota -> columna
+    pr <- mount_monitoreo_territorial_gps(pr)  # volver a medir las distancias del GPS
     pr <- mount_monitoreo_territorial_manzana_uso(pr)  # ADR 0149: manzana en uso y consulta de casos en ambas
     pr <- mount_monitoreo_territorial_casos_ump(pr)
     pr <- mount_monitoreo_territorial_asignacion_planificada(pr)
@@ -292,6 +304,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
       # de apagar (medido en la prueba real del 2026-12-01). Por eso el aviso va en try() y se sale directo.
       try(message("[prosecnur-app] El proceso que lanzó este backend ya no existe: apagando."), silent = TRUE)
       try(jobs_kill_all(), silent = TRUE)
+      try(.pulso_recuperacion_al_salir(inesperado = TRUE), silent = TRUE)
       quit(save = "no", status = 0)
     }
 
@@ -308,6 +321,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
           message(sprintf("[prosecnur-app] Timeout con %d job(s) activos, matando.", running))
           jobs_kill_all()
         }
+        try(.pulso_recuperacion_al_salir(inesperado = FALSE), silent = TRUE)
         message("[prosecnur-app] Shutdown: quit().")
         quit(save = "no", status = 0)
       }
@@ -316,6 +330,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
     later::later(tick, delay = tick_interval)
   }
   later::later(tick, delay = tick_interval)
+  .pulso_recuperacion_iniciar()
 
   message(sprintf("[prosecnur-app] Listening on %s", url))
   plumber::pr_set_docs(pr, FALSE)

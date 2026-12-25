@@ -92,7 +92,8 @@
     e <- .mcamp_territorial_envio(s, fase)
     list(fase, e$enviado_at, e$sample_fingerprint)
   })
-  digest::digest(list(envios, f$revision %||% f, a$asignacion %||% list(), a$equipo %||% list(), a$supervisores %||% list()), algo = "xxhash64")
+  digest::digest(list(envios, f$revision %||% f, a$asignacion %||% list(), a$equipo %||% list(), a$supervisores %||% list(),
+                      .mtct_de_sesion(session_get(sid), campaign_id)), algo = "xxhash64")
 }
 
 #' Una cara de una pieza territorial impresa, en PNG, con el total de caras de la pieza.

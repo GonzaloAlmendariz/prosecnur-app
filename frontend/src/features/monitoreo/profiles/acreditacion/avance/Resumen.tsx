@@ -12,6 +12,7 @@ import { fmt } from "../formato";
 import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import { esperanPorPublico, type CasosDelCorte } from "../control/casos/tiposDeCaso";
 import {
+  barraContraMeta,
   rotuloDeDiasALaMeta,
   diaDeMetaCumplida,
   proyeccion,
@@ -84,8 +85,7 @@ function PublicoEnBarra({
 }) {
   const conMeta = tieneMeta(tarjeta);
   const meta = tarjeta.meta ?? 0;
-  const relleno = tarjeta.universe > 0 ? Math.min(100, (tarjeta.effective / tarjeta.universe) * 100) : 0;
-  const marca = conMeta && tarjeta.universe > 0 ? Math.min(100, (meta / tarjeta.universe) * 100) : null;
+  const { relleno, marca } = barraContraMeta(tarjeta);
   const faltan = Math.max(0, meta - tarjeta.effective);
   const delUniverso = `${porcentaje(tarjeta.effective, tarjeta.universe)} del universo (${fmt(tarjeta.universe)} personas)`;
   const pie = conMeta ? `${porcentajeEntero(tarjeta.effective, meta)} de la meta` : delUniverso;

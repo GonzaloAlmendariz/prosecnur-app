@@ -1,0 +1,109 @@
+// materialTelefonicaCasos.ts: revisión de los casos de la campaña telefónica (collection_telefonica_casos.R).
+//
+//   GET  /api/recopiladores/campaigns/telefonica/casos-revision?id=
+//   POST /api/recopiladores/campaigns/telefonica/hoja-conservar   {id, huella}
+
+import { apiFetch, handle, headers } from "./core";
+
+export type CasoRevisado = { caso: string; nombre: string; telefonos: string[]; responsable: string };
+export type RevisionDeCasos = {
+  /** Falso si no se pudo comprobar; `causa` dice por qué. */
+  disponible: boolean;
+  causa: string;
+  casos: number;
+  /** Los primeros 500. */
+  lista: CasoRevisado[];
+};
+export type DiferenciaConLaHoja = { cuota: string; enLaHoja: string; casos: number; enMaterial: string[] };
+export type RepartoDeLaHoja = {
+  disponible: boolean;
+  casos: number;
+  leidos: number;
+  diferencias: DiferenciaConLaHoja[];
+  /** Operadores por cuota según la hoja, de más a menos casos. */
+  propuesta: Record<string, string[]>;
+  /** Personas de la hoja que no están en Operadores. */
+  nuevos: string[];
+  huella: string;
+  /** Se decidió conservar el reparto de Material frente a esta misma diferencia. */
+  conservado: boolean;
+  leidaEn: string;
+};
+export type RevisionTelefonica = {
+  disponible: boolean;
+  causa: string;
+  total: number;
+  /** Un caso con nombre y teléfono, para la vista previa del guion. */
+  ejemplo: CasoRevisado | null;
+  sinTelefono: RevisionDeCasos;
+  repetidos: RevisionDeCasos;
+  /** `null` en un estudio sin otro canal. */
+  respondieron: RevisionDeCasos | null;
+  reparto: RepartoDeLaHoja;
+};
+
+type Registro = Record<string, unknown>;
+const registro = (v: unknown): Registro => (v && typeof v === "object" && !Array.isArray(v) ? (v as Registro) : {});
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const texto = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+const entero = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.trunc(v)) : 0);
+/** Un vector de R de largo uno puede llegar como escalar. */
+const textos = (v: unknown): string[] => (typeof v === "string" ? [v] : lista(v).map(texto)).filter(Boolean);
+
+function caso(v: unknown): CasoRevisado {
+  const c = registro(v);
+  return { caso: texto(c.caso), nombre: texto(c.nombre), telefonos: textos(c.telefonos), responsable: texto(c.responsable) };
+}
+
+function revision(v: unknown): RevisionDeCasos {
+  const o = registro(v);
+  return {
+    disponible: o.disponible === true,
+    causa: texto(o.causa),
+    casos: entero(o.casos),
+    lista: lista(o.lista).map(caso),
+  };
+}
+
+export function normalizarRevisionTelefonica(v: unknown): RevisionTelefonica {
+  const o = registro(v);
+  const r = registro(o.reparto_de_la_hoja);
+  return {
+    disponible: o.disponible === true,
+    causa: texto(o.causa),
+    total: entero(o.total),
+    ejemplo: texto(registro(o.ejemplo).nombre) ? caso(o.ejemplo) : null,
+    sinTelefono: revision(o.sin_telefono),
+    repetidos: revision(o.repetidos),
+    // R escribe un `NULL` como `{}`: sin `disponible` no hay comprobación.
+    respondieron: "disponible" in registro(o.respondieron) ? revision(o.respondieron) : null,
+    reparto: {
+      disponible: r.disponible === true,
+      casos: entero(r.casos),
+      leidos: entero(r.leidos),
+      diferencias: lista(r.diferencias).map((x) => {
+        const d = registro(x);
+        return { cuota: texto(d.cuota), enLaHoja: texto(d.en_la_hoja), casos: entero(d.casos), enMaterial: textos(d.en_material) };
+      }),
+      propuesta: Object.fromEntries(Object.entries(registro(r.propuesta)).map(([q, ops]) => [q, textos(ops)])),
+      nuevos: textos(r.nuevos),
+      huella: texto(r.huella),
+      conservado: r.conservado === true,
+      leidaEn: texto(r.leida_en),
+    },
+  };
+}
+
+const BASE = "/api/recopiladores/campaigns/telefonica";
+
+export async function apiRevisionTelefonica(campaignId: string, signal?: AbortSignal): Promise<RevisionTelefonica> {
+  const qs = new URLSearchParams({ id: campaignId });
+  return normalizarRevisionTelefonica(await handle<unknown>(await apiFetch(`${BASE}/casos-revision?${qs.toString()}`, { headers: headers(), signal })));
+}
+
+/** Con la huella de la diferencia, deja de avisarla; vacía, la vuelve a avisar. */
+export async function apiConservarRepartoDeMaterial(campaignId: string, huella: string): Promise<RevisionTelefonica> {
+  return normalizarRevisionTelefonica(await handle<unknown>(await apiFetch(`${BASE}/hoja-conservar`, {
+    method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify({ id: campaignId, huella }),
+  })));
+}

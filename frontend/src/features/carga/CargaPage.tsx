@@ -152,10 +152,8 @@ export default function CargaPage() {
     onEstudioChanged,
     refresh,
   });
-  const [processingSuggestions, setProcessingSuggestions] = useState<EstudioProcessingSuggestions | null>(null);
   const [monitoringReviewed, setMonitoringReviewed] = useState(false);
   const [monitoringProfile, setMonitoringProfile] = useState<ProcessingSourcesProfile | null>(null);
-  const [intakeRefreshToken, setIntakeRefreshToken] = useState(0);
   const [handoffStatus, setHandoffStatus] = useState<CargaMonitoreoHandoffStatus | null>(null);
   const [selectedMonitoringSourceId, setSelectedMonitoringSourceId] = useState<string | null>(null);
   const [handoffMessage, setHandoffMessage] = useState("");
@@ -260,7 +258,6 @@ export default function CargaPage() {
     hasData,
     pendingChoiceMapping,
     allReady,
-    showFieldWorkHandoff,
     declaredTopology,
     isMultiBase,
     estudio,
@@ -471,7 +468,6 @@ export default function CargaPage() {
     setPlannedInputCount(1);
     setMonitoringReviewed(false);
     setMonitoringProfile(null);
-    setProcessingSuggestions(null);
     setHandoffStatus(null);
     setSelectedMonitoringSourceId(null);
     setError("");
@@ -515,6 +511,8 @@ export default function CargaPage() {
   // sin bases.
   async function onEstudioChanged(payload: EstudioPayload) {
     setEstudio(payload);
+    // Con una base, sus cifras son las del registro: la última subida ya no la describe.
+    if (payload.n_bases <= 1) setDataPreview(null);
     if (payload.processing_mode === "independent_siblings" || payload.n_bases > 1) {
       setForceMultiBase(true);
     }
@@ -602,7 +600,6 @@ export default function CargaPage() {
 
   function onMonitoringDiscovered(result: CargaMonitoringDiscoveryResult) {
     const reviewed = result.suggestions !== null && result.handoff !== null;
-    setProcessingSuggestions(result.suggestions);
     setHandoffStatus(result.handoff);
     setMonitoringProfile(result.profile);
     setSelectedMonitoringSourceId(result.selectedSourceId);
@@ -724,17 +721,14 @@ export default function CargaPage() {
         onDescubierto: onMonitoringDiscovered,
         revisado: monitoringReviewed,
         perfil: monitoringProfile,
-        sugerencias: processingSuggestions?.groups,
-        tokenDeLectura: intakeRefreshToken,
-        onPlanGuardado: () => setIntakeRefreshToken((current) => current + 1),
         onPromovido: async (payload) => {
           await onEstudioChanged(payload);
           goCargaWorkspaceTab("revision");
         },
-        mostrarTraspaso: showFieldWorkHandoff,
         traspaso: handoffStatus,
         fuenteSeleccionada: selectedMonitoringSourceId,
         ocupado: !!busy,
+        onFuente: setSelectedMonitoringSourceId,
         onTraer: () => void onBringFieldWorkToProcessing(),
         onSubirFormulario: (file) => void onPick("xlsform", file),
       }}

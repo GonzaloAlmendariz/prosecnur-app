@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { CollectionOrigen } from "../../api/recopiladores";
 import { PulsoButton } from "../../components/PulsoButton";
 import { AlertTriangle, ArrowRight } from "../../vendor/lucide-react";
+import { DetalleTecnico } from "./DetalleTecnico";
 import {
   accionActualizar,
   delOtroLado,
@@ -63,20 +64,13 @@ export function OrigenConexion({ origen, onActualizar, dialogoAbierto }: Props) 
         </section>
         {origen.plan.existe ? (
           <section className="rec-origen-bloque" aria-labelledby="rec-origen-huella">
-            <h4 id="rec-origen-huella" className="rec-origen-k">Huella y vigencia</h4>
-            <p className="rec-origen-huella-linea">
-              {huella ? <span className="rec-origen-mono" title={origen.fingerprint_plan ?? undefined}>{huella}</span> : null}
-              {huella && cuando ? ", " : null}
-              {cuando}
-              {origen.stale && huellaFuente && huellaFuente !== huella ? (
-                <>
-                  <br />
-                  <span className="rec-origen-suave">
-                    La fuente hoy: <span className="rec-origen-mono" title={origen.fingerprint_actual ?? undefined}>{huellaFuente}</span>
-                  </span>
-                </>
-              ) : null}
-            </p>
+            <h4 id="rec-origen-huella" className="rec-origen-k">Selección de la lista</h4>
+            {cuando ? <p className="rec-origen-huella-linea">{cuando}</p> : null}
+            <DetalleTecnico datos={[
+              ...(huella ? [{ rotulo: "Huella guardada", valor: huella, completo: origen.fingerprint_plan ?? undefined }] : []),
+              ...(origen.stale && huellaFuente && huellaFuente !== huella
+                ? [{ rotulo: "Huella actual de la fuente", valor: huellaFuente, completo: origen.fingerprint_actual ?? undefined }] : []),
+            ]} />
           </section>
         ) : null}
         {vigencia.tono === "cambio" && !vigencia.frases.length ? null : (

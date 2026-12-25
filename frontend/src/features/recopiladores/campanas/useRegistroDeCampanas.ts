@@ -221,7 +221,17 @@ export function useRegistroDeCampanas() {
     }
   }, [delBackend?.registry_revision, fallo, poner]);
 
-  return { registro, carga, error, fuente, ocupado, recargar, crearAulas, crearTerritorial, crearTelefonica, crearSupervision, cambiarAulas, marcarSeccionCerrada, marcarExportacion };
+  /** Cierra varias etapas, una por una: cada respuesta trae las cerradas hasta ese momento. */
+  const cerrarEtapas = useCallback(async (campana: CampanaMaterial, etapas: readonly string[]): Promise<ResultadoDelRegistro> => {
+    let ultima: ResultadoDelRegistro = { ok: true, campana };
+    for (const etapa of etapas) {
+      ultima = await marcarSeccionCerrada(ultima.ok ? ultima.campana : campana, etapa, true);
+      if (!ultima.ok) return ultima;
+    }
+    return ultima;
+  }, [marcarSeccionCerrada]);
+
+  return { registro, carga, error, fuente, ocupado, recargar, crearAulas, crearTerritorial, crearTelefonica, crearSupervision, cambiarAulas, marcarSeccionCerrada, cerrarEtapas, marcarExportacion };
 }
 
 export type RegistroVivo = ReturnType<typeof useRegistroDeCampanas>;

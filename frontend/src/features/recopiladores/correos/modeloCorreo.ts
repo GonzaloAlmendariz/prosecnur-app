@@ -888,6 +888,7 @@ export const ROTULO_DE_CHEQUEO: Record<string, string> = {
   // Un banner que ya trae los logos, con la franja de logos encima.
   logos_duplicados: "Logos repetidos",
   logo_franja_oscura: "Logos que se ven sobre la franja",
+  field_dates: "Fechas del texto y cierre del campo",
 };
 
 /** Dónde se usa un campo (`uses` de `fields_empty`), en la voz de la vista. */
@@ -980,6 +981,8 @@ export function cifraDeChequeo(check: MailCheck): string {
       return check.status === "ok" ? "se lee bien" : "cuesta leerlo";
     case "logos_duplicados":
       return check.status === "ok" ? "una sola vez" : "podrían salir dos veces";
+    case "field_dates":
+      return "";
     case "logo_franja_oscura":
       return v === 1 ? "1 no se ve" : `${v.toLocaleString("es-PE")} no se ven`;
     case "greeting_trato":

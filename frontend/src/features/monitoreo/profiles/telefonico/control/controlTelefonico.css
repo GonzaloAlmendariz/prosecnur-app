@@ -1319,6 +1319,11 @@
   white-space: nowrap;
 }
 
+/* A 1024 la barra cede para que Supervisión se vea entera. */
+@media (max-width: 1100px) {
+  .mon-respuestas-barra { min-width: 130px; }
+}
+
 .mon-respuestas-barra i {
   display: inline-block;
   width: calc(100% - 72px);

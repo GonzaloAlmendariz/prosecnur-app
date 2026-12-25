@@ -65,7 +65,7 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
               />
             ))}
           </div>
-        ) : <p className="rec-terr-nota">Sin plantilla del barrido: la campaña telefónica aún no declara sus casos en Origen › Casos.</p>}
+        ) : <p className="rec-terr-nota">Sin plantilla del barrido: la campaña telefónica aún no declara sus casos en Preparación › Casos.</p>}
       </article>
 
       <div className="rec-sup-columnas-lado">
@@ -173,7 +173,7 @@ export function EntregaSupervision({ campaignId, columnas, casos, sinLote, loteI
 
       <p className="rec-terr-nota rec-sup-lote-pie">
         Monitoreo lee por "{columnas.llave}" las tres columnas de la supervisión: no les cambies el nombre. Los lotes se arman
-        en <Link to={A_MONITOREO_SUPERVISION}>Monitoreo › Supervisión</Link>.
+        en <Link to={A_MONITOREO_SUPERVISION}>Monitoreo › Control › Supervisión</Link>.
       </p>
     </article>
   );

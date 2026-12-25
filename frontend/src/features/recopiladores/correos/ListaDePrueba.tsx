@@ -123,7 +123,10 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }), "No se pudo preparar la prueba en Mailchimp.");
 
   const columnas: PulsoTableColumna<PersonaDePrueba>[] = [
-    { id: "nombre", encabezado: "Persona", ancho: 165, celda: (p) => p.nombre, valor: (p) => p.nombre },
+    { id: "nombre", encabezado: "Persona", ancho: 165, valor: (p) => p.nombre,
+      celda: (p) => (p.en_lista
+        ? <span className="rec-pru-persona">{p.nombre}<span className="rec-pru-en-lista">También está en la lista de {p.en_lista}</span></span>
+        : p.nombre) },
     { id: "equipo", encabezado: "Equipo", ancho: 60, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
     { id: "correo", encabezado: "Correo", ancho: 225, celda: (p) => p.correo, valor: (p) => p.correo },
     {
@@ -190,6 +193,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
       </div>
       <p className="rec-pru-nota">
         Reciben un envío real con su nombre y un enlace de prueba, con la etiqueta "{l.etiqueta}" en la audiencia. Las respuestas con ese enlace no son de ningún contacto.
+        {l.personas.some((p) => p.incluida && p.en_lista) ? " Quien también está en una lista del estudio recibe su enlace verdadero: su respuesta cuenta." : ""}
       </p>
       {l.borrador ? (
         <p className="rec-pru-listo" role="status">

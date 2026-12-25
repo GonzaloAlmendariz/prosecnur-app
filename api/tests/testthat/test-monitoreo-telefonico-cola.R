@@ -123,6 +123,20 @@ test_that("las columnas condicionales aparecen solo si la hoja las trae", {
   expect_identical(fila$Origen, "Listado")
 })
 
+test_that("la fecha y la hora de rellamada viajan como fecha y como hora, escritas a mano o por Excel", {
+  bar <- cola_barrido()
+  bar[["Fecha de rellamada"]] <- c("24/10/2026", "", "2026-10-26", "", "", "", "", "", "")
+  bar[["Hora de rellamada"]] <- c("0.75", "", "", "", "", "", "", "6 p. m.", "18:30:00")
+  b <- cola_bloques(cola_escenario(bar = bar))
+  expect_identical(unlist(b$cola$columns), c(COLA_BASE, "FechaRellamada", "HoraRellamada"))
+  expect_identical(cola_fila(b$cola, "COL-001")$FechaRellamada, "2026-10-24")
+  expect_identical(cola_fila(b$cola, "COL-001")$HoraRellamada, "18:00")
+  expect_identical(cola_fila(b$cola, "COL-003")$FechaRellamada, "2026-10-26")
+  expect_identical(cola_fila(b$cola, "COL-008")$HoraRellamada, "6 p. m.")
+  # La fecha del intento sigue siendo la de la llamada.
+  expect_identical(cola_fila(b$cola, "COL-001")$Fecha, "2026-10-20")
+})
+
 test_that("«No barrido» sin responsable es «Sin asignar», separado de la cola", {
   b <- cola_bloques(cola_escenario())
   resp <- b$resp$rows

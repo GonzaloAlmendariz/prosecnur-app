@@ -273,10 +273,12 @@ function Encabezado({ columna, detalle, tono }: { columna: ColumnaDeTabla | Colu
  */
 function Celda({ celda, falla = false, conTitulo = false }: { celda: CeldaDeCaso | undefined; falla?: boolean; conTitulo?: boolean }) {
   if (!celda) return null;
-  const titulo = celda.titulo ?? (celda.fueraDeLista ? `${celda.valor}: no está entre las opciones de la pregunta` : conTitulo ? celda.valor : undefined);
+  // La opción se nombra y su código queda al señalarla.
+  const [, etiqueta = celda.valor, codigo] = /^(.+) \((código [^()]+)\)$/.exec(celda.valor) ?? [];
+  const titulo = celda.titulo ?? (celda.fueraDeLista ? `${celda.valor}: no está entre las opciones de la pregunta` : codigo ? `${etiqueta}, ${codigo}` : conTitulo ? celda.valor : undefined);
   return (
     <span className="pulso-hz-celda" title={titulo}>
-      <span className="pulso-hz-celda-valor" data-falla={falla ? "" : undefined}>{celda.valor}</span>
+      <span className="pulso-hz-celda-valor" data-falla={falla ? "" : undefined}>{etiqueta}</span>
       {celda.fueraDeLista ? <span className="pulso-hz-fuera-de-lista">Fuera de la lista</span> : null}
       {celda.original ? <span className="pulso-hz-celda-gris">{celda.original}</span> : null}
       {celda.nota ? <span className="pulso-hz-celda-gris">{celda.nota}</span> : null}

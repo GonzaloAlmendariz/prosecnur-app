@@ -139,6 +139,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   useEffect(() => {
     useListaDelCorreo.getState().setAcciones({
       importar: (file) => accionesRef.current.importar(file),
+      usarRonda: () => accionesRef.current.usarRonda(),
       mapear: (mapping) => accionesRef.current.mapear(mapping),
       olvidar: () => accionesRef.current.olvidar(),
     });
@@ -896,6 +897,8 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                 cargando={st.revisionCargando}
                 onIrAlBloque={irAlBloque}
                 template={template}
+                onEditar={editar}
+                onRevisar={() => { void acciones.revisar(st.borrador); }}
                 resaltar={zonaDeRevision}
                 onResaltado={() => setZonaDeRevision(null)}
               />

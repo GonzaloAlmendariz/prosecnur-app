@@ -56,6 +56,7 @@ describe("modelo semántico de entradas de Fuentes", () => {
       profile_family: "territorial",
       profile_variant: "multi_actor",
     })).toBe("territorial");
+    expect(processingProfileFromMonitoring({ profile_family: "aulas_universitarias" })).toBe("aulas");
     expect(processingProfileFromMonitoring({
       profile_family: null,
       profile_variant: "proyecto-pdm-mencionado-en-un-titulo",

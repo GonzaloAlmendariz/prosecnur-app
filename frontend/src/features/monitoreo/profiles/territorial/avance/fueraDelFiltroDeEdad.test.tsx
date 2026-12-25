@@ -50,7 +50,7 @@ describe("encuestas fuera del filtro de edad en el avance (Z21)", () => {
 
   it("la insignia de Avance de la cabecera lo lleva en su lectura", () => {
     expect(insigniasDelModo(lecturaDelAvance(CON_FILTRO), null).avance).toMatchObject({
-      lectura: "37 casos que cuentan de una meta de 36; 3 encuestas quedan fuera del filtro de edad (18 a 25 años)",
+      lectura: "37 casos que cuentan de una meta de 36, 3 encuestas quedan fuera del filtro de edad (18 a 25 años)",
     });
   });
 

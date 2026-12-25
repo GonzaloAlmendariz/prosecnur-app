@@ -15,6 +15,7 @@ import {
   type CampanaSeguimiento,
   type ResultadoDeActualizacion,
 } from "../../../api/mailSeguimiento";
+import { Alert } from "../../../components/Alert";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -190,6 +191,7 @@ function ActualizarTodas({ onGuardar, ocupadoGuardando }: Acciones) {
   const publicos = Object.fromEntries(estado.campanas.map((c) => [c.campaign_id, c.publico]));
   const resumen = op.resultado ? resumenDeActualizacion(op.resultado, publicos) : null;
 
+  const fallo = estado.config.ultimo_fallo;
   const actualizar = () => op.correr(async (onAvance) => {
     const inicio = await apiActualizarTodas({ archivar: estado.config.archivar });
     const r = normalizeResultadoDeActualizacion(await esperarTrabajo(inicio.job_id, onAvance));
@@ -204,6 +206,12 @@ function ActualizarTodas({ onGuardar, ocupadoGuardando }: Acciones) {
       <header className="rec-seg-cabeza">
         <h3 id="rec-seg-actualizar" className="rec-seg-titulo"><CheckCheck size={16} aria-hidden /> Lectura de respuestas</h3>
       </header>
+      {fallo && !op.corriendo && !op.resultado ? (
+        <Alert kind="error">
+          No se pudo leer quién respondió antes del envío programado para el {fechaHoraLegible(fallo.para)}. {fallo.mensaje} Mientras no se
+          lea, ese envío llega también a quienes ya respondieron.
+        </Alert>
+      ) : null}
       <PulsoSwitch
         label="Archivar en Mailchimp a quienes respondieron"
         description="Con sus dos correos. Se puede deshacer y lo archivado no se cobra."

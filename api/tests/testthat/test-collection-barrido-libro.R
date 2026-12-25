@@ -122,7 +122,7 @@ test_that("el GET devuelve la lista efectiva de columnas con grupo, protegida, i
   g <- collection_telefonica_config_get(sid)
   nombres <- vapply(g$columnas, `[[`, "", "nombre")
   expect_identical(nombres, c("Cod pulso", "Código de usuario", "Origen", "Tanda", "Nombre", "Teléfono 1", "Teléfono 2", "Región", "Sexo",
-                              "Responsable", "Status", "Intentos", "Fecha", "Observación",
+                              "Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observación",
                               "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?"))
   por <- stats::setNames(g$columnas, nombres)
   expect_identical(names(por[["Cod pulso"]]), c("nombre", "grupo", "protegida", "incluida", "fija"))
@@ -144,7 +144,7 @@ test_that("el orden de columnas se guarda con sus reglas y los tres productores 
   g <- collection_telefonica_config_get(sid)
   nombres <- vapply(g$columnas, `[[`, "", "nombre")
   nuevo <- c("Cod pulso", "Código de usuario", "Región", "Nombre", "Teléfono 1", "Teléfono 2", "Sexo",
-             "Responsable", "Status", "Intentos", "Fecha", "Observación")
+             "Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observación")
   pedido <- lapply(nuevo, function(n) list(nombre = n, incluida = !identical(n, "Sexo")))
   r <- collection_telefonica_config_put(sid, columnas = pedido)
   expect_identical(vapply(r$columnas, `[[`, "", "nombre"), nuevo)
@@ -164,7 +164,7 @@ test_that("el orden de columnas se guarda con sus reglas y los tres productores 
   g2 <- collection_telefonica_config_put(sid, estratos = list("Región", "Sexo", "Grupo de edad"))
   expect_identical(vapply(g2$columnas, `[[`, "", "nombre"),
                    c("Cod pulso", "Código de usuario", "Región", "Nombre", "Teléfono 1", "Teléfono 2", "Sexo", "Grupo de edad",
-                     "Responsable", "Status", "Intentos", "Fecha", "Observación"))
+                     "Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observación"))
   g3 <- collection_telefonica_config_put(sid, estratos = list("Sexo", "Grupo de edad"))
   expect_false("Región" %in% vapply(g3$columnas, `[[`, "", "nombre"))
   expect_false(g3$columnas[[match("Sexo", vapply(g3$columnas, `[[`, "", "nombre"))]]$incluida)
@@ -173,10 +173,10 @@ test_that("el orden de columnas se guarda con sus reglas y los tres productores 
   collection_telefonica_sheets_sembrar(sid, enlace = "DOC1")
   cab <- unlist(Filter(function(w) identical(w$tipo, "values"), g$escrituras)[[1]]$body$data[[1]]$values[[1]])
   expect_identical(cab, c("Cod pulso", "Código de usuario", "Nombre", "Teléfono 1", "Teléfono 2", "Grupo de edad",
-                          "Responsable", "Status", "Intentos", "Fecha", "Observación"))
+                          "Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observación"))
   # En un mismo PUT, `columnas` puede traer la lista que deja el cambio (con el estrato nuevo en su sitio)...
   despues <- c("Cod pulso", "Código de usuario", "Edad", "Nombre", "Teléfono 1", "Teléfono 2", "Sexo", "Grupo de edad",
-               "Responsable", "Status", "Intentos", "Fecha", "Observación")
+               "Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observación")
   g4 <- collection_telefonica_config_put(sid, estratos = list("Sexo", "Grupo de edad", "Edad"), columnas = a_lista(despues))
   expect_identical(vapply(g4$columnas, `[[`, "", "nombre"), despues)
   # ...o la que tenía la pantalla al abrir: lo que el PUT agrega entra junto a su grupo.

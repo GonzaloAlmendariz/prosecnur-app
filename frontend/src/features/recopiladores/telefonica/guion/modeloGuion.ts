@@ -57,12 +57,22 @@ export function idNuevo(prefijo: "paso" | "objecion", usados: readonly string[])
   return id;
 }
 
-export type BorradorDelGuion = { pasos: PasoDelGuion[]; objeciones: ObjecionDelGuion[] };
+export type BorradorDelGuion = {
+  pasos: PasoDelGuion[];
+  objeciones: ObjecionDelGuion[];
+  /** El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha. */
+  estudio?: string;
+};
+
+/** Lo que se lee donde el texto dice {{Estudio}}. */
+export function estudioEnLaLlamada(g: Pick<BorradorDelGuion, "estudio">, deLaFicha: string): string {
+  return g.estudio?.trim() || deLaFicha;
+}
 
 export function mismoGuion(a: BorradorDelGuion, b: BorradorDelGuion): boolean {
   const p = (x: PasoDelGuion) => `${x.id}\u0000${x.titulo.trim()}\u0000${x.texto.trim()}`;
   const o = (x: ObjecionDelGuion) => `${x.id}\u0000${x.objecion.trim()}\u0000${x.respuesta.trim()}`;
-  return a.pasos.length === b.pasos.length && a.objeciones.length === b.objeciones.length
+  return (a.estudio ?? "").trim() === (b.estudio ?? "").trim() && a.pasos.length === b.pasos.length && a.objeciones.length === b.objeciones.length
     && a.pasos.every((x, i) => p(x) === p(b.pasos[i])) && a.objeciones.every((x, i) => o(x) === o(b.objeciones[i]));
 }
 
@@ -109,6 +119,14 @@ export function rellenosPendientes(g: BorradorDelGuion): string[] {
 export function minutosDeLectura(g: BorradorDelGuion): number {
   const palabras = g.pasos.reduce((n, p) => n + p.texto.split(/\s+/).filter(Boolean).length, 0);
   return palabras / 150;
+}
+
+/** "6 pasos, menos de 1 minuto de lectura en voz alta." */
+export function resumenDeLectura(g: BorradorDelGuion): string {
+  const pasos = `${g.pasos.length} ${g.pasos.length === 1 ? "paso" : "pasos"}`;
+  const minutos = minutosDeLectura(g);
+  const n = Math.round(minutos);
+  return `${pasos}, ${minutos < 1 ? "menos de 1 minuto" : `cerca de ${n} ${n === 1 ? "minuto" : "minutos"}`} de lectura en voz alta.`;
 }
 
 export const CLASES_EN_ORDEN: readonly ClaseDeStatus[] = ["efectiva", "pendiente", "no_contacto", "rechazo", "invalido"];

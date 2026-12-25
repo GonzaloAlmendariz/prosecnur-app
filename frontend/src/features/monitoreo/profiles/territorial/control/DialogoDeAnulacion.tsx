@@ -3,6 +3,7 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
 import {
   apiMonitoreoTerritorialProductionAnnulmentApply,
+  apiMonitoreoTerritorialProductionAnnulmentRevert,
   apiMonitoreoTerritorialProductionAnnulmentPreview,
   type MonitoreoState,
   type MonitoreoTerritorialPhase,
@@ -11,6 +12,7 @@ import {
 import type { PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useModalPropio } from "../../../../../components/salidaDeModal";
 import { cuerpoDelPedido, impactoEnFrases, textoDelBoton, type PedidoDeAnulacion } from "./anulacionModel";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import "./dialogo.css";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 
@@ -94,6 +96,10 @@ export function DialogoDeAnulacion({
       const resultado = await apiMonitoreoTerritorialProductionAnnulmentApply({ phase, ...cuerpoDelPedido(pedido), reason: motivo.trim() });
       onAplicada(resultado.state);
       onCerrar();
+      avisarConDeshacer(pedido.alcance === "caso" ? `Anulado: ${pedido.rotulo}` : `Producción anulada: ${pedido.rotulo}`, async () => {
+        const vuelta = await apiMonitoreoTerritorialProductionAnnulmentRevert({ id: resultado.annulment_id, phase, reason: "Deshecha al anular" });
+        onAplicada(vuelta.state);
+      });
     } catch (error) {
       setPaso({ tipo: "error", mensaje: error instanceof Error ? error.message : String(error), impacto });
     }

@@ -151,6 +151,7 @@ errores_registrados <- function() {
     "E_MAIL_APROBACION_EVENTO_NO_EXISTE",                    "collection_mail_aprobacion.R",      "404",
     "E_MAIL_PRUEBA_LISTA",                                   "collection_mail_prueba.R",          "422",
     "E_MAIL_PRUEBA_SIN_PERSONAS",                            "collection_mail_prueba.R",          "409",
+    "E_COLLECTION_MAIL_FECHA",                               "collection_mail_fecha_campo.R",     "422",
     "E_COLLECTION_MAIL_REVIEW_BLOCKING",                     "collection_mail_export.R",          "422",
     "E_COLLECTION_MAIL_EXPORT_TOO_LARGE",                    "collection_mail_export.R",          "413",
     "E_COLLECTION_MAIL_NO_RECIPIENTS",                       "collection_mail_recipients.R",      "409",
@@ -164,6 +165,8 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_CONTACTS_CONTROL",                    "collection_mail_contactos.R",       "409,422",
     "E_MAILCHIMP_TOKEN",                                     "collection_mail_mailchimp.R",       "400",
     "E_MAILCHIMP_API",                                       "collection_mail_mailchimp.R",       "502",
+    "E_MAILCHIMP_SIN_RESPUESTA",                             "collection_mail_mailchimp_intento.R", "502",
+    "E_COLLECTION_MAIL_PUBLICO_ELEGIDO",                     "collection_mail_etiquetas.R",       "422",
     "E_MAILCHIMP_SYNC_SURVEYMONKEY",                         "collection_mail_mailchimp.R",       "502",
     # Material de campo › Correos con encuesta en Kobo (ADR 0150).
     "E_MAILCHIMP_SYNC_KOBO",                                 "collection_mail_kobo.R",            "502",
@@ -178,6 +181,8 @@ errores_registrados <- function() {
     # Monitoreo › Avance › Cuotas (T2).
     "E_MONITOREO_CUOTA_VARIABLE",                            "monitoreo_acreditacion_cuotas.R",   "400",
     # Monitoreo › Avance › Por segmento.
+    "E_MONITOREO_PDF_SIN_CUOTAS",                            "monitoreo_reporte_territorial.R",   "409",
+    "E_MONITOREO_SIN_CORTE",                                 "monitoreo_territorial_gps_sin_medir.R", "409",
     "E_MONITOREO_SEGMENTO",                                  "router_monitoreo_segmentos.R",      "400",
     "E_MONITOREO_SEGMENTO_PREPARANDO",                       "router_monitoreo_segmentos.R",      "409",
     "E_MONITOREO_SEGMENTO_SIN_CORTES",                       "router_monitoreo_segmentos.R",      "409",
@@ -188,6 +193,11 @@ errores_registrados <- function() {
     "E_COLLECTION_MAIL_RUTA_LIMITE",                         "collection_mail_mailchimp_ruta.R",  "409",
     "E_COLLECTION_MAIL_KOBO_PERMISO",                        "collection_mail_kobo.R",            "409",
     "E_COLLECTION_MAIL_SYNC_NO_AUDIENCE_TAG",                "collection_mail_mailchimp_borrador.R", "409",
+    "E_COLLECTION_MAIL_RONDA",                               "collection_mail_ronda.R",           "409",
+    "E_COLLECTION_MAIL_BORRADOR_AJENO",                      "collection_mail_borradores.R",      "404",
+    "E_COLLECTION_MAIL_BORRADOR_ENVIADO",                    "collection_mail_borradores.R",      "409",
+    "E_COLLECTION_MAIL_BORRADOR_PROGRAMADO",                 "collection_mail_borradores.R",      "409",
+    "E_COLLECTION_MAIL_SIN_CORRECCION",                      "collection_mail_borradores.R",      "409",
     "E_COLLECTION_MAIL_SEGUIMIENTO_INPUT",                   "collection_mail_seguimiento.R",     "422",
     "E_COLLECTION_MAIL_SEGUIMIENTO_SIN_CAMPANAS",            "collection_mail_seguimiento.R",     "409",
     "E_MAILCHIMP_BATCH",                                     "collection_mail_mailchimp_archivo.R", "502",
@@ -261,6 +271,9 @@ errores_registrados <- function() {
     # El Excel de asignación que llena campo (C1/C3).
     "E_COLLECTION_TERRITORIAL_SIN_EQUIPO",                   "collection_territorial_excel.R", "409",
     # Códigos de resultado y formato de las hojas (D1).
+    "E_COLLECTION_TERRITORIAL_CONSERVADA_INVALIDA",          "collection_territorial_conservadas.R", "422",
+    "E_COLLECTION_TERRITORIAL_CONSERVADA_UNIDAD",            "collection_territorial_conservadas.R", "404",
+    "E_COLLECTION_TERRITORIAL_CONTACTO_INVALIDO",            "collection_territorial_contacto.R", "422",
     "E_COLLECTION_TERRITORIAL_FORMATOS_STALE",               "collection_territorial_formatos.R", "409",
     "E_COLLECTION_TERRITORIAL_FORMATOS_INVALIDOS",           "collection_territorial_formatos.R", "422",
     # Pieza que no existe; también la lanza collection_territorial_leeme.R cuando el LEEME se pide por UMP (422).
@@ -268,6 +281,9 @@ errores_registrados <- function() {
     "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD",                 "collection_territorial_papel.R",    "404",
     # Dimensión de la cuota en columnas de la hoja de conteo (etapa 10).
     "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS",           "collection_territorial_papel.R",    "422",
+    # Hojas de conteo pendientes: sin corte de Monitoreo o sin cuotas por completar.
+    "E_COLLECTION_TERRITORIAL_CONTEO_SIN_AVANCE",            "collection_territorial_papel_pendientes.R", "409",
+    "E_COLLECTION_TERRITORIAL_CONTEO_COMPLETO",              "collection_territorial_papel_pendientes.R", "409",
     "E_COLLECTION_BARRIDO_PLANTILLA_INVALIDA",               "collection_barrido_plantilla.R",    "422",
     # La base de barrido llena con la selección de Cálculo de muestra.
     "E_COLLECTION_BARRIDO_SIN_SELECCION",                    "collection_barrido_base.R",         "409",
@@ -340,6 +356,7 @@ errores_registrados <- function() {
     "E_HOJAS_RUTA_DIMENSION_PROPORCIONES",                   "hojas_ruta_dimensiones_cuota.R",    "422",
     "E_HOJAS_RUTA_DIMENSION_CENSO",                          "hojas_ruta_dimensiones_cuota.R",    "422",
     "E_HOJAS_RUTA_DIMENSION_AMBITO",                         "hojas_ruta_dimensiones_cuota.R",    "422",
+    "E_HOJAS_RUTA_MAPAS",                                    "hojas_ruta_mapas_preparacion.R",    "400",
     "E_HOJAS_RUTA_DIMENSION_FASE",                           "hojas_ruta_dimensiones_cuota.R",    "409",
     # Contornos por región del lienzo (paquete por regiones, R2).
     # ADR 0158: muestra rural por centros poblados.
@@ -408,8 +425,6 @@ errores_registrados <- function() {
     "E_AULAS_TRASLAPE_SIN_PLAN",                             "router_monitoreo.R",                "422",
     "E_ACREDITACION_BATCH_ACTORS",                           "carga_acreditacion_batch.R",        "indirecto",
     "E_ACREDITACION_BATCH_BASE_CONFLICT",                    "carga_acreditacion_batch.R",        "indirecto",
-    "E_ACREDITACION_BATCH_CACHE_STALE",                      "carga_acreditacion_batch.R",        "indirecto",
-    "E_ACREDITACION_BATCH_CASE_ROLLUP",                      "carga_acreditacion_batch.R",        "indirecto",
     "E_ACREDITACION_BATCH_CHOICE_MAP_HASH",                  "carga_acreditacion_batch.R",        "indirecto",
     "E_ACREDITACION_BATCH_CONFIRM_REPLACEMENT",              "carga_acreditacion_batch.R",        "indirecto",
     "E_ACREDITACION_BATCH_DATA",                             "carga_acreditacion_batch.R",        "indirecto",
@@ -551,6 +566,7 @@ errores_registrados <- function() {
     "E_BASE_VARIABLE_EN_USO",                                "base_variables_servicio.R",         "409",
     "E_BASE_VARIABLE_CALCULADA_EN_INDICADORES",              "base_variables_cierre.R",           "409,410",
     "E_CODIF_RESPUESTAS_CAMBIARON",                          "codificacion_readaptar.R",          "409",
+    "E_CODIF_SIN_APLICADOS",                                 "codificacion_codigos_aplicados.R",  "409",
     "E_CODIF_INSTRUMENTO_ADAPTADO_SIN_CHOICES",              "codificacion_rotulos_adaptados.R",  "409",
     "E_CODIF_ROTULOS_NO_ESCRITOS",                           "codificacion_rotulos_adaptados.R",  "500",
     "E_ANEXAR_BASE_SIN_DATOS",                              "carga_columnas_anexadas.R",       "409",
@@ -792,6 +808,7 @@ errores_registrados <- function() {
     "E_DRIVE_SIN_GOOGLE",                                     "collection_drive.R",                "409",
     "E_COLLECTION_TELEFONICA_DRIVE",                         "collection_drive.R",                "502",
     "E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO",             "collection_drive.R",                "422",
+    "E_COLLECTION_TELEFONICA_SIN_REPARTO",                   "collection_telefonica_reparto_vigente.R", "409",
     "E_GOOGLE_SHEETS",                                       "router_monitoreo.R",                "400",
     # Gráficos › Cobertura por categorías de una variable (ADR 0140).
     "E_COBERTURA_CAT_BASE",                                  "graficos_cobertura_categorias.R",   "400",
@@ -835,6 +852,8 @@ errores_registrados <- function() {
     "E_GRAFICOS_SHARE_NO_SELECTION",                         "graficos_share.R",                  "400",
     "E_GRAFICOS_SHARE_ZIP",                                  "graficos_share.R",                  "500",
     "E_ICC_NOT_APPLICABLE",                                  "router_hojas_ruta_icc.R",           "409",
+    "E_COPIA_EN_USO",                                        "project_pulso_recuperacion.R",      "409",
+    "E_COPIA_NO_ENCONTRADA",                                 "project_pulso_recuperacion.R",      "404",
     "E_COVERAGE_DECISION_REQUIRED",                          "hojas_ruta_decision_cobertura.R",   "409",
     "E_INDICADOR_CASO_CICLO",                                "indicadores_caso_validar.R",        "422",
     "E_INDICADOR_CASO_INVALIDO",                             "indicadores_caso_validar.R",        "422",
@@ -891,6 +910,7 @@ errores_registrados <- function() {
     "E_LIMPIEZA_REVERTIR_CODIFICADA",                        "limpieza_decision_engine.R",        "409",
     "E_LIMPIEZA_SCOPE",                                      "limpieza_decision_engine.R",        "400",
     "E_LIMPIEZA_SIN_PROMOCION",                              "limpieza_decision_engine.R",        "409",
+    "E_LIMPIEZA_SIN_RECIBIDA",                               "limpieza_base_recibida.R",          "409",
     "E_LIMPIEZA_SM_ADJUST",                                  "limpieza_decision_engine.R",        "400",
     "E_LIMPIEZA_SOURCE_ID",                                  "limpieza_decision_engine.R",        "400",
     "E_LIMPIEZA_SOURCE_TYPE",                                "limpieza_decision_engine.R",        "400",
@@ -928,8 +948,10 @@ errores_registrados <- function() {
     "E_MONITOREO_CASE_NOT_REVIEWABLE",                       "router_monitoreo.R",                "409",
     "E_MONITOREO_CASE_NOT_VALIDATABLE",                      "router_monitoreo.R",                "409",
     "E_MONITOREO_DECISION_ACTION",                           "router_monitoreo.R",                "400",
+    "E_MONITOREO_DECISION_NOT_FOUND",                        "monitoreo_router_acreditacion.R",   "409",
     "E_MONITOREO_EVIDENCE_EMPTY",                            "router_monitoreo.R",                "500",
     "E_MONITOREO_HANDOFF_NO_SOURCE",                         "carga_monitoreo_handoff_general.R", "409",
+    "E_MONITOREO_HANDOFF_SIN_EFECTIVAS",                     "carga_monitoreo_handoff_general.R", "409",
     "E_MONITOREO_HANDOFF_SOURCE_EMPTY",                      "carga_monitoreo_handoff_general.R", "409",
     "E_MONITOREO_HANDOFF_SOURCE_NOT_FOUND",                  "carga_monitoreo_handoff_general.R", "404",
     "E_MONITOREO_HF_DISABLED",                               "router_monitoreo.R",               "410",
@@ -960,6 +982,8 @@ errores_registrados <- function() {
     "E_MONITOREO_SUPERVISION_REPETIDO",                      "monitoreo_supervision_dirigida.R",  "409",
     "E_MONITOREO_SUPERVISION_SIN_BASE",                      "monitoreo_supervision_desde_material.R", "409",
     "E_MONITOREO_SUPERVISION_SIN_NUEVAS",                    "monitoreo_supervision_rondas.R",    "409",
+    "E_MONITOREO_TEMA_DESCONOCIDO",                          "monitoreo_temas_revisados.R",       "422",
+    "E_MONITOREO_TEMA_SIN_CORTE",                            "monitoreo_temas_revisados.R",       "409",
     "E_MONITOREO_PREFLIGHT_BLOCKED",                         "router_monitoreo.R",                "409",
     "E_MONITOREO_PROCESSING_HANDOFF_AUDIT",                  "router_monitoreo.R",                "409",
     "E_MONITOREO_PROCESSING_HANDOFF_EMPTY",                  "router_monitoreo.R",                "409",
@@ -971,6 +995,7 @@ errores_registrados <- function() {
     "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_EXACT",          "router_monitoreo.R",                "409",
     "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_INCOMPATIBLE",   "router_monitoreo.R",                "409",
     "E_MONITOREO_PUBLIC_PROFILE",                            "router_monitoreo.R",                "409",
+    "E_MONITOREO_RELLAMADA",                                 "monitoreo_rellamadas.R",            "422",
     "E_MONITOREO_RESPONSE_ID",                               "router_monitoreo.R",                "400",
     "E_MONITOREO_ROUTE_PHASE",                               "router_monitoreo.R",                "400",
     # ADR 0147 §8: mapeo de una dimensión de cuota que no está en el envío.
@@ -1414,6 +1439,7 @@ errores_registrados <- function() {
     "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSIBLE",        "router_monitoreo.R",                "400",
     "E_TERRITORIAL_RECONCILIATION_BATCH_EMPTY",              "router_monitoreo.R",                "400",
     "E_TERRITORIAL_RECONCILIATION_BATCH_KIND",               "router_monitoreo.R",                "400",
+    "E_TERRITORIAL_CONCILIACION_YA_QUITADA",                 "monitoreo_territorial_quitar_conciliacion.R", "409",
     "E_TERRITORIAL_SPATIAL_DISMISS_CANDIDATE",               "router_monitoreo.R",                "400",
     "E_TERRITORIAL_SPATIAL_DISMISS_PATTERN",                 "router_monitoreo.R",                "400",
     "E_TERRITORIAL_UMP_RECONCILE_ASSIGNED_UMP",              "router_monitoreo.R",                "400",

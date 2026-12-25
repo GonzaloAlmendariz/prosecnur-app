@@ -2995,7 +2995,7 @@ sm_multibase_apply_canonical_xlsform_logic <- function(sid,
     new_rp_data <- reporte_data(data_df, instrumento = new_inst)
 
     estudio_preserve_original_base_files(sid, target)
-    estudio_replace_base_files(
+    estudio_reemplazar_conservando(
       sid,
       target,
       xlsform_file_id = new_meta$file_id,

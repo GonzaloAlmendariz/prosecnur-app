@@ -174,7 +174,11 @@ export type CollectionStatePayload = CollectionState & {
    * («adapter_id», «target.deployment_active»). `[]` si nada se dedujo.
    */
   deployment_derived_fields?: string[];
+  /** El formulario con que se arman los enlaces. Nombre y última lectura van vacíos si Monitoreo no lo lee. */
+  formulario_de_captura?: FormularioDeCaptura | null;
 };
+
+export type FormularioDeCaptura = { proveedor: string; id: string; nombre: string; ultima_lectura: string };
 
 export type CapabilitySupport = "supported" | "unsupported" | "unknown";
 export type CapabilityImplementation = "available" | "partial" | "planned" | "unavailable";
@@ -545,10 +549,20 @@ export function normalizeCollectionStatePayload(value: unknown): CollectionState
     propuesto: normalizeReseedPropuesto(value.propuesto),
     deployment_derived_fields: asArray<unknown>(value.deployment_derived_fields)
       .filter((campo): campo is string => typeof campo === "string" && campo.length > 0),
+    formulario_de_captura: normalizeFormularioDeCaptura(value.formulario_de_captura),
     ...state,
     state,
     handoff: normalizeHandoffReceipt(value.handoff) ?? state.deployment?.handoff ?? null,
   };
+}
+
+function normalizeFormularioDeCaptura(value: unknown): FormularioDeCaptura | null {
+  if (!value || typeof value !== "object") return null;
+  const f = value as Record<string, unknown>;
+  const texto = (x: unknown) => (typeof x === "string" ? x : "");
+  const proveedor = texto(f.proveedor);
+  if (!proveedor) return null;
+  return { proveedor, id: texto(f.id), nombre: texto(f.nombre), ultima_lectura: texto(f.ultima_lectura) };
 }
 
 function json(method: "POST" | "PUT", body?: unknown): RequestInit {

@@ -35,7 +35,7 @@ const boton = (texto: string) => [...host.querySelectorAll("button")].find((b) =
 
 describe("corrección de un caso de catálogo en la ficha", () => {
   test("muestra la propuesta con su causa y no guarda nada hasta confirmar", async () => {
-    const guardar = vi.fn().mockResolvedValue({});
+    const guardar = vi.fn().mockResolvedValue({ decision: { id: "PD_001" } });
     act(() => root.render(<CorreccionDeCatalogo hallazgo={hallazgo([comas])} idCaso="E-17" baseNombre="base" guardarDecision={guardar} />));
     expect(host.textContent).toContain("Propuesta: Distrito Comas (por el ubigeo 150110)");
     act(() => boton("Usar propuesta")?.click());

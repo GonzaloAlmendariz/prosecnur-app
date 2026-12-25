@@ -8,8 +8,10 @@
 #   1. `GET /lists/{id}/merge-fields`; se crea cada etiqueta que falte
 #      (`{tag, name, type: "text"}`), así ninguna columna llega como MMERGE7.
 #   2. `POST /lists/{id}` en lotes de 500 con `update_existing: true`.
-#   3. La etiqueta del público (por defecto el actor de la campaña o, sin él, su
-#      nombre) a todos, con `.mc_tag_emails`.
+#   3. La etiqueta de la campaña (estudio, público y ronda: collection_mail_etiquetas.R)
+#      queda con las personas de la lista y ninguna otra.
+#   4. "Respondió" a quienes ya respondieron según lo leído en la app, para que
+#      la invitación de una ronda nueva los excluya desde el primer momento.
 #
 # Corre como job (`collection_mail_mailchimp_audience_job`): la preparación lee
 # la sesión en el proceso de la API y el worker solo hace la red. El resultado
@@ -22,14 +24,10 @@
 # (asunto, pie…) son del correo, no de la audiencia, y no frenan la carga.
 .MC_AUDIENCE_CHECKS <- c("recipients", "tags_have_columns", "fields_empty", "duplicates_conflicting")
 
-# Etiqueta del público: la pedida, o el actor de la campaña, o su nombre.
-.mc_audience_tag <- function(campaign, tag = NULL) {
-  pick <- function(x) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x)) "" else x }
-  for (cand in list(tag, campaign$actor, campaign$name)) {
-    v <- pick(cand)
-    if (nzchar(v)) return(v)
-  }
-  stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Indica la etiqueta del público en Mailchimp.")
+# Etiqueta de la campaña: la pedida o la del estudio, público y ronda.
+.mc_audience_tag <- function(session, campaign, tag = NULL) {
+  v <- .mc_text_arg(tag)
+  if (nzchar(v)) .metq_recortar(v) else .metq_publico(session, campaign)
 }
 
 # Campaña de Mailchimp del pedido (las de SurveyMonkey no tienen audiencia aquí).
@@ -99,15 +97,22 @@
   list_id <- trimws(as.character(list_id %||% "")[1])
   if (is.na(list_id) || !nzchar(list_id)) stop_api(422, "E_COLLECTION_MAIL_SYNC_INPUT", "Elige la audiencia de Mailchimp.")
   campaign <- .mc_mailchimp_campaign(session, campaign_id)
-  tag <- .mc_audience_tag(campaign, tag)
-  if (is.null(.cmail_recipients_load(session, campaign$campaign_id))) {
+  tag <- .mc_audience_tag(session, campaign, tag)
+  store <- .cmail_recipients_load(session, campaign$campaign_id)
+  if (is.null(store)) {
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS", "Importa primero los destinatarios de la campaña.")
   }
-  aud <- .mc_audience_build(session, campaign)
+  aud <- .metq_filtrar(session, campaign, .mc_audience_build(session, campaign))
   if (!aud$n) {
-    stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS", "La campaña no tiene destinatarios efectivos que cargar.")
+    fuera <- length(unlist(aud$fuera))
+    stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS",
+             if (fuera) "Ninguna persona de la lista se puede cargar: falta decidir qué público recibe o rechazaron participar."
+             else "La campaña no tiene destinatarios efectivos que cargar.")
   }
-  c(list(campaign_id = campaign$campaign_id, list_id = list_id, tag = tag,
+  c(list(respondio = list(etiqueta = .metq_respondio(session, campaign, .mseg_get(sid)$tag),
+                          emails = .metq_ya_respondieron(session, campaign, store, aud$emails)),
+         conservar = .metq_personales(store, aud$emails),
+         campaign_id = campaign$campaign_id, list_id = list_id, tag = tag,
          # Grupo de control (collection_mail_reglas.R): a quién marcar y desmarcar.
          control = .mreg_insumo_audiencia(sid, session, campaign),
          mc_key = .connections_token_require("mailchimp", sid)), aud)
@@ -170,15 +175,18 @@
   })
   report("tag", percent = 80, message = sprintf("Mailchimp: etiquetando \"%s\"...", input$tag))
   tag_id <- .mc_tag_id(key, input$list_id, input$tag)
-  tg <- .mc_tag_emails(key, input$list_id, tag_id, input$emails, report = function(done, n) {
+  tg <- .metq_igualar(key, input$list_id, tag_id, input$emails, input$conservar, report = function(done, n) {
     report("tag", current = done, total = n, percent = round(80 + 19 * done / n),
            message = sprintf("Etiqueta \"%s\": %s", input$tag, .mc_progress_label(done, n)))
   })
+  ya <- input$respondio
+  if (length(ya$emails)) .mc_tag_emails(key, input$list_id, .mc_tag_id(key, input$list_id, ya$etiqueta), ya$emails)
   control <- .mreg_etiquetar_run(key, input$list_id, input$control, report)
   list(
     ok = TRUE, campaign_id = input$campaign_id, list_id = input$list_id, tag = input$tag,
     recipients = as.integer(total), created = up$created, updated = up$updated, failed = up$failed,
-    failed_by_reason = up$by_reason, tagged = tg$added,
+    failed_by_reason = up$by_reason, tagged = tg$added, retirados = tg$retirados, ya_respondieron = length(ya$emails),
+    fuera = lapply(input$fuera %||% list(), length),
     merge_fields_created = as.list(created_fields),
     control = control,
     uploaded_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
@@ -199,12 +207,16 @@ collection_mail_mailchimp_audience_job <- function(sid, input_path, progress_pat
 collection_mail_mailchimp_audience_submit <- function(sid, campaign_id = NULL, list_id, tag = NULL) {
   input <- .mc_audience_prepare(sid, campaign_id, list_id, tag)
   # Al cosechar, el grupo de control queda marcado para los borradores.
-  ctl <- list(campaign_id = input$campaign_id, sorteado_en = input$control$sorteado_en %||% "")
+  ctl <- list(campaign_id = input$campaign_id, sorteado_en = input$control$sorteado_en %||% "",
+              cargado = list(etiqueta = input$tag, emails = input$emails, merge = input$merge))
   hook <- function(j) {
     res <- j$result_data
     if (is.list(res) && isTRUE(res$ok) && nzchar(ctl$sorteado_en)) .mreg_marcar_etiquetado(sid, ctl$campaign_id, ctl$sorteado_en)
     # Lo subido queda en el proyecto para el recorrido de Envío por Mailchimp (collection_mail_mailchimp_ruta.R).
-    if (is.list(res) && isTRUE(res$ok)) .mruta_registrar_carga(sid, ctl$campaign_id, res)
+    if (is.list(res) && isTRUE(res$ok)) {
+      .metq_registrar_cargado(sid, ctl$campaign_id, ctl$cargado$etiqueta, ctl$cargado$emails, ctl$cargado$merge)
+      .mruta_registrar_carga(sid, ctl$campaign_id, res)
+    }
     res
   }
   .mc_job_submit(sid, "recopiladores.mail_audience", "collection_mail_mailchimp_audience_job", input, on_complete = hook)

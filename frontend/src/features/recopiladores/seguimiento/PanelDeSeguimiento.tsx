@@ -2,7 +2,7 @@
 // personal) con su cabecera de cifras. Obra sobre todas las campañas de Mailchimp del estudio, así que es el
 // mismo dentro de una campaña de correo (etapa Seguimiento, ADR 0161) y en el seguimiento de la lista.
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { Activity } from "../../../vendor/lucide-react";
@@ -68,7 +68,8 @@ export function useSeguimientoListo(pestana: PestanaDeSeguimiento): boolean {
     && (pestana !== "flujo" || cargaMedicion === "lista" || cargaMedicion === "error");
 }
 
-export function PanelDeSeguimiento({ pestana }: { pestana: PestanaDeSeguimiento }) {
+/** `inicio` es lo propio de una campaña y va bajo las cifras del estudio. */
+export function PanelDeSeguimiento({ pestana, inicio }: { pestana: PestanaDeSeguimiento; inicio?: ReactNode }) {
   return (
     <>
       <CabeceraDeSeguimiento
@@ -76,6 +77,7 @@ export function PanelDeSeguimiento({ pestana }: { pestana: PestanaDeSeguimiento 
         titulo={COPIA_DE_SEGUIMIENTO[pestana].title}
         icono={RAIL_DE_SEGUIMIENTO.find((t) => t.key === pestana)?.icon ?? Activity}
       />
+      {inicio}
       {pestana === "respondieron" ? <QuienRespondio /> : null}
       {pestana === "flujo" ? <FlujoDeRespuesta /> : null}
       {pestana === "horarios" ? <PruebaDeHorarios /> : null}

@@ -69,6 +69,9 @@ describe("traspaso de aulas", () => {
     expect(filas.map((f) => f.id)).toEqual(["plan", "accesos", "tablas"]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
     expect(fila(filas, "plan").detalle).toBe("2 titulares, 1 reserva y 1 en banco, con su huella");
+    const conAgregadas = { ...plan("fp-plan"), units: [...plan("fp-plan").units, unidad("fuera_de_muestra"), unidad("fuera_de_muestra")] };
+    expect(fila(filasDelTraspasoAulas({ plan: conAgregadas, deployment: null, receipt: null, tablas: tablas({}) }), "plan").detalle)
+      .toBe("2 titulares, 1 reserva, 1 en banco y 2 fuera de la muestra, con su huella");
     expect(fila(filas, "accesos").detalle).toBe("136 de 136 aulas con enlace");
     expect(filas.map((f) => f.como)).toEqual(["recibo", "recibo", "toma"]);
   });
@@ -76,7 +79,7 @@ describe("traspaso de aulas", () => {
   it("un plan que cambió después de entregar queda desactualizado, con su causa", () => {
     const filas = filasDelTraspasoAulas({ plan: plan("fp-nuevo"), deployment: deployment({ status: "stale", handoff: recibo }), receipt: recibo, tablas: tablas({}) });
     expect(fila(filas, "plan")).toMatchObject({ estado: "desactualizado" });
-    expect(fila(filas, "plan").causa).toMatch(/volver a entregar/);
+    expect(fila(filas, "plan").causa).toMatch(/entregar de nuevo/);
     expect(fila(filas, "accesos")).toMatchObject({ estado: "desactualizado" });
   });
 
@@ -85,7 +88,7 @@ describe("traspaso de aulas", () => {
     expect(fila(sinRecibo, "plan").estado).toBe("sin-entregar");
     expect(fila(sinRecibo, "accesos").estado).toBe("sin-entregar");
     const sinAccesos = filasDelTraspasoAulas({ plan: null, deployment: null, receipt: null, tablas: null });
-    expect(fila(sinAccesos, "accesos")).toMatchObject({ accion: "ir-a-accesos", detalle: "Falta preparar los accesos." });
+    expect(fila(sinAccesos, "accesos")).toMatchObject({ accion: "ir-a-accesos", detalle: "Falta preparar los enlaces." });
     expect(rotuloDelEstado(fila(sinAccesos, "plan"))).toBe("Sin plan");
   });
 
@@ -141,7 +144,10 @@ describe("traspaso territorial", () => {
 
   it("mientras se lee la asignación no afirma un cero; si falla, sin dato", () => {
     expect(rotuloDelEstado(fila(filasDelTraspasoTerritorial(envio(), null, coberturaDeAsignacion(envio(), null)), "asignacion"))).toBe("Leyendo");
-    expect(fila(filasDelTraspasoTerritorial(envio(), "error", coberturaDeAsignacion(envio(), null)), "asignacion").estado).toBe("sin-dato");
+    const sinLeer = fila(filasDelTraspasoTerritorial(envio(), "error", coberturaDeAsignacion(envio(), null)), "asignacion");
+    expect(sinLeer).toMatchObject({ estado: "sin-dato", rotuloEstado: "Sin leer", detalle: "Asignación sin leer", accion: "reintentar" });
+    // Una lectura fallida no afirma cuántas faltan.
+    expect(sinLeer.detalle).not.toMatch(/\d/);
   });
 
   it("la muestra la lee del módulo de origen, con la fecha del envío; una nueva selección aleatoria la desactualiza", () => {

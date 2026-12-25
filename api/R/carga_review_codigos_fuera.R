@@ -51,3 +51,52 @@
   }
   list(n = as.integer(length(preguntas)), preguntas = preguntas)
 }
+
+#' Marca las preguntas cuyos códigos fuera de lista ya se decidieron en Validación, con la fecha del cierre.
+#'
+#' Revisión lee lo recibido, así que esos códigos siguen en el archivo después de limpiar. Una pregunta está resuelta
+#' si la base se cerró y la base limpia ya no los tiene, o si la regla de su lista se registró sin cambios. Al reabrir
+#' la base (el linaje deja de regir) vuelven a estar por decidir.
+#' @param fuera resultado de `.carga_review_codigos_fuera()`.
+#' @return `fuera` con `n` (las que faltan decidir), `n_resueltas`, `resuelto_en` y `resuelta` en cada pregunta.
+#' @keywords internal
+.carga_review_codigos_resueltos <- function(sid, base_nombre, fuera, instrumento) {
+  if (is.null(fuera)) return(NULL)
+  linaje <- .limpieza_linaje_vigente(sid, base_nombre) %||% list()
+  cerrada <- isTRUE(linaje$enabled)
+  limpia <- if (cerrada && length(fuera$preguntas)) {
+    session_get(sid)$files[[calc_str(linaje$effective_data_file_id, "")]]
+  }
+  siguen <- NULL
+  if (!is.null(limpia) && file.exists(calc_str(limpia$path, ""))) {
+    datos <- .carga_normalizar_respuestas(
+      limpia$path, calc_str(limpia$ext, tools::file_ext(limpia$path)), instrumento,
+      .carga_editor_choice_code_maps(sid, base_nombre), "alta"
+    )
+    siguen <- vapply(.carga_review_codigos_fuera(datos, instrumento)$preguntas, `[[`, "", "variable")
+  }
+  aceptadas <- if (is.null(siguen)) character(0) else .carga_review_codigos_aceptados(sid, base_nombre)
+  fuera$preguntas <- lapply(fuera$preguntas, function(p) {
+    p$resuelta <- !is.null(siguen) && (!p$variable %in% siguen || p$variable %in% aceptadas)
+    p
+  })
+  resueltas <- vapply(fuera$preguntas, function(p) isTRUE(p$resuelta), logical(1))
+  fuera$n <- as.integer(sum(!resueltas))
+  fuera$n_resueltas <- as.integer(sum(resueltas))
+  fuera$resuelto_en <- if (any(resueltas)) calc_str(linaje$applied_at, "") else ""
+  fuera
+}
+
+# Preguntas cuya regla "Respuesta fuera de lista" se dejó sin cambios en una decisión lista.
+.carga_review_codigos_aceptados <- function(sid, base_nombre) {
+  scope <- validacion_scope_get(sid, base_nombre)
+  sin_cambios <- Filter(function(d) {
+    identical(calc_str(d$status, ""), "ready") && identical(calc_str(d$action_type, ""), "ignore_rule") &&
+      !length(.limpieza_ids_explicitos(d))
+  }, scope$limpieza_draft %||% list())
+  ids <- vapply(sin_cambios, function(d) calc_str(d$source_id, ""), character(1))
+  reglas <- Filter(function(r) {
+    identical(calc_str(r$tipo, ""), "fuera_catalogo") && calc_str(r$id, "") %in% ids
+  }, scope$reglas_custom %||% list())
+  unique(as.character(unlist(lapply(reglas, function(r) r$variables), use.names = FALSE)))
+}

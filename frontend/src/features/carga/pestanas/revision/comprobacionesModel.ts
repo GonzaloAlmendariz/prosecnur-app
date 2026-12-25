@@ -12,6 +12,7 @@ import type {
 } from "../../../../api/client";
 import type { EstadoDePestana } from "../../../../components/procesamiento/CabeceraDePestana";
 import { enumerar } from "../../../../lib/enumerar";
+import { fechaCorta } from "../../../../lib/formatoFecha";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { cargaReviewFuentesHallazgos } from "../../cargaReviewFuentesModel";
 import { textoPorcentajeConDato } from "../../reconciliacionModel";
@@ -61,6 +62,14 @@ const plural = (n: number, uno: string, varios: string) => `${formatoConteo(n)} 
 
 export function codigosPendientes(entrada: Pick<EntradaDeRevision, "revision" | "mapeoPendiente">): boolean {
   return entrada.mapeoPendiente || Boolean(entrada.revision?.choice_mapping.pending);
+}
+
+/** "Resuelto en Validación el 9 dic" cuando ya se decidieron todos los códigos fuera de lista, o `null`. */
+export function codigosResueltos(revision: CargaReviewPayload | null): string | null {
+  const fuera = revision?.codigos_fuera;
+  if (!fuera || fuera.n > 0 || !fuera.preguntas.some((p) => p.resuelta)) return null;
+  const dia = fechaCorta(fuera.resueltoEn);
+  return dia ? `Resuelto en Validación el ${dia}` : "Resuelto en Validación";
 }
 
 /** La base no coincide con el formulario: faltan columnas que el formulario pide. */
@@ -115,6 +124,7 @@ export function comprobacionesDeRevision(entrada: EntradaDeRevision): Comprobaci
     // de 1 a 4 pasaba con esa línea en verde).
     const fuera = revision.codigos_fuera ?? null;
     const conFuera = !pendiente && fuera !== null && fuera.n > 0;
+    const resueltos = codigosResueltos(revision);
     lista.push({
       clave: "codigos",
       titulo: "Códigos de las opciones",
@@ -122,6 +132,8 @@ export function comprobacionesDeRevision(entrada: EntradaDeRevision): Comprobaci
         ? `${plural(mapeo.n_questions, "pregunta", "preguntas")} con códigos por confirmar`
         : conFuera
           ? `${plural(fuera.n, "pregunta", "preguntas")} con códigos fuera de su lista`
+          : resueltos
+            ? resueltos
           : mapeo.status === "confirmed"
             ? "Mapeo confirmado"
             : fuera === null

@@ -70,6 +70,7 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
        spreadsheet_id = .mtf_txt(c_$spreadsheet_id),
        traslado_pendiente = if (is.list(c_$traslado_pendiente)) c_$traslado_pendiente else NULL,
        generadas_lote = if (is.list(c_$generadas_lote)) c_$generadas_lote else list(),
+       sin_supervisar = if (is.list(c_$sin_supervisar)) c_$sin_supervisar else list(),
        descartados = length(crudos) - length(cortes))
 }
 
@@ -156,6 +157,14 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
   as.list(stats::setNames(vapply(.MTS_MOTIVOS, function(m) sum(motivo == m), integer(1)), .MTS_MOTIVOS))
 }
 
+# Los sospechosos que una persona dejó fuera de la base de un corte. Solo los que siguen siendo sospechosos de su
+# selección: si Monitoreo la rehace, una llave que ya no está o que entró por otro motivo deja de contar.
+.mts_fuera <- function(cfg, k, lote) {
+  if (is.null(lote)) return(character(0))
+  sospechosos <- Filter(function(c) identical(.mtf_txt(c$motivo), "sospecha"), lote$casos)
+  intersect(vapply(sospechosos, function(c) .mtf_txt(c$llave), ""), as.character(unlist(cfg$sin_supervisar[[k$id]])))
+}
+
 .mts_estado <- function(k, lote, hoy) {
   if (!is.null(k$generada)) return("generada")
   if (identical(k$origen, "monitoreo")) return("lista")
@@ -195,6 +204,7 @@ MATERIAL_TELEFONICA_SUPERVISION_SCHEMA <- "material_telefonica_supervision/v1"
          creado_en = k$creado_en, estado = estado, estado_texto = unname(.MTS_ESTADOS[[estado]]),
          casos = if (is.null(lote)) NA else length(lote$casos),
          por_motivo = if (is.null(lote)) NA else .mts_por_motivo(lote$casos),
+         fuera = length(.mts_fuera(cfg, k, lote)),
          lote_id = if (is.null(lote)) NA else lote$lote_id,
          generada = k$generada %||% NA)
   })
@@ -288,6 +298,7 @@ collection_telefonica_supervision_get <- function(sid, campaign_id = NULL, hoy =
        cortes = lapply(cfg$cortes, function(k) list(id = k$id, desde = k$desde, hasta = k$hasta, creado_en = k$creado_en,
                                                     generada = k$generada)),
        generadas_lote = cfg$generadas_lote %||% list(),
+       sin_supervisar = cfg$sin_supervisar %||% list(),
        libro = cfg$libro, formulario = cfg$formulario, encuesta = cfg$encuesta, spreadsheet_id = cfg$spreadsheet_id,
        updated_at = .collection_now_iso())
 }
@@ -371,14 +382,54 @@ collection_telefonica_supervision_put <- function(sid, campaign_id = NULL, expec
 collection_telefonica_supervision_casos <- function(sid, campaign_id = NULL, corte = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  k <- .mts_corte(s, hit$entry$id, .mts_config(s, hit$entry$id), corte)
+  cfg <- .mts_config(s, hit$entry$id)
+  k <- .mts_corte(s, hit$entry$id, cfg, corte)
   lote <- .mts_lote_del_corte(s, hit$entry$id, k)
+  fuera <- .mts_fuera(cfg, k, lote)
   casos <- if (is.null(lote)) list() else lapply(lote$casos, function(c) list(
+    supervisar = !(.mtf_txt(c$llave) %in% fuera),
     llave = c$llave, responsable = c$responsable, fecha = c$fecha_llamada, motivo = c$motivo,
     detalle = if (nzchar(.mtf_txt(c$detalle))) c$detalle else NA))
   list(ok = TRUE, campaign_id = hit$entry$id, corte = k$id, nombre = k$nombre, fechas = .mts_fechas(k),
        seleccionado = !is.null(lote), lote_id = if (is.null(lote)) NA else lote$lote_id, casos = casos,
        por_motivo = if (is.null(lote)) NA else .mts_por_motivo(lote$casos))
+}
+
+#' Elige qué sospechosos de un corte entran en la base del supervisor. Los de la selección aleatoria no se tocan,
+#' porque dejarían de representar a su operador, y los marcados se quitan en Monitoreo.
+#' @keywords internal
+collection_telefonica_supervision_elegir <- function(sid, campaign_id = NULL, corte = NULL, llaves = NULL, supervisar = NULL) {
+  s <- session_get(sid)
+  hit <- .mtel_campana(s, campaign_id)
+  id <- hit$entry$id
+  cfg <- .mts_config(s, id)
+  k <- .mts_corte(s, id, cfg, corte)
+  lote <- .mts_lote_del_corte(s, id, k)
+  if (is.null(lote)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",
+             sprintf("Monitoreo todavía no eligió los casos del %s.", k$nombre), details = list(corte = k$id))
+  }
+  # La pestaña ya sembrada en Sheets no se vuelve a escribir: la elección no llegaría al supervisor.
+  if (identical(.mtf_txt(k$generada$tipo), "sheets")) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO",
+             sprintf("La base del %s ya está en Sheets: el supervisor marca ahí los casos que no entran.", k$nombre),
+             details = list(corte = k$id))
+  }
+  pedidas <- unique(as.character(unlist(llaves)))
+  motivo <- stats::setNames(vapply(lote$casos, function(c) .mtf_txt(c$motivo), ""),
+                            vapply(lote$casos, function(c) .mtf_txt(c$llave), ""))
+  ajenas <- pedidas[!(pedidas %in% names(motivo)) | !(motivo[pedidas] %in% "sospecha")]
+  if (!length(pedidas) || length(ajenas) || !is.logical(supervisar) || length(supervisar) != 1L || is.na(supervisar)) {
+    mensaje <- if (length(ajenas)) sprintf("Solo se eligen casos sospechosos del corte: %s no lo es.", ajenas[[1]])
+               else "Faltan los casos o si se supervisan."
+    stop_api(422, "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA", mensaje,
+             details = list(problemas = list(.mts_problema("llaves", "llaves", mensaje))))
+  }
+  fuera <- .mts_fuera(cfg, k, lote)
+  fuera <- if (supervisar) setdiff(fuera, pedidas) else union(fuera, pedidas)
+  cfg$sin_supervisar[[k$id]] <- if (length(fuera)) as.list(fuera) else NULL
+  .mts_guardar(sid, id, .mts_a_guardar(cfg))
+  collection_telefonica_supervision_casos(sid, id, k$id)
 }
 
 # Lo que comparten el Excel y el Sheets de un corte: la campaña, el corte, su lote y las columnas.
@@ -393,9 +444,15 @@ collection_telefonica_supervision_casos <- function(sid, campaign_id = NULL, cor
              sprintf("Monitoreo todavía no eligió los casos del %s: la base se arma con su selección.", k$nombre),
              details = list(corte = k$id))
   }
+  fuera <- .mts_fuera(cfg, k, lote)
+  lote$casos <- Filter(function(c) !(.mtf_txt(c$llave) %in% fuera), lote$casos)
+  if (!length(lote$casos)) {
+    stop_api(409, "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION",
+             sprintf("Ningún caso del %s quedó elegido para supervisar.", k$nombre), details = list(corte = k$id))
+  }
   col <- collection_supervision_columnas_get(sid, hit$entry$id)
   list(s = s, id = hit$entry$id, name = hit$entry$name, cfg = cfg, k = k, lote = lote, col = col,
-       cb = .msup_columnas_de_la_base(col), pestana = paste("Supervisión", k$nombre))
+       fuera = length(fuera), cb = .msup_columnas_de_la_base(col), pestana = paste("Supervisión", k$nombre))
 }
 
 .mts_links <- function(cfg) c(`Formulario del supervisor` = cfg$formulario, Encuesta = cfg$encuesta)
@@ -420,6 +477,8 @@ collection_telefonica_supervision_excel <- function(sid, campaign_id = NULL, cor
   leeme <- c(
     sprintf("Supervisión de %s, %s, encuestas %s", x$name, x$k$nombre, .mts_fechas(x$k)),
     sprintf("%d %s elegidos por Monitoreo: %s.", n, if (n == 1L) "caso" else "casos", x$lote$criterio),
+    if (x$fuera) sprintf("%d %s de esa selección no %s en la base, por decisión tomada en Material de campo.", x$fuera,
+                         if (x$fuera == 1L) "sospechoso" else "sospechosos", if (x$fuera == 1L) "entra" else "entran"),
     sprintf("%s, Enumerador y Fecha de la llamada salen de la selección de Monitoreo: no se cambian.", x$cb$llave),
     if (length(completar)) sprintf("Las columnas en gris (%s) se completan desde el barrido y los resultados, buscando por %s.",
                                    paste(completar, collapse = ", "), x$cb$llave),

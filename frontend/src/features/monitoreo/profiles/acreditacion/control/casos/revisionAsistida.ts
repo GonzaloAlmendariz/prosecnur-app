@@ -46,11 +46,17 @@ export function assistedCandidateEvidenceLabel(candidate: MonitoreoAssistedRevie
     return "Coincidencia exacta";
   }
   if (level === "possible") {
-    if (matchType.includes("email") || label.includes("correo")) return "Correo compatible";
+    if (matchType.includes("email") || label.includes("correo")) return detalleDeEvidencia(candidate) ? "Coincidencia parcial" : "Correo compatible";
     if (matchType.includes("code") || label.includes("codigo")) return "Código compatible";
     return "Coincidencia compatible";
   }
   return "Búsqueda manual";
+}
+
+/** "Coincide: carla. Difiere: palacios, bustamante": por qué el motor propone a esta persona. */
+export function detalleDeEvidencia(candidate: MonitoreoAssistedReviewCandidate) {
+  const texto = String(candidate.evidence_label ?? "").trim();
+  return texto.startsWith("Coincide:") ? texto : "";
 }
 
 export function assistedCandidateEvidenceRank(candidate: MonitoreoAssistedReviewCandidate) {

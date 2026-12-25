@@ -1,0 +1,76 @@
+/* Selección múltiple en una tabla: casilla, fila elegida, barra al pie y menú de acciones. */
+.pulso-seleccion-casilla {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin-block: calc((1lh - 24px) / 2);
+  place-items: center;
+  cursor: pointer;
+}
+
+.pulso-seleccion-casilla input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--module-accent, var(--pulso-primary));
+  cursor: pointer;
+}
+
+:is(th, td).is-casilla {
+  width: 40px;
+  padding-inline: 10px 0;
+}
+
+tr.is-seleccionada > * {
+  background-color: var(--module-accent-soft, var(--pulso-surface-2));
+}
+
+.pulso-seleccion-barra {
+  position: sticky;
+  z-index: 2;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: var(--pulso-space-2);
+  padding: 6px 6px 6px var(--pulso-space-3);
+  border: 1px solid var(--module-accent-border, var(--pulso-border-strong));
+  border-radius: var(--pulso-radius-lens, 12px);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-seleccion-cuenta { margin-right: var(--pulso-space-2); }
+
+.pulso-popover.pulso-seleccion-menu { width: 330px; padding: var(--pulso-space-3); }
+
+.pulso-seleccion-menu-cuenta {
+  margin: 0 0 var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-seleccion-opciones { display: grid; margin: var(--pulso-space-2) 0 0; padding: 0; gap: 2px; list-style: none; }
+
+.pulso-seleccion-opciones li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 34px;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 34px;
+  padding: 0 var(--pulso-space-2);
+  border-radius: 8px;
+  font-size: var(--pulso-type-body-size);
+  cursor: pointer;
+}
+
+.pulso-seleccion-opciones li[aria-selected="true"] { background: var(--module-accent-soft, var(--pulso-surface-2)); }
+.pulso-seleccion-opciones li.is-peligro > span { color: var(--pulso-danger-fg); }
+.pulso-seleccion-opciones small,
+.pulso-seleccion-opciones kbd { color: var(--pulso-text-muted); font-family: inherit; font-size: var(--pulso-type-caption-size); }
+.pulso-seleccion-opciones kbd { text-align: right; }
+.pulso-seleccion-vacia { margin: var(--pulso-space-2) 0 0; color: var(--pulso-text-muted); }

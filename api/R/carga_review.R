@@ -337,7 +337,9 @@
     # Códigos que la lista de su pregunta no tiene (carga_review_codigos_fuera.R). No entra en `ready`: Validación
     # decide qué hacer con ellos.
     codigos_fuera = tryCatch(
-      .carga_review_codigos_fuera(pair$data, pair$instrumento),
+      .carga_review_codigos_resueltos(
+        sid, pair$base_nombre, .carga_review_codigos_fuera(pair$data, pair$instrumento), pair$instrumento
+      ),
       error = function(e) {
         message(sprintf("[carga_review] codigos fuera de lista sin leer: %s", conditionMessage(e)))
         NULL

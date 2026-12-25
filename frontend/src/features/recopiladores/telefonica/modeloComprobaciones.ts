@@ -2,6 +2,7 @@
 // Revisión). Cada comprobación lee un dato de la configuración y nombra la pestaña que la resuelve; no se
 // inventa ninguna que la configuración no permita afirmar.
 
+import type { CasoRevisado, RevisionTelefonica } from "../../../api/materialTelefonicaCasos";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { Etapa } from "../campanas/etapas";
@@ -14,6 +15,8 @@ export type Comprobacion = {
   detalle: string;
   seccion: Etapa;
   pestana: string;
+  /** Los casos con el problema, para verlos sin salir de Revisión. */
+  casos?: readonly CasoRevisado[];
 };
 
 function plural(n: number, uno: string, varios: string): string {
@@ -82,5 +85,25 @@ export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacio
       seccion: "preparacion",
       pestana: "plantilla",
     },
+  ];
+}
+
+/**
+ * Lo que se revisa en los casos: sin teléfono válido, teléfono repetido y casos que ya respondieron por otro canal. Marca,
+ * no quita. Sin casos que revisar no agrega filas (ya lo dice "Casos del cliente").
+ */
+export function comprobacionesDeCasos(r: RevisionTelefonica): Comprobacion[] {
+  if (!r.disponible) return [];
+  const fila = (id: string, rotulo: string, x: RevisionTelefonica["repetidos"], bien: string, conCasos: (n: string) => string): Comprobacion => ({
+    id, rotulo, seccion: "preparacion", pestana: "casos",
+    ok: x.disponible && x.casos === 0,
+    detalle: !x.disponible ? x.causa : x.casos === 0 ? bien : conCasos(plural(x.casos, "caso", "casos")),
+    casos: x.lista,
+  });
+  const total = plural(r.total, "caso revisado", "casos revisados");
+  return [
+    fila("sin-telefono", "Teléfono válido", r.sinTelefono, `${total}, todos con un número válido`, (n) => `${n} sin un número válido`),
+    fila("telefono-repetido", "Teléfonos repetidos", r.repetidos, "Ningún número está en más de un caso", (n) => `${n} comparten número con otro`),
+    ...(r.respondieron ? [fila("ya-respondieron", "Respuestas por otro canal", r.respondieron, "Ningún caso respondió por otro canal", (n) => `${n} ya respondieron por otro canal`)] : []),
   ];
 }

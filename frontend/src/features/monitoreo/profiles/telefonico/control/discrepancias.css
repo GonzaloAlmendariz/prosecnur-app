@@ -246,7 +246,8 @@
 
 /* El código (con su proGres debajo), Kobo y la Decisión tienen ancho propio:
  * nunca se cortan. Hoja y Responsable (con su enumerador) se reparten el resto. */
-.mon-dsc-tabla col.is-codigo { width: 140px; }
+.mon-dsc-tabla col.is-casilla { width: 40px; }
+.mon-dsc-tabla col.is-codigo { width: 116px; }
 .mon-dsc-tabla col.is-kobo { width: 104px; }
 .mon-dsc-tabla col.is-decision { width: 172px; }
 

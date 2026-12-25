@@ -5,7 +5,7 @@
 # El libro (constructores comunes en collection_barrido_libro.R, los mismos de la base y del Sheets):
 #   - "Barrido", una fila por caso: identidad (Cod pulso, llave, Origen y Tanda con reemplazo, nombre,
 #     teléfonos, estratos), Responsable, lo que llena el operador (Status, "Teléfono de la encuesta" si la
-#     campaña la enciende, Intentos, Fecha, Observación) y el reemplazo al final. El orden lo puede
+#     campaña la enciende, Intentos, Fecha, el momento de la rellamada, Observación) y el reemplazo al final. El orden lo puede
 #     cambiar el analista; lo del operador y las tres del reemplazo van en ámbar y son lo único editable.
 #   - "Información" (fecha de campo, encuesta, más información, speech de WhatsApp y cada Status con su
 #     definición) e "Incidencias" (Código, Detalle, Encargado, Fecha).
@@ -18,7 +18,11 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v2"
 .MBP_HOJA <- "Barrido"
 # El correlativo interno de Pulso, primera columna en todas las bases reales (RMS, PDM, MDV, CBI).
 .MBP_COD_PULSO <- "Cod pulso"
-.MBP_COLA <- c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Observación")
+.MBP_COLA <- c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Fecha de rellamada",
+               "Hora de rellamada", "Observación")
+# Cuándo pidió la persona que la vuelvan a llamar: Monitoreo arma con ellas la agenda de rellamadas. Se pueden quitar,
+# y sin ellas (o en blanco) el momento se lee de la observación, como en las hojas anteriores.
+.MBP_RELLAMADA <- c("Fecha de rellamada", "Hora de rellamada")
 .MBP_ORIGEN <- c("Muestra", "Respaldo")
 .MBP_CLASES <- c("efectiva", "pendiente", "no_contacto", "rechazo", "invalido")
 .MBP_FILAS_MAX <- 20000L

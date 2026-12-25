@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { apiV2InstrumentoDrill } from "../../../api/validacion";
 import { cargarDetalleCompleto } from "../hallazgos/detalleCompleto";
 import { casosEnFicha, esFichaFisica, filasDeFicha, ordenarPorEncuesta, type FilaDeFicha } from "../hallazgos/fichaFisica";
-import { elementosDeCola, preguntaRevisada, tablaDeCasos } from "../hallazgos/modeloHallazgos";
+import { elementosDeCola, hallazgosPorRegla, preguntaRevisada, tablaDeCasos } from "../hallazgos/modeloHallazgos";
 import type { LimpiezaSummary } from "../types";
 
 export type LecturaDeLaListaDeFicha =
@@ -59,11 +59,11 @@ export function useListaDeFicha(data: LimpiezaSummary | null, baseNombre: string
     }
     let vigente = true;
     setLectura({ fase: "cargando" });
-    const nombres = new Map(elementosDeCola(lectura_).map((e) => [e.id, e.nombre]));
+    const nombres = hallazgosPorRegla(elementosDeCola(lectura_));
     Promise.all([...porHallazgo.entries()].map(async ([id, decisiones]) => {
       const drill = await cargarDetalleCompleto((pagina) => apiV2InstrumentoDrill(id, baseNombre, pagina));
       const item = lectura_.decision_queue.find((q) => q.source_id === id) ?? null;
-      const filas = filasDeFicha({ hallazgoId: id, hallazgo: nombres.get(id) ?? id, decisiones, tabla: tablaDeCasos(drill, item), pregunta: preguntaRevisada(null, drill, item) });
+      const filas = filasDeFicha({ hallazgoId: id, hallazgo: nombres.get(id)?.nombre ?? id, decisiones, tabla: tablaDeCasos(drill, item), pregunta: preguntaRevisada(null, drill, item) });
       const marcados = new Set(decisiones.flatMap((d) => casosEnFicha(d)));
       return { filas, fuera: Math.max(0, marcados.size - filas.length) };
     })).then(

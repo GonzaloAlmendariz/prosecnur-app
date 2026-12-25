@@ -235,8 +235,10 @@ collection_telefonica_config_get <- function(sid, campaign_id = NULL, componente
   cfg <- .mtel_config(s, hit$entry$id)
   out <- .mtel_publica(cfg, hit$entry$id)
   out$barrido <- .mtel_barrido_estado(s, hit$entry$id)
-  # Calculado al leer, no se guarda: cuántos casos de muestra recibe cada operador por cuota.
-  out$reparto <- .mbb_reparto_publico(sid, s, cfg, componente_id, hit$entry$id)
+  en_uso <- .mtrv_config(sid, s, hit$entry, cfg)
+  # Cuántos casos de muestra tiene cada operador por cuota: del reparto en uso o, antes de empezar, de la semilla.
+  out$reparto <- .mbb_reparto_publico(sid, s, en_uso, componente_id, hit$entry$id)
+  out$reparto_en_uso <- list(desde = en_uso$reparto_desde %||% "", se_puede_volver = isTRUE(en_uso$reparto_volver))
   # ADR 0156: las rondas de la campaña; sin rondas declaradas, la ronda 1 en curso.
   rondas <- .mtbc_rondas(s, hit$entry$id)
   out$rondas <- .mtbc_rondas_publicas(rondas)
@@ -252,7 +254,7 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
                                              status = NULL, expected_revision = NULL, observacion = NULL, sensibles = NULL,
                                              fecha_campo = NULL, enlace_encuesta = NULL, mas_informacion = NULL,
                                              speech_whatsapp = NULL, telefono_encuesta = NULL, columnas = NULL, opciones = NULL,
-                                             asignacion = NULL) {
+                                             asignacion = NULL, reparto_de_la_hoja = FALSE) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   cfg <- .mtel_config(s, hit$entry$id)
@@ -292,7 +294,9 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
                 api_error = function(e) stop_api(422, "E_COLLECTION_TELEFONICA_CONFIG_INVALIDA", conditionMessage(e),
                                                  details = e$details))
   asig <- .mtel_asignacion_pedida(cfg, pedida, p, asignacion,
-                                  guardada = .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$asignacion)
+                                  guardada = .mtrv_renombrar_asignacion(
+                                    .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$asignacion,
+                                    .mtrv_renombre(cfg$responsables, pedida$responsables)))
   guardado <- list(campaign_id = hit$entry$id, llave = p$llave,
                    estratos = as.list(p$estratos), telefonos = p$telefonos, reemplazo = p$reemplazo,
                    muestra = pedida$muestra, backup = pedida$backup, responsables = as.list(p$responsables),
@@ -309,7 +313,10 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
   # Las rondas (y la metadata de su base del cliente) no se editan aquí: se conservan tal cual (ADR 0156).
   rondas <- .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$rondas
   if (!is.null(rondas)) guardado$rondas <- rondas
+  # Igual con la diferencia frente a la hoja que se decidió conservar (collection_telefonica_casos.R).
+  guardado$hoja_conservada <- .mtel_config_cruda(s$material_telefonica_config, hit$entry$id)$hoja_conservada
   session_set(sid, "material_telefonica_config", .mtel_config_con(s$material_telefonica_config, hit$entry$id, guardado))
+  .mtrv_aplicar(sid, s, hit$entry, desde_hoja = isTRUE(reparto_de_la_hoja))
   collection_telefonica_config_get(sid, hit$entry$id)
 }
 

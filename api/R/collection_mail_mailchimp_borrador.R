@@ -22,13 +22,16 @@
   if (is.na(x)) "" else x
 }
 
-# Etiqueta a excluir: la pedida o, en un recordatorio, «Respondió». Un valor
-# vacío cuenta como no dado: un recordatorio sin exclusión le llegaría a quien
-# ya respondió, que es justo lo que este flujo existe para evitar.
-.mc_exclude_tag <- function(send, exclude_tag = NULL) {
+# Etiqueta a excluir: la pedida o la de quienes respondieron, en un recordatorio
+# y en la invitación de la segunda ronda en adelante. Un valor vacío cuenta como
+# no dado: sin exclusión le llegaría a quien ya respondió. La palabra sola
+# ("Respondió") se completa con la campaña (collection_mail_etiquetas.R).
+.mc_exclude_tag <- function(session, campaign, send, exclude_tag = NULL, base = NULL) {
   v <- .mc_text_arg(exclude_tag)
-  if (nzchar(v)) return(v)
-  if (identical(send$kind, "recordatorio")) .MC_TAG_DEFAULT else NULL
+  base <- .mseg_chr(base, .MC_TAG_DEFAULT)
+  if (nzchar(v) && !(v %in% c(base, .MC_TAG_DEFAULT))) return(v)
+  rel <- tryCatch(.macr_relacion_de_correo(session, .mcamp_registry(session), campaign$campaign_id), error = function(e) NULL)
+  if (nzchar(v) || identical(send$kind, "recordatorio") || isTRUE(rel$ronda > 1L)) .metq_respondio(session, campaign, base) else NULL
 }
 
 # Segmento de la campaña: con la etiqueta del público y, si hay, sin la
@@ -108,8 +111,8 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
     stop_api(422, "E_COLLECTION_MAIL_REVIEW_BLOCKING", trimws(paste("No se puede crear el borrador.", motivo)),
              details = list(checks = errores))
   }
-  tag <- .mc_audience_tag(campaign, tag)
-  exclude <- .mc_exclude_tag(send, exclude_tag)
+  tag <- .mc_audience_tag(session, campaign, tag)
+  exclude <- .mc_exclude_tag(session, campaign, send, exclude_tag, .mseg_get(sid)$tag)
   # Grupo de control (collection_mail_reglas.R): no recibe ningún envío.
   control <- .mreg_exclusion_borrador(sid, campaign)
 
@@ -145,16 +148,17 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
   title <- sprintf("%s, %s%s", campaign$name %||% campaign$campaign_id, tolower(send$label %||% send$send_id),
                    .mc_text_arg(title_suffix))
   subject <- as.character(r$rendered$subject %||% tpl$subject %||% "")[1]
-  created <- .mc_call("POST", "/campaigns", key, body = list(
+  created <- .mcint_crear(sid, key, campaign$campaign_id, list_id, title, body = list(
     type = "regular",
     recipients = list(list_id = list_id, segment_opts = .mc_segment_opts(tag_id, exclude_id, group_id, control_id)),
     settings = list(subject_line = subject, preview_text = as.character(r$rendered$preheader %||% "")[1],
                     title = title, from_name = from_name, reply_to = reply_to)
-  ))
-  mc_id <- as.character(created$id %||% "")[1]
-  web_id <- as.character(created$web_id %||% "")[1]
-  .mc_call("PUT", sprintf("/campaigns/%s/content", mc_id), key, body = list(html = hosted$html))
-  info <- .mc_call("GET", sprintf("/campaigns/%s", mc_id), key, query = list(fields = "recipients.recipient_count,web_id"))
+  ), html = hosted$html)
+  mc_id <- created$id
+  web_id <- created$web_id
+  # Ya existe con su contenido: no saber a cuántos llega no impide registrarlo.
+  info <- tryCatch(.mc_call("GET", sprintf("/campaigns/%s", mc_id), key, query = list(fields = "recipients.recipient_count,web_id")),
+                   error = function(e) list())
   if (!nzchar(web_id)) web_id <- as.character(info$web_id %||% "")[1]
   out <- list(
     ok = TRUE,
@@ -164,12 +168,17 @@ collection_mail_mailchimp_campaign_draft <- function(sid, campaign_id = NULL, se
     recipient_count = as.integer(info$recipients$recipient_count %||% NA_integer_),
     subject = subject,
     title = title,
-    images_uploaded = hosted$uploaded
+    images_uploaded = hosted$uploaded,
+    recuperado = created$recuperado
   )
   # El borrador de un envío (no el de una lista de prueba ni el de un grupo de horario) queda en el proyecto
   # para el recorrido de Envío por Mailchimp (collection_mail_mailchimp_ruta.R).
-  if (isTRUE(registrar)) .mruta_registrar_borrador(sid, campaign$campaign_id, send$send_id, out, list_id)
+  if (isTRUE(registrar)) {
+    .mruta_registrar_borrador(sid, campaign$campaign_id, send$send_id,
+                              c(out, list(from_name = from_name, reply_to = reply_to, huella = .mborr_huella(r$rendered))), list_id, tag)
+  }
   # Toda campaña creada queda atada a su envío del plan, para que Monitoreo la nombre igual.
-  .mc_envios_registrar(sid, mc_id, campaign, send, uso = uso, grupo = grupo)
+  .mc_envios_registrar(sid, mc_id, campaign, send, uso = uso, grupo = grupo, etiqueta = tag, excluye = exclude)
+  .mcint_cerrar(sid, title)
   out
 }

@@ -203,3 +203,23 @@ test_that("la base recibida y la base limpia van en los archivos del .pulso", {
   s$estudio$bases$principal$limpieza <- NULL
   expect_false("DATA_RECIBIDA" %in% .pulso_collect_input_fids(s))
 })
+
+test_that("reabrir una base codificada retira la codificación aplicada y vuelve a la recibida", {
+  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("readxl")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  est <- .sobrevive_estudio_limpio(sid)
+  formulario <- session_get(sid)$estudio$bases$principal$xlsform_file_id
+  .sobrevive_codificar(sid, est)
+
+  limpieza_revertir_promocion(sid, "principal", retirar_codificacion = TRUE)
+  s <- session_get(sid)
+  base <- s$estudio$bases$principal
+  expect_identical(base$data_file_id, est$recibida_fid)
+  expect_identical(base$xlsform_file_id, formulario)
+  expect_false(isTRUE(base$limpieza$enabled))
+  # Codificación pide aplicarse de nuevo y las decisiones de limpieza siguen.
+  expect_false(isTRUE(s$codif_por_base$principal$aplicado))
+  expect_length(validacion_scope_get(sid, "principal")$limpieza_draft, 1L)
+})

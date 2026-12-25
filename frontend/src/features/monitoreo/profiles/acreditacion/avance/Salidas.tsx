@@ -67,6 +67,7 @@ export function tablaDeAcreditacionDelCliente(tarjetas: readonly AcreditacionAdv
   return {
     cabecera: [...base.cabecera, "Mínimo esperado", "Cumplimiento del mínimo", "Faltan para el mínimo"],
     numericas: [...base.numericas, true, true, true],
+    segunMetas: [undefined, undefined, undefined, undefined, "con-metas", "con-metas", "con-metas"],
     filas: tarjetas.map((c, indice) => ({
       clave: c.id,
       celdas: [

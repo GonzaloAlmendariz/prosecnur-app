@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { camposAjenos, insertarCampo, mismoGuion, minutosDeLectura, mover, problemasDelGuion, rellenosPendientes, statusPorClase, trozosDe } from "./modeloGuion";
+import { camposAjenos, estudioEnLaLlamada, insertarCampo, mismoGuion, minutosDeLectura, mover, problemasDelGuion, rellenosPendientes, resumenDeLectura, statusPorClase, trozosDe } from "./modeloGuion";
+
+describe("lectura y nombre del estudio", () => {
+  const g = (palabras: number) => ({ pasos: [{ id: "a", titulo: "Saludo", texto: Array(palabras).fill("hola").join(" ") }], objeciones: [] });
+  it("la duración se lee como una frase", () => {
+    expect(resumenDeLectura(g(20))).toBe("1 paso, menos de 1 minuto de lectura en voz alta.");
+    expect(resumenDeLectura(g(150))).toBe("1 paso, cerca de 1 minuto de lectura en voz alta.");
+    expect(resumenDeLectura(g(450))).toBe("1 paso, cerca de 3 minutos de lectura en voz alta.");
+  });
+  it("el nombre de la llamada manda sobre el de la Ficha y su cambio queda por guardar", () => {
+    expect(estudioEnLaLlamada({ estudio: " Encuesta de servicio " }, "Proyecto interno")).toBe("Encuesta de servicio");
+    expect(estudioEnLaLlamada({ estudio: "" }, "Proyecto interno")).toBe("Proyecto interno");
+    expect(mismoGuion({ ...g(1), estudio: "A" }, { ...g(1), estudio: "B" })).toBe(false);
+    expect(mismoGuion(g(1), { ...g(1), estudio: "" })).toBe(true);
+  });
+});
 
 const CAMPOS = ["Nombre", "Operador", "Estudio"];
 
