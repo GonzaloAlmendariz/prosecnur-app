@@ -87,11 +87,11 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
   });
 
   it("los diálogos del plan del estudio se abren por su dirección, sobre la lista", () => {
-    for (const panel of ["envios-por-campana", "rendimiento-por-envio"]) {
-      const r = ir({ panel });
-      expect(r.vista).toBe("lista");
-      expect(r.reescribir).toBeNull();
-    }
+    const r = ir({ panel: "envios-por-campana" });
+    expect(r.vista).toBe("lista");
+    expect(r.reescribir).toBeNull();
+    // El rendimiento por envío se ve en Monitoreo (ADR 0166): ya no es un diálogo de la portada.
+    expect(ir({ panel: "rendimiento-por-envio" }).reescribir).toEqual({});
   });
 
   it("si `campana` y `modo` discrepan, manda la campaña", () => {

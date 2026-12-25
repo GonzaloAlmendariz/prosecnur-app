@@ -7,6 +7,9 @@
 
 export const ETAPAS = ["preparacion", "revision", "salida", "seguimiento", "cierre"] as const;
 export type Etapa = (typeof ETAPAS)[number];
+export const ROTULO_DE_ETAPA: Readonly<Record<Etapa, string>> = {
+  preparacion: "Preparación", revision: "Revisión", salida: "Salida a campo", seguimiento: "Seguimiento", cierre: "Cierre",
+};
 
 export type DestinoDeEtapa = { seccion: Etapa; pestana: string };
 

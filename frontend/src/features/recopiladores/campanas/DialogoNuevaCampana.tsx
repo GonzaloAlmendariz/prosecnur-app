@@ -36,7 +36,7 @@ import { NOMBRE_CAMPANA_AULAS, NOMBRE_CAMPANA_TELEFONICA, NOMBRE_CAMPANA_TERRITO
 import { eleccionDeFase, faseParaCrear } from "../territorial/fasesDelEnvio";
 import { useEnviosTerritoriales } from "../territorial/useEnviosTerritoriales";
 import { campanaHomonima, nombreDeLaRonda } from "./nombreUnico";
-import { ICONO_DEL_TIPO } from "./TarjetaDeCampana";
+import { ICONO_DEL_TIPO } from "./tiposDeCampana";
 import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
 import "../correos/correosCampanas.css";
 import "./campanas.css";

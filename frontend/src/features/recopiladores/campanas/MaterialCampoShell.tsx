@@ -37,27 +37,27 @@ import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
 import type { FaseTerritorial } from "../../../api/materialTerritorial";
 import { accionesDeCampana, type IdDeAccion } from "./accionesDeCampana";
 import { CabeceraDeCampana } from "./CabeceraDeCampana";
-import { seccionesDelTipo } from "./TarjetaDeCampana";
+import { seccionesDelTipo } from "./tiposDeCampana";
 import type { Etapa } from "./etapas";
 import { clavesQueCierran, etapasCerradasDe } from "./etapasDeMaterial";
-import { useAsignadasTerritorial } from "./useAsignadasTerritorial";
 import { CampanaCorreoShell } from "./CampanaCorreoShell";
 import { DialogoNuevaCampana, type Resultado } from "./DialogoNuevaCampana";
 import { DialogoFormulariosDeControl } from "../../formulariosConexion/DialogoFormulariosDeControl";
 import { DialogoRenombrarCampana } from "./DialogoRenombrarCampana";
 import { RUTA_MATERIAL_CAMPO, direccionDeApertura, hrefDeCampana, searchDeCampanas } from "./direccionDeCampanas";
 import { ListaDeCampanas, type AvisoDeLaLista } from "./ListaDeCampanas";
-import { useMiniaturasDeCorreo } from "./miniaturaDeCorreo";
 import { ID_CAMPANA_AULAS, campanaPorId, exportadosDe, idDeCorreo, refDeCorreo } from "./modeloRegistro";
 import { subtituloDeCampana } from "./nombreUnico";
 import "./movimiento.css";
 
 /** Donde Monitoreo calcula y sigue los lotes de supervisión (ADR 0125 A3). */
 const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
+/** El rendimiento de los envíos de correo (ADR 0166). */
+const A_MONITOREO_CORREO = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "control", pestana: "correo" });
 import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
 import { DialogoCanalesPorPublico } from "./canales/DialogoCanalesPorPublico";
 import { DialogoCalendarioDeEnvios } from "./DialogoCalendarioDeEnvios";
-import { resolverVistaDeCampanas } from "./redirecciones";
+import { PANEL_RENDIMIENTO_LEGADO, resolverVistaDeCampanas } from "./redirecciones";
 import { useRegistroDeCampanas } from "./useRegistroDeCampanas";
 
 /** «Importar un correo existente» desde «Nueva campaña»: crea la campaña y la abre. */
@@ -101,7 +101,6 @@ export function MaterialCampoShell() {
   const onEscrito = useCallback(() => { void recargar(); }, [recargar]);
   const campanasAcc = useCampanas({ onEscrito });
   const correos = useCorreosStore((s) => s.campanas);
-  const miniaturasDeCorreo = useMiniaturasDeCorreo(correos);
   const presets = useCorreosStore((s) => s.presets);
   const miniaturas = useCorreosStore((s) => s.miniaturas);
   const ocupadoCorreos = useCorreosStore((s) => s.ocupado === "campanas");
@@ -151,9 +150,13 @@ export function MaterialCampoShell() {
     navigate({ pathname: location.pathname, search }, { replace: true });
   }, [location.pathname, location.search, navigate, resolucion, direccion?.modo, registro]);
 
+  // "Rendimiento por envío" se ve en Monitoreo (ADR 0166): una dirección guardada llega a su vista de hoy.
+  useEffect(() => {
+    if (direccion?.panel === PANEL_RENDIMIENTO_LEGADO) navigate(A_MONITOREO_CORREO, { replace: true });
+  }, [direccion?.panel, navigate]);
+
   const vista = resolucion && !resolucion.reescribir ? resolucion.vista : null;
   const abierta = vista?.vista === "campana" ? vista.campana : null;
-  const asignadasTerritorial = useAsignadasTerritorial((registro?.campaigns ?? []).some((c) => c.tipo === "territorial" && !c.archived), Boolean(vista) && !abierta);
 
   // Volver a la lista relee el registro: lo que se hizo dentro de la campaña
   // (sembrar, preparar accesos, entregar) cambia su tarjeta.
@@ -459,12 +462,16 @@ export function MaterialCampoShell() {
         onCalendarioDeEnvios={(registro?.campaigns ?? []).some((c) => c.tipo === "correo" && !c.archived) ? calendarioDeEnvios.abrir : undefined}
         onCanalesPorPublico={modosDelEstudio?.material.proposito === "acreditacion" ? canalesPorPublico.abrir : undefined}
         onReintentar={() => { void recargar(false); }}
-        miniaturas={miniaturasDeCorreo}
         asuntos={asuntos}
-        asignadasTerritorial={asignadasTerritorial}
         ocupado={reg.ocupado}
-        onCerrarEtapas={(campana, etapas) => {
-          void reg.cerrarEtapas(campana, etapas).then((out) => { if (!out.ok) setAviso({ tono: "error", texto: out.mensaje }); });
+        onCerrarEtapas={(cierres) => {
+          // Una campaña a la vez: cada cierre devuelve la revisión con que se guarda el siguiente.
+          void (async () => {
+            for (const { campana, etapas } of cierres) {
+              const out = await reg.cerrarEtapas(campana, etapas);
+              if (!out.ok) return setAviso({ tono: "error", texto: out.mensaje });
+            }
+          })();
         }}
         hrefSeguimiento={(registro?.campaigns ?? []).some((c) => c.tipo === "correo" && !c.archived)
           ? `${RUTA_MATERIAL_CAMPO}${searchDeCampanas("", { modo: "correo", seccion: SECCION_SEGUIMIENTO })}`

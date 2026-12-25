@@ -59,11 +59,11 @@ export const ROTULO_DEL_TIPO: Readonly<Record<TipoDeCampana, string>> = {
 
 /** Qué es cada tipo, en una línea, para «Nueva campaña». */
 export const QUE_ES_EL_TIPO: Readonly<Record<TipoDeCampana, string>> = {
-  aulas: "Fichas con QR por curso-horario, accesos, paquetes y entrega a Monitoreo.",
-  territorial: "Fichas y hojas de zona por UMP desde la muestra de Hojas de ruta; el avance se sigue en Monitoreo.",
-  correo: "Un correo para un grupo, con sus envíos, para Mailchimp o SurveyMonkey.",
-  telefonica: "La plantilla del barrido de un listado de casos; Monitoreo lee el Sheets que llena el equipo.",
-  supervision: "La base para volver a llamar a los casos de un lote que eligió Monitoreo; Monitoreo lee el veredicto.",
+  aulas: "Fichas con enlace y QR por curso-horario, y sus paquetes de entrega.",
+  territorial: "Fichas de UMP, hojas de zona y de ruteo, y su encuestador.",
+  correo: "Invitación y recordatorios para un público, con el enlace de cada persona.",
+  telefonica: "Libro de barrido con los casos, el guion y su operador.",
+  supervision: "Base para volver a llamar a los casos de un lote que eligió Monitoreo.",
 };
 
 export function idDeCorreo(campaignId: string): string {
