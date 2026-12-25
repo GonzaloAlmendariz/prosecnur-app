@@ -201,7 +201,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
         <p className="rec-contactos-aviso" role="status">{enlace.resultado.aviso}</p>
       ) : null}
       {enlace.error || enlace.resultado ? null : sinEfectivos ? (
-        <p className="rec-contactos-enlace-estado">Sin contactos efectivos no hay a quién darle enlace.</p>
+        <p className="rec-contactos-enlace-estado">Ningún contacto tiene un correo válido.</p>
       ) : conEnlace > 0 ? (
         <p className="rec-contactos-enlace-estado" role="status">
           {formatoConteoDe(conEnlace, "contacto ya tiene", "contactos ya tienen")} su enlace. Generar de nuevo los conserva.

@@ -1,9 +1,9 @@
 // Material de campo > Correo > Origen > Reglas (ADR 0155 §5, prototipo v42 `correo.origen.reglas`).
 //
 // Quién recibe y quién no, además de lo que dice la lista importada. Cada regla dice si se aplica y de dónde sale:
-//   - Fuera del envío: las filas sin correo, con correo inválido o repetido (la partición de Contactos, ADR 0112);
+//   - Reciben la invitación: la cuenta única del motor (collection_mail_cuenta.R), con cada motivo por el que alguien no recibe;
 //   - Prueba de horario: la de Seguimiento › Prueba de horarios (sorteo con semilla por persona);
-//   - No contactar: las bajas y los rebotes, que Mailchimp nunca envía;
+//   - No contactar: a quienes el equipo decidió no escribir; las bajas y los rebotes los deja fuera Mailchimp;
 //   - Siempre reciben y Grupo de control: por campaña, con su motor (collection_mail_reglas.R) y una sección cada una
 //     (ReglaSiempreReciben, ReglaGrupoDeControl). Sólo en campañas de Mailchimp: en otra plataforma se dice por qué.
 //
@@ -13,7 +13,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { apiMailContactos, type ResumenDeContactos } from "../../../api/mailContactos";
+import { apiMailContactos, type FiltroDeEstado, type ResumenDeContactos } from "../../../api/mailContactos";
+import type { CuentaDeDestinatarios } from "../../../api/mailDestinatarios";
 import { apiGuardarReglas, apiReglasDeCampana, apiSortearControl, type CambioDeReglas, type ReglasDeCampana } from "../../../api/mailReglas";
 import { apiSeguimiento, type HorarioSeguimiento } from "../../../api/mailSeguimiento";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -21,6 +22,8 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
 import { ListChecks } from "../../../vendor/lucide-react";
+import { verEnContactos } from "./contactos/store";
+import { MotivosFuera } from "./MotivosFuera";
 import { fechaDelHito } from "./AprobacionDelCliente";
 import { ReglaGrupoDeControl } from "./ReglaGrupoDeControl";
 import { ReglaSiempreReciben } from "./ReglaSiempreReciben";
@@ -44,8 +47,6 @@ type Props = {
   hrefHorarios: string;
   onListo?: (listo: boolean) => void;
 };
-
-type Exclusion = { id: string; motivo: string; personas: number };
 
 export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios, onListo }: Props) {
   const navigate = useNavigate();
@@ -89,16 +90,15 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
 
   if (!datos) return <p className="rec-reg-nota" role="status">Leyendo las reglas</p>;
   const r = datos.resumen;
-  const exclusiones: Exclusion[] = r ? [
-    { id: "sin_correo", motivo: "Sin correo", personas: r.sin_correo },
-    { id: "correo_invalido", motivo: "Correo inválido", personas: r.correo_invalido },
-    { id: "repetidos", motivo: "Repetido en otra fila", personas: r.repetidos },
-  ] : [];
   const h = datos.horario;
   const enHorario = Boolean(h && h.campanas.includes(campaignId));
   const reglas = datos.reglas;
-  const enControl = reglas?.control.activo ? reglas.control.personas : 0;
-  const reciben = r ? r.efectivos - enControl : 0;
+  // Las reglas traen la cuenta al día después de cada cambio; sin ellas (otra plataforma), la de la lista.
+  const cuenta: CuentaDeDestinatarios | null = datos.cargados ? reglas?.cuenta ?? r?.cuenta ?? null : null;
+  const ver = (estado: FiltroDeEstado) => {
+    verEnContactos(campaignId, estado);
+    navigate(hrefContactos);
+  };
 
   return (
     <Panel
@@ -109,22 +109,11 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
     >
       <section className="rec-reg-regla" data-qa-geometry-member aria-labelledby="rec-reg-fuera">
         <div className="rec-reg-cabeza">
-          <h4 id="rec-reg-fuera">Fuera del envío</h4>
-          {datos.cargados && r ? <EstadoChip label={`Reciben la invitación: ${formatoConteoDe(reciben, "persona")}`} tone="success" /> : <EstadoChip label="Sin lista" tone="neutral" />}
+          <h4 id="rec-reg-fuera">Reciben la invitación</h4>
+          {cuenta ? <EstadoChip label={`${formatoConteo(cuenta.reciben)} de ${formatoConteoDe(cuenta.importados, "fila")} de la lista`} tone="success" /> : <EstadoChip label="Sin lista" tone="neutral" />}
         </div>
-        {datos.cargados && r ? (
-          <>
-            <ul className="rec-reg-exclusiones" aria-label="Filas de la lista que quedan fuera del envío">
-              {exclusiones.map((x) => (
-                <li key={x.id}>
-                  <EstadoChip label={`${x.motivo}: ${formatoConteo(x.personas)}`} tone={x.personas > 0 ? "warn" : "neutral"} />
-                </li>
-              ))}
-            </ul>
-            {enControl > 0 ? (
-              <p className="rec-reg-nota">Sin las {formatoConteoDe(enControl, "persona")} del grupo de control, que no reciben ningún envío.</p>
-            ) : null}
-          </>
+        {cuenta ? (
+          <MotivosFuera cuenta={cuenta} onVer={ver} />
         ) : (
           <p className="rec-reg-nota">
             {datos.falla ?? "La campaña no tiene lista de contactos: las exclusiones se cuentan al importarla."}{" "}
@@ -149,12 +138,16 @@ export function ReglasDeDestinatarios({ campaignId, hrefContactos, hrefHorarios,
       <section className="rec-reg-regla" data-qa-geometry-member aria-labelledby="rec-reg-baja">
         <div className="rec-reg-cabeza">
           <h4 id="rec-reg-baja">No contactar</h4>
-          <EstadoChip label="La aplica Mailchimp" tone="neutral" />
+          <EstadoChip label={cuenta?.no_contactar ? formatoConteoDe(cuenta.no_contactar, "persona") : "Nadie"} tone="neutral" />
         </div>
-        <p className="rec-reg-nota">Las bajas de la audiencia y los correos que rebotan no reciben: Mailchimp no les envía, aunque estén en la lista.</p>
+        <p className="rec-reg-nota">
+          Se marca en la ficha de cada persona o sobre varias de la lista, y vale en todas las campañas de correo del estudio. Mailchimp
+          deja fuera, además, las bajas de la audiencia y los correos que rebotan.{" "}
+          <PulsoButton variant="link" size="sm" onClick={() => ver(cuenta?.no_contactar ? "no_contactar" : "todos")}>Abrir la lista</PulsoButton>
+        </p>
       </section>
 
-{reglas ? (
+      {reglas ? (
         <>
           <ReglaSiempreReciben reglas={reglas} ocupado={ocupado} onGuardar={guardar} />
           <ReglaGrupoDeControl reglas={reglas} ocupado={ocupado} onGuardar={guardar} onSortear={sortear} />

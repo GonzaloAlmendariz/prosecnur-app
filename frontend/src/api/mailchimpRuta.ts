@@ -5,6 +5,7 @@
 
 import { apiFetch, handle, headers } from "./core";
 import { normalizarAnteriores, normalizarDiferencias, type BorradorAnterior, type DiferenciaDelBorrador } from "./mailchimpBorradores";
+import { normalizarCuenta, type CuentaDeDestinatarios } from "./mailDestinatarios";
 import { normalizarRevisionDeFormularioKobo, type RevisionDeFormularioKobo } from "./mailContactos";
 
 type Registro = Record<string, unknown>;
@@ -125,6 +126,8 @@ export type EstadoDeLaRuta = {
     otro_publico: number;
     rechazaron: number;
   };
+  /** De las filas importadas a quienes reciben la invitación; `null` sin lista. */
+  cuenta: CuentaDeDestinatarios | null;
   encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string; survey_id: string };
   reglas: {
     control_activo: boolean;
@@ -257,6 +260,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       otro_publico: num(co.otro_publico),
       rechazaron: num(co.rechazaron),
     },
+    cuenta: normalizarCuenta(r.cuenta),
     encuesta: {
       plataforma: str(en.plataforma),
       formulario: str(en.formulario),

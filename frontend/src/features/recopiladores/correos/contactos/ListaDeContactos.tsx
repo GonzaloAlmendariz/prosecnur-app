@@ -9,12 +9,22 @@
 // panel, que es el único dueño. Las columnas que no caben se desplazan en
 // horizontal dentro de la tabla, con la sombra que avisa que hay más.
 
+import { useMemo, useRef, type ReactNode } from "react";
+
 import type { ColumnaDeContactos, FiltroDeEstado, FiltroDeRespuesta, PaginaDeContactos } from "../../../../api/mailContactos";
+import { MOTIVOS_NO_CONTACTAR, type CuentaDeDestinatarios, type MotivoNoContactar } from "../../../../api/mailDestinatarios";
+import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
+import { AccionesDeSeleccion } from "../../../../components/seleccion/AccionesDeSeleccion";
+import type { AccionDeSeleccion } from "../../../../components/seleccion/accionesModelo";
+import { CasillaDeSeleccion } from "../../../../components/seleccion/CasillaDeSeleccion";
+import { useSeleccionDeFilas } from "../../../../components/seleccion/useSeleccionDeFilas";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Users } from "../../../../vendor/lucide-react";
 import { TableScroll } from "../../TableScroll";
-import { ETIQUETA_DE_ESTADO, cifraDeLaLista, columnasDeLaLista, paginas, rangoDePagina, textoDeRespuesta } from "./modeloContactos";
+import { ROTULO_DEL_RENGLON, motivosFuera, quedanFuera } from "../cuentaDeDestinatarios";
+import { cifraDeLaLista, columnasDeLaLista, paginas, rangoDePagina, textoDeRespuesta } from "./modeloContactos";
 import { useContactosStore } from "./store";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 
@@ -27,15 +37,31 @@ type Props = {
   conFiltros: boolean;
   /** Efectivos del mismo corte (los filtros del tablero); `null` si no aplica. */
   efectivos: number | null;
+  cuenta: CuentaDeDestinatarios | null;
+  /** Los filtros del perfil, que también rigen aquí. */
+  filtros?: ReactNode;
+  /** La fila con la ficha abierta. */
+  abierta: number | null;
+  onAbrir: (fila: number) => void;
+  onMarcar: (correos: readonly string[], motivo: MotivoNoContactar | null) => Promise<void>;
 };
 
-const ESTADOS: { id: FiltroDeEstado; label: string }[] = [
-  { id: "todos", label: "Todos los estados" },
-  { id: "efectivo", label: "Efectivos" },
-  { id: "sin_correo", label: "Sin correo" },
-  { id: "correo_invalido", label: "Correo inválido" },
-  { id: "repetido", label: "Repetidos" },
-];
+/** Solo los estados que tienen a alguien, más el elegido aunque se haya quedado sin nadie. */
+export function opcionesDeEstado(cuenta: CuentaDeDestinatarios | null, elegido: FiltroDeEstado): { id: FiltroDeEstado; label: string }[] {
+  const con = (label: string, n: number) => `${label} (${formatoConteo(n)})`;
+  const opciones: { id: FiltroDeEstado; label: string }[] = [{ id: "todos", label: "Todos los estados" }];
+  if (cuenta) {
+    opciones.push({ id: "reciben", label: con("Reciben", cuenta.reciben) });
+    if (quedanFuera(cuenta)) opciones.push({ id: "fuera", label: con("No reciben", quedanFuera(cuenta)) });
+    for (const m of motivosFuera(cuenta)) opciones.push({ id: m.id, label: con(m.rotulo, m.personas) });
+  }
+  if (!opciones.some((o) => o.id === elegido)) {
+    opciones.push({ id: elegido, label: elegido === "fuera" ? "No reciben" : elegido === "todos" ? "Todos los estados" : ROTULO_DEL_RENGLON[elegido] });
+  }
+  return opciones;
+}
+
+const MOTIVOS = Object.keys(MOTIVOS_NO_CONTACTAR) as MotivoNoContactar[];
 
 const RESPUESTAS: { id: FiltroDeRespuesta; label: string }[] = [
   { id: "todos", label: "Respondieron o no" },
@@ -44,7 +70,7 @@ const RESPUESTAS: { id: FiltroDeRespuesta; label: string }[] = [
   { id: "parcial", label: "A medias" },
 ];
 
-export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, error, conFiltros, efectivos }: Props) {
+export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, error, conFiltros, efectivos, cuenta, filtros, abierta, onAbrir, onMarcar }: Props) {
   const busqueda = useContactosStore((s) => s.busqueda);
   const estado = useContactosStore((s) => s.estado);
   const respondio = useContactosStore((s) => s.respondio);
@@ -56,6 +82,21 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
   const ultima = lista ? paginas(lista.per_page, total) : 1;
   const hayCriterio = Boolean(busqueda.trim()) || estado !== "todos" || respondio !== "todos";
   const otrasColumnas = lista ? lista.columnas.length > columnas.length : false;
+
+  // Solo se elige a quien tiene un correo propio en la lista: las demás filas no reciben de todos modos.
+  const elegibles = useMemo(() => (lista?.rows ?? []).filter((f) => f.estado === "efectivo"), [lista?.rows]);
+  const seleccion = useSeleccionDeFilas(useMemo(() => elegibles.map((f) => String(f.fila)), [elegibles]));
+  const marco = useRef<HTMLDivElement>(null);
+  const elegidas = elegibles.filter((f) => seleccion.esta(String(f.fila)));
+  const marcadas = elegidas.filter((f) => f.no_contactar);
+  const aplicar = (filas: typeof elegidas, motivo: MotivoNoContactar | null) => onMarcar(filas.map((f) => f.email), motivo).then(seleccion.limpiar);
+  const acciones: AccionDeSeleccion[] = [
+    { id: "volver", rotulo: "Volver a contactar", aplica: marcadas.length, ejecutar: () => aplicar(marcadas, null) },
+    ...MOTIVOS.map((m) => {
+      const suyas = elegidas.filter((f) => f.no_contactar !== m);
+      return { id: m, rotulo: `No contactar: ${MOTIVOS_NO_CONTACTAR[m].charAt(0).toLocaleLowerCase("es")}${MOTIVOS_NO_CONTACTAR[m].slice(1)}`, sinonimos: ["baja", "excluir"], aplica: suyas.length, ejecutar: () => aplicar(suyas, m) };
+    }),
+  ];
 
   return (
     <section className="rec-contactos-seccion" aria-labelledby="rec-contactos-lista-titulo" data-testid="contactos-lista">
@@ -81,7 +122,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
             />
           </label>
           <select aria-label="Estado del contacto" value={estado} onChange={(e) => st().setEstado(e.target.value as FiltroDeEstado)}>
-            {ESTADOS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            {opcionesDeEstado(cuenta, estado).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
           <select
             aria-label="Si respondió"
@@ -97,6 +138,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
           ) : null}
         </div>
       </header>
+      {filtros}
 
       {error ? (
         <div className="rec-contactos-vacio-caja is-error" role="alert" data-qa-geometry-capacity="owned">
@@ -123,12 +165,13 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
           ) : null}
         </div>
       ) : lista ? (
-        <>
+        <div ref={marco} className="rec-contactos-lista-marco">
           <TableScroll className="rec-contactos-tabla-scroll rec-contactos-lista-scroll" aria-busy={cargando || undefined}>
             <table className="rec-contactos-tabla rec-contactos-lista-tabla">
               <caption className="pulso-sr-only">Contactos, {rangoDePagina(lista.page, lista.per_page, total)}</caption>
               <thead>
                 <tr>
+                  <th scope="col" className="is-casilla"><CasillaDeSeleccion seleccion={seleccion} nombre="Seleccionar los contactos de esta página" /></th>
                   <th scope="col">Correo</th>
                   <th scope="col">Nombre</th>
                   <th scope="col">Estado</th>
@@ -137,14 +180,28 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
                   {columnas.map((c) => <th key={c.key} scope="col">{c.label}</th>)}
                 </tr>
               </thead>
-              <tbody>
+              <tbody data-filas-reenvian="" data-clic-delegado="la fila entera reenvía al botón del correo; el teclado entra por ese botón" onClick={alClicDeFilaQueReenvia}>
                 {lista.rows.map((fila) => (
-                  <tr key={fila.fila}>
-                    <td className="rec-contactos-correo">{fila.email || <span className="rec-contactos-sin">sin correo</span>}</td>
+                  <tr
+                    key={fila.fila}
+                    className={seleccion.esta(String(fila.fila)) ? "is-seleccionada" : undefined}
+                    aria-current={fila.fila === abierta ? "true" : undefined}
+                  >
+                    <td className="is-casilla">
+                      {fila.estado === "efectivo" ? <CasillaDeSeleccion seleccion={seleccion} clave={String(fila.fila)} nombre={`Seleccionar ${fila.email}`} /> : null}
+                    </td>
+                    <th scope="row" className="rec-contactos-correo">
+                      {fila.estado === "efectivo" ? (
+                        <button type="button" onClick={() => onAbrir(fila.fila)}>{fila.email}</button>
+                      ) : fila.email || <span className="rec-contactos-sin">sin correo</span>}
+                    </th>
                     <td>{fila.nombre || <span className="rec-contactos-sin">—</span>}</td>
                     <td>
-                      <span className={`rec-contactos-estado is-${fila.estado ?? "desconocido"}`}>
-                        {fila.estado ? ETIQUETA_DE_ESTADO[fila.estado] : "—"}
+                      <span
+                        className={`rec-contactos-estado is-${fila.renglon ?? "desconocido"}`}
+                        title={fila.no_contactar ? MOTIVOS_NO_CONTACTAR[fila.no_contactar] : undefined}
+                      >
+                        {fila.renglon ? ROTULO_DEL_RENGLON[fila.renglon] : "—"}
                       </span>
                     </td>
                     <td className="rec-contactos-codigo">
@@ -161,6 +218,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
               </tbody>
             </table>
           </TableScroll>
+          <AccionesDeSeleccion seleccion={seleccion} acciones={acciones} unidad={["contacto", "contactos"]} marco={marco} />
           <nav className="rec-contactos-paginacion" aria-label="Páginas de la lista">
             <span className="rec-contactos-paginacion-rango">{rangoDePagina(lista.page, lista.per_page, total)}</span>
             {/* Visible solo si la tabla esconde columnas a la derecha (CSS lee
@@ -191,7 +249,7 @@ export function ListaDeContactos({ lista, control, respuestasLeidas, cargando, e
               <ChevronRight size={14} aria-hidden />
             </PulsoButton>
           </nav>
-        </>
+        </div>
       ) : (
         <CargaDeBloque label="Leyendo la lista" />
       )}

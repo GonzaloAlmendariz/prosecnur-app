@@ -101,8 +101,7 @@ export function CampanaCorreoShell({ campana, nombre, cabecera, campanasAcc, onS
     seccion: sec,
     pestana: pes,
     ...(panel ? { panel } : {}),
-    ...(direccion?.foco ? { foco: direccion.foco } : {}),
-  })}`, [campana, direccion?.foco, location.pathname, location.search]);
+  })}`, [campana, location.pathname, location.search]);
 
   const irA = useCallback(
     (sec: SeccionCorreo, pes: string, panel?: string, llegada?: Llegada) => navigate(hrefA(sec, pes, panel), llegada ? { state: llegada } : undefined),

@@ -55,6 +55,7 @@ const MOTIVO: Record<MotivoDeDiferencia, string> = {
   control: "Grupo de control",
   otro_publico: "Reciben la encuesta de otro público",
   rechazo: "Rechazaron participar",
+  no_contactar: "No contactar",
   fuera_de_lista: "Fuera de la lista",
   sin_etiqueta: "Sin la etiqueta del público",
   excluidos: "Con una etiqueta que el envío excluye",
