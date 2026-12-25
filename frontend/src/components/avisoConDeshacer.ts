@@ -64,8 +64,8 @@ function olvidarCambios(): void {
   cambios = [];
 }
 
-/** Dice el cambio que se acaba de guardar y ofrece deshacerlo. `revertir` devuelve el dato a como estaba y actualiza la vista. */
-export function avisarConDeshacer(mensaje: string, revertir: () => Promise<unknown>): void {
+/** Dice el cambio que se acaba de guardar y ofrece deshacerlo. `detalle` es una consecuencia que no se ve en la pantalla. `revertir` devuelve el dato a como estaba y actualiza la vista. */
+export function avisarConDeshacer(mensaje: string, revertir: () => Promise<unknown>, detalle?: string): void {
   if (!escuchando) {
     escuchando = true;
     window.addEventListener("keydown", alPulsar);
@@ -75,6 +75,6 @@ export function avisarConDeshacer(mensaje: string, revertir: () => Promise<unkno
   const previo = cambios[cambios.length - 1];
   if (previo) toast.cerrar(previo.aviso);
   const cambio: Cambio = { mensaje, modulo: moduloAbierto(), deshacer: revertir, aviso: "" };
-  cambio.aviso = toast.exito(mensaje, { duracion: DURACION_MS, accion: { label: "Deshacer", onSelect: () => void deshacer(cambio) } });
+  cambio.aviso = toast.exito(mensaje, { detalle, duracion: DURACION_MS, accion: { label: "Deshacer", onSelect: () => void deshacer(cambio) } });
   cambios = [...cambios, cambio].slice(-MAX_CAMBIOS);
 }

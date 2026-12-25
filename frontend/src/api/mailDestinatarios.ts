@@ -53,7 +53,7 @@ export type FichaDePersona = {
   envios_leidos_en: string;
 };
 
-export type NoContactarGuardado = { personas: number; campanas: number; previas: { correo: string; motivo: MotivoNoContactar }[] };
+export type NoContactarGuardado = { personas: number; campanas: number; en_mailchimp: number; previas: { correo: string; motivo: MotivoNoContactar }[] };
 
 type Registro = Record<string, unknown>;
 const esRegistro = (v: unknown): v is Registro => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -118,6 +118,7 @@ export function normalizarNoContactar(v: unknown): NoContactarGuardado {
   return {
     personas: entero(r.personas),
     campanas: entero(r.campanas),
+    en_mailchimp: entero(r.en_mailchimp),
     previas: registros(r.previas).flatMap((p) => {
       const motivo = motivoDe(p.motivo);
       return motivo ? [{ correo: texto(p.correo), motivo }] : [];

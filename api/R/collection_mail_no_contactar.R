@@ -84,6 +84,7 @@ collection_mail_no_contactar_put <- function(sid, campaign_id, correos, motivo =
   marcas <- data.frame(correo = correos, motivo = motivo, en = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
                        stringsAsFactors = FALSE)
   tocadas <- character(0)
+  cargados <- character(0)
   ids <- unique(c(pick$campaign$campaign_id, vapply(.mnoc_campanas(session), function(c) as.character(c$campaign_id), "")))
   for (id in ids) {
     store <- .cmail_recipients_load(session, id)
@@ -94,9 +95,12 @@ collection_mail_no_contactar_put <- function(sid, campaign_id, correos, motivo =
     store <- if (nzchar(motivo)) .mnoc_poner(store, marcas[marcas$correo %in% suyos, , drop = FALSE]) else .mnoc_quitar(store, suyos)
     .cmail_recipients_save(session, id, store)
     tocadas <- c(tocadas, id)
+    cargados <- union(cargados, intersect(suyos, tolower(unlist((store$cargado %||% list())$emails))))
   }
   if (length(tocadas)) .cmail_contactos_touch(sid)
   list(ok = TRUE, personas = length(correos), campanas = length(tocadas),
+       # Siguen con la etiqueta del público en Mailchimp hasta la carga siguiente.
+       en_mailchimp = length(cargados),
        previas = lapply(seq_len(nrow(previas)), function(i) list(correo = previas$correo[[i]], motivo = previas$motivo[[i]])))
 }
 

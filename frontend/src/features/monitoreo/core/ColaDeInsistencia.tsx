@@ -156,7 +156,7 @@ export function ColaDeInsistencia({
         </section>
         <FichaDelCaso
           caso={enFicha}
-          conBaja={enFicha ? conBaja(enFicha.codigo) : false}
+          conBaja={enFicha ? conBaja(enFicha.codigo) : ""}
           cita={enFicha ? agenda.get(enFicha.codigo) ?? null : null}
           ahora={ahora}
           onCambiarFranja={(valor) => { if (enFicha) void cambiarRellamada(enFicha, valor); }}
