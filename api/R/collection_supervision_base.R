@@ -235,13 +235,19 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
   openxlsx::addStyle(wb, hoja, openxlsx::createStyle(numFmt = "@"), rows = seq_len(max(1L, n)) + 1L, cols = 1, stack = TRUE)
   openxlsx::freezePane(wb, hoja, firstRow = TRUE, firstCol = TRUE)
   openxlsx::pageSetup(wb, hoja, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE, printTitleRows = 1)
-  openxlsx::setColWidths(wb, hoja, cols = seq_along(columnas), widths = pmin(40, pmax(14, nchar(columnas) + 4)))
+  openxlsx::setColWidths(wb, hoja, cols = seq_along(columnas), widths = vapply(columnas, function(k) {
+    # El ancho del dato, no solo del rótulo: un nombre cortado contra el teléfono no se puede leer.
+    min(40, max(14, nchar(k) + 4, nchar(tabla[[k]][!is.na(tabla[[k]])]) + 2))
+  }, 0))
   openxlsx::addWorksheet(wb, "Léeme", gridLines = FALSE)
   openxlsx::writeData(wb, "Léeme", data.frame(x = leeme), colNames = FALSE)
   openxlsx::addStyle(wb, "Léeme", openxlsx::createStyle(fontSize = 14, textDecoration = "bold", fontColour = "#002457"), rows = 1, cols = 1)
+  openxlsx::addStyle(wb, "Léeme", openxlsx::createStyle(wrapText = TRUE, valign = "top"), rows = seq_along(leeme)[-1L], cols = 1)
   openxlsx::setColWidths(wb, "Léeme", cols = 1, widths = 110)
+  openxlsx::pageSetup(wb, "Léeme", orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE)
   if (!is.null(links)) {
     openxlsx::addWorksheet(wb, "Links", gridLines = TRUE)
+    links <- links[nzchar(links)] # un enlace sin declarar no deja una fila vacía
     openxlsx::writeData(wb, "Links", data.frame(Enlace = names(links), `Dirección` = unname(links), check.names = FALSE))
     openxlsx::setColWidths(wb, "Links", cols = 1:2, widths = c(28, 90))
   }
