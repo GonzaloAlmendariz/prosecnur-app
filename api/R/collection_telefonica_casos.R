@@ -57,11 +57,20 @@
   })
 }
 
-# El primer caso con nombre, para leer el guion con una persona de la base.
-.mtca_ejemplo <- function(casos) {
+# El primer caso con nombre, para leer el guion con una persona de la base. `datos` trae el valor de cada campo del
+# guion que sale de una columna del libro.
+.mtca_ejemplo <- function(casos, campos = character(0)) {
   if (!"Nombre" %in% names(casos$df)) return(NULL)
   con_nombre <- !is.na(casos$df$Nombre) & nzchar(trimws(as.character(casos$df$Nombre)))
-  if (any(con_nombre)) .mtca_lista(casos, seq_along(con_nombre) == which(con_nombre)[[1]])[[1]] else NULL
+  if (!any(con_nombre)) return(NULL)
+  i <- which(con_nombre)[[1]]
+  out <- .mtca_lista(casos, seq_along(con_nombre) == i)[[1]]
+  columnas <- intersect(setdiff(campos, .MTG_CAMPOS), names(casos$df))
+  out$datos <- lapply(columnas, function(k) {
+    v <- as.character(casos$df[[k]][[i]])
+    list(campo = k, valor = if (is.na(v)) "" else trimws(v))
+  })
+  out
 }
 
 .mtca_problema <- function(casos, cuales, disponible = TRUE, causa = "") {
@@ -78,6 +87,14 @@
   tel <- lapply(casos$telefonos, function(k) .mtca_telefono(casos$df[[k]]))
   valido <- Reduce(`|`, lapply(tel, .mtca_valido))
   list(sin_telefono = .mtca_problema(casos, !valido), repetidos = .mtca_problema(casos, .mtbc_telefono_repetido(tel)))
+}
+
+# Los casos de muestra que quedan sin Responsable: su cuota no tiene operadores marcados. NULL sin operadores en la
+# campaña, que ya es otro punto de la revisión.
+.mtca_sin_asignar <- function(casos, cfg) {
+  if (!length(cfg$responsables) || !"Responsable" %in% names(casos$df)) return(NULL)
+  resp <- as.character(casos$df$Responsable)
+  .mtca_problema(casos, !is.na(casos$cuota) & (is.na(resp) | !nzchar(trimws(resp))))
 }
 
 .mtca_datos_de_monitoreo <- function(s) {
@@ -184,8 +201,8 @@ collection_telefonica_casos_revision <- function(sid, campaign_id = NULL) {
   reparto$conservado <- nzchar(reparto$huella) && identical(.mtf_txt(guardada$hoja_conservada), reparto$huella)
   reparto$leida_en <- .mtf_txt(s$monitoreo_snapshot$synced_at)
   list(ok = TRUE, disponible = TRUE, causa = "", total = nrow(casos$df),
-       ejemplo = .mtca_ejemplo(casos), sin_telefono = tel$sin_telefono,
-       repetidos = tel$repetidos, respondieron = .mtca_respondieron(s, casos, publico, data), reparto_de_la_hoja = reparto)
+       ejemplo = .mtca_ejemplo(casos, .mtg_campos(s, hit$entry$id)), sin_telefono = tel$sin_telefono,
+       repetidos = tel$repetidos, sin_asignar = .mtca_sin_asignar(casos, cfg), respondieron = .mtca_respondieron(s, casos, publico, data), reparto_de_la_hoja = reparto)
 }
 
 #' Conserva el reparto de Material frente al de la hoja: la misma diferencia no se vuelve a avisar.

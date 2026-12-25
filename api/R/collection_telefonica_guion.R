@@ -4,7 +4,8 @@
 # consentimiento, encuesta y cierre), y las respuestas preparadas a las objeciones frecuentes. Se guarda por
 # campaña en `material_telefonica_guion` (state.rds), aparte de la configuración del barrido: el PUT de la
 # configuración reescribe su registro entero y no debe arrastrar el guion. No lleva datos personales: los campos
-# ({{Nombre}}, {{Operador}}, {{Estudio}}) se reemplazan en la vista previa y en el impreso, nunca en el estado.
+# ({{Nombre}}, {{Operador}}, {{Estudio}} y los estratos de la campaña que el operador ve en su hoja) se reemplazan en
+# la vista previa y en el impreso, nunca en el estado.
 #
 # Sin guion guardado, la campaña lee el guion de partida (`propio = FALSE`), que el analista ajusta y guarda.
 
@@ -15,6 +16,15 @@
 .MTG_TEXTO_MAX <- 1200L
 .MTG_OBJECION_MAX <- 200L
 .MTG_ESTUDIO_MAX <- 120L
+
+# Los campos del guion de una campaña: los fijos y los estratos que el operador tiene a la vista en la hoja Barrido.
+# Un estrato sensible o fuera del libro no se ofrece, porque el operador no lo podría leer.
+.mtg_campos <- function(s, id) {
+  cfg <- .mtel_config(s, id)
+  e <- setdiff(.mbp_textos(cfg$estratos), c(.mbp_textos(cfg$sensibles), .mbp_textos(cfg$columnas_excluidas)))
+  e <- e[!grepl("[{}]", e) & !.monitoreo_text_key(e) %in% .monitoreo_text_key(.MTG_CAMPOS)]
+  c(.MTG_CAMPOS, e)
+}
 
 .mtg_paso <- function(id, titulo, texto) list(id = id, titulo = titulo, texto = texto)
 .mtg_objecion <- function(id, objecion, respuesta) list(id = id, objecion = objecion, respuesta = respuesta)
@@ -72,16 +82,17 @@
 
 .mtg_problema <- function(donde, indice, campo, mensaje) list(donde = donde, indice = indice, campo = campo, mensaje = mensaje)
 
-.mtg_validar_texto <- function(valor, max, donde, indice, campo, nombre, obligatorio = TRUE) {
+.mtg_validar_texto <- function(valor, max, donde, indice, campo, nombre, obligatorio = TRUE,
+                               campos = .MTG_CAMPOS) {
   t <- .mtf_txt(valor)
   if (obligatorio && !nzchar(trimws(t))) return(list(valor = t, problema = .mtg_problema(donde, indice, campo, sprintf("Falta %s.", nombre))))
   if (nchar(t) > max) {
     return(list(valor = t, problema = .mtg_problema(donde, indice, campo, sprintf("%s admite hasta %d caracteres.", .mtg_mayuscula(nombre), max))))
   }
-  ajenos <- setdiff(.mtg_campos_de(t), .MTG_CAMPOS)
+  ajenos <- setdiff(.mtg_campos_de(t), campos)
   if (length(ajenos)) {
     return(list(valor = t, problema = .mtg_problema(donde, indice, campo, sprintf(
-      "El campo {{%s}} no existe: los campos son %s.", ajenos[[1]], paste0("{{", .MTG_CAMPOS, "}}", collapse = ", ")))))
+      "El campo {{%s}} no existe: los campos son %s.", ajenos[[1]], paste0("{{", campos, "}}", collapse = ", ")))))
   }
   list(valor = trimws(t), problema = NULL)
 }
@@ -89,7 +100,7 @@
 .mtg_mayuscula <- function(x) paste0(toupper(substr(x, 1L, 1L)), substr(x, 2L, nchar(x)))
 
 # Normaliza y valida lo pedido; devuelve la lista limpia o problemas.
-.mtg_validar <- function(pasos, objeciones) {
+.mtg_validar <- function(pasos, objeciones, campos = .MTG_CAMPOS) {
   problemas <- list()
   lista <- function(x) if (is.data.frame(x)) lapply(seq_len(nrow(x)), function(i) as.list(x[i, , drop = FALSE])) else if (is.list(x)) x else list()
   pasos <- lista(pasos)
@@ -110,15 +121,15 @@
   }
   limpios_p <- lapply(seq_along(pasos), function(i) {
     p <- pasos[[i]]
-    t <- .mtg_validar_texto(p$titulo, .MTG_TITULO_MAX, "pasos", i, "titulo", "el título del paso")
-    x <- .mtg_validar_texto(p$texto, .MTG_TEXTO_MAX, "pasos", i, "texto", "el texto del paso")
+    t <- .mtg_validar_texto(p$titulo, .MTG_TITULO_MAX, "pasos", i, "titulo", "el título del paso", campos = campos)
+    x <- .mtg_validar_texto(p$texto, .MTG_TEXTO_MAX, "pasos", i, "texto", "el texto del paso", campos = campos)
     problemas <<- c(problemas, Filter(Negate(is.null), list(t$problema, x$problema)))
     .mtg_paso(id_de(p, "paso", i), t$valor, x$valor)
   })
   limpias_o <- lapply(seq_along(objeciones), function(i) {
     o <- objeciones[[i]]
-    t <- .mtg_validar_texto(o$objecion, .MTG_OBJECION_MAX, "objeciones", i, "objecion", "la objeción")
-    x <- .mtg_validar_texto(o$respuesta, .MTG_TEXTO_MAX, "objeciones", i, "respuesta", "la respuesta")
+    t <- .mtg_validar_texto(o$objecion, .MTG_OBJECION_MAX, "objeciones", i, "objecion", "la objeción", campos = campos)
+    x <- .mtg_validar_texto(o$respuesta, .MTG_TEXTO_MAX, "objeciones", i, "respuesta", "la respuesta", campos = campos)
     problemas <<- c(problemas, Filter(Negate(is.null), list(t$problema, x$problema)))
     .mtg_objecion(id_de(o, "objecion", i), t$valor, x$valor)
   })
@@ -137,7 +148,7 @@
     propio = propio,
     revision = .mtg_entero(g$revision, 0L),
     actualizado_en = if (propio) .mtf_txt(g$actualizado_en) else NULL,
-    campos = as.list(.MTG_CAMPOS),
+    campos = as.list(.mtg_campos(s, hit$entry$id)),
     pasos = base$pasos %||% list(),
     objeciones = base$objeciones %||% list(),
     # El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha.
@@ -174,7 +185,8 @@ collection_telefonica_guion_put <- function(sid, campaign_id = NULL, expected_re
     return(.mtg_publico(session_get(sid), hit))
   }
   base <- if (is.null(actual) || isTRUE(actual$restaurado)) .mtg_guion_defecto() else actual
-  v <- .mtg_validar(if (is.null(pasos)) base$pasos else pasos, if (is.null(objeciones)) base$objeciones else objeciones)
+  campos <- .mtg_campos(s, id)
+  v <- .mtg_validar(if (is.null(pasos)) base$pasos else pasos, if (is.null(objeciones)) base$objeciones else objeciones, campos)
   nombre <- .mtg_validar_texto(if (is.null(estudio)) base$estudio else estudio, .MTG_ESTUDIO_MAX, "estudio", 0L, "estudio",
                                "el nombre del estudio", obligatorio = FALSE)
   if (!is.null(nombre$problema)) v$problemas <- c(v$problemas, list(nombre$problema))

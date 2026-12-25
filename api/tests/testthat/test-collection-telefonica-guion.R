@@ -97,3 +97,26 @@ test_that("restaurar vuelve al guion de partida y el PUT de la configuración no
   expect_true(otra$propio)
   expect_identical(otra$revision, 3L)
 })
+
+test_that("los estratos que el operador ve en su hoja son campos del guion; uno sensible o ajeno, no", {
+  sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
+  cfg <- collection_telefonica_config_get(sid, .tg_tel)
+  collection_telefonica_config_put(sid, .tg_tel, estratos = list("Sede", "Puntaje", "Nombre {x}"), sensibles = list("Puntaje"),
+                                   expected_revision = cfg$revision)
+  g <- collection_telefonica_guion_get(sid, .tg_tel)
+  expect_identical(unlist(g$campos), c("Nombre", "Operador", "Estudio", "Sede"))
+  pasos <- function(campo) list(list(titulo = "Saludo", texto = sprintf("Le llamo por la atención en {{%s}}.", campo)))
+  r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, pasos = pasos("Sede"))
+  expect_match(r$pasos[[1]]$texto, "{{Sede}}", fixed = TRUE)
+  e <- tryCatch(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 1L, pasos = pasos("Puntaje")), api_error = function(e) e)
+  expect_identical(e$code, "E_COLLECTION_TELEFONICA_GUION_INVALIDO")
+  expect_match(conditionMessage(e), "{{Sede}}", fixed = TRUE)
+})
+
+test_that("el caso de ejemplo trae el valor de cada campo que sale de una columna", {
+  df <- data.frame(Nombre = c("", "Rosa"), Sede = c("Norte", " Sur "), Responsable = "Ana", stringsAsFactors = FALSE)
+  casos <- list(df = df, llave = c("U-1", "U-2"), cuota = c("a", "a"), telefonos = character(0))
+  x <- .mtca_ejemplo(casos, c(.MTG_CAMPOS, "Sede", "Turno"))
+  expect_identical(x$caso, "U-2")
+  expect_identical(x$datos, list(list(campo = "Sede", valor = "Sur")))
+})
