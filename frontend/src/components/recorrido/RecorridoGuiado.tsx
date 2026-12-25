@@ -20,15 +20,23 @@ type Props = {
 };
 
 export function RecorridoGuiado({ modulo, pasos, open, onClose }: Props) {
+  const origen = useRef<HTMLElement | null>(null);
   const meta = PROSECNUR_MODULES.find((m) => m.slug === modulo);
   return (
     <RadixDialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="pulso-recorrido-fondo" />
+        <RadixDialog.Overlay className="pulso-guiado-fondo" />
         <RadixDialog.Content
-          className="pulso-recorrido"
+          className="pulso-guiado"
           data-module={modulo}
           style={meta ? moduleChromeVars(meta) : undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            origen.current = document.activeElement as HTMLElement | null;
+            (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-siguiente]")?.focus();
+          }}
+          // Sin `Dialog.Trigger`, Radix no sabe a dónde devolver el foco.
+          onCloseAutoFocus={(e) => { e.preventDefault(); origen.current?.focus(); }}
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <Pasos pasos={pasos} onClose={onClose} />
@@ -71,24 +79,24 @@ function Pasos({ pasos, onClose }: Pick<Props, "pasos" | "onClose">) {
 
   return (
     <div
-      className="pulso-recorrido-escena"
+      className="pulso-guiado-escena"
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" && !ultimo) ir(i + 1);
         if (e.key === "ArrowLeft") ir(i - 1);
       }}
     >
-      {foco ? <div className="pulso-recorrido-foco" style={{ width: foco.width, height: foco.height, transform: `translate(${foco.left}px, ${foco.top}px)` }} aria-hidden="true" /> : null}
-      <section ref={globo} className="pulso-recorrido-globo" style={lugar}>
+      {foco ? <div className="pulso-guiado-foco" style={{ width: foco.width, height: foco.height, transform: `translate(${foco.left}px, ${foco.top}px)` }} aria-hidden="true" /> : null}
+      <section ref={globo} className="pulso-guiado-globo" style={lugar}>
         <div aria-live="polite">
-          <RadixDialog.Title className="pulso-recorrido-titulo">{paso.titulo}</RadixDialog.Title>
-          <RadixDialog.Description className="pulso-recorrido-texto">{paso.texto}</RadixDialog.Description>
+          <RadixDialog.Title className="pulso-guiado-titulo">{paso.titulo}</RadixDialog.Title>
+          <RadixDialog.Description className="pulso-guiado-texto">{paso.texto}</RadixDialog.Description>
         </div>
         <footer>
           <span>Paso {i + 1} de {lista.length}</span>
           {i ? <PulsoButton variant="secondary" size="sm" onClick={() => ir(i - 1)}>Anterior</PulsoButton> : null}
-          <PulsoButton variant="primary" size="sm" autoFocus onClick={() => ir(i + 1)}>{ultimo ? "Terminar" : "Siguiente"}</PulsoButton>
+          <PulsoButton variant="primary" size="sm" data-siguiente="" onClick={() => ir(i + 1)}>{ultimo ? "Terminar" : "Siguiente"}</PulsoButton>
         </footer>
-        <button type="button" className="pulso-recorrido-cerrar" aria-label="Cerrar el recorrido" onClick={onClose}><X size={16} aria-hidden="true" /></button>
+        <button type="button" className="pulso-guiado-cerrar" aria-label="Cerrar el recorrido" onClick={onClose}><X size={16} aria-hidden="true" /></button>
       </section>
     </div>
   );

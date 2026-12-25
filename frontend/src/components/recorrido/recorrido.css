@@ -1,12 +1,12 @@
 /* Recorrido guiado del kit. El resalte atenúa el resto con una sombra extendida y viaja entre zonas. */
 
-.pulso-recorrido-fondo {
+.pulso-guiado-fondo {
   position: fixed;
   z-index: var(--pulso-z-modal);
   inset: 0;
 }
 
-.pulso-recorrido {
+.pulso-guiado {
   position: fixed;
   z-index: var(--pulso-z-modal);
   overflow: hidden;
@@ -14,13 +14,13 @@
   outline: none;
 }
 
-.pulso-recorrido[data-module] {
+.pulso-guiado[data-module] {
   --pulso-primary: var(--module-accent);
   --pulso-primary-soft: var(--module-accent-soft);
   --pulso-primary-border: var(--module-accent-border);
 }
 
-.pulso-recorrido-foco {
+.pulso-guiado-foco {
   position: fixed;
   border-radius: var(--pulso-radius-card);
   box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--pulso-text) 42%, transparent);
@@ -28,7 +28,7 @@
   transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.pulso-recorrido-globo {
+.pulso-guiado-globo {
   position: fixed;
   width: min(360px, calc(100vw - 24px));
   box-sizing: border-box;
@@ -40,33 +40,33 @@
   color: var(--pulso-text);
 }
 
-.pulso-recorrido-titulo {
+.pulso-guiado-titulo {
   margin: 0 var(--pulso-space-6) var(--pulso-space-1) 0;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-type-subtitle-weight);
 }
 
-.pulso-recorrido-texto {
+.pulso-guiado-texto {
   margin: 0;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-body-size);
   line-height: 1.5;
 }
 
-.pulso-recorrido-globo footer {
+.pulso-guiado-globo footer {
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
   margin-top: var(--pulso-space-4);
 }
 
-.pulso-recorrido-globo footer > span {
+.pulso-guiado-globo footer > span {
   margin-right: auto;
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
 }
 
-.pulso-recorrido-cerrar {
+.pulso-guiado-cerrar {
   position: absolute;
   top: var(--pulso-space-2);
   right: var(--pulso-space-2);
@@ -82,16 +82,16 @@
   place-items: center;
 }
 
-.pulso-recorrido-cerrar:hover {
+.pulso-guiado-cerrar:hover {
   background: var(--module-accent-soft, var(--pulso-surface-2));
 }
 
-.pulso-recorrido-cerrar:focus-visible {
+.pulso-guiado-cerrar:focus-visible {
   outline: 2px solid var(--module-accent, var(--pulso-primary));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulso-recorrido-foco {
+  .pulso-guiado-foco {
     transition: none;
   }
 }

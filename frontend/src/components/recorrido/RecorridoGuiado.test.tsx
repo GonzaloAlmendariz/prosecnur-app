@@ -38,6 +38,17 @@ describe("recorrido guiado", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("al cerrar, el foco vuelve al botón que lo abrió", async () => {
+    const abrir = document.body.appendChild(document.createElement("button"));
+    abrir.focus();
+    const pintar = (open: boolean) => act(async () => root.render(<RecorridoGuiado modulo="material-campo" pasos={PASOS} open={open} onClose={() => undefined} />));
+    await pintar(true);
+    expect(document.activeElement?.textContent).toBe("Siguiente");
+    await pintar(false);
+    await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+    expect(document.activeElement).toBe(abrir);
+  });
+
   it("el globo cabe en la ventana y no tapa lo que señala", () => {
     const ventana = { width: 1024, height: 600 };
     const globo = { width: 360, height: 170 };
