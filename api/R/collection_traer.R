@@ -13,7 +13,7 @@
 # pieza falla, el estudio queda como estaba. Deshacer vuelve al estado anterior mientras nadie haya editado encima.
 
 .MTR_TIPOS <- c("telefonica", "territorial", "aulas", "correo")
-.MTR_NOMBRE_NUEVA <- c(telefonica = "Campaña telefónica", territorial = "Campaña territorial", aulas = "Campaña de aulas")
+.MTR_NOMBRE_NUEVA <- c(telefonica = "Barrido telefónico", territorial = "Campo territorial", aulas = "Campo en aulas")
 # Las claves de sesión que una copia puede cambiar: con ellas se arma el deshacer.
 .MTR_CLAVES <- c("material_campaigns", "material_telefonica_guion", "material_telefonica_config", "material_telefonica_sheets",
                  "material_telefonica_reparto", "material_territorial_formatos", "material_territorial_contacto",

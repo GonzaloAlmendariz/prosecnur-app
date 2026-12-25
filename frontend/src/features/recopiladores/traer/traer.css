@@ -111,6 +111,12 @@
   min-width: 0;
 }
 
+.rec-traer-ruta input:focus-visible {
+  border-color: var(--module-accent, var(--pulso-module-fieldkit));
+  box-shadow: 0 0 0 3px var(--module-accent-soft, var(--pulso-module-fieldkit-soft));
+  outline: none;
+}
+
 .rec-traer-elemento {
   display: flex;
   align-items: flex-start;
