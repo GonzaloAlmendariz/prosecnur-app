@@ -2,12 +2,12 @@
 # ronda y las rondas de la campaña (ADR 0156). La lógica vive en collection_telefonica_base_cliente.R.
 #
 #   GET    /api/recopiladores/campaigns/telefonica/base-cliente?id=&ronda=  resumen, o {disponible: false, motivo}
-#   POST   /api/recopiladores/campaigns/telefonica/base-cliente   {id, ronda, file_id?, usos?, columnas?}: lee, valida y
+#   POST   /api/recopiladores/campaigns/telefonica/base-cliente   {id, ronda, file_id?, hoja?, usos?, columnas?}: lee, valida y
 #                                                                 guarda. `usos` dice para qué es cada columna del Excel
 #                                                                 y configura la campaña; sin `file_id`, se aplican a la
 #                                                                 base que ya tiene la ronda. `columnas` empareja solo
 #                                                                 las que pide la campaña
-#   POST   /api/recopiladores/campaigns/telefonica/base-cliente/columnas  {id, file_id?, ronda?}: las columnas del Excel (o
+#   POST   /api/recopiladores/campaigns/telefonica/base-cliente/columnas  {id, file_id?, ronda?, hoja?}: las columnas del Excel (o
 #                                                                 de la base de la ronda) con el uso propuesto
 #   DELETE /api/recopiladores/campaigns/telefonica/base-cliente             {id, ronda}: quita la base de la ronda
 #   POST   /api/recopiladores/campaigns/telefonica/base-cliente/formato     {id}: el Excel del formato (entregable)
@@ -26,12 +26,12 @@ mount_telefonica_base_cliente <- function(pr) {
       b <- .collection_parse_body(req)
       collection_telefonica_base_cliente_subir(session_header(req), campaign_id = b[["id"]], ronda = b[["ronda"]],
                                                file_id = b[["file_id"]], columnas = b[["columnas"]],
-                                               usos = b[["usos"]])
+                                               usos = b[["usos"]], hoja = b[["hoja"]])
     })) |>
     plumber::pr_post(paste0(B, "/columnas"), wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)
       collection_telefonica_base_cliente_columnas(session_header(req), campaign_id = b[["id"]], file_id = b[["file_id"]],
-                                                  ronda = b[["ronda"]])
+                                                  ronda = b[["ronda"]], hoja = b[["hoja"]])
     })) |>
     plumber::pr_delete(B, wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)

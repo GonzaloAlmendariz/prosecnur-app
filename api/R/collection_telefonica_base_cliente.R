@@ -14,8 +14,9 @@
 #
 # Lectura del Excel: las columnas se emparejan por nombre (nunca por posición). Origen acepta muestra, respaldo y
 # backup sin importar mayúsculas. Un teléfono se revisa sin espacios, guiones ni el prefijo +51; en el libro va tal
-# como vino. Ninguna fila se descarta: una fila con problema se lee, se cuenta y se lista con su número de fila en
-# el Excel (el encabezado es la fila 1). Tope: 10 MB y 50.000 filas.
+# como vino. Una persona nunca se descarta: una fila con problema se lee, se cuenta y se lista con su número de fila en
+# el Excel. Tope: 10 MB y 50.000 filas. Cómo se halla la tabla dentro del archivo está en
+# collection_telefonica_base_cliente_lectura.R.
 #
 # El libro de barrido (collection_barrido_base.R) sale de esta base cuando la ronda en curso la tiene. Al libro
 # van, de los datos personales, solo nombre y teléfonos: las columnas extra del cliente no salen de aquí.
@@ -32,7 +33,7 @@
 .MTBC_ORIGEN_FORMATO <- c("Muestra", "Respaldo")
 # Problemas de lectura, en el orden en que se listan (el contrato con la pantalla).
 .MTBC_PROBLEMAS <- c("llave_vacia", "llave_repetida", "origen_desconocido", "sin_telefono", "telefono_no_numerico",
-                     "telefono_repetido", "estrato_faltante")
+                     "telefono_incompleto", "telefono_repetido", "estrato_faltante")
 # Los que impiden armar el libro: un caso sin llave, con la llave de otro o sin saber si es muestra o respaldo no
 # tiene lugar en el barrido ni en Monitoreo.
 .MTBC_PROBLEMAS_BLOQUEAN <- c("llave_vacia", "llave_repetida", "origen_desconocido")
@@ -125,58 +126,11 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   stop_api(422, "E_COLLECTION_TELEFONICA_BASE_CLIENTE_ILEGIBLE", mensaje, details = details)
 }
 
-# El Excel como texto, con sus encabezados tal cual. La hoja "Base del cliente" (la del formato) o la primera.
-.mtbc_leer_tabla <- function(path, ext, size) {
-  if (!tolower(ext) %in% c("xlsx", "xlsm", "xls")) {
-    .mtbc_ilegible("La base del cliente se sube en Excel (.xlsx), con el formato que se descarga aquí.")
-  }
-  if (is.finite(size) && size > .MTBC_MAX_BYTES) {
-    .mtbc_ilegible(sprintf("El Excel pesa %.1f MB y el tope es 10 MB: deja solo la hoja con la base del cliente.",
-                           size / 1024^2), details = list(bytes = size, tope = .MTBC_MAX_BYTES))
-  }
-  leido <- tryCatch({
-    hojas <- readxl::excel_sheets(path)
-    hoja <- if (.MTBC_HOJA %in% hojas) .MTBC_HOJA else hojas[[1]]
-    list(hoja = hoja, df = readxl::read_excel(path, sheet = hoja, col_types = "text", .name_repair = "minimal",
-                                              n_max = .MTBC_MAX_FILAS + 1L))
-  }, error = function(e) e)
-  if (inherits(leido, "error")) {
-    .mtbc_ilegible("El archivo no se pudo abrir como Excel: vuelve a guardarlo en .xlsx y súbelo de nuevo.")
-  }
-  df <- as.data.frame(leido$df, stringsAsFactors = FALSE, check.names = FALSE)
-  if (nrow(df) > .MTBC_MAX_FILAS) {
-    .mtbc_ilegible(sprintf("El Excel trae más de %s filas, el tope de una ronda.", formatC(.MTBC_MAX_FILAS, format = "d", big.mark = ",")),
-                   details = list(tope = .MTBC_MAX_FILAS))
-  }
-  # Un encabezado partido en dos líneas dentro de la celda se lee en una.
-  nombres <- trimws(gsub("[[:space:]]+", " ", names(df))); nombres[is.na(nombres)] <- ""
-  vacia <- !nzchar(nombres)
-  con_datos <- vacia & vapply(df, function(v) any(!is.na(v) & nzchar(trimws(v))), NA)
-  if (any(con_datos)) {
-    .mtbc_ilegible(sprintf("La columna %d del Excel tiene datos y no tiene encabezado.", which(con_datos)[[1]]),
-                   details = list(columnas = as.list(which(con_datos))))
-  }
-  # Una columna sin encabezado y sin datos es formato de la hoja, no información.
-  df <- df[, !vacia, drop = FALSE]; nombres <- nombres[!vacia]
-  repetidas <- unique(nombres[duplicated(nombres)])
-  if (length(repetidas)) {
-    .mtbc_ilegible(sprintf("La columna \"%s\" aparece dos veces en el Excel.", repetidas[[1]]),
-                   details = list(repetidas = as.list(repetidas)))
-  }
-  names(df) <- nombres
-  if (!nrow(df)) .mtbc_ilegible("El Excel no trae filas para leer.")
-  df[] <- lapply(df, function(v) { v <- trimws(as.character(v)); v[!is.na(v) & !nzchar(v)] <- NA_character_; v })
-  list(hoja = leido$hoja, df = df)
-}
-
 # Origen normalizado: "muestra", "respaldo" o NA si no es ninguno.
 .mtbc_origen <- function(x) {
   k <- .mbb_clave_col(ifelse(is.na(x), "", x))
   ifelse(k == "muestra", "muestra", ifelse(k %in% c("respaldo", "backup"), "respaldo", NA_character_))
 }
-
-# Un teléfono para revisarlo: sin espacios, guiones ni el prefijo +51.
-.mtbc_telefono_limpio <- function(x) sub("^\\+51", "", gsub("[[:space:]-]", "", x))
 
 # Las columnas del Excel que pide la campaña, buscadas por nombre. Llave, al menos un teléfono y, si la campaña usa
 # respaldo, Origen son obligatorias (sin ellas no hay casos que llamar): si falta una, 422 con su nombre. Sin
@@ -220,9 +174,10 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
 
 .mtbc_problema <- function(tipo, filas, detalle) list(tipo = tipo, filas = as.list(as.integer(filas)), detalle = detalle)
 
-# Los problemas de lectura, uno por tipo con las filas del Excel que lo tienen (encabezado = fila 1).
-.mtbc_problemas <- function(df, m) {
-  fila <- seq_len(nrow(df)) + 1L
+# Los problemas de lectura, uno por tipo con las filas del Excel que lo tienen. `fila`: el número de cada fila en la
+# hoja; una base guardada antes de tenerlo se leyó con el encabezado en la fila 1.
+.mtbc_problemas <- function(df, m, fila = NULL) {
+  fila <- fila %||% (seq_len(nrow(df)) + 1L)
   llave <- df[[m$llave]]
   vacia <- is.na(llave)
   repetida <- !vacia & (duplicated(llave) | duplicated(llave, fromLast = TRUE))
@@ -230,6 +185,8 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
   tel <- lapply(m$telefonos, function(k) .mtbc_telefono_limpio(df[[k]]))
   sin_tel <- Reduce(`&`, lapply(tel, function(v) is.na(v) | !nzchar(v)))
   no_num <- Reduce(`|`, lapply(tel, function(v) !is.na(v) & nzchar(v) & !grepl("^[0-9]+$", v)))
+  # Un fijo sin código de ciudad tiene 6 o 7 dígitos; con el prefijo de otro país, hasta 15.
+  largo <- Reduce(`|`, lapply(tel, function(v) !is.na(v) & grepl("^([0-9]{1,5}|[0-9]{16,})$", v)))
   tel_rep <- .mtbc_telefono_repetido(tel)
   out <- list(
     if (any(vacia)) .mtbc_problema("llave_vacia", fila[vacia], sprintf("Sin valor en \"%s\", el código del caso.", m$llave)),
@@ -240,6 +197,7 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
     if (any(sin_tel)) .mtbc_problema("sin_telefono", fila[sin_tel], "Ninguna columna de teléfono tiene un número."),
     if (any(no_num)) .mtbc_problema("telefono_no_numerico", fila[no_num],
                                     "Un teléfono tiene caracteres que no son dígitos (sin contar espacios, guiones ni +51)."),
+    if (any(largo)) .mtbc_problema("telefono_incompleto", fila[largo], "Un teléfono tiene menos de 6 dígitos o más de 15."),
     # No impide armar el libro (dos casos pueden compartir el teléfono de un hogar), pero el operador llamaría dos
     # veces al mismo número o una encuesta quedaría a nombre del caso equivocado.
     if (any(tel_rep)) .mtbc_problema("telefono_repetido", fila[tel_rep], "El mismo teléfono está en más de un caso.")
@@ -282,10 +240,10 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
 }
 
 # Lo que se lee de un Excel: el resumen público (con problemas y vista previa) y la metadata del estado.
-.mtbc_analizar <- function(df, cfg) {
+.mtbc_analizar <- function(df, cfg, filas_excel = NULL) {
   m <- .mtbc_mapeo(names(df), cfg)
   origen <- .mtbc_origen(df[[m$origen]])
-  problemas <- .mtbc_problemas(df, m)
+  problemas <- .mtbc_problemas(df, m, filas_excel)
   list(filas = nrow(df), muestra = sum(origen %in% "muestra"), respaldo = sum(origen %in% "respaldo"),
        llave = m$llave, telefonos = as.list(m$telefonos), estratos = as.list(unname(m$estratos[!is.na(m$estratos)])),
        otras_columnas = as.list(m$otras), problemas = problemas, vista_previa = .mtbc_vista_previa(df, m, cfg))
@@ -308,10 +266,11 @@ collection_telefonica_rondas_nueva <- function(sid, campaign_id = NULL) {
 #'
 #' `usos` (columna del Excel -> para qué se usa) configura la campaña con lo que trae el Excel y lo lee en el mismo
 #' paso (collection_telefonica_base_cliente_usos.R). Sin `file_id`, los usos se aplican a la base que la ronda ya
-#' tiene: así se corrige una columna sin volver a subir el archivo.
+#' tiene: así se corrige una columna sin volver a subir el archivo. `hoja` elige la hoja del Excel; sin ella, la que
+#' trae los contactos.
 #' @keywords internal
 collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ronda = NULL, file_id = NULL,
-                                                    columnas = NULL, usos = NULL) {
+                                                    columnas = NULL, usos = NULL, hoja = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
   con_usos <- length(usos) > 0L
@@ -325,7 +284,10 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
              details = list(ronda = r$ronda$numero, ronda_actual = .mtbc_ronda_actual(rondas)))
   }
   cfg <- .mtel_config(s, hit$entry$id)
-  tabla <- .mtbc_tabla(s, hit$entry$id, r$ronda$numero, excel)
+  tabla <- .mtbc_tabla(s, hit$entry$id, r$ronda$numero, excel, hoja)
+  if (!is.null(excel) && .MTBC_CODIGO_NUMERADO %in% names(usos) && !.MTBC_CODIGO_NUMERADO %in% names(tabla$df)) {
+    tabla$df <- .mtbc_con_codigo_numerado(tabla$df, r$ronda$numero)
+  }
   # Lo elegido en la pantalla se aplica antes de leer: los usos de todas las columnas, o solo el emparejamiento de
   # las que pide la campaña (collection_telefonica_base_cliente_columnas.R).
   aplicado <- if (con_usos) .mtbc_aplicar_usos(tabla$df, usos, cfg, nueva = !is.null(excel))
@@ -333,15 +295,15 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
   leida_con <- cfg
   leida_con[names(aplicado$cambio)] <- aplicado$cambio
   origen <- .mtbc_origen_por_defecto(aplicado$df, leida_con)
-  resumen <- .mtbc_analizar(origen$df, leida_con)
+  resumen <- .mtbc_analizar(origen$df, leida_con, tabla$filas_excel)
   casos <- if (.mtbc_cantidades_de_la_base(cfg, rondas)) list(muestra = resumen$muestra, backup = resumen$respaldo) else list()
   # Con usos, la configuración se guarda antes que la base: si no se admite, no queda ninguna de las dos.
   if (con_usos) do.call(collection_telefonica_config_put, c(list(sid, hit$entry$id), aplicado$cambio, casos))
   resumen <- c(list(ronda = r$ronda$numero), tabla$origen,
-               list(leida_en = .collection_now_iso(), origen_supuesto = origen$supuesto,
+               list(leida_en = .collection_now_iso(), avisos = as.list(c(tabla$avisos, aplicado$avisos)), origen_supuesto = origen$supuesto,
                     columnas_emparejadas = .mtbc_emparejadas(aplicado$emparejadas, tabla$emparejadas_antes)), resumen)
   store <- list(schema = .MTBC_SCHEMA, campaign_id = hit$entry$id, ronda = r$ronda$numero, filas = origen$df,
-                resumen = resumen)
+                filas_excel = tabla$filas_excel, resumen = resumen)
   path <- .mtbc_path(s, hit$entry$id, r$ronda$numero)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   saveRDS(store, path)
@@ -366,10 +328,10 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
 }
 
 # Las filas por leer: las del Excel subido o, sin él, las de la base que la ronda ya tiene.
-.mtbc_tabla <- function(s, campaign_id, ronda, excel) {
+.mtbc_tabla <- function(s, campaign_id, ronda, excel, hoja = NULL) {
   if (!is.null(excel)) {
-    t <- .mtbc_leer_tabla(excel$path, excel$ext %||% tools::file_ext(excel$original_name %||% ""), as.numeric(file.size(excel$path)))
-    return(list(df = t$df, emparejadas_antes = list(),
+    t <- .mtbc_leer_tabla(excel$path, excel$ext %||% tools::file_ext(excel$original_name %||% ""), as.numeric(file.size(excel$path)), hoja)
+    return(list(df = t$df, filas_excel = t$filas_excel, avisos = t$avisos, hojas = t$hojas, emparejadas_antes = list(),
                 origen = list(archivo = .mtf_txt(excel$original_name), hoja = t$hoja,
                               huella = paste0("sha256:", tolower(digest::digest(file = excel$path, algo = "sha256"))))))
   }
@@ -378,7 +340,8 @@ collection_telefonica_base_cliente_subir <- function(sid, campaign_id = NULL, ro
   df <- store$filas
   # El Origen que se agregó por falta de la columna no es del Excel.
   if (isTRUE(store$resumen$origen_supuesto)) df[[.MTBC_ORIGEN]] <- NULL
-  list(df = df, emparejadas_antes = store$resumen$columnas_emparejadas %||% list(),
+  list(df = df, filas_excel = store$filas_excel, avisos = unlist(store$resumen$avisos), hojas = character(0),
+       emparejadas_antes = store$resumen$columnas_emparejadas %||% list(),
        origen = store$resumen[c("archivo", "hoja", "huella")])
 }
 

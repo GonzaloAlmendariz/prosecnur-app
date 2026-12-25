@@ -592,6 +592,10 @@ export type BaseDelCliente = {
   origen_supuesto: boolean;
   /** Columnas del Excel que se eligieron para una columna de la campaña con otro nombre. */
   columnas_emparejadas: ColumnaEmparejada[];
+  /** La hoja que se leyó; vacía en un CSV. */
+  hoja: string;
+  /** Lo que se decidió al leer el archivo: dónde está el encabezado, qué filas no son personas, celdas con dos números. */
+  avisos: string[];
 };
 
 export type ColumnaEmparejada = { columna: string; del_excel: string };
@@ -606,11 +610,17 @@ export type ColumnaDelExcel = {
   motivo: string;
   /** Hasta tres valores distintos. */
   ejemplos: string[];
+  /** Los teléfonos que trae una sola celda, como máximo. */
+  numeros: number;
 };
 
 /** Las columnas de un Excel, o de la base que ya tiene la ronda, con el uso propuesto (`POST .../base-cliente/columnas`). */
 export type ColumnasDelExcel = {
   archivo: string;
+  hoja: string;
+  /** Las hojas que traen contactos. Con más de una, se elige. */
+  hojas: string[];
+  avisos: string[];
   filas: number;
   columnas: ColumnaDelExcel[];
   /** Hay algo que confirmar antes de leer; con el mismo formato de la ronda anterior, no. */
@@ -682,6 +692,8 @@ export function normalizarBaseDelCliente(valor: unknown, rondaPedida = 1): Estad
       problemas,
       vista_previa: vistaPrevia(o.vista_previa),
       origen_supuesto: escalar(o.origen_supuesto) === true,
+      hoja: texto(o.hoja),
+      avisos: textos(o.avisos),
       columnas_emparejadas: lista(o.columnas_emparejadas).flatMap((c): ColumnaEmparejada[] => {
         if (!esRegistro(c)) return [];
         const columna = texto(c.columna);
@@ -700,10 +712,13 @@ export function normalizarColumnasDelExcel(valor: unknown): ColumnasDelExcel {
     if (!esRegistro(c)) return [];
     const columna = texto(c.columna);
     const uso = texto(c.uso) as UsoDeColumna;
-    return columna ? [{ columna, uso: USOS.includes(uso) ? uso : "ninguno", motivo: texto(c.motivo), ejemplos: textos(c.ejemplos) }] : [];
+    return columna ? [{ columna, uso: USOS.includes(uso) ? uso : "ninguno", motivo: texto(c.motivo), ejemplos: textos(c.ejemplos), numeros: entero(c.numeros) || 1 }] : [];
   });
   return {
     archivo: texto(o.archivo),
+    hoja: texto(o.hoja),
+    hojas: textos(o.hojas),
+    avisos: textos(o.avisos),
     filas: entero(o.filas),
     columnas,
     preguntar: columnas.length > 0 && escalar(o.preguntar) !== false,
@@ -749,16 +764,17 @@ export async function apiMaterialTelefonicaSubirBaseCliente(
   ronda: number,
   archivo: File | null,
   usos?: Readonly<Record<string, UsoDeColumna>>,
+  hoja?: string,
 ): Promise<EstadoBaseDelCliente> {
-  const r = await pedirBaseCliente(RUTA_BASE, { id: campaignId, ronda, ...(usos ? { usos } : {}) }, archivo);
+  const r = await pedirBaseCliente(RUTA_BASE, { id: campaignId, ronda, ...(usos ? { usos } : {}), ...(hoja ? { hoja } : {}) }, archivo);
   const leida = normalizarBaseDelCliente(r, ronda);
   if (!leida.disponible) throw new Error(leida.causa === SIN_BASE_DEL_CLIENTE ? "El Excel no trae filas para leer." : leida.causa);
   return leida;
 }
 
 /** Las columnas del Excel con el uso propuesto; sin `archivo`, las de la base que la ronda ya tiene. No guarda nada. */
-export async function apiMaterialTelefonicaColumnasBaseCliente(campaignId: string, ronda: number, archivo: File | null): Promise<ColumnasDelExcel> {
-  return normalizarColumnasDelExcel(await pedirBaseCliente(`${RUTA_BASE}/columnas`, { id: campaignId, ronda }, archivo));
+export async function apiMaterialTelefonicaColumnasBaseCliente(campaignId: string, ronda: number, archivo: File | null, hoja?: string): Promise<ColumnasDelExcel> {
+  return normalizarColumnasDelExcel(await pedirBaseCliente(`${RUTA_BASE}/columnas`, { id: campaignId, ronda, ...(hoja ? { hoja } : {}) }, archivo));
 }
 
 export async function apiMaterialTelefonicaQuitarBaseCliente(campaignId: string, ronda: number): Promise<void> {

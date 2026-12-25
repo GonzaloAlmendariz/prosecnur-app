@@ -10,7 +10,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { Columns3, Loader2 } from "../../../vendor/lucide-react";
-import { cambiosEnLaCampana, elegirUso, faltaEnLosUsos, USOS_DE_COLUMNA, usosPropuestos, type Usos } from "./modeloBaseCliente";
+import { cambiosEnLaCampana, elegirUso, faltaEnLosUsos, USOS_DE_COLUMNA, telefonosPorCaso, usosPropuestos, type Usos } from "./modeloBaseCliente";
 
 const fmt = (n: number) => n.toLocaleString("es-PE");
 const OPCIONES = USOS_DE_COLUMNA.map(([value, label]) => ({ value, label }));
@@ -23,14 +23,15 @@ type Props = {
   leyendo: boolean;
   error: string | null;
   onLeer: (usos: Usos) => void;
+  onElegirHoja: (hoja: string) => void;
   onCancelar: () => void;
 };
 
-export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLeer, onCancelar }: Props) {
+export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLeer, onElegirHoja, onCancelar }: Props) {
   const propuestos = usosPropuestos(excel.columnas);
   const [usos, setUsos] = useState<Usos>(propuestos);
   const falta = faltaEnLosUsos(usos, excel.telefonosMax);
-  const cambios = cambiosEnLaCampana(config, usos);
+  const cambios = cambiosEnLaCampana(config, usos, telefonosPorCaso(usos, excel));
   const usoDe = (c: ColumnaDelExcel) => usos[c.columna] ?? "ninguno";
   const columnas: PulsoTableColumna<ColumnaDelExcel>[] = [
     { id: "columna", encabezado: "Columna", ancho: 160, celda: (c) => <span className={usoDe(c) === "ninguno" ? "rec-tel-usos-sin-uso" : "rec-tel-usos-columna"}>{c.columna}</span> },
@@ -73,6 +74,20 @@ export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLe
         </>
       )}
     >
+      {excel.hojas.length > 1 ? (
+        <div className="rec-tel-usos-hoja">
+          <b>Hoja con la base</b>
+          <PulsoSelect
+            size="sm"
+            value={excel.hoja}
+            options={excel.hojas.map((h) => ({ value: h, label: h }))}
+            disabled={leyendo}
+            ariaLabel="Hoja con la base"
+            onValueChange={onElegirHoja}
+          />
+        </div>
+      ) : null}
+      {excel.avisos.length ? <ul className="rec-tel-lectura">{excel.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
       {/* Antes de la tabla: con muchas columnas quedaba bajo el desplazamiento y se aceptaba sin verlo. */}
       {cambios.length ? (
         <div className="rec-tel-usos-cambios">

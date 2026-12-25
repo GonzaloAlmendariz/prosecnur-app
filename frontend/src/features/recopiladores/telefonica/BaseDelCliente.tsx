@@ -75,8 +75,8 @@ export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: (
 
   const [porConfirmar, setPorConfirmar] = useState<PorConfirmar | null>(null);
 
-  const leer = useCallback(async (archivo: File | null, usos?: Usos) => {
-    setLectura({ fase: "lista", estado: await apiMaterialTelefonicaSubirBaseCliente(campaignId, ronda, archivo, usos) });
+  const leer = useCallback(async (archivo: File | null, usos?: Usos, hoja?: string) => {
+    setLectura({ fase: "lista", estado: await apiMaterialTelefonicaSubirBaseCliente(campaignId, ronda, archivo, usos, hoja) });
     setAccion({ tipo: "quieta" });
     // La base trae la configuración de la campaña: se vuelve a leer.
     alSubir?.();
@@ -101,12 +101,24 @@ export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: (
     if (!porConfirmar) return;
     setPorConfirmar({ ...porConfirmar, leyendo: true, error: null });
     try {
-      await leer(porConfirmar.archivo, usos);
+      // La hoja va siempre que haya archivo: es la que se vio en el diálogo.
+      await leer(porConfirmar.archivo, usos, porConfirmar.archivo ? porConfirmar.excel.hoja : undefined);
       setPorConfirmar(null);
     } catch (e: unknown) {
       setPorConfirmar({ ...porConfirmar, leyendo: false, error: errorLegible(e).causa });
     }
   }, [porConfirmar, leer]);
+
+  const elegirHoja = useCallback(async (hoja: string) => {
+    if (!porConfirmar) return;
+    setPorConfirmar({ ...porConfirmar, leyendo: true, error: null });
+    try {
+      const excel = await apiMaterialTelefonicaColumnasBaseCliente(campaignId, ronda, porConfirmar.archivo, hoja);
+      setPorConfirmar({ ...porConfirmar, excel, leyendo: false, error: null });
+    } catch (e: unknown) {
+      setPorConfirmar({ ...porConfirmar, leyendo: false, error: errorLegible(e).causa });
+    }
+  }, [porConfirmar, campaignId, ronda]);
 
   const quitar = useCallback(async (): Promise<boolean> => {
     setAccion({ tipo: "quitando" });
@@ -121,7 +133,7 @@ export function useBaseDelCliente(campaignId: string, ronda: number, alSubir?: (
     }
   }, [campaignId, ronda]);
 
-  return { lectura, accion, mirarColumnas, quitar, porConfirmar, confirmar, cancelar: () => setPorConfirmar(null) };
+  return { lectura, accion, mirarColumnas, quitar, porConfirmar, confirmar, elegirHoja, cancelar: () => setPorConfirmar(null) };
 }
 
 type Props = {
@@ -137,7 +149,7 @@ type Props = {
 };
 
 export function BaseDelCliente({ config, ronda, alSubir, guardar, guardando = false, children }: Props) {
-  const { lectura, accion, mirarColumnas, quitar, porConfirmar, confirmar, cancelar } = useBaseDelCliente(config.campaign_id, ronda, alSubir);
+  const { lectura, accion, mirarColumnas, quitar, porConfirmar, confirmar, elegirHoja, cancelar } = useBaseDelCliente(config.campaign_id, ronda, alSubir);
   const formato = useGeneracion({ titulo: "Formato de la base del cliente", modulo: MODULO_MATERIAL, formato: "xlsx", articulo: "el" });
   const entrada = useRef<HTMLInputElement>(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -190,7 +202,7 @@ export function BaseDelCliente({ config, ronda, alSubir, guardar, guardando = fa
       <input
         ref={entrada}
         type="file"
-        accept=".xlsx,.xls"
+        accept=".xlsx,.xlsm,.xls,.csv"
         hidden
         aria-label="Excel con la base del cliente"
         onChange={(e) => {
@@ -265,12 +277,14 @@ export function BaseDelCliente({ config, ronda, alSubir, guardar, guardando = fa
 
       {porConfirmar ? (
         <UsosDeLasColumnas
+          key={porConfirmar.excel.hoja}
           excel={porConfirmar.excel}
           config={config}
           corrige={porConfirmar.archivo === null}
           leyendo={porConfirmar.leyendo}
           error={porConfirmar.error}
           onLeer={(usos) => { void confirmar(usos); }}
+          onElegirHoja={(hoja) => { void elegirHoja(hoja); }}
           onCancelar={cancelar}
         />
       ) : null}
@@ -324,9 +338,11 @@ function ArchivoLeido({ base, config, guardar, guardando }: { base: Base; config
     <>
       <dl className="rec-tel-kv">
         <dt>Archivo</dt><dd>{base.archivo || "Sin nombre"}</dd>
+        {base.hoja ? <><dt>Hoja</dt><dd>{base.hoja}</dd></> : null}
         {leida && !Number.isNaN(leida.getTime()) ? <><dt>Leído</dt><dd>{leida.toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" })}</dd></> : null}
         <dt>Casos</dt><dd className="is-cifra">{textoDeCasos(base)}</dd>
       </dl>
+      {base.avisos.length ? <ul className="rec-tel-lectura">{base.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
       {base.respaldo > 0 && !config.reemplazo ? (
         <p className="rec-terr-nota">La campaña no usa reemplazo: {base.respaldo === 1 ? "el caso de respaldo queda" : `los ${fmt(base.respaldo)} casos de respaldo quedan`} fuera del libro.</p>
       ) : null}
@@ -352,11 +368,12 @@ function ColumnasLeidas({ base }: { base: Base }) {
   // Un nombre armado con varias columnas llega unido con " + " (.mtbc_aplicar_usos): cada una se muestra aparte y no es "Sin uso".
   const delNombre = vistas.includes("Nombre") ? nombre("Nombre").split(" + ") : [];
   const telefonos = vistas.filter((c) => /^Teléfono \d+$/.test(c)).map(nombre);
+  // Una columna con dos números por celda da dos teléfonos y se nombra una vez.
   return (
     <dl className="rec-tel-kv">
       <dt>Código del caso</dt><dd><Columnas nombres={base.llave ? [nombre(base.llave)] : []} /></dd>
       <dt>Nombre</dt><dd><Columnas nombres={delNombre} /></dd>
-      <dt>Teléfonos</dt><dd><Columnas nombres={telefonos} /></dd>
+      <dt>Teléfonos</dt><dd><Columnas nombres={[...new Set(telefonos)]} /></dd>
       {base.origen_supuesto ? null : <><dt>Muestra o respaldo</dt><dd><Columnas nombres={[nombre("Origen")]} /></dd></>}
       <dt>Estratos</dt><dd><Columnas nombres={base.estratos.map(nombre)} /></dd>
       <dt>Sin uso</dt><dd><Columnas nombres={base.otras_columnas.filter((c) => !delNombre.includes(c))} /></dd>

@@ -489,12 +489,13 @@ test_that("el Excel del cliente propone el uso de cada columna por su nombre y s
   expect_identical(por$Sede$motivo, "3 categorías")
   expect_identical(por$Lote$motivo, "1 valor distinto")
   expect_identical(unlist(por$Sede$ejemplos), c("Norte", "Sur", "Centro"))
-  # Un código con repetidos no identifica al caso; sin otra columna única, la llave queda por elegir.
+  # Un código con repetidos no identifica al caso; sin otra columna única, se numeran las filas y el documento no se
+  # toma de código.
   df <- .tbc_excel_del_cliente(40L)[, c("N° expediente", "DNI", "Celular", "Sede")]
   df[["N° expediente"]][40] <- "EXP-0001"
   r <- collection_telefonica_base_cliente_columnas(sid, file_id = .tbc_subir_archivo(sid, df))
-  expect_false("llave" %in% .tbc_usos(r))
-  expect_identical(r$propuesta[[1]]$motivo, "No identifica al caso: 1 valor repetido")
+  expect_identical(names(which(.tbc_usos(r) == "llave")), "Código numerado")
+  expect_identical(r$propuesta[[2]]$motivo, "No identifica al caso: 1 valor repetido")
 })
 
 test_that("los usos configuran la campaña y leen la base en un paso", {
