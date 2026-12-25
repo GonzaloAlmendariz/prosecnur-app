@@ -20,15 +20,15 @@ type Props = EntradaConcepto & {
   enEdicion?: boolean;
 };
 
-export function ConceptoRanura({ clave, recalculando = false, enEdicion = false, dibujo, titulo, nota, filas, circular, llave, quienes, w, h, familia }: Props) {
+export function ConceptoRanura({ clave, recalculando = false, enEdicion = false, dibujo, titulo, nota, filas, circular, llave, quienes, filete, w, h, familia }: Props) {
   const conLlave = !!llave;
   const escena = useMemo(() => {
-    const entrada = { dibujo, titulo, nota, filas, circular, llave: conLlave ? { k: llave.k, x: llave.x, y: llave.y } : null, quienes, w, h, familia };
+    const entrada = { dibujo, titulo, nota, filas, circular, llave: conLlave ? { k: llave.k, x: llave.x, y: llave.y } : null, quienes, filete, w, h, familia };
     return enEdicion ? escenaDeEdicion(entrada) : { piezas: escenaConcepto(entrada), w, h };
   },
     // La llave llega como objeto nuevo en cada render: entra por sus medidas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dibujo, titulo, nota, filas, circular, conLlave, llave?.k, llave?.x, llave?.y, quienes, w, h, familia, enEdicion]);
+    [dibujo, titulo, nota, filas, circular, conLlave, llave?.k, llave?.x, llave?.y, quienes, filete, w, h, familia, enEdicion]);
   const [nuevo] = useState(() => !vistos.has(clave));
   const hay = !!dibujo;
   useEffect(() => { if (hay) vistos.add(clave); }, [hay, clave]);

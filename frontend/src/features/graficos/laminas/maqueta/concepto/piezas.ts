@@ -40,10 +40,18 @@ type OpcionesTexto = { color?: string; peso?: number; ancla?: "start" | "middle"
   /** Un borde del color del fondo: el texto que pasa sobre una línea se sigue leyendo. */
   halo?: boolean };
 
+/** Renglones que entran en un alto: dos sin aire; desde el tercero, con aire hasta la fila vecina. Cinco como máximo. */
+export const renglonesQueCaben = (alto: number, z: number): number => {
+  const paso = z * 1.2;
+  return Math.min(5, Math.max(alto >= paso * 2 ? 2 : 1, Math.floor((alto - 8) / paso)));
+};
+
 export class Trazador {
   readonly piezas: Pieza[] = [];
   /** El bloque que se dibuja, en una lámina de varios: entra a la clave de cada barra. */
   bloqueActual = 0;
+  /** Una línea entre temas: solo si el gráfico la pide (`filete_temas`), como en la lámina. */
+  filete = false;
   constructor(readonly familia: string, readonly maxFilas: number = MAX_FILAS) {}
 
   zona(fila: string, c: Caja): void { this.piezas.push({ tipo: "zona", fila, ...c }); }
@@ -56,10 +64,15 @@ export class Trazador {
     if (s) this.piezas.push({ tipo: "texto", x, y, texto: s, z, color: o.color ?? TINTA.texto, peso, ancla: o.ancla ?? "start", ...(o.cifra ? { cifra: true } : {}), ...(o.halo ? { halo: true } : {}) });
   }
 
+  /** ¿El texto sale cortado en ese ancho y ese alto? */
+  seCorta(t: string, max: number, alto: number, z: number, peso = 400): boolean {
+    return renglones(t, max, z, peso, renglonesQueCaben(alto, z), this.familia).some((l) => l.endsWith("…") && !t.endsWith("…"));
+  }
+
   /** Renglones centrados en `y`; caben los que entran en `alto`. */
   bloque(x: number, y: number, t: string, max: number, alto: number, z = 14, o: OpcionesTexto = {}): void {
     const paso = z * 1.2;
-    const L = renglones(t, max, z, o.peso ?? 400, alto >= paso * 2 ? 2 : 1, this.familia);
+    const L = renglones(t, max, z, o.peso ?? 400, renglonesQueCaben(alto, z), this.familia);
     L.forEach((l, i) => this.texto(x, y + z * 0.35 + (i - (L.length - 1) / 2) * paso, l, z, o));
   }
 

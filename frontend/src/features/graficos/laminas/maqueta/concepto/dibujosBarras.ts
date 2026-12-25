@@ -109,21 +109,23 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const conLeyenda = leyenda && hl > 0 && c.h - hl - (y0 - c.y) >= FILA_MIN * Math.min(3, d.filas.length);
   const libre = c.h - (y0 - c.y) - (conLeyenda ? hl : 0);
   const r = repartirFilas(d.filas.length, libre, t.maxFilas), filas = filasPorTema(d.filas, r.filas), resto = d.filas.length - filas.length;
-  const paso = Math.min(PASO_MAX, (resto ? libre - 19 : libre) / filas.length), z = letraFila(paso), h = Math.min(26, paso * 0.6);
   const temas = [...new Set(filas.map((f) => f.tema))].filter((x): x is string => !!x);
   // Los temas van en su columna sólo si agrupan filas y hay ancho; si no, acompañan al rótulo.
   const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(210, Math.max(90, c.w * 0.27)) : 0;
+  // Entre dos temas hay aire, que es lo que los separa cuando la línea está apagada.
+  const util = resto ? libre - 19 : libre, aire = colTema && temas.length > 1 ? Math.min(16, (util / filas.length) * 0.3) : 0;
+  const paso = Math.min(PASO_MAX, (util - aire * Math.max(0, temas.length - 1)) / filas.length), z = letraFila(paso), h = Math.min(26, paso * 0.6);
   const rotulo = (f: FilaEscala) => (f.tema && !colTema && temas.length > 1 ? (f.rotulo ? `${f.tema}, ${f.rotulo}` : f.tema) : f.rotulo);
   const wCaja = conCaja ? (c.w >= 420 ? 64 : 50) : 0, wCaja2 = conCaja2 ? 64 : 0;
   const rotulos = rotulosDistintivos(filas.map(rotulo), (r) => dosRenglones(paso, z) || t.ancho(r, z) <= (c.w - colTema) * (c.w - colTema < 420 ? 0.5 : 0.42) - 16);
   const wRot = columnaRotulos(t, rotulos, c.w - colTema, z, paso);
   const bx = c.x + colTema + wRot, bw = c.w - colTema - wRot - wCaja - wCaja2;
   // Con dos o tres filas el bloque no se estira a todo el alto: queda junto y centrado.
-  if (!resto) y0 += (libre - paso * filas.length) / 2;
+  if (!resto) y0 += (libre - paso * filas.length - aire * Math.max(0, temas.length - 1)) / 2;
   if (conCaja) t.texto(c.x + c.w, c.y + 11, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: conCaja2 ? 84 : c.w * 0.5 });
   if (conCaja2) t.texto(bx, c.y + 11, `${d.caja2 ?? ""}, a la izquierda`, LETRA_MINIMA, { peso: 700, color: TINTA.peor, max: bw * 0.6 });
   filas.forEach((f, i) => {
-    const y = y0 + paso * (i + 0.5), xb = bx + wCaja2;
+    const y = y0 + paso * (i + 0.5) + (aire && f.tema ? aire * temas.indexOf(f.tema) : 0), xb = bx + wCaja2;
     t.bloque(c.x + colTema, y, rotulos[i], wRot - 16, paso, z, { peso: f.total ? 700 : 400 });
     apilada(t, f, colores, xb, y, bw, h, i, !conCaja);
     if (conCaja2 && f.caja2) t.texto(xb - 10, y + 6, f.caja2, z, { ancla: "end", peso: 700, color: TINTA.peor, cifra: true });
@@ -131,12 +133,15 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
     t.zona(claveDeBarra(t.bloqueActual, f), { x: c.x + colTema - 6, y: y - paso / 2 + 1, w: c.w - colTema + 12, h: paso - 2 });
   });
   if (colTema) {
-    let desde = 0;
+    let y = y0;
+    const altos = temas.map((tema) => paso * filas.filter((f) => f.tema === tema).length);
+    // Si un enunciado no entra completo, todos bajan un punto o dos: antes una letra menor que un texto cortado.
+    const entra = (q: number) => temas.every((tema, k) => !t.seCorta(tema, colTema - 16, altos[k], q, 700));
+    const zt = [z, z - 1, z - 2].find((q) => q >= LETRA_MINIMA && entra(q)) ?? z;
     temas.forEach((tema, k) => {
-      const n = filas.filter((f) => f.tema === tema).length;
-      t.bloque(c.x, y0 + paso * (desde + n / 2), tema, colTema - 16, paso * n, z, { peso: 700 });
-      if (k) t.marco(c.x, y0 + paso * desde - 0.5, c.w, 1, TINTA.linea);
-      desde += n;
+      if (k && t.filete) t.marco(c.x, y - aire / 2 - 0.5, c.w, 1, TINTA.linea);
+      t.bloque(c.x, y + altos[k] / 2, tema, colTema - 16, altos[k], zt, { peso: 700 });
+      y += altos[k] + aire;
     });
   }
   if (resto) t.texto(c.x, y0 + libre - 4, plural(resto, "fila", "filas"), LETRA_MINIMA, { color: TINTA.suave });

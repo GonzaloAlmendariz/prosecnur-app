@@ -292,6 +292,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
                   : ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel}
                 nota={notaDeRanura(ficha.avisos, conDependencia === base || r.slot === dep?.a || filasFiltro ? null : ficha.ajustes[0])}
                 quienes={r.slot === dep?.a && r.slot ? ficha.ajustes[0] : null}
+                filete={r.args?.filete_temas === true}
                 llave={filasFiltro && rectDe && rectA && r.slot === dep?.de ? { k: filasFiltro.k, x: (rectA.x - rectDe.x) * unidades, y: 9 } : null}
                 filas={r.preguntas.length > 1 ? r.preguntas.length : Math.max(r.preguntas[0]?.filas ?? 1, BARRAS_POR_OPCION.has(r.graficador ?? "") ? r.preguntas[0]?.opciones.length ?? 1 : 1)}
                 circular={r.graficador === "p_pie" || r.graficador === "p_donut"} {...medidas(r.rect)} />

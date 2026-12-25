@@ -17,6 +17,11 @@ const MAX_FILAS = 12;
 const filasFuera = (piezas: readonly Pieza[]): number =>
   piezas.reduce((n, p) => n + (p.tipo === "texto" ? Number(/^y (\d+) \S+ más/.exec(p.texto)?.[1] ?? 0) : 0), 0);
 
+/** ¿Quedó algún texto a medias? Reducir un poco el dibujo lo completa. */
+const conCortes = (piezas: readonly Pieza[]): boolean => piezas.some((p) => p.tipo === "texto" && p.texto.length > 1 && p.texto.endsWith("…"));
+/** Por completar un texto se reduce hasta aquí; más, la letra ya no se lee. */
+const REDUCCION_POR_TEXTO = 1.36, CORTE = 0.01;
+
 /** ¿Los enunciados agrupan barras? Entonces necesitan su columna, que el dibujo solo pone desde 520 px. */
 const conEnunciados = (d: DibujoMaqueta | null): boolean =>
   d?.forma === "escala" && new Set(d.filas.map((f) => f.tema)).size < d.filas.length && d.filas.some((f) => f.tema);
@@ -30,9 +35,10 @@ export function escenaDeEdicion(e: EntradaConcepto): { piezas: Pieza[]; w: numbe
   const ancho = conEnunciados(e.dibujo) ? 522 : 0, alto = ejesDe(e.dibujo) * ALTO_POR_EJE;
   let mejor: { piezas: Pieza[]; w: number; h: number; falta: number } | null = null;
   for (const f of densa(e.dibujo) ? REDUCCIONES_DENSO : REDUCCIONES) {
+    if (mejor && mejor.falta <= CORTE && f > REDUCCION_POR_TEXTO) break;
     const w = e.w * f, h = e.h * f;
     const piezas = escenaConcepto({ ...e, w, h, maxFilas: MAX_FILAS, llave: e.llave ? { ...e.llave, x: e.llave.x * f, y: e.llave.y * f } : e.llave });
-    const falta = filasFuera(piezas) + (w < ancho ? 0.5 : 0) + (h < alto ? 1 - h / alto : 0);
+    const falta = filasFuera(piezas) + (w < ancho ? 0.5 : 0) + (h < alto ? 1 - h / alto : 0) + (conCortes(piezas) ? CORTE : 0);
     if (!mejor || falta < mejor.falta) mejor = { piezas, w, h, falta };
     if (!falta) break;
   }

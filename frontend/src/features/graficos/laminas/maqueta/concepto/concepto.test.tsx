@@ -52,6 +52,19 @@ const entrada = (dibujo: DibujoMaqueta | null, w = 731, h = 267): EntradaConcept
 const textos = (p: readonly Pieza[]) => p.flatMap((x) => (x.tipo === "texto" ? [x] : []));
 const dichos = (p: readonly Pieza[]) => textos(p).map((x) => x.texto);
 
+describe("temas de una escala", () => {
+  const largo = "Las autoridades informan a tiempo las decisiones que afectan a la Unidad.";
+  const d = normalizarDibujo({ forma: "escala", categorias, caja: "Top Two Box", filas: [largo, "Los procesos son ágiles."].flatMap((t) => ["Docentes", "Estudiantes", "Egresados"].map((p) => filaEscala(p, "79%", t))) });
+  const filetes = (p: readonly Pieza[]) => p.filter((x) => x.tipo === "marco" && x.h === 1).length;
+  it("el enunciado usa los renglones que da su grupo de barras y sale completo", () => {
+    expect(dichos(escenaConcepto(entrada(d, 731, 320))).join(" ")).toContain("afectan a la Unidad.");
+  });
+  it("la línea entre temas sale solo si el gráfico la pide", () => {
+    expect(filetes(escenaConcepto(entrada(d)))).toBe(0);
+    expect(filetes(escenaConcepto({ ...entrada(d), filete: true }))).toBe(1);
+  });
+});
+
 describe("escena conceptual", () => {
   for (const [nombre, crudo] of Object.entries(CRUDOS)) {
     it(`${nombre}: en toda ranura, letra de ${LETRA_MINIMA} px o más, medidas finitas y nada fuera`, () => {
