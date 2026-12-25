@@ -142,8 +142,9 @@ export function leerEnvio(
   }
 
   const avisos: AvisoDelEnvio[] = [];
-  if (!salio && ES_FECHA.test(s.date) && s.date < opciones.hoy) avisos.push({ clave: "fecha_pasada", texto: "La fecha ya pasó y no salió" });
-  if (saleTrasElCierre(e, s)) avisos.push({ clave: "tras_el_cierre", texto: `Sale después del cierre del campo, el ${fechaCorta(e.cierre)}` });
+  const dia = diaDeSalida(s);
+  if (!salio && ES_FECHA.test(dia) && dia < opciones.hoy) avisos.push({ clave: "fecha_pasada", texto: "La fecha ya pasó y no salió" });
+  if (saleTrasElCierre(e, s)) avisos.push({ clave: "tras_el_cierre", texto: `Sale el ${fechaCorta(dia)}, después del cierre del campo (${fechaCorta(e.cierre)})` });
   if (e.aprobacion?.estado === "cambio_despues") avisos.push({ clave: "cambio_despues", texto: "El correo cambió después de aprobarlo" });
   if (st === "borrado") avisos.push({ clave: "borrado", texto: "El borrador se borró en Mailchimp" });
   // M1: la revisión de Mailchimp del borrador sin enviar (lo que su botón Send bloquearía o advertiría).

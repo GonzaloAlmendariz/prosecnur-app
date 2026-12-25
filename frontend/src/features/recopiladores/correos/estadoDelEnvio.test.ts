@@ -105,7 +105,7 @@ describe("envíos frente al cierre del campo", () => {
 
   test("avisa si sale después del último día, no si sale ese mismo día ni sin plan de campo", () => {
     const tarde = conRecordatorio("2026-12-11", "2026-12-12");
-    expect(leerEnvio(tarde, tarde.envios[0], OP).avisos.map((a) => a.texto)).toEqual(["Sale después del cierre del campo, el 11 dic"]);
+    expect(leerEnvio(tarde, tarde.envios[0], OP).avisos.map((a) => a.texto)).toEqual(["Sale el 12 dic, después del cierre del campo (11 dic)"]);
     expect(claves(conRecordatorio("2026-12-12", "2026-12-12"))).toEqual([]);
     expect(claves(conRecordatorio("", "2026-12-12"))).toEqual([]);
   });
@@ -113,7 +113,8 @@ describe("envíos frente al cierre del campo", () => {
   test("manda la hora programada en Mailchimp sobre la fecha del plan, en hora de Lima", () => {
     // 02:00 UTC del 12 todavía es 11 en Lima.
     expect(claves(conRecordatorio("2026-12-11", "2026-12-14", { estado: "schedule", send_time: "2026-12-12T02:00:00Z", emails_sent: 0 }))).toEqual([]);
-    const e = conRecordatorio("2026-12-11", "2026-12-10", { estado: "schedule", send_time: "2026-12-12T15:00:00Z", emails_sent: 0 });
+    const e = conRecordatorio("2026-12-11", "2026-12-09", { estado: "schedule", send_time: "2026-12-12T15:00:00Z", emails_sent: 0 });
+    // La fecha del plan ya pasó, pero está programado: no se avisa que no salió.
     expect(claves(e)).toEqual(["tras_el_cierre"]);
     expect(programadosTrasElCierre(e)).toBe("El campo cierra el 11 dic y este envío sigue programado en Mailchimp para después: Recordatorio 1. Se cancela en Mailchimp.");
   });
