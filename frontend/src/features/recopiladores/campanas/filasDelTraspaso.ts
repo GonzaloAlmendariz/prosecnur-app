@@ -81,7 +81,7 @@ export const HOJAS_DEL_LIBRO = ["Aulas Agendadas", "Aulas Aplicadas (Campo)", "B
 
 function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
   const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
-  if (!plan) return { ...base, detalle: "Falta sembrar el plan en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
+  if (!plan) return { ...base, detalle: "Falta cargar la lista en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
   const fuera = plan.units.filter(esFueraDeMuestra).length;
   const forma = formaDelOperativo(plan.units.filter((u) => !esFueraDeMuestra(u)));
   const detalle = enumerar([

@@ -261,7 +261,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
     try {
       onState(await apiRecopiladoresSeed());
     } catch (cause) {
-      setError(mensajeDeError(cause, "No se pudo sembrar el plan."));
+      setError(mensajeDeError(cause, "No se pudieron cargar los cursos-horario."));
     } finally {
       setSeeding(false);
     }
@@ -279,10 +279,10 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
         icono={<DatabaseZap size={18} />}
         onIr={onIr}
         descripcion={seedAvailable
-          ? "Ya hay una selección de cursos-horario lista: al sembrarla, sus aulas y reemplazos entran al plan."
+          ? "La selección ya está hecha: se cargan sus titulares, reemplazos y adicionales."
           : undefined}
         accionPropia={seedAvailable ? {
-          label: "Sembrar las unidades",
+          label: "Cargar los cursos-horario",
           icono: <DatabaseZap size={14} />,
           ocupado: seeding,
           onSelect: () => { void seed(); },

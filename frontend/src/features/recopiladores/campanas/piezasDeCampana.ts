@@ -251,7 +251,7 @@ export type Pendiente = {
 /** El rótulo del botón que resuelve cada pieza; sin entrada, el pendiente no se lista. */
 const ACCION: Readonly<Record<string, string>> = {
   sin_envio: "Ir a Hojas de ruta", ump: "Asignar", ficha: "Asignar", zona: "Asignar",
-  sin_plan: "Traer la lista", aulas: "Revisar cambios", accesos: "Preparar enlaces",
+  sin_plan: "Cargar la lista", aulas: "Revisar cambios", accesos: "Preparar enlaces",
   sin_casos: "Cargar casos", sin_contactos: "Cargar contactos", contactos: "Completar enlaces",
   sin_hoja: "Generar libro", cambio_despues: "Revisar aprobación", sin_aprobar: "Anotar aprobación",
   textos_por_completar: "Completar correo", sin_equipo: "Cargar equipo", sin_operadores: "Agregar operadores",

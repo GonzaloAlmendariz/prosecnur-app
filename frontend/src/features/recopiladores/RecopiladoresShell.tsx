@@ -206,7 +206,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
   // nada.
   // Mientras se lee el estado no se sabe si hay plan: "sin plan de recolección" sería falso (checklist 12-08, B4).
   const status = state?.deployment?.status
-    ?? (state?.plan ? "accesos sin preparar" : loading ? "leyendo" : "sin plan de recolección");
+    ?? (state?.plan ? "accesos sin preparar" : loading ? "leyendo" : "sin lista de aulas");
 
   /**
    * Qué pasos del recorrido ya están dados.
@@ -274,8 +274,8 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
             dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
             aviso: payload?.source_vigente?.desfasado === true,
             detalle: payload?.source_vigente?.desfasado
-              ? "La selección cambió desde que se sembró el plan: revisa Origen de la lista"
-              : "Cursos-horario titulares del plan, sembrados desde la selección",
+              ? "La selección cambió desde que se cargó la lista: revisa Origen de la lista"
+              : "Cursos-horario titulares, cargados desde la selección",
           } : null;
   const entregaDeCampana: ChromeStatusChip[] = [{
             id: "deployment-status",
@@ -311,10 +311,11 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           No había nada que guardar: lo que enviaste es igual a lo que ya estaba.
         </div>
       ) : null}
-      {!loading && direction.pestana === "fuente" ? (
+      {!loading && direction.pestana === "fuente" && state?.plan ? (
         <OrigenSection payload={payload} onState={aplicarMutacion} onCargando={setSeccionCargando} />
       ) : null}
-      {!loading && direction.pestana === "cursos" ? (
+      {/* Una campaña nueva abre en Origen: sin lista no hay nada que comparar, y se ofrece cargarla ahí mismo. */}
+      {!loading && (direction.pestana === "cursos" || (direction.pestana === "fuente" && !state?.plan)) ? (
         <PlanSection payload={payload} onState={aplicarMutacion} origen={origen} onIr={irA} onCargando={setSeccionCargando} />
       ) : null}
       {!loading && (direction.pestana === "canales" || direction.pestana === "vinculacion") ? (

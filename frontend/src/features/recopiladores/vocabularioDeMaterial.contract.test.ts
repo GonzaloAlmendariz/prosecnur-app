@@ -13,6 +13,7 @@ const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 const EN_LUGAR_DE: readonly [RegExp, string][] = [
   [/\brecetas?\b/i, "ficha o diseño de la ficha"],
   [/\bhuellas?\b/i, "versión"],
+  [/\b(re)?(sembr|siembr)\w+/i, "cargar los cursos-horario"],
   [/\bdueño del dato\b/i, "fuente del dato"],
   [/\bplan congelado\b/i, "lista de aulas"],
   [/\bcadena de entrega\b/i, "recorrido de la lista"],
