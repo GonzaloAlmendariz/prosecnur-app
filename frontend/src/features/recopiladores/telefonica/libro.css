@@ -399,13 +399,4 @@
   cursor: grabbing;
 }
 
-/* ---- Salidas del libro ------------------------------------------------------------------ */
-
-.rec-tel-libro-salidas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-  padding-top: var(--pulso-space-3);
-  border-top: 1px solid var(--pulso-border);
-}
 .rec-tel-libro > .pulso-panel-header > .pulso-panel-heading:empty { display: none; }

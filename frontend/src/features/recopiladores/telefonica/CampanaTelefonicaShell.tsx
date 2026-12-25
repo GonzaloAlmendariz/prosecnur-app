@@ -23,7 +23,7 @@ import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
-import { AsignacionDeLaCampana, CasosTelefonicos, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
+import { AsignacionDeLaCampana, CasosTelefonicos, EntregaDeLaCampana, EntregaTelefonica, LibroTelefonico, OperadoresDeLaCampana, StatusTelefonico } from "./SeccionesTelefonicas";
 import { SupervisionTelefonica } from "./SupervisionTelefonica";
 import { useConfigTelefonica } from "./useConfigTelefonica";
 import { ComprobacionesTelefonicas } from "./ComprobacionesTelefonicas";
@@ -37,8 +37,8 @@ import "../styles/botonesPlanos.css";
 
 const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
   preparacion: { title: "Preparación", lead: "Casos del cliente, operadores, catálogo de Status, libro de barrido y guion de llamada." },
-  revision: { title: "Revisión", lead: "Lo que falta antes de repartir los casos." },
-  salida: { title: "Salida a campo", lead: "Asignación de casos a operadores." },
+  revision: { title: "Revisión", lead: "Puntos por resolver antes de salir a campo." },
+  salida: { title: "Salida a campo", lead: "Asignación de casos a operadores y entrega del libro al equipo." },
   seguimiento: { title: "Seguimiento", lead: "Cortes de supervisión y base del supervisor." },
   cierre: { title: "Cierre", lead: "Traspaso a Monitoreo." },
 };
@@ -73,18 +73,21 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
   const esGuion = pestana === "guion";
   const [guionListo, setGuionListo] = useState(false);
   const listo = (Boolean(config) || Boolean(datos.error)) && (!esSupervision || supervisionLista) && (!esGuion || guionListo || Boolean(datos.error));
+  // Los puntos de Revisión que salen de los casos y del guion se conocen al abrirla; hasta entonces no se da por lista.
+  const [faltanEnRevision, setFaltanEnRevision] = useState<number | null>(null);
   const estudio = useNombreOficial()?.trim() || campana.name;
 
   // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
   const origenDeCampana: ChipDeEntradaProps | null = campana.relacion?.ronda ? {
             origen: "monitoreo",
-            rotulo: "Ronda",
-            dato: String(campana.relacion.ronda),
+            // "Ronda" a secas se confunde con las rondas de la base del cliente (Casos).
+            rotulo: "Modelo de Monitoreo",
+            dato: `ronda ${campana.relacion.ronda}`,
             detalle: `Ronda ${campana.relacion.ronda}${campana.relacion.publico ? ` de ${campana.relacion.publico}` : ""} del Modelo de Monitoreo${campana.relacion.viene_de ? ", viene de la ronda anterior" : ", primera ronda"}`,
           } : { origen: "monitoreo", rotulo: "Modelo de Monitoreo", detalle: "Las rondas y las cuotas las define el Modelo de Monitoreo" };
   const entregaDeCampana: ChromeStatusChip[] = config ? [{
             id: "telefonica-entrega",
-            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Libro de barrido sin generar",
+            label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Sheets del barrido sin crear",
             tone: config.barrido.conectado_en_monitoreo ? "success" : config.barrido.construido ? "warn" : "neutral",
             detail: "Lo que Monitoreo lee de esta campaña: el Sheets del barrido, conectado en Insumos › Fuentes",
           }] : [];
@@ -121,12 +124,13 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {pestana === "estados" ? <StatusTelefonico datos={datos} /> : null}
           {/* ADR 0155 §4: los operadores como tarjetas, en su propia pestaña. */}
           {pestana === "operadores" ? <OperadoresDeLaCampana datos={datos} /> : null}
-          {pestana === "plantilla" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefCasos={hrefDe("preparacion", "casos")} /> : null}
+          {pestana === "plantilla" ? <LibroTelefonico datos={datos} campaignId={campana.id} hrefEntrega={hrefDe("salida", "entrega")} /> : null}
           {/* El guion de llamada: lo que dice el operador, con su vista previa e impreso. */}
           {esGuion && config ? <GuionDeLlamada campaignId={campana.id} config={config} estudio={estudio} onListo={setGuionListo} /> : null}
-          {/* ADR 0161: lo que falta antes de repartir los casos, con su enlace a la pestaña que lo resuelve. */}
-          {pestana === "comprobaciones" ? <ComprobacionesTelefonicas config={config} hrefDe={hrefDe} /> : null}
-          {pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("preparacion", "operadores")} /> : null}
+          {/* ADR 0161: lo que falta antes de salir los casos, con su enlace a la pestaña que lo resuelve. */}
+          {pestana === "comprobaciones" ? <ComprobacionesTelefonicas config={config} hrefDe={hrefDe} onFaltan={setFaltanEnRevision} /> : null}
+          {pestana === "asignacion" ? <AsignacionDeLaCampana datos={datos} hrefOperadores={hrefDe("preparacion", "operadores")} hrefEntrega={hrefDe("salida", "entrega")} /> : null}
+          {pestana === "entrega" ? <EntregaDeLaCampana datos={datos} campaignId={campana.id} /> : null}
           {pestana === "traspaso" ? <EntregaTelefonica config={config} /> : null}
           {/* ADR 0155 §2: cortes fechados y base del supervisor. */}
           {esSupervision ? <SupervisionTelefonica campaignId={campana.id} pestana={pestana} config={config} onListo={setSupervisionLista} foco={direccion?.foco ?? null} publico={campana.relacion?.publico ?? null} /> : null}
@@ -158,10 +162,10 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
               items={SECCIONES_TELEFONICAS.map((s) => {
                 const id = s.id as SeccionTelefonica;
                 const pendientes = !config ? 0
-                  : id === "preparacion" ? Number(config.muestra + config.backup === 0) + Number(config.responsables.length === 0) + Number(!config.barrido.construido)
-                  : id === "revision" ? comprobacionesTelefonicas(config).filter((c) => !c.ok).length
+                  : id === "preparacion" ? Number(config.muestra + config.backup === 0) + Number(config.responsables.length === 0)
+                  : id === "revision" ? faltanEnRevision ?? comprobacionesTelefonicas(config).filter((c) => !c.ok).length
                   : 0;
-                const lista = Boolean(config) && pendientes === 0 && (id === "preparacion" || id === "revision");
+                const lista = Boolean(config) && pendientes === 0 && (id === "preparacion" || (id === "revision" && faltanEnRevision === 0) || (id === "salida" && Boolean(config?.barrido.construido)));
                 return { id, label: s.label, href: hrefDe(id, PESTANAS_TELEFONICAS[id][0]), pendientes, lista };
               })}
             />

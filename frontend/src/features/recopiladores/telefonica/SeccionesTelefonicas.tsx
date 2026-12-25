@@ -7,22 +7,21 @@
 
 import { Link } from "react-router-dom";
 
-import { downloadUrl } from "../../../api/core";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { Panel } from "../../../components/Panel";
-import { CheckCircle2, ShieldAlert } from "../../../vendor/lucide-react";
+import { CheckCircle2 } from "../../../vendor/lucide-react";
 import { AjustesDeLosCasos } from "./AjustesDeLosCasos";
 import { AsignacionTelefonica } from "./AsignacionTelefonica";
 import { BaseDelCliente } from "./BaseDelCliente";
 import { CierreDelBarrido } from "./CierreDelBarrido";
-import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
+import { EntregaAlEquipo } from "./EntregaAlEquipo";
+import { LibroDeBarrido } from "./LibroDeBarrido";
 import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
 import { RondasTelefonicas, useRondaVista } from "./RondasTelefonicas";
 import { TableroDeStatus } from "./TableroDeStatus";
 import { A_MONITOREO_FUENTES_TELEFONICO, TraspasoTelefonico } from "./TraspasoTelefonico";
 import type { useConfigTelefonica } from "./useConfigTelefonica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
-
 
 type Datos = ReturnType<typeof useConfigTelefonica>;
 
@@ -77,28 +76,25 @@ export function OperadoresDeLaCampana({ datos }: { datos: Datos }) {
   return <OperadoresTelefonicos config={config} guardando={datos.guardando} guardar={datos.guardar} onCambio={() => { void datos.recargar(); }} />;
 }
 
-/** Entrega › Asignación a operadores: el reparto de los casos de cada cuota. */
-export function AsignacionDeLaCampana({ datos, hrefOperadores }: { datos: Datos; hrefOperadores: string }) {
+/** Salida a campo › Asignación a operadores: el reparto de los casos de cada cuota. */
+export function AsignacionDeLaCampana({ datos, hrefOperadores, hrefEntrega }: { datos: Datos; hrefOperadores: string; hrefEntrega: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Operadores por cuota" />;
-  return <AsignacionTelefonica config={config} hrefOperadores={hrefOperadores} onCambio={() => { void datos.recargar(); }} />;
+  return <AsignacionTelefonica config={config} hrefOperadores={hrefOperadores} hrefEntrega={hrefEntrega} onCambio={() => { void datos.recargar(); }} />;
 }
 
-/** Material › Libro de barrido: el Sheets donde trabajan los operadores. */
-export function LibroTelefonico({ datos, campaignId, hrefCasos }: { datos: Datos; campaignId: string; hrefCasos: string }) {
+/** Preparación › Libro de barrido: las hojas y las columnas donde trabajan los operadores. */
+export function LibroTelefonico({ datos, campaignId, hrefEntrega }: { datos: Datos; campaignId: string; hrefEntrega: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Libro de barrido" />;
-  // Igual que la plantilla (collection_barrido_plantilla.R): "Cod pulso" primero; Origen y Tanda solo con backup;
-  // la cola de campo contigua y el reemplazo al final (T12). Las columnas se arman en DocumentoDelBarrido.
-  return (
-    <DocumentoDelBarrido
-      config={config}
-      campaignId={campaignId}
-      hrefCasos={hrefCasos}
-      hrefFuentes={A_MONITOREO_FUENTES_TELEFONICO}
-      onCambio={() => { void datos.recargar(); }}
-    />
-  );
+  return <LibroDeBarrido config={config} campaignId={campaignId} hrefEntrega={hrefEntrega} onCambio={() => { void datos.recargar(); }} />;
+}
+
+/** Salida a campo › Entrega al equipo: el Sheets, los archivos y los impresos. */
+export function EntregaDeLaCampana({ datos, campaignId }: { datos: Datos; campaignId: string }) {
+  const { config } = datos;
+  if (!config) return <Cargando datos={datos} titulo="Sheets del barrido" />;
+  return <EntregaAlEquipo config={config} campaignId={campaignId} onCambio={() => { void datos.recargar(); }} />;
 }
 
 export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null }) {
@@ -108,27 +104,16 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
       {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial (etapa 7: libro en Drive y supervisión). */}
       {config ? <TraspasoTelefonico config={config} /> : null}
       {config ? <CierreDelBarrido config={config} /> : null}
-      <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
-        {/* R14 del mapa de responsabilidades (2 nov 2026): de dónde sale el Sheets y a dónde va. */}
+      <Panel className="rec-tel-lectura" data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
         <p className="rec-terr-nota">
-          La base sale del libro de barrido, que Material sube al Drive del estudio (o construye en un Sheets propio) y el equipo
-          llena. Monitoreo lo toma de Material y lo muestra en{" "}
-          <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link>, desde donde sigue el avance. Estas columnas son la llave
-          de esa lectura: no cambian de nombre.
+          Columnas del Sheets del barrido con las que Monitoreo cuenta el avance, en{" "}
+          <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link>. No cambian de nombre.
         </p>
         {lee.length ? (
           <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/telefonica/columnas-que-lee" data-qa-geometry-contract="intrinsic">{lee.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}</div>
         ) : config ? (
           <p className="rec-terr-nota">Esta campaña no declara columnas de lectura para Monitoreo.</p>
         ) : <CargaDeBloque label="Leyendo la campaña" />}
-      </Panel>
-      {/* Par de "Lo que lee Monitoreo": comparten alto en la fila y el aire bajo la lista es suyo (C3). */}
-      <Panel data-qa-geometry-member data-qa-geometry-capacity="owned" title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>
-        <ul className="rec-tel-lista">
-          <li>No cambies los encabezados de la fila 1 ni la llave: Monitoreo deja de reconocer el barrido.</li>
-          <li>Status es obligatorio en cuanto hay Intentos o Fecha: una fila sin Status sale del avance.</li>
-          <li>Para filtrar, usa vistas de filtro; un filtro con orden reordena la hoja de todos.</li>
-        </ul>
       </Panel>
     </>
   );

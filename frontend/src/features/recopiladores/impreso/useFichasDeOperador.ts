@@ -1,5 +1,5 @@
 // useFichasDeOperador: lee el guion de llamada (el guardado o el de partida) para imprimir las fichas de operador.
-// Lo usan Origen › Operadores y Entrega › Asignación de la campaña telefónica.
+// Lo usa Salida a campo › Entrega al equipo de la campaña telefónica.
 
 import { useCallback, useState } from "react";
 

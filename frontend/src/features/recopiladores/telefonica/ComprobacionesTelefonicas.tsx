@@ -1,10 +1,11 @@
-// Revisión de la campaña telefónica (ADR 0161): lo que debe estar listo antes de repartir los casos, cada
-// punto con su enlace a la pestaña de Preparación que lo resuelve.
+// Revisión de la campaña telefónica (ADR 0161): lo que debe estar listo antes de salir a campo, cada
+// punto con su enlace a la pestaña que lo resuelve.
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { apiRevisionTelefonica, type CasoRevisado, type RevisionTelefonica } from "../../../api/materialTelefonicaCasos";
+import { apiGuionTelefonico, type GuionTelefonico } from "../../../api/materialTelefonicaGuion";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { Dialog } from "../../../components/Dialog";
@@ -14,11 +15,13 @@ import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTab
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { AlertTriangle, CheckCircle2, ListChecks, Phone } from "../../../vendor/lucide-react";
 import type { Etapa } from "../campanas/etapas";
-import { comprobacionesDeCasos, comprobacionesTelefonicas, type Comprobacion } from "./modeloComprobaciones";
+import { comprobacionDelGuion, comprobacionesDeCasos, comprobacionesTelefonicas, type Comprobacion } from "./modeloComprobaciones";
 
 type Props = {
   config: ConfigTelefonica | null;
   hrefDe: (seccion: Etapa, pestana: string) => string;
+  /** Cuántos puntos faltan, cuando ya se leyó todo. */
+  onFaltan?: (faltan: number) => void;
 };
 
 const COLUMNAS: PulsoTableColumna<CasoRevisado>[] = [
@@ -47,28 +50,48 @@ function useRevisionDeCasos(config: ConfigTelefonica | null) {
   return { revision, fase, reintentar: () => setIntento((n) => n + 1) };
 }
 
-export function ComprobacionesTelefonicas({ config, hrefDe }: Props) {
+/** El guion de la campaña; mientras no llega, la revisión no tiene su fila. */
+function useGuion(id: string) {
+  const [guion, setGuion] = useState<GuionTelefonico | null>(null);
+  useEffect(() => {
+    if (!id) return undefined;
+    let vigente = true;
+    apiGuionTelefonico(id).then((g) => { if (vigente) setGuion(g); }).catch(() => undefined);
+    return () => { vigente = false; };
+  }, [id]);
+  return guion;
+}
+
+export function ComprobacionesTelefonicas({ config, hrefDe, onFaltan }: Props) {
   const { revision, fase, reintentar } = useRevisionDeCasos(config);
+  const guion = useGuion(config?.campaign_id ?? "");
+  const filas = config ? [
+    ...comprobacionesTelefonicas(config),
+    ...(guion ? [comprobacionDelGuion(guion)] : []),
+    ...(revision ? comprobacionesDeCasos(revision) : []),
+    // Lo que falta va primero; dentro de cada grupo se conserva el orden de la campaña.
+  ].sort((a, b) => Number(a.ok) - Number(b.ok)) : [];
+  const faltan = filas.filter((f) => !f.ok).length;
+  const completa = Boolean(guion) && fase === "lista";
+  useEffect(() => { if (completa) onFaltan?.(faltan); }, [completa, faltan, onFaltan]);
   const [abierta, setAbierta] = useState<Comprobacion | null>(null);
   if (!config) {
     return (
-      <Panel data-qa-geometry-member title={<><ListChecks size={16} aria-hidden /> Antes de repartir los casos</>}>
+      <Panel data-qa-geometry-member title={<><ListChecks size={16} aria-hidden /> Antes de salir a campo</>}>
         <CargaDeBloque label="Leyendo la campaña" />
       </Panel>
     );
   }
-  const filas = [...comprobacionesTelefonicas(config), ...(revision ? comprobacionesDeCasos(revision) : [])];
-  const faltan = filas.filter((f) => !f.ok).length;
   return (
     <Panel
       data-qa-geometry-member
       className="rec-tel-revision"
-      title={<><ListChecks size={16} aria-hidden /> Antes de repartir los casos</>}
+      title={<><ListChecks size={16} aria-hidden /> Antes de salir a campo</>}
     >
       <p className="rec-terr-nota">
         {faltan === 0
-          ? "La campaña tiene lo necesario para asignar los casos a los operadores."
-          : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} antes de asignar los casos.`}
+          ? "La campaña tiene lo necesario para salir a campo."
+          : `${faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`} antes de salir a campo.`}
       </p>
       <ul className="rec-tel-comprobaciones" aria-label="Comprobaciones de la campaña">
         {filas.map((f) => (

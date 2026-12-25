@@ -136,11 +136,6 @@ export function avisoSinOperadores(reparto: RepartoTelefonico): string | null {
   return `${enumerar(reparto.sin_operadores)}: sin operadores marcados; sus casos quedan sin asignar.`;
 }
 
-/** Hay algún caso con operador: sin ninguno, "Asignar" no tiene qué escribir en Responsable. */
-export function hayCasosAsignados(reparto: RepartoTelefonico): boolean {
-  return reparto.disponible && reparto.por_operador.some((p) => p.total > 0);
-}
-
 /** "1 caso", "576 casos". */
 export function conteoDe(n: number, uno: string, varios: string, fmt: (n: number) => string): string {
   return `${fmt(n)} ${n === 1 ? uno : varios}`;

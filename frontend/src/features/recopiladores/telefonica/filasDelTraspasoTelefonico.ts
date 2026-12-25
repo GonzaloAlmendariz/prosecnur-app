@@ -22,7 +22,7 @@ export const CAUSA_OTRO_PAPEL = "Monitoreo tiene esta pestaña conectada como ot
 function filaDelLibro({ barrido }: ConfigTelefonica): FilaDelTraspaso {
   const base = { id: "libro", que: "Libro de barrido", como: "toma" as const, donde: "Insumos › Fuentes" };
   if (!barrido.construido) {
-    return { ...base, detalle: DETALLE_DEL_LIBRO, estado: "sin-entregar", rotuloEstado: "Sin generar", causa: "Se genera en Material › Preparación › Libro de barrido." };
+    return { ...base, detalle: DETALLE_DEL_LIBRO, estado: "sin-entregar", rotuloEstado: "Sin crear", causa: "Se crea en Material › Salida a campo › Entrega al equipo." };
   }
   // El Sheets que Monitoreo ya leía, tomado por la campaña: no se subió nada, Monitoreo sigue con su conexión.
   if (barrido.del_cliente) {

@@ -3,6 +3,7 @@
 // configuración y lleva el campo del contrato. Estos tests miran el cuerpo del PUT, no solo lo que pinta.
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DndContext as DndContextReal } from "@dnd-kit/core";
@@ -19,7 +20,7 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
   return { ...real, DndContext };
 });
 
-const { LibroDeBarrido } = await import("./LibroDeBarrido");
+const { LibroDeBarrido, notaDelLibro } = await import("./LibroDeBarrido");
 
 type Cuerpo = Record<string, unknown> & { expected_revision: number };
 
@@ -78,7 +79,7 @@ async function pintar() {
   const onCambio = vi.fn();
   const config = normalizarConfigTelefonica(SERVIDOR_INICIAL);
   await act(async () => {
-    raiz.render(<LibroDeBarrido config={config} campaignId="telefonica.principal" onCambio={onCambio} salidas={<span>salidas</span>} />);
+    raiz.render(<MemoryRouter><LibroDeBarrido config={config} campaignId="telefonica.principal" onCambio={onCambio} hrefEntrega="/entrega" /></MemoryRouter>);
   });
   return onCambio;
 }
@@ -101,6 +102,15 @@ const pulsar = async (el: HTMLElement | undefined) => {
 const hoja = (nombre: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent === nombre);
 
 const orden = (c: Cuerpo) => (c.columnas as Array<{ nombre: string; incluida: boolean }>).map((x) => x.nombre);
+
+describe("libro de barrido, alcance de un cambio", () => {
+  it("con el Sheets ya creado lo dice; con el del cliente, sus columnas se cambian ahí", () => {
+    const con = (barrido: Record<string, unknown>) => notaDelLibro(normalizarConfigTelefonica({ ...SERVIDOR_INICIAL, barrido }));
+    expect(con({})).toContain("una fila por caso");
+    expect(con({ construido: true, url: "https://x", pestana: "Barrido" })).toContain("El Sheets ya creado conserva sus columnas");
+    expect(con({ construido: true, url: "https://x", pestana: "Barrido", del_cliente: true })).toContain("sus columnas se cambian ahí");
+  });
+});
 
 describe("libro de barrido, hoja Barrido", () => {
   it("las hojas son pestañas reales con su panel", async () => {
@@ -276,7 +286,7 @@ describe("libro de barrido, hoja Información", () => {
     const pares = [...document.querySelectorAll(".rec-tel-libro-tabla dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
     expect(pares).toEqual([
       ["No barrido", "Casos sin contactar, sin intentos de llamada."],
-      ["Contactar después", "Sin definición; se escribe en Status del barrido"],
+      ["Contactar después", "Sin definición"],
       ["Efectivo", "Encuestas realizadas."],
     ]);
   });

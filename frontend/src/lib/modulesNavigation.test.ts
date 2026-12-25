@@ -335,7 +335,7 @@ describe("manifiesto primario de navegación", () => {
         sections: [
           etapa("telefonica", "preparacion", ["casos", "operadores", "estados", "plantilla", "guion"]),
           etapa("telefonica", "revision", ["comprobaciones"]),
-          etapa("telefonica", "salida", ["asignacion"]),
+          etapa("telefonica", "salida", ["asignacion", "entrega"]),
           etapa("telefonica", "seguimiento", ["cortes", "columnas"]),
           etapa("telefonica", "cierre", ["traspaso"]),
         ],

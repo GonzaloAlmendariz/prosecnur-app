@@ -470,13 +470,13 @@ export function normalizarBarridoEnSheets(r: unknown): BarridoEnSheets {
 }
 
 /** Siembra en el Sheets del enlace las hojas del libro (Barrido, Información, Incidencias y las ocultas); una pestaña que ya existe no se toca. */
-export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: string): Promise<BarridoEnSheets> {
+export async function apiMaterialTelefonicaSheets(campaignId: string, enlace: string, conCasos = false): Promise<BarridoEnSheets> {
   return normalizarBarridoEnSheets(
     await handle<unknown>(
       await apiFetch("/api/recopiladores/campaigns/telefonica/sheets", {
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId, enlace }),
+        body: JSON.stringify({ id: campaignId, enlace, con_casos: conCasos }),
       }),
     ),
   );
@@ -522,16 +522,16 @@ export function normalizarBarridoEnDrive(r: unknown): BarridoEnDrive {
 
 /**
  * Crea el libro de barrido como Sheets en la carpeta del estudio y lo siembra; si ya existe, siembra lo que falte
- * sin borrar nada. Errores: E_DRIVE_SIN_GOOGLE, E_DRIVE_SCOPE (reconectar), E_COLLECTION_TELEFONICA_DRIVE (502) y
+ * sin borrar nada. Con `conCasos`, una pestaña nueva nace con los casos. Errores: E_DRIVE_SIN_GOOGLE, E_DRIVE_SCOPE (reconectar), E_COLLECTION_TELEFONICA_DRIVE (502) y
  * E_COLLECTION_TELEFONICA_DRIVE_SIN_ESTUDIO (422).
  */
-export async function apiMaterialTelefonicaSheetsDrive(campaignId: string): Promise<BarridoEnDrive> {
+export async function apiMaterialTelefonicaSheetsDrive(campaignId: string, conCasos = false): Promise<BarridoEnDrive> {
   return normalizarBarridoEnDrive(
     await handle<unknown>(
       await apiFetch("/api/recopiladores/campaigns/telefonica/sheets/drive", {
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id: campaignId }),
+        body: JSON.stringify({ id: campaignId, con_casos: conCasos }),
       }),
     ),
   );

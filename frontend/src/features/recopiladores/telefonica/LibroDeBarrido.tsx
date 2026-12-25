@@ -11,7 +11,8 @@
 // (intrinsic) que declara el shell; cada hoja declara sus propios grupos. El scroll es del panel de la
 // sección (C4); la vista previa solo desplaza a lo ancho.
 
-import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   apiMaterialTelefonicaGuardarConfig,
@@ -97,13 +98,18 @@ type Props = {
   campaignId: string;
   /** Relee la configuración de la campaña. */
   onCambio: () => void;
-  /** Abrir el Sheets, cuando ya está construido. */
-  acciones?: ReactNode;
-  /** La construcción en el Sheets y las descargas del libro. */
-  salidas: ReactNode;
+  /** Salida a campo › Entrega al equipo, donde el libro se crea y se descarga. */
+  hrefEntrega: string;
 };
 
-export function LibroDeBarrido({ config, campaignId, onCambio, acciones, salidas }: Props) {
+/** Qué es el libro y, si el Sheets ya existe, a qué alcanza un cambio hecho aquí. */
+export function notaDelLibro({ barrido }: ConfigTelefonica): string {
+  if (barrido.del_cliente) return "La campaña usa el Sheets que lee Monitoreo y sus columnas se cambian ahí. Este diseño es el de los archivos en Excel.";
+  if (barrido.construido) return "El Sheets ya creado conserva sus columnas. Un cambio aquí vale para los archivos en Excel y para una pestaña nueva.";
+  return "Las hojas donde trabajan los operadores: una fila por caso y, al final, las columnas donde anotan cada llamada.";
+}
+
+export function LibroDeBarrido({ config, campaignId, onCambio, hrefEntrega }: Props) {
   const { vigente, guardando, error, guardar } = useGuardadoDelLibro(config, campaignId, onCambio);
   const [hoja, setHoja] = useState<HojaDelLibro>("barrido");
   const base = useId();
@@ -116,12 +122,11 @@ export function LibroDeBarrido({ config, campaignId, onCambio, acciones, salidas
         data-entra="sube"
         data-qa-geometry-member
         aria-label="Libro de barrido"
-        actions={acciones}
+        actions={(
+          <Link className="pulso-button pulso-button--secondary pulso-button--sm" to={hrefEntrega}>Entrega al equipo</Link>
+        )}
       >
-        <p className="rec-terr-nota">
-          El Sheets donde trabajan los operadores. Barrido: una fila por caso con sus teléfonos y, al final, las columnas donde
-          anotan cada llamada; "Contactar después" se resalta y la hora acordada va en {vigente.observacion}.
-        </p>
+        <p className="rec-terr-nota">{notaDelLibro(vigente)}</p>
         <GlidingTabList
           className="rec-tel-libro-hojas"
           role="tablist"
@@ -158,7 +163,6 @@ export function LibroDeBarrido({ config, campaignId, onCambio, acciones, salidas
           {hoja === "incidencias" ? <HojaIncidencias /> : null}
         </div>
         {error ? <p className="rec-terr-error" role="alert">{error}</p> : null}
-        <div className="rec-tel-libro-salidas">{salidas}</div>
       </Panel>
       {hoja === "barrido" ? <ColumnasDelBarrido config={vigente} guardar={guardar} /> : null}
     </>

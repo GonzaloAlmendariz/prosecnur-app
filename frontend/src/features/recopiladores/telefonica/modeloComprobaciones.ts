@@ -1,11 +1,13 @@
-// modeloComprobaciones.ts: lo que la campaña telefónica debe tener antes de repartir los casos (ADR 0161,
+// modeloComprobaciones.ts: lo que la campaña telefónica debe tener antes de salir a campo (ADR 0161,
 // Revisión). Cada comprobación lee un dato de la configuración y nombra la pestaña que la resuelve; no se
 // inventa ninguna que la configuración no permita afirmar.
 
 import type { CasoRevisado, RevisionTelefonica } from "../../../api/materialTelefonicaCasos";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { GuionTelefonico } from "../../../api/materialTelefonicaGuion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { Etapa } from "../campanas/etapas";
+import { problemasDelGuion, rellenosPendientes } from "./guion/modeloGuion";
 
 export type Comprobacion = {
   id: string;
@@ -73,18 +75,6 @@ export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacio
       seccion: "preparacion",
       pestana: "plantilla",
     },
-    {
-      id: "libro",
-      rotulo: "Libro de barrido",
-      ok: config.barrido.construido,
-      detalle: config.barrido.del_cliente
-        ? "El Sheets que ya lee Monitoreo"
-        : config.barrido.construido
-        ? "Generado y listo para el equipo"
-        : "Sin generar: los operadores no tienen dónde anotar",
-      seccion: "preparacion",
-      pestana: "plantilla",
-    },
   ];
 }
 
@@ -104,6 +94,30 @@ export function comprobacionesDeCasos(r: RevisionTelefonica): Comprobacion[] {
   return [
     fila("sin-telefono", "Teléfono válido", r.sinTelefono, `${total}, todos con un número válido`, (n) => `${n} sin un número válido`),
     fila("telefono-repetido", "Teléfonos repetidos", r.repetidos, "Ningún número está en más de un caso", (n) => `${n} comparten número con otro`),
+    ...(r.sinAsignar ? [{
+      ...fila("sin-asignar", "Casos con operador", r.sinAsignar, "Todos los casos de muestra tienen operador", (n) => `${n} de una cuota sin operadores`),
+      seccion: "salida" as const, pestana: "asignacion",
+    }] : []),
+    ...(r.reparto.disponible ? [{
+      id: "reparto-hoja", rotulo: "Reparto en la hoja de llamadas", seccion: "salida" as const, pestana: "asignacion",
+      ok: r.reparto.casos === 0 || r.reparto.conservado,
+      detalle: r.reparto.casos === 0
+        ? "La hoja y Material tienen el mismo reparto"
+        : `${plural(r.reparto.casos, "caso lo trabaja", "casos los trabaja")} otra persona en la hoja${r.reparto.conservado ? ", y se conserva el reparto de Material" : ""}`,
+    }] : []),
     ...(r.respondieron ? [fila("ya-respondieron", "Respuestas por otro canal", r.respondieron, "Ningún caso respondió por otro canal", (n) => `${n} ya respondieron por otro canal`)] : []),
   ];
+}
+
+/** El guion se puede leer en la llamada: sin datos entre corchetes por completar ni campos que ya no existen. */
+export function comprobacionDelGuion(g: GuionTelefonico): Comprobacion {
+  const problemas = problemasDelGuion(g, g.campos);
+  const rellenos = rellenosPendientes(g);
+  return {
+    id: "guion", rotulo: "Guion de llamada", seccion: "preparacion", pestana: "guion",
+    ok: !problemas.length && !rellenos.length,
+    detalle: problemas[0]?.replace(/\.$/, "") ?? (rellenos.length
+      ? `Falta completar ${rellenos.join(", ")}`
+      : `${plural(g.pasos.length, "paso", "pasos")} y ${plural(g.objeciones.length, "objeción preparada", "objeciones preparadas")}`),
+  };
 }
