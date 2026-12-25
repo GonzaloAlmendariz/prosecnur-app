@@ -5,8 +5,8 @@
 // (auditoría M3 y criterio del kit, 09-12): el título ya dice qué es; una vista puede pasar su propio `detalle`
 // cuando avisa de algo que no se ve.
 // Los rótulos y los íconos salen del manifiesto (`lib/modules.ts`), nunca de una copia: si la pestaña cambia
-// de nombre allí, cambia aquí. El rail de Material es de íconos, así que sin esta cabecera la pestaña no se
-// nombraba en pantalla (C1).
+// de nombre allí, cambia aquí. Por debajo de 1180 px el rail es de íconos y esta cabecera es
+// lo único que nombra la pestaña (C1).
 
 import type { ReactNode } from "react";
 
@@ -15,6 +15,8 @@ import type { ChromeStatusChip } from "../../components/ModuleCommandBar";
 import { TabHeading, type TabHeadingChip, type TabHeadingEstado } from "../../components/TabHeading";
 import { PROSECNUR_MODULES } from "../../lib/modules";
 import { ChipDeEntrada, type ChipDeEntradaProps } from "./campanas/ChipDeEntrada";
+import { BotonImportar } from "./traer/BotonImportar";
+import { piezaDeLaPestana } from "./traer/modeloTraer";
 import "./styles/cabeceraDeMaterial.css";
 
 const MODOS = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos ?? [];
@@ -63,6 +65,7 @@ export function CabeceraDeMaterial({ modo, seccion, pestana, variante = null, de
   const hoja = hojaDe(modo, seccion, pestana, variante);
   if (!hoja) return null;
   const conContexto = (primera ?? hoja.primera) && (origen !== null || entrega.length > 0);
+  const importable = piezaDeLaPestana(modo, pestana);
   const contexto = conContexto ? (
     <div className="rec-contexto-campana" role="group" aria-label="Origen y entrega de la campaña">
       {origen ? <ChipDeEntrada {...origen} /> : null}
@@ -78,7 +81,7 @@ export function CabeceraDeMaterial({ modo, seccion, pestana, variante = null, de
       detalle={detalle}
       estado={estado}
       chips={chips}
-      control={contexto || control ? <>{contexto}{control}</> : undefined}
+      control={contexto || control || importable ? <>{contexto}{control}{importable ? <BotonImportar pieza={importable} /> : null}</> : undefined}
     />
   );
 }

@@ -54,7 +54,8 @@ import "./movimiento.css";
 
 /** Donde Monitoreo calcula y sigue los lotes de supervisión (ADR 0125 A3). */
 const A_MONITOREO_SUPERVISION = serializarDireccion({ modulo: "monitoreo", modo: "telefonico", seccion: "control", pestana: "supervision" });
-import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_TRAER_DE_OTRO_ESTUDIO } from "./panelesCampanas";
+import { TraerDeOtroEstudio } from "../traer/TraerDeOtroEstudio";
 import { DialogoCanalesPorPublico } from "./canales/DialogoCanalesPorPublico";
 import { DialogoCalendarioDeEnvios } from "./DialogoCalendarioDeEnvios";
 import { resolverVistaDeCampanas } from "./redirecciones";
@@ -111,6 +112,9 @@ export function MaterialCampoShell() {
   const formulariosDeControl = usePanelDireccionable(PANEL_FORMULARIOS_CONTROL);
   const canalesPorPublico = usePanelDireccionable(PANEL_CANALES_PUBLICOS);
   const calendarioDeEnvios = usePanelDireccionable(PANEL_CALENDARIO_ENVIOS);
+  const traer = usePanelDireccionable(PANEL_TRAER_DE_OTRO_ESTUDIO);
+  // Lo importado (o deshecho) cambia la campaña abierta: se vuelve a montar para que relea lo suyo.
+  const [vueltaDeImportar, setVueltaDeImportar] = useState(0);
   // El tipo elegido en el vacío de la lista: el diálogo se abre con él marcado (5 nov 2026).
   const [tipoInicial, setTipoInicial] = useState<TipoDeCampana | null>(null);
   const renombrar = usePanelDireccionable(PANEL_RENOMBRAR_CAMPANA);
@@ -367,8 +371,17 @@ export function MaterialCampoShell() {
     />
   ) : null;
 
+  const alImportar = async () => {
+    await Promise.all([recargar(), campanasAcc.cargarCampanas()]);
+    setVueltaDeImportar((v) => v + 1);
+  };
+
   const dialogosComunes = registro ? (
     <>
+      <TraerDeOtroEstudio
+        entreCampanas={registro.campaigns.filter((c) => c.tipo === "telefonica" && !c.archived).length > 1}
+        onCambio={alImportar}
+      />
       <DialogoRenombrarCampana
         panel={renombrar}
         campana={renombrar.abierto ? objetivo : null}
@@ -401,7 +414,7 @@ export function MaterialCampoShell() {
   if (vista?.vista === "campana" && vista.modo === "aulas") {
     return (
       <>
-        <RecopiladoresShell cabecera={cabecera} />
+        <RecopiladoresShell key={vueltaDeImportar} cabecera={cabecera} />
         {dialogosComunes}
       </>
     );
@@ -410,7 +423,7 @@ export function MaterialCampoShell() {
   if (vista?.vista === "campana" && vista.modo === "territorial") {
     return (
       <>
-        <CampanaTerritorialShell key={vista.campana.id} campana={vista.campana} cabecera={cabecera} />
+        <CampanaTerritorialShell key={`${vista.campana.id}/${vueltaDeImportar}`} campana={vista.campana} cabecera={cabecera} />
         {dialogosComunes}
       </>
     );
@@ -419,7 +432,7 @@ export function MaterialCampoShell() {
   if (vista?.vista === "campana" && vista.modo === "telefonica") {
     return (
       <>
-        <CampanaTelefonicaShell key={vista.campana.id} campana={vista.campana} cabecera={cabecera} />
+        <CampanaTelefonicaShell key={`${vista.campana.id}/${vueltaDeImportar}`} campana={vista.campana} cabecera={cabecera} />
         {dialogosComunes}
       </>
     );
@@ -458,6 +471,7 @@ export function MaterialCampoShell() {
         onFormulariosDeControl={formulariosDeControl.abrir}
         onCalendarioDeEnvios={(registro?.campaigns ?? []).some((c) => c.tipo === "correo" && !c.archived) ? calendarioDeEnvios.abrir : undefined}
         onCanalesPorPublico={modosDelEstudio?.material.proposito === "acreditacion" ? canalesPorPublico.abrir : undefined}
+        onTraer={traer.abrir}
         onReintentar={() => { void recargar(false); }}
         miniaturas={miniaturasDeCorreo}
         asuntos={asuntos}

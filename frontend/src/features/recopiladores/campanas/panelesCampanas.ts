@@ -78,4 +78,14 @@ export const PANEL_RENDIMIENTO_POR_ENVIO: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_RENDIMIENTO_POR_ENVIO] as const;
+/**
+ * Copiar de otro `.pulso` (o de otra campaña telefónica) guion, catálogos, códigos, fichas y correos (ADR 0167).
+ * `?panel=traer-de-otro-estudio`, con `&foco=<pieza>` desde la pestaña de esa pieza. Sobre la lista o una campaña.
+ */
+export const PANEL_TRAER_DE_OTRO_ESTUDIO: PanelDeclarado = {
+  id: "traer-de-otro-estudio",
+  label: "Importar de otro estudio",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_RENDIMIENTO_POR_ENVIO, PANEL_TRAER_DE_OTRO_ESTUDIO] as const;

@@ -21,7 +21,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { TabHeading } from "../../../components/TabHeading";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
-import { Activity, AlertTriangle, CalendarRange, ClipboardCheck, Layers, Plus, RefreshCw, Route } from "../../../vendor/lucide-react";
+import { Activity, AlertTriangle, CalendarRange, ClipboardCheck, FolderOpen, Layers, Plus, RefreshCw, Route } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import type { Etapa } from "./etapas";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
@@ -58,6 +58,8 @@ type Props = {
   onCanalesPorPublico?: () => void;
   /** Con campañas de correo: abre el calendario de envíos del estudio (ADR 0161 §2). */
   onCalendarioDeEnvios?: () => void;
+  /** Abre "Importar de otro estudio": guion, catálogos, códigos, fichas y correos de otro `.pulso` (ADR 0167). */
+  onTraer?: () => void;
   onReintentar: () => void;
   /**
    * Miniatura real de cada correo, por id de campaña. La tarjeta del prototipo aprobado (ADR 0155 §1) no lleva
@@ -110,7 +112,7 @@ function publicosDelPlan(campanas: readonly CampanaMaterial[]): string[] {
 }
 
 export function ListaDeCampanas({
-  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onCalendarioDeEnvios, onReintentar, asuntos = {},
+  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onCalendarioDeEnvios, onTraer, onReintentar, asuntos = {},
   hrefSeguimiento = null, asignadasTerritorial = null, onCerrarEtapas, ocupado = false,
 }: Props) {
   const navegar = useNavigate();
@@ -170,6 +172,11 @@ export function ListaDeCampanas({
                 {onFormulariosDeControl && registro && visibles.length ? (
                   <PulsoButton variant="secondary" size="sm" onClick={onFormulariosDeControl} data-retorno="formularios-control">
                     <ClipboardCheck size={14} aria-hidden /> Formularios de control
+                  </PulsoButton>
+                ) : null}
+                {onTraer && registro ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={onTraer} data-retorno="traer-de-otro-estudio">
+                    <FolderOpen size={14} aria-hidden /> Importar de otro estudio
                   </PulsoButton>
                 ) : null}
                 {/* D8 (checklist visual 2/11): sin campañas el primario es el del vacío; aquí queda secundario. */}
@@ -236,7 +243,7 @@ export function ListaDeCampanas({
               tamano="normal"
               icono={<Layers size={18} />}
               titulo="Todavía no hay campañas"
-              descripcion="Elige el tipo para empezar."
+              descripcion={onTraer ? "Elige el tipo para empezar o importa lo que ya tiene otro estudio." : "Elige el tipo para empezar."}
             />
             <TiposDeCampana registro={registro} elegido={null} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
           </div>

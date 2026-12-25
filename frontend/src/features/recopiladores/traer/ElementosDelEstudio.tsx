@@ -1,0 +1,82 @@
+// Lo que el otro estudio ofrece, por tipo de campaña: qué es, a qué campaña va y qué reemplaza.
+
+import { PulsoSelect } from "../../../components/PulsoSelect";
+import type { OfertaDeEstudio, PiezaImportable } from "../../../api/materialTraer";
+import { destinoPropuesto, gruposDeLaOferta, motivoDelGrupo, sePuedeCopiar, type Eleccion } from "./modeloTraer";
+
+type Props = { oferta: OfertaDeEstudio; eleccion: Eleccion; ocupado: boolean; onCambiar: (e: Eleccion) => void };
+
+/** Lo que pasa en el destino elegido, o por qué no se puede. */
+function consecuencia(p: PiezaImportable, destino: string | undefined): string {
+  if (!p.destinos.length) return p.motivo;
+  if (!sePuedeCopiar(p)) return "Este estudio ya lo tiene igual";
+  const d = p.destinos.find((x) => x.id === destino) ?? destinoPropuesto(p);
+  if (!d) return "";
+  if (p.pieza === "correo") return p.enlaces ? `Crea una campaña. ${p.enlaces === 1 ? "Tiene 1 enlace escrito" : `Tiene ${p.enlaces} enlaces escritos`} por revisar` : "Crea una campaña";
+  if (p.pieza === "secciones" || p.pieza === "logos") return "Se suman a los de este estudio";
+  if (d.actual) return `Reemplaza lo actual: ${d.actual.charAt(0).toLowerCase()}${d.actual.slice(1)}`;
+  return d.nueva ? "Crea la campaña" : "";
+}
+
+/** "Guion de llamada, catálogo de Status, textos para el operador"; los correos, con su nombre propio. */
+const nombresDe = (piezas: readonly PiezaImportable[]) => piezas
+  .map((p, i) => (p.pieza === "correo" && p.campana ? p.campana : i ? p.titulo.charAt(0).toLowerCase() + p.titulo.slice(1) : p.titulo))
+  .join(", ");
+
+export function ElementosDelEstudio({ oferta, eleccion, ocupado, onCambiar }: Props) {
+  const alternar = (p: PiezaImportable) => {
+    const { [p.id]: marcada, ...resto } = eleccion;
+    onCambiar(marcada ? resto : { ...eleccion, [p.id]: destinoPropuesto(p)?.id ?? "" });
+  };
+  return (
+    <>
+      {gruposDeLaOferta(oferta).map((g) => (motivoDelGrupo(g.piezas) ? (
+        <section key={g.titulo} className="rec-traer-grupo" aria-label={g.titulo}>
+          <h3>{g.titulo}</h3>
+          <p className="rec-traer-nota">{nombresDe(g.piezas)}. {motivoDelGrupo(g.piezas)}</p>
+        </section>
+      ) : (
+        <section key={g.titulo} className="rec-traer-grupo" aria-label={g.titulo}>
+          <h3>{g.titulo}</h3>
+          <ul>
+            {g.piezas.map((p) => {
+              const libre = sePuedeCopiar(p);
+              const destino = eleccion[p.id];
+              const nombre = p.pieza === "correo" ? p.campana || p.titulo : p.titulo;
+              const varias = g.piezas.some((q) => q.id !== p.id && q.pieza === p.pieza);
+              const nota = consecuencia(p, destino);
+              return (
+                <li key={p.id} className={`rec-traer-elemento${libre ? "" : " is-apagado"}`}>
+                  <label className="pulso-seleccion-casilla">
+                    <input type="checkbox" checked={Boolean(destino)} disabled={!libre || ocupado} onChange={() => alternar(p)} aria-label={`Importar ${nombre}`} />
+                  </label>
+                  <div className="rec-traer-texto">
+                    <span><b>{nombre}</b><small>{[p.pieza !== "correo" && varias ? p.campana : "", p.resumen].filter(Boolean).join(", ")}</small></span>
+                    {nota ? <small className={libre && p.destinos.find((d) => d.id === destino)?.actual ? "is-reemplaza" : undefined}>{nota}</small> : null}
+                    {p.detalle.length ? (
+                      <details>
+                        <summary>Contenido</summary>
+                        <ul>{p.detalle.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                      </details>
+                    ) : null}
+                  </div>
+                  {libre && p.destinos.length > 1 ? (
+                    <PulsoSelect
+                      size="sm"
+                      className="rec-traer-destino"
+                      ariaLabel={`Campaña de destino de ${nombre}`}
+                      value={destino ?? destinoPropuesto(p)?.id}
+                      onValueChange={(v) => onCambiar({ ...eleccion, [p.id]: v })}
+                      disabled={ocupado}
+                      options={p.destinos.map((d) => ({ value: d.id, label: d.name, disabled: d.igual }))}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )))}
+    </>
+  );
+}
