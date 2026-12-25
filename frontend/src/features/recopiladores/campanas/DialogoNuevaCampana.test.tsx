@@ -18,20 +18,24 @@ const onCrearCorreo = vi.fn(async () => ({ ok: true as const }));
 let raiz: Root;
 let host: HTMLDivElement;
 
-beforeEach(() => {
-  onCrearCorreo.mockClear();
-  host = document.body.appendChild(document.createElement("div"));
-  raiz = createRoot(host);
+function abrir(registro: RegistroDeCampanas) {
   const nada = async () => ({ ok: true as const });
   act(() => raiz.render(
     <MemoryRouter>
       <DialogoNuevaCampana
         panel={{ abierto: true, abrir: () => {}, cerrar: () => {}, alternar: () => {}, props: { "data-pulso-panel": "nueva-campana" } }}
-        registro={REGISTRO} fuente="registro" presets={[]} miniaturas={{}} ocupado={false}
+        registro={registro} fuente="registro" presets={[]} miniaturas={{}} ocupado={false}
         onCrearAulas={nada} onCrearTerritorial={nada} onCrearTelefonica={nada} onCrearCorreo={onCrearCorreo} onImportar={() => {}}
       />
     </MemoryRouter>,
   ));
+}
+
+beforeEach(() => {
+  onCrearCorreo.mockClear();
+  host = document.body.appendChild(document.createElement("div"));
+  raiz = createRoot(host);
+  abrir(REGISTRO);
 });
 afterEach(() => { act(() => raiz.unmount()); host.remove(); });
 
@@ -63,5 +67,12 @@ describe('Diálogo "Nueva campaña"', () => {
     expect(campo("Nombre").value).toBe("Invitación de marzo");
     await act(async () => boton("Crear campaña").click());
     expect(onCrearCorreo).toHaveBeenCalledWith(expect.objectContaining({ name: "Invitación de marzo", actor: "Docentes" }));
+  });
+
+  it("si el estudio ya tiene sus campañas, lleva a la Ficha y no ofrece crear", () => {
+    abrir({ ...REGISTRO, tipos: REGISTRO.tipos.map((t) => ({ ...t, disponible: false, motivo: "Ya existe.", del_estudio: t.tipo === "territorial" })) } as RegistroDeCampanas);
+    expect(tarjetas()).toBe(1);
+    expect(document.querySelector('a[href="/material-campo?panel=estudio"]')).not.toBeNull();
+    expect(boton("Crear campaña")).toBeUndefined();
   });
 });

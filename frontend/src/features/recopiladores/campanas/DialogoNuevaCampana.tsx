@@ -23,7 +23,7 @@ import { MAIL_PLATFORMS, type MailPlatform, type MailPreset } from "../../../api
 import { PistaDeCierre } from "../../../components/Dialog";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
-import { ArrowLeft, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, Route, X } from "../../../vendor/lucide-react";
+import { ArrowLeft, ClipboardList, FileCode2, FilePlus2, Loader2, Map as MapaIcono, Plus, Route, X } from "../../../vendor/lucide-react";
 import { PANEL_CANALES_PUBLICOS } from "./panelesCampanas";
 import { NOMBRE_DE_PLATAFORMA, RESUMEN_DE_PLATAFORMA } from "../correos/dialectos";
 import { LARGO_ACTOR, LARGO_NOMBRE, ORIGEN_EN_BLANCO, problemaDelActor, problemaDelNombre } from "../correos/modeloCampanas";
@@ -167,6 +167,7 @@ function RondasLibres({ ids, rondas, elegida, registro, onElegir }: {
   );
 }
 
+const A_FICHA_DEL_ESTUDIO = "/material-campo?panel=estudio";
 const A_CANALES_POR_PUBLICO = `/material-campo?panel=${PANEL_CANALES_PUBLICOS.id}`;
 
 export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniaturas, ocupado, onCrearAulas, onCrearTerritorial, onCrearTelefonica, proposito = null, onCrearCorreo, onImportar, tipoInicial = null }: Props) {
@@ -277,7 +278,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     return d.del_estudio === false || !d.disponible;
   });
   const motivo = !tipo
-    ? ningunoDisponible ? "Este estudio no admite otra campaña." : "Elige un tipo para seguir."
+    ? "Elige un tipo para seguir."
     : faltaFase
       ? "Elige de qué fase se lee la muestra."
       : faltaRonda
@@ -327,7 +328,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             <span>
               <Dialog.Title className="rec-nueva-titulo">{tipo ? `Nueva campaña: ${ROTULO_DEL_TIPO[tipo].toLowerCase()}` : "Nueva campaña"}</Dialog.Title>
               <Dialog.Description id={`${ids}-desc`} className="rec-nueva-desc">
-                {tipo ? QUE_ES_EL_TIPO[tipo] : "Elige el tipo de campaña."}
+                {tipo ? QUE_ES_EL_TIPO[tipo] : ningunoDisponible ? "El estudio ya tiene las campañas de su tipo." : "Elige el tipo de campaña."}
               </Dialog.Description>
             </span>
             <Dialog.Close asChild>
@@ -342,6 +343,14 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             {tipo ? null : <TiposDeCampana registro={registro} ocupado={ocupado} onElegir={elegir} />}
             {/* ADR 0161 §3: en un estudio multiactor los tipos que se ofrecen salen de los canales de cada público.
                 Sin decirlo, un estudio sin canales declarados ofrecía solo correo sin explicar por qué. */}
+            {ningunoDisponible && proposito !== "acreditacion" ? (
+              <p className="rec-nueva-canales">
+                <span>Las campañas que se pueden crear dependen del tipo del estudio, que está en su Ficha.</span>
+                <PulsoButtonEnlace variant="secondary" size="sm" href={A_FICHA_DEL_ESTUDIO} onClick={(e) => { e.preventDefault(); navegar(A_FICHA_DEL_ESTUDIO, { replace: true }); }}>
+                  <ClipboardList size={14} aria-hidden /> Ficha del estudio
+                </PulsoButtonEnlace>
+              </p>
+            ) : null}
             {proposito === "acreditacion" && (!tipo || tiposOfrecidos === 1) ? (
               <p className="rec-nueva-canales">
                 <span>
@@ -528,13 +537,13 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             <PistaDeCierre />
             {problema ? <span className="rec-nueva-problema" role="alert">{problema}</span> : null}
             {error ? <span className="rec-nueva-problema" role="alert">{error}</span> : null}
-            {motivo && !problema && !error ? <span className="rec-nueva-pie-motivo" id={`${ids}-motivo`}>{motivo}</span> : null}
+            {motivo && !ningunoDisponible && !problema && !error ? <span className="rec-nueva-pie-motivo" id={`${ids}-motivo`}>{motivo}</span> : null}
             {tipo && tiposOfrecidos > 1 ? (
               <PulsoButton variant="ghost" size="sm" type="button" disabled={ocupado} onClick={volverALosTipos}>
                 <ArrowLeft size={14} aria-hidden /> Otro tipo
               </PulsoButton>
             ) : null}
-            <PulsoButton
+            {ningunoDisponible && !tipo ? null : <PulsoButton
               variant="primary"
               size="sm"
               type="submit"
@@ -544,7 +553,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             >
               {ocupado ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Plus size={14} aria-hidden />}
               Crear campaña
-            </PulsoButton>
+            </PulsoButton>}
           </footer>
         </Dialog.Content>
       </Dialog.Portal>
