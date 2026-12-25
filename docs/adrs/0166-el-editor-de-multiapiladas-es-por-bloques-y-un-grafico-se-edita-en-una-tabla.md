@@ -1,6 +1,6 @@
 # ADR 0166: El editor de multiapiladas es por bloques y un gráfico se edita junto a su lámina
 
-Estado: Propuesto (pedido por Gonzalo el 2026-12-24)
+Estado: Aceptado (pedido por Gonzalo el 2026-12-24 y aprobado el 2026-12-25)
 
 Fecha: 2026-12-24
 
