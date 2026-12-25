@@ -70,12 +70,12 @@ export function listoDeLaLista(registro: RegistroDeCampanas | null, carga: Props
   return campanasVisibles(registro).length ? "material-campo/campanas" : "vacio:sin-campanas";
 }
 
-/** El encabezado del estudio: su nombre de la Ficha y cuántas campañas tiene. Sin la Ficha leída, sólo la cuenta. */
+/** El encabezado del estudio: su nombre de la Ficha y cuántas campañas tiene. Sin nombre, solo la cuenta. */
 function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; campanas: readonly CampanaMaterial[] }) {
   return (
     <h2 className="rec-lista-estudio-titulo">
       <Layers size={15} aria-hidden />
-      {nombre === undefined ? null : <span>{nombre || "Sin nombre en la Ficha del estudio"}</span>}
+      {nombre ? <span>{nombre}</span> : null}
       <small>{cuentaDeCampanas(campanas.length)}</small>
     </h2>
   );

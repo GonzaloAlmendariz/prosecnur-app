@@ -83,7 +83,7 @@ function textoDeMuestra(c: CampanaMaterial, p: Pieza): Texto {
     case "sin_plan": return { valor: "Sin lista de aulas", detalle: "Sale de Cálculo de muestra", href: aEtapa(c, "preparacion", "fuente") };
     case "aulas": return {
       valor: formatoConteoDe(n(p.total), "aula titular", "aulas titulares"),
-      detalle: p.estado === "cambio" ? "La selección cambió en Cálculo de muestra" : p.extra ? `Con ${formatoConteo(p.extra)} de reserva` : "",
+      detalle: p.estado === "cambio" ? "La selección cambió en Cálculo de muestra" : p.extra ? `${formatoConteo(p.extra)} entre reemplazos y adicionales` : "",
       href: aEtapa(c, "preparacion", p.estado === "cambio" ? "fuente" : "cursos"),
     };
     case "base_cliente": case "seleccion": return {

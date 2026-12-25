@@ -26,9 +26,9 @@ function filaDelLibro({ barrido }: ConfigTelefonica): FilaDelTraspaso {
   }
   // El Sheets que Monitoreo ya leía, tomado por la campaña: no se subió nada, Monitoreo sigue con su conexión.
   if (barrido.del_cliente) {
-    return { ...base, detalle: `${DETALLE_DEL_LIBRO}; el Sheets que ya leía Monitoreo`, estado: "al-dia", rotuloEstado: "Conectado" };
+    return { ...base, detalle: `${DETALLE_DEL_LIBRO}. Es el Sheets que ya leía Monitoreo`, estado: "al-dia", rotuloEstado: "Conectado" };
   }
-  const detalle = `${DETALLE_DEL_LIBRO}; subido al Drive del estudio`;
+  const detalle = `${DETALLE_DEL_LIBRO}. Está en el Drive del estudio`;
   switch (barrido.monitoreo_lo_toma) {
     case "material":
       return { ...base, detalle, estado: "al-dia", rotuloEstado: "En Drive" };
@@ -85,7 +85,7 @@ function filaDeBases(lectura: LecturaDeSupervision): FilaDelTraspaso {
 
 function filaDeCortes(lectura: LecturaDeSupervision): FilaDelTraspaso {
   const base = {
-    id: "cortes-supervision", que: "Cortes de supervisión", detalle: "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material",
+    id: "cortes-supervision", que: "Cortes de supervisión", detalle: "Casos de cada corte, elegidos en Monitoreo",
     como: "vuelve" as const, donde: "Control › Supervisión",
   };
   if (lectura === null) return { ...base, estado: "sin-dato", rotuloEstado: "Leyendo" };

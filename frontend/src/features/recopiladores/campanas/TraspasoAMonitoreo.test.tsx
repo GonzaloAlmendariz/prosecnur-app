@@ -7,8 +7,8 @@ import { TraspasoAMonitoreo } from "./TraspasoAMonitoreo";
 import type { FilaDelTraspaso } from "./filasDelTraspaso";
 
 const FILAS: FilaDelTraspaso[] = [
-  { id: "plan", que: "Plan", detalle: "2 titulares y 1 reserva", como: "recibo", donde: "Insumos › Fuentes, Entrega de Material", estado: "al-dia" },
-  { id: "accesos", que: "Accesos", detalle: "Falta preparar los accesos.", como: "recibo", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin preparar", accion: "ir-a-accesos" },
+  { id: "plan", que: "Cursos-horario", detalle: "2 titulares y 1 reserva", como: "recibo", donde: "Insumos › Fuentes, Entrega de Material", estado: "al-dia" },
+  { id: "accesos", que: "Enlaces por aula", detalle: "Falta preparar los enlaces.", como: "recibo", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin preparar", accion: "ir-a-accesos" },
   { id: "corte", que: "Cortes de supervisión", detalle: "Lo decide Monitoreo", como: "vuelve", donde: "Control › Supervisión", estado: "sin-dato", causa: "No se lee aquí." },
 ];
 

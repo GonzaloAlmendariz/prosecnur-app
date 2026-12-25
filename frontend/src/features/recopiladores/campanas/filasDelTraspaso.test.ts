@@ -79,7 +79,7 @@ describe("traspaso de aulas", () => {
   it("un plan que cambió después de entregar queda desactualizado, con su causa", () => {
     const filas = filasDelTraspasoAulas({ plan: plan("fp-nuevo"), deployment: deployment({ status: "stale", handoff: recibo }), receipt: recibo, tablas: tablas({}) });
     expect(fila(filas, "plan")).toMatchObject({ estado: "desactualizado" });
-    expect(fila(filas, "plan").causa).toMatch(/volver a entregar/);
+    expect(fila(filas, "plan").causa).toMatch(/entregar de nuevo/);
     expect(fila(filas, "accesos")).toMatchObject({ estado: "desactualizado" });
   });
 
@@ -88,7 +88,7 @@ describe("traspaso de aulas", () => {
     expect(fila(sinRecibo, "plan").estado).toBe("sin-entregar");
     expect(fila(sinRecibo, "accesos").estado).toBe("sin-entregar");
     const sinAccesos = filasDelTraspasoAulas({ plan: null, deployment: null, receipt: null, tablas: null });
-    expect(fila(sinAccesos, "accesos")).toMatchObject({ accion: "ir-a-accesos", detalle: "Falta preparar los accesos." });
+    expect(fila(sinAccesos, "accesos")).toMatchObject({ accion: "ir-a-accesos", detalle: "Falta preparar los enlaces." });
     expect(rotuloDelEstado(fila(sinAccesos, "plan"))).toBe("Sin plan");
   });
 
