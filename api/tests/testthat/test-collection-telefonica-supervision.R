@@ -592,3 +592,24 @@ test_that("sin elección guardada, la base del corte lleva a quién se vuelve a 
   expect_true(all(c("Nombre", "Teléfono 1", "Status") %in% e))
   expect_false("Responsable" %in% e)
 })
+
+test_that("si Monitoreo nombra los casos por el correlativo del libro, la base se encabeza y se busca por él", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$monitoreo_supervision_rondas$rondas[[1]]$casos$CodPulso <- c("7", "8", "9")
+  .session_env[[sid]] <- s
+  hoja <- list(df = data.frame(`Cod pulso` = c(9, 8, 7), Nombre = c("Carla", "", "Ana"), check.names = FALSE), llave = c("U-9", "U-8", "U-7"))
+  propios <- list(df = data.frame(Nombre = "Beto"), llave = "U-8")
+  testthat::local_mocked_bindings(.mtsv_hoja = function(...) hoja, .mtca_casos = function(...) propios)
+  r <- collection_telefonica_supervision_excel(sid, .tsup_tel, "corte-2026-11-23")
+  t <- openxlsx::read.xlsx(session_get(sid)$files[[r$file_id]]$path, sheet = "Supervisión Corte I", check.names = FALSE, sep.names = " ")
+  expect_identical(names(t)[[1]], "Cod pulso")
+  expect_identical(t$Nombre, c("Ana", "Beto", "Carla"))
+  .tsup_put(sid, libro = "dentro")
+  e <- .tsup_doble()
+  collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23")
+  fila <- unlist(.tsup_valores(e, "Supervisión Corte I")$valores[[2]])
+  # Número, como en el libro, y buscado en la columna A del barrido.
+  expect_identical(fila[1], "7")
+  expect_identical(fila[4], "=IFERROR(XLOOKUP($A2;'Barrido'!A:A;'Barrido'!C:C;\"\");\"\")")
+})

@@ -185,13 +185,14 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
 
 # Las columnas de la base, en orden: la identidad del caso (sale del lote), lo elegido del barrido y de los
 # resultados, y las del supervisor al final. Una sola cuenta para el Excel y el Sheets, de lote o de corte.
-.msup_columnas_de_la_base <- function(col) {
-  ident <- c(col$llave, "Enumerador", "Fecha de la llamada")
+# `llave`: la columna del barrido con que se nombraron los casos, si no es la del caso.
+.msup_columnas_de_la_base <- function(col, llave = col$llave) {
+  ident <- c(llave, "Enumerador", "Fecha de la llamada")
   # Un rótulo del barrido que se llama como uno de la identidad no se repite.
   barrido <- setdiff(unlist(col$elegidas$barrido) %||% character(0), ident)
   resultados <- unlist(col$elegidas$resultados) %||% character(0)
   fijas <- unlist(col$fijas) %||% character(0)
-  list(llave = col$llave, ident = ident, barrido = barrido, resultados = resultados, fijas = fijas,
+  list(llave = llave, ident = ident, barrido = barrido, resultados = resultados, fijas = fijas,
        todas = c(ident, barrido, resultados, fijas))
 }
 

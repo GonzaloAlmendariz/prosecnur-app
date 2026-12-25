@@ -451,8 +451,9 @@ collection_telefonica_supervision_elegir <- function(sid, campaign_id = NULL, co
              sprintf("Ningún caso del %s quedó elegido para supervisar.", k$nombre), details = list(corte = k$id))
   }
   col <- collection_supervision_columnas_get(sid, hit$entry$id)
+  cb <- .msup_columnas_de_la_base(col, .mtsv_columna_del_codigo(s, hit$entry, col$llave, lote$casos))
   list(s = s, entry = hit$entry, id = hit$entry$id, name = hit$entry$name, cfg = cfg, k = k, lote = lote, col = col,
-       fuera = length(fuera), cb = .msup_columnas_de_la_base(col), pestana = paste("Supervisión", k$nombre))
+       fuera = length(fuera), cb = cb, pestana = paste("Supervisión", k$nombre))
 }
 
 .mts_links <- function(cfg) c(`Formulario del supervisor` = cfg$formulario, Encuesta = cfg$encuesta)
@@ -473,7 +474,7 @@ collection_telefonica_supervision_elegir <- function(sid, campaign_id = NULL, co
 collection_telefonica_supervision_excel <- function(sid, campaign_id = NULL, corte = NULL) {
   x <- .mts_contexto_base(sid, campaign_id, corte)
   n <- length(x$lote$casos)
-  valores <- .mts_valores_del_barrido(sid, x$s, x$entry, x$cb$barrido, x$lote$casos)
+  valores <- .mts_valores_del_barrido(sid, x$s, x$entry, x$cb$barrido, x$lote$casos, x$cb$llave)
   completar <- setdiff(c(x$cb$barrido, x$cb$resultados), names(valores))
   leeme <- c(
     sprintf("Supervisión de %s, %s, encuestas %s", x$name, x$k$nombre, .mts_fechas(x$k)),

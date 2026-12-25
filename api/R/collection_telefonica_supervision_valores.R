@@ -22,24 +22,39 @@
   list(df = h, llave = trimws(as.character(h[[k]])))
 }
 
+# La columna de la hoja con la que Monitoreo nombró los casos del corte: el código del caso o "Cod pulso", el correlativo
+# que todo libro armado aquí lleva primero. La base se encabeza y se busca por esa columna; con la otra, el código
+# quedaba mal rotulado y las fórmulas del Sheets no encontraban a nadie.
+.mtsv_columna_del_codigo <- function(s, entry, llave, casos) {
+  hoja <- .mtsv_hoja(s, entry, llave)
+  llaves <- trimws(vapply(casos, function(c) .mtf_txt(c$llave), ""))
+  if (is.null(hoja) || !.MBP_COD_PULSO %in% names(hoja$df) || any(llaves %in% hoja$llave)) return(llave)
+  if (any(llaves %in% trimws(as.character(hoja$df[[.MBP_COD_PULSO]])))) .MBP_COD_PULSO else llave
+}
+
 # Los valores de `columna` para `llaves`; "" donde la fuente no tiene el caso o el dato.
 .mtsv_columna <- function(fuente, columna, llaves) {
   if (is.null(fuente) || !columna %in% names(fuente$df)) return(rep("", length(llaves)))
   v <- fuente$df[[columna]]
   v <- if (inherits(v, c("Date", "POSIXt"))) format(v, "%d/%m/%Y") else trimws(as.character(v))
-  v <- v[match(llaves, fuente$llave)]
+  v <- v[match(llaves, fuente$llave, incomparables = "")]
   v[is.na(v)] <- ""
   v
 }
 
 # Columna → valores, en el orden de `casos`. `columnas`: las elegidas del barrido. El atributo `origen` dice de dónde
 # salieron, para el Léeme.
-.mts_valores_del_barrido <- function(sid, s, entry, columnas, casos) {
+.mts_valores_del_barrido <- function(sid, s, entry, columnas, casos, columna_codigo = NULL) {
   columnas <- as.character(columnas)
   if (!length(columnas) || !length(casos)) return(list())
   cfg <- .mtrv_config(sid, s, entry)
   llaves <- trimws(vapply(casos, function(c) .mtf_txt(c$llave), ""))
   hoja <- .mtsv_hoja(s, entry, cfg$llave)
+  if (!is.null(hoja) && identical(columna_codigo, .MBP_COD_PULSO)) {
+    # Del correlativo de la hoja al código del caso, que es el que tienen la hoja y la base de la campaña.
+    llaves <- hoja$llave[match(llaves, trimws(as.character(hoja$df[[.MBP_COD_PULSO]])))]
+    llaves[is.na(llaves)] <- ""
+  }
   # Sin base del cliente o con una base que no se puede leer, queda lo que Monitoreo leyó de la hoja.
   propios <- tryCatch(.mtca_casos(sid, s, entry$id, cfg), api_error = function(e) NULL)
   del_operador <- tryCatch(.mbp_columnas(.mtel_parametros(cfg))$campo, api_error = function(e) character(0))
