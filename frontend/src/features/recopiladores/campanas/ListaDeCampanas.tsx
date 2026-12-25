@@ -185,7 +185,7 @@ export function ListaDeCampanas({
               titulo="Todavía no hay campañas"
               descripcion="Elige el tipo para empezar."
             />
-            <TiposDeCampana registro={registro} elegido={null} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
+            <TiposDeCampana registro={registro} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
           </div>
         )}
 

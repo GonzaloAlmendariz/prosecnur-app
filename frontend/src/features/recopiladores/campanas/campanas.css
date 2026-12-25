@@ -626,11 +626,6 @@
   outline-offset: 2px;
 }
 
-.rec-nueva-tipo[aria-pressed="true"] {
-  background: var(--pulso-module-fieldkit-soft);
-  border-color: var(--pulso-module-fieldkit);
-}
-
 .rec-nueva-tipo:disabled {
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
@@ -745,7 +740,7 @@
   display: grid;
   gap: var(--pulso-space-2);
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
@@ -849,13 +844,6 @@
   .rec-nueva {
     max-height: calc(100vh - 24px);
     padding: 14px 16px;
-  }
-
-  /* Con un tipo elegido, los cuatro quedan en filas cortas: el paso del tipo
-     es lo que se completa y necesita el alto. */
-  .rec-nueva-tipos:has([aria-pressed="true"]) .rec-nueva-tipo small,
-  .rec-nueva-tipos:has([aria-pressed="true"]) .rec-nueva-motivo {
-    display: none;
   }
 
   .rec-nueva-tipo {

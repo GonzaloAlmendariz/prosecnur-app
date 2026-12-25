@@ -14,7 +14,7 @@
 //   scroll (`.rec-nueva-cuerpo`); título y pie quedan fijos.
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { RegistroDeCampanas, RondaLibre, TipoDeCampana } from "../../../api/materialCampanas";
@@ -83,9 +83,8 @@ function Miniatura({ html, titulo }: { html: string | null | undefined; titulo: 
 }
 
 /** Los tipos del estudio a la vista; el que no se puede crear dice por qué. */
-export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
+export function TiposDeCampana({ registro, ocupado, onElegir }: {
   registro: RegistroDeCampanas | null;
-  elegido: TipoDeCampana | null;
   ocupado: boolean;
   onElegir: (tipo: TipoDeCampana) => void;
 }) {
@@ -108,7 +107,6 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
             <button
               type="button"
               className="rec-nueva-tipo"
-              aria-pressed={elegido === t}
               disabled={!disp.disponible || ocupado}
               aria-describedby={disp.motivo ? `${ids}-motivo-${t}` : undefined}
               onClick={() => onElegir(t)}
@@ -123,9 +121,8 @@ export function TiposDeCampana({ registro, elegido, ocupado, onElegir }: {
       })}
     </ul>
     {/* Checklist F18: el territorial sin envío dice por qué y lleva a donde se envía (no cabe dentro del botón deshabilitado). */}
-    {/* Revisión con ojo de usuario (1 nov 2026): elegido otro tipo, el enlace a Hojas de ruta ya no viene al caso. */}
     {/* Solo si el estudio ofrece el territorial: en uno telefónico o de correo, Hojas de ruta no viene al caso. */}
-    {!elegido && registro && disponibilidadDe(registro, "territorial").del_estudio !== false
+    {registro && disponibilidadDe(registro, "territorial").del_estudio !== false
       && /env[ií]a la muestra/i.test(disponibilidadDe(registro, "territorial").motivo ?? "") ? (
       // Un botón secundario con el ícono del módulo, no un enlace de color suelto (auditoría M10).
       <p className="rec-nueva-ir-hojas">
@@ -182,6 +179,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
   const [origen, setOrigen] = useState<string>(ORIGEN_EN_BLANCO);
   const [plataforma, setPlataforma] = useState<MailPlatform>("mailchimp");
   const [error, setError] = useState("");
+  const cuerpo = useRef<HTMLFormElement>(null);
   const [fase, setFase] = useState<FaseTerritorial | null>(null);
   const [rondaElegida, setRondaElegida] = useState<string | null>(null);
   // ADR 0125 §5 y ADR 0161: en acreditación la telefónica y el correo abren una ronda de un público.
@@ -220,7 +218,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     if (!TIPOS.includes(t) || !sePuedeCrear(t)) return;
     setTipo(t);
     setError("");
-    // El correo sin rondas declaradas sigue sin nombre por defecto: lo escribe el analista.
+    // El correo sin rondas declaradas no trae nombre: sale del público (escribirPublico).
     const deAcreditacion = proposito === "acreditacion" && (t !== "correo" || rondasDe(t).length > 0) ? NOMBRE_DE_ACREDITACION[t] : undefined;
     setNombre(deAcreditacion ?? (t === "aulas" ? NOMBRE_CAMPANA_AULAS : t === "territorial" ? NOMBRE_CAMPANA_TERRITORIAL : t === "telefonica" ? NOMBRE_CAMPANA_TELEFONICA : ""));
     setRondaElegida(null);
@@ -236,6 +234,12 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
     // El correo de una ronda va al público de esa ronda: su actor es el público.
     if (t === "correo") setActor(r.publico.slice(0, LARGO_ACTOR));
     if (base) setNombre((actual) => nombreDeLaRonda(base, r, actual));
+  };
+  // Sin rondas declaradas, el nombre del correo sigue al público mientras el analista no escriba otro.
+  const escribirPublico = (valor: string) => {
+    const propuesto = (publico: string) => (publico.trim() ? `${ROTULO_DEL_TIPO.correo}, ${publico.trim()}`.slice(0, LARGO_NOMBRE) : "");
+    if (!rondasLibres.length && nombre === propuesto(actor)) setNombre(propuesto(valor));
+    setActor(valor);
   };
   // El registro se relee tras crear una campaña: si el tipo elegido dejó de estar disponible, se suelta.
   useEffect(() => {
@@ -279,11 +283,17 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
       : faltaRonda
       ? "Elige el público y la ronda."
       : !nombre.trim()
-      ? "Escribe el nombre de la campaña para crearla."
+      ? tipo === "correo" && !actor.trim() ? "Escribe el público de la campaña." : "Escribe el nombre de la campaña."
       : homonima
         ? "Cambia el nombre: ya lo usa otra campaña."
         : null;
   const alCerrar = useFocoDeRetorno(abierto, ['[data-retorno="nueva-campana"]']);
+
+  // El botón desaparece al volver: el foco pasa a la primera tarjeta en vez de perderse.
+  const volverALosTipos = () => {
+    setTipo(null);
+    requestAnimationFrame(() => cuerpo.current?.querySelector<HTMLButtonElement>(".rec-nueva-tipo:not(:disabled)")?.focus());
+  };
 
   const crear = async (e: FormEvent) => {
     e.preventDefault();
@@ -315,9 +325,9 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
         >
           <header className="rec-nueva-cabeza">
             <span>
-              <Dialog.Title className="rec-nueva-titulo">Nueva campaña</Dialog.Title>
+              <Dialog.Title className="rec-nueva-titulo">{tipo ? `Nueva campaña: ${ROTULO_DEL_TIPO[tipo].toLowerCase()}` : "Nueva campaña"}</Dialog.Title>
               <Dialog.Description id={`${ids}-desc`} className="rec-nueva-desc">
-                Cada campaña es un operativo con sus propios elementos. Elige de qué tipo es.
+                {tipo ? QUE_ES_EL_TIPO[tipo] : "Elige el tipo de campaña."}
               </Dialog.Description>
             </span>
             <Dialog.Close asChild>
@@ -327,8 +337,9 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             </Dialog.Close>
           </header>
 
-          <form id={`${ids}-form`} className="rec-nueva-cuerpo" onSubmit={(e) => { void crear(e); }} data-qa-geometry-capacity="owned">
-            <TiposDeCampana registro={registro} elegido={tipo} ocupado={ocupado} onElegir={elegir} />
+          <form ref={cuerpo} id={`${ids}-form`} className="rec-nueva-cuerpo" onSubmit={(e) => { void crear(e); }} data-qa-geometry-capacity="owned">
+            {/* Elegido el tipo, sus campos ocupan el diálogo: con las cuatro tarjetas encima, el correo quedaba cortado. */}
+            {tipo ? null : <TiposDeCampana registro={registro} ocupado={ocupado} onElegir={elegir} />}
             {/* ADR 0161 §3: en un estudio multiactor los tipos que se ofrecen salen de los canales de cada público.
                 Sin decirlo, un estudio sin canales declarados ofrecía solo correo sin explicar por qué. */}
             {proposito === "acreditacion" && (!tipo || tiposOfrecidos === 1) ? (
@@ -364,7 +375,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                 </label>
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
                 <p className="rec-nueva-pie-nota">
-                  Las unidades salen de la muestra decidida en Cálculo de muestra: al abrir la campaña se siembran desde Unidades.
+                  Los cursos-horario se cargan desde la selección de Cálculo de muestra o se agregan a mano.
                   {fuente === "derivada" ? ' Esta versión del backend no guarda el nombre: la campaña se llama "Campo en aulas".' : ""}
                 </p>
               </div>
@@ -446,26 +457,25 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                 <RondasLibres ids={ids} rondas={rondasLibres} elegida={rondaElegida} registro={registro} onElegir={(id) => elegirRonda(id)} />
                 <span className="rec-nueva-campos">
                   <label className="rec-camp-campo rec-nueva-campo">
+                    <span>Público</span>
+                    <input value={actor} maxLength={LARGO_ACTOR} placeholder="Egresados" autoFocus onChange={(e) => escribirPublico(e.target.value)} />
+                  </label>
+                  <label className="rec-camp-campo rec-nueva-campo">
                     <span>Nombre de la campaña</span>
                     <input
                       value={nombre}
                       maxLength={LARGO_NOMBRE}
-                      placeholder="Invitación egresados"
-                      autoFocus
+                      placeholder="Correo, Egresados"
                       aria-invalid={problema || homonima ? true : undefined}
                       aria-describedby={[`${ids}-contador`, homonima ? `${ids}-repetido` : ""].filter(Boolean).join(" ")}
                       onChange={(e) => setNombre(e.target.value)}
                     />
                     <ContadorDeNombre id={`${ids}-contador`} nombre={nombre} />
                   </label>
-                  <label className="rec-camp-campo rec-nueva-campo">
-                    <span>Actor</span>
-                    <input value={actor} maxLength={LARGO_ACTOR} placeholder="Egresados" onChange={(e) => setActor(e.target.value)} />
-                  </label>
                 </span>
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
                 <fieldset className="rec-nueva-plataformas">
-                  <legend>Sale por</legend>
+                  <legend>Plataforma de envío</legend>
                   <span className="rec-nueva-plataformas-opciones">
                     {MAIL_PLATFORMS.map((p) => (
                       <label key={p} className={`rec-nueva-plataforma${plataforma === p ? " is-on" : ""}`}>
@@ -479,7 +489,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                   </span>
                 </fieldset>
                 <fieldset className="rec-nueva-origenes-marco">
-                  <legend>Empieza desde</legend>
+                  <legend>Contenido inicial</legend>
                   <ul
                     className="rec-nueva-origenes"
                     data-qa-geometry-group="material-campo/campanas/nueva-origenes"
@@ -520,7 +530,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
             {error ? <span className="rec-nueva-problema" role="alert">{error}</span> : null}
             {motivo && !problema && !error ? <span className="rec-nueva-pie-motivo" id={`${ids}-motivo`}>{motivo}</span> : null}
             {tipo && tiposOfrecidos > 1 ? (
-              <PulsoButton variant="ghost" size="sm" type="button" disabled={ocupado} onClick={() => setTipo(null)}>
+              <PulsoButton variant="ghost" size="sm" type="button" disabled={ocupado} onClick={volverALosTipos}>
                 <ArrowLeft size={14} aria-hidden /> Otro tipo
               </PulsoButton>
             ) : null}

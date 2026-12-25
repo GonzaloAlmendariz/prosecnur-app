@@ -95,8 +95,8 @@ export function DialogoRenombrarCampana({ panel, campana, campanas, ocupado, onG
               </label>
               {esCorreo ? (
                 <label className="rec-camp-campo rec-nueva-campo">
-                  <span>Actor</span>
-                  <input value={actor} maxLength={LARGO_ACTOR} placeholder="Estudiantes, docentes…" onChange={(e) => setActor(e.target.value)} />
+                  <span>Público</span>
+                  <input value={actor} maxLength={LARGO_ACTOR} placeholder="Estudiantes" onChange={(e) => setActor(e.target.value)} />
                 </label>
               ) : null}
             </span>

@@ -25,6 +25,7 @@ import {
 import { SEPARADOR_FOCO } from "../editor/modeloEditor";
 import { CABECERA, SOBRE } from "./modeloCorreo";
 import { mensajeDeError } from "../../../components/errorPresentation";
+import { nombreDiceElPublico } from "../campanas/nombreUnico";
 
 export const LIMITE_CAMPANAS = 20;
 export const LARGO_NOMBRE = 80;
@@ -152,16 +153,16 @@ export function problemaDelNombre(nombre: string): string | null {
 
 export function problemaDelActor(actor: string): string | null {
   const limpio = actor.trim();
-  if (limpio.length > LARGO_ACTOR) return `El actor admite hasta ${LARGO_ACTOR} caracteres.`;
-  if (FORMA_DE_CORREO.test(limpio)) return "El actor no puede tener forma de dirección de correo.";
+  if (limpio.length > LARGO_ACTOR) return `El público admite hasta ${LARGO_ACTOR} caracteres.`;
+  if (FORMA_DE_CORREO.test(limpio)) return "El público no puede tener forma de dirección de correo.";
   return null;
 }
 
-/** «Recuperación estudiantes · Estudiantes», o sólo el nombre si no hay actor. */
+/** "Recuperación, Estudiantes", o solo el nombre si no hay público o si el nombre ya lo dice. */
 export function rotuloDeCampana(c: Pick<MailCampaignSummary, "name" | "actor">): string {
   const actor = c.actor.trim();
   // «Profesores · Profesores» no dice nada: el actor sólo va si agrega algo.
-  return actor && actor.toLocaleLowerCase("es") !== c.name.trim().toLocaleLowerCase("es") ? `${c.name}, ${actor}` : c.name;
+  return actor && !nombreDiceElPublico(c) ? `${c.name}, ${actor}` : c.name;
 }
 
 /** Un nombre que no repite el de otra campaña: «Invitación docentes (2)». */
@@ -349,7 +350,7 @@ export function nombreConfirmado(fase: FaseDelBorrado, nombre: string): boolean 
 const AVISO_DE_CAMPANA: Readonly<Record<string, string>> = {
   E_COLLECTION_MAIL_CAMPAIGN_NOT_FOUND: "Esa campaña ya no existe en el proyecto. Se volvió a leer la lista.",
   E_COLLECTION_MAIL_CAMPAIGN_REQUIRED: "Elige una campaña de correo.",
-  E_COLLECTION_MAIL_CAMPAIGN_NAME: "El nombre o el actor tienen forma de dirección de correo: escribe un rótulo que no la tenga.",
+  E_COLLECTION_MAIL_CAMPAIGN_NAME: "El nombre o el público tienen forma de dirección de correo: escribe un rótulo que no la tenga.",
   E_COLLECTION_MAIL_CAMPAIGN_LIMIT: `Un proyecto admite hasta ${LIMITE_CAMPANAS} campañas de correo. Borra una para crear otra.`,
   E_COLLECTION_MAIL_CAMPAIGN_CONFIRM: "El nombre escrito no coincide con el de la campaña.",
   E_COLLECTION_STATE_STALE: "Otro cambio del módulo se guardó antes. Se volvió a leer la lista de campañas.",
