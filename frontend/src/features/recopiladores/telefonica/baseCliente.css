@@ -191,27 +191,8 @@
 
 /* ---- Uso de cada columna (diálogo) ----------------------------------------------------------- */
 
-.rec-tel-usos {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: var(--pulso-type-body-size);
-}
-.rec-tel-usos th:nth-child(1) { width: 27%; }
-.rec-tel-usos th:nth-child(3) { width: 40%; }
-.rec-tel-usos th { text-align: left; font-weight: var(--pulso-weight-semibold); }
-.rec-tel-usos thead th {
-  padding: 0 var(--pulso-space-3) var(--pulso-space-2) 0;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-}
-.rec-tel-usos tbody tr { border-top: 1px solid var(--pulso-border); }
-.rec-tel-usos tbody th,
-.rec-tel-usos tbody td { padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-2) 0; vertical-align: middle; overflow-wrap: anywhere; }
-.rec-tel-usos tbody td:last-child { display: grid; grid-template-columns: 176px minmax(0, 1fr); align-items: center; gap: var(--pulso-space-3); padding-right: 0; }
-.rec-tel-usos-ejemplos { color: var(--pulso-text-soft); }
-.rec-tel-usos-motivo { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.rec-tel-usos .is-sin-uso > th { color: var(--pulso-text-soft); font-weight: var(--pulso-weight-regular, 400); }
+.rec-tel-usos-columna { font-weight: var(--pulso-weight-semibold); }
+.rec-tel-usos-sin-uso { color: var(--pulso-text-soft); }
 .rec-tel-usos-falta { margin-right: auto; color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); }
 
 .rec-tel-usos-cambios {

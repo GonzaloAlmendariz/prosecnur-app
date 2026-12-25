@@ -13,6 +13,7 @@ import { LIMITES_DEL_LIBRO, type CampoDeTextoDelLibro, type ConfigTelefonica } f
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import type { GuardarLibro } from "./LibroDeBarrido";
 import { avisoDeLargo, ROTULO_DE_CAMPO } from "./modeloLibro";
 
@@ -28,7 +29,7 @@ const CAMPOS: ReadonlyArray<{ campo: CampoDeTextoDelLibro; placeholder: string; 
 /** Una vez sobre la tabla: repetido en cada fila no decía cuántos faltan. */
 export function avisoSinDefinicion(status: ConfigTelefonica["status"]): string | null {
   const n = status.filter((s) => !s.definicion.trim()).length;
-  return n ? `${n} de ${status.length} status sin definición. Se escriben en Status del barrido.` : null;
+  return n ? `${formatoConteo(n)} de ${formatoConteo(status.length)} status sin definición. Se escriben en Status del barrido.` : null;
 }
 
 export function HojaInformacion({ config, guardar }: Props) {

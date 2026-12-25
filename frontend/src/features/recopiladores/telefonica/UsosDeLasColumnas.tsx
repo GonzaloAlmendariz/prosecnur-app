@@ -4,10 +4,11 @@
 
 import { useState } from "react";
 
-import type { ColumnasDelExcel, ConfigTelefonica, UsoDeColumna } from "../../../api/materialTelefonica";
+import type { ColumnaDelExcel, ColumnasDelExcel, ConfigTelefonica, UsoDeColumna } from "../../../api/materialTelefonica";
 import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
+import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { Columns3, Loader2 } from "../../../vendor/lucide-react";
 import { cambiosEnLaCampana, elegirUso, faltaEnLosUsos, USOS_DE_COLUMNA, usosPropuestos, type Usos } from "./modeloBaseCliente";
 
@@ -30,6 +31,26 @@ export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLe
   const [usos, setUsos] = useState<Usos>(propuestos);
   const falta = faltaEnLosUsos(usos, excel.telefonosMax);
   const cambios = cambiosEnLaCampana(config, usos);
+  const usoDe = (c: ColumnaDelExcel) => usos[c.columna] ?? "ninguno";
+  const columnas: PulsoTableColumna<ColumnaDelExcel>[] = [
+    { id: "columna", encabezado: "Columna", ancho: 160, celda: (c) => <span className={usoDe(c) === "ninguno" ? "rec-tel-usos-sin-uso" : "rec-tel-usos-columna"}>{c.columna}</span> },
+    { id: "valores", encabezado: "Valores", ancho: 215, celda: (c) => c.ejemplos.length ? c.ejemplos.join(", ") : "Vacía" },
+    {
+      id: "uso", encabezado: "Uso", ancho: 185,
+      celda: (c) => (
+        <PulsoSelect
+          size="sm"
+          value={usoDe(c)}
+          options={OPCIONES}
+          disabled={leyendo}
+          ariaLabel={`Uso de la columna ${c.columna}`}
+          onValueChange={(v) => setUsos((u) => elegirUso(u, c.columna, v as UsoDeColumna))}
+        />
+      ),
+    },
+    // El motivo es de la propuesta: si se eligió otro uso, ya no corresponde.
+    { id: "motivo", encabezado: "Motivo de la propuesta", ancho: 330, celda: (c) => usoDe(c) === c.uso ? c.motivo : "" },
+  ];
   const accion = corrige ? "Guardar columnas" : "Leer la base";
   return (
     <Dialog
@@ -60,34 +81,9 @@ export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLe
           {config.barrido.construido ? <p>El libro ya generado conserva sus columnas.</p> : null}
         </div>
       ) : null}
-      <table className="rec-tel-usos">
-        <thead>
-          <tr><th scope="col">Columna</th><th scope="col">Valores</th><th scope="col">Uso</th></tr>
-        </thead>
-        <tbody>
-          {excel.columnas.map((c) => {
-            const uso = usos[c.columna] ?? "ninguno";
-            return (
-              <tr key={c.columna} className={uso === "ninguno" ? "is-sin-uso" : undefined}>
-                <th scope="row">{c.columna}</th>
-                <td className="rec-tel-usos-ejemplos">{c.ejemplos.length ? c.ejemplos.join(", ") : "Vacía"}</td>
-                <td>
-                  <PulsoSelect
-                    size="sm"
-                    value={uso}
-                    options={OPCIONES}
-                    disabled={leyendo}
-                    ariaLabel={`Uso de la columna ${c.columna}`}
-                    onValueChange={(v) => setUsos((u) => elegirUso(u, c.columna, v as UsoDeColumna))}
-                  />
-                  {/* El motivo es de la propuesta: si se eligió otro uso, ya no corresponde. */}
-                  <span className="rec-tel-usos-motivo">{uso === c.uso ? c.motivo : ""}</span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="rec-tel-usos">
+        <PulsoTable columnas={columnas} filas={[...excel.columnas]} idDeFila={(c) => c.columna} ariaLabel="Uso de cada columna del Excel" />
+      </div>
       {error ? <p className="rec-terr-error" role="alert">{error}</p> : null}
     </Dialog>
   );
