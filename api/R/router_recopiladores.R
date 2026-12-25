@@ -208,7 +208,7 @@ mount_recopiladores <- function(pr) {
     # siembra las pestañas que faltan; una que existe es del equipo y no se toca.
     plumber::pr_post("/api/recopiladores/campaigns/telefonica/sheets", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
-      collection_telefonica_sheets_sembrar(session_header(req), body[["id"]], body[["enlace"]])
+      collection_telefonica_sheets_sembrar(session_header(req), body[["id"]], body[["enlace"]], body[["con_casos"]])
     })) |>
     # La base de supervisión de un lote de Monitoreo (collection_supervision_base.R, ADR 0125 A3): qué
     # columnas lleva y el Excel con una fila por caso del lote.

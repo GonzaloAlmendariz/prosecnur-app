@@ -93,7 +93,7 @@
     cat <- libres(categoria)
     for (k in utils::head(cat, .MTBC_ESTRATOS_PROPUESTOS)) poner(k, "estrato", .mtbc_plural(perfil[[k]]$distintos, "categoría", "categorías"))
     for (k in utils::tail(cat, -.MTBC_ESTRATOS_PROPUESTOS)) {
-      poner(k, "ninguno", sprintf("%s; ya hay %d estratos", .mtbc_plural(perfil[[k]]$distintos, "categoría", "categorías"), .MTBC_ESTRATOS_PROPUESTOS))
+      poner(k, "ninguno", sprintf("%s y ya hay %d estratos", .mtbc_plural(perfil[[k]]$distintos, "categoría", "categorías"), .MTBC_ESTRATOS_PROPUESTOS))
     }
   }
   # 8. Lo demás queda en la base, sin uso en el libro.
