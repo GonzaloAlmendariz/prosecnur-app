@@ -6868,7 +6868,7 @@
   position: relative;
   min-width: 0;
   display: grid;
-  grid-template-columns: 16px 28px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: start;
   gap: 8px;
   padding: 9px 10px;
@@ -6907,14 +6907,6 @@
 .pulso-carga-topology-strategy-gallery > label.is-selected {
   border-color: var(--pulso-module-processing-border, var(--pulso-primary-border));
   background: var(--pulso-module-processing-soft, var(--pulso-primary-soft));
-}
-
-.pulso-carga-topology-mode-gallery input[type="radio"],
-.pulso-carga-topology-strategy-gallery input[type="radio"] {
-  width: 16px;
-  height: 16px;
-  margin: 4px 0 0;
-  accent-color: var(--pulso-module-processing, var(--pulso-primary));
 }
 
 .pulso-carga-topology-mode:disabled label,

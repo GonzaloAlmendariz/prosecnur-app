@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { RadioDeTarjeta } from "../../../../../components/RadioDeTarjeta";
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import {
   apiMonitoreoTerritorialManzanaEnUso,
@@ -106,9 +107,8 @@ export function DialogoDeManzanaEnUso({
           <fieldset className="mon-mzu-opciones">
             <legend>Qué hacer con los casos de la manzana fuera de uso</legend>
             {opciones.map((opcion) => (
-              <label key={opcion.decision} className="mon-mzu-opcion">
-                <input
-                  type="radio"
+              <label key={opcion.decision} className="pulso-tarjeta-de-opcion">
+                <RadioDeTarjeta
                   name="decision"
                   value={opcion.decision}
                   checked={eleccion.decision === opcion.decision}

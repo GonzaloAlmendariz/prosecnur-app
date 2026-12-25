@@ -1,5 +1,6 @@
 import { formatoConteoDe } from "../../lib/formatoNumero";
 import { useState } from "react";
+import { RadioDeTarjeta } from "../../components/RadioDeTarjeta";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -141,8 +142,7 @@ export function CargaMonitoringDiscovery({
                     key={source.source_id}
                     className={`pulso-carga-monitoring-source ${result.selectedSourceId === source.source_id ? "is-selected" : ""}`}
                   >
-                    <input
-                      type="radio"
+                    <RadioDeTarjeta
                       name="monitoring-source"
                       checked={result.selectedSourceId === source.source_id}
                       onChange={() => {

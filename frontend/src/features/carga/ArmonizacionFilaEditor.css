@@ -280,20 +280,6 @@
 
 /* --- Mapa por base ------------------------------------------------------- */
 
-.pulso-armon-comparable {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  font-size: var(--pulso-type-body-size);
-}
-
-.pulso-armon-comparable label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  cursor: pointer;
-}
-
 .pulso-armon-nota-campo {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

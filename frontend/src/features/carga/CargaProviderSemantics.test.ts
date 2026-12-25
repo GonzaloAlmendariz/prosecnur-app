@@ -13,14 +13,14 @@ describe("Carga provider selector semantics", () => {
     expect(panel).not.toContain("GlidingTabList");
   });
 
-  it("las fuentes son un grupo de radios nativos con nombre, operable por teclado", () => {
+  it("las fuentes son un grupo de radios con nombre, operable por teclado", () => {
     const panel = leer("pestanas", "PanelPlataforma.tsx");
     const inicio = panel.indexOf('className="pulso-catalogo-lista"');
     expect(inicio).toBeGreaterThan(-1);
     const lista = panel.slice(inicio, panel.indexOf("</ul>", inicio));
     expect(lista).toContain('role="radiogroup"');
     expect(lista).toContain("aria-label=");
-    expect(lista).toContain('type="radio"');
+    expect(lista).toContain("<RadioDeTarjeta");
     expect(lista).toContain("name={grupo}");
     expect(lista).toContain("checked={item.id === elegidoId}");
   });
