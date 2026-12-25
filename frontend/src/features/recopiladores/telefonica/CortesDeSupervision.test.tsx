@@ -147,7 +147,7 @@ describe("Supervisión › Cortes de supervisión", () => {
     const texto = contenedor.textContent ?? "";
     expect(texto).toContain("Corte II, encuestas del 26 al 28 nov");
     expect(texto).toContain("Lista para generar");
-    expect(texto).toContain("Por selección aleatoria");
+    expect(texto).toMatch(/marcados? y .* por selección aleatoria/);
     expect(llamadas.some((l) => l.url.includes("/supervision/casos?id=telefonica.principal&corte=corte-2026-11-26"))).toBe(true);
     expect(texto).toContain("U-0188");
     expect(texto).toContain("Operador 71 casoEntrevista de 4 min");
@@ -167,14 +167,13 @@ describe("Supervisión › Cortes de supervisión", () => {
       ? json({ ...CASOS, casos: CASOS.casos.map((c) => ({ ...c, supervisar: c.motivo !== "sospecha" })) })
       : lecturaNormal(url)));
     await montar();
-    expect(contenedor.querySelector(".rec-sup-kv")?.textContent).toContain("Casos a supervisar3");
+    expect(contenedor.querySelectorAll(".rec-sup-paso")[1]?.textContent).toContain("3 casos: 1 sospechoso");
     await act(async () => { boton("Quitar selección").click(); });
     await esperar();
     const pedido = llamadas.find((l) => l.url.includes("/supervision/seleccion"));
     expect(pedido?.cuerpo).toEqual({ id: "telefonica.principal", corte: "corte-2026-11-26", llaves: ["U-0188"], supervisar: false });
-    const resumen = contenedor.querySelector(".rec-sup-kv")?.textContent ?? "";
-    expect(resumen).toContain("Casos a supervisar2");
-    expect(resumen).toContain("Sospechosos0 de 1");
+    const resumen = contenedor.querySelectorAll(".rec-sup-paso")[1]?.textContent ?? "";
+    expect(resumen).toContain("2 casos: 0 sospechosos de 1");
   });
 
   it("crear un corte manda el PUT con la revisión leída y la lista entera", async () => {
@@ -295,7 +294,7 @@ describe("Supervisión › Cortes de supervisión", () => {
     const texto = contenedor.textContent ?? "";
     expect(texto).toContain("Corte III, encuestas del 30 nov al 2 dic");
     expect(texto).toContain("Encuestas en curso");
-    expect(texto).toContain("Monitoreo los elige al cerrar el corte");
+    expect(texto).toContain("Se eligen en Monitoreo con \"Nueva ronda\"");
     // Sin casos, el paso 2 abre "Nueva ronda" en Monitoreo sobre este corte.
     const elegir = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Elegir los casos en Monitoreo"));
     expect(elegir?.getAttribute("href")).toContain("panel=nueva-ronda");

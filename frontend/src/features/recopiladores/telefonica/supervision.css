@@ -213,22 +213,8 @@
 
 .rec-sup-corte {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  align-items: start;
-  gap: var(--pulso-space-4);
+  grid-template-columns: minmax(0, 1fr);
 }
-
-.rec-sup-kv {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: var(--pulso-space-3) var(--pulso-space-4);
-  margin: 0;
-  font-size: var(--pulso-type-body-size);
-  font-variant-numeric: tabular-nums;
-}
-.rec-sup-kv dt { color: var(--pulso-text-soft); }
-.rec-sup-kv dd { margin: 0; color: var(--pulso-text); }
 
 .rec-sup-casos {
   display: flex;
@@ -244,7 +230,8 @@
   padding-top: var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
 }
-.rec-sup-sheets .pulso-input { min-width: 280px; flex: 1 1 280px; }
+.rec-sup-sheets .rec-sup-campo { flex: 1 1 280px; }
+.rec-sup-sheets .rec-terr-fila { align-items: flex-end; }
 
 /* ---- Base del supervisor --------------------------------------------------------------------- */
 

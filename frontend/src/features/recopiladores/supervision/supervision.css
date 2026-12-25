@@ -1,7 +1,7 @@
 /* Campaña de supervisión: Columnas (M39) y Entrega › Base del lote (M38, M40). La usa también la Base del
    supervisor de la telefónica, que monta las mismas tarjetas de columnas. */
 
-/* ---- Columnas: "Del barrido" a la izquierda en dos subcolumnas; resultados y supervisión apilados a la derecha. */
+/* ---- Columnas: barrido y supervisión apilados a la izquierda; las preguntas del formulario a la derecha. */
 .rec-terr-tarjetas > .rec-sup-columnas { grid-column: 1 / -1; }
 
 .rec-sup-columnas {
@@ -21,6 +21,19 @@
   flex-direction: column;
   gap: var(--pulso-space-3);
   min-width: 0;
+}
+
+.rec-sup-grupo-columnas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.rec-sup-grupo-columnas > h4 {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-type-subtitle-weight);
 }
 
 .rec-sup-interruptores {

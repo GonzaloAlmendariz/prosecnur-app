@@ -279,6 +279,9 @@ export function columnasDeLaBase(
     out.push({ nombre, grupo, protegida: grupo !== "supervisor" });
   };
   poner(llave, "cliente");
+  // Salen de la selección de Monitoreo y van siempre (`.msup_columnas_de_la_base`).
+  poner("Enumerador", "barrido");
+  poner("Fecha de la llamada", "barrido");
   for (const c of barrido) poner(c, deLaBase(c) ? "cliente" : "barrido");
   for (const c of plataforma) poner(c, "plataforma");
   for (const c of COLUMNAS_DEL_SUPERVISOR) poner(c, "supervisor");

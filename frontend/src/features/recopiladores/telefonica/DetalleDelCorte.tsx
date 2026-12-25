@@ -1,9 +1,9 @@
-// El corte elegido en el cronograma: su estado, cuántos casos eligió Monitoreo y por qué entra cada uno, y
+// El corte elegido en el cronograma: sus cuatro pasos, los casos que eligió Monitoreo con su motivo y
 // la base del supervisor (Excel o Sheets, como la supervisión de antes). Con el libro aparte, "Generar y subir a
 // Drive" (etapa 7) crea la base del corte en la carpeta del estudio; ya en un Sheets, "Abrir en Drive". "Marcar
 // casos en Monitoreo" lleva por dirección a Monitoreo, Control › Supervisión.
 //
-// Contrato de Superficie: miembro del grupo de la pestaña; el resumen y los casos son
+// Contrato de Superficie: miembro del grupo de la pestaña; los casos son
 // `material-campo/telefonica/supervision/corte` (intrinsic). La tabla es del kit y es dueña de su scroll.
 
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
@@ -21,7 +21,6 @@ import {
 import type { SupervisionEnSheets } from "../../../api/materialSupervision";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
-import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
@@ -34,7 +33,6 @@ import {
   rangoCorto,
   rotuloDelEstado,
   sePuedeGenerar,
-  TONO_DE_ESTADO,
   tituloDelCorte,
   type CorteConNombre,
 } from "./modeloCortes";
@@ -146,7 +144,7 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
     {
       titulo: "Fechas",
       estado: "hecho",
-      detalle: `Encuestas del ${rangoCorto(corte)}. ${rotuloDelEstado(corte, estado)}.`,
+      detalle: `Encuestas del ${rangoCorto(corte)}. ${corte.origen === "monitoreo" ? "Lo creó Monitoreo con sus casos ya elegidos." : `${rotuloDelEstado(corte, estado)}.`}`,
       accion: edicion ? (
         confirmarQuitar ? (
           <div className="rec-sup-editar" role="group" aria-label={`Fechas del ${corte.nombre}`}>
@@ -197,7 +195,7 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
     {
       titulo: "Resultados",
       estado: generada ? "ahora" : "despues",
-      detalle: "El supervisor llena Observaciones, Estatus de la llamada y Veredicto; Monitoreo los lee en su Supervisión al actualizar.",
+      detalle: "El supervisor llena sus columnas y Monitoreo las lee en Supervisión al actualizar.",
     },
   ];
 
@@ -210,33 +208,6 @@ export function DetalleDelCorte({ campaignId, corte, estado, libro, edicion = nu
     >
       <PasosDelCorte pasos={pasos} />
       <div className="rec-sup-corte" data-qa-geometry-group="material-campo/telefonica/supervision/corte" data-qa-geometry-contract="intrinsic">
-        <dl className="rec-sup-kv" data-qa-geometry-member>
-          <dt>Estado</dt>
-          <dd><EstadoChip label={rotuloDelEstado(corte, estado)} tone={TONO_DE_ESTADO[estado]} /></dd>
-          <dt>Casos a supervisar</dt>
-          <dd>{corte.casos === null ? "Monitoreo los elige al cerrar el corte" : formatoConteo(corte.casos - fuera)}</dd>
-          {m ? (
-            <>
-              <dt>Por selección aleatoria</dt>
-              <dd>{formatoConteo(m.sorteo)}, entre las efectivas de cada operador</dd>
-              <dt>Sospechosos</dt>
-              <dd>{fuera ? `${formatoConteo(m.sospecha - fuera)} de ${formatoConteo(m.sospecha)}` : formatoConteo(m.sospecha)}</dd>
-              <dt>Marcados en Monitoreo</dt>
-              <dd>{formatoConteo(m.marcado)}, entran siempre</dd>
-            </>
-          ) : null}
-          <dt>Quién lo definió</dt>
-          <dd>{corte.origen === "monitoreo" ? "Lo mandó Monitoreo con sus casos ya elegidos" : "Material, con sus fechas"}</dd>
-          <dt>Dónde va la base</dt>
-          <dd>{libro === "dentro" ? "Dentro del libro de la ronda" : "En un libro aparte"}</dd>
-          {corte.generada ? (
-            <>
-              <dt>Base generada</dt>
-              <dd>{fechaConHora(corte.generada.en) || corte.generada.en || "Sin fecha"}</dd>
-            </>
-          ) : null}
-        </dl>
-
         <div className="rec-sup-casos" data-qa-geometry-member>
           {conCasos ? (
             <>
@@ -290,14 +261,16 @@ function BaseEnSheets({ campaignId, corte, libro }: { campaignId: string; corte:
     <div className="rec-sup-sheets">
       <div className="rec-terr-fila">
         {libro === "aparte" ? (
-          <PulsoInput
-            size="sm"
-            aria-label="Enlace del Sheets de supervisión"
-            placeholder="Vacío: el que ya está guardado"
-            value={enlace}
-            onChange={(e) => setEnlace(e.target.value)}
-            disabled={ocupado}
-          />
+          <label className="rec-sup-campo">
+            <span>Enlace del Sheets de supervisión</span>
+            <PulsoInput
+              size="sm"
+              placeholder="Vacío: el que ya está guardado"
+              value={enlace}
+              onChange={(e) => setEnlace(e.target.value)}
+              disabled={ocupado}
+            />
+          </label>
         ) : null}
         <PulsoButton variant="secondary" size="sm" disabled={ocupado} onClick={construir}>
           {ocupado ? "Construyendo" : libro === "dentro" ? "Construir en el Sheets del barrido" : "Construir en el Sheets"}

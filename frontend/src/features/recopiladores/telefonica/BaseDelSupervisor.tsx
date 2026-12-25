@@ -139,8 +139,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
         title={<><Table2 size={16} aria-hidden /> Vista previa de la base</>}
       >
         <p className="rec-terr-nota">
-          Lo que abre el supervisor: la respuesta de la plataforma y el status del barrido, protegidos, y sus columnas al final. El
-          Status de la supervisión usa la misma lista del barrido; Monitoreo lee el Status final.
+          El Status de la supervisión usa la misma lista del barrido. Monitoreo lee el Status final.
         </p>
         <figure className="rec-tel-libro-figura">
           <div
@@ -181,7 +180,8 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
       >
         {c ? (
           <div className="rec-terr-tarjetas rec-sup-eleccion" data-qa-geometry-group="material-campo/telefonica/supervision/columnas/eleccion" data-qa-geometry-contract="intrinsic">
-            <ColumnasSupervision columnas={c} guardando={columnas.guardando} onGuardar={(e) => void columnas.guardar(e)} />
+            <ColumnasSupervision columnas={c} guardando={columnas.guardando} onGuardar={(e) => void columnas.guardar(e)}
+              esDelCaso={(col) => grupoDe.get(col) === "base"} />
           </div>
         ) : columnas.cargando ? (
           <p className="rec-terr-nota" role="status">Leyendo las columnas</p>
