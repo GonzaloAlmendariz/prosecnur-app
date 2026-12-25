@@ -1,33 +1,19 @@
 # collection_mail_lectura.R — la lista de contactos tal como llega: de un CSV o un Excel a una tabla con encabezados.
 #
-# Las listas de los clientes traen un título encima, una hoja de instrucciones primero, columnas sin encabezado o
-# dos correos en una celda. Antes se leía la primera hoja con su primera fila como encabezado, y todo lo demás se
-# perdía sin aviso. Ahora se lee la hoja entera como texto, se ubica el encabezado con ayuda de los correos y se
-# devuelve en `lectura` lo que hubo que decidir, para que la pantalla lo diga.
+# La tabla (encabezado, columnas y pie) se halla en collection_lectura_tabla.R, con el mismo lector que la base de las
+# llamadas. Aquí queda lo propio del correo: la hoja que trae correos, o todas unidas, la columna del correo, los
+# correos de cada celda y los dominios mal escritos. Lo que hubo que decidir se devuelve en `lectura`.
 
-.CMAIL_LECTURA_ENCABEZADO_MAX <- 25L
 .CMAIL_HOJAS_TODAS <- "*"
 .CMAIL_CORREO_HEADER_RE <- "(^|_)(correos?|emails?|e_mails?|mails?)($|_)"
 
-# ---- del archivo a una matriz de texto por hoja ----------------------------------------------------------------
-
-# El separador que aparece en más filas, fuera de las comillas: una coma en el título no lo decide.
-.cmail_csv_separador <- function(text) {
-  lineas <- utils::head(strsplit(substr(text, 1L, 20000L), "\n", fixed = TRUE)[[1]], .CMAIL_LECTURA_ENCABEZADO_MAX)
-  lineas <- gsub("\"[^\"]*\"", "", lineas)
-  seps <- c(",", ";", "\t")
-  veces <- vapply(seps, function(ch) lengths(regmatches(lineas, gregexpr(ch, lineas, fixed = TRUE))),
-                  integer(length(lineas)))
-  veces <- matrix(veces, ncol = length(seps))
-  if (!any(veces > 0L)) return(",")
-  seps[[order(-colSums(veces > 0L), -colSums(veces))[[1]]]]
-}
+# ---- del archivo a una tabla por hoja --------------------------------------------------------------------------
 
 .cmail_parse_csv <- function(raw) {
   decoded <- .cmail_decode_csv(raw)
   text <- gsub("\r\n?", "\n", decoded$text)
   if (!endsWith(text, "\n")) text <- paste0(text, "\n")
-  sep <- .cmail_csv_separador(text)
+  sep <- .clt_separador(text)
   tmp <- tempfile(fileext = ".csv")
   on.exit(unlink(tmp, force = TRUE), add = TRUE)
   writeBin(charToRaw(enc2utf8(text)), tmp)
@@ -52,100 +38,31 @@
   list(df = df, encoding = decoded$encoding)
 }
 
-# Las hojas del libro como texto, desde A1: sin el rango, readxl quita las filas vacías de arriba y la fila que se
-# muestra ya no es la del archivo.
+# Las hojas del libro, cada una como celdas de texto.
 .cmail_leer_hojas <- function(raw, ext) {
   tmp <- tempfile(fileext = paste0(".", ext))
   on.exit(unlink(tmp, force = TRUE), add = TRUE)
   writeBin(raw, tmp)
   tryCatch({
     hojas <- readxl::excel_sheets(tmp)
-    stats::setNames(lapply(hojas, function(h) {
-      suppressMessages(suppressWarnings(as.data.frame(
-        readxl::read_excel(tmp, sheet = h, range = readxl::cell_limits(c(1L, 1L), c(NA, NA)), col_names = FALSE,
-                           col_types = "text"), stringsAsFactors = FALSE)))
-    }), hojas)
+    stats::setNames(lapply(hojas, function(h) .clt_celdas_excel(tmp, h)), hojas)
   }, error = function(e) .cmail_unreadable("parse_error", e))
 }
 
-# ---- encabezado ------------------------------------------------------------------------------------------------
-
-# La fila del encabezado, o NA si la lista empieza directamente con una persona. Con correos, es la fila de arriba
-# del primer correo que nombra su columna ("Correo", "E-mail") o, si ninguna lo hace, la primera tan llena como las
-# de las personas. Sin correos, la primera fila densa (la regla de las bases de marco).
-.cmail_fila_encabezado <- function(celdas) {
-  lleno <- celdas != ""
-  llenas <- rowSums(lleno)
-  if (!any(llenas > 0L)) return(1L)
-  con_correo <- matrix(grepl(.CMAIL_EMAIL_LIKE_RE, celdas), nrow = nrow(celdas))
-  primera <- which(rowSums(con_correo) > 0L)[1]
-  tope <- min(nrow(celdas), .CMAIL_LECTURA_ENCABEZADO_MAX)
-  if (is.na(primera)) {
-    ancho <- max(llenas[seq_len(tope)])
-    if (ancho < 3L) return(which(llenas > 0L)[1])
-    return(which(llenas[seq_len(tope)] >= max(3, ceiling(ancho * 0.6)))[1])
-  }
-  arriba <- which(llenas[seq_len(primera - 1L)] > 0L)
-  if (!length(arriba)) return(NA_integer_)
-  columnas <- which(colSums(con_correo) > 0L)
-  nombra <- vapply(arriba, function(i) {
-    any(grepl(.CMAIL_CORREO_HEADER_RE, .cmail_norm_header(celdas[i, columnas])))
-  }, NA)
-  # Un título que habla de correos ("Lista de correos") llena una sola celda.
-  nombra <- nombra & (llenas[arriba] > 1L | ncol(celdas) == 1L | max(llenas) == 1L)
-  if (any(nombra)) return(arriba[nombra][1])
-  tipica <- stats::median(llenas[rowSums(con_correo) > 0L])
-  densa <- llenas[arriba] >= max(1, ceiling(tipica * 0.6))
-  if (any(densa)) arriba[densa][1] else NA_integer_
-}
-
-# Letra de la columna en Excel (28 -> "AB").
-.cmail_letra_columna <- function(i) {
-  out <- ""
-  while (i > 0L) {
-    r <- (i - 1L) %% 26L
-    out <- paste0(LETTERS[r + 1L], out)
-    i <- (i - 1L) %/% 26L
-  }
-  out
-}
-
-# Una columna con datos y sin encabezado se llama por su letra, y una repetida lleva su número: ninguna se descarta.
-.cmail_nombres_columnas <- function(encabezado, con_datos) {
-  nombres <- encabezado
-  sin <- !nzchar(nombres) & con_datos
-  nombres[sin] <- paste("Columna", vapply(which(sin), .cmail_letra_columna, ""))
-  for (i in seq_along(nombres)) {
-    if (!nzchar(nombres[[i]]) || !(nombres[[i]] %in% nombres[seq_len(i - 1L)])) next
-    k <- 2L
-    while (sprintf("%s (%d)", nombres[[i]], k) %in% nombres) k <- k + 1L
-    nombres[[i]] <- sprintf("%s (%d)", nombres[[i]], k)
-  }
-  nombres
-}
-
-# Una hoja -> list(df, source_row, blancas, encabezado), o NULL si no tiene filas con datos.
-.cmail_tabla_de_hoja <- function(df) {
-  if (!ncol(df) || !nrow(df)) return(NULL)
-  celdas <- matrix(.cmail_clean_text(unlist(df, use.names = FALSE)), nrow = nrow(df))
-  fila <- .cmail_fila_encabezado(celdas)
-  if (is.na(fila)) return(list(sin_encabezado = TRUE))
-  datos <- celdas[-seq_len(fila), , drop = FALSE]
-  if (!nrow(datos)) return(NULL)
-  nombres <- .cmail_nombres_columnas(celdas[fila, ], colSums(datos != "") > 0L)
+# Una hoja -> list(df, source_row, blancas, encabezado, avisos, correos), o NULL si no tiene filas con datos.
+.cmail_tabla_de_hoja <- function(celdas) {
+  if (!ncol(celdas) || !nrow(celdas)) return(NULL)
+  celdas[] <- lapply(celdas, .cmail_clean_text)
+  t <- .clt_tabla(.clt_limpiar(celdas))
+  if (is.null(t)) return(NULL)
   # Sin fila de encabezados, el primer destinatario se volvería columnas: se perdería una persona y su correo saldría
   # en la respuesta. No se cita el valor (D6).
-  if (any(grepl(.CMAIL_EMAIL_LIKE_RE, nombres))) return(list(sin_encabezado = TRUE))
-  keep <- nzchar(nombres)
-  if (!any(keep)) return(NULL)
-  datos <- datos[, keep, drop = FALSE]
-  blanca <- rowSums(datos != "") == 0L
-  if (all(blanca)) return(NULL)
-  out <- as.data.frame(datos[!blanca, , drop = FALSE], stringsAsFactors = FALSE)
-  names(out) <- nombres[keep]
-  # Las filas vacías del final de una hoja son formato, y las del medio se cuentan.
-  list(df = out, source_row = which(!blanca) + fila, blancas = sum(blanca), encabezado = fila,
-       correos = sum(rowSums(matrix(grepl(.CMAIL_EMAIL_LIKE_RE, as.matrix(out)), nrow = nrow(out))) > 0L))
+  if (any(grepl(.CMAIL_EMAIL_LIKE_RE, names(t$df)))) return(list(sin_encabezado = TRUE))
+  if (!nrow(t$df)) return(NULL)
+  df <- t$df
+  df[] <- lapply(df, function(v) { v[is.na(v)] <- ""; v })
+  list(df = df, source_row = t$filas_excel, blancas = t$blancas, encabezado = t$encabezado, avisos = t$avisos,
+       correos = sum(rowSums(matrix(grepl(.CMAIL_EMAIL_LIKE_RE, as.matrix(df)), nrow = nrow(df))) > 0L))
 }
 
 # ---- archivo completo ------------------------------------------------------------------------------------------
@@ -161,7 +78,9 @@
     out
   })
   df <- do.call(rbind, partes)
-  list(df = df, source_row = seq_len(nrow(df)) + 1L, blancas = sum(vapply(tablas, `[[`, 1, "blancas")), encabezado = 1L)
+  avisos <- unlist(lapply(names(tablas), function(h) if (length(tablas[[h]]$avisos)) paste0(h, ": ", tablas[[h]]$avisos)))
+  list(df = df, source_row = seq_len(nrow(df)) + 1L, blancas = sum(vapply(tablas, `[[`, 1, "blancas")), encabezado = 1L,
+       avisos = avisos)
 }
 
 #' La lista como tabla: `df`, la fila de cada persona en el archivo y lo que se decidió al leerla.
@@ -218,7 +137,7 @@
   rownames(t$df) <- NULL
   list(df = t$df, source_row = as.integer(t$source_row), rows_blank_dropped = as.integer(t$blancas), encoding = encoding,
        lectura = list(
-         hoja = elegida, fila_encabezado = as.integer(t$encabezado),
+         hoja = elegida, fila_encabezado = as.integer(t$encabezado), avisos = as.list(t$avisos),
          hojas = unname(lapply(if (excel) names(con_correo), function(h) {
            list(nombre = h, filas = as.integer(nrow(con_correo[[h]]$df)))
          }))

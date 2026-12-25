@@ -420,8 +420,7 @@ export function mensajeDeCambioDeLista(cambios: MailRecipientsArchivo["cambios"]
 /** Lo que se decidió al leer el archivo: dónde estaba el encabezado y qué celdas se arreglaron. */
 export function notasDelArchivo(archivo: MailRecipientsArchivo | null | undefined): string[] {
   if (!archivo) return [];
-  const notas: string[] = [];
-  if (archivo.fila_encabezado > 1) notas.push(`Encabezados en la fila ${formatoConteo(archivo.fila_encabezado)}`);
+  const notas = archivo.avisos.map((a) => a.replace(/\.$/, ""));
   if (archivo.varios) notas.push(`${cuenta(archivo.varios, "celda traía", "celdas traían")} más de un correo: queda el primero`);
   if (archivo.corregidos) notas.push(`${cuenta(archivo.corregidos, "correo leído", "correos leídos")} sin los signos o espacios que sobraban`);
   return notas;

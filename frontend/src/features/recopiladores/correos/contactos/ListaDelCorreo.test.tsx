@@ -40,7 +40,7 @@ describe("Lista importada en Contactos (ADR 0161)", () => {
     const destinatarios = normalizeMailRecipients({
       loaded: true, file_name: "lista.xlsx", columns: ["Correo"], mapping: { email_column: "Correo", name_column: null, name_format: "nombre", fields: {} },
       counts: { total: 3, valid: 3 }, sample: [],
-      archivo: { hoja: "Pregrado", fila_encabezado: 3, hojas: [{ nombre: "Pregrado", filas: 3 }, { nombre: "Posgrado", filas: 1200 }], corregidos: 1, varios: 2 },
+      archivo: { hoja: "Pregrado", fila_encabezado: 3, avisos: ["El encabezado está en la fila 3."], hojas: [{ nombre: "Pregrado", filas: 3 }, { nombre: "Posgrado", filas: 1200 }], corregidos: 1, varios: 2 },
       dudosos: [{ fila: 7, dominio: "gmail.con", sugerido: "gmail.com" }],
     });
     const html = renderToStaticMarkup(
@@ -48,7 +48,7 @@ describe("Lista importada en Contactos (ADR 0161)", () => {
     );
     expect(html).toContain("Posgrado (1,200 filas)");
     expect(html).toContain("Todas (1,203 filas)");
-    expect(html).toContain("Encabezados en la fila 3. 2 celdas traían más de un correo: queda el primero. 1 correo leído");
+    expect(html).toContain("El encabezado está en la fila 3. 2 celdas traían más de un correo: queda el primero. 1 correo leído");
     expect(html).toContain("1 correo tiene el dominio mal escrito y no llegará (fila 7, gmail.con en lugar de gmail.com)");
   });
 

@@ -675,6 +675,8 @@ export type MailRecipientsArchivo = {
   /** Hoja leída; `"*"` si se unieron; `null` en un CSV. */
   hoja: string | null;
   fila_encabezado: number;
+  /** Lo que se decidió para hallar la tabla, ya redactado: el mismo texto que da la base telefónica. */
+  avisos: string[];
   /** Las hojas del libro que traen correos. */
   hojas: { nombre: string; filas: number }[];
   /** Celdas con un correo mal escrito que se pudo leer, y celdas con más de uno (queda el primero). */
@@ -1675,6 +1677,7 @@ function normalizeRecipientsArchivo(value: unknown): MailRecipientsArchivo | nul
   return {
     hoja: strOrNull(value.hoja),
     fila_encabezado: Math.max(1, int(value.fila_encabezado, 1)),
+    avisos: (Array.isArray(value.avisos) ? value.avisos : []).filter((a): a is string => typeof a === "string" && a !== ""),
     hojas: (Array.isArray(value.hojas) ? value.hojas : []).filter(isRecord).map((h) => ({ nombre: str(h.nombre), filas: Math.max(0, int(h.filas, 0)) })),
     corregidos: Math.max(0, int(value.corregidos, 0)),
     varios: Math.max(0, int(value.varios, 0)),
