@@ -564,3 +564,31 @@ test_that("los sospechosos se eligen por caso, la base sale sin los que quedan f
   expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), FALSE)),
                    "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO")
 })
+
+test_that("la base en Excel sale con los datos del barrido, cruzados por código y no por posición", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  hoja <- list(df = data.frame(Nombre = c("", "Beto"), Status = c("Efectivo", ""), check.names = FALSE, stringsAsFactors = FALSE),
+               llave = c("T003", "T001"))
+  propios <- list(df = data.frame(Nombre = c("Dora", "Carla", "Otro"), `Teléfono 1` = c("900100002", "900100003", "900100001"),
+                                  Status = "No barrido", check.names = FALSE, stringsAsFactors = FALSE),
+                  llave = c("T002", "T003", "T001"))
+  testthat::local_mocked_bindings(.mtsv_hoja = function(...) hoja, .mtca_casos = function(...) propios)
+  r <- collection_telefonica_supervision_excel(sid, .tsup_tel, "corte-2026-11-23")
+  path <- session_get(sid)$files[[r$file_id]]$path
+  t <- openxlsx::read.xlsx(path, sheet = "Supervisión Corte I", check.names = FALSE, sep.names = " ")
+  # Lo que el operador corrigió en la hoja manda; lo que falta sale de la base de la campaña.
+  expect_identical(t$Nombre, c("Beto", "Dora", "Carla"))
+  expect_identical(t[["Teléfono 1"]], c("900100001", "900100002", "900100003"))
+  # El status lo pone el operador: sin lectura queda vacío, nunca el valor inicial de Material.
+  expect_identical(t$Status, c(NA, NA, "Efectivo"))
+  leeme <- openxlsx::read.xlsx(path, sheet = "Léeme", colNames = FALSE)[[1]]
+  expect_true(any(grepl("Nombre, Teléfono 1, Status van con los datos del barrido", leeme, fixed = TRUE)))
+  expect_false(any(grepl("en gris", leeme, fixed = TRUE)))
+})
+
+test_that("sin elección guardada, la base del corte lleva a quién se vuelve a llamar", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  e <- unlist(collection_supervision_columnas_get(sid, .tsup_tel)$elegidas$barrido)
+  expect_true(all(c("Nombre", "Teléfono 1", "Status") %in% e))
+  expect_false("Responsable" %in% e)
+})
