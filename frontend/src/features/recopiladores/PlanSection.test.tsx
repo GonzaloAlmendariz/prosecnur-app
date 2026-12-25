@@ -78,7 +78,7 @@ describe("rol de cada unidad, traducido igual que la ficha impresa", () => {
     // primaria son las titulares y el plan B se cuenta —«1 reserva»— hasta que
     // alguien lo despliega. La traducción de sus roles sigue viva y se prueba
     // sobre el modelo en `lib/cadenaOperativa.test.ts` y al desplegar.
-    expect(markup).toContain("1 reserva");
+    expect(markup).toContain("1 reemplazo");
     // Un rol no mapeado se muestra tal cual y NO desaparece: no cuelga de
     // ninguna cadena, así que sale al final como huérfano en vez de perderse.
     expect(markup).toContain("un_rol_futuro_no_mapeado");

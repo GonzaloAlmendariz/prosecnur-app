@@ -14,6 +14,7 @@ import { enumerar } from "../../../lib/enumerar";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import { formaDelOperativo } from "../formaDelOperativo";
+import { esFueraDeMuestra } from "../aulas/fueraDeMuestra";
 import { encuestadoresPorUnidad } from "../territorial/modeloCuotas";
 import { armarTablero } from "../territorial/modeloTablero";
 import { armarTableroCuotas } from "../territorial/modeloTableroCuotas";
@@ -81,8 +82,12 @@ export const HOJAS_DEL_LIBRO = ["Aulas Agendadas", "Aulas Aplicadas (Campo)", "B
 function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
   const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
   if (!plan) return { ...base, detalle: "Falta sembrar el plan en Cursos-horario.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
-  const forma = formaDelOperativo(plan.units);
-  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null])}`;
+  const fuera = plan.units.filter(esFueraDeMuestra).length;
+  const forma = formaDelOperativo(plan.units.filter((u) => !esFueraDeMuestra(u)));
+  const detalle = enumerar([
+    de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reemplazo"),
+    forma.banco ? de(forma.banco, "adicional", "adicionales") : null, fuera ? `${formatoConteo(fuera)} fuera de la muestra` : null,
+  ]);
   if (!receipt) return { ...base, detalle, estado: "sin-entregar" };
   if (receipt.plan_fingerprint && plan.input_fingerprint && receipt.plan_fingerprint !== plan.input_fingerprint) {
     return { ...base, detalle, estado: "desactualizado", causa: "El plan cambió después de entregar: hay que volver a entregar." };

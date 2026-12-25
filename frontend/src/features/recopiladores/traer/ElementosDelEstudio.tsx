@@ -18,7 +18,7 @@ function consecuencia(p: PiezaImportable, destino: string | undefined): string {
   if (!d) return "";
   if (p.pieza === "correo") {
     const enlaces = p.enlaces ? `. ${p.enlaces === 1 ? "Tiene 1 enlace escrito" : `Tiene ${p.enlaces} enlaces escritos`} por revisar` : "";
-    return `${d.nueva ? "Crea una campaña" : "Reemplaza el texto y los asuntos; las fechas se conservan"}${enlaces}`;
+    return `${d.nueva ? "Crea una campaña" : `Reemplaza el texto y los asuntos de "${d.name}"; las fechas se conservan`}${enlaces}`;
   }
   if (p.pieza === "secciones" || p.pieza === "logos") return "Se suman a los de este estudio";
   if (d.actual) return `Reemplaza lo actual: ${d.actual.charAt(0).toLowerCase()}${d.actual.slice(1)}`;

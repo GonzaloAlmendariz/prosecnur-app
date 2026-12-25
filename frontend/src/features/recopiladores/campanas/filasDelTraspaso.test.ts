@@ -68,7 +68,7 @@ describe("traspaso de aulas", () => {
     const filas = filasDelTraspasoAulas({ plan: plan("fp-plan"), deployment: deployment({ status: "handed_off", handoff: recibo }), receipt: recibo, tablas: tablas({}) });
     expect(filas.map((f) => f.id)).toEqual(["plan", "accesos", "tablas"]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
-    expect(fila(filas, "plan").detalle).toBe("2 titulares, 1 reserva y 1 en banco");
+    expect(fila(filas, "plan").detalle).toBe("2 titulares, 1 reemplazo y 1 adicional");
     expect(fila(filas, "accesos").detalle).toBe("136 de 136 aulas con enlace");
     expect(filas.map((f) => f.como)).toEqual(["recibo", "recibo", "toma"]);
   });

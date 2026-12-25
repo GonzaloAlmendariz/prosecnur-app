@@ -317,7 +317,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
           },
           { id: "titulares", rotulo: "Titulares", valor: composicion.titulares.toLocaleString("es-PE"), nota: "las aulas que se visitan" },
           { id: "reemplazos", rotulo: "Reemplazos", valor: composicion.reemplazos.toLocaleString("es-PE"), nota: "si una titular no se puede" },
-          { id: "adicionales", rotulo: "Adicionales", valor: composicion.adicionales.toLocaleString("es-PE"), nota: "el banco de reserva" },
+          { id: "adicionales", rotulo: "Adicionales", valor: composicion.adicionales.toLocaleString("es-PE"), nota: "sin titular asignada" },
         ]}
       />
       {motivoBloqueo ? (
@@ -369,7 +369,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
             <FormatoDeSalida principal icono={<FileText size={16} />} titulo="PDF del lote" descripcion="Todas las fichas del plan en un solo PDF, listo para imprimir.">
               <PulsoButton variant="primary" size="sm" title={motivoBloqueo ?? undefined} onClick={() => render("pdf")} disabled={!deployment || generando}><FileText size={15} /> Generar PDF</PulsoButton>
             </FormatoDeSalida>
-            <FormatoDeSalida icono={<Archive size={16} />} titulo="Paquete por facultad" descripcion="Un ZIP con las fichas repartidas en carpetas, titulares y reservas aparte.">
+            <FormatoDeSalida icono={<Archive size={16} />} titulo="Paquete por facultad" descripcion="Un ZIP con las fichas repartidas en carpetas, con titulares y reemplazos aparte.">
               <PulsoButton variant="secondary" size="sm" title={motivoBloqueo ?? undefined} onClick={() => render("bundle")} disabled={!deployment || generando}><Archive size={15} /> Generar el paquete</PulsoButton>
             </FormatoDeSalida>
           </FormatosDeSalida>
@@ -410,7 +410,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
             ) : undefined}
           />
           {renderResult?.media_type === "image/png" ? (
-            <img className="rec-entrega-vista" src={urlDelArchivo(renderResult.file_id)} alt="La ficha tal como la genera Pulso" />
+            <img className="rec-entrega-vista" src={urlDelArchivo(renderResult.file_id)} alt="La ficha generada" />
           ) : null}
           {renderResult && (drivePub || driveError) ? (
             <div className="rec-drive">
@@ -430,7 +430,7 @@ export function MaterialsSection({ payload, activeTab, onStateRefresh, onArtifac
                pregunta. Con accesos listos vuelve a ser esa nota, que ahi si es
                lo unico que queda por decir. */
             motivoBloqueo ? null : (
-              <p className="rec-render-nota">El archivo y su vista previa los genera Pulso, y no se guardan dentro del proyecto.</p>
+              <p className="rec-render-nota">El archivo y su vista previa no se guardan dentro del proyecto.</p>
             )
           )}
           {error ? <p className="rec-inline-error" role="alert">{error}</p> : null}

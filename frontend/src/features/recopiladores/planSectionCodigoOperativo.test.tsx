@@ -59,8 +59,8 @@ describe("la tabla del plan habla en códigos de campo", () => {
         dimensions: { legacy_ref: "R 1.2", replacement_for: "CH 1" } },
     ]);
     expect(html).toContain("Curso-horario");
-    expect(html).toContain("Reservas");
-    expect(html).toContain("1 reserva");
+    expect(html).toContain("Reemplazos");
+    expect(html).toContain("1 reemplazo");
     expect(html).not.toContain(">M2<");
   });
 
@@ -115,20 +115,20 @@ describe("la tabla lista titulares y cuenta sus reservas", () => {
       u("CH 2", "titular", 2),
     ]);
     expect(codigos(html)).toEqual(["CH 1", "CH 2"]);
-    expect(html).toContain("2 reservas");
+    expect(html).toContain("2 reemplazos");
   });
 
   it("una titular sin reservas lo dice, en vez de dejar la celda muda", () => {
     const html = render([u("CH 1", "titular", 1)]);
-    expect(html).toContain("sin reservas");
+    expect(html).toContain("sin reemplazos");
   });
 
   it("el singular es singular", () => {
     const html = render([
       u("CH 1", "titular", 1), u("R 1.1", "chain_reserve", 1, 1, "CH 1"),
     ]);
-    expect(html).toContain("1 reserva");
-    expect(html).not.toContain("1 reservas");
+    expect(html).toContain("1 reemplazo");
+    expect(html).not.toContain("1 reemplazos");
   });
 
   it("el banco tampoco es una fila de trabajo", () => {

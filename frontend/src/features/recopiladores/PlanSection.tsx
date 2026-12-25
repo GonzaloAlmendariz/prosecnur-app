@@ -84,13 +84,13 @@ export function lecturaDelRespaldo(forma: FormaDelOperativo): string {
   if (forma.sinReserva > 0) {
     const n = forma.sinReserva.toLocaleString("es-PE");
     return forma.sinReserva === 1
-      ? `Un curso-horario se quedó sin ninguna reserva detrás: si cae, no hay plan B.`
-      : `${n} cursos-horario se quedaron sin ninguna reserva detrás: si caen, no hay plan B.`;
+      ? "1 curso-horario no tiene reemplazo."
+      : `${n} cursos-horario no tienen reemplazo.`;
   }
   if (forma.minReservas === forma.maxReservas) {
-    return `Cada aula lleva ${forma.minReservas} ${forma.minReservas === 1 ? "reserva" : "reservas"} detrás.`;
+    return `Cada aula tiene ${forma.minReservas} ${forma.minReservas === 1 ? "reemplazo" : "reemplazos"}.`;
   }
-  return `Ninguna aula se queda sin plan B: cada una lleva entre ${forma.minReservas} y ${forma.maxReservas} reservas detrás.`;
+  return `Cada aula tiene entre ${forma.minReservas} y ${forma.maxReservas} reemplazos.`;
 }
 
 /** Una dimensión que se va a pintar: string limpio o vacío, nunca `undefined`. */
@@ -279,7 +279,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
         icono={<DatabaseZap size={18} />}
         onIr={onIr}
         descripcion={seedAvailable
-          ? "Ya hay una selección de cursos-horario lista: al sembrarla, sus aulas y reservas entran al plan."
+          ? "Ya hay una selección de cursos-horario lista: al sembrarla, sus aulas y reemplazos entran al plan."
           : undefined}
         accionPropia={seedAvailable ? {
           label: "Sembrar las unidades",
@@ -327,11 +327,11 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
         <div className="rec-forma">
           <div>
             <strong>{forma.reservas.toLocaleString("es-PE")}</strong>
-            <span>reservas encadenadas</span>
+            <span>{forma.reservas === 1 ? "reemplazo" : "reemplazos"}</span>
           </div>
           <div>
             <strong>{forma.banco.toLocaleString("es-PE")}</strong>
-            <span>en banco</span>
+            <span>{forma.banco === 1 ? "adicional" : "adicionales"}</span>
           </div>
         </div>
         <p className="rec-forma-lectura">
@@ -394,7 +394,7 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                   <th>Curso</th>
                   {conDocente ? <th>Docente</th> : null}
                   <th className="rec-plan-num">Elegibles</th>
-                  <th>Reservas</th>
+                  <th>Reemplazos</th>
                 </tr></thead>
                 <tbody>
                   {pagination.items.flatMap((cadena) => {
@@ -437,9 +437,9 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
                             onClick={() => alternar(unit.unit_id)}
                           >
                             {cadena.reservas.length}{" "}
-                            {cadena.reservas.length === 1 ? "reserva" : "reservas"}
+                            {cadena.reservas.length === 1 ? "reemplazo" : "reemplazos"}
                           </button>
-                        ) : <span className="rec-plan-sin-reservas">sin reservas</span>}
+                        ) : <span className="rec-plan-sin-reservas">sin reemplazos</span>}
                       </td>
                     </tr>,
                     ...(abierta ? cadena.reservas.map((reserva) => (
