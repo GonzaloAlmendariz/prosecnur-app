@@ -67,7 +67,7 @@ export function AccionesDeSeleccion({
     const alPulsar = (event: globalThis.KeyboardEvent) => {
       const objetivo = event.target instanceof HTMLElement ? event.target : null;
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (objetivo instanceof HTMLInputElement ? objetivo.type !== "checkbox" : objetivo?.matches("textarea, select")) return;
+      if (objetivo?.matches("input, textarea, select")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();

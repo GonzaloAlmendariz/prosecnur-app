@@ -81,7 +81,7 @@ function Pase({ datos, origenes, unidades, guardando, error, aplicar, onCerrar }
   };
 
   const columnas: PulsoTableColumna<PiezaDePase>[] = [
-    { id: "elegir", encabezado: "Elegir", ancho: 44, cabecera: <CasillaDeSeleccion seleccion={seleccion} nombre="Elegir todas" />, celda: (f) => <CasillaDeSeleccion seleccion={seleccion} clave={f.unitId} nombre={`Pasar ${f.label}`} /> },
+    { id: "elegir", encabezado: "Elegir", ancho: 48, cabecera: <CasillaDeSeleccion seleccion={seleccion} nombre="Elegir todas" />, celda: (f) => <CasillaDeSeleccion seleccion={seleccion} clave={f.unitId} nombre={`Pasar ${f.label}`} /> },
     { id: "pieza", encabezado: enCuotas ? "Ficha" : "UMP", ancho: 120, celda: (f) => <strong>{f.label}</strong>, valor: (f) => f.label },
     { id: "grupo", encabezado: enCuotas ? "Sede o zona" : "Distrito", ancho: 220, celda: (f) => (enCuotas ? f.grupo : nombreDistrito(f.grupo)), valor: (f) => f.grupo },
     ...(conEstado ? [{ id: "estado", encabezado: "Estado en campo", ancho: 150, celda: (f: PiezaDePase) => (f.enCampo ? ROTULO_ESTADO.get(f.enCampo) : ""), valor: (f: PiezaDePase) => (f.enCampo ? ROTULO_ESTADO.get(f.enCampo) ?? "" : "") }] : []),
