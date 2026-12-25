@@ -219,10 +219,10 @@
 .rec-tel-usos-hoja > :not(b) { flex: 0 1 280px; }
 
 /* Lo que se decidió al leer el archivo, en el diálogo y en la tarjeta de la base. */
-.rec-tel-lectura {
+.rec-tel-avisos-lectura {
   margin: 0 0 var(--pulso-space-3);
   padding-left: 18px;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
 }
-.rec-tel-kv + .rec-tel-lectura { margin: var(--pulso-space-3) 0 0; }
+.rec-tel-kv + .rec-tel-avisos-lectura { margin: var(--pulso-space-3) 0 0; }

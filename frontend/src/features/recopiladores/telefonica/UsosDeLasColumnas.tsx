@@ -87,7 +87,7 @@ export function UsosDeLasColumnas({ excel, config, corrige, leyendo, error, onLe
           />
         </div>
       ) : null}
-      {excel.avisos.length ? <ul className="rec-tel-lectura">{excel.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
+      {excel.avisos.length ? <ul className="rec-tel-avisos-lectura">{excel.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
       {/* Antes de la tabla: con muchas columnas quedaba bajo el desplazamiento y se aceptaba sin verlo. */}
       {cambios.length ? (
         <div className="rec-tel-usos-cambios">

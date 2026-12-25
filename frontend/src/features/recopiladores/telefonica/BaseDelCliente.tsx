@@ -343,7 +343,7 @@ function ArchivoLeido({ base, config, guardar, guardando }: { base: Base; config
         {leida && !Number.isNaN(leida.getTime()) ? <><dt>Leído</dt><dd>{fechaConAnio(leida)}</dd></> : null}
         <dt>Casos</dt><dd className="is-cifra">{textoDeCasos(base)}</dd>
       </dl>
-      {base.avisos.length ? <ul className="rec-tel-lectura">{base.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
+      {base.avisos.length ? <ul className="rec-tel-avisos-lectura">{base.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
       {base.respaldo > 0 && !config.reemplazo ? (
         <p className="rec-terr-nota">La campaña no usa reemplazo: {base.respaldo === 1 ? "el caso de respaldo queda" : `los ${fmt(base.respaldo)} casos de respaldo quedan`} fuera del libro.</p>
       ) : null}
