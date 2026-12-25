@@ -40,6 +40,7 @@ import { CabeceraDeCampana } from "./CabeceraDeCampana";
 import { seccionesDelTipo } from "./tiposDeCampana";
 import type { Etapa } from "./etapas";
 import { clavesQueCierran, etapasCerradasDe } from "./etapasDeMaterial";
+import { EtapasCerradas } from "./SeccionesDeCampana";
 import { CampanaCorreoShell } from "./CampanaCorreoShell";
 import { DialogoNuevaCampana, type Resultado } from "./DialogoNuevaCampana";
 import { DialogoFormulariosDeControl } from "../../formulariosConexion/DialogoFormulariosDeControl";
@@ -333,7 +334,8 @@ export function MaterialCampoShell() {
   const rotuloDeSeccion = abierta && seccionActiva ? seccionesDelTipo(abierta.tipo).find((s) => s.id === seccionActiva)?.label : undefined;
   // ADR 0161 §3: una etapa también cuenta como cerrada por las secciones de antes que la componían; reabrirla
   // quita su clave y esas, una por una (la respuesta de cada cambio trae la lista al día).
-  const etapaCerrada = abierta && seccionActiva ? (etapasCerradasDe(abierta) ?? []).includes(seccionActiva) : false;
+  const etapasCerradas = useMemo(() => (abierta ? etapasCerradasDe(abierta) ?? [] : []), [abierta]);
+  const etapaCerrada = Boolean(seccionActiva && etapasCerradas.includes(seccionActiva));
   const cierre = abierta && seccionActiva && rotuloDeSeccion && abierta.tipo !== "correo"
     ? {
       seccion: rotuloDeSeccion,
@@ -403,34 +405,34 @@ export function MaterialCampoShell() {
 
   if (vista?.vista === "campana" && vista.modo === "aulas") {
     return (
-      <>
+      <EtapasCerradas.Provider value={etapasCerradas}>
         <RecopiladoresShell cabecera={cabecera} />
         {dialogosComunes}
-      </>
+      </EtapasCerradas.Provider>
     );
   }
 
   if (vista?.vista === "campana" && vista.modo === "territorial") {
     return (
-      <>
+      <EtapasCerradas.Provider value={etapasCerradas}>
         <CampanaTerritorialShell key={vista.campana.id} campana={vista.campana} cabecera={cabecera} />
         {dialogosComunes}
-      </>
+      </EtapasCerradas.Provider>
     );
   }
 
   if (vista?.vista === "campana" && vista.modo === "telefonica") {
     return (
-      <>
+      <EtapasCerradas.Provider value={etapasCerradas}>
         <CampanaTelefonicaShell key={vista.campana.id} campana={vista.campana} cabecera={cabecera} />
         {dialogosComunes}
-      </>
+      </EtapasCerradas.Provider>
     );
   }
 
   if (vista?.vista === "campana" && vista.modo === "correo" && !chocaConPendiente) {
     return (
-      <>
+      <EtapasCerradas.Provider value={etapasCerradas}>
         <CampanaCorreoShell
           campana={vista.campana.id}
           nombre={vista.campana.name}
@@ -441,7 +443,7 @@ export function MaterialCampoShell() {
           plataforma={vista.campana.estado?.tipo === "correo" ? vista.campana.estado.platform : null}
         />
         {dialogosComunes}
-      </>
+      </EtapasCerradas.Provider>
     );
   }
 
