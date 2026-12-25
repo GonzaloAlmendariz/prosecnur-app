@@ -5,13 +5,15 @@
 // Un envío avanza por un solo recorrido:
 //   En preparación → Listo → En Mailchimp (o Exportado, en SurveyMonkey) → Programado → Enviado (medido)
 // y aparte lleva avisos que no cambian su estado: la fecha ya pasó sin que saliera, el correo cambió después de
-// aprobarlo, o quién respondió no está al día para un recordatorio.
+// aprobarlo, quién respondió no está al día para un recordatorio, o la fecha
+// pasa del cierre del campo.
 //
 // Medido es un envío que salió y cuya lectura de quién respondió es posterior a su salida: la cifra de respuestas
 // ya incluye lo que trajo. La app no envía ni programa (ADR 0110 §2): "Programado" y "Enviado" los lee de Mailchimp.
 
 import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../api/mailchimpRuta";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { fechaCorta } from "./modeloEnvios";
 
 export type EstadoDeEnvio = "en_preparacion" | "listo" | "en_mailchimp" | "exportado" | "programado" | "enviado" | "medido";
 
@@ -39,7 +41,7 @@ export const TONO_DEL_ESTADO: Readonly<Record<EstadoDeEnvio, "neutral" | "info" 
 /** Lo que falta para que el envío salga, en el orden en que se resuelve, con la etapa donde se hace. */
 export type FaltaDelEnvio = { clave: "fecha" | "revision" | "enlaces" | "aprobacion" | "borrador"; texto: string; etapa: "preparacion" | "revision" | "salida" };
 
-export type AvisoDelEnvio = { clave: "fecha_pasada" | "cambio_despues" | "lectura_vieja" | "sin_lectura" | "borrado" | "mailchimp" | "ingresos"; texto: string };
+export type AvisoDelEnvio = { clave: "fecha_pasada" | "cambio_despues" | "lectura_vieja" | "sin_lectura" | "borrado" | "mailchimp" | "ingresos" | "tras_el_cierre"; texto: string };
 
 export type LecturaDelEnvio = {
   estado: EstadoDeEnvio;
@@ -72,6 +74,27 @@ export function horaDeSalida(s: Pick<EnvioDeLaRuta, "borrador" | "enviado_at">):
 function salioEn(s: EnvioDeLaRuta): number | null {
   const t = Date.parse(horaDeSalida(s));
   return Number.isFinite(t) ? t : null;
+}
+
+/** El día en que saldrá: el programado en Mailchimp y, sin programar, el del plan. */
+function diaDeSalida(s: EnvioDeLaRuta): string {
+  const mc = s.borrador?.mailchimp;
+  const t = mc?.estado === "schedule" ? Date.parse(mc.send_time) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Lima" }) : s.date;
+}
+
+/** Saldría después del último día del campo: quien lo reciba encuentra la encuesta cerrada. */
+export function saleTrasElCierre(e: EstadoDeLaRuta, s: EnvioDeLaRuta): boolean {
+  const dia = diaDeSalida(s);
+  return !yaSalio(s) && ES_FECHA.test(e.cierre) && ES_FECHA.test(dia) && dia > e.cierre;
+}
+
+/** Los envíos que Mailchimp mandará con el campo cerrado si nadie los cancela allá. Vacío si no hay ninguno. */
+export function programadosTrasElCierre(e: EstadoDeLaRuta): string {
+  const suyos = e.envios.filter((s) => s.borrador?.mailchimp?.estado === "schedule" && saleTrasElCierre(e, s)).map((s) => s.label);
+  if (!suyos.length) return "";
+  const uno = suyos.length === 1;
+  return `El campo cierra el ${fechaCorta(e.cierre)} y ${uno ? "este envío sigue programado" : "estos envíos siguen programados"} en Mailchimp para después: ${suyos.join(", ")}. ${uno ? "Se cancela" : "Se cancelan"} en Mailchimp.`;
 }
 
 /** La lectura de quién respondió es anterior a la última salida de otro envío o tiene más de un día. */
@@ -120,6 +143,7 @@ export function leerEnvio(
 
   const avisos: AvisoDelEnvio[] = [];
   if (!salio && ES_FECHA.test(s.date) && s.date < opciones.hoy) avisos.push({ clave: "fecha_pasada", texto: "La fecha ya pasó y no salió" });
+  if (saleTrasElCierre(e, s)) avisos.push({ clave: "tras_el_cierre", texto: `Sale después del cierre del campo, el ${fechaCorta(e.cierre)}` });
   if (e.aprobacion?.estado === "cambio_despues") avisos.push({ clave: "cambio_despues", texto: "El correo cambió después de aprobarlo" });
   if (st === "borrado") avisos.push({ clave: "borrado", texto: "El borrador se borró en Mailchimp" });
   // M1: la revisión de Mailchimp del borrador sin enviar (lo que su botón Send bloquearía o advertiría).

@@ -45,3 +45,13 @@ test_that("una fecha que se deja no vuelve a salir en esa campaña", {
   expect_identical(.cmail_field_dates_check(s, tpl, list(campaign_id = "otra"))$status, "warning")
   expect_error(collection_mail_fecha_campo_dejar(sid, camp$campaign_id, "18 de diciembre"), class = "api_error")
 })
+
+test_that("el estado de los envíos trae el cierre del campo de su público, y vacío sin plan", {
+  sid <- .cmail_fx_session(logos = FALSE); on.exit(session_delete(sid), add = TRUE)
+  cid <- collection_mail_campaign_create(sid, 0L, name = "Docentes", actor = "Docentes", platform = "mailchimp")$campaign$campaign_id
+  expect_identical(collection_mail_ruta_estado(sid, cid)$cierre, "")
+  s <- session_get(sid)
+  s$monitoreo_config <- list(strategy_phases = list(list(phase_id = "f1", start_date = "2026-12-01", end_date = "2026-12-11")))
+  .session_env[[sid]] <- s
+  expect_identical(collection_mail_ruta_estado(sid, cid)$cierre, "2026-12-11")
+})

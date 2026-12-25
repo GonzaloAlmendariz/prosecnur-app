@@ -402,6 +402,8 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
     carga = carga,
     carga_desfasada = .metq_carga_desfasada(session, campaign, store, carga),
     envios = envios,
+    # Fin previsto del campo de este público: un envío posterior llega con la encuesta cerrada.
+    cierre = format(.cmfc_cierre(session, .cmail_one(campaign$actor)) %||% ""),
     # Quienes entraron a la lista cuando la invitación ya había salido (collection_mail_ingresos.R).
     ingresos = if (es_mc) .ming_publico(.ming_estado(session, campaign, store, reglas_cfg, fuera, previas, .ming_salio_en(envios[[1L]]),
                                                      if (conectado && isTRUE(red)) key)),

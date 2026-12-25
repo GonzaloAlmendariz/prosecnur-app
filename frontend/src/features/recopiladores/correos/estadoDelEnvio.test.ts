@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizarEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../api/mailchimpRuta";
-import { leerEnvio } from "./estadoDelEnvio";
+import { leerEnvio, programadosTrasElCierre } from "./estadoDelEnvio";
 
 const LISTO = { listo: true, errores: 0, avisos: 0, bloquea_audiencia: [] };
 
@@ -93,5 +93,33 @@ describe("estado de un envío", () => {
     expect(leerEnvio(e, e.envios[0], OP).avisos.map((a) => a.texto)).toEqual(["Mailchimp no lo deja enviar: 1 error en el borrador"]);
     expect(leerEnvio(e, e.envios[1], OP).avisos.map((a) => a.texto)).toEqual(["Mailchimp observa 1 punto del borrador"]);
     expect(leerEnvio(e, e.envios[2], OP).avisos).toEqual([]);
+  });
+});
+
+describe("envíos frente al cierre del campo", () => {
+  const conRecordatorio = (cierre: string, date: string, mailchimp?: Record<string, unknown>) => campana({ cierre }, [
+    { send_id: "recordatorio-1", kind: "recordatorio", label: "Recordatorio 1", date, revision: LISTO, llega_a: { personas: 6, segun: "lectura" },
+      ...(mailchimp ? { borrador: { mailchimp_campaign_id: "b", at: "2026-12-09T10:00:00Z", mailchimp } } : {}) },
+  ]);
+  const claves = (e: EstadoDeLaRuta) => leerEnvio(e, e.envios[0], OP).avisos.map((a) => a.clave);
+
+  test("avisa si sale después del último día, no si sale ese mismo día ni sin plan de campo", () => {
+    const tarde = conRecordatorio("2026-12-11", "2026-12-12");
+    expect(leerEnvio(tarde, tarde.envios[0], OP).avisos.map((a) => a.texto)).toEqual(["Sale después del cierre del campo, el 11 dic"]);
+    expect(claves(conRecordatorio("2026-12-12", "2026-12-12"))).toEqual([]);
+    expect(claves(conRecordatorio("", "2026-12-12"))).toEqual([]);
+  });
+
+  test("manda la hora programada en Mailchimp sobre la fecha del plan, en hora de Lima", () => {
+    // 02:00 UTC del 12 todavía es 11 en Lima.
+    expect(claves(conRecordatorio("2026-12-11", "2026-12-14", { estado: "schedule", send_time: "2026-12-12T02:00:00Z", emails_sent: 0 }))).toEqual([]);
+    const e = conRecordatorio("2026-12-11", "2026-12-10", { estado: "schedule", send_time: "2026-12-12T15:00:00Z", emails_sent: 0 });
+    expect(claves(e)).toEqual(["tras_el_cierre"]);
+    expect(programadosTrasElCierre(e)).toBe("El campo cierra el 11 dic y este envío sigue programado en Mailchimp para después: Recordatorio 1. Se cancela en Mailchimp.");
+  });
+
+  test("lo que ya salió o quedó en borrador no se cancela", () => {
+    expect(programadosTrasElCierre(conRecordatorio("2026-12-11", "2026-12-12", { estado: "save", send_time: "", emails_sent: 0 }))).toBe("");
+    expect(claves(conRecordatorio("2026-12-11", "2026-12-12", { estado: "sent", send_time: "2026-12-12T15:00:00Z", emails_sent: 6 }))).toEqual([]);
   });
 });

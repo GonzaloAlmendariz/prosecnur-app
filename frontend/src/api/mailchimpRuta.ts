@@ -156,6 +156,8 @@ export type EstadoDeLaRuta = {
   carga: CargaRegistrada | null;
   carga_desfasada: boolean;
   envios: EnvioDeLaRuta[];
+  /** Último día previsto del campo de este público (AAAA-MM-DD), del plan de Monitoreo; vacío sin plan. */
+  cierre: string;
   /** `null` si la invitación no ha salido o todos los de la lista la recibieron. */
   ingresos: IngresosPorInvitar | null;
   aprobacion: { estado: string; aprobado_en: string } | null;
@@ -335,6 +337,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       enviado_at: str(e.enviado_at),
       llega_a: normalizarLlegaA(e.llega_a),
     })),
+    cierre: str(r.cierre),
     ingresos: normalizarIngresos(r.ingresos),
     aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,
     prueba: r.prueba ?? null,
