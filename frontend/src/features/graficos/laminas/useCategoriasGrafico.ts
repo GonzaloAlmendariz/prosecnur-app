@@ -14,6 +14,18 @@ export type EstadoCategorias =
   | { fase: "error"; mensaje: string };
 
 const cache = new Map<string, GraficosCategorias>();
+/** Las lecturas en curso: la maqueta, las respuestas y el orden piden la misma pregunta a la vez y el motor atiende de a una. */
+const enCurso = new Map<string, Promise<GraficosCategorias>>();
+
+function pedir(clave: string, variable: string, scope: "active" | "consolidated", graficador: string, filtros = ""): Promise<GraficosCategorias> {
+  const ya = enCurso.get(clave);
+  if (ya) return ya;
+  const p = apiGraficosCategorias(variable, scope, graficador || undefined, filtros || undefined)
+    .then((datos) => { cache.set(clave, datos); return datos; })
+    .finally(() => enCurso.delete(clave));
+  enCurso.set(clave, p);
+  return p;
+}
 
 function mensajeDe(e: unknown): string {
   if (e instanceof ApiError) return e.message.replace(/ · [A-Z0-9_]+$/, "");
@@ -29,9 +41,7 @@ export async function cargarCategorias(variable: string, scope: "active" | "cons
   const c = cache.get(clave);
   if (c) return c;
   try {
-    const datos = await apiGraficosCategorias(variable, scope, graficador || undefined);
-    cache.set(clave, datos);
-    return datos;
+    return await pedir(clave, variable, scope, graficador);
   } catch (e) {
     if (e instanceof ApiError && e.code === "E_CATEGORIAS_SIN_LISTA") return null;
     throw e;
@@ -65,10 +75,9 @@ export function useCategoriasGrafico(
     if (c) { setEstado({ fase: "lista", datos: c }); return; }
     let vivo = true;
     setEstado({ fase: "cargando" });
-    apiGraficosCategorias(variable, scope, graficador || undefined, filtros || undefined)
+    pedir(clave, variable, scope, graficador, filtros)
       .then((datos) => {
         if (!vivo) return;
-        cache.set(clave, datos);
         setEstado(datos.categorias.length ? { fase: "lista", datos } : { fase: "sin_lista" });
       })
       .catch((e: unknown) => {
