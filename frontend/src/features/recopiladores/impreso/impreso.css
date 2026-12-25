@@ -90,8 +90,6 @@
   color: var(--pulso-text-soft);
   font-size: 9pt;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .rec-impresion .rec-imp-paso-texto {
