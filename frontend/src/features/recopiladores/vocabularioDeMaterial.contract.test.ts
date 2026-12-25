@@ -46,6 +46,13 @@ describe("vocabulario de Material de campo", () => {
     expect(crudos.test('setError(e instanceof Error ? e.message : "No se pudo leer.")')).toBe(true);
   });
 
+  it("una opción se enciende con PulsoSwitch; la casilla queda solo para elegir filas de una tabla", () => {
+    const deOpcion = /type="checkbox"|<Casilla\b/;
+    expect(archivos(RAIZ).filter((f) => deOpcion.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(RAIZ, f))).toEqual([]);
+    expect(deOpcion.test('<input type="checkbox" checked />')).toBe(true);
+    expect(deOpcion.test("<CasillaDeSeleccion seleccion={s} />")).toBe(false);
+  });
+
   it("reconoce una variante cuando vuelve", () => {
     expect(hallazgosEn('<Panel title="Huella del plan" />')).toHaveLength(1);
     expect(hallazgosEn("<b>Quitar de esta receta</b>")).toHaveLength(1);

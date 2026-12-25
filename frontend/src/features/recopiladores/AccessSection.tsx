@@ -45,6 +45,7 @@ import { filasDeVinculacion } from "./aulas/accesosDeVinculacion";
 import { BotonExcelDeAccesos, CuerpoDeVinculacion, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
 import { TableScroll } from "./TableScroll";
 import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 
 type Props = {
   payload: CollectionStatePayload | null;
@@ -348,15 +349,13 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         {adapterId === "kobo_existing_v1" ? (
           <>
             <label>Identificador del formulario en Kobo<input value={remoteId} onChange={(event) => setRemoteId(event.target.value)} /></label>
-            <label className="rec-check">
-              <input
-                type="checkbox"
-                aria-label="El formulario acepta respuestas"
-                aria-describedby={activoDeducido ? "rec-activo-deducido" : undefined}
-                checked={active}
-                onChange={(event) => { tocar(CAMPO_ACTIVO_DERIVADO); setActive(event.target.checked); }}
-              /> El formulario acepta respuestas
-            </label>
+            <PulsoSwitch
+              size="sm"
+              label="El formulario acepta respuestas"
+              describedBy={activoDeducido ? "rec-activo-deducido" : undefined}
+              checked={active}
+              onCheckedChange={(v) => { tocar(CAMPO_ACTIVO_DERIVADO); setActive(v); }}
+            />
             {/* H27: el visto lo dedujo el backend del último chequeo guardado;
                 no es una observación nueva y no se reenvía hasta confirmarlo. */}
             {activoDeducido ? (

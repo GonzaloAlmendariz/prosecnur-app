@@ -61,6 +61,7 @@ import { DialogoCanalesPorPublico } from "./canales/DialogoCanalesPorPublico";
 import { DialogoCalendarioDeEnvios } from "./DialogoCalendarioDeEnvios";
 import { PANEL_RENDIMIENTO_LEGADO, resolverVistaDeCampanas } from "./redirecciones";
 import { useRegistroDeCampanas } from "./useRegistroDeCampanas";
+import "../styles/interruptores.css";
 
 /** «Importar un correo existente» desde «Nueva campaña»: crea la campaña y la abre. */
 function ImportarDesdeLaLista({ campanasAcc, plataforma, ronda, onAbrir, registradas }: {

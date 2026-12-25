@@ -315,8 +315,6 @@
 .rec-sup-grupo-motivo { margin-left: auto; color: var(--pulso-text-soft); }
 .rec-sup-grupo-cuerpo { padding: 0 var(--pulso-space-3) var(--pulso-space-3); }
 .rec-sup-grupo-acciones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); margin-bottom: var(--pulso-space-2); }
-.rec-sup-casilla { width: 16px; height: 16px; margin: 0; accent-color: var(--pulso-module-fieldkit); }
-
 /* Los cuatro pasos del corte (PasosDelCorte). */
 .rec-sup-pasos {
   display: flex;

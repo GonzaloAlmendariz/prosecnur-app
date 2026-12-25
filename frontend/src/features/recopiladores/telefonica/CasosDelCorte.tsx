@@ -13,6 +13,7 @@ import { fechaDia } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ChevronDown, ChevronRight } from "../../../vendor/lucide-react";
 import { agruparSospechosos, type GrupoDeSospechosos } from "./modeloCortes";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 
 const CASO: PulsoTableColumna<CasoDeSupervision> = { id: "caso", encabezado: "Caso", ancho: 150, celda: (c) => <b>{c.llave}</b>, valor: (c) => c.llave };
 const FECHA: PulsoTableColumna<CasoDeSupervision> = { id: "fecha", encabezado: "Encuesta", ancho: 130, celda: (c) => fechaDia(c.fecha) || "Sin fecha", valor: (c) => c.fecha };
@@ -105,14 +106,7 @@ function GrupoDeOperador({ grupo, abiertoAlEntrar, fijo, ocupado, onElegir }: {
       encabezado: "Supervisar",
       ancho: 104,
       celda: (c) => (
-        <input
-          type="checkbox"
-          className="rec-sup-casilla"
-          aria-label={`Supervisar ${c.llave}`}
-          checked={c.supervisar}
-          disabled={fijo || ocupado}
-          onChange={() => onElegir([c.llave], !c.supervisar)}
-        />
+        <PulsoSwitch size="sm" ariaLabel={`Supervisar ${c.llave}`} checked={c.supervisar} disabled={fijo || ocupado} onCheckedChange={(v) => onElegir([c.llave], v)} />
       ),
     },
     CASO,

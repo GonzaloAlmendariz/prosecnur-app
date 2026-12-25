@@ -106,18 +106,6 @@
   padding-top: 0;
 }
 
-.rec-target-panel .rec-check,
-.rec-inspector .rec-check {
-  align-items: center;
-  display: flex;
-  font-weight: var(--pulso-weight-medium);
-}
-
-.rec-target-panel .rec-check input,
-.rec-inspector .rec-check input {
-  min-height: auto;
-}
-
 .rec-target-actions,
 .rec-result-actions,
 .rec-render-actions {

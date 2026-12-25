@@ -231,9 +231,7 @@ describe("AjustesDelBloque", () => {
       const id = /\sid="([^"]+)"/.exec(attrs)?.[1];
       const conLabel = id ? html.includes(`for="${id}"`) : false;
       const conAria = /aria-label="[^"]+"/.test(attrs);
-      // Los checkboxes van envueltos en su <label>.
-      const envuelto = tag === "input" && /type="checkbox"/.test(attrs);
-      expect(conLabel || conAria || envuelto, `${tag} ${attrs}`).toBe(true);
+      expect(conLabel || conAria, `${tag} ${attrs}`).toBe(true);
     }
     expect(html).toMatch(/<label[^>]*for="rec-ed-ajuste-ficha-footer-text"[^>]*>Texto<\/label>/);
     for (const [, ref] of html.matchAll(/aria-labelledby="([^"]+)"/g)) expect(conId.has(ref)).toBe(true);
