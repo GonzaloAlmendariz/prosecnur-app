@@ -5,6 +5,7 @@
 import type { DibujoEscala, DibujoMaqueta, DibujoPartes } from "../../../../../api/graficosMaqueta";
 import { dibujarBarras, dibujarBrecha, dibujarDivergente, dibujarEscala, dibujarGrupos, dibujarHistograma, dibujarRango } from "./dibujosBarras";
 import { dibujarCalor, dibujarCifra, dibujarCuadrantes, dibujarMapa, dibujarNube, dibujarRadar, dibujarSerie, dibujarTabla, dibujarTorta } from "./dibujosOtros";
+import { dibujarPaneles, dibujarPendiente, dibujarPuntos } from "./dibujosPuntos";
 import { renglones } from "./medirTexto";
 import { altoLeyenda, LETRA_MINIMA, suma, TINTA, Trazador, type Caja, type Pieza } from "./piezas";
 
@@ -61,7 +62,7 @@ export function leyendasPorTramo(escalas: readonly DibujoEscala[], vertical: boo
 
 function partes(t: Trazador, d: DibujoPartes, c: Caja): void {
   const n = d.partes.length, vertical = d.apiladas || c.w / n < 220, sep = vertical ? 10 : 24;
-  const pesos = d.partes.map((p) => (vertical && "filas" in p.dibujo ? Math.min(6, p.dibujo.filas.length) + 1.6 : 1)), total = pesos.reduce((a, b) => a + b, 0);
+  const pesos = d.partes.map((p) => (vertical && "filas" in p.dibujo ? Math.min(6, p.dibujo.filas.length) + 1.6 : p.dibujo.forma === "serie" ? 6 : 1)), total = pesos.reduce((a, b) => a + b, 0);
   // Bloques seguidos con la misma escala comparten una sola leyenda, al pie del último.
   const escalas = d.partes.flatMap((p) => (p.dibujo.forma === "escala" ? [p.dibujo] : []));
   const leyendas = n > 1 && escalas.length === n ? leyendasPorTramo(escalas, vertical) : null;
@@ -110,6 +111,9 @@ function dibujar(t: Trazador, d: DibujoMaqueta, c: Caja, titulo: string | null, 
     case "nube": dibujarNube(t, d, c); break;
     case "mapa": dibujarMapa(t, d, c); break;
     case "rango": dibujarRango(t, d, c); break;
+    case "paneles": dibujarPaneles(t, d, c); break;
+    case "pendiente": dibujarPendiente(t, d, c); break;
+    case "puntos": dibujarPuntos(t, d, c); break;
     case "cifra": dibujarCifra(t, d, c); break;
     case "partes": partes(t, d, c); break;
     default: break;

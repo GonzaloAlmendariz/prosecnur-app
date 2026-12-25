@@ -15,12 +15,15 @@
 #
 #   escala       categorias [{rotulo, color, especial}], filas [{rotulo, tema, total, n, u, cifras, caja, caja2}], caja, caja2
 #   divergente   categorias [{rotulo, color, lado}], filas [{rotulo, u, neg, pos}]
-#   barras       orientacion, filas [{rotulo, v, cifra, color, destacada}], tope, encabezado
+#   barras       orientacion, filas [{rotulo, v, cifra, color, destacada}], tope, encabezado, punto (línea con punto)
 #   torta        hueco, partes [{rotulo, v, cifra, color}]
 #   calor        columnas, filas [{rotulo, cifras, colores, claro, caja}], caja
 #   cuadrantes   puntos [{rotulo, x, y, cuadrante}], cx, cy, lim_x, lim_y, eje_x, eje_y, nombres, destacado
 #   brecha       grupos [{rotulo, color}], filas [{rotulo, v, cifras, diferencia}], eje, encabezado
-#   serie        periodos, series [{rotulo, color, v, cifras, diferencia}], eje
+#   serie        periodos, series [{rotulo, color, v, cifras, diferencia}], eje, eje_fijo
+#   paneles      columnas, filas [{rotulo, v, cifras}]: una columna de barras por público
+#   pendiente    mediciones (dos), filas [{rotulo, v, cifras}], color
+#   puntos       filas [{rotulo, color, v, centro, cifra, detalle}], eje, referencia, encabezado, encabezado_detalle
 #   radar        ejes, grupos [{rotulo, color, v, cifras}], lo, hi
 #   grupos       series [{rotulo, color}], filas [{rotulo, v, cifras}]
 #   histograma   rotulos, grupos [{rotulo, color}], filas [{v, cifra}], nota
@@ -70,7 +73,7 @@
     radar = .mq_radar, barras_series = .mq_series, histograma = .mq_histograma, histograma_grupos = .mq_histograma_grupos,
     tabla = .mq_tabla, nube = .mq_nube, mapa = .mq_mapa, boxplot = .mq_boxplot, media_rango = .mq_media_rango,
     numerico = .mq_numerico, cifra = .mq_cifra, fortalezas = .mq_fortalezas, panorama = .mq_panorama, cobertura = .mq_cobertura,
-    ranking = .mq_ranking, filtro_sub = .mq_filtro_sub, multilista = .mq_multilista,
+    ranking = .mq_ranking, filtro_sub = .mq_filtro_sub, multilista = .mq_multilista, total_y_cruce = .mq_total_y_cruce,
     if (grepl("^sintesis_", tipo)) .mq_sintesis else NULL)
   out <- if (is.function(fn)) fn(e, el) else NULL
   out %||% list(forma = "sin_dibujo", tipo = tipo)
@@ -120,8 +123,10 @@
   col <- if (length(e$colores)) unname(e$colores[e$rotulos]) else NULL
   destacada <- if (length(e$resaltar)) e$rotulos %in% e$resaltar else
     if (isTRUE(e$realce)) { v <- suppressWarnings(as.numeric(e$valores)); v == max(v, na.rm = TRUE) } else NULL
-  .mq_barras(e$rotulos, e$valores, e$cifras, col, destacada, if (identical(forma, "columnas")) "columnas" else "barras",
-             tope = if (isTRUE(e$escala_completa %||% TRUE)) 1 else max(e$valores, na.rm = TRUE))
+  out <- .mq_barras(e$rotulos, e$valores, e$cifras, col, destacada, if (identical(forma, "columnas")) "columnas" else "barras",
+                    tope = if (isTRUE(e$escala_completa %||% TRUE)) 1 else max(e$valores, na.rm = TRUE))
+  if (identical(e$forma, "lollipop")) out$punto <- TRUE
+  out
 }
 
 .mq_torta <- function(e, el = NULL) {
@@ -275,7 +280,35 @@
 
 .mq_fortalezas <- function(e, el = NULL) list(forma = "partes", partes = lapply(Filter(function(k) length(k$rotulos), e$columnas), function(k)
   list(titulo = .mq_t(k$titulo), dibujo = .mq_barras(k$rotulos, k$valores / 100, k$cifras, rep(k$color, length(k$rotulos))))))
-.mq_panorama <- function(e, el = NULL) .mq_barras(e$publicos, e$medianas / 100, e$textos_mediana, e$colores, encabezado = paste("Mediana,", e$indicador))
+.mq_panorama <- function(e, el = NULL) {
+  ref <- .mq_n(e$referencia); con_ref <- length(ref) == 1L && is.finite(ref)
+  list(forma = "puntos", eje = .mq_l(.mq_n(e$eje[1:2])), referencia = if (con_ref) ref else NA_real_, encabezado = "Mediana",
+       encabezado_detalle = if (con_ref) .mq_t(e$encabezado_bajo) else "",
+       filas = lapply(seq_along(e$publicos), function(i) list(
+         rotulo = .mq_t(e$publicos[i]), color = unname(e$colores[i]), v = .mq_l(.mq_n(e$valores[[i]])), centro = .mq_n(e$medianas[i]),
+         cifra = .mq_t(e$textos_mediana[i]), detalle = if (con_ref) .mq_t(e$textos_bajo[i]) else "")))
+}
+
+#' La franja del total y, debajo, una línea por serie entre los niveles del cruce
+#' @keywords internal
+.mq_total_y_cruce <- function(e, el = NULL) {
+  if (!identical(e$protagonista, "lineas_nivel")) return(NULL)
+  puntos <- lapply(e$series, `[[`, "puntos"); V <- vapply(puntos, `[[`, numeric(nrow(e$niveles)), "p"); V <- matrix(V, nrow = nrow(e$niveles))
+  C <- matrix(ifelse(is.finite(V), .pulso_fmt_pct_half_up(V, 0L, escala = 1), ""), nrow = nrow(V))
+  serie <- .mq_serie_de(e$niveles$etiqueta, vapply(e$series, `[[`, "", "rotulo"), vapply(e$series, `[[`, "", "color"), V, C,
+                        c(0, min(100, ceiling((max(V, na.rm = TRUE) + 1) / 10) * 10)))
+  serie$eje_fijo <- TRUE
+  sg <- e$total$segmentos
+  if (!NROW(sg)) return(serie)
+  llave <- e$total$llave; cf <- .pulso_fmt_pct_half_up(sg$pct, 0L, escala = 1)
+  franja <- list(forma = "escala",
+    categorias = lapply(seq_len(nrow(sg)), function(i) list(rotulo = .mq_t(sg$rotulo[i]), color = sg$color[i], especial = FALSE, leyenda = TRUE)),
+    filas = list(list(rotulo = "", tema = NA_character_, total = TRUE, n = .mq_n(e$total$n), u = .mq_l(.mq_n(sg$pct / 100)), cifras = .mq_l(cf),
+                      caja = if (length(llave)) .pulso_fmt_pct_half_up(llave$pct, 0L, escala = 1) else NA_character_, caja2 = NA_character_)),
+    caja = if (length(llave)) .mq_t(llave$rotulo) else NA_character_, caja2 = NA_character_)
+  list(forma = "partes", apiladas = TRUE, partes = list(list(titulo = .mq_t(e$total$rotulo %||% "Total"), dibujo = franja),
+                                                        list(titulo = .mq_t(e$seccion), dibujo = serie)))
+}
 .mq_cobertura <- function(e, el = NULL) {
   p <- e$publicos; con <- is.finite(p$tasa)
   .mq_barras(p$rotulo, ifelse(con, p$tasa / 100, 0), ifelse(con, p$texto_tasa, p$texto_casos), p$color)
@@ -305,8 +338,17 @@
   d <- e$celdas; V <- matrix(NA_real_, length(e$items), length(e$publicos)); C <- matrix("", nrow(V), ncol(V))
   ij <- cbind(match(as.character(d$item), e$items), match(as.character(d$publico), e$publicos)); ok <- !is.na(ij[, 1]) & !is.na(ij[, 2])
   V[ij[ok, , drop = FALSE]] <- d$valor[ok] / 100; C[ij[ok, , drop = FALSE]] <- d$texto[ok]
-  if (length(e$publicos) == 1L) return(.mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador))
-  .mq_tabla(list(encabezado = e$indicador, grupos = e$publicos, ejes = e$rotulos, cifras = C))
+  filas <- function() lapply(seq_along(e$rotulos), function(i) list(rotulo = .mq_t(e$rotulos[i]), v = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(.mq_t(C[i, ]))))
+  switch(sub("^sintesis_", "", e$tipo),
+    calor = list(forma = "calor", columnas = .mq_l(.mq_t(e$publicos)), caja = NA_character_, filas = lapply(seq_along(e$rotulos), function(i) {
+      tono <- .sintesis_tonos(V[i, ] * 100); vacia <- !is.finite(V[i, ])
+      list(rotulo = .mq_t(e$rotulos[i]), cifras = .mq_l(.mq_t(C[i, ])), colores = .mq_l(ifelse(vacia, .std_color("cebra"), tono$fill)),
+           textos = .mq_l(ifelse(vacia, .std_color("azul"), tono$texto)), caja = NA_character_)
+    })),
+    puntos = .mq_brecha(e$publicos, e$colores %||% .sintesis_colores(e$publicos), e$rotulos, V * 100, C, NULL, c(0, 100), ""),
+    pendiente = if (ncol(V) == 2L) list(forma = "pendiente", mediciones = .mq_l(.mq_t(e$mediciones %||% e$publicos)), color = .std_color("azul"), filas = filas()),
+    if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
+    else list(forma = "paneles", columnas = .mq_l(.mq_t(e$publicos)), filas = filas()))
 }
 
 #' La especificación que la lámina dibuja de un gráfico ya renderizado, con los ajustes del compositor

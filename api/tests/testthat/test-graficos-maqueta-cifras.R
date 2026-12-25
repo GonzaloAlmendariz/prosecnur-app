@@ -218,3 +218,39 @@ test_that("el Top Two Box que enciende el estilo del informe suma las respuestas
   f <- .maq_multi(list(modo = "var", vars = c("s1", "s2"), top2box_labels = "Muy de acuerdo"), estilo)
   expect_identical(vapply(f, `[[`, "", "caja"), c("30%", "30%"))
 })
+
+test_that("las síntesis llegan con la forma de su lámina: calor, puntos, paneles y pendiente", {
+  e <- list(tipo = "sintesis_calor", items = c("a", "b"), rotulos = c("Trato", "Tiempo"), publicos = c("Estudiantes", "Docentes"), indicador = "Top Two Box",
+            celdas = data.frame(publico = c("Docentes", "Estudiantes", "Estudiantes"), item = c("a", "a", "b"), valor = c(90, 20, 55), texto = c("90%", "20%", "55%")))
+  calor <- .maqueta_dibujo(e)
+  expect_identical(calor$forma, "calor")
+  expect_identical(unlist(calor$filas[[1]]$cifras), c("20%", "90%"))
+  expect_identical(unlist(calor$filas[[1]]$colores), .sintesis_tonos(c(20, 90))$fill)
+  expect_identical(calor$filas[[2]]$cifras[[2]], "")
+  de <- function(t) { e$tipo <- paste0("sintesis_", t); .maqueta_dibujo(e) }
+  puntos <- de("puntos"); expect_identical(puntos$forma, "brecha"); expect_equal(unlist(puntos$filas[[1]]$v), c(20, 90)); expect_equal(unlist(puntos$eje), c(0, 100))
+  paneles <- de("premisas"); expect_identical(paneles$forma, "paneles"); expect_equal(unlist(paneles$filas[[1]]$v), c(0.2, 0.9))
+  pend <- de("pendiente"); expect_identical(pend$forma, "pendiente"); expect_identical(unlist(pend$mediciones), c("Estudiantes", "Docentes"))
+  e$publicos <- "Estudiantes"; expect_identical(de("premisas")$forma, "barras")
+})
+
+test_that("el panorama lleva un punto por pregunta y su mediana, y los puntos comparativos no salen como barras", {
+  d <- data.frame(publico = rep(c("Estudiantes", "Docentes"), c(3, 2)), valor = c(50, 70, 80, 40, 90))
+  p <- .maqueta_dibujo(.espec_panorama(d))
+  expect_identical(p$forma, "puntos")
+  expect_equal(unlist(p$filas[[1]]$v), c(50, 70, 80)); expect_identical(p$filas[[1]]$cifra, "70%"); expect_identical(p$filas[[1]]$detalle, "1 de 3")
+  b <- .maqueta_dibujo(list(tipo = "categorica", forma = "lollipop", rotulos = c("A", "B"), valores = c(0.5, 0.7), cifras = c("50%", "70%")))
+  expect_identical(b$forma, "barras"); expect_true(b$punto)
+})
+
+test_that("las líneas por nivel llevan la franja del total y las cifras de cada nivel", {
+  e <- list(tipo = "total_y_cruce", protagonista = "lineas_nivel", seccion = "Según ciclo",
+            total = list(rotulo = "Total", n = 40, segmentos = data.frame(rotulo = c("No", "Sí"), pct = c(21, 79), color = c("#081F5C", "#9DC3E6")), llave = NULL),
+            niveles = data.frame(codigo = c("1", "2"), etiqueta = c("Quinto", "Sexto")),
+            series = list(list(rotulo = "Sí", color = "#081F5C", puntos = data.frame(codigo = c("1", "2"), p = c(81.4, NA)))))
+  r <- .maqueta_dibujo(e)
+  expect_identical(vapply(r$partes, function(x) x$dibujo$forma, ""), c("escala", "serie"))
+  expect_equal(unlist(r$partes[[1]]$dibujo$filas[[1]]$u), c(0.21, 0.79))
+  expect_identical(unlist(r$partes[[2]]$dibujo$series[[1]]$cifras), c("81%", ""))
+  e$total <- NULL; expect_identical(.maqueta_dibujo(e)$forma, "serie")
+})

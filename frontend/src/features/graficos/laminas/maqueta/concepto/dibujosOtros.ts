@@ -136,7 +136,7 @@ export function dibujarSerie(t: Trazador, d: DibujoSerie, c: Caja): void {
   const y0 = c.y + 24, y1 = c.y + c.h - 26 - hl, lado = una && n === 2 ? Math.min(150, c.w * 0.22) : Math.min(64, c.w * 0.1), x0 = c.x + lado, x1 = c.x + c.w - lado;
   const valores = d.series.flatMap((s) => s.v.filter((v): v is number => v !== null));
   // La línea se lee por su pendiente: el eje se ciñe a los datos con aire, nunca más estrecho que diez puntos.
-  const mn = Math.min(...valores), mx = Math.max(...valores), aire = Math.max(5 - (mx - mn) / 2, (mx - mn) * 0.12, 0), lo = Math.max(d.eje[0], mn - aire), hi = Math.min(Math.max(d.eje[1], mx), mx + aire);
+  const mn = Math.min(...valores), mx = Math.max(...valores), aire = Math.max(5 - (mx - mn) / 2, (mx - mn) * 0.12, 0), lo = d.ejeFijo ? d.eje[0] : Math.max(d.eje[0], mn - aire), hi = d.ejeFijo ? Math.max(d.eje[1], mx) : Math.min(Math.max(d.eje[1], mx), mx + aire);
   const X = (i: number) => (n === 1 ? (x0 + x1) / 2 : x0 + ((x1 - x0) * i) / (n - 1)), Y = (v: number) => y1 - ((v - lo) / (hi - lo || 1)) * (y1 - y0);
   const paso = n > 1 ? (x1 - x0) / (n - 1) : c.w, grande = una && n === 2 && c.h >= 150;
   d.periodos.forEach((p, i) => {

@@ -18,7 +18,7 @@ export type DibujoDivergente = {
   filas: { rotulo: string; u: number[]; neg: string; pos: string }[];
 };
 export type FilaBarra = { rotulo: string; v: number; cifra: string; color: string | null; destacada: boolean };
-export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; filas: FilaBarra[] };
+export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; filas: FilaBarra[] };
 export type DibujoTorta = { forma: "torta"; hueco: boolean; centro?: { cifra: string; rotulo: string }; partes: { rotulo: string; v: number; cifra: string; color: string }[] };
 export type DibujoCalor = { forma: "calor"; columnas: string[]; caja: string | null; filas: { rotulo: string; cifras: string[]; colores: string[]; textos: string[]; caja: string | null }[] };
 export type DibujoCuadrantes = {
@@ -28,7 +28,7 @@ export type DibujoCuadrantes = {
 };
 export type GrupoColor = { rotulo: string; color: string };
 export type DibujoBrecha = { forma: "brecha"; grupos: GrupoColor[]; eje: [number, number]; encabezado: string; filas: { rotulo: string; v: (number | null)[]; cifras: string[]; diferencia: string | null }[] };
-export type DibujoSerie = { forma: "serie"; periodos: string[]; eje: [number, number]; series: (GrupoColor & { v: (number | null)[]; cifras: string[]; diferencia: string | null })[] };
+export type DibujoSerie = { forma: "serie"; periodos: string[]; eje: [number, number]; /** El eje de la lámina tal cual, sin ceñirlo a los datos. */ ejeFijo?: boolean; series: (GrupoColor & { v: (number | null)[]; cifras: string[]; diferencia: string | null })[] };
 export type DibujoRadar = { forma: "radar"; tabla: boolean; ejes: string[]; lo: number; hi: number; grupos: (GrupoColor & { v: (number | null)[]; cifras: string[] })[] };
 export type DibujoGrupos = { forma: "grupos"; series: GrupoColor[]; tope: number; filas: { rotulo: string; v: number[]; cifras: string[] }[] };
 export type DibujoHistograma = { forma: "histograma"; rotulos: string[]; grupos: GrupoColor[]; nota: string; filas: { v: number[]; cifra: string }[] };
@@ -39,6 +39,16 @@ export type DibujoMapa = {
   filas: { rotulo: string; v: number; cifra: string; color: string }[]; cifra: { valor: string; rotulo: string; detalle: string } | null;
 };
 export type DibujoRango = { forma: "rango"; eje: [number, number]; filas: { rotulo: string; lo: number | null; hi: number | null; q1: number | null; q3: number | null; centro: number | null; cifra: string }[] };
+type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[] };
+/** Las mismas filas en una columna de barras por público. */
+export type DibujoPaneles = { forma: "paneles"; columnas: string[]; filas: FilaCifras[] };
+/** Una línea por pregunta entre dos mediciones. */
+export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color: string; filas: FilaCifras[] };
+/** Un punto por pregunta en la fila de cada público, con su mediana. */
+export type DibujoPuntos = {
+  forma: "puntos"; eje: [number, number]; referencia: number | null; encabezado: string; encabezadoDetalle: string;
+  filas: { rotulo: string; color: string; v: number[]; centro: number | null; cifra: string; detalle: string }[];
+};
 export type DibujoCifra = { forma: "cifra"; valor: string; rotulo: string; detalle: string };
 export type DibujoPartes = { forma: "partes"; apiladas: boolean; partes: { titulo: string; dibujo: DibujoMaqueta }[] };
 /** `sin_dibujo`: su tipo no tiene dibujo conceptual; `sin_datos`: el motor lo dejaría en blanco; `error`: falló su cálculo. */
@@ -47,7 +57,7 @@ export type DibujoAusente = { forma: "sin_dibujo" | "sin_datos" | "error" };
 export type EnLaLamina = { laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
 export type DibujoMaqueta = EnLaLamina & (
   | DibujoEscala | DibujoDivergente | DibujoBarras | DibujoTorta | DibujoCalor | DibujoCuadrantes | DibujoBrecha | DibujoSerie | DibujoRadar
-  | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoCifra | DibujoPartes | DibujoAusente);
+  | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoPaneles | DibujoPendiente | DibujoPuntos | DibujoCifra | DibujoPartes | DibujoAusente);
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -61,6 +71,7 @@ const numeros = (v: unknown): number[] => lista(v).map((x) => Math.max(0, numero
 const conHuecos = (v: unknown): (number | null)[] => lista(v).map(numero);
 const eje = (v: unknown): [number, number] => { const [a, b] = conHuecos(v); return a !== null && a !== undefined && b !== null && b !== undefined && b > a ? [a, b] : [0, 100]; };
 const grupo = (v: unknown): GrupoColor => { const o = obj(v); return { rotulo: texto(o.rotulo), color: texto(o.color) }; };
+const filaCifras = (f: Obj): FilaCifras => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras) });
 const AUSENTE: DibujoAusente = { forma: "sin_dibujo" };
 
 /** Los dibujos cuyas filas son lo que se dibuja: sin ellas no hay nada que mostrar. */
@@ -91,7 +102,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       }, filas.length);
     case "barras":
       return conFilas({
-        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado),
+        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: Math.max(0, numero(f.v) ?? 0), cifra: texto(f.cifra), color: textoONulo(f.color), destacada: f.destacada === true })),
       }, filas.length);
     case "torta": {
@@ -122,7 +133,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       }, filas.length);
     case "serie": {
       const series = lista(r.series).map(obj).map((s) => ({ ...grupo(s), v: conHuecos(s.v), cifras: textos(s.cifras), diferencia: textoONulo(s.diferencia) }));
-      return conFilas({ forma: "serie", periodos: textos(r.periodos), eje: eje(r.eje), series }, series.length);
+      return conFilas({ forma: "serie", periodos: textos(r.periodos), eje: eje(r.eje), ...(uno(r.eje_fijo) === true ? { ejeFijo: true } : {}), series }, series.length);
     }
     case "radar": {
       const grupos = lista(r.grupos).map(obj).map((s) => ({ ...grupo(s), v: conHuecos(s.v), cifras: textos(s.cifras) }));
@@ -160,6 +171,15 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       return conFilas({
         forma: "rango", eje: eje(r.eje),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), lo: numero(f.lo), hi: numero(f.hi), q1: numero(f.q1), q3: numero(f.q3), centro: numero(f.centro), cifra: texto(f.cifra) })),
+      }, filas.length);
+    case "paneles":
+      return conFilas({ forma: "paneles", columnas: textos(r.columnas), filas: filas.map(filaCifras) }, filas.length);
+    case "pendiente":
+      return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
+    case "puntos":
+      return conFilas({
+        forma: "puntos", eje: eje(r.eje), referencia: numero(r.referencia), encabezado: texto(r.encabezado), encabezadoDetalle: texto(r.encabezado_detalle),
+        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), color: texto(f.color), v: conHuecos(f.v).filter((v): v is number => v !== null), centro: numero(f.centro), cifra: texto(f.cifra), detalle: texto(f.detalle) })),
       }, filas.length);
     case "cifra":
       return conFilas({ forma: "cifra", valor: texto(r.valor), rotulo: texto(r.rotulo), detalle: texto(r.detalle) }, texto(r.valor) ? 1 : 0);

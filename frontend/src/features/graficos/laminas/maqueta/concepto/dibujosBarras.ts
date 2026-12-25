@@ -18,7 +18,7 @@ export function repartirFilas(n: number, alto: number, max = MAX_FILAS): { filas
   return { filas: conNota, alto: alto - 19, resto: n - conNota };
 }
 
-const letraFila = (paso: number): number => (paso >= 39 ? 14 : LETRA_MINIMA);
+export const letraFila = (paso: number): number => (paso >= 39 ? 14 : LETRA_MINIMA);
 /** ¿Caben dos renglones de rótulo en la fila? */
 const dosRenglones = (paso: number, z: number): boolean => paso >= z * 2.4;
 /** Separación máxima entre filas de una escala, para que dos barras no queden una en cada extremo. */
@@ -27,7 +27,7 @@ const letraCifra = (paso: number): number => (paso >= 32 ? 19 : paso >= 24 ? 16 
 const sobre = (color: string): string => (textoSobre(color) === "claro" ? TINTA.claro : TINTA.texto);
 
 /** Columna de rótulos: lo que pide el más largo (en dos renglones si la fila los admite), hasta dos quintos del ancho. */
-function columnaRotulos(t: Trazador, rotulos: readonly string[], w: number, z: number, paso: number): number {
+export function columnaRotulos(t: Trazador, rotulos: readonly string[], w: number, z: number, paso: number): number {
   const dos = dosRenglones(paso, z);
   const pide = Math.max(...rotulos.map((r) => { const a = t.ancho(r, z); return dos && a > w * 0.3 ? a * 0.56 + 14 : a; })) + 16;
   return Math.min(w * (w < 420 ? 0.5 : 0.42), Math.max(w * 0.16, pide));
@@ -79,7 +79,7 @@ function escalaUna(t: Trazador, d: DibujoEscala, c: Caja): void {
     const z = Math.max(14, ...textos.map((s) => s.z));   // del tamaño de las cifras de la barra (Gonzalo, 2026-12-22)
     t.texto(c.x + c.w, y + z * 0.36, f.caja as string, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
     // El rótulo va sobre la cifra, en los renglones que haga falta para no pisar la barra.
-    t.texto(c.x + c.w, y - Math.max(h / 2, z * 0.4) - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: Math.max(wCaja + 40, 120) });
+    t.texto(c.x + c.w, y - Math.max(h / 2, z * 0.4) - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: Math.max(wCaja + 40, d.filas[0].rotulo ? 120 : c.w * 0.6) });
   }
   if (alto < c.h) t.leyenda(ley, c.x, c.x + w, c.y + c.h - 3);
   t.zona(claveDeBarra(t.bloqueActual, f), { x: c.x - 6, y: y - h / 2 - 6, w: c.w + 12, h: h + 12 });
@@ -186,8 +186,16 @@ export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): { y0: numb
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5);
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z, { peso: f.destacada ? 700 : 400 });
-    t.marco(x, y - h / 2, w, h, TINTA.pista);
-    t.datos("x", x, y, i, [{ x, y: y - h / 2, w: w * Math.min(1, f.v / d.tope), h, color: colorBarra(f, dest) }]);
+    const largo = w * Math.min(1, f.v / d.tope), color = colorBarra(f, dest);
+    if (d.punto) {
+      const r0 = Math.min(8, paso * 0.26);
+      t.marco(x, y - 0.5, w, 1, TINTA.linea);
+      t.datos("x", x, y, i, [{ x, y: y - 1.5, w: largo, h: 3, color }]);
+      t.piezas.push({ tipo: "punto", x: x + Math.max(r0, Math.min(w - r0, largo)), y, r: r0, color });
+    } else {
+      t.marco(x, y - h / 2, w, h, TINTA.pista);
+      t.datos("x", x, y, i, [{ x, y: y - h / 2, w: largo, h, color }]);
+    }
     t.texto(c.x + c.w, y + zc * 0.36, f.cifra, zc, { ancla: "end", peso: 700, cifra: true });
   });
   if (r.resto) t.texto(c.x, c.y + c.h - 4, plural(r.resto, "opción", "opciones"), LETRA_MINIMA, { color: TINTA.suave });

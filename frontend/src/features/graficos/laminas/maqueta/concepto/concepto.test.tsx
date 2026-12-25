@@ -39,6 +39,11 @@ const CRUDOS: Record<string, unknown> = {
   nube: { forma: "nube", palabras: ["laboral", "mercado", "cursos", "malla", "proyectos", "electivos"].map((rotulo, i) => ({ rotulo, n: 48 - i * 6, color: "#294076" })), ranking: [{ rotulo: "laboral", n: 48 }, { rotulo: "mercado", n: 42 }] },
   mapa: { forma: "mapa", caja: [1000, 900], areas: [{ d: "M0 0L10 0L10 10Z", color: "#6BAED6" }], titulo: "Distritos con más encuestados", filas: [{ rotulo: "Lima", v: 0.2, cifra: "19%", color: "#08519C" }], cifra: null },
   rango: { forma: "rango", eje: [0, 30], filas: [{ rotulo: "Hombre", lo: 2, hi: 28, q1: 8, q3: 20, centro: 14, cifra: "14" }] },
+  barrasPunto: { ...barras(6), punto: true },
+  paneles: { forma: "paneles", columnas: ["Estudiantes", "Docentes", "Egresados"], filas: Array.from({ length: 9 }, (_, i) => ({ rotulo: `La formación desarrolla la competencia ${i + 1}`, v: [0.87, 0.9, null], cifras: ["87%", "90%", ""] })) },
+  pendiente: { forma: "pendiente", mediciones: ["2021", "2026"], color: "#081F5C", filas: [{ rotulo: "Trato del personal administrativo", v: [0.5, 0.62], cifras: ["50%", "62%"] }, { rotulo: "Claridad de la información", v: [0.5, 0.61], cifras: ["50%", "61%"] }, { rotulo: "Tiempo de atención", v: [null, 0.4], cifras: ["", "40%"] }] },
+  puntos: { forma: "puntos", eje: [30, 100], referencia: 60, encabezado: "Mediana", encabezado_detalle: "Bajo 60%", filas: ["Estudiantes", "Docentes"].map((rotulo) => ({ rotulo, color: "#2A9D8F", v: Array.from({ length: 21 }, (_, i) => 55 + (i * 7) % 30), centro: 70, cifra: "70%", detalle: "3 de 21" })) },
+  lineasNivel: { forma: "partes", apiladas: true, partes: [{ titulo: "Total", dibujo: { forma: "escala", categorias, caja: "De acuerdo", filas: [filaEscala("")] } }, { titulo: "Según ciclo", dibujo: { forma: "serie", periodos: ["Quinto", "Sexto", "Séptimo"], eje: [0, 90], eje_fijo: true, series: [{ rotulo: "De acuerdo", color: "#081F5C", v: [81, 78, 74], cifras: ["81%", "78%", "74%"] }] } }] },
   cifra: { forma: "cifra", valor: "17.8 horas", rotulo: "Horas de estudio a la semana", detalle: "" },
   partes: { forma: "partes", apiladas: true, partes: [{ titulo: "Gestión", dibujo: { forma: "escala", categorias, caja: "Top Two Box", filas: [filaEscala("Autoridades"), filaEscala("Procesos")] } }, { titulo: "Atención", dibujo: { forma: "escala", categorias, caja: "Top Two Box", filas: [filaEscala("Trato"), filaEscala("Tiempo")] } }] },
 };
@@ -76,6 +81,19 @@ describe("escena conceptual", () => {
     expect(p).toEqual(expect.arrayContaining(["40%", "37%", "34%", "31%", "28%", "25%", "y 3 opciones más"]));
     expect(p).not.toContain("22%");
     expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.escala))))).toContain("y 2 filas más");
+  });
+
+  it("la pendiente escribe una vez la cifra que comparten dos preguntas y no pisa sus rótulos", () => {
+    const p = textos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.pendiente))));
+    expect(p.filter((x) => x.texto === "50%")).toHaveLength(1);
+    const [a, b] = ["62%", "61%"].map((c) => p.find((x) => x.texto === c)?.y ?? 0);
+    expect(b - a).toBeGreaterThanOrEqual(LETRA_MINIMA);
+  });
+
+  it("cada pregunta del panorama tiene su punto y dos iguales no se tapan", () => {
+    const p = escenaConcepto(entrada(normalizarDibujo(CRUDOS.puntos))).flatMap((x) => (x.tipo === "punto" ? [`${x.x.toFixed(2)},${x.y.toFixed(2)}`] : []));
+    expect(p).toHaveLength(42);
+    expect(new Set(p).size).toBe(42);
   });
 
   it("con Top Two Box hay una cifra por fila; sin él, las de cada respuesta", () => {
