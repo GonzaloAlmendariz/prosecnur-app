@@ -13,7 +13,7 @@ import { useRotulosCortos } from "../useRotulosCortos";
 import { CifraEstado } from "../cifrasInspector/CifraEstado";
 import { pctDe, textoBase } from "../cifrasInspector/modeloCifras";
 import { useDetalleCifras } from "../cifrasInspector/useDetalleCifras";
-import { ACTUAL, efectoSondeo, EXCLUIDA, SIN, SONDEO, variantesExcluir } from "./modeloExcluir";
+import { ACTUAL, efectoSondeo, EXCLUIDA, FUERA, SIN, SONDEO, variantesExcluir } from "./modeloExcluir";
 import "./excluirRespuestas.css";
 
 type Props = {
@@ -50,6 +50,9 @@ export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, a
     // de la lámina actual con los decimales del gráfico (los del detalle del motor).
     if (!actual || actual.sinDetalle) return null;
     if (elegidos.includes(codigo)) return { texto: EXCLUIDA, vigente: true };
+    // La divergente en su estilo estándar deja fuera las respuestas sin lado ("Sin información"): la fila lo dice.
+    const dibujadas = graficador === "p_barras_divergentes" && actual.vigente ? actual.detalle?.categorias ?? [] : [];
+    if (dibujadas.length && !dibujadas.some((c) => c.clave === codigo || c.clave === etiquetaCat || c.rotulo === etiquetaCat)) return { texto: FUERA, vigente: true };
     if (n === 0) return { texto: SIN_CASOS, vigente: true };
     const texto = pctDe(actual.detalle, [etiquetaCat, rotuloVisible(cortos, etiquetaCat).texto, codigo]);
     return texto ? { texto, vigente: actual.vigente } : null;
