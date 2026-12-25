@@ -11,7 +11,9 @@
   gap: var(--pulso-space-2);
 }
 .rec-aul-imp-filtros .pulso-select-trigger { width: auto; min-width: 170px; max-width: 260px; }
-.rec-aul-imp-filtros > :last-child { flex: 1 1 220px; max-width: 340px; }
+/* A 1024 px los cuatro filtros y la búsqueda van en una fila. */
+@media (max-width: 1180px) { .rec-aul-imp-filtros .pulso-select-trigger { min-width: 136px; max-width: 168px; } }
+.rec-aul-imp-filtros > :last-child { flex: 1 1 180px; max-width: 340px; }
 .rec-aul-imp-entrega {
   display: flex;
   flex-wrap: wrap;

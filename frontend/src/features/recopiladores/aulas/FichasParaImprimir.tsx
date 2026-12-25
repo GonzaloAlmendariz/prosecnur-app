@@ -36,8 +36,8 @@ const ENTREGAS: ReadonlyArray<{ id: Entrega; label: string }> = [
   { id: "aplicador", label: "PDF por aplicador" },
 ];
 
-function EstadoDeLaFicha({ fila }: { fila: FilaDeImpresion }) {
-  if (fila.estado === "sin_generar") return <span className="rec-aul-imp-estado">No</span>;
+function EstadoDeLaFicha({ fila, sinFicha }: { fila: FilaDeImpresion; sinFicha: string }) {
+  if (fila.estado === "sin_generar") return <span className="rec-aul-imp-estado">{sinFicha}</span>;
   if (fila.estado === "cambio") return <span className="rec-aul-imp-estado" data-estado="cambio">{causaDelCambio(fila)}</span>;
   return <span className="rec-aul-imp-estado" data-estado="al_dia">{fechaConHora(fila.generadaEn)}</span>;
 }
@@ -112,14 +112,14 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
       cabecera: <CasillaDeSeleccion seleccion={seleccion} nombre="Elegir todas las fichas a la vista" />,
       celda: (f) => <CasillaDeSeleccion seleccion={seleccion} clave={f.id} nombre={`Elegir la ficha ${f.codigo}`} />,
     },
-    { id: "codigo", encabezado: "Código", ancho: 92, celda: (f) => <strong>{f.codigo}</strong>, valor: (f) => f.codigo },
-    { id: "curso", encabezado: "Curso", ancho: 190, celda: (f) => capitalizarDelMarco(f.curso), valor: (f) => capitalizarDelMarco(f.curso) },
-    { id: "facultad", encabezado: "Facultad", ancho: 180, celda: (f) => f.facultad, valor: (f) => f.facultad },
+    { id: "codigo", encabezado: "Código", ancho: 84, celda: (f) => <strong>{f.codigo}</strong>, valor: (f) => f.codigo },
+    { id: "ficha", encabezado: soloPorActualizar ? "Motivo" : "Ficha generada", ancho: 150, celda: (f) => <EstadoDeLaFicha fila={f} sinFicha={soloPorActualizar ? "Sin ficha" : "No"} />, valor: (f) => (f.estado === "cambio" ? causaDelCambio(f) : f.estado === "al_dia" ? f.generadaEn : "") },
+    { id: "curso", encabezado: "Curso", ancho: 160, celda: (f) => capitalizarDelMarco(f.curso), valor: (f) => capitalizarDelMarco(f.curso) },
+    { id: "facultad", encabezado: "Facultad", ancho: 160, celda: (f) => f.facultad, valor: (f) => f.facultad },
     { id: "rol", encabezado: "Muestra", ancho: 160, celda: (f) => (f.reemplazaA ? `${f.rol} de ${f.reemplazaA}` : f.rol), valor: (f) => (f.reemplazaA ? `${f.rol} de ${f.reemplazaA}` : f.rol) },
     ...(conAgenda ? [{ id: "fecha", encabezado: "Fecha", ancho: 136, celda: (f: FilaDeImpresion) => (f.fecha ? `${fechaDia(f.fecha)}${f.hora ? `, ${f.hora}` : ""}` : ""), valor: (f: FilaDeImpresion) => `${f.fecha} ${f.hora}`.trim() }] : []),
     { id: "aula", encabezado: "Aula", ancho: 110, celda: (f) => f.aula || <span className="rec-aul-imp-estado">Por confirmar</span>, valor: (f) => f.aula },
-    ...(conReparto ? [{ id: "aplicador", encabezado: "Aplicador", ancho: 160, celda: (f: FilaDeImpresion) => f.aplicador, valor: (f: FilaDeImpresion) => f.aplicador }] : []),
-    { id: "ficha", encabezado: "Ficha generada", ancho: 170, celda: (f) => <EstadoDeLaFicha fila={f} />, valor: (f) => (f.estado === "cambio" ? causaDelCambio(f) : f.estado === "al_dia" ? f.generadaEn : "") },
+    ...(conReparto ? [{ id: "aplicador", encabezado: "Aplicador", ancho: 150, celda: (f: FilaDeImpresion) => f.aplicador, valor: (f: FilaDeImpresion) => f.aplicador }] : []),
   ];
 
   return (
@@ -127,7 +127,7 @@ export function FichasParaImprimir({ soloPorActualizar = false, unidades, planti
       <Panel
         data-qa-geometry-member
         aria-label={titulo}
-        title={<><FileText size={16} aria-hidden /> {soloPorActualizar ? "Aulas con fecha y sin ficha, y fichas con cambios" : titulo}</>}
+        title={<><FileText size={16} aria-hidden /> {soloPorActualizar ? "Fichas pendientes de impresión" : titulo}</>}
         hint={`Plantilla: ${plantilla}`}
         className="rec-aul-imp"
       >

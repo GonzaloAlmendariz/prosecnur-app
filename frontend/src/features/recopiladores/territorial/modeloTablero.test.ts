@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AsignacionTerritorial, UnidadesTerritoriales, UnidadTerritorial } from "../../../api/materialTerritorial";
-import { armarTablero, estadoEnCampo, inicialesDe, tonoDeCodigo } from "./modeloTablero";
+import { armarTablero, estadoEnCampo, inicialesDe, tonoDeCodigo, tonosDelEquipo } from "./modeloTablero";
 
 const ump = (unit_id: string, label: string, distrito: string, role: UnidadTerritorial["role"] = "titular"): UnidadTerritorial => ({
   unit_id, label, role, titular_id: role === "titular" ? null : "x", distrito, ubigeo: "", zona: "", manzana: "", rango_inicio: null, rango_fin: null, viviendas: null,
@@ -31,7 +31,7 @@ describe("tablero de la entrega territorial", () => {
   it("la UMP asignada lleva el tono y el nombre de su encuestador; la libre, ninguno", () => {
     const t = armarTablero(unidades(units), asignacion([{ codigo: "E1", nombre: "Ana Pérez" }], [["u2", "E1"]]));
     const [dos, diez] = t.distritos[0].umps;
-    expect(dos).toMatchObject({ encuestador: "Ana Pérez", tono: tonoDeCodigo("E1") });
+    expect(dos).toMatchObject({ encuestador: "Ana Pérez", tono: 0 });
     expect(diez).toMatchObject({ encuestador: null, tono: null });
   });
 
@@ -46,9 +46,16 @@ describe("tablero de la entrega territorial", () => {
   it("el tono es estable y cae en la paleta; las iniciales salen del nombre", () => {
     expect(tonoDeCodigo("12345678")).toBe(tonoDeCodigo("12345678"));
     expect(tonoDeCodigo("12345678")).toBeGreaterThanOrEqual(0);
-    expect(tonoDeCodigo("12345678")).toBeLessThan(8);
+    expect(tonoDeCodigo("12345678")).toBeLessThan(16);
     expect(inicialesDe("María del Pilar Quispe", "E9")).toBe("MQ");
     expect(inicialesDe("", "E09")).toBe("09");
+  });
+
+  it("doce personas llevan doce tonos distintos, sin importar el orden de la lista", () => {
+    const equipo = Array.from({ length: 12 }, (_, i) => ({ codigo: `P${101 + i}` }));
+    const tonoDe = tonosDelEquipo(equipo);
+    expect(new Set(equipo.map((e) => tonoDe(e.codigo))).size).toBe(12);
+    expect(tonosDelEquipo([...equipo].reverse())("P103")).toBe(tonoDe("P103"));
   });
 
   it("sin asignación ni equipo, el tablero no inventa nada", () => {

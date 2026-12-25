@@ -22,8 +22,9 @@
   padding: 0;
   border: 0;
 }
-.rec-terr-material-opciones legend {
-  margin-bottom: var(--pulso-space-2);
+.rec-terr-material-opciones legend { margin-bottom: var(--pulso-space-2); }
+.rec-terr-material-opciones legend,
+.rec-terr-material-rotulo {
   padding: 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-eyebrow-size);
@@ -51,6 +52,17 @@
   accent-color: var(--pulso-module-fieldkit);
 }
 .rec-terr-material-acciones { align-items: center; }
+/* En una ventana baja la acción queda a la vista mientras se recorre la tabla. */
+@media (max-height: 760px) {
+  .rec-terr-material-acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-block: var(--pulso-space-2);
+    background: var(--pulso-surface);
+    box-shadow: 0 var(--pulso-space-5) 0 var(--pulso-surface);
+  }
+}
 
 .rec-terr-puntuales-barra {
   display: flex;

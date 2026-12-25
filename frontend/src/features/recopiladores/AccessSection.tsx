@@ -438,7 +438,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
           <div className="rec-result-actions">
             <BotonExcelDeAccesos filas={filtro.vistas} />
             <PulsoButton variant="secondary" size="sm" onClick={() => { void save(); }} disabled={!deploymentFromPreview(preview) || Boolean(busy)}><Save size={14} /> Guardar borrador</PulsoButton>
-            <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar</PulsoButton>
+            <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar enlaces</PulsoButton>
           </div>
         )}
       >

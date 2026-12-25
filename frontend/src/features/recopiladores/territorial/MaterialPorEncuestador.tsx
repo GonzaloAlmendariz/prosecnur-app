@@ -31,8 +31,8 @@ import "./porEncuestador.css";
 const CARAS = [[false, "Una cara"], [true, "Doble cara"]] as const;
 
 function EstadoDelMaterial({ persona }: { persona: PersonaConMaterial }) {
-  if (persona.estado === "sin_generar") return <span className="rec-terr-material-estado">Sin generar</span>;
-  if (persona.estado === "al_dia") return <span className="rec-terr-material-estado" data-estado="al_dia">Generado el {fechaConHora(persona.generado_en)}</span>;
+  if (persona.estado === "sin_generar") return <span className="rec-terr-material-estado">No</span>;
+  if (persona.estado === "al_dia") return <span className="rec-terr-material-estado" data-estado="al_dia">{fechaConHora(persona.generado_en)}</span>;
   return <span className="rec-terr-material-estado" data-estado="cambio">{causaDelCambio(persona)}</span>;
 }
 
@@ -70,6 +70,8 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
   const imprimibles = useMemo(() => conAsignacion(personas), [personas]);
   const seleccion = useSeleccionDeFilas(useMemo(() => imprimibles.map((p) => p.codigo), [imprimibles]));
   const cuotas = reparto?.kind === "cuotas";
+  // La pestaña donde se asigna tiene otro nombre en un envío por cuotas.
+  const plan = cuotas ? "Encuestador por zona" : "Plan de campo";
   const resumen = reparto ? resumenDelReparto(reparto) : null;
   const pendientes = imprimibles.filter((p) => p.estado !== "al_dia");
   const piezas = opciones?.piezas ?? [];
@@ -80,13 +82,13 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
       cabecera: <CasillaDeSeleccion seleccion={seleccion} nombre="Elegir a todas las personas" />,
       celda: (p) => (p.titulares + p.reemplazos ? <CasillaDeSeleccion seleccion={seleccion} clave={p.codigo} nombre={`Elegir a ${p.nombre || p.codigo}`} /> : null),
     },
-    { id: "codigo", encabezado: "Código", ancho: 86, celda: (p) => p.codigo, valor: (p) => p.codigo },
-    { id: "nombre", encabezado: "Encuestador", ancho: 210, celda: (p) => <strong>{p.nombre || "Sin nombre en el equipo"}</strong>, valor: (p) => p.nombre || p.codigo },
-    { id: "titulares", encabezado: cuotas ? "Zonas o fichas" : "UMP titulares", ancho: 116, tipo: "cifra", celda: (p) => formatoConteo(p.titulares), valor: (p) => p.titulares },
-    ...(cuotas ? [] : [{ id: "reemplazos", encabezado: "Reemplazos", ancho: 104, tipo: "cifra", celda: (p: PersonaConMaterial) => formatoConteo(p.reemplazos), valor: (p: PersonaConMaterial) => p.reemplazos } as const]),
-    { id: "encuestas", encabezado: "Encuestas", ancho: 96, tipo: "cifra", celda: (p) => formatoConteo(p.encuestas), valor: (p) => p.encuestas },
-    { id: "distritos", encabezado: cuotas ? "Zonas" : "Distritos", ancho: 230, celda: (p) => p.distritos.map(nombreDistrito).join(", "), valor: (p) => p.distritos.map(nombreDistrito).join(", ") },
-    { id: "estado", encabezado: "Material impreso", ancho: 270, celda: (p) => <EstadoDelMaterial persona={p} />, valor: (p) => (p.estado === "cambio" ? causaDelCambio(p) : p.estado === "al_dia" ? "Generado" : "Sin generar") },
+    { id: "codigo", encabezado: "Código", ancho: 72, celda: (p) => p.codigo, valor: (p) => p.codigo },
+    { id: "nombre", encabezado: "Encuestador", ancho: 164, celda: (p) => <strong>{p.nombre || "Sin nombre en el equipo"}</strong>, valor: (p) => p.nombre || p.codigo },
+    { id: "titulares", encabezado: cuotas ? "Fichas o zonas" : "UMP titulares", ancho: 106, tipo: "cifra", celda: (p) => formatoConteo(p.titulares), valor: (p) => p.titulares },
+    ...(cuotas ? [] : [{ id: "reemplazos", encabezado: "Reemplazos", ancho: 92, tipo: "cifra", celda: (p: PersonaConMaterial) => formatoConteo(p.reemplazos), valor: (p: PersonaConMaterial) => p.reemplazos } as const]),
+    { id: "encuestas", encabezado: "Encuestas", ancho: 82, tipo: "cifra", celda: (p) => formatoConteo(p.encuestas), valor: (p) => p.encuestas },
+    { id: "distritos", encabezado: cuotas ? "Distritos o zonas" : "Distritos", ancho: 150, celda: (p) => p.distritos.map(nombreDistrito).join(", "), valor: (p) => p.distritos.map(nombreDistrito).join(", ") },
+    { id: "estado", encabezado: "Material generado", ancho: 156, celda: (p) => <EstadoDelMaterial persona={p} />, valor: (p) => (p.estado === "cambio" ? causaDelCambio(p) : p.estado === "al_dia" ? "Generado" : "Sin generar") },
   ];
 
   const generar = (codigos: readonly string[]) => {
@@ -105,7 +107,7 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
       data-qa-geometry-member
       aria-label="Material por encuestador"
       title={<><ContactRound size={16} aria-hidden /> Material por encuestador</>}
-      hint="Un PDF por persona con lo que tiene asignado en el Plan de campo."
+      hint={`Un PDF por persona con lo que tiene asignado en ${plan}.`}
     >
       {error ? (
         <div className="rec-terr-fila">
@@ -119,18 +121,18 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
           tamano="compacto"
           icono={<ContactRound size={18} />}
           titulo={reparto.equipo ? "Nadie tiene UMP asignadas" : "Sin equipo de campo"}
-          descripcion={reparto.equipo ? "El material se arma con la asignación del Plan de campo." : "El equipo se registra en Monitoreo y se asigna en el Plan de campo."}
-          accion={<Link className="rec-terr-enlace" to={hrefPlan}>Ir a Plan de campo</Link>}
+          descripcion={reparto.equipo ? `El material se arma con la asignación de ${plan}.` : `El equipo se registra en Monitoreo y se asigna en ${plan}.`}
+          accion={<Link className="rec-terr-enlace" to={hrefPlan}>Ir a {plan}</Link>}
         />
       ) : null}
       {reparto && personas.length ? (
         <>
           {reparto.sin_encuestador ? (
             <p className="rec-terr-aviso" role="status">
-              {formatoConteo(reparto.sin_encuestador)} de {formatoConteo(reparto.titulares)} {cuotas ? "unidades" : "UMP titulares"} sin encuestador: no salen en ningún PDF. <Link to={hrefPlan}>Asignar en Plan de campo</Link>
+              {formatoConteo(reparto.sin_encuestador)} de {formatoConteo(reparto.titulares)} {cuotas ? "unidades" : "UMP titulares"} sin encuestador: no salen en ningún PDF. <Link to={hrefPlan}>Asignar en {plan}</Link>
             </p>
           ) : null}
-          <PulsoTable columnas={columnas} filas={personas} idDeFila={(p) => p.codigo} ariaLabel="Material por encuestador" altoMaximo={396} />
+          <PulsoTable columnas={columnas} filas={personas} idDeFila={(p) => p.codigo} ariaLabel="Material por encuestador" densidad="compacta" altoMaximo={396} />
           <div className="rec-terr-material-opciones" data-qa-geometry-group="material-campo/territorial/por-encuestador/contenido" data-qa-geometry-contract="intrinsic">
             <fieldset disabled={generando}>
               <legend>Contenido de cada PDF</legend>
@@ -148,6 +150,7 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
               </div>
             </fieldset>
             <div className="rec-terr-material-impresion">
+              <span className="rec-terr-material-rotulo" aria-hidden>Impresión</span>
               {cuotas ? null : (
                 <PulsoSwitch size="sm" label="Con las UMP de reemplazo" checked={opciones?.con_reemplazos ?? true} disabled={generando} onCheckedChange={(v) => setOpciones((o) => (o ? { ...o, con_reemplazos: v } : o))} />
               )}
