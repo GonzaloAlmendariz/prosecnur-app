@@ -1,5 +1,6 @@
 // Lo que el otro estudio ofrece, por tipo de campaña: qué es, a qué campaña va y qué reemplaza.
 
+import { Casilla } from "../../../components/seleccion/CasillaDeSeleccion";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import type { OfertaDeEstudio, PiezaImportable } from "../../../api/materialTraer";
 import { destinoPropuesto, gruposDeLaOferta, motivoDelGrupo, sePuedeCopiar, type Eleccion } from "./modeloTraer";
@@ -47,9 +48,7 @@ export function ElementosDelEstudio({ oferta, eleccion, ocupado, onCambiar }: Pr
               const nota = consecuencia(p, destino);
               return (
                 <li key={p.id} className={`rec-traer-elemento${libre ? "" : " is-apagado"}`}>
-                  <label className="pulso-seleccion-casilla">
-                    <input type="checkbox" checked={Boolean(destino)} disabled={!libre || ocupado} onChange={() => alternar(p)} aria-label={`Importar ${nombre}`} />
-                  </label>
+                  <Casilla nombre={`Importar ${nombre}`} marcada={Boolean(destino)} deshabilitada={!libre || ocupado} onCambio={() => alternar(p)} />
                   <div className="rec-traer-texto">
                     <span><b>{nombre}</b><small>{[p.pieza !== "correo" && varias ? p.campana : "", p.resumen].filter(Boolean).join(", ")}</small></span>
                     {nota ? <small className={libre && p.destinos.find((d) => d.id === destino)?.actual ? "is-reemplaza" : undefined}>{nota}</small> : null}
