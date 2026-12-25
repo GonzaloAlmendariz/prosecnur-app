@@ -84,6 +84,14 @@ describe("Excluir respuestas con su cifra", () => {
     expect(ficha("Otro").textContent).toBe("Otro 0 casos");
     expect(lote).toHaveBeenCalledTimes(1);
   });
+  it("en la divergente, la respuesta sin lado dice que queda fuera del gráfico", async () => {
+    const conLados = { ...TODAS_0, forma: "divergentes" as const, categorias: ["Sí", "No", "Otro"].map((clave) => ({ clave, rotulo: clave, especial: false, lado: "pos" as const })) };
+    lote.mockImplementation(async (p: PedidoCifrasDetalleLote) => Object.fromEntries(p.laminas.map((l) => [l.id, { cifras: { tipo: "", cifras: [], avisos: [] }, error: null, detalle: conLados }])));
+    pintar([], "p_barras_divergentes");
+    await esperar();
+    expect(ficha("No sabe").textContent).toBe("No sabe Fuera del gráfico");
+    expect(ficha("Sí").textContent).toBe("Sí 58%");
+  });
   it("al pasar el cursor por una ficha, una línea con el efecto de alternarla", async () => {
     pintar(["99"]);
     await esperar();
@@ -126,6 +134,6 @@ describe("Excluir respuestas con su cifra", () => {
     pintar(["99"]);
     await esperar();
     expect(host.querySelector('[data-qa="excluir-base"]')).toBeNull();
-    expect(ficha("Sí").textContent).toBe("Sí 240");
+    expect(ficha("Sí").textContent).toBe("Sí 240 casos");
   });
 });

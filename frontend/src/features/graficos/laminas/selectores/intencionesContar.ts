@@ -13,7 +13,7 @@
 
 import type { Slide } from "../../../../api/graficos";
 import { esEntreGrupos } from "../brecha/modeloBrechaGrupos";
-import { argsDeEntrada, graficadorDeEntrada, nombreConVersion, nombreDeEntrada, varianteDeGrafico } from "../../catalogoGraficos";
+import { argsDeEntrada, graficadorDeEntrada, nombreConVersion, nombreDeEntrada, nombreVersion, varianteDeGrafico } from "../../catalogoGraficos";
 import { conPropuesta } from "../gruposPadron/modeloPadron";
 import { usoDeTarjeta } from "./detalleLamina";
 import type { ClavePreset, EstudioDelSelector, GraficoDePreset, PresetLamina } from "./opcionesLamina";
@@ -339,8 +339,8 @@ export function casaBusqueda(busqueda: string, textos: readonly (string | null |
  * `.graficos_variante_de`) o el de la recomendación que lo describe; siempre de clase «Gráfico». `deResumen` dice si es
  * un gráfico de resumen (el cierre con hallazgos toma sus cifras de ahí).
  */
-export function presentacionDeGrafico(graficador: string, args: Args): { nombre: string | null; clase: ClaseTarjeta; deResumen: boolean } {
+export function presentacionDeGrafico(graficador: string, args: Args): { nombre: string | null; version: string | null; clase: ClaseTarjeta; deResumen: boolean } {
   const variante = varianteDeGrafico(graficador, args);
   const t = TARJETAS_CONTAR.find((x) => !!x.grafico && x.coincide({ grafico: { graficador, args } }));
-  return { nombre: variante ? nombreConVersion(variante) : t?.nombre ?? null, clase: "grafico", deResumen: !!t?.deResumen };
+  return { nombre: variante ? nombreConVersion(variante) : t?.nombre ?? null, version: variante ? nombreVersion(variante) : null, clase: "grafico", deResumen: !!t?.deResumen };
 }

@@ -109,7 +109,7 @@ test_that("con «Dividir por» la agrupada va en piezas nativas cuando las barra
     plan = p_plan(slides = list(p_slide_1_grafico(p_barras_agrupadas("cat", cruces = "g"), titulo = "Cruce"))))))
   # Las barras de varias series se dibujan con piezas del recetario (lamina_barras_series.R) cuando caben en la lámina.
   expect_identical(.preview_partes(out)$partes[[1]]$estado, "nativa")
-  expect_match(.GRAFICADORES_META$p_barras_agrupadas$salida_condicion, "Dividir por", fixed = TRUE)
+  expect_match(.GRAFICADORES_META$p_barras_agrupadas$salida_condicion, "variable de grupo", fixed = TRUE)
 })
 
 # La matriz FODA de dimensiones salió del selector el 2026-10-10 y del registro con el ADR 0137.

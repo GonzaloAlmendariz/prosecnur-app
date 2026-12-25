@@ -139,3 +139,6 @@
 .rec-tel-comprobacion-texto span { color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); }
 .rec-tel-comprobacion-acciones { align-items: center; display: inline-flex; gap: var(--pulso-space-3); }
 .rec-tel-comprobacion-enlace { font-size: var(--pulso-type-body-size); white-space: nowrap; }
+
+/* Cierre › Traspaso: el cierre va a todo el ancho, bajo la tabla del traspaso, y deja juntas las dos tarjetas del Sheets. */
+.rec-tel-cierre { grid-column: 1 / -1; }

@@ -168,6 +168,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_territorial_conservadas(pr)    # manzanas observadas que se conservan con una nota
     pr <- mount_telefonica_supervision(pr)     # ADR 0155 §2: cortes y base del supervisor; fuera del modo público
     pr <- mount_telefonica_drive(pr)           # ADR 0155 §3: generar y subir a Drive; fuera del modo público
+    pr <- mount_telefonica_cierre(pr)          # el cierre de cada caso, en un archivo aparte; fuera del modo público
     pr <- mount_telefonica_guion(pr)           # Guion de llamada de los operadores; fuera del modo público
     pr <- mount_telefonica_casos(pr)           # Comprobaciones de los casos y reparto de la hoja; fuera del modo público
     pr <- mount_mail_audiencia_columnas(pr)   # Vista previa de la carga a Mailchimp; fuera del modo público
@@ -223,6 +224,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_informe(pr)   # G8, G12 y G13: datos del informe
     pr <- mount_graficos_propuesta(pr)   # H13: propuesta del motor para los resúmenes
     pr <- mount_graficos_regla(pr)   # ADR 0135: conteo en vivo de la regla de preguntas
+    pr <- mount_graficos_maqueta(pr)   # las cifras de la maqueta conceptual de una lámina
     pr <- mount_graficos_inventario(pr)   # ADR 0135: qué tiene el estudio para cada tipo de gráfico
     pr <- mount_graficos_cobertura_categorias(pr)   # ADR 0140: categorías de una variable por base, para el universo
     pr <- mount_graficos_rotulos(pr)   # ADR 0141: ranking y guardado de los rótulos cortos del mazo

@@ -178,7 +178,7 @@ export default function VarsListPicker({ value, onChange }: Props) {
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por código, pregunta, sección o lista…"
+              placeholder="Buscar por código, pregunta, sección o lista"
               aria-label="Buscar variable para agregar"
             />
             {query && (

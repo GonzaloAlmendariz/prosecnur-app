@@ -301,6 +301,12 @@ errores_registrados <- function() {
     "E_COLLECTION_BARRIDO_YA_TIENE_DOCUMENTO",               "collection_barrido_adoptar.R",      "409",
     "E_COLLECTION_BARRIDO_SIN_DOCUMENTO_DE_MONITOREO",       "collection_barrido_adoptar.R",      "409",
     "E_COLLECTION_BARRIDO_NO_ES_DEL_CLIENTE",                "collection_barrido_adoptar.R",      "409",
+    # El cierre de cada caso: llave, status y fecha de la última llamada.
+    "E_COLLECTION_TELEFONICA_CIERRE_SIN_BARRIDO",            "collection_telefonica_cierre.R",     "409",
+    "E_COLLECTION_TELEFONICA_CIERRE_COLUMNA",                "collection_telefonica_cierre.R",     "422",
+    "E_COLLECTION_TELEFONICA_CIERRE_CAMBIO",                 "collection_telefonica_cierre.R",     "409",
+    "E_COLLECTION_TELEFONICA_CIERRE_LLAVE_REPETIDA",         "collection_telefonica_cierre.R",     "422",
+    "E_COLLECTION_TELEFONICA_CIERRE_SIN_CASOS",              "collection_telefonica_cierre.R",     "409",
     # Campaña de supervisión del telefónico (ADR 0125 anexo A3).
     "E_COLLECTION_SUPERVISION_SIN_LOTE",                     "collection_campaigns_supervision.R", "409",
     "E_COLLECTION_SUPERVISION_UNICA",                        "collection_campaigns_supervision.R", "409",

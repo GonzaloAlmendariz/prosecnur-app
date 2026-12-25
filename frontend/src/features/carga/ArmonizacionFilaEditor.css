@@ -335,7 +335,7 @@
 }
 
 .pulso-armon-tabla th:nth-child(1) {
-  width: 36px;
+  width: 52px;
 }
 
 .pulso-armon-tabla th:nth-child(2) {
@@ -350,16 +350,14 @@
   width: 38%;
 }
 
-/* F2: la casilla para asignar en masa. Toda la celda es el blanco del clic. */
+/* F2: el interruptor que marca los códigos para asignarlos juntos. */
 .pulso-armon-tabla .pulso-armon-marca {
   padding-right: 0;
 }
 
-.pulso-armon-tabla .pulso-armon-marca input {
-  /* La casilla es la del kit (theme.css): `display: block` y 15 px rompían su `inline-grid`, y el tilde, que es un
-     ::before centrado por esa grilla, quedaba arriba a la izquierda y desbordaba la caja (overflow-y con datos). */
+.pulso-armon-tabla .pulso-armon-marca .pulso-switch {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-primary));
   vertical-align: middle;
-  margin: 0;
 }
 
 .pulso-armon-tabla tr.is-marcado td {

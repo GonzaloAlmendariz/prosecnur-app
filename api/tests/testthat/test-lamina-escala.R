@@ -65,6 +65,7 @@ test_that("con base menor que 30 y «Respuestas por público» encendido, cada T
 })
 
 test_that("una afirmación con un público encabeza la lámina y la barra ocupa el ancho (216)", {
+  .escala_sola_apilada()
   e <- .espec_bateria(1, base = 172)
   e$filas$grupo_id <- "Estudiantes"; e$filas$grupo_titulo <- "Existen mecanismos periódicos"; e$filas$rotulo <- "Estudiantes"
   e$mostrar_respuestas <- TRUE   # N3b: «N respuestas» es opcional (apagado por defecto)

@@ -6,7 +6,7 @@
 // abstención · error. Apagado es el séptimo, sin pedir nada. La marca de readiness sólo vale `false` mientras calcula.
 
 import { useId } from "react";
-import { AlertTriangle, Copy, Plus, RotateCcw, Scale } from "../../../../vendor/lucide-react";
+import { AlertTriangle, Copy, RotateCcw, Scale } from "../../../../vendor/lucide-react";
 import { REGLA_DIFERENCIAS_POR_DEFECTO, type ReglaDiferencias, type ResultadoDiferencias } from "../../../../api/graficosDiferencias";
 import { Switch } from "../../../../components/Switch";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -46,9 +46,9 @@ type Props = {
   /** Su etiqueta legible, si se conoce. */
   etiquetaCruce: string | null;
   onAlternar: (encendido: boolean) => void;
-  /** «Agregar cruce»: lleva al campo «Dividir por» de la tarjeta. */
+  /** "Elegir variable": lleva al campo "Variable de grupo" de la tarjeta. */
   onAgregarCruce: () => void;
-  /** «Quitar el cruce» cuando no muestra diferencias. */
+  /** "Quitar la variable de grupo" cuando no muestra diferencias. */
   onQuitarCruce: () => void;
 };
 
@@ -129,31 +129,27 @@ export function DiferenciasInspectorVista(props: VistaProps) {
       <div className="pulso-sig-cuerpo" data-qa-geometry-member="" aria-live="polite" aria-busy={estado === "calculando"}>
         <CuerpoPorEstado {...props} />
       </div>
-      <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
-        <span>{regla ? `Regla del informe: ${resumenRegla(regla)}.` : "Una sola regla para láminas, Word y tablas de cruces."}</span>
+      {estado !== "apagado" && estado !== "sin_cruce" && <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
+        <span>{regla ? `Regla del informe: ${resumenRegla(regla)}.` : ""}</span>
         <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={onAbrirRegla}>
           <Scale size={14} aria-hidden="true" /> Regla del estudio
         </PulsoButton>
-      </div>
+      </div>}
     </div>
   );
 }
 
-function CuerpoPorEstado({ estado, lamina, regla, errorCarga, etiquetaCruce, onAgregarCruce, onQuitarCruce, onReintentar, onAbrirRegla, onVerPorQue }: VistaProps) {
+function CuerpoPorEstado({ estado, encendido, lamina, regla, errorCarga, etiquetaCruce, onAgregarCruce, onQuitarCruce, onReintentar, onAbrirRegla, onVerPorQue }: VistaProps) {
   switch (estado) {
     case "apagado":
-      return <p className="pulso-sig-texto">Este gráfico no marca diferencias. Enciéndelo para compararlas entre los grupos del cruce.</p>;
+      return null;
     case "sin_cruce":
-      return (
-        <CajaDiferencias>
-          <p className="pulso-sig-texto">Las diferencias se calculan entre los grupos de un cruce, y este gráfico no tiene cruce.</p>
-          <div className="pulso-sig-acciones">
-            <PulsoButton variant="secondary" size="sm" onClick={onAgregarCruce}>
-              <Plus size={14} aria-hidden="true" /> Agregar cruce
-            </PulsoButton>
-          </div>
-        </CajaDiferencias>
-      );
+      return encendido ? (
+        <div className="pulso-f6-estado-accion">
+          <span>El gráfico no tiene una variable de grupo que comparar.</span>
+          <PulsoButton variant="secondary" size="sm" onClick={onAgregarCruce}>Elegir variable</PulsoButton>
+        </div>
+      ) : null;
     case "calculando":
       return (
         <CajaDiferencias role="status">
@@ -200,6 +196,9 @@ function Resumen({ lamina, regla, estado, etiquetaCruce, onQuitarCruce, onVerPor
   const c = conteosLamina(lamina);
   const chicos = gruposNoComparables(lamina.grupos);
   const redaccion = redaccionLamina(lamina.pares);
+  const notaChicos = notaBasesChicas((regla ?? REGLA_DIFERENCIAS_POR_DEFECTO).base_minima);
+  // La nota de la lámina puede ser la misma de las bases chicas, que abajo lleva además qué grupos son.
+  const notaPropia = chicos.length > 0 && lamina.nota?.replace(/\s+/g, " ").trim() === notaChicos ? "" : lamina.nota;
   const copiar = () => {
     copiarTexto(redaccion).then(() => toast.exito("Redacción copiada")).catch(() => toast.error("No se pudo copiar la redacción"));
   };
@@ -212,10 +211,10 @@ function Resumen({ lamina, regla, estado, etiquetaCruce, onQuitarCruce, onVerPor
         {estado === "con_marcas" && <li className="pulso-sig-chip is-fragil">{c.fragiles === 1 ? "1 frágil" : `${c.fragiles} frágiles`}</li>}
         <li className="pulso-sig-chip">{c.bajoUmbral} bajo el umbral</li>
       </ul>
-      <p className="pulso-sig-texto">{estado === "ninguna" ? (lamina.nota || "Ninguna diferencia entre grupos es significativa. La nota lo dice en la lámina.") : descripcionComparacion(lamina, etiquetaCruce)}</p>
+      <p className="pulso-sig-texto">{estado === "ninguna" ? (notaPropia || "Ninguna diferencia entre grupos es significativa. La nota lo dice en la lámina.") : descripcionComparacion(lamina, etiquetaCruce)}</p>
       {chicos.length > 0 && (
         <p className="pulso-sig-texto is-referencia">
-          {notaBasesChicas((regla ?? REGLA_DIFERENCIAS_POR_DEFECTO).base_minima)} {chicos.join("; ")}.
+          {notaChicos} {chicos.join("; ")}.
         </p>
       )}
       {estado === "con_marcas" ? (
@@ -236,7 +235,7 @@ function Resumen({ lamina, regla, estado, etiquetaCruce, onQuitarCruce, onVerPor
                 Ver por qué
               </PulsoButton>
             )}
-            <PulsoButton variant="ghost" size="sm" onClick={onQuitarCruce}>Quitar el cruce</PulsoButton>
+            <PulsoButton variant="ghost" size="sm" onClick={onQuitarCruce}>Quitar la variable de grupo</PulsoButton>
           </div>
         </CajaDiferencias>
       )}

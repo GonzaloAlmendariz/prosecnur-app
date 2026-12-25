@@ -1,5 +1,5 @@
 // Las campañas del estudio, una por renglón, con sus cinco piezas: muestra, material, responsable, fecha y Monitoreo
-// (ADR 0166). Cada celda dice qué hay y lleva a donde se resuelve: su etapa de la campaña o el módulo que la decide.
+// (ADR 0169). Cada celda dice qué hay y lleva a donde se resuelve: su etapa de la campaña o el módulo que la decide.
 //
 // Contrato de Superficie: C1 cada lista es un grupo `equal` con una campaña por miembro; C2 las mismas columnas para
 // todas; con una o dos campañas el renglón se amplía y cada pieza lleva su rótulo; C5 una pieza que no corresponde a la

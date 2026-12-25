@@ -228,6 +228,8 @@
 #' @param fuentes `list(data_sources, inst_sources)` que recibirá el motor; con `NULL` no se diagnostican refs ni n = 0.
 #' @keywords internal
 .mini_rebuild_slide <- function(s0, icon_registry = list(), conteo = NULL, fuentes = NULL) {
+  # Como al exportar (`.graficos_rebuild_slide_json`): dos gráficos unidos por una dependencia salen con su llave.
+  s0 <- .dependencia_como_lamina(s0)
   slide_registry <- stats::setNames(
     lapply(.slide_names(), function(nm) list(grafs = setdiff(.slide_slots(nm), "icono"))),
     .slide_names()

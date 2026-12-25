@@ -1,4 +1,4 @@
-// La portada de Material de campo: qué falta en el estudio y cómo está cada campaña (ADR 0166; antes, la lista de
+// La portada de Material de campo: qué falta en el estudio y cómo está cada campaña (ADR 0169; antes, la lista de
 // tarjetas del ADR 0155 §1).
 //
 // Contrato de Superficie:

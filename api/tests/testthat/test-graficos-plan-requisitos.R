@@ -37,12 +37,12 @@ test_that("los separadores de subcapítulo o sin título no cuentan como capítu
 }
 .multi <- function(...) .lamina("p_slide_1_grafico", list(titulo = "Tutoría", grafico = list(graficador = "p_barras_multiapiladas", args = list(...))))
 
-test_that("una multiapilada con escalas distintas no se exporta y sugiere Combinar bloques", {
+test_that("una multiapilada con escalas distintas no se exporta y pide un bloque por escala", {
   v <- .validar_plan_json(list(slides = list(.multi(modo = "var_cruce", vars = list(Tutoria = c("docentes$p1", "estudiantes$p1"))))),
                           inst_sources = .esc_inst())
   expect_false(v$ok)
   expect_match(paste(v$errors, collapse = " "), "escalas distintas", fixed = TRUE)
-  expect_match(paste(v$errors, collapse = " "), "Combinar bloques", fixed = TRUE)
+  expect_match(paste(v$errors, collapse = " "), "su propio bloque", fixed = TRUE)
 })
 
 test_that("la misma escala con otra caja, bloques separados y una pregunta por grupos sí se exportan", {

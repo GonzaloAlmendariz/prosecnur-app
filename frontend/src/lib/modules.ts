@@ -516,7 +516,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     title: "Material de campo",
     shortLabel: "Material",
     cardTitle: "Material de campo",
-    // ADR 0166: la razón de ser del módulo y sus límites con Cálculo, Hojas de ruta, Formularios y Monitoreo.
+    // ADR 0169: la razón de ser del módulo y sus límites con Cálculo, Hojas de ruta, Formularios y Monitoreo.
     tagline: "Material, accesos y equipo",
     blurb:
       "Convierte la muestra decidida en trabajo de campo. Cada persona, aula o manzana recibe su material (correo, ficha, hoja o guion) con su acceso, su responsable y su fecha, con el mismo código con que Monitoreo reconoce después la respuesta.",

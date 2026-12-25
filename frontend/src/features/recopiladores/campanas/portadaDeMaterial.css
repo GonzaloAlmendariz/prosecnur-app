@@ -1,4 +1,4 @@
-/* Portada de Material de campo (ADR 0166): pendientes y campañas con sus cinco piezas. Solo tokens de app/. */
+/* Portada de Material de campo (ADR 0169): pendientes y campañas con sus cinco piezas. Solo tokens de app/. */
 
 /* — Pendientes: un renglón por paso, con su botón al final — */
 .rec-pend.rec-pend { margin-bottom: 0; box-shadow: none; }

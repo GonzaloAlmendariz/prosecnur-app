@@ -1,4 +1,4 @@
-// La portada de Material con campañas (ADR 0166): los pendientes del estudio, cada campaña con sus cinco piezas y el
+// La portada de Material con campañas (ADR 0169): los pendientes del estudio, cada campaña con sus cinco piezas y el
 // calendario. Lee una vez la preparación y el plan, y de esas dos lecturas salen las tres partes.
 
 import { useMemo, useState } from "react";

@@ -46,7 +46,6 @@
     "features/graficos/laminas/InspectorLamina.tsx": 1,
     "features/graficos/laminas/MaquetaLamina.tsx": 1,
     "features/graficos/laminas/cierreHallazgos/MaquetaCierre.tsx": 1,
-    "features/graficos/laminas/cruce/GruposDelCruce.tsx": 1,
     "features/hojasRuta/mapa/lienzo/LienzoMapa.tsx": 1,
     "features/home/HomePage.tsx": 1,
     "features/home/ModuleCarousel.tsx": 1,

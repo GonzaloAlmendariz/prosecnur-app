@@ -1,3 +1,4 @@
+import { ESPECIAL } from "./top2boxSeleccion";
 import { formatoConteo } from "../../lib/formatoNumero";
 // Compatibilidad de escalas de multi-apiladas, compartida entre el
 // constructor (que avisa mientras editas) y el validador del plan (que
@@ -47,7 +48,12 @@ export function describeScale(v: ScaleVar | undefined): string {
     .filter((label) => label.length > 0);
   if (!labels.length) return "escala sin categorías declaradas";
   if (labels.length <= 3) return labels.join(" / ");
-  return `${labels[0]} … ${labels[labels.length - 1]} (${formatoConteo(labels.length)} categorías)`;
+  // Los extremos son los de la escala: "SIN INF" o "No sabe" se nombran aparte, porque distinguen dos listas.
+  const especiales = labels.filter((l) => ESPECIAL.test(l));
+  const propias = labels.filter((l) => !ESPECIAL.test(l));
+  if (propias.length < 2) return labels.join(" / ");
+  const aparte = especiales.length ? ` y ${especiales.join(", ")}` : "";
+  return `${propias[0]} a ${propias[propias.length - 1]} (${formatoConteo(propias.length)} categorías${aparte})`;
 }
 
 /**
@@ -87,7 +93,7 @@ export function evaluateScaleCompat(
     return {
       tone: "error",
       label: "Escalas distintas",
-      message: `Estas preguntas no comparten una escala compatible: ${escalas}. Para mezclar escalas, se usa la pestaña Bloques.`,
+      message: `Estas preguntas no comparten una escala compatible: ${escalas}. Cada escala va en su propio bloque.`,
     };
   }
   const first = found.find(Boolean);

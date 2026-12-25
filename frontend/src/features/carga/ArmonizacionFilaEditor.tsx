@@ -90,6 +90,7 @@ import {
 } from "./armonizacionCodigosModel";
 import "./ArmonizacionFilaEditor.css";
 import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { AvisoMalUbicados } from "./AvisoMalUbicados";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { LoadingBlock, ErrorBlock } from "../../components/States";
@@ -937,15 +938,12 @@ function MapaDeBase({
                       ].filter(Boolean).join(" ") || undefined}
                     >
                       <td className="pulso-armon-marca">
-                        <input
-                          type="checkbox"
+                        <PulsoSwitch
+                          size="sm"
                           checked={marcados.has(f.codigo)}
                           disabled={escala.length === 0}
-                          aria-label={`Marcar el código ${f.codigo} de ${base}`}
-                          onChange={(e) => {
-                            const marcado = e.currentTarget.checked;
-                            setMarcados((m) => alternarMarca(m, f.codigo, marcado));
-                          }}
+                          ariaLabel={`Marcar el código ${f.codigo} de ${base}`}
+                          onCheckedChange={(marcado) => setMarcados((m) => alternarMarca(m, f.codigo, marcado))}
                         />
                       </td>
                       <td className="pulso-armon-codigo">{f.codigo}</td>

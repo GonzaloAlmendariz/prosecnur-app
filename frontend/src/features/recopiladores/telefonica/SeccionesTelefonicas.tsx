@@ -19,6 +19,7 @@ import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { CheckCircle2, ClipboardList, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
 import { AsignacionTelefonica } from "./AsignacionTelefonica";
 import { BaseDelCliente } from "./BaseDelCliente";
+import { CierreDelBarrido } from "./CierreDelBarrido";
 import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
 import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
 import { RondasTelefonicas, useRondaVista } from "./RondasTelefonicas";
@@ -233,6 +234,7 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
     <>
       {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial (etapa 7: libro en Drive y supervisión). */}
       {config ? <TraspasoTelefonico config={config} /> : null}
+      {config ? <CierreDelBarrido config={config} /> : null}
       <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
         {/* R14 del mapa de responsabilidades (2 nov 2026): de dónde sale el Sheets y a dónde va. */}
         <p className="rec-terr-nota">

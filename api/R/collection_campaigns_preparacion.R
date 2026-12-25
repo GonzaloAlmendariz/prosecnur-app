@@ -1,5 +1,5 @@
 # collection_campaigns_preparacion.R — Material de campo › Campañas: qué tiene y qué le falta a cada campaña para salir
-# al campo (ADR 0166).
+# al campo (ADR 0169).
 #
 # Material convierte la muestra decidida en trabajo de campo: a cada unidad le da su material con su acceso, su
 # responsable y su fecha, y se lo entrega a Monitoreo. Esta lectura dice, por campaña, cómo está cada una de esas

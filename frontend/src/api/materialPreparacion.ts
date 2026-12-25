@@ -1,4 +1,4 @@
-// materialPreparacion.ts: qué tiene y qué le falta a cada campaña de Material para salir al campo (ADR 0166).
+// materialPreparacion.ts: qué tiene y qué le falta a cada campaña de Material para salir al campo (ADR 0169).
 //
 // Contrato `material_preparacion/v1`: GET /api/recopiladores/campaigns/preparacion (collection_campaigns_preparacion.R).
 // Cinco piezas por campaña (muestra, material con su acceso, responsable, fecha y entrega a Monitoreo), cada una con su

@@ -73,7 +73,7 @@
 # ---- Multiapiladas con escalas distintas ------------------------------------------------------------------------------
 #
 # Gonzalo (2026-10-14): «normalmente si es la misma pregunta, a pesar de ser diferente actor, van en la misma escala»;
-# escalas distintas van en bloques separados («Combinar bloques»). El motor no las puede apilar juntas y la lámina salía
+# escalas distintas van en bloques separados. El motor no las puede apilar juntas y la lámina salía
 # «Sin datos»; el editor ya lo bloqueaba (multiApiladasScale.ts). Aquí la misma regla con la misma firma
 # (`.graficos_choices_for_list()$signature`, la que publica el endpoint de variables como `scale_signature`), para que la
 # exportación lo rechace con su motivo aunque el plan llegue por otra vía.
@@ -129,7 +129,7 @@
         if (length(unique(firmas)) < 2L) next
         distintas <- vapply(esc[!duplicated(firmas)], `[[`, "", "describe")
         errs <- c(errs, sprintf(
-          "%s: las preguntas usan escalas distintas (%s). Ponlas en bloques separados con «Combinar bloques».",
+          "%s: las preguntas usan escalas distintas (%s). Cada escala va en su propio bloque.",
           .aviso_lamina(i, .aviso_titulo_payload(s)), paste(distintas, collapse = " vs ")))
       }
     }
