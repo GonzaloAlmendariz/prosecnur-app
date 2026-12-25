@@ -51,7 +51,7 @@ generó. Se imprime lo marcado o, sin marcas, lo que muestran los filtros. La fi
 
 ### 5. Un cambio de equipo se hace en la app
 
-"Pasar a otro encuestador", en Encuestador por zona, mueve las UMP elegidas de una persona a otra y se puede deshacer.
+"Pasar a otro encuestador", en Plan de campo, mueve las UMP elegidas de una persona a otra y se puede deshacer.
 Se suma a la edición del Excel, que sigue disponible para cambios grandes. Después, Paquetes genera "Solo los cambios":
 lo que entra a cada persona, con una relación que dice también qué debe devolver.
 
