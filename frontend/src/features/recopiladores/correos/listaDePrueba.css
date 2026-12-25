@@ -26,14 +26,14 @@
 .rec-pru > .pulso-panel-header { margin-bottom: 0; }
 
 /* La lista y, a su lado, el correo que recibe, con el mismo reparto que Aprobación (así la vista previa sale a la
-   misma escala en las dos pestañas). Bajo 1100 px, uno debajo del otro. */
+   misma escala en las dos pestañas). En angosto, uno debajo del otro. */
 .rec-pru-mesa {
   align-items: start;
   display: grid;
   gap: var(--pulso-space-3);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-@media (max-width: 1100px) {
+@container rec-correo-vista (max-width: 1150px) {
   .rec-pru-mesa { grid-template-columns: minmax(0, 1fr); }
 }
 

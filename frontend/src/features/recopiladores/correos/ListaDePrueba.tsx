@@ -124,18 +124,18 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }), "No se pudo preparar la prueba en Mailchimp.");
 
   const columnas: PulsoTableColumna<PersonaDePrueba>[] = [
-    { id: "nombre", encabezado: "Persona", ancho: 165, valor: (p) => p.nombre,
+    { id: "nombre", encabezado: "Persona", ancho: 145, valor: (p) => p.nombre,
       celda: (p) => (p.en_lista
         ? <span className="rec-pru-persona">{p.nombre}<span className="rec-pru-en-lista">También está en la lista de {p.en_lista}</span></span>
         : p.nombre) },
-    { id: "equipo", encabezado: "Equipo", ancho: 60, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
-    { id: "correo", encabezado: "Correo", ancho: 225, celda: (p) => p.correo, valor: (p) => p.correo },
+    { id: "equipo", encabezado: "Equipo", ancho: 68, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
+    { id: "correo", encabezado: "Correo", ancho: 190, celda: (p) => p.correo, valor: (p) => p.correo },
     {
       id: "incluida", encabezado: "Recibe", ancho: 64,
       celda: (p) => <PulsoSwitch size="sm" checked={p.incluida} disabled={ocupado} onCheckedChange={(v) => { void incluir(p.id, v); }} ariaLabel={`${p.nombre} recibe la prueba`} />,
     },
     {
-      id: "quitar", encabezado: "Quitar", ancho: 56,
+      id: "quitar", encabezado: "Quitar", ancho: 66,
       celda: (p) => (
         <PulsoButton className="rec-pru-quitar" variant="ghost" size="sm" disabled={ocupado} aria-label={`Quitar a ${p.nombre} de la lista`} title="Quitar de la lista" onClick={() => { void quitar(p.id); }}>
           <X size={14} aria-hidden />
