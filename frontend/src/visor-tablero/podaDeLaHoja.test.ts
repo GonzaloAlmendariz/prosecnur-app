@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { clasesDelCodigo, partesDelSelector, podarSelector } from "../../vite.visor.purga";
+import { clasesDelCodigo, partesDelSelector, podarSelector, quitarPropiedadesSinUso, requireDesdeVite } from "../../vite.visor.purga";
 
 const viva = (muertas: string[]) => (c: string) => !muertas.includes(c);
 
@@ -31,6 +31,14 @@ describe("poda de la hoja del visor", () => {
     const viva = clasesDelCodigo('a("tb-lista-pie");b(`tb-tono-${x}`);c("tb-lado-"+y);d(`${"tb-ficha"}-titulo`)');
     for (const c of ["tb-lista-pie", "tb-tono-claro", "tb-lado-izq", "tb-ficha-titulo"]) expect(viva(c)).toBe(true);
     for (const c of ["tb-lista-cab", "tb-ficha-aviso", "tb-otra"]) expect(viva(c)).toBe(false);
+  });
+
+  it("quita en cadena las propiedades que nadie nombra, y conserva las que lee la hoja o el código", () => {
+    const raiz = requireDesdeVite().parse(
+      ":root{--a:1px;--b:var(--a);--c:2px;--d:3px;--e:4px}.x{width:var(--d)}.y{--b:0}",
+    );
+    quitarPropiedadesSinUso(raiz, 'el.style.setProperty("--c", v)');
+    expect(raiz.toString()).toBe(":root{--c:2px;--d:3px}.x{width:var(--d)}");
   });
 
   it("nunca deja paréntesis sin pareja", () => {

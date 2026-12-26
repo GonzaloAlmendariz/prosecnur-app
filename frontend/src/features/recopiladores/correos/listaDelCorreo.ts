@@ -4,15 +4,17 @@
 
 import { create } from "zustand";
 
-import type { MailRecipientsMapping } from "../../../api/materialMail";
+import type { MailRecipientsMappingPut } from "../../../api/materialMail";
 
 export type AccionesDeLista = {
   /** `hoja`: la del libro de Excel, o `"*"` para unir las que traen correos. */
   importar: (file: File, hoja?: string | null) => Promise<void>;
   /** Arma la lista con quienes no respondieron en las rondas anteriores. */
   usarRonda: () => Promise<void>;
-  mapear: (mapping: MailRecipientsMapping) => Promise<void>;
+  mapear: (mapping: MailRecipientsMappingPut) => Promise<void>;
   olvidar: () => Promise<void>;
+  /** Vuelve a leer la lista guardada: "Generar enlaces" le agrega una columna y la asocia a un campo. */
+  releer: () => Promise<void>;
 };
 
 /** El archivo de la última importación, para leer otra hoja sin elegirlo de nuevo. Vive mientras la app está abierta. */

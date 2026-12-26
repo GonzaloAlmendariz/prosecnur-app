@@ -83,6 +83,8 @@ type Estado = {
   publicados: Publicado[];
   /** `proyecto`: la lista incluye lo que sigue en Entregables/Dashboard; `sesion`: sin proyecto guardado. */
   alcanceDePublicados: "sesion" | "proyecto";
+  /** La primera lectura de la carpeta: mientras dura no se sabe cuántos hay ni si son de la sesión o del proyecto. */
+  cargaDePublicados: Carga;
   destino: DestinoDePublicacion;
   /** Destino de la publicación en curso o de la última: decide etapas, fallos y resultado. */
   destinoEnCurso: DestinoDePublicacion;
@@ -133,6 +135,7 @@ const INICIAL = {
   ultimo: null,
   publicados: [] as Publicado[],
   alcanceDePublicados: "sesion" as "sesion" | "proyecto",
+  cargaDePublicados: "inicial" as Carga,
   destino: "zip" as DestinoDePublicacion,
   destinoEnCurso: "zip" as DestinoDePublicacion,
   nombreEnCurso: null,
@@ -228,11 +231,14 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
   empezarEnlace: (nombre, reemplazar) => set({ dialogo: "armando", avance: null, fallo: null, destinoEnCurso: "enlace", nombreEnCurso: nombre, reemplazarEnCurso: reemplazar }),
   cargarPublicados: async () => {
     const mio = ++pedidoDePublicados;
+    // Al volver a leer queda a la vista la lista que ya se tenía.
+    if (get().cargaDePublicados !== "listo") set({ cargaDePublicados: "cargando" });
     try {
       const lista = await apiTableroPublicados();
       if (mio !== pedidoDePublicados) return;
-      set((s) => ({ publicados: mezclarPublicados(s.publicados, lista), alcanceDePublicados: lista.alcance === "proyecto" ? "proyecto" : "sesion" }));
+      set((s) => ({ publicados: mezclarPublicados(s.publicados, lista), alcanceDePublicados: lista.alcance === "proyecto" ? "proyecto" : "sesion", cargaDePublicados: "listo" }));
     } catch {
+      if (mio === pedidoDePublicados) set({ cargaDePublicados: "error" });
       // Sin la lista del motor queda la de la sesión: la pestaña sigue mostrando lo armado aquí.
     }
   },

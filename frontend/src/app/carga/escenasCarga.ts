@@ -241,7 +241,7 @@ function mapaBase(kBase: number, conEtiquetas = true): string {
   return s;
 }
 ESCENAS.rutas = [
-  { id: 'sorteo', marca: true, accion: 'Selección aleatoria de manzanas', donde: 'Manzanas', titulo: 'Manzanas seleccionadas por distrito',
+  { id: 'seleccion', marca: true, accion: 'Selección aleatoria de manzanas', donde: 'Manzanas', titulo: 'Manzanas seleccionadas por distrito',
     svg() {
       let s = mapaBase(0);
       let m = 0;

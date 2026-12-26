@@ -41,6 +41,10 @@ vi.mock("../../../../api/analitica", async (original) => ({
     ok: true,
     config: { uniones_opciones: { laboral: { uniones: [{ etiqueta: "No sabe o no responde", codigos: ["98", "99"] }], otras: { activo: true, umbral: 5, unidad: "porcentaje" } } } },
   })),
+  apiAnaliticaDataReview: vi.fn(async () => ({
+    ok: true,
+    variables: [{ name: "M4", opciones: [{ code: "98", label: "No sabe", count: 13 }, { code: "99", label: "No responde", count: 6 }] }],
+  })),
 }));
 
 const escala = ["Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo"].map((etiqueta, i) => ({ codigo: String(i + 1), etiqueta }));
@@ -53,7 +57,7 @@ const fuente: FuenteDelTablero = {
   base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
   variables: [
     v("E2_sex", { etiqueta: "¿Cuál es su sexo?", sirve_como_corte: true, opciones: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }, { codigo: "3", etiqueta: "Otros" }], categorias: [{ codigo: "1", etiqueta: "Hombre", n: 640, menos_del_minimo: false }, { codigo: "2", etiqueta: "Mujer", n: 641, menos_del_minimo: false }, { codigo: "3", etiqueta: "Otros", n: 2, menos_del_minimo: true }] }),
-    v("M4", { etiqueta: "Situación laboral", lista: "laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "2", etiqueta: "Informal" }, { codigo: "98", etiqueta: "No sabe" }, { codigo: "99", etiqueta: "No responde" }] }),
+    v("M4", { etiqueta: "Situación laboral", lista: "laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "2", etiqueta: "Informal" }, { codigo: "98", etiqueta: "No sabe o no responde" }] }),
     v("A7", { etiqueta: "Huyen por violencia", tipo: "unica", ordinal: false, escala_detectada: true, lista: "acuerdo", opciones: escala }),
     v("A8", { etiqueta: "Vienen por economía", tipo: "unica", ordinal: false, escala_detectada: true, lista: "acuerdo", opciones: escala }),
   ],
@@ -146,8 +150,11 @@ describe("sección Datos", () => {
     const union = host.querySelector(".tablero-datos-union-analitica");
     expect(union?.textContent).toContain("Situación laboral");
     expect(union?.textContent).toContain('No sabe o no responde: "No sabe" y "No responde"');
+    // La fuente llega con la unión aplicada (sin el 99): las etiquetas son las del formulario, nunca un código.
+    expect(union?.textContent).not.toContain('"99"');
+    expect(host.textContent).toMatch(/1\s*pregunta con agrupaciones/);
     expect(union?.textContent).toContain("Otras respuestas: las opciones con menos de 5 %");
-    expect(union?.querySelector("a")?.getAttribute("href")).toBe("/procesamiento?seccion=analitica&pestana=orden&foco=laboral");
+    expect(union?.querySelector("a")?.getAttribute("href")).toBe("/analitica?pestana=orden&foco=laboral");
     // Ya no se crean uniones ni "Otros" en el tablero.
     expect(host.textContent).not.toContain("Crear la unión");
     expect(host.textContent).not.toContain("Opciones con pocos casos");

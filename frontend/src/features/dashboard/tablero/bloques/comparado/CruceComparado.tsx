@@ -16,7 +16,8 @@
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
+import { formatoCasos, formatoPorcentaje } from "../../modelo/formato";
+import { cifraDelIndicador } from "../indicador";
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
@@ -42,7 +43,7 @@ export type CruceComparadoProps = BloqueProps & { datos: DatosComparados; forma:
 const publicable = (c: Celda | null | undefined): c is Celda & { valor: number } => !!c && c.estado === "publicable" && c.valor !== null;
 
 /** La cifra de una celda: el porcentaje o, en una batería o un radar de promedios, el promedio con dos decimales. */
-const cifraDe = (datos: Pick<DatosComparados, "escala">) => (v: number): string => (datos.escala?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
+const cifraDe = (datos: Pick<DatosComparados, "escala">) => (v: number): string => cifraDelIndicador(v, datos.escala);
 
 /** La celda escrita como en todas las formas del comparado (`escrituraDeCelda`): cifra, casos o guion con su causa. */
 const escrita = (c: Celda | null | undefined, r: Resultado | null, contexto: ContextoDeBloque, fmt: (v: number) => string = formatoPorcentaje): EscrituraDeCelda =>

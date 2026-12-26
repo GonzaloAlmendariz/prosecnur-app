@@ -35,7 +35,7 @@ import "./correosSincronizacion.css";
 type Props = {
   campana: string | null;
   /** Como paso de la tarjeta «Mailchimp»: conexiones y audiencia vienen de afuera. */
-  incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string; etiqueta: string };
+  incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string; etiqueta: string; archivar: boolean; onArchivar: (archivar: boolean) => void };
   /** Avisa la etiqueta vigente (el borrador la excluye). */
   onEtiqueta?: (tag: string) => void;
   /** Avisa que la actualización terminó (Envío por Mailchimp vuelve a leer la campaña). */
@@ -53,7 +53,9 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
   const [etiquetaPropia, setEtiqueta] = useState(recordada?.tag || "Respondió");
   // En Envío por Mailchimp la etiqueta es la de este estudio, público y ronda: la compone el motor y no se escribe.
   const etiqueta = incrustado?.etiqueta || etiquetaPropia;
-  const [archivar, setArchivar] = useState(recordada?.archivar ?? false);
+  const [archivarPropio, setArchivarPropio] = useState(recordada?.archivar ?? false);
+  // En Envío por Mailchimp es el ajuste del estudio, el mismo interruptor de Seguimiento.
+  const archivar = incrustado?.archivar ?? archivarPropio;
   const [avance, setAvance] = useState<AvanceDeTrabajo | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [resultado, setResultado] = useState<ResultadoDeSincronizacion | null>(null);
@@ -104,7 +106,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
       const r = normalizeResultado(await esperarTrabajo(job_id, setAvance));
       setResultado(r);
       onActualizado?.();
-      guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, archivar });
+      guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, ...(incrustado ? {} : { archivar }) });
     } catch (e) {
       setError(mensajeDeError(e, "No se pudo actualizar."));
     } finally {
@@ -212,11 +214,11 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
           ) : null}
           <PulsoSwitch
             size="sm"
-            label="Archivar a quienes respondieron"
-            description="Con sus dos correos. Se puede deshacer y lo archivado no se cobra."
+            label="Archivar en Mailchimp a quienes respondieron"
+            description={`${incrustado ? "Rige para todas las campañas del estudio. " : ""}Lo archivado no se cobra y se puede restaurar.`}
             checked={archivar}
             disabled={trabajando}
-            onCheckedChange={setArchivar}
+            onCheckedChange={incrustado?.onArchivar ?? setArchivarPropio}
           />
           <span className="rec-sync-accion">
             <PulsoButton variant="primary" size="sm" className="rec-sync-boton" disabled={!listo || trabajando} onClick={() => void sincronizar()}>

@@ -23,7 +23,7 @@ import { conExtremos, ponerAgrupaciones, problemasDeAgrupaciones, escalasDeAnali
 import type { Agrupacion, FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { escalasConExtremos, nombreDe, type EscalaConExtremos } from "./modeloDatos";
-import { useUnionesDeAnalitica, type UnionesDeUnaLista } from "./useUnionesDeAnalitica";
+import type { UnionesDeAnalitica, UnionesDeUnaLista } from "./useUnionesDeAnalitica";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { capasDe } from "../modelo/bases";
 import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
@@ -47,7 +47,7 @@ function aplicar(base: string, v: VariableDeFuente, grupos: Agrupacion[]): strin
 
 /** Dirección de Analítica › Categorías, con la lista enfocada si se da. */
 export const hrefDeCategorias = (lista?: string) =>
-  `/procesamiento?seccion=analitica&pestana=orden${lista ? `&foco=${encodeURIComponent(lista)}` : ""}`;
+  `/analitica?pestana=orden${lista ? `&foco=${encodeURIComponent(lista)}` : ""}`;
 
 /** "Menos de 5 %"; "menos de 30 casos". */
 const umbralDe = (o: UnionesDeUnaLista["otras"]) => (o.unidad === "casos" ? formatoConteoDe(o.umbral, "caso") : `${o.umbral} %`);
@@ -113,16 +113,27 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
   );
 }
 
-function UnionDeAnalitica({ lista, declaracion, preguntas, tablero }: { lista: string; declaracion: UnionesDeUnaLista; preguntas: VariableDeFuente[]; tablero: Tablero }) {
+/**
+ * Las opciones que junta una unión, con su etiqueta del formulario. La fuente del tablero no sirve para esto: llega con
+ * la unión aplicada, así que un código lleva el nombre de la unión y los demás ya no están. Sin la etiqueta de alguna
+ * se dice cuántas son, nunca el código.
+ */
+function opcionesUnidas(codigos: readonly string[], etiquetas: Record<string, string> | undefined): string {
+  const nombres = codigos.map((c) => etiquetas?.[c]?.trim() ?? "");
+  return nombres.every(Boolean) ? comillas(nombres) : formatoConteoDe(codigos.length, "opción", "opciones");
+}
+
+function UnionDeAnalitica({ lista, declaracion, etiquetas, preguntas, tablero }: { lista: string; declaracion: UnionesDeUnaLista; etiquetas: Record<string, Record<string, string>>; preguntas: VariableDeFuente[]; tablero: Tablero }) {
   const capas = useCapasVigentes(tablero);
   const ejemplo = preguntas[0];
+  const originales = preguntas.map((v) => etiquetas[v.variable]).find(Boolean);
   const nombre = preguntas.length > 1 ? `${nombreDe(ejemplo, capas)} y ${formatoConteoDe(preguntas.length - 1, "pregunta")} más` : nombreDe(ejemplo, capas);
   return (
     <li className="tablero-datos-grupo tablero-datos-union-analitica">
       <span>
         <strong>{nombre}</strong>
         {declaracion.uniones.map((u) => (
-          <small key={u.etiqueta}>{`${u.etiqueta}: ${comillas(etiquetasDe(ejemplo, u.codigos))}`}</small>
+          <small key={u.etiqueta}>{`${u.etiqueta}: ${opcionesUnidas(u.codigos, originales)}`}</small>
         ))}
         {declaracion.otras.activo ? <small>{`Otras respuestas: las opciones con menos de ${umbralDe(declaracion.otras)}`}</small> : null}
       </span>
@@ -160,7 +171,7 @@ function AgrupacionesAnteriores({ tablero, preguntas }: { tablero: Tablero; preg
   );
 }
 
-export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+export function PestanaAgrupaciones({ tablero, fuente, uniones }: { tablero: Tablero; fuente: FuenteDelTablero; uniones: UnionesDeAnalitica }) {
   const capas = useCapasVigentes(tablero);
   const deAnalitica = useMemo(() => escalasDeAnalitica(fuente), [fuente]);
   const confirmadas = new Set(deAnalitica.confirmadas);
@@ -169,7 +180,6 @@ export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fue
     [fuente, capas.excluidas],
   );
   const escalas = useMemo(() => escalasConExtremos(fuente, { escalas: deAnalitica }).filter((e) => e.preguntas.some((v) => !capas.excluidas.includes(v.variable))), [fuente, deAnalitica, capas.excluidas]);
-  const uniones = useUnionesDeAnalitica();
   // Una fila por lista declarada en Analítica que usa alguna pregunta del tablero.
   const declaradas = uniones.estado === "listo"
     ? Object.entries(uniones.listas)
@@ -193,7 +203,7 @@ export function PestanaAgrupaciones({ tablero, fuente }: { tablero: Tablero; fue
             <ErrorBlock label="No se pudo leer la configuración de Analítica" causa={uniones.mensaje} />
           ) : declaradas.length ? (
             <ul className="tablero-datos-lista" aria-label="Uniones declaradas en Analítica" data-qa-geometry-group="tablero/datos/uniones" data-qa-geometry-contract="intrinsic">
-              {declaradas.map((x) => <UnionDeAnalitica key={x.lista} lista={x.lista} declaracion={x.declaracion} preguntas={x.preguntas} tablero={tablero} />)}
+              {declaradas.map((x) => <UnionDeAnalitica key={x.lista} lista={x.lista} declaracion={x.declaracion} etiquetas={uniones.estado === "listo" ? uniones.etiquetas : {}} preguntas={x.preguntas} tablero={tablero} />)}
             </ul>
           ) : (
             <p className="tablero-hoja-vacio">Ninguna pregunta del tablero tiene opciones unidas. Se unen en Analítica › Categorías, para todas las salidas.</p>

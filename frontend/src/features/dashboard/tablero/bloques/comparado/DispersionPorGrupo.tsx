@@ -13,12 +13,12 @@
 
 import { useId, type CSSProperties, type ReactNode } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
+import { formatoCasos, formatoDecimal } from "../../modelo/formato";
 import type { Resultado } from "../../modelo/tipos";
 import { BloqueMarco } from "../BloqueMarco";
 import { tonoSegmento } from "../Cruce";
 import { EstadoVacio } from "../estados";
-import { celdaDelIndicador, dibujable, escalaDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
+import { cifraDelIndicador, celdaDelIndicador, dibujable, escalaDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { marcasDelEje } from "../Lineas";
 import { columnasDelCalor } from "../MapaCalor";
 import { nombreDePregunta } from "../partes";
@@ -46,7 +46,7 @@ export function puntosPorCodigo(r: Resultado, columnas: readonly Segmento[], que
 type Eje = ReturnType<typeof marcasDelEje>;
 const pos = (v: number, e: Eje) => ((v - e.lo) / Math.max(1e-6, e.hi - e.lo)) * 100;
 const corto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 1) : formatoDecimal(v * 100, 0));
-const texto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
+const texto = cifraDelIndicador;
 
 /** Las marcas que se escriben: todas en el plano grande; en un panel, la primera y la última. */
 const escritas = (e: Eje, pocas: boolean) => (pocas ? e.marcas.filter((_m, i) => i === 0 || i === e.marcas.length - 1) : e.marcas);

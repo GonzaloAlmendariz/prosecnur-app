@@ -9,6 +9,7 @@ import { useTamano } from "../../avance/graficosDeAvance";
 import type { FamiliaDelCliente } from "../../../telefonico/control/familiasDelCliente";
 import { ROTULO_DE_FAMILIA } from "./barridoModelo";
 import { construirEquipo, umbralesDelPerfil, type ModeloDeEquipo, type ResponsableDelEquipo } from "./equipoModelo";
+import { repartirRotulos } from "./rotulosDeDispersion";
 import "../../avance/avance.css";
 import "./contacto.css";
 import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
@@ -27,25 +28,20 @@ function CargaFrenteAEfectividad({ responsables }: { responsables: readonly Resp
   const izquierda = 44;
   const derecha = 16;
   const arriba = 18;
-  const abajo = 34;
+  const maxBarridos = Math.max(1, ...puntos.map((item) => item.barridos));
+  const radio = (barridos: number) => 6 + Math.sqrt(barridos / maxBarridos) * 9;
+  // Un círculo cerca de 0 % baja de la línea del eje: los números del eje bajan lo que sobresale.
+  const bajoElEje = Math.max(0, ...puntos.map((item) => radio(item.barridos) - (item.efectividad ?? 0) * Math.max(0, alto - arriba - 34)));
+  const abajo = 34 + bajoElEje;
   const w = Math.max(0, ancho - izquierda - derecha);
   const h = Math.max(0, alto - arriba - abajo);
   const marcasX = marcasDeEje(Math.max(1, ...puntos.map((item) => item.asignados)) * 1.05);
   const maxX = marcasX.at(-1) ?? 1;
-  const maxBarridos = Math.max(1, ...puntos.map((item) => item.barridos));
   const x = (valor: number) => izquierda + (valor / maxX) * w;
   const y = (valor: number) => arriba + h - valor * h;
-  const radio = (barridos: number) => 6 + Math.sqrt(barridos / maxBarridos) * 9;
-  // Rótulos sin pisarse: de arriba abajo, cada uno al menos 15 px bajo el anterior.
   const rotulos = [...puntos].sort((a, b) => y(a.efectividad ?? 0) - y(b.efectividad ?? 0));
-  const posicion = new Map<string, number>();
-  let ultimo = -Infinity;
-  rotulos.forEach((item) => {
-    const deseado = y(item.efectividad ?? 0) + 4;
-    const final = Math.max(deseado, ultimo + 15);
-    posicion.set(item.nombre, final);
-    ultimo = final;
-  });
+  const lineas = repartirRotulos(rotulos.map((item) => y(item.efectividad ?? 0) + 4), { piso: arriba + h + 4, paso: 15 });
+  const posicion = new Map(rotulos.map((item, i) => [item.nombre, lineas[i]]));
   return (
     <div ref={ref} className="acr-av-grafico" role="img" aria-label={puntos.map((item) => `${item.nombre}: ${fmt(item.asignados)} asignados, ${pctEntero(item.efectividad)} de efectividad`).join("; ")}>
       {ancho > 0 && alto > 0 && puntos.length ? (
@@ -58,7 +54,7 @@ function CargaFrenteAEfectividad({ responsables }: { responsables: readonly Resp
             </g>
           ))}
           {marcasX.map((valor) => (
-            <text key={valor} className="acr-av-eje" x={x(valor)} y={arriba + h + 16} textAnchor="middle">{fmt(valor)}</text>
+            <text key={valor} className="acr-av-eje" x={x(valor)} y={arriba + h + bajoElEje + 16} textAnchor="middle">{fmt(valor)}</text>
           ))}
           <text className="acr-av-eje" x={izquierda + w / 2} y={alto - 2} textAnchor="middle">Casos asignados</text>
           {puntos.map((item) => (

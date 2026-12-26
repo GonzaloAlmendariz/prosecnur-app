@@ -486,6 +486,14 @@ collection_mail_recipients_mapping_put <- function(sid, mapping, campaign_id = N
   if (is.null(store)) {
     stop_api(409, "E_COLLECTION_MAIL_NO_RECIPIENTS", "Primero importa los destinatarios.")
   }
+  # La columna del enlace la asocia "Generar enlaces", quizá después de que la pantalla leyera la lista. Un mapeo que no
+  # la nombra la conserva; para quitarla, el campo viene vacío.
+  if (is.list(mapping) && (is.null(mapping$fields) || is.list(mapping$fields))) {
+    del_enlace <- Filter(function(col) identical(col, .CMAIL_ENLACE_COLUMN), store$mapping$fields %||% list())
+    keys <- vapply(ct$template$fields %||% list(), function(f) as.character(f$key), "")
+    faltan <- setdiff(intersect(names(del_enlace), keys), names(mapping$fields))
+    mapping$fields <- c(mapping$fields, del_enlace[faltan])
+  }
   store$mapping <- .cmail_mapping_validate(mapping, store$rows, ct$template)
   col <- store$mapping$email_column
   if (!is.null(col) && !is.null(store$archivo_leido)) {

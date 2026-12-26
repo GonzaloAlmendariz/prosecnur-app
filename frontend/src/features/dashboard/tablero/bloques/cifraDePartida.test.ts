@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 
 import type { Bloque, Celda, ObjetoLibre, ParteDeResultado, Resultado } from "../modelo/tipos";
-import { celdaDelIndicador, nombreDelIndicador } from "./indicador";
+import { celdaDelIndicador, cifraDelIndicador, escalaDelIndicador, nombreDelIndicador } from "./indicador";
 import { CODIGO_FAVORABLE, cifraDePartida, pieDeLaCifra } from "./cifraDePartida";
+import { topTwoBoxDelGrupo } from "./topTwoBox";
 
 const celda = (codigo: string, etiqueta: string, valor: number, segmento: string | null = null, n = 10): Celda => ({
   codigo, etiqueta, segmento_codigo: segmento, segmento_etiqueta: segmento ? `Grupo ${segmento}` : null, valor, n, denominador: 100,
@@ -37,6 +38,28 @@ it("con un cruce, una suma por grupo", () => {
   const { que, partes: ps } = cifraDePartida(radar(), [...partes("A"), ...partes("B")].slice(0, 3).map((p) => ({ ...p, resultado: resultado([...escala("A"), ...escala("B")]) })), { listas: listas(true) });
   expect(celdaDelIndicador(ps[0].resultado, que, "A")?.valor).toBeCloseTo(0.65);
   expect(celdaDelIndicador(ps[0].resultado, que, "B")?.segmento_codigo).toBe("B");
+});
+
+it("suma los porcentajes enteros que se rotulan, la misma cifra que la columna de la Escala, también por grupo", () => {
+  const medios = (seg: string | null) => [celda("1", "Totalmente en desacuerdo", 0.11, seg), celda("2", "En desacuerdo", 0.2, seg), celda("3", "De acuerdo", 0.345, seg), celda("4", "Totalmente de acuerdo", 0.345, seg)];
+  const celdas = [...medios(null), ...medios("A")];
+  const { que, partes: ps } = cifraDePartida(radar(), ["p1", "p2", "p3"].map((v) => parte(v, celdas)), { listas: listas(true) });
+  for (const grupo of [null, "A"]) {
+    expect(celdaDelIndicador(ps[0].resultado, que, grupo)?.valor).toBeCloseTo(0.7);
+    expect(celdaDelIndicador(ps[0].resultado, que, grupo)?.valor).toBe(topTwoBoxDelGrupo(celdas, grupo));
+  }
+});
+
+it("la suma de enteros se escribe sin decimales; una opción elegida y un extremo del motor conservan el suyo", () => {
+  const escrita = (b: Bloque) => {
+    const { que, partes: ps } = cifraDePartida(b, partes(), { listas: listas(true) });
+    const rs = ps.map((p) => p.resultado);
+    return cifraDelIndicador(celdaDelIndicador(rs[0], que)?.valor ?? 0, escalaDelIndicador(rs, que)).replace(/\s/g, " ");
+  };
+  expect(escrita(radar())).toBe("65 %");
+  expect(escrita(radar({ codigo: "3" }))).toBe("40.0 %");
+  const delMotor = { ...resultado(escala()), grupos: [celda(CODIGO_FAVORABLE, "Favorable", 0.654)] };
+  expect(escalaDelIndicador([delMotor], { tipo: "codigo", codigo: CODIGO_FAVORABLE })).toEqual({ tipo: "proporcion", min: 0, max: 1 });
 });
 
 it("si una de las dos no se publica, la suma tampoco", () => {

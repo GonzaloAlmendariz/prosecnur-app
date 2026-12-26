@@ -6,7 +6,7 @@ import { aConciliacion, hayPorConciliar, opcionesDelPublico, valorDe } from "./m
 
 const envio = (sendId: string, label: string, campanaId = "correo.pregrado", campana = "Pregrado"): EnvioDelPlan => ({
   campanaId, campana, ronda: null, sendId, label, kind: sendId === "invitacion" ? "invitacion" : "recordatorio", posicion: 1, fecha: "",
-  audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null,
+  audiencia: "todos", plataforma: "mailchimp", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null,
 });
 const mc = (over: Partial<EnvioDeMailchimp>): EnvioDeMailchimp => ({
   mcId: "a1", titulo: "R1 mañana", enviadoAt: "", enviados: 400, campanaId: "correo.pregrado", sendId: "recordatorio-1",

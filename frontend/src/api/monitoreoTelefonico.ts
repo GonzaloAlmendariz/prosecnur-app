@@ -178,6 +178,8 @@ export type PreviaDeRonda = {
   tamano: number;
   casos: number;
   porMotivo: ConteoPorMotivo;
+  /** Marcados que además son cortos o sin envío: `porMotivo` los cuenta ahí y no en `marcado`. */
+  marcadosConSospecha?: number;
   /** Reparto del azar por operador. */
   reparto: Array<{ enumerador: string; efectivas: number; casos: number; minimo: boolean }>;
   avisos: string[];
@@ -194,6 +196,7 @@ export function normalizarPreviaDeRonda(raw: unknown): PreviaDeRonda | null {
     tamano: numeroONulo(p.tamano) ?? 0,
     casos: numeroONulo(p.casos) ?? 0,
     porMotivo: normalizarConteoPorMotivo(p.por_motivo),
+    marcadosConSospecha: numeroONulo(p.marcados_con_sospecha) ?? 0,
     reparto: filas(p.reparto).map((fila) => ({
       enumerador: textoDe(fila.Enumerador),
       efectivas: numeroONulo(fila.Efectivas) ?? 0,

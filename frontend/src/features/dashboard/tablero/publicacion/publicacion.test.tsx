@@ -198,6 +198,16 @@ describe("Revisión antes de publicar", () => {
 });
 
 describe("Publicación > Publicados", () => {
+  it("mientras lee la carpeta no dice cuántos hay ni que son de esta sesión", () => {
+    act(() => usePublicacionStore.setState({ cargaDePublicados: "cargando" }));
+    act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={vi.fn()} onAbrirConexiones={vi.fn()} />));
+    expect(nodo.textContent).toContain("Leyendo los paquetes publicados");
+    expect(nodo.textContent).not.toContain("esta sesión");
+    act(() => usePublicacionStore.setState({ cargaDePublicados: "listo", alcanceDePublicados: "proyecto" }));
+    expect(nodo.textContent).toContain("Ningún paquete en el proyecto");
+    act(() => usePublicacionStore.getState().reiniciar());
+  });
+
   it("vacío declarado con la salida a Paquete", () => {
     const ir = vi.fn();
     act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={ir} onAbrirConexiones={vi.fn()} />));

@@ -26,7 +26,7 @@ export function paraActualizar(e: EstadoDeLaRuta): ParaActualizar {
   const kobo = e.encuesta.plataforma === "kobo";
   const survey_id = e.encuesta.survey_id || (kobo ? e.encuesta.formulario : eleccion?.survey_id ?? "");
   if (!survey_id) return { puede: false, motivo: "Falta elegir la encuesta en Quién respondió." };
-  return { puede: true, survey_id, list_id, tag: e.seguimiento.tag || eleccion?.tag || "Respondió", archivar: eleccion?.archivar ?? false };
+  return { puede: true, survey_id, list_id, tag: e.seguimiento.tag || eleccion?.tag || "Respondió", archivar: e.seguimiento.archivar };
 }
 
 export function useQuienRespondioAlDia(estado: EstadoDeLaRuta | null, onActualizado: () => void) {
@@ -48,7 +48,7 @@ export function useQuienRespondioAlDia(estado: EstadoDeLaRuta | null, onActualiz
       const leido = normalizeResultado(await esperarTrabajo(job_id, setAvance));
       setResultado(leido);
       setAviso(leido.aviso_otras_rondas);
-      guardarEleccion(estado.campaign_id, { survey_id: estado.encuesta.plataforma === "kobo" ? "" : p.survey_id, list_id: p.list_id, tag: p.tag, archivar });
+      guardarEleccion(estado.campaign_id, { survey_id: estado.encuesta.plataforma === "kobo" ? "" : p.survey_id, list_id: p.list_id, tag: p.tag });
       onActualizado();
       return true;
     } catch (e) {

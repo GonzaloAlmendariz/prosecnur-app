@@ -9,7 +9,7 @@
  *   el paquete se abre desde el disco (el navegador lo bloquea por origen nulo).
  *
  * El peso comprimido se mide con `scripts/visor-peso.mjs` (tope de 410 kB, enmienda del ADR 0151 del PR 158).
- * - Se minifica con terser en dos pasadas, que deja el JavaScript unos 18 kB comprimidos más liviano que esbuild sin
+ * - Se minifica con terser en tres pasadas, que deja el JavaScript unos 18 kB comprimidos más liviano que esbuild sin
  *   cambiar lo que hace; conserva los avisos de licencia (`@license`) de las dependencias.
  */
 
@@ -62,7 +62,7 @@ export default defineConfig({
     modulePreload: false,
     reportCompressedSize: false,
     minify: "terser",
-    terserOptions: { compress: { passes: 2 } },
+    terserOptions: { ecma: 2020, compress: { passes: 3 } },
     target: "es2020",
     rollupOptions: {
       output: {

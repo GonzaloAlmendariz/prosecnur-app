@@ -1923,8 +1923,8 @@
 
 /* La cola común abre un hueco a la izquierda de su barra de filtros
  * (`antesDeLosFiltros`); aquí la fila es una sola tarjeta: rótulo y filtros
- * comparten borde y fondo. La barra mide lo que le queda (container query de
- * la cola), así que sus filtros de menor uso pasan antes a «Más filtros». */
+ * comparten borde y fondo. La barra mide lo que le queda (se mide su
+ * contenido), así que sus filtros de menor uso pasan antes a "Más filtros". */
 .mon-tel-insistencia {
   display: flex;
   flex-direction: column;
