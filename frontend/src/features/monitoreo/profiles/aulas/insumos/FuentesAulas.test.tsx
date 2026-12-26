@@ -122,6 +122,34 @@ describe("FuentesAulas", () => {
     expect(readinessDeFuentes(true)).toBe("false");
   });
 
+  it("\"Conectar fuente\": primario sin respuestas, secundario con ellas, del tamaño de \"Importar plan\" y quieto mientras la página trabaja", () => {
+    const boton = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>).)*Conectar fuente/)?.[0] ?? "";
+    const sin = boton(renderToStaticMarkup(
+      <MemoryRouter><FuentesAulas dashboard={null} cargando={false} contexto={{ ...contexto, fuentes: [] }} /></MemoryRouter>,
+    ));
+    expect(sin).toContain("pulso-button--primary");
+    expect(sin).toContain("pulso-button--sm");
+    expect(sin).not.toContain("disabled");
+
+    // La fuente del fixture no declara papel: cuenta como respuestas.
+    const con = boton(renderToStaticMarkup(
+      <MemoryRouter><FuentesAulas dashboard={tablero()} cargando={false} contexto={contexto} /></MemoryRouter>,
+    ));
+    expect(con).toContain("pulso-button--secondary");
+    expect(con).not.toContain("pulso-button--primary");
+
+    const apagada = { ...fuentes[0], enabled: false } as MonitoreoSource;
+    const conApagada = boton(renderToStaticMarkup(
+      <MemoryRouter><FuentesAulas dashboard={null} cargando={false} contexto={{ ...contexto, fuentes: [apagada] }} /></MemoryRouter>,
+    ));
+    expect(conApagada).toContain("pulso-button--primary");
+
+    const ocupada = boton(renderToStaticMarkup(
+      <MemoryRouter><FuentesAulas dashboard={null} cargando={false} contexto={{ ...contexto, ocupado: true }} /></MemoryRouter>,
+    ));
+    expect(ocupada).toMatch(/disabled=""/);
+  });
+
   it("sin libro, el recibo y el libro publican su vacío legítimo", () => {
     const html = renderToStaticMarkup(<MemoryRouter><FuentesAulas dashboard={null} cargando={false} contexto={contexto} /></MemoryRouter>);
     expect(html.match(/data-qa-geometry-empty="legitimo"/g)?.length).toBe(2);

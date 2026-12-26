@@ -88,6 +88,8 @@ function FuentesAulasImpl({ dashboard, cargando, contexto }: {
                 papelInicial="respuestas"
                 secundario={contexto.fuentes.some((f) => f.enabled && (f.role ?? "respuestas") === "respuestas")}
                 onStateChange={contexto.onEstado}
+                pequeno
+                deshabilitado={contexto.ocupado}
               />
             </span>
           </header>
