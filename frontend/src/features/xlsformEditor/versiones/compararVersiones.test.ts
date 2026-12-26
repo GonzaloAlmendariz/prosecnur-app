@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { XlsformEditorWorkbook } from "../../../api/multiIntegrado";
+import { buildXlsformIndex } from "../parsing/buildIndex";
+import { contarPreguntas } from "../shell/editorMetrics";
+import { resumenDeCambios } from "./VersionNuevaDialog";
 import { actualizarCon, compararVersiones, esOtraVersion } from "./compararVersiones";
 
 const libro = (survey: string[][], choices: string[][] = [], id = "opinion", extra: { cs?: string[] } = {}): XlsformEditorWorkbook => ({
@@ -28,7 +31,19 @@ describe("versión nueva de un cuestionario", () => {
       ["Condición", "motivo", "Ahora aparece siempre"],
       ["Eliminada", "final", ""],
     ]);
-    expect([r.preguntas, r.total]).toEqual([5, 4]);
+    expect([r.preguntas, r.otras, r.total]).toEqual([5, 0, 4]);
+  });
+
+  it("cuenta las preguntas como la barra del editor, sin notas ni cálculos", () => {
+    const con = (nota: string, edad: string) => libro([
+      ["start", "start", "", ""], ["note", "intro", nota, ""], ["integer", "edad", edad, ""], ["calculate", "doble", "", ""], ["text", "motivo", "Motivo", ""],
+    ]);
+    const nueva = con("Bienvenida", "Edad cumplida");
+    const r = compararVersiones(con("Hola", "Edad"), nueva);
+    expect(r).toMatchObject({ preguntas: 1, otras: 1, total: contarPreguntas(buildXlsformIndex(nueva).structure.outline) });
+    expect(r.total).toBe(2);
+    expect(resumenDeCambios(r)).toBe("Cambian 1 pregunta y 1 fila que no es pregunta. La versión nueva tiene 2 preguntas");
+    expect(resumenDeCambios({ preguntas: 0, otras: 0, total: 31 })).toBe("Cambian los ajustes. La versión nueva tiene 31 preguntas");
   });
 
   it("un cambio de orden en las opciones es un cambio", () => {
