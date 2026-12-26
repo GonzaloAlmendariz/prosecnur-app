@@ -7,7 +7,7 @@
  * - reglas cuyo selector exige una clase que no aparece, ni entera ni armada, en el código compilado;
  * - propiedades `--x` que ningún `var(--x)` de lo que queda ni el código nombra, también las que solo servían a otra
  *   propiedad quitada;
- * - `@keyframes` que el código no nombra, y las reglas que se quedan vacías.
+ * - `@keyframes` que ninguna `animation` de lo que queda ni el código nombra, y las reglas que se quedan vacías.
  *
  * Ante la duda se conserva. No toca a la hoja de la app: solo corre en la compilación del visor.
  */
@@ -40,10 +40,6 @@ export function podarHojaDelVisor(): Plugin {
       const css = String(hoja.source);
       const raiz = requireDesdeVite().parse(css);
 
-      raiz.walkAtRules((a) => {
-        if (/keyframes$/.test(String(a.name)) && !corpus.includes(String((a as unknown as { params: string }).params))) a.remove();
-      });
-
       const claseViva = clasesDelCodigo(corpus);
       raiz.walkRules((r) => {
         const parent = (r as unknown as { parent?: Nodo }).parent;
@@ -52,10 +48,23 @@ export function podarHojaDelVisor(): Plugin {
         if (podado === null) r.remove();
         else r.selector = podado;
       });
+      quitarAnimacionesSinUso(raiz, corpus);
       quitarPropiedadesSinUso(raiz, corpus);
       hoja.source = raiz.toString();
     },
   };
+}
+
+/** Quita los `@keyframes` que ninguna `animation` de la hoja ni el código nombra; los que la hoja usa se quedan. */
+export function quitarAnimacionesSinUso(raiz: Nodo, codigo: string): void {
+  const usadas = new Set<string>();
+  raiz.walkDecls((d) => {
+    if (/^(-webkit-)?animation(-name)?$|^--/.test(String(d.prop))) for (const m of String(d.value).matchAll(/[\w-]+/g)) usadas.add(m[0]);
+  });
+  raiz.walkAtRules((a) => {
+    const nombre = String((a as unknown as { params: string }).params);
+    if (/keyframes$/.test(String(a.name)) && !usadas.has(nombre) && !codigo.includes(nombre)) a.remove();
+  });
 }
 
 /**

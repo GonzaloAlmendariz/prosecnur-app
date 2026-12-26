@@ -585,6 +585,11 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
 - Tope del visor: de 400 a 410 kB comprimido, autorizado por Gonzalo el 2026-12-17. Main pesaba 399.4 kB; los cinco
   estilos y ocho paletas de las láminas de los recorridos suman 1.8 kB y los formatos y paletas del tablero, 2.1 kB.
 
+## Enmienda del 2026-12-26: tope del visor a 415 kB
+
+- Tope del visor: de 410 a 415 kB comprimido. La poda de la hoja quitaba los `@keyframes` que solo nombra la hoja, así
+  que el tablero publicado perdía casi todas sus animaciones; restituirlas suma cerca de 0.5 kB y quedaban 0.2 kB libres.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

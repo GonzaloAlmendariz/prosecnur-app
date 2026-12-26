@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { clasesDelCodigo, partesDelSelector, podarSelector, quitarPropiedadesSinUso, requireDesdeVite } from "../../vite.visor.purga";
+import { clasesDelCodigo, partesDelSelector, podarSelector, quitarAnimacionesSinUso, quitarPropiedadesSinUso, requireDesdeVite } from "../../vite.visor.purga";
 
 const viva = (muertas: string[]) => (c: string) => !muertas.includes(c);
 
@@ -39,6 +39,15 @@ describe("poda de la hoja del visor", () => {
     );
     quitarPropiedadesSinUso(raiz, 'el.style.setProperty("--c", v)');
     expect(raiz.toString()).toBe(":root{--c:2px;--d:3px}.x{width:var(--d)}");
+  });
+
+  it("conserva las animaciones que la hoja usa y quita las que nadie nombra", () => {
+    const raiz = requireDesdeVite().parse(
+      ".x{animation:entra .2s both}.y{animation-name:sube}@keyframes entra{to{opacity:1}}@keyframes sube{to{top:0}}@keyframes sale{to{opacity:0}}@keyframes gira{to{rotate:1turn}}",
+    );
+    quitarAnimacionesSinUso(raiz, 'el.animate("gira")');
+    const nombres = [...raiz.toString().matchAll(/@keyframes (\w+)/g)].map((m) => m[1]);
+    expect(nombres).toEqual(["entra", "sube", "gira"]);
   });
 
   it("nunca deja paréntesis sin pareja", () => {
