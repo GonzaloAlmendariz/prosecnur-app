@@ -255,7 +255,7 @@ describe("resultado: salto", () => {
   });
 });
 
-// --- Panorama de públicos y fortalezas y alertas ---------------------------------------------------------------
+// --- Panorama de públicos y puntajes extremos ---------------------------------------------------------------
 
 const comillas = (texto: string | undefined) => [...(texto ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 const BATERIA = { medida: "frecuencia", variables: ["A1_leg", "A3_int", "A4_eco"] };

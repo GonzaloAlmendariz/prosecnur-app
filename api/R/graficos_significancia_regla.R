@@ -75,7 +75,7 @@
     if (identical(clase, "conglomerados") && !is.null(cl)) r$conglomerado <- cl
     # Los estratos entran en la varianza aunque no haya conglomerado (estratificado sin aulas).
     r$estrato <- .sig_columna_conocida(data, .SIG_ESTRATOS_CONOCIDOS)
-    return(r)
+    return(.sig_marcar_sin_conglomerado(r, clase))
   }
   if (!is.null(cl)) {
     r$prueba <- "rao_scott"
@@ -84,6 +84,15 @@
     r$estrato <- .sig_columna_conocida(data, .SIG_ESTRATOS_CONOCIDOS)
   }
   r
+}
+
+#' Marca la regla que prueba una muestra por conglomerados sin la columna que los dice: la nota lo advierte
+#' @keywords internal
+.sig_marcar_sin_conglomerado <- function(regla, clase) {
+  if (identical(clase, "conglomerados") && identical(regla$prueba, "rao_scott") && !length(regla$conglomerado)) {
+    attr(regla, "sin_conglomerado_del_diseno") <- TRUE
+  }
+  regla
 }
 
 #' Valor cerrado: el más cercano de las opciones permitidas (numéricas) o el de defecto (texto)
@@ -144,7 +153,8 @@
   previa <- .sig_regla_desde_spec_cruces((analitica_config$cruces %||% list())$significancia, propuesta)
   if (!is.null(previa)) propuesta <- previa
   if (is.list(guardada) && length(guardada)) {
-    return(list(regla = .sig_regla_normalizar(guardada, base = propuesta), origen = "estudio"))
+    regla <- .sig_marcar_sin_conglomerado(.sig_regla_normalizar(guardada, base = propuesta), .sig_diseno_de_config(graficos_config))
+    return(list(regla = regla, origen = "estudio"))
   }
   alfa_viejo <- .sig_alfa_heredado(graficos_config$plan %||% NULL)
   if (!is.null(alfa_viejo)) propuesta$alfa <- .sig_opcion(alfa_viejo, .SIG_OPCIONES$alfa, propuesta$alfa)

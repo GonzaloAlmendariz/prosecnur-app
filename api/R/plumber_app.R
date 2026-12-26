@@ -134,6 +134,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_analitica_universo(pr)
     pr <- mount_analitica_frecuencias_preview(pr)   # M12: las tablas de Frecuencias tal como salen en el archivo
     pr <- mount_analitica_cruces_preview(pr)   # M13: las tablas de Cruces tal como salen en el archivo
+    pr <- mount_analitica_cruces_diferencias(pr)   # la lista de diferencias entre grupos de esas tablas
     pr <- mount_analitica_uniones(pr)   # I3: unir opciones y "Otras respuestas" en Categorías
     pr <- mount_label_overrides(pr)
     pr <- mount_hojas_ruta(pr)
@@ -145,6 +146,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_hojas_ruta_marco_elegible(pr)
     pr <- mount_hojas_ruta_icc(pr)
     pr <- mount_hojas_ruta_semillas(pr)
+    pr <- mount_hojas_ruta_nse_diseno(pr)   # NSE de la muestra frente a lo esperado por el diseño
     pr <- mount_hojas_ruta_bitacora(pr)
     pr <- mount_hojas_ruta_vista_previa(pr)   # U15: ficha de una UMP
     pr <- mount_hojas_ruta_cuotas(pr)         # cuotas por ficha sin re-sortear
@@ -225,7 +227,9 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_graficos_estilo(pr)
     pr <- mount_graficos_lineas(pr)
     pr <- mount_graficos_diferencias(pr)   # ADR 0128: diferencias entre grupos
+    pr <- mount_conglomerado_monitoreo(pr)   # la manzana o el aula de cada entrevista, desde Monitoreo
     pr <- mount_graficos_informe(pr)   # G8, G12 y G13: datos del informe
+    pr <- mount_graficos_bases_escritas(pr)   # base escrita que no es la de los casos del gráfico
     pr <- mount_graficos_propuesta(pr)   # H13: propuesta del motor para los resúmenes
     pr <- mount_graficos_regla(pr)   # ADR 0135: conteo en vivo de la regla de preguntas
     pr <- mount_graficos_maqueta(pr)   # las cifras de la maqueta conceptual de una lámina

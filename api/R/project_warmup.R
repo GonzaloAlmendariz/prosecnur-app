@@ -372,10 +372,7 @@
     ids <- added$ids
     reasons <- added$reasons
   }
-  has_hojas_ruta <- is.list(s$hojas_ruta_config) ||
-    is.list(s$hojas_ruta_ui_state) ||
-    is.list(s$hojas_ruta_workspace_outputs) ||
-    length(s$hojas_ruta_runs %||% list()) > 0L
+  has_hojas_ruta <- .project_warmup_hojas_ruta_en_uso(s)
   family <- .project_warmup_monitoreo_family_rapida(sid)
   if (isTRUE(has_hojas_ruta)) {
     for (id in c("hojas_ruta", "hojas_ruta_cartografia")) {
@@ -493,9 +490,7 @@
   )
   original_phase <- as.character(cfg_initial$territorial$active_route_phase %||% "pilot")
   scopes <- c("source", "route_summary", "advance_summary", "validation_summary", "queries_summary")
-  phases <- unique(c("field", original_phase, "pilot"))
-  phases <- phases[phases %in% c("pilot", "field")]
-  if (!length(phases)) phases <- c("pilot", "field")
+  phases <- .project_warmup_etapas_territoriales(s_initial)
 
   results <- setNames(vector("list", length(phases)), phases)
   on.exit(.project_warmup_restore_territorial_phase(sid, original_phase), add = TRUE)

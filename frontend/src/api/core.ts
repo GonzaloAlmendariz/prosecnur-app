@@ -289,7 +289,7 @@ export type SessionState = {
   codif_aplicado: boolean;
   analitica_prep_ok: boolean;
   analitica_codebook_ok: boolean;
-  /** Analítica › Entrega: por entregable, su archivo más reciente en Entregables/Procesamiento junto al .pulso. */
+  /** Analítica › Entrega: por entregable, su archivo más reciente en Entregables/Procesamiento junto al .pulso; la base final, además por formato ("base-final.sav"). */
   entregables_en_carpeta?: Partial<Record<string, { archivo: string; fecha: string }>>;
   analitica_frecuencias_ok: boolean;
   analitica_cruces_ok: boolean;

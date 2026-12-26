@@ -1,5 +1,5 @@
 /**
- * Fortalezas y alertas (diseño de gráficos de resumen; prototipo `tmp/revamp-resumen/js/dibujos-otros.js`,
+ * Puntajes extremos (diseño de gráficos de resumen; prototipo `tmp/revamp-resumen/js/dibujos-otros.js`,
  * `R.D.fortalezas`): las preguntas más altas y las más bajas de una batería en dos columnas con la misma escala de 0 a
  * 100 %, cada una con su barra y su cifra. Las columnas y su orden son los del motor (regla `extremos` de Gráficos): al
  * filtrar, una pregunta puede cambiar de columna.
@@ -35,7 +35,7 @@ export function FortalezasYAlertas({ bloque, carga, contexto }: BloqueProps) {
         carga,
         (crudo) => {
           if (!crudo) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
-          if (!d) return <EstadoVacio titulo="Sin columnas" detalle="Estas cifras no traen las fortalezas y alertas: vuelve a publicar el tablero." />;
+          if (!d) return <EstadoVacio titulo="Sin columnas" detalle="Estas cifras no traen los puntajes extremos: vuelve a publicar el tablero." />;
           if (!d.altas.length && !d.bajas.length) return <EstadoVacio titulo="Sin cifras" detalle="Ninguna pregunta tiene su porcentaje publicado." />;
           return <DibujoDeFortalezas d={d} />;
         },

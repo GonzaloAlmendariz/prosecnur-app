@@ -47,6 +47,7 @@
  * Archivo puro: no importa React, `src/lib`, `src/api` ni `src/components`.
  */
 
+import { esListaDeTramos } from "./listaDeTramos";
 import { conRotuloDeOtrasRespuestas } from "./otrasRespuestas";
 import { normZonasDelResultado, normZonasDelTerritorio, type ZonasDelResultado } from "./zonas";
 import {
@@ -127,6 +128,7 @@ import {
   type PartesDelHtml,
   type PesoDelHtml,
   type ResultadoDelPaquete,
+  type ConDosFiltros,
   type EfectoEnElEstudio,
   type OmitidoDelPaquete,
   type RecursoDelPaquete,
@@ -1034,7 +1036,7 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
   const conBrecha: Consulta = normBrecha(x.brecha, conBases) ? { ...conBases, brecha: true } : conBases;
   const salto = normSalto(x.salto, conBrecha);
   const conSalto: Consulta = salto ? { ...conBrecha, salto } : conBrecha;
-  // Panorama de públicos y fortalezas y alertas, en el orden de R.
+  // Panorama de públicos y puntajes extremos, en el orden de R.
   const panorama = normPanorama(x.panorama, conSalto);
   const conPanorama: Consulta = panorama ? { ...conSalto, panorama } : conSalto;
   const extremos = normExtremos(x.extremos, conPanorama);
@@ -1192,8 +1194,8 @@ function normPanorama(x: unknown, consulta: Consulta): PanoramaDeConsulta | null
 function normExtremos(x: unknown, consulta: Consulta): ExtremosDeConsulta | null {
   if (esNulo(x)) return null;
   if (!esObjeto(x)) throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'extremos' debe ser un objeto con cuántas preguntas van en cada columna.", "extremos");
-  rechazarAjenas(x, CLAVES_EXTREMOS, "Las fortalezas y alertas de la consulta", "E_TABLERO_CONSULTA");
-  normBateriaIndicador(consulta, "extremos", "Fortalezas y alertas");
+  rechazarAjenas(x, CLAVES_EXTREMOS, "Los puntajes extremos de la consulta", "E_TABLERO_CONSULTA");
+  normBateriaIndicador(consulta, "extremos", "Puntajes extremos");
   const n = esNulo(x.n) ? EXTREMOS_N.defecto : desenvolver(x.n);
   if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > EXTREMOS_N.maximo) {
     throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'extremos.n' debe ser un número entero de 1 a ${EXTREMOS_N.maximo}.`, "extremos.n");
@@ -2224,7 +2226,7 @@ function margenesDeDiseno(x: unknown): MargenDeDiseno[] | null {
   const xs = crudos.flatMap((m): MargenDeDiseno[] => {
     if (!esObjeto(m)) return [];
     const valor = numeroONulo(m.valor);
-    return valor === null ? [] : [{ componente: textoONulo(m.componente), valor }];
+    return valor === null ? [] : [{ componente: textoONulo(m.componente), valor, ...(m.media === true ? { media: true as const } : {}) }];
   });
   return xs.length ? xs : null;
 }
@@ -2402,24 +2404,25 @@ function variablesDeFuente(o: Crudo): { variables: VariableDeFuente[]; avisos: A
       const nivel = o ? deCatalogo(NIVELES_TERRITORIO, o.nivel) : null;
       return o && nivel ? { nivel, coinciden: Math.max(0, Math.round(numero(o.coinciden))), opciones: Math.max(0, Math.round(numero(o.opciones))) } : null;
     };
+    const opciones = lista(vo.opciones, "opciones", forma).flatMap((op) => {
+      const oo = objeto(op, "opcion", forma);
+      const codigo = textoONulo(oo.codigo);
+      if (codigo === null) return [];
+      return [
+        {
+          codigo,
+          etiqueta: textoODefecto(oo.etiqueta, codigo),
+          ...(oo.no_sustantiva !== undefined ? { no_sustantiva: logicoONulo(oo.no_sustantiva) } : {}),
+        },
+      ];
+    });
     return [
       {
         variable: nombre,
         etiqueta: textoODefecto(vo.etiqueta, nombre),
-        // Una de una opción con lista ordenada es una escala (fila 31 del plan).
-        tipo: tipo === "unica" && ordinal === true ? "escala" : tipo,
-        opciones: lista(vo.opciones, "opciones", forma).flatMap((op) => {
-          const oo = objeto(op, "opcion", forma);
-          const codigo = textoONulo(oo.codigo);
-          if (codigo === null) return [];
-          return [
-            {
-              codigo,
-              etiqueta: textoODefecto(oo.etiqueta, codigo),
-              ...(oo.no_sustantiva !== undefined ? { no_sustantiva: logicoONulo(oo.no_sustantiva) } : {}),
-            },
-          ];
-        }),
+        // Una de una opción con lista ordenada es una escala (fila 31 del plan), salvo unos tramos de edad o tiempo.
+        tipo: tipo === "unica" && ordinal === true && !esListaDeTramos(opciones) ? "escala" : tipo,
+        opciones,
         sirve_como_corte: logico(vo.sirve_como_corte),
         categorias: lista(vo.categorias, "categorias", forma).map(normCategoria),
         seccion: seccionDe(vo.seccion),
@@ -2595,6 +2598,18 @@ function efectoDelResumen(x: unknown): EfectoEnElEstudio | null {
   };
 }
 
+function conDosFiltrosDelResumen(x: unknown): ConDosFiltros | null {
+  if (esNulo(x)) return null;
+  const o = objeto(x, "con_dos_filtros", forma);
+  return {
+    combinaciones: numero(o.combinaciones),
+    umbral: numero(o.umbral),
+    con_base_pequena: numeroONulo(o.con_base_pequena),
+    peso_estimado_bytes: numeroONulo(o.peso_estimado_bytes),
+    pasa_tope: logico(o.pasa_tope),
+  };
+}
+
 /** Respuesta de `GET /api/dashboard/tablero/paquete/resumen` (contrato E8, 13.7). */
 export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
   const o = objeto(x, "resumen", forma);
@@ -2623,6 +2638,7 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
     efecto: efectoDelResumen(o.efecto),
     recorridos: { total: numero(rec.total), cuerpo: o.recorridos ?? null },
     opciones_a_la_vez: opcionesALaVezLeidas(o.opciones_a_la_vez),
+    con_dos_filtros: conDosFiltrosDelResumen(o.con_dos_filtros),
     omitidos: lista(o.omitidos, "omitidos", forma).flatMap((x2): OmitidoDelPaquete[] => {
       const oo = objeto(x2, "omitido", forma);
       const pagina = textoONulo(oo.pagina);

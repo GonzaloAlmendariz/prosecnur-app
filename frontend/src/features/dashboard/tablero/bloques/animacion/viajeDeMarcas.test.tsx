@@ -335,9 +335,19 @@ describe("barra con su valor anterior en Presentar", () => {
     const rayas = [...host.querySelectorAll<HTMLElement>(".tb-barra-antes")];
     expect(rayas.map((r) => r.closest("li")?.getAttribute("data-ancla"))).toEqual(["1", "2"]);
     expect(rayas[0].style.left).toBe("60.00%");
-    expect(host.querySelector(".tb-antes-ley")?.textContent).toBe(ROTULO_ANTES);
+    expect(host.querySelector(".tb-antes-ley")?.textContent).toBe(ROTULO_ANTES.total);
+    // La cifra de una barra corta va después de la raya si la raya la cruzaría; lejos, queda junto a su barra.
+    expect(host.querySelector<HTMLElement>('[data-ancla="1"]')?.style.getPropertyValue("--tb-extremo")).toBe("0.2000");
     // Distinta de la marca del total.
     expect(host.querySelector(".tb-barra-antes.tb-marca-total")).toBeNull();
+  });
+  it("la cifra no choca con una raya cercana, y tras otro filtro la leyenda lo dice", () => {
+    host.classList.add("tb-esc");
+    const cerca = resultadoDePrueba("frecuencia", 24, [["1", "Televisión", 0.5, 12, "publicable"], ["2", "Internet", 0.3, 7, "publicable"], ["3", "Radio", 0.04, 1, "publicable"]]);
+    pintar(Barras, bBarras, { ...antes, corte: [{ variable: "s", codigo: "1" }] }, ctx());
+    pintar(Barras, bBarras, cerca, ctx());
+    expect(host.querySelector<HTMLElement>('[data-ancla="3"]')?.style.getPropertyValue("--tb-extremo")).toBe("0.1000");
+    expect(host.querySelector(".tb-antes-ley")?.textContent).toBe(ROTULO_ANTES.filtro);
   });
   it("fuera de Presentar no hay raya", () => {
     pintar(Barras, bBarras, antes, ctx());

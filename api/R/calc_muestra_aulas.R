@@ -1039,7 +1039,9 @@ calc_muestra_aulas_inspect_workbook <- function(path, max_rows = 80L) {
     label <- .cm_aulas_values(raw, .cm_aulas_col(raw, mapping$classroom_label), "")
     fallback[sin_identidad] <- label[sin_identidad]
   }
-  fallback <- vapply(fallback, .cm_aulas_text_key, character(1))
+  # Un curso-horario se repite en cada matrícula: se normaliza cada texto distinto una vez.
+  distintos <- unique(fallback)
+  fallback <- vapply(distintos, .cm_aulas_text_key, character(1), USE.NAMES = FALSE)[match(fallback, distintos)]
   direct[needs] <- fallback[needs]
   direct
 }

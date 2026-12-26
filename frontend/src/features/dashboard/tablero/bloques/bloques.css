@@ -295,6 +295,8 @@
    líneas, un enunciado de tres empujaba el número fuera de la vista (tanda 10, 2026-12-09). El texto entero queda en
    el título emergente. Va con más peso que la regla de la página que deja partir los rótulos. */
 :is(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra[data-baja="si"] > .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+/* En ese mismo alto el título del bloque también va en una línea: con dos, la base quedaba fuera de la tarjeta. */
+:is(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"]:has(.tb-cifra[data-baja="si"]) .tb-bloque-titulo { -webkit-line-clamp: 1; line-clamp: 1; }
 /* La unidad ("%", "años") va al lado de la cifra, a menos de la mitad de su tamaño y en peso medio. */
 .tb-cifra-unidad { font-size: 0.44em; font-weight: var(--pulso-weight-medium); letter-spacing: 0; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.24), 26cqw), calc(var(--pulso-type-display-size) * 3.2)); }
@@ -391,7 +393,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* Bloque angosto: rótulo y cifra arriba, la pista debajo en todo el ancho. */
-@container tbcuerpo (max-width: 380px) {
+@container tbcuerpo (max-width: 340px) {
   .tb-barras { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; --tb-ritmo-tope: 56px; }
   .tb-barra { align-content: center; }
   .tb-barras.is-ranking { grid-template-columns: 20px minmax(0, 1fr) auto; }
@@ -1308,7 +1310,7 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   grid-auto-rows: minmax(min-content, 1fr);
   align-content: stretch;
 }
-@container tbcuerpo (max-width: 380px) {
+@container tbcuerpo (max-width: 340px) {
   /* Bloque angosto: rótulo y cifra comparten la línea de arriba; la letra crece menos para que entren las palabras. */
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras {
     --tb-barra-grosor-max: 16px;
@@ -1324,10 +1326,10 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 /* El número del puesto crece con la fila; la cifra va en negrita pesada y con la separación del prototipo. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-barras .tb-rank { width: clamp(20px, calc(var(--tb-paso) * 0.42), 26px); height: clamp(20px, calc(var(--tb-paso) * 0.42), 26px); font-size: clamp(var(--pulso-type-micro-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-caption-size)); }
 /* Rótulos largos: su columna llega a la mitad del cuerpo, para que quepan en una o dos líneas y no en tres o cuatro. */
-@container tbcuerpo (min-width: 381px) {
+@container tbcuerpo (min-width: 341px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras:not(.is-ranking, [data-rotulos="cortos"]) { grid-template-columns: fit-content(50%) minmax(40px, 1fr) minmax(48px, auto); }
 }
-@container tbcuerpo (min-width: 381px) {
+@container tbcuerpo (min-width: 341px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras.is-ranking { grid-template-columns: clamp(20px, calc(var(--tb-paso) * 0.42), 26px) fit-content(42%) minmax(40px, 1fr) minmax(48px, auto); }
 }
 :where(.tb-celda, .tablero-celda-contenido) .tb-barras { column-gap: clamp(12px, calc(var(--tb-paso) * 0.3), 20px); }

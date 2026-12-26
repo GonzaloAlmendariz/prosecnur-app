@@ -4,9 +4,8 @@
 # cada una se miden cosas que el equipo mira antes de elegir:
 #   - rutas por revisar: titulares sin viviendas o que no alcanzan para sus visitas
 #     (ADR 0116, `hojas_ruta_capacidad_manzana`);
-#   - distancia del NSE de las titulares al esperado: con PPS por viviendas, la
-#     participación esperada de cada nivel es su participación en las viviendas del
-#     marco elegible; se reporta la distancia de variación total (0 = igual);
+#   - NSE de las titulares: niveles fuera del rango habitual del diseño y distancia de variación
+#     total a lo esperado (0 = igual), con la misma función de la pantalla (hojas_ruta_nse_diseno.R);
 #   - mediana de viviendas de las titulares;
 #   - cercanía: distancia media de cada titular a la más cercana de su distrito, en km.
 # Elegir una semilla no cambia el diseño (todas son sorteos válidos del mismo marco):
@@ -40,21 +39,17 @@ HOJAS_RUTA_SEMILLAS_MAX <- 5L
   if (!length(d)) NA_real_ else mean(d)
 }
 
-# Participación por nivel NSE: de las titulares (conteo) y esperada (viviendas del marco).
-.hojas_ruta_cs_nse <- function(bloques, frame, puntos) {
-  nivel <- function(ids) {
-    v <- puntos$nse_nivel[match(as.character(ids), as.character(puntos$id_manzana))]
-    v[is.na(v) | !nzchar(v) | v %in% c("NA", "NaN")] <- "S/D"
-    v
-  }
-  esperado <- tapply(.hojas_ruta_me_num(frame$viviendas), nivel(frame$id_manzana), sum)
-  esperado <- esperado / max(1, sum(esperado))
-  obs <- table(factor(nivel(bloques$id_manzana), levels = names(esperado)))
-  obs <- as.numeric(obs) / max(1, sum(obs))
+# NSE de las titulares según el diseño: distancia de variación total y niveles fuera del rango; NA si no se concluye.
+.hojas_ruta_cs_nse <- function(muestra, cfg, frame) {
+  r <- hojas_ruta_nse_diseno(muestra, cfg, frame)
+  if (!isTRUE(r$concluye)) return(list(distancia = NA_real_, fuera = NA_integer_, titulares = list(), esperado = list()))
+  valor <- function(campo) vapply(r$niveles, `[[`, numeric(1), campo)
+  nombres <- vapply(r$niveles, `[[`, character(1), "nivel")
   list(
-    distancia = 0.5 * sum(abs(obs - as.numeric(esperado))),
-    titulares = as.list(stats::setNames(round(obs, 4), names(esperado))),
-    esperado = as.list(round(esperado, 4))
+    distancia = 0.5 * sum(abs(valor("muestra") - valor("esperado"))),
+    fuera = r$fuera,
+    titulares = as.list(stats::setNames(round(valor("muestra"), 4), nombres)),
+    esperado = as.list(stats::setNames(round(valor("esperado"), 4), nombres))
   )
 }
 
@@ -87,7 +82,7 @@ hojas_ruta_comparar_semillas <- function(config, semillas = integer(0), puntos =
     b <- .hojas_ruta_rows_df(m$blocks %||% list())
     viv <- .hojas_ruta_me_num(b$viviendas)
     revisar <- if (nrow(b)) vapply(viv, function(v) v <= 0 || !hojas_ruta_capacidad_manzana(v, k, r, e, modo, salto)$alcanza, logical(1)) else logical(0)
-    nse <- .hojas_ruta_cs_nse(b, frame, puntos)
+    nse <- .hojas_ruta_cs_nse(m, c_s, frame)
     list(
       semilla = s,
       actual = identical(s, as.integer(cfg$seed)),
@@ -96,6 +91,7 @@ hojas_ruta_comparar_semillas <- function(config, semillas = integer(0), puntos =
       por_revisar_pct = if (nrow(b)) mean(revisar) else NA_real_,
       mediana_viviendas = if (nrow(b)) stats::median(viv) else NA_real_,
       nse_distancia = nse$distancia,
+      nse_fuera = nse$fuera,
       nse_titulares = nse$titulares,
       nse_esperado = nse$esperado,
       cercania_km = .hojas_ruta_cs_cercania(b, puntos),

@@ -385,8 +385,9 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
 function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor | null }) {
   const updatePayload = usePlanStore((s) => s.updateSlidePayload);
   const apagado = leerSlideMeta(slide).motor_nativo === false;
+  const { graficadoresById } = useGraficosRegistry();
   // Q4-2: mientras falte un dato obligatorio (la pregunta que divide, los grupos) no se sabe cómo sale.
-  const estado = visor && !faltaEnLamina(slide) ? estadoDeLamina(visor) : null;
+  const estado = visor && !faltaEnLamina(slide, graficadoresById) ? estadoDeLamina(visor) : null;
   const partida = !!(estado && visor && visor.partes.length > 1);
   // Varios gráficos que no caben juntos: sale partida y el analista puede dejarla en una (UnaLaminaSalida).
   const varios = (SLIDE_GRAF_SLOTS[slide.tipo]?.length ?? 0) >= 2;

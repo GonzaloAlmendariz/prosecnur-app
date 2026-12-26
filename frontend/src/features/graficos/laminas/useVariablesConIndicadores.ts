@@ -6,10 +6,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { Slide } from "../../../api/graficos";
 import { leerIndicadoresDeBase, type IndicadorDeLamina } from "../useIndicadoresDeBase";
 import { useVariables, type VarWithSource } from "../useVariables";
-import { basesDeIndicadores, refsDeIndicadorEnLaminas, variablesDeIndicadores } from "./indicadoresComoVariables";
+import { baseDeIndicadoresSueltos, basesDeIndicadores, refsDeIndicadorEnLaminas, variablesDeIndicadores } from "./indicadoresComoVariables";
 
 export function useVariablesConIndicadores(slides: readonly Pick<Slide, "payload">[]): VarWithSource[] {
-  const { variables, baseActiva } = useVariables();
+  const { variables, baseActiva: activa, sources } = useVariables();
+  const baseActiva = baseDeIndicadoresSueltos(activa, sources);
   const refs = useMemo(() => refsDeIndicadorEnLaminas(slides), [slides]);
   // Se vuelve a leer cuando cambian los indicadores citados, no con cada edición de una lámina. La lectura comparte la
   // copia de 30 segundos del selector, así que un indicador recién elegido ya está en la lista.

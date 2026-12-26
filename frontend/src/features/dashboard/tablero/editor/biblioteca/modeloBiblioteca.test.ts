@@ -82,6 +82,15 @@ describe("la sección entera a la página", () => {
     expect(rotuloDeAnadirSeccion(s, 2)).toBe("Sin preguntas que añadir");
   });
 
+  it("de una pregunta y su recodificada entra una sola; con la original ya puesta, ninguna", () => {
+    const base = fuente.find((x) => x.variable === "M5")!;
+    const conRecod = [base, { ...base, variable: "M5_recod" }];
+    const g = gruposDePreguntas(conRecod, capas, "")[0];
+    expect(g.preguntas.map((x) => x.variable)).toEqual(["M5_recod"]);
+    expect(seccionALaPagina(g, conRecod, capas, "", new Set(), siempre).entran.map((x) => x.variable)).toEqual(["M5_recod"]);
+    expect(seccionALaPagina(g, conRecod, capas, "", new Set(["M5"]), siempre)).toMatchObject({ entran: [], yaEstan: 1 });
+  });
+
   it("con una búsqueda puesta vale lo que se lista", () => {
     const s = seccionALaPagina(generales("distrito"), fuente, capas, "distrito", new Set(), siempre);
     expect(s.entran.map((x) => x.variable)).toEqual(["M5"]);

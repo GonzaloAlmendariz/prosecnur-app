@@ -116,4 +116,10 @@ if (is.na(installed_version) || !identical(installed_version, expected_version))
   )
 }
 
+# Funciones ya compiladas al armar el instalador. Si no sirven, queda el motor recién instalado.
+tryCatch({
+  source(file.path(root, "launcher", "motor_compilado.R"), encoding = "UTF-8")
+  .motor_usar_compilado(file.path(root, "motor"), file.path(root, "api"), library_dir)
+}, error = function(e) cat("[Prosecnur] Motor sin compilar: ", conditionMessage(e), "\n", sep = ""))
+
 cat("[Prosecnur] Dependencias y motor R offline listos.\n")

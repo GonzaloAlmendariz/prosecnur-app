@@ -360,7 +360,7 @@
     # ADR 0135: las láminas de resumen de fortalezas y de cobertura (el padrón y la meta los confirma el analista).
     uno("Lo más alto y lo más bajo para los estudiantes", NULL,
         .cr_g("p_fortalezas", vars = "estudiantes$*", corte = "3,4", n = 3),
-        "Fortalezas y alertas", "quieres las preguntas más altas y las más bajas de un público, lado a lado (ADR 0135)"),
+        "Puntajes extremos", "quieres las preguntas más altas y las más bajas de un público, lado a lado (ADR 0135)"),
     (cr_cobertura <- uno("Participación por público", NULL,
         .cr_g("p_cobertura", universos = "Estudiantes: 400; Docentes: 60; Egresados: 300", metas = "Estudiantes: 60%; Docentes: 60%; Egresados: 50%"),
         "Cobertura y participación", "dices cuántos respondieron frente al padrón y a la meta de la propuesta (ADR 0135)")),

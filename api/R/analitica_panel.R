@@ -1644,6 +1644,7 @@
   }
   for (nm in names(tables)) add_table(nm, tables[[nm]])
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(path)
   invisible(path)
 }
 
@@ -1886,6 +1887,7 @@
   )
   add_table("configuracion", summary_df)
   openxlsx::saveWorkbook(wb, path_xlsx, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(path_xlsx)
   invisible(path_xlsx)
 }
 
@@ -2705,5 +2707,6 @@
     )
   }
   openxlsx::saveWorkbook(wb, path_xlsx, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(path_xlsx)
   invisible(path_xlsx)
 }

@@ -74,6 +74,12 @@ export function mismoFiltro(a: readonly Filtro[], b: readonly Filtro[]): boolean
   });
 }
 
+/** Filtros que estaban en `antes` y no quedan en `despues`, sin contar el de la variable que se acaba de tocar. */
+export function filtrosReemplazados(antes: readonly Filtro[], despues: readonly Filtro[], tocada?: string): FiltroAgrupado[] {
+  const quedan = new Set(variablesDelFiltro(despues));
+  return agruparFiltro(antes).filter((g) => g.variable !== tocada && !quedan.has(g.variable));
+}
+
 export type ReglaDeOpciones = {
   /** `cortes.cruzar_dos`: hasta dos filtros a la vez; si no, elegir en otro reemplaza al anterior. */
   cruzarDos: boolean;

@@ -1127,6 +1127,7 @@ ppra_export_preserving_sheets <- function(path_datos, out_path,
     openxlsx::freezePane(wb, "datos", firstActiveRow = 2)
     openxlsx::setColWidths(wb, "datos", cols = seq_along(df_main), widths = "auto")
     openxlsx::saveWorkbook(wb, out_path, overwrite = TRUE)
+    xlsx_quitar_relaciones_huerfanas(out_path)
     return(invisible(out_path))
   }
 
@@ -1160,6 +1161,7 @@ ppra_export_preserving_sheets <- function(path_datos, out_path,
   }
 
   openxlsx::saveWorkbook(wb, out_path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(out_path)
   invisible(out_path)
 }
 

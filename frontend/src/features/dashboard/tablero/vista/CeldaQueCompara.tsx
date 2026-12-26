@@ -5,6 +5,7 @@
  * reducido, fundido.
  *
  * Mientras llegan las cifras por grupo se queda el gráfico sin comparar: así la partida sale del gráfico que se veía.
+ * Si ya llegaron y ninguna forma sirve (`formaEnLaPagina.ts`), se queda el total con una nota que lo dice.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
@@ -13,6 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import "./compararEnLaPagina.css";
 import { ComparadoDibujado, datosDelComparado, decisionConCifras, formaDeLosDatos, marcaDe } from "../escenas/BloqueDeEscena";
 import { componenteDe } from "../bloques/registro";
+import { formaEnLaPagina, notaDelTotal } from "./formaEnLaPagina";
 import { usePartida } from "../escenas/usePartida";
 import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";
 import type { Bloque } from "../modelo/tipos";
@@ -44,13 +46,18 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, al
   const listo = enCurso && caja ? datosDelComparado(entrada, cargaDeGrupos, carga, contexto.minimo, contexto.rotulos, contexto.listas) : null;
   // La forma se elige para el alto declarado: al crecer la fila comparada no cambia de forma (y no oscila).
   const lugarDeForma = caja && altoDeclarado ? { w: caja.w, h: Math.min(caja.h, altoDeclarado) } : caja;
-  const propia = listo && lugarDeForma ? formaDeLosDatos(bloque, listo, lugarDeForma) : null;
+  const deLaRegla = listo && lugarDeForma ? formaDeLosDatos(bloque, listo, lugarDeForma) : null;
+  const propia = deLaRegla ? formaEnLaPagina(deLaRegla) : null;
   const { decision, cifras } = propia && listo ? decisionConCifras(propia, bloque, listo.datos, listo.r, contexto.minimo, contexto) : { decision: propia, cifras: null };
   const forma = decision && decision.enLaApp ? decision.dibujo : null;
   const comparado = forma !== null && listo !== null && pedido !== null;
-  // Se espera solo mientras las cifras vienen: si ya llegaron y el bloque no tiene versión por grupos, o si el motor
-  // respondió con un error, el gráfico de siempre se ve entero (atenuado diría que sigue calculando).
+  // Se espera solo mientras las cifras vienen. Con ellas, un gráfico sin versión por grupos se ve entero y dice que
+  // muestra el total: atenuado o callado, sus cifras se leerían como la comparación.
   const esperando = enCurso && !comparado && (cargaDeGrupos.estado === "cargando" || carga.estado === "cargando");
+  const nota = !enCurso || comparado || esperando || !caja || carga.estado !== "listo"
+    ? null
+    : notaDelTotal(cargaDeGrupos.estado === "error" ? "No se pudieron calcular las cifras por grupo." : listo ? decision?.motivo ?? null : "No hay cifras por grupo.");
+  const creceSuFila = comparado || nota !== null;
   const grupos = listo ? listo.datos.grupos.map((g) => g.codigo) : [];
   const opciones = listo && !listo.bateria ? listo.datos.filas.map((f) => f.codigo ?? "") : [];
   usePartida(lugar, {
@@ -63,8 +70,8 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, al
     dibujo: DIBUJO,
   });
   useEffect(() => {
-    alComparado?.(bloque.id, comparado);
-  }, [alComparado, bloque.id, comparado]);
+    alComparado?.(bloque.id, creceSuFila);
+  }, [alComparado, bloque.id, creceSuFila]);
   useEffect(() => () => alComparado?.(bloque.id, false), [alComparado, bloque.id]);
   const Componente = componenteDe(bloque.tipo);
   const dibujo =
@@ -90,6 +97,7 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, al
       data-cmp-opciones={comparado && opciones.length ? JSON.stringify(opciones) : undefined}
       aria-busy={esperando ? true : undefined}
     >
+      {nota ? <p className="tb-cmp-nota" role="note">{nota}</p> : null}
       <div className="tb-cmp-dibujo">{dibujo ?? <Componente {...props} />}</div>
     </div>
   );

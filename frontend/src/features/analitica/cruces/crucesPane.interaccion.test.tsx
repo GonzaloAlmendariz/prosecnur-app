@@ -8,6 +8,7 @@
  * generar.
  */
 import { act } from "react";
+import type { DiferenciasDeCruces } from "../../../api/analiticaCrucesDiferencias";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +37,11 @@ vi.mock("../../../api/analitica", async (original) => ({
   apiAnaliticaPreparar: () => api.preparar(),
   apiAnaliticaCruces: (...args: unknown[]) => api.cruces(...args),
 }));
+const diferencias = { leer: vi.fn<() => Promise<DiferenciasDeCruces>>() };
+vi.mock("../../../api/analiticaCrucesDiferencias", async (original) => ({
+  ...(await original<typeof import("../../../api/analiticaCrucesDiferencias")>()),
+  apiAnaliticaCrucesDiferencias: () => diferencias.leer(),
+}));
 const regla = { leer: vi.fn<() => Promise<unknown>>() };
 const estudio = { leer: vi.fn<() => Promise<unknown>>() };
 vi.mock("../../../api/estudio", async (original) => ({
@@ -62,6 +68,27 @@ const VARIABLES: VariableInstrumento[] = [
   { name: "E6_impact", label: "Impacto", tipo: "select_one", list_name: "acuerdo", categorica: true, numerica: false },
 ];
 const SEXO: ValorColumna[] = [{ value: "1", label: "Hombre" }, { value: "2", label: "Mujer" }, { value: "3", label: "Otro" }];
+
+/** Dos diferencias sobre las tablas de `respuestaSinPesos()`, la segunda más grande. */
+const listaDeDiferencias = (): DiferenciasDeCruces => ({
+  con_letras: true,
+  diferencias: [
+    {
+      variable: "D1_information", pregunta: "¿Dónde vio o escuchó esos mensajes?", servicio: null, servicio_etiqueta: null,
+      fila: "1", respuesta: "Redes", cruce: "M5_district", cruce_etiqueta: "¿En qué distrito vive actualmente?",
+      mayor: { codigo: "smp", etiqueta: "San Martín de Porres", pct: 0.6583, base_n: 120 }, menor: { codigo: "chorrillos", etiqueta: "Chorrillos", pct: 0.5, base_n: 60 },
+      columna: "smp", puntos: 15.83, fragil: true, otros_pares: 1,
+    },
+    {
+      variable: "E6_impact", pregunta: "Impacto", servicio: null, servicio_etiqueta: null,
+      fila: "1", respuesta: "De acuerdo", cruce: "E2_sex", cruce_etiqueta: "¿Cuál es su sexo?",
+      mayor: { codigo: "2", etiqueta: "Mujer", pct: 0.61, base_n: 200 }, menor: { codigo: "1", etiqueta: "Hombre", pct: 0.33, base_n: 150 },
+      columna: "2", puntos: 28, fragil: false, otros_pares: 0,
+    },
+  ],
+  preguntas: ["D1_information", "E6_impact"],
+  cruces_revisados: 56, cruces_con_diferencias: 2, cruces_sin_comparar: 1,
+});
 
 let host: HTMLDivElement;
 let root: Root;
@@ -128,6 +155,9 @@ beforeEach(async () => {
   api.variables.mockReset().mockResolvedValue({ ok: true, variables: VARIABLES, grain: null });
   api.preview.mockReset().mockImplementation(async () => respuestaSinPesos());
   api.valores.mockReset().mockImplementation(async (nombre) => ({ ok: true, values: nombre === "E2_sex" ? SEXO : [{ value: "smp", label: "San Martín de Porres" }] }));
+  diferencias.leer.mockReset().mockResolvedValue(listaDeDiferencias());
+  const { useDiferenciasStore } = await import("./diferenciasStore");
+  useDiferenciasStore.setState({ lectura: "tabla", orden: "pregunta", marcada: null });
   api.preparar.mockReset().mockResolvedValue({ ok: true });
   api.cruces.mockReset().mockResolvedValue({ ok: true, job_id: "j1" });
   corrida.runAsync.mockClear();
@@ -213,7 +243,7 @@ describe("Cruces: la lista y la tabla de la pregunta elegida", () => {
     expect(t?.querySelector(".cruces-fila--n [role=rowheader]")?.textContent).toBe("N ponderado");
     expect(t?.querySelector(".cruces-fila--base [role=rowheader]")?.textContent).toBe("Base (encuestados)");
     expect(texto()).toContain("Con los pesos llevados a media 1, sin el efecto de diseño de la ponderación: marca más diferencias que una prueba con el tamaño efectivo de muestra");
-    expect(Array.from(host.querySelectorAll('.tablas-conmutador [role="radio"]')).map((r) => r.textContent)).toEqual(["Porcentaje", "N ponderado", "Ambos"]);
+    expect(Array.from(host.querySelectorAll('[aria-label="Cifras de la tabla"] [role="radio"]')).map((r) => r.textContent)).toEqual(["Porcentaje", "N ponderado", "Ambos"]);
     expect(cabecera()).toContain("Ponderada");
   });
 
@@ -239,6 +269,79 @@ describe("Cruces: la lista y la tabla de la pregunta elegida", () => {
     expect(texto()).not.toContain("Se ven 2 de 26 tablas.");
     expect(texto()).toContain("Más variables de la base");
     expect(enLista("E2_sex")?.textContent).toContain("¿Cuál es su sexo?");
+  });
+});
+
+describe("Cruces: diferencias entre grupos", () => {
+  const filas = () => Array.from(host.querySelectorAll<HTMLButtonElement>(".cruces-dif"));
+
+  it("con la hoja completa la lista señala las preguntas con diferencias y la vista abre en la tabla", async () => {
+    await montar();
+    await esperar();
+    expect(diferencias.leer).toHaveBeenCalledTimes(1);
+    expect(enLista("D1_information")?.textContent).toContain("con diferencias entre grupos");
+    expect(tabla("D1_information")).not.toBeNull();
+    expect(host.querySelector(".cruces-diferencias")).toBeNull();
+  });
+
+  it("dice cuántos cruces se revisaron, la prueba y que alguna diferencia puede ser casual", async () => {
+    await montar();
+    await pulsar("Diferencias");
+    await esperar();
+    expect(texto()).toContain("2 de 56 cruces de pregunta y variable tienen alguna diferencia significativa");
+    expect(texto()).toContain("Se revisaron 56 cruces y alguna diferencia puede ser casual");
+    expect(host.querySelector(".cruces-dif-notas")?.textContent).toContain("Prueba: z de diferencia de proporciones.");
+    expect(host.querySelector(".cruces-dif-notas")?.textContent).toContain("54 cruces sin diferencias. 1 cruce sin comparar");
+    expect(filas()[0]?.textContent).toContain("120 y 60");
+    expect(filas()[0]?.textContent).toContain("Frágil");
+    expect(host.querySelector(".cruces-dif-notas")?.textContent).toContain("Frágil: valor p ajustado entre 0.01 y 0.05.");
+    // La pregunta va una vez, sobre sus filas, y ninguna de la lista queda como elegida.
+    expect(Array.from(host.querySelectorAll(".cruces-dif-seccion > h4")).map((e) => e.textContent)).toEqual(["¿Dónde vio o escuchó esos mensajes?", "Impacto"]);
+    expect(enLista("D1_information")?.getAttribute("aria-current")).toBeNull();
+    expect(tabla("D1_information")).toBeNull();
+  });
+
+  it("por tamaño, la más grande va primero; elegirla abre su tabla con la celda marcada y otra pregunta la suelta", async () => {
+    await montar();
+    await pulsar("Diferencias");
+    await esperar();
+    await pulsar("Por tamaño");
+    expect(filas().map((f) => f.querySelector("strong")?.textContent)).toEqual(["Impacto", "¿Dónde vio o escuchó esos mensajes?"]);
+    await act(async () => { filas()[0]?.click(); });
+    await esperar();
+    const marcadas = tabla("E6_impact")?.querySelectorAll('[data-marcada="si"]') ?? [];
+    expect(tabla("E6_impact")?.querySelector('[data-marcada="par"]')?.getAttribute("data-columna")).toBe("1");
+    expect(marcadas).toHaveLength(1);
+    expect(marcadas[0]?.getAttribute("data-columna")).toBe("2");
+    expect(marcadas[0]?.closest(".cruces-fila")?.getAttribute("data-categoria")).toBe("1");
+    await act(async () => { enLista("D1_information")?.click(); });
+    await act(async () => { enLista("E6_impact")?.click(); });
+    await esperar();
+    expect(host.querySelector("[data-marcada]")).toBeNull();
+  });
+
+  it("con el archivo recortado la lista se pide al abrirla, y sin letras no se pide", async () => {
+    api.preview.mockImplementation(async () => respuestaRecortada());
+    await montar();
+    await esperar();
+    expect(diferencias.leer).not.toHaveBeenCalled();
+    await pulsar("Diferencias");
+    await esperar();
+    expect(diferencias.leer).toHaveBeenCalledTimes(1);
+    await pulsar("Tabla");
+    expect(enLista("E6_impact")?.textContent).toContain("con diferencias entre grupos");
+  });
+
+  it("con las letras desactivadas dice dónde se activan", async () => {
+    const sinLetras = respuestaSinPesos();
+    api.preview.mockImplementation(async () => ({ ...sinLetras, opciones: { ...sinLetras.opciones, significancia: false } }));
+    await montar();
+    await pulsar("Diferencias");
+    await esperar();
+    expect(diferencias.leer).not.toHaveBeenCalled();
+    expect(texto()).toContain("Letras de diferencias desactivadas");
+    await pulsar("Activar letras");
+    expect((await config()).cruces.show_sig).toBe(true);
   });
 });
 

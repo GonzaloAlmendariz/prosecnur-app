@@ -5,12 +5,16 @@
 // panorama, el contraste entre públicos y las fortalezas no se dibujan sin `corte` (el motor aborta: graficos_panorama_plan.R,
 // graficos_fortalezas_plan.R, graficos_ola4_plan.R). Pura: sin React.
 
-import type { GraficadorRef, Slide } from "../../../api/graficos";
+import type { GraficadorMetadata, GraficadorRef, Slide } from "../../../api/graficos";
+import { hasConfiguredChartDataArgs } from "../slidePreviewModel";
 import { SLIDE_GRAF_SLOTS } from "../store";
 import { corteDe, esEntreGrupos, faltaEnBrecha } from "./brecha/modeloBrechaGrupos";
 
 /** Lo que dice la maqueta cuando falta el indicador: el mismo texto que la brecha entre grupos. */
 export const FALTA_INDICADOR = "Faltan las respuestas que suman el indicador.";
+
+/** Un gráfico elegido sin su pregunta: el motor deja la lámina en blanco. */
+export const FALTA_PREGUNTA = "Falta elegir la pregunta del gráfico.";
 
 /** Los gráficos que no se dibujan sin indicador (`corte` sin valor por defecto en el motor). */
 const SUMAN_INDICADOR: ReadonlySet<string> = new Set(["p_panorama", "p_fortalezas", "p_dumbbell"]);
@@ -26,12 +30,24 @@ export function faltaEnGrafico(g: GraficadorRef): string | null {
   return null;
 }
 
-/** Lo primero que falta en los gráficos de la lámina, en el orden de sus ranuras; `null` si nada. */
-export function faltaEnLamina(slide: Slide): string | null {
+type Fichas = Readonly<Record<string, Pick<GraficadorMetadata, "args"> | undefined>>;
+
+/** ¿El tipo lee una pregunta (`var` o `vars`) y no tiene ninguna? Los que no la leen (cobertura, matriz) no cuentan. */
+export function faltaPregunta(g: GraficadorRef, ficha: Fichas[string]): boolean {
+  const lee = (ficha?.args ?? []).some((a) => a.name === "var" || a.name === "vars");
+  // El panorama y las fortalezas toman todas las preguntas de escala si no se elige ninguna.
+  return lee && !SUMAN_INDICADOR.has(g.graficador) && !hasConfiguredChartDataArgs(g.args ?? {}, "var_or_vars");
+}
+
+/**
+ * Lo primero que falta en los gráficos de la lámina, en el orden de sus ranuras; `null` si nada. Con las fichas de los
+ * gráficos se mira también si les falta la pregunta.
+ */
+export function faltaEnLamina(slide: Slide, fichas?: Fichas): string | null {
   const payload = (slide.payload ?? {}) as Record<string, unknown>;
   for (const slot of SLIDE_GRAF_SLOTS[slide.tipo] ?? []) {
     const g = comoRef(payload[slot]);
-    const falta = g ? faltaEnGrafico(g) : null;
+    const falta = g ? faltaEnGrafico(g) ?? (fichas && faltaPregunta(g, fichas[g.graficador]) ? FALTA_PREGUNTA : null) : null;
     if (falta) return falta;
   }
   return null;

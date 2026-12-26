@@ -270,7 +270,7 @@ export type Consulta = {
   salto?: SaltoDeConsulta;
   /** Panorama de públicos (`dashboard_tablero_panorama.R`): la batería de `variables` con su mediana y su referencia. */
   panorama?: PanoramaDeConsulta;
-  /** Fortalezas y alertas (`dashboard_tablero_fortalezas.R`): las `n` preguntas más altas y las `n` más bajas. */
+  /** Puntajes extremos (`dashboard_tablero_fortalezas.R`): las `n` preguntas más altas y las `n` más bajas. */
   extremos?: ExtremosDeConsulta;
   /** Total y línea por nivel (`dashboard_tablero_lineas_nivel.R`): una pregunta a lo largo de los niveles de `cruce`. */
   lineas_nivel?: LineasNivelDeConsulta;
@@ -1096,8 +1096,8 @@ export type FichaDelEstudio = {
   deducidos: string[];
 };
 
-/** Un componente del diseño muestral y su margen de error (proporción). */
-export type MargenDeDiseno = { componente: string | null; valor: number };
+/** Un componente del diseño muestral y su margen de error (proporción; de la media si `media`). */
+export type MargenDeDiseno = { componente: string | null; valor: number; media?: true };
 
 export type ParteDeResultado = {
   clave: string;
@@ -1384,6 +1384,16 @@ export type PesoDelHtml = {
 /** Lo que el resultado del job dice del formato armado; `zip` y sin `html` en un motor anterior. */
 export type ResultadoDelPaquete = { formato: FormatoDelPaquete; html: PesoDelHtml | null };
 
+/** Estimación del tablero con dos filtros a la vez. Sobre el tope, el motor solo cuenta las combinaciones. */
+export type ConDosFiltros = {
+  combinaciones: number;
+  /** Menos casos que `umbral` es base pequeña. */
+  umbral: number;
+  con_base_pequena: number | null;
+  peso_estimado_bytes: number | null;
+  pasa_tope: boolean;
+};
+
 /** Respuesta de `GET /api/dashboard/tablero/paquete/resumen`: lo que tendría el paquete. */
 export type ResumenDelPaquete = {
   paginas: number;
@@ -1406,6 +1416,8 @@ export type ResumenDelPaquete = {
   recorridos: { total: number; cuerpo: unknown };
   /** Opciones a la vez de cada filtro en el tablero publicado (`modelo/opcionesALaVez.ts`); vacío si no hay filtros. */
   opciones_a_la_vez?: Record<string, number>;
+  /** Lo que costaría combinar dos filtros; `null` si ya combina dos o declara menos de dos. */
+  con_dos_filtros?: ConDosFiltros | null;
   omitidos: OmitidoDelPaquete[];
   /** `null` en un motor anterior a las varias bases. */
   bases: BasesDelPaquete | null;

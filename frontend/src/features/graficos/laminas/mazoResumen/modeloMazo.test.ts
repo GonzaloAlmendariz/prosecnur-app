@@ -341,22 +341,22 @@ describe("M2: la lámina insertada se nombra como la propuesta", () => {
 });
 
 describe("M8: las láminas del mismo gráfico se distinguen por su público en la Estructura y en Elegir cifra", () => {
-  it("las tres «Fortalezas y alertas» insertadas llevan nombres distintos en meta.nombre, y la Estructura y el cierre los leen", () => {
+  it("las tres «Puntajes extremos» insertadas llevan nombres distintos en meta.nombre, y la Estructura y el cierre los leen", () => {
     const tres = proponerMazo(entrada({ estudio: { bases: ["docentes", "estudiantes", "administrativos"], baseActiva: null },
       publicos: ["docentes", "estudiantes", "administrativos"] })).filter((p) => p.clase === "fortalezas");
     expect(tres).toHaveLength(3);
     const slides = tres.map((p, i) => laminaDePropuesta(p, `s-${i}`));
     const nombres = slides.map((s) => nombreSinTitulo(s));
-    expect(nombres).toEqual(["Fortalezas y alertas, Docentes", "Fortalezas y alertas, Estudiantes", "Fortalezas y alertas, Administrativos"]);
+    expect(nombres).toEqual(["Puntajes extremos, Docentes", "Puntajes extremos, Estudiantes", "Puntajes extremos, Administrativos"]);
     expect(origenesDelPlan(slides).map((o) => o.nombre)).toEqual([
-      "Lámina 1: Fortalezas y alertas, Docentes", "Lámina 2: Fortalezas y alertas, Estudiantes", "Lámina 3: Fortalezas y alertas, Administrativos",
+      "Lámina 1: Puntajes extremos, Docentes", "Lámina 2: Puntajes extremos, Estudiantes", "Lámina 3: Puntajes extremos, Administrativos",
     ]);
   });
 });
 
 describe("M4: el nombre accesible de la tarjeta lleva el público", () => {
-  it("«Fortalezas y alertas, Docentes»; sin públicos, el nombre solo", () => {
-    expect(nombreAccesible({ nombre: "Fortalezas y alertas", publicos: ["docentes"] })).toBe("Fortalezas y alertas, Docentes");
+  it("«Puntajes extremos, Docentes»; sin públicos, el nombre solo", () => {
+    expect(nombreAccesible({ nombre: "Puntajes extremos", publicos: ["docentes"] })).toBe("Puntajes extremos, Docentes");
     expect(nombreAccesible({ nombre: "Cierre con hallazgos", publicos: [] })).toBe("Cierre con hallazgos");
   });
 });

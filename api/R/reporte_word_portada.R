@@ -116,7 +116,7 @@
 }
 
 #' Índices del informe: «Contenido» (títulos 1 y 2), índice de gráficos y, si hay tablas, índice de tablas; todos campos
-#' TOC de Word con la nota de cómo se actualizan (recetario_word.R:132-139)
+#' TOC, que Word llena al abrir el documento (la app dice cómo actualizarlos)
 #'
 #' Escribe los que van en `donde` (`"inicio"`: la página de «Contenido», como siempre; `"anexo"`: la de cierre antes de la
 #' contraportada). «Contenido» (el TOC) sólo existe al inicio.
@@ -147,8 +147,7 @@
     doc <- titulo(doc, "Índice de tablas", tam[2], 16, 6)
     doc <- officer::body_add(doc, officer::block_toc(seq_id = "Tabla"))
   }
-  .word_parr(doc, list("Los índices son campos de Word: se actualizan con clic derecho > Actualizar campos, o seleccionando todo y presionando F9.",
-                       8.5, .std_word("colores", "suave"), FALSE, TRUE), antes = 8)
+  doc
 }
 
 #' Ruta de un logo del estándar (recortados de la plantilla). El de PULSO PUCP va relleno: la estrella es siempre clara

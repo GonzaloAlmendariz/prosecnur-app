@@ -1,4 +1,4 @@
-# Fortalezas y alertas en el tablero (diseño en docs/qa/diseno-graficos-de-resumen-2026-11-25.md, ficha "Fortalezas y
+# Puntajes extremos en el tablero (diseño en docs/qa/diseno-graficos-de-resumen-2026-11-25.md, ficha "Fortalezas y
 # alertas"): variante del ranking de una batería, partida en las preguntas más altas y las más bajas.
 #
 # Consulta: una batería de una base (como el panorama: `variables` de 2 a 12, medida "frecuencia", sin cruce ni
@@ -40,8 +40,8 @@ TABLERO_EXTREMOS_N <- c(defecto = 5L, maximo = 6L)
     .tablero_falla("E_TABLERO_CONSULTA", "'extremos' debe ser un objeto con cuántas preguntas van en cada columna.", ctx,
                    campo = "extremos")
   }
-  .tablero_exigir_claves(x, TABLERO_EXTREMOS_CAMPOS, "Las fortalezas y alertas de la consulta", ctx, code = "E_TABLERO_CONSULTA")
-  .tablero_norm_bateria_indicador(consulta, "extremos", "Fortalezas y alertas", ctx)   # dashboard_tablero_panorama.R
+  .tablero_exigir_claves(x, TABLERO_EXTREMOS_CAMPOS, "Los puntajes extremos de la consulta", ctx, code = "E_TABLERO_CONSULTA")
+  .tablero_norm_bateria_indicador(consulta, "extremos", "Puntajes extremos", ctx)   # dashboard_tablero_panorama.R
   n <- .tablero_nulo(x$n)
   if (is.null(n)) n <- TABLERO_EXTREMOS_N[["defecto"]]
   if (!(is.numeric(n) && length(n) == 1L && is.finite(n) && n == round(n) && n >= 1 && n <= TABLERO_EXTREMOS_N[["maximo"]])) {
@@ -71,7 +71,7 @@ TABLERO_EXTREMOS_N <- c(defecto = 5L, maximo = 6L)
   list(altas = altas, bajas = bajas)
 }
 
-#' Agrega las fortalezas y alertas a un resultado resuelto, si la consulta las pide
+#' Agrega los puntajes extremos a un resultado resuelto, si la consulta los pide
 #' @keywords internal
 .tablero_extremos_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
   if (is.null(consulta$extremos) || is.null(res$partes)) return(res)

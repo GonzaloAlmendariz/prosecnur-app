@@ -148,3 +148,18 @@
   opacity: 0.62;
   transition: opacity var(--motion-dur-base) var(--motion-ease-out) 90ms;
 }
+
+/* "Ajustar alto": sobre el borde de abajo del bloque que deja opciones fuera, a la derecha. No tapa la nota que dice
+   cuáles faltan ni las asas de la esquina y del centro. */
+.tablero-ajustar-alto-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.tablero-ajustar-alto {
+  position: absolute;
+  pointer-events: auto;
+  translate: calc(-100% - var(--pulso-space-3)) -50%;
+}
