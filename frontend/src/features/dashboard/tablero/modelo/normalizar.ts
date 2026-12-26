@@ -1036,7 +1036,7 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
   const conBrecha: Consulta = normBrecha(x.brecha, conBases) ? { ...conBases, brecha: true } : conBases;
   const salto = normSalto(x.salto, conBrecha);
   const conSalto: Consulta = salto ? { ...conBrecha, salto } : conBrecha;
-  // Panorama de públicos y fortalezas y alertas, en el orden de R.
+  // Panorama de públicos y puntajes extremos, en el orden de R.
   const panorama = normPanorama(x.panorama, conSalto);
   const conPanorama: Consulta = panorama ? { ...conSalto, panorama } : conSalto;
   const extremos = normExtremos(x.extremos, conPanorama);
@@ -1194,8 +1194,8 @@ function normPanorama(x: unknown, consulta: Consulta): PanoramaDeConsulta | null
 function normExtremos(x: unknown, consulta: Consulta): ExtremosDeConsulta | null {
   if (esNulo(x)) return null;
   if (!esObjeto(x)) throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'extremos' debe ser un objeto con cuántas preguntas van en cada columna.", "extremos");
-  rechazarAjenas(x, CLAVES_EXTREMOS, "Las fortalezas y alertas de la consulta", "E_TABLERO_CONSULTA");
-  normBateriaIndicador(consulta, "extremos", "Fortalezas y alertas");
+  rechazarAjenas(x, CLAVES_EXTREMOS, "Los puntajes extremos de la consulta", "E_TABLERO_CONSULTA");
+  normBateriaIndicador(consulta, "extremos", "Puntajes extremos");
   const n = esNulo(x.n) ? EXTREMOS_N.defecto : desenvolver(x.n);
   if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > EXTREMOS_N.maximo) {
     throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'extremos.n' debe ser un número entero de 1 a ${EXTREMOS_N.maximo}.`, "extremos.n");

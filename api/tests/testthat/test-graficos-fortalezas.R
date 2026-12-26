@@ -1,6 +1,6 @@
 source("setup-load-all.R")
 
-# ADR 0135, punto 6: fortalezas y alertas. Las n más altas y las n más bajas de un público, lado a lado; la regla por
+# ADR 0135, punto 6: puntajes extremos. Las n más altas y las n más bajas de un público, lado a lado; la regla por
 # defecto es `extremos` y las cifras salen de la misma tabla de indicadores que la regla.
 
 .fo_rep <- function(cnt) rep(c("1", "2", "3", "4", "5", "9"), cnt)
@@ -105,7 +105,7 @@ test_that("con más de ocho filas por columna va el dibujo de respaldo, con la m
   expect_true(.lam_fortalezas_cabe(attr(graficar_fortalezas(d[1:10, ], n = 5), "pulso_espec")))
 })
 
-test_that("el registro ofrece fortalezas y alertas con sus args", {
+test_that("el registro ofrece puntajes extremos con sus args", {
   meta <- .GRAFICADORES_META$p_fortalezas
   expect_identical(meta$titulo_humano, "Puntajes extremos")
   expect_identical(meta$familia_editor, "sintesis"); expect_true(meta$salida_nativa)
@@ -125,7 +125,7 @@ test_that("P38: con una sola base interna `default`, el pie dice encuestas y no 
   expect_false(grepl("default", .fortalezas_nota_base(d$publico, d$filas$n), ignore.case = TRUE))
 })
 
-test_that("P39: el Word arma Fortalezas y alertas con el ancho de su página y los rótulos caben", {
+test_that("P39: el Word arma Puntajes extremos con el ancho de su página y los rótulos caben", {
   skip_if_not_installed("ggplot2")
   expect_equal(.fortalezas_ancho_rotulo(12.3), 2.3, tolerance = 0.01)
   ancho_word <- .std_word("pagina", "ancho_util")

@@ -311,7 +311,7 @@ describe("gráficos de resumen en el panel", () => {
     montar(bloque("barras", "sexo", "b1"));
     abrir();
     const nombres = [...(panel()?.querySelectorAll<HTMLElement>('[data-qa-geometry-group^="tablero/galeria/resumenes"] .tablero-gal-tipo-nombre') ?? [])].map((t) => t.textContent);
-    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Fortalezas y alertas", "Total y línea por nivel", "Cobertura y participación", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
+    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Puntajes extremos", "Total y línea por nivel", "Cobertura y participación", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
     // Panorama pide preguntas de escala; sexo es de una opción.
     expect(tarjeta("Panorama de públicos")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("Pide preguntas de escala.");
     // El estudio de prueba no tiene una pregunta con grupos.

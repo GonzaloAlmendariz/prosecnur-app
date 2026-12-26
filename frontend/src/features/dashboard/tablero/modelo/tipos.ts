@@ -270,7 +270,7 @@ export type Consulta = {
   salto?: SaltoDeConsulta;
   /** Panorama de públicos (`dashboard_tablero_panorama.R`): la batería de `variables` con su mediana y su referencia. */
   panorama?: PanoramaDeConsulta;
-  /** Fortalezas y alertas (`dashboard_tablero_fortalezas.R`): las `n` preguntas más altas y las `n` más bajas. */
+  /** Puntajes extremos (`dashboard_tablero_fortalezas.R`): las `n` preguntas más altas y las `n` más bajas. */
   extremos?: ExtremosDeConsulta;
   /** Total y línea por nivel (`dashboard_tablero_lineas_nivel.R`): una pregunta a lo largo de los niveles de `cruce`. */
   lineas_nivel?: LineasNivelDeConsulta;
