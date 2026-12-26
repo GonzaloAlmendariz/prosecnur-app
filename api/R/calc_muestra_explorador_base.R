@@ -202,7 +202,7 @@ calc_muestra_explorar_base <- function(datos = NULL, sheet = "", filtros = list(
   # el motor no obliga a la superficie a elegir una de las dos formas.
   if (!is.data.frame(datos)) {
     if (!nzchar(path %||% "") || !file.exists(path)) {
-      stop_api(400, "E_CALC_MUESTRA_EXPLORAR_ARCHIVO", "El archivo declarado ya no esta disponible en la sesion.")
+      stop_api(400, "E_CALC_MUESTRA_EXPLORAR_ARCHIVO", "El archivo declarado ya no está disponible en la sesión.")
     }
     datos <- .cm_aulas_read_table(path, if (nzchar(sheet)) sheet else NULL)
   }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { lineasAnadidas, revisarTexto } from '../revisar-redaccion.mjs'
+import { lineasAnadidas, revisarLineas, revisarTexto } from '../revisar-redaccion.mjs'
 
 const reglas = (archivo, texto) => revisarTexto(archivo, texto).map((h) => h.regla)
 
@@ -151,4 +152,34 @@ test('marca la jerga corregida en texto visible, no en identificadores', () => {
   assert.deepEqual(reglas('modelo.ts', "const hueco = campos['hueco'] ?? recetario"), [])
   assert.deepEqual(reglas('Panel.tsx', '<div className="hueco hueco--bool grupo">'), [])
   assert.deepEqual(reglas('Avance.tsx', '<h2>Reporte de avance</h2>'), [])
+})
+
+test('marca corrida, los términos internos y Status, salvo la columna del cliente', () => {
+  assert.deepEqual(reglas('modelo.ts', 'const t = `Corrida guardada ${id}`'), ['jerga'])
+  assert.deepEqual(reglas('Aviso.tsx', '<p>El backend no reconoce el identificador</p>'), ['jerga'])
+  assert.deepEqual(reglas('Estados.tsx', '<h2>Vocabulario de Status</h2>'), ['status'])
+  assert.deepEqual(reglas('modelo.ts', 'const t = "3 valores en la columna Status"'), [])
+  assert.deepEqual(reglas('modelo.ts', 'const t = `En el intento ${corrida.sorteo}`'), [])
+})
+
+test('marca las palabras sin tilde en los avisos, no en claves ni en código', () => {
+  assert.deepEqual(reglas('router.R', 'stop_api(409, "E_X", "Primero genera una seleccion de manzanas.")'), ['sin-tilde'])
+  assert.deepEqual(reglas('auto-updater.cjs', 'message: `Prosecnur ${v} esta listo para instalarse.`'), ['sin-tilde'])
+  assert.deepEqual(reglas('router.R', 'stop_api(409, "E_X", "Primero genera una selección de manzanas.")'), [])
+  assert.deepEqual(reglas('modelo.R', 'x <- df[["codigo"]]; y <- "codigo declarado no coincide con la base"'), [])
+})
+
+// Los avisos de escritorio y del motor quedaban fuera de toda revisión de redacción.
+test('los avisos de escritorio y los errores del motor llevan sus tildes', () => {
+  const raiz = new URL('../../', import.meta.url)
+  const leer = (carpeta, extension) => readdirSync(new URL(carpeta, raiz)).filter((f) => f.endsWith(extension)).map((f) => `${carpeta}${f}`)
+  // Esos valores se escriben así: son los que acepta la petición o el nombre de un archivo.
+  const literales = /\\"ultimo\\"|CAPACITACION|indice\.json/u
+  const deAviso = /stop\(|stop_api\(|_skip\(|_ready\(|\bmessage\s*[=:]|\btitle\s*:|\bdetail\s*:/u
+  const faltas = [...leer('desktop/', '.cjs'), ...leer('api/R/', '.R')].flatMap((archivo) => {
+    const lineas = readFileSync(new URL(archivo, raiz), 'utf8').split('\n')
+    const avisos = lineas.map((texto, i) => ({ numero: i + 1, texto })).filter(({ texto }) => deAviso.test(texto) && !literales.test(texto))
+    return revisarLineas(archivo, avisos).filter((h) => h.regla === 'sin-tilde').map((h) => `${h.archivo}:${h.linea} ${h.fragmento}`)
+  })
+  assert.deepEqual(faltas, [])
 })

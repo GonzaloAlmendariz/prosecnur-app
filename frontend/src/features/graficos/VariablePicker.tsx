@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import { nombrePublico } from "./multiapiladas/temasPublicos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -219,13 +220,13 @@ export default function VariablePicker({
   const enOrden = elegibles(allVars);
   const eligible = [...enOrden.filter((v) => v.graphable !== false), ...enOrden.filter((v) => v.graphable === false)];
   let filtered = eligible;
-  const q = query.trim().toLowerCase();
+  const q = paraBuscar(query);
   if (q) {
     filtered = filtered.filter((v) =>
-      safeText(v.name).toLowerCase().includes(q) ||
-      safeText(v.label).toLowerCase().includes(q) ||
-      safeText(v.seccion).toLowerCase().includes(q) ||
-      safeText(v.list_name).toLowerCase().includes(q),
+      paraBuscar(safeText(v.name)).includes(q) ||
+      paraBuscar(safeText(v.label)).includes(q) ||
+      paraBuscar(safeText(v.seccion)).includes(q) ||
+      paraBuscar(safeText(v.list_name)).includes(q),
     );
   }
   const cuenta = q
@@ -234,7 +235,7 @@ export default function VariablePicker({
   const visibleVars = soloIndicadores ? [] : filtered.slice(0, 120);
   // Con la ranura sólo de indicadores, cuántos ofrece la base con la búsqueda actual (el vacío lleva su texto).
   const indicadoresOfrecidos = indicadores.fase === "lista"
-    ? indicadores.indicadores.filter((i) => !(excluirTiposIndicador ?? []).includes(i.tipo) && (!q || i.nombre.toLowerCase().includes(q))).length
+    ? indicadores.indicadores.filter((i) => !(excluirTiposIndicador ?? []).includes(i.tipo) && (!q || paraBuscar(i.nombre).includes(q))).length
     : null;
   const cuentaDeIndicadores = indicadoresOfrecidos === null ? null : `${formatoConteo(indicadoresOfrecidos)} ${indicadoresOfrecidos === 1 ? "disponible" : "disponibles"}`;
   const baseResuelta = estadoBase.tipo === "base-activa" || estadoBase.tipo === "en-otra-base" ? estadoBase.base : null;

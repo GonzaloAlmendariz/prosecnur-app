@@ -36,7 +36,7 @@
 monitoreo_publicar_destino_interno <- function(sid, s, parsed = list()) {
   snapshot <- s$monitoreo_snapshot %||% NULL
   if (is.null(snapshot) || !is.data.frame(snapshot$data)) {
-    stop_api(409, "E_NO_MONITOREO_DATA", "Sincroniza datos antes de publicar pestanas Prosecnur.")
+    stop_api(409, "E_NO_MONITOREO_DATA", "Sincroniza datos antes de publicar pestañas Prosecnur.")
   }
   cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data)
   spreadsheet_id <- .monitoreo_resolve_publication_spreadsheet_id(parsed, s, "internal")

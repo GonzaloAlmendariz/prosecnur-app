@@ -66,7 +66,7 @@ export function vacioDeResultados(modo: ModoMesa, componentes: readonly CalcMues
       : { titulo: "Ningún actor tiene marco", pista: `Carga el marco de cada actor y calcula. ${motivo}`, accion: { etiqueta: "Ir a Marco", seccion: "marco" } };
   }
   return conMarco
-    ? { titulo: "Falta calcular", pista: `El marco está declarado; calcula el n con los parámetros de Método. ${motivo}`, accion: { etiqueta: "Calcular", seccion: null } }
+    ? { titulo: "Falta calcular", pista: `El marco está declarado. Calcula el n con los parámetros de Método. ${motivo}`, accion: { etiqueta: "Calcular", seccion: null } }
     : { titulo: "Sin marco todavía", pista: `Declara el marco (N) y calcula el n en Método. ${motivo}`, accion: { etiqueta: "Ir a Marco", seccion: "marco" } };
 }
 

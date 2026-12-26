@@ -123,7 +123,7 @@ export function useRegistroDeCampanas() {
         name: name.trim(),
         expected_registry_revision: delBackend?.registry_revision ?? null,
       });
-      if (!out) return { ok: false, mensaje: "Esta versión del backend no registra campañas: abre la de aulas desde la lista." };
+      if (!out) return { ok: false, mensaje: "Esta versión del motor no registra campañas: abre la de aulas desde la lista." };
       poner(out.campaign, out.registry_revision);
       return { ok: true, campana: out.campaign };
     } catch (causa) {
@@ -143,7 +143,7 @@ export function useRegistroDeCampanas() {
         ...(fase ? { fase } : {}),
         expected_registry_revision: delBackend?.registry_revision ?? null,
       });
-      if (!out) return { ok: false, mensaje: "Esta versión del backend no registra campañas territoriales." };
+      if (!out) return { ok: false, mensaje: "Esta versión del motor no registra campañas territoriales." };
       poner(out.campaign, out.registry_revision);
       return { ok: true, campana: out.campaign };
     } catch (causa) {
@@ -157,7 +157,7 @@ export function useRegistroDeCampanas() {
     setOcupado(true);
     try {
       const out = await apiMaterialCampanaCrear({ tipo: "telefonica", name: name.trim(), ...(ronda ?? {}), expected_registry_revision: delBackend?.registry_revision ?? null });
-      if (!out) return { ok: false, mensaje: "Esta versión del backend no registra campañas telefónicas." };
+      if (!out) return { ok: false, mensaje: "Esta versión del motor no registra campañas telefónicas." };
       poner(out.campaign, out.registry_revision);
       return { ok: true, campana: out.campaign };
     } catch (causa) {
@@ -172,7 +172,7 @@ export function useRegistroDeCampanas() {
     setOcupado(true);
     try {
       const out = await apiMaterialCampanaCrear({ tipo: "supervision", name: name.trim(), lote, expected_registry_revision: delBackend?.registry_revision ?? null });
-      if (!out) return { ok: false, mensaje: "Esta versión del backend no registra campañas de supervisión." };
+      if (!out) return { ok: false, mensaje: "Esta versión del motor no registra campañas de supervisión." };
       poner(out.campaign, out.registry_revision);
       return { ok: true, campana: out.campaign };
     } catch (causa) {
@@ -195,7 +195,7 @@ export function useRegistroDeCampanas() {
         ...(cambio.archived !== undefined ? { archived: cambio.archived } : {}),
         expected_registry_revision: delBackend?.registry_revision ?? null,
       });
-      if (!out) return { ok: false, mensaje: "Esta versión del backend no registra campañas: no se puede archivar ni renombrar." };
+      if (!out) return { ok: false, mensaje: "Esta versión del motor no registra campañas: no se puede archivar ni renombrar." };
       poner(out.campaign, out.registry_revision);
       return { ok: true, campana: out.campaign };
     } catch (causa) {
@@ -210,7 +210,7 @@ export function useRegistroDeCampanas() {
     setOcupado(true);
     try {
       const cerradas = await apiMaterialCampanaSeccionCerrada({ id: campana.id, seccion, cerrada });
-      if (!cerradas) return { ok: false, mensaje: "Esta versión del backend no guarda secciones cerradas." };
+      if (!cerradas) return { ok: false, mensaje: "Esta versión del motor no guarda secciones cerradas." };
       const actualizada = { ...campana, secciones_cerradas: cerradas };
       poner(actualizada, delBackend?.registry_revision ?? null);
       return { ok: true, campana: actualizada };

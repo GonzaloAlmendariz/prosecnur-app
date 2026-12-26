@@ -107,13 +107,13 @@ export function ArchivosDelBarrido({ config, campaignId, resumen, sinEntregar, o
   );
 }
 
-/** "10 fichas en A4, una por operador, con sus casos por cuota, el guion y los status". */
+/** "10 fichas en A4, una por operador, con sus casos por cuota, el guion y los estados". */
 export function detalleDeFichas(operadores: number, leyendo: boolean, causa: string): string {
   if (leyendo) return "Leyendo el reparto";
   if (!operadores) return causa || "Ningún operador tiene casos asignados";
   return operadores === 1
-    ? "1 ficha en A4 con los casos por cuota, el guion y los status"
-    : `${formatoConteo(operadores)} fichas en A4, una por operador, con sus casos por cuota, el guion y los status`;
+    ? "1 ficha en A4 con los casos por cuota, el guion y los estados"
+    : `${formatoConteo(operadores)} fichas en A4, una por operador, con sus casos por cuota, el guion y los estados`;
 }
 
 function Fila({ titulo, detalle, children }: { titulo: string; detalle: string; children: ReactNode }) {

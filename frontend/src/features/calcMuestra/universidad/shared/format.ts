@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../lib/busqueda";
 import { safeNumber } from "../../sharedCore";
 
 export type CrossTableSortMode = "total" | "label" | "ordinal" | "faculty";
@@ -73,9 +74,9 @@ export function classroomRowNumber(row: Record<string, unknown> | undefined, key
 }
 
 export function classroomRowSearch(row: Record<string, unknown>, query: string) {
-  const q = query.trim().toLowerCase();
+  const q = paraBuscar(query);
   if (!q) return true;
-  return Object.values(row).some((value) => String(value ?? "").toLowerCase().includes(q));
+  return Object.values(row).some((value) => paraBuscar(String(value ?? "")).includes(q));
 }
 
 export function compareLabels(a: string, b: string) {

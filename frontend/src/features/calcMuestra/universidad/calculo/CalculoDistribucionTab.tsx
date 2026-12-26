@@ -65,7 +65,7 @@ function DistributionState({ state, onIrAAlumnosPorCh }: { state: Exclude<CalcMu
       }
     : state.kind === "legacy"
       ? {
-          title: "Esta corrida es de una versión anterior de la app",
+          title: "Esta selección es de una versión anterior de la app",
           hint: "Ve a Propuestas y recalcula la muestra para ver su distribución.",
           icon: <RefreshCw size={20} aria-hidden="true" />,
         }

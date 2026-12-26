@@ -3,6 +3,7 @@
 // cerradas que el motor propone para ese texto y las cerradas con "Otro" de su sección); debajo, el resto
 // por sección del formulario.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { rotuloSinMarcador, sinMarcadores } from "../sugerenciasModulo";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Dialog } from "../../../components/Dialog";
@@ -15,13 +16,13 @@ import { Link2, Search } from "../../../vendor/lucide-react";
 import { agruparCandidatas, tipoDeFicha } from "./modeloUnidades";
 
 export function candidatasQueCoinciden(candidatas: readonly PreguntaAbierta[], consulta: string): PreguntaAbierta[] {
-  const q = consulta.trim().toLowerCase();
+  const q = paraBuscar(consulta);
   if (!q) return [...candidatas];
   return candidatas.filter(
     (c) =>
-      c.parent.toLowerCase().includes(q) ||
-      c.parent_label.toLowerCase().includes(q) ||
-      textoPlano(c.section_label).toLowerCase().includes(q),
+      paraBuscar(c.parent).includes(q) ||
+      paraBuscar(c.parent_label).includes(q) ||
+      paraBuscar(textoPlano(c.section_label)).includes(q),
   );
 }
 

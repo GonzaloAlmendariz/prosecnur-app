@@ -7,6 +7,7 @@
 //   y en todas las que lo admiten, "Siempre" (`or name = '…'` en la expresión).
 // Una expresión escrita a mano solo se lee. Nunca se escribe el código, la lista ni el rótulo de una opción.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../../api/multiIntegrado";
 import { SlidersHorizontal, Search } from "../../../vendor/lucide-react";
@@ -63,13 +64,13 @@ export function VeEstasOpciones({ a, choices, workbook, respuestas, foco, resalt
     if (workbook && a.porOpcion) escribir(aplicarPorOpcion(workbook, a.fila, a.lista, nuevas, a.porOpcion));
   };
 
-  const q = busca.trim().toLowerCase();
+  const q = paraBuscar(busca);
   // Al elegir una respuesta, lo que el encuestado ve sube al comienzo de la lista (Arequipa: sus 8 provincias antes que
   // las de Amazonas). El orden se fija al cambiar de respuesta: asignar o quitar una opción no la mueve de lugar.
   const [primero, setPrimero] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => { setPrimero(new Set(ve ?? [])); }, [foco, a.lista, JSON.stringify(respuestas)]); // eslint-disable-line react-hooks/exhaustive-deps
   const ordenadas = primero.size ? [...a.opciones.filter((o) => primero.has(o.codigo)), ...a.opciones.filter((o) => !primero.has(o.codigo))] : a.opciones;
-  const filas = ordenadas.filter((o) => (!solo || !ve || ve.has(o.codigo)) && (!q || `${o.codigo} ${o.etiqueta}`.toLowerCase().includes(q)));
+  const filas = ordenadas.filter((o) => (!solo || !ve || ve.has(o.codigo)) && (!q || paraBuscar(`${o.codigo} ${o.etiqueta}`).includes(q)));
 
   const rotuloControl = control === "cascada" ? (etiquetaFoco ? `Con ${etiquetaFoco}` : "Con la respuesta")
     : control === "numero" && comparacion ? ROTULO_NUMERO[comparacion.operador]

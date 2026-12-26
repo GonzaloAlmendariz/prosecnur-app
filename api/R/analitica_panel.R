@@ -933,7 +933,7 @@
       casos_sin_data = 0L,
       casos_vacios = nrow(wide),
       cobertura = 0,
-      observacion = "No se detecto una variable NSE en la base panel. En esta etapa debe agregarse como variable externa antes de exportar.",
+      observacion = "No se detectó una variable NSE en la base panel. En esta etapa debe agregarse como variable externa antes de exportar.",
       stringsAsFactors = FALSE
     ))
   }
@@ -949,7 +949,7 @@
       casos_vacios = sum(!non_empty),
       cobertura = round(sum(non_empty) / max(1L, nrow(wide)), 4),
       observacion = if (any(sin_data)) {
-        "'SIN DATA' se mantiene como categoria oficial de la fuente, no como faltante."
+        "'SIN DATA' se mantiene como categoría oficial de la fuente, no como faltante."
       } else {
         "Variable NSE detectada y conservada en la base panel."
       },
@@ -1198,7 +1198,7 @@
   progress <- progress %||% function(...) invisible(NULL)
   progress("loading", percent = 5, message = "Cargando mediciones del panel...")
   sources <- .analitica_panel_load_sources(sid, cfg_all)
-  progress("building", percent = 35, message = "Construyendo base wide y auditoria...")
+  progress("building", percent = 35, message = "Construyendo base wide y auditoría...")
   built <- .panel_wide_build(sources$data_sources, sources$inst_sources, panel_cfg)
   progress("writing", percent = 75, message = "Escribiendo entregable XLSX...")
   .panel_write_xlsx(built, path_xlsx, ficha_tecnica = list(
@@ -1306,7 +1306,7 @@
         detalles = list(
           "Llave panel" = built$config$key,
           "Mediciones incluidas" = paste(vapply(built$config$waves, function(w) as.character(w$label %||% w$suffix %||% ""), character(1)), collapse = ", "),
-          "Tratamiento de select multiple" = multi_select
+          "Tratamiento de select múltiple" = multi_select
         )
       ), ficha_tecnica)
     ))
@@ -1332,7 +1332,7 @@
                                    multi_select = "dummy_01") {
   ctx <- .panel_wide_dataset(built, multi_select)
   if (!exists(".bases_export_sav", mode = "function")) {
-    stop("El exportador SAV de Bases no esta disponible.", call. = FALSE)
+    stop("El exportador SAV de Bases no está disponible.", call. = FALSE)
   }
   .bases_export_sav(ctx$data, ctx$inst, path_sav, path_sps = path_sps, overrides = overrides)
   invisible(path_sav)
@@ -1826,10 +1826,10 @@
         wb = wb,
         data = data,
         instrumento = attr(data, "instrumento_reporte", exact = TRUE),
-        reporte = "Libro de codigos panel",
+        reporte = "Libro de códigos panel",
         hojas = names(wb),
         detalles = list(
-          "Politica de codigos especiales" = if (length(codigos_cond_chr)) paste(codigos_cond_chr, collapse = ", ") else "No configurada"
+          "Política de códigos especiales" = if (length(codigos_cond_chr)) paste(codigos_cond_chr, collapse = ", ") else "No configurada"
         )
       ),
       ficha_tecnica
@@ -1844,7 +1844,7 @@
 
 .panel_write_package_audit_xlsx <- function(built, path_xlsx) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete 'openxlsx' es necesario para generar auditorias panel.", call. = FALSE)
+    stop("El paquete 'openxlsx' es necesario para generar auditorías panel.", call. = FALSE)
   }
   wb <- openxlsx::createWorkbook()
   sheets <- character(0)
@@ -1919,7 +1919,7 @@
 # titulo/subtitulo se toman de cfg$codebook$titulo_pdf/subtitulo_pdf si existen.
 .panel_export_codebook_pdf <- function(built, path, ficha_tecnica = NULL) {
   if (!exists("reporte_codebook_pdf", mode = "function")) {
-    stop("El generador de libro de codigos PDF no esta disponible.", call. = FALSE)
+    stop("El generador de libro de códigos PDF no está disponible.", call. = FALSE)
   }
   cfg <- .panel_cfg_from_ficha(ficha_tecnica)
   ctx <- .panel_report_context(built)
@@ -1938,7 +1938,7 @@
 
 .panel_export_frequencies_xlsx <- function(built, path, ficha_tecnica = NULL) {
   if (!exists("reporte_frecuencias", mode = "function")) {
-    stop("El generador estandar de frecuencias no esta disponible.", call. = FALSE)
+    stop("El generador estándar de frecuencias no está disponible.", call. = FALSE)
   }
   cfg <- .panel_cfg_from_ficha(ficha_tecnica)
   ctx <- .panel_report_context(built)
@@ -2020,7 +2020,7 @@
 
 .panel_export_crosses_xlsx <- function(built, path, ficha_tecnica = NULL) {
   if (!exists("reporte_cruces", mode = "function")) {
-    stop("El generador estandar de cruces no esta disponible.", call. = FALSE)
+    stop("El generador estándar de cruces no está disponible.", call. = FALSE)
   }
   cfg <- .panel_cfg_from_ficha(ficha_tecnica)
   ctx <- .panel_report_context(built)
@@ -2142,20 +2142,20 @@
   sections <- .panel_report_sections(built, data_report, inst, cfg, numericas, excluidas)
 
   if (isTRUE(built$config$include_codebook) && !exists("reporte_codebook", mode = "function")) {
-    stop("El generador estandar de libro de codigos no esta disponible.", call. = FALSE)
+    stop("El generador estándar de libro de códigos no está disponible.", call. = FALSE)
   }
   if (isTRUE(built$config$include_codebook)) {
-    progress("writing", percent = 78, message = "Generando libro de codigos con el motor de Analitica...")
+    progress("writing", percent = 78, message = "Generando libro de códigos con el motor de Analítica...")
     codebook_path <- file.path(stage, "02_libro_codigos.xlsx")
     .panel_export_codebook_xlsx(built, codebook_path, ficha_tecnica = ficha_tecnica)
     add_file(codebook_path)
   }
 
   if (isTRUE(built$config$include_frequencies) && !exists("reporte_frecuencias", mode = "function")) {
-    stop("El generador estandar de frecuencias no esta disponible.", call. = FALSE)
+    stop("El generador estándar de frecuencias no está disponible.", call. = FALSE)
   }
   if (isTRUE(built$config$include_frequencies)) {
-    progress("writing", percent = 84, message = "Generando frecuencias con el motor de Analitica...")
+    progress("writing", percent = 84, message = "Generando frecuencias con el motor de Analítica...")
     fc <- cfg$frecuencias %||% list()
     freq_path <- file.path(stage, "03_frecuencias.xlsx")
     # Mismo cableado ordinal que `.panel_export_frequencies_xlsx`: la copia
@@ -2180,16 +2180,16 @@
 
   cross_vars <- .panel_report_cross_vars(built, data_report, cfg)
   if (isTRUE(built$config$include_crosses) && length(cross_vars) && !exists("reporte_cruces", mode = "function")) {
-    stop("El generador estandar de cruces no esta disponible.", call. = FALSE)
+    stop("El generador estándar de cruces no está disponible.", call. = FALSE)
   }
   if (isTRUE(built$config$include_crosses) && length(cross_vars)) {
-    progress("writing", percent = 90, message = "Generando cruces con el motor de Analitica...")
+    progress("writing", percent = 90, message = "Generando cruces con el motor de Analítica...")
     cross_path <- file.path(stage, "04_cruces.xlsx")
     .panel_export_crosses_xlsx(built, cross_path, ficha_tecnica = ficha_tecnica)
     add_file(cross_path)
   }
 
-  progress("writing", percent = 95, message = "Generando auditorias y cobertura panel...")
+  progress("writing", percent = 95, message = "Generando auditorías y cobertura panel...")
   audit_path <- file.path(stage, "05_auditoria_panel.xlsx")
   .panel_write_package_audit_xlsx(built, audit_path)
   add_file(audit_path)
@@ -2204,7 +2204,7 @@
   built <- .panel_anonymize_built(built, .panel_cfg_from_ficha(ficha_tecnica))
   if (is.null(progress)) progress <- function(...) invisible(NULL)
   if (identical(options$formato, "paquete")) {
-    progress("writing", percent = 68, message = "Preparando paquete panel con entregables de Analitica...")
+    progress("writing", percent = 68, message = "Preparando paquete panel con entregables de Analítica...")
     .panel_write_standard_package_zip(
       built,
       path,
@@ -2221,10 +2221,10 @@
     progress("writing", percent = 82, message = "Escribiendo base panel wide en CSV...")
     .panel_export_wide_csv(built, path, valores = options$valores, multi_select = options$multi_select, separador = options$separador)
   } else if (identical(options$formato, "libro_codigos")) {
-    progress("writing", percent = 82, message = "Generando libro de codigos panel...")
+    progress("writing", percent = 82, message = "Generando libro de códigos panel...")
     .panel_export_codebook_xlsx(built, path, ficha_tecnica = ficha_tecnica)
   } else if (identical(options$formato, "libro_codigos_pdf")) {
-    progress("writing", percent = 82, message = "Generando libro de codigos panel (PDF)...")
+    progress("writing", percent = 82, message = "Generando libro de códigos panel (PDF)...")
     .panel_export_codebook_pdf(built, path, ficha_tecnica = ficha_tecnica)
   } else if (identical(options$formato, "frecuencias")) {
     progress("writing", percent = 82, message = "Generando frecuencias panel...")
@@ -2233,7 +2233,7 @@
     progress("writing", percent = 82, message = "Generando cruces panel...")
     .panel_export_crosses_xlsx(built, path, ficha_tecnica = ficha_tecnica)
   } else if (identical(options$formato, "auditoria")) {
-    progress("writing", percent = 82, message = "Generando auditoria panel...")
+    progress("writing", percent = 82, message = "Generando auditoría panel...")
     .panel_export_audit_xlsx(built, path, ficha_tecnica = ficha_tecnica)
   } else if (identical(options$formato, "sav")) {
     if (isTRUE(options$incluir_sps)) {

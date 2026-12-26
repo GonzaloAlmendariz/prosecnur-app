@@ -15,11 +15,11 @@
 #' @keywords internal
 .p_serie_cruce <- function(vars, corte, corte_etiqueta, cruce, grupos, titulo, overrides, base, filtros, ...) {
   if (!is.list(vars) || !length(vars) || is.null(names(vars)) || any(!nzchar(trimws(names(vars))))) {
-    .plan_spec_abort("p_serie_temporal(): `vars` debe ser una lista nombrada no vacia; cada nombre es la etiqueta de la linea.")
+    .plan_spec_abort("p_serie_temporal(): `vars` debe ser una lista nombrada no vacía; cada nombre es la etiqueta de la línea.")
   }
   refs <- vapply(vars, function(x) as.character(unlist(x))[1], character(1))
   if (any(is.na(refs) | !nzchar(trimws(refs)))) .plan_spec_abort("p_serie_temporal(): con `cruce`, cada tema declara una pregunta.")
-  if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_serie_temporal(): `corte` debe traer al menos un codigo de la escala.")
+  if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_serie_temporal(): `corte` debe traer al menos un código de la escala.")
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
   k <- list(...)

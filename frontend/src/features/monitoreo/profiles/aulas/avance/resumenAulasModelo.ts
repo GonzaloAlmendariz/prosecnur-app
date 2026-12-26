@@ -426,7 +426,7 @@ function ritmoDe(dashboard: MonitoreoAulasDashboard | null, protagonista: Protag
   const dias1 = diasConCampo === 1 ? "1 día con campo" : `${fmt(diasConCampo)} días con campo`;
   // «El mejor» prometía rendimiento con una cifra de volumen (revisión
   // metodológica, 2026-10-31): se dice lo que es, el día con más efectivas.
-  const resumen = mejor ? `${dias1}; el día con más efectivas, el ${mejor.etiqueta} con ${fmt(mejor.validas)}` : dias1;
+  const resumen = mejor ? `${dias1}. El día con más efectivas, el ${mejor.etiqueta} con ${fmt(mejor.validas)}` : dias1;
   const ultimo = dias[n - 1];
   return {
     tipo: "serie",

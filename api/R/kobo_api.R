@@ -84,10 +84,10 @@ kobo_api_default_base_url <- function() {
 .kobo_api_fetch_json <- function(url, token) {
   if (!nzchar(token)) stop_api(400, "E_KOBO_TOKEN", "Falta el token de KoboToolbox.")
   if (!requireNamespace("curl", quietly = TRUE)) {
-    stop("El paquete R 'curl' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'curl' no está instalado.", call. = FALSE)
   }
   if (!requireNamespace("jsonlite", quietly = TRUE)) {
-    stop("El paquete R 'jsonlite' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'jsonlite' no está instalado.", call. = FALSE)
   }
 
   res <- .kobo_api_fetch_with_retry(url, function() .kobo_api_auth_handle(token))
@@ -109,7 +109,7 @@ kobo_api_default_base_url <- function() {
     stop_api(404, "E_KOBO_NOT_FOUND", "Proyecto Kobo no encontrado. Verifica el asset UID.")
   }
   if (res$status_code >= 400L) {
-    stop(sprintf("KoboToolbox devolvio HTTP %d: %s", res$status_code, body), call. = FALSE)
+    stop(sprintf("KoboToolbox devolvió HTTP %d: %s", res$status_code, body), call. = FALSE)
   }
 
   # **El ultimo escalon del mismo patron, y estaba sin cubrir.** Este archivo ya
@@ -139,10 +139,10 @@ kobo_api_default_base_url <- function() {
                                    fail = TRUE) {
   if (!nzchar(token)) stop_api(400, "E_KOBO_TOKEN", "Falta el token de KoboToolbox.")
   if (!requireNamespace("curl", quietly = TRUE)) {
-    stop("El paquete R 'curl' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'curl' no está instalado.", call. = FALSE)
   }
   if (!requireNamespace("jsonlite", quietly = TRUE)) {
-    stop("El paquete R 'jsonlite' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'jsonlite' no está instalado.", call. = FALSE)
   }
 
   h <- .kobo_api_auth_handle(token)
@@ -196,7 +196,7 @@ kobo_api_default_base_url <- function() {
     if (res$status_code == 404L) {
       stop_api(404, "E_KOBO_NOT_FOUND", "Proyecto o endpoint Kobo no encontrado.")
     }
-    stop(sprintf("KoboToolbox devolvio HTTP %d: %s", res$status_code, body), call. = FALSE)
+    stop(sprintf("KoboToolbox devolvió HTTP %d: %s", res$status_code, body), call. = FALSE)
   }
   list(ok = ok, status_code = as.integer(res$status_code), body = body, parsed = parsed, url = url)
 }
@@ -216,7 +216,7 @@ kobo_api_default_base_url <- function() {
   }
   if (!is.list(query)) return("")
   if (!requireNamespace("jsonlite", quietly = TRUE)) {
-    stop("El paquete R 'jsonlite' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'jsonlite' no está instalado.", call. = FALSE)
   }
   as.character(jsonlite::toJSON(query, auto_unbox = TRUE, null = "null"))
 }
@@ -332,7 +332,7 @@ kobo_api_import_xlsform <- function(path,
       validation <- kobo_api_validate_import_response(parsed, stage = "accepted")
       if (!isTRUE(validation$ok)) {
         stop(
-          paste("Kobo devolvio una respuesta de importacion no valida:", paste(validation$errors, collapse = ", ")),
+          paste("Kobo devolvió una respuesta de importación no valida:", paste(validation$errors, collapse = ", ")),
           call. = FALSE
         )
       }
@@ -342,7 +342,7 @@ kobo_api_import_xlsform <- function(path,
     errors <- c(errors, sprintf("%s HTTP %s: %s", endpoint, res$status_code, res$body))
     if (!res$status_code %in% c(404L, 405L)) break
   }
-  stop(paste("Kobo no acepto la importacion XLSForm.", paste(errors, collapse = " | ")), call. = FALSE)
+  stop(paste("Kobo no aceptó la importación XLSForm.", paste(errors, collapse = " | ")), call. = FALSE)
 }
 
 kobo_api_poll_import <- function(import_payload,
@@ -368,7 +368,7 @@ kobo_api_poll_import <- function(import_payload,
         validation <- kobo_api_validate_import_response(payload, stage = "completed")
         if (!isTRUE(validation$ok)) {
           stop(
-            paste("Kobo devolvio un resultado de importacion no valido:", paste(validation$errors, collapse = ", ")),
+            paste("Kobo devolvió un resultado de importación no válido:", paste(validation$errors, collapse = ", ")),
             call. = FALSE
           )
         }
@@ -422,7 +422,7 @@ kobo_api_deploy_asset <- function(asset_uid,
   validation <- kobo_api_validate_deploy_response(payload, asset_uid = uid)
   if (!isTRUE(validation$ok)) {
     stop(
-      paste("Kobo devolvio una respuesta de despliegue no valida:", paste(validation$errors, collapse = ", ")),
+      paste("Kobo devolvió una respuesta de despliegue no valida:", paste(validation$errors, collapse = ", ")),
       call. = FALSE
     )
   }
@@ -550,7 +550,7 @@ kobo_api_fetch_assets <- function(token,
     next_value <- trimws(as.character(payload[["next"]] %||% "")[1])
     if (!nzchar(next_value)) break
     if (is.finite(max_pages) && page >= max_pages) {
-      stop("Se alcanzo el limite de paginas configurado para los assets Kobo.", call. = FALSE)
+      stop("Se alcanzó el límite de páginas configurado para los assets Kobo.", call. = FALSE)
     }
     next_url <- .kobo_api_absolute_url(next_value, base_url)
   }
@@ -623,13 +623,13 @@ kobo_api_fetch_all_asset_data <- function(asset_uid,
     total <- suppressWarnings(as.integer(payload$count %||% total))
     if (!is.null(progress)) {
       progress(length(out), if (is.finite(total)) total else NA_integer_,
-               sprintf("Kobo: pagina %d, %d registros recibidos", page, length(out)))
+               sprintf("Kobo: página %d, %d registros recibidos", page, length(out)))
     }
     next_url <- payload[["next"]] %||% NULL
     if (is.null(next_url) || !nzchar(as.character(next_url))) break
     page <- page + 1L
     if (page > max_pages) {
-      stop("Se alcanzo el limite de paginas configurado para Kobo.", call. = FALSE)
+      stop("Se alcanzó el límite de páginas configurado para Kobo.", call. = FALSE)
     }
   }
 
@@ -644,7 +644,7 @@ kobo_api_fetch_all_asset_data <- function(asset_uid,
 kobo_api_flatten_results <- function(results) {
   if (is.null(results) || !length(results)) return(data.frame())
   if (!requireNamespace("jsonlite", quietly = TRUE)) {
-    stop("El paquete R 'jsonlite' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'jsonlite' no está instalado.", call. = FALSE)
   }
   df <- tryCatch(
     jsonlite::fromJSON(

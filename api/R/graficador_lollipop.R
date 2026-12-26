@@ -87,7 +87,7 @@ graficar_lollipop <- function(
   )
   df <- df[!is.na(df$.cat) & nzchar(trimws(df$.cat)), , drop = FALSE]
   df <- df[is.finite(df$.valor), , drop = FALSE]
-  if (!nrow(df)) stop("No quedan categorias con valor utilizable.", call. = FALSE)
+  if (!nrow(df)) stop("No quedan categorías con valor utilizable.", call. = FALSE)
   if (identical(escala_valor, "proporcion_1")) df$.valor <- df$.valor * 100
 
   df <- switch(

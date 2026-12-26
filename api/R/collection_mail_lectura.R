@@ -119,7 +119,7 @@
       sin <- any(vapply(tablas, function(t) isTRUE(t$sin_encabezado), NA))
       if (!length(con_correo) && sin) {
         stop_api(422, "E_COLLECTION_MAIL_RECIPIENTS_NO_HEADER",
-                 "La primera fila parece un destinatario; agrega una fila de encabezados.")
+                 "La primera fila parece un destinatario. Agrega una fila de encabezados.")
       }
       candidatas <- if (length(con_correo)) con_correo else legibles
       if (!length(candidatas)) {

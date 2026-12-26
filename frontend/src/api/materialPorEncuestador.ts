@@ -64,7 +64,7 @@ const textos = (v: unknown): string[] => lista(v).map(texto).filter(Boolean);
 export function normalizarMaterialPorEncuestador(crudo: unknown): MaterialPorEncuestador {
   const o = registro(crudo);
   const op = registro(o.opciones);
-  if (!Array.isArray(o.personas)) throw new Error("El backend devolvió un reparto por encuestador inválido.");
+  if (!Array.isArray(o.personas)) throw new Error("El motor devolvió un reparto por encuestador inválido.");
   return {
     kind: texto(o.kind) === "cuotas" ? "cuotas" : "ump",
     stale: uno(o.stale) === true,

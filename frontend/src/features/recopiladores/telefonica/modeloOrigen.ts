@@ -1,4 +1,4 @@
-// Origen de la campaña telefónica (ADR 0155 §4): el catálogo de Status agrupado por
+// Origen de la campaña telefónica (ADR 0155 §4): el catálogo de estados agrupado por
 // clase y la lista de operadores. Funciones puras; la vista sólo pinta y guarda con
 // el PUT de la configuración, que conserva el orden del catálogo, la clase y la definición
 // de cada status (collection_campaigns_telefonica.R). Ese PUT reemplaza el catálogo entero:
@@ -47,7 +47,7 @@ export function claseDelDestino(destino: string, catalogo: readonly StatusDelBar
 
 export type StatusEnColumna = StatusDelBarrido & { orden: number };
 
-/** Cada clase con sus status y el número de orden en la lista completa (1 en adelante). */
+/** Cada clase con sus estados y el número de orden en la lista completa (1 en adelante). */
 export function agruparPorClase(catalogo: readonly StatusDelBarrido[]): Record<ClaseDeStatus, StatusEnColumna[]> {
   const grupos: Record<ClaseDeStatus, StatusEnColumna[]> = { efectiva: [], pendiente: [], no_contacto: [], rechazo: [], invalido: [] };
   catalogo.forEach((s, i) => { grupos[s.clase].push({ ...s, orden: i + 1 }); });
@@ -55,7 +55,7 @@ export function agruparPorClase(catalogo: readonly StatusDelBarrido[]): Record<C
 }
 
 /**
- * El catálogo con un status en otra clase; el orden de la lista no cambia. Devuelve
+ * El catálogo con un estado en otra clase; el orden de la lista no cambia. Devuelve
  * `null` si no hay nada que guardar (código desconocido o misma clase).
  */
 export function moverDeClase(catalogo: readonly StatusDelBarrido[], codigo: string, clase: ClaseDeStatus): StatusDelBarrido[] | null {
@@ -69,7 +69,7 @@ function copiaDeStatus(s: StatusDelBarrido, cambio: Partial<Pick<StatusDelBarrid
   return { codigo: s.codigo, status: s.status, clase: cambio.clase ?? s.clase, definicion: cambio.definicion ?? s.definicion };
 }
 
-// ---- Definición de cada status ------------------------------------------------------------------------------
+// ---- Definición de cada estado ------------------------------------------------------------------------------
 
 /** El aviso de una definición demasiado larga, o `null` si cabe. */
 export function avisoDeDefinicion(texto: string): string | null {
@@ -81,7 +81,7 @@ export function avisoDeDefinicion(texto: string): string | null {
 export type CambioDeDefinicion = { catalogo: StatusDelBarrido[] } | { error: string } | null;
 
 /**
- * El catálogo con la definición de un status, recortada. `null` si no hay nada que
+ * El catálogo con la definición de un estado, recortada. `null` si no hay nada que
  * guardar (código desconocido o el mismo texto); `error` si pasa del límite de R.
  */
 export function definirStatus(catalogo: readonly StatusDelBarrido[], codigo: string, texto: string): CambioDeDefinicion {
@@ -95,14 +95,14 @@ export function definirStatus(catalogo: readonly StatusDelBarrido[], codigo: str
 
 const indicePorCodigo = (estandar: readonly DefinicionEstandar[]) => new Map(estandar.map((d) => [d.codigo, d.definicion]));
 
-/** Cuántos status sin definición tienen una estándar para su código. */
+/** Cuántos estados sin definición tienen una estándar para su código. */
 export function porCompletarConEstandar(catalogo: readonly StatusDelBarrido[], estandar: readonly DefinicionEstandar[]): number {
   const indice = indicePorCodigo(estandar);
   return catalogo.filter((s) => !s.definicion && Boolean(indice.get(s.codigo))).length;
 }
 
 /**
- * El catálogo con la definición estándar en cada status vacío cuyo código la tiene. Se
+ * El catálogo con la definición estándar en cada estado vacío cuyo código la tiene. Se
  * empareja por código, nunca por la etiqueta, y lo escrito no se toca. `null` si no hay
  * nada que completar.
  */
@@ -144,7 +144,7 @@ export function mismoCatalogo(a: readonly StatusDelBarrido[], b: readonly Status
 }
 
 export type EstadoDelTablero = {
-  /** El status con el editor abierto. */
+  /** El estado con el editor abierto. */
   abierto: string | null;
   /** Las operaciones del PUT que viaja; `null` si no hay ninguno. */
   enVuelo: readonly OperacionDeStatus[] | null;

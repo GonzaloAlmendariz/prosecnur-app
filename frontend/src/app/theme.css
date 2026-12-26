@@ -14281,7 +14281,8 @@ body.pulso-outline-drag-active .pulso-xlsform-frame .pulso-focus-workspace {
   background: var(--pulso-surface);
 }
 
-.pulso-diagnostics-popover-item {
+.pulso-diagnostics-popover-item,
+.pulso-diagnostics-popover-notas {
   display: flex;
   align-items: flex-start;
   gap: 10px;

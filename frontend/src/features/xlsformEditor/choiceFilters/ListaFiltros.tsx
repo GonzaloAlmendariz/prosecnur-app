@@ -1,6 +1,7 @@
 // Lista de filtros (rediseño 2026-11-19): buscador y dos grupos, "Por revisar" y "Sin problemas". Cada filtro dice
 // la pregunta, de qué depende en una línea, su forma, cuántos avisos tiene y su código. Elegir fija el `foco`.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "../../../vendor/lucide-react";
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -42,8 +43,8 @@ export function ListaFiltros({ filtros, actual, idDetalle, onElegir }: Props) {
   useEffect(() => {
     raiz.current?.querySelector(".xcf-item.is-elegido")?.scrollIntoView?.({ block: "nearest" });
   }, [actual]);
-  const q = busca.trim().toLowerCase();
-  const visibles = q ? filtros.filter((f) => `${f.pregunta} ${f.etiqueta} ${nombreDeTipo(f)}`.toLowerCase().includes(q)) : filtros;
+  const q = paraBuscar(busca);
+  const visibles = q ? filtros.filter((f) => paraBuscar(`${f.pregunta} ${f.etiqueta} ${nombreDeTipo(f)}`).includes(q)) : filtros;
   const porRevisar = visibles.filter((f) => f.estado.clase !== "ok");
   const enOrden = visibles.filter((f) => f.estado.clase === "ok");
 

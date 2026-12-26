@@ -1004,7 +1004,7 @@ codif_matrix_patch_case <- function(sid, base, variable, id_caso, codigo, etique
   etiqueta <- .codif_config_scalar(etiqueta, "")
   from_codigo <- .codif_config_scalar(from_codigo, "")
   if (!nzchar(base) || !nzchar(variable) || !nzchar(id_caso) || !nzchar(codigo) || !nzchar(etiqueta)) {
-    stop_api(400, "E_CODIF_MATRIX_CASE_PATCH", "Faltan base, variable, id_caso, codigo o etiqueta.")
+    stop_api(400, "E_CODIF_MATRIX_CASE_PATCH", "Faltan base, variable, id_caso, código o etiqueta.")
   }
   .codif_matrix_selected_bases(sid, base)
   all_grupos <- codif_get(sid, "grupos_recod", source = base) %||% list()
@@ -1436,15 +1436,15 @@ codif_matrix_patch_case <- function(sid, base, variable, id_caso, codigo, etique
       )
       .codif_matrix_write_help_comment(
         wb, sheet, current_col + 1L, 2L,
-        "Texto libre original. Sirve como evidencia para decidir el codigo y la categoria; no es necesario corregirlo aqui."
+        "Texto libre original. Sirve como evidencia para decidir el código y la categoría; no es necesario corregirlo aquí."
       )
       .codif_matrix_write_help_comment(
         wb, sheet, current_col + 2L, 2L,
-        "Escribe o ajusta el codigo final de la categoria. Un mismo caso puede aparecer en varias filas si necesita varios codigos."
+        "Escribe o ajusta el código final de la categoría. Un mismo caso puede aparecer en varias filas si necesita varios códigos."
       )
       .codif_matrix_write_help_comment(
         wb, sheet, current_col + 3L, 2L,
-        "Escribe la categoria final exactamente como quieres que quede en Prosecnur. 'Otro' y 'No contesta' son categorias validas si las defines aqui; Prosecnur no las agrega por su cuenta."
+        "Escribe la categoría final exactamente como quieres que quede en Prosecnur. 'Otro' y 'No contesta' son categorías válidas si las defines aquí; Prosecnur no las agrega por su cuenta."
       )
       if (isTRUE(include_obs)) {
         .codif_matrix_write_help_comment(

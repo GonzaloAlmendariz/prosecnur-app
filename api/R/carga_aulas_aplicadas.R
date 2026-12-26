@@ -225,7 +225,7 @@ aulas_aplicadas_a_partes <- function(df, titulos) {
 #' @export
 aulas_aplicadas_leer <- function(path, hoja = "Aulas Aplicadas (Campo)") {
   if (!file.exists(path)) {
-    stop_api(400, "E_AULAS_APLICADAS_NO_EXISTE", "No se encontro el libro de aulas aplicadas.")
+    stop_api(400, "E_AULAS_APLICADAS_NO_EXISTE", "No se encontró el libro de aulas aplicadas.")
   }
   hojas <- tryCatch(readxl::excel_sheets(path), error = function(e) character(0))
   if (!hoja %in% hojas) {

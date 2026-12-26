@@ -29,7 +29,7 @@ const CAMPOS: ReadonlyArray<{ campo: CampoDeTextoDelLibro; placeholder: string; 
 /** Una vez sobre la tabla: repetido en cada fila no decía cuántos faltan. */
 export function avisoSinDefinicion(status: ConfigTelefonica["status"]): string | null {
   const n = status.filter((s) => !s.definicion.trim()).length;
-  return n ? `${formatoConteo(n)} de ${formatoConteo(status.length)} status sin definición. Se escriben en Status del barrido.` : null;
+  return n ? `${formatoConteo(n)} de ${formatoConteo(status.length)} estados sin definición. Se escriben en Estados del barrido.` : null;
 }
 
 export function HojaInformacion({ config, guardar }: Props) {
@@ -39,7 +39,7 @@ export function HojaInformacion({ config, guardar }: Props) {
     <div className="rec-tel-libro-hoja-cuerpo">
       <p className="rec-terr-nota rec-tel-libro-aviso">
         <span className="rec-tel-libro-chip">Protegida entera</span>
-        Va junto a Barrido; el operador la consulta para el enlace, el speech y qué significa cada status.
+        Va junto a Barrido; el operador la consulta para el enlace, el speech y qué significa cada estado.
       </p>
       <div className="rec-tel-libro-info" data-qa-geometry-group="material-campo/telefonica/libro/informacion" data-qa-geometry-contract="intrinsic">
         <PulsoFieldRow className="rec-tel-libro-campos" geometryGroup="material-campo/telefonica/libro/campos">
@@ -55,7 +55,7 @@ export function HojaInformacion({ config, guardar }: Props) {
           ))}
         </PulsoFieldRow>
         <section className="rec-tel-libro-status" aria-labelledby={idTitulo}>
-          <h4 id={idTitulo}>Status y su definición</h4>
+          <h4 id={idTitulo}>Estados y su definición</h4>
           {faltan ? <p className="rec-terr-nota">{faltan}</p> : null}
           <div className="rec-tel-libro-tabla">
             <div className="rec-tel-libro-tabla-cabeza" aria-hidden>
@@ -63,14 +63,14 @@ export function HojaInformacion({ config, guardar }: Props) {
               <span>Definición</span>
             </div>
             {config.status.length ? (
-              <dl data-qa-geometry-exento="celdas de la tabla Status y Definición">
+              <dl data-qa-geometry-exento="celdas de la tabla de estados y definiciones">
                 {config.status.flatMap((s) => [
                   <dt key={`${s.codigo}-n`}>{s.status}</dt>,
                   <dd key={`${s.codigo}-d`} className={s.definicion ? undefined : "is-vacia"}>{s.definicion || <span className="pulso-sr-only">Sin definición</span>}</dd>,
                 ])}
               </dl>
             ) : (
-              <p className="rec-tel-libro-vacio">Sin status en el catálogo; se agregan en Status del barrido</p>
+              <p className="rec-tel-libro-vacio">Sin estados en el catálogo; se agregan en Estados del barrido</p>
             )}
           </div>
         </section>

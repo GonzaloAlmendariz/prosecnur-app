@@ -270,7 +270,7 @@ test_that("(d) la ficha técnica de una base hija refleja el grano de instancia"
     kind = "instancia", n_instancias = 3L, n_personas = 2L,
     repeat_group = "rep_servicios", parent_base = "madre")
   rows <- .ficha_tecnica_rows(data = df, instrumento = inst, reporte = "Base de datos")
-  detalle_muestra <- rows$Detalle[rows$Campo == "Tamano de la muestra"]
+  detalle_muestra <- rows$Detalle[rows$Campo == "Tamaño de la muestra"]
   expect_length(detalle_muestra, 1L)
   expect_match(detalle_muestra, "3 respuestas")
   expect_match(detalle_muestra, "2 encuestas")
@@ -279,7 +279,7 @@ test_that("(d) la ficha técnica de una base hija refleja el grano de instancia"
   # Sin grano (base normal): la ficha no menciona instancias.
   inst_normal <- .re_child_inst()
   rows_n <- .ficha_tecnica_rows(data = df, instrumento = inst_normal, reporte = "Base de datos")
-  detalle_normal <- rows_n$Detalle[rows_n$Campo == "Tamano de la muestra"]
+  detalle_normal <- rows_n$Detalle[rows_n$Campo == "Tamaño de la muestra"]
   expect_false(grepl("respuestas correspondientes", detalle_normal))
 })
 

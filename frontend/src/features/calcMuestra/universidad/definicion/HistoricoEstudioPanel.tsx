@@ -665,13 +665,13 @@ function MatrizCadenas({
         aria-label="Historia de cada cadena de reemplazo, por facultad"
       >
         <div className="cmv2-hist-matriz-head" role="row">
-          <span role="columnheader">Titular sorteado</span>
+          <span role="columnheader">Titular seleccionado</span>
           {encabezados.map((etiqueta, i) => (
             <span
               key={etiqueta}
               role="columnheader"
               {...tip({ titulo: i === 0 ? "Titular" : `Reemplazo ${i}`,
-                nota: i === 0 ? "El curso-horario que salió sorteado" : "Entra sólo si se cae el escalón anterior" })}
+                nota: i === 0 ? "El curso-horario que salió seleccionado" : "Entra sólo si se cae el escalón anterior" })}
             >
               {etiqueta}
             </span>
@@ -1327,7 +1327,7 @@ export function HistoricoEstudioPanel({
               })()}
             </h4>
             <p>
-              El diseño sortea, para cada puesto de la muestra, un curso-horario titular y una
+              El diseño selecciona al azar, para cada puesto de la muestra, un curso-horario titular y una
               cadena de suplentes por si ese se cae. Una fila por titular, una columna por escalón
               de su cadena.
             </p>

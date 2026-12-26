@@ -2,6 +2,7 @@
 // texto con sus huecos, los atributos que los llenan, la pregunta y su escala. A la derecha, una viñeta sorteada tal
 // como la verá el encuestado, y se inserta o, si ya existe, se reemplaza con sus mismos nombres.
 
+import { formatoDecimalFijo } from "../../../lib/formatoNumero";
 import { useMemo, useReducer, useRef, useState } from "react";
 import { Shuffle } from "../../../vendor/lucide-react";
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
@@ -11,7 +12,7 @@ import { calcularValores, semillaNueva } from "../shell/simulador/calculosPrueba
 import type { BuilderNode } from "../types";
 import { reducirVinetas } from "./estadoPanelConjoint";
 import { EditorAtributos } from "./EditorAtributos";
-import { generarVinetas, validarVinetas, vinetasIniciales, type DisenoVinetas } from "./modeloVinetas";
+import { generarVinetas, repeticionDeVinetas, validarVinetas, vinetasIniciales, type DisenoVinetas } from "./modeloVinetas";
 import "./panelConjoint.css";
 
 /** Una viñeta sorteada del diseño, con los huecos ya llenos. */
@@ -28,6 +29,14 @@ function vinetaDeMuestra(d: DisenoVinetas, semilla: number): string | null {
   const valores = calcularValores(nodos, {}, semilla);
   const texto = survey.find((f) => f.name.endsWith("_texto"))?.label ?? "";
   return renderMarkdownInline(texto.replace(/\$\{([^}]+)\}/g, (_m, n: string) => valores[n] ?? ""));
+}
+
+/** Qué tan seguido una persona vería la misma viñeta dos veces. */
+export function textoVinetasRepetidas(d: Pick<DisenoVinetas, "vinetas" | "atributos">): string {
+  const { combinaciones, parteConRepetidas } = repeticionDeVinetas(d);
+  const posibles = `${combinaciones} ${combinaciones === 1 ? "combinación posible" : "combinaciones posibles"}`;
+  if (d.vinetas > combinaciones) return `Las combinaciones no alcanzan: hay ${posibles} para ${d.vinetas} viñetas por persona, y todas las personas verán alguna repetida.`;
+  return `Con ${posibles} y ${d.vinetas} ${d.vinetas === 1 ? "viñeta" : "viñetas"} por persona, el ${formatoDecimalFijo(parteConRepetidas * 100, 1)} % de las personas verá alguna repetida.`;
 }
 
 export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
@@ -67,6 +76,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
       el?.setSelectionRange(desde + hueco.length, desde + hueco.length);
     });
   };
+  const repetidas = useMemo(() => (problemas.length || d.vinetas < 2 ? null : textoVinetasRepetidas(d)), [d, problemas]);
   const insertar = () => setRechazo(onInsertar({ ...d, intro: d.intro?.trim() || undefined }));
 
   return (
@@ -112,9 +122,10 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-vi-atributos">3. Atributos</h3>
           <p className="xfe-conjoint__explica">
             Cada viñeta toma al azar un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma
-            probabilidad; con pesos, la selección aleatoria los respeta.
+            probabilidad. Con pesos, la selección aleatoria los respeta.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />
+          {repetidas ? <p className="xfe-conjoint__explica" role="status">{repetidas}</p> : null}
         </section>
 
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vi-escala">

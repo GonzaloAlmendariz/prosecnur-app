@@ -345,8 +345,8 @@
     nombre <- .aviso_nombre_icono(ref, icon_registry)
     .aviso_detalle("ícono no disponible: ref=", ref, " ruta=", path)   # al `.err` del job; el aviso no lleva el id
     .pulso_aviso(.aviso_en_lamina(
-      sprintf("su ícono%s ya no está en el catálogo de íconos y sale sin él. Vuelve a subirlo en Identidad > Íconos si lo necesitas.", nombre),
-      sin_contexto = sprintf("Un ícono%s elegido para una lámina ya no está en el catálogo de íconos y esa lámina sale sin él. Vuelve a subirlo en Identidad > Íconos si lo necesitas.", nombre)
+      sprintf("su ícono%s ya no está en el catálogo de íconos y sale sin él. Vuelve a subirlo en Gráficos, Formato, Íconos propios si lo necesitas.", nombre),
+      sin_contexto = sprintf("Un ícono%s elegido para una lámina ya no está en el catálogo de íconos y esa lámina sale sin él. Vuelve a subirlo en Gráficos, Formato, Íconos propios si lo necesitas.", nombre)
     ))
     return(NULL)
   }
@@ -382,8 +382,8 @@
     # tener razón. Ahora la UI la tiene.
     .aviso_detalle("ícono requerido ausente en ", tipo, "; se usa builtin:users")
     .pulso_aviso(.aviso_en_lamina(
-      "necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Identidad > Íconos.",
-      sin_contexto = sprintf("Una lámina «%s» necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Identidad > Íconos.", .aviso_tipo_lamina(tipo))
+      "necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Gráficos, Formato, Íconos propios.",
+      sin_contexto = sprintf("Una lámina «%s» necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Gráficos, Formato, Íconos propios.", .aviso_tipo_lamina(tipo))
     ))
     payload$icono <- tryCatch(
       p_ggplot_raw(.graficos_builtin_icon_plot("builtin:users")),
@@ -392,7 +392,7 @@
     if (is.null(payload$icono)) {
       stop(
         sprintf(
-          "La lámina «%s» requiere un ícono. Elige un PNG en Identidad > Íconos.",
+          "La lámina «%s» requiere un ícono. Elige un PNG en Gráficos, Formato, Íconos propios.",
           .aviso_tipo_lamina(tipo)
         ),
         call. = FALSE
@@ -1063,7 +1063,7 @@
 
 .graficos_blank_graph_element <- function() {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
-    stop("Se requiere el paquete 'ggplot2' para crear placeholders de graficos vacios.", call. = FALSE)
+    stop("Se requiere el paquete 'ggplot2' para crear placeholders de gráficos vacíos.", call. = FALSE)
   }
   p_ggplot_raw(ggplot2::ggplot() + ggplot2::theme_void())
 }
@@ -2395,7 +2395,7 @@
     } else if (soffice_available) {
       "Se encontró LibreOffice, pero falta el rasterizador de PDF (pdftools o pdftoppm): la vista previa saldría vacía."
     } else {
-      "No se encontro renderer headless. Configura LibreOffice/soffice o un renderer interno de desarrollo."
+      "No se encontró renderer headless. Configura LibreOffice/soffice o un renderer interno de desarrollo."
     },
     renderers = list(
       list(
@@ -3194,7 +3194,7 @@ mount_graficos <- function(pr) {
       for (base in bases) {
         cfg <- .graficos_effective_config_for_base(sid, base, s = s)
         if (!.graficos_config_has_slides(cfg)) {
-          errors <- c(errors, sprintf("Base '%s': no tiene un plan de graficos guardado.", base))
+          errors <- c(errors, sprintf("Base '%s': no tiene un plan de gráficos guardado.", base))
           next
         }
         plan_b <- .normalize_plan(cfg$plan)
@@ -3282,7 +3282,7 @@ mount_graficos <- function(pr) {
       # Qué ícono elige el motor para cada texto y por qué (capítulos del índice, actores del objetivo, filas de la ficha).
       crudo <- .graficos_body_sin_simplificar(req, c("contexto", "textos")) %||% list()
       contexto <- as.character(unlist(crudo$contexto) %||% "capitulo")[1]
-      if (!contexto %in% names(.LAM_ICONOS_REGLAS)) stop_api(400, "E_BAD_ICONO_CONTEXTO", "«contexto» debe ser capitulo, actor o ficha.")
+      if (!contexto %in% names(.LAM_ICONOS_REGLAS)) stop_api(400, "E_BAD_ICONO_CONTEXTO", "«contexto» debe ser capítulo, actor o ficha.")
       textos <- as.character(unlist(crudo$textos) %||% character(0))
       list(ok = TRUE, contexto = contexto, elecciones = lapply(textos, function(t) c(list(texto = t), .lam_icono_elegir(t, contexto))))
     })) |>

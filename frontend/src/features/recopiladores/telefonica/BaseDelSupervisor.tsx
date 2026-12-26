@@ -147,7 +147,7 @@ export function BaseDelSupervisor({ primeras = [], sup, columnas, config }: Prop
         title={<><Table2 size={16} aria-hidden /> Vista previa de la base</>}
       >
         <p className="rec-terr-nota">
-          {primeras.length ? "Ejemplo con los primeros casos de la campaña; cada corte lleva los suyos. " : ""}El Status de la supervisión usa la
+          {primeras.length ? "Ejemplo con los primeros casos de la campaña. Cada corte lleva los suyos. " : ""}El Status de la supervisión usa la
           misma lista del barrido. Monitoreo lee el Status final.
         </p>
         <figure className="rec-tel-libro-figura">
@@ -197,7 +197,7 @@ export function BaseDelSupervisor({ primeras = [], sup, columnas, config }: Prop
           <p className="rec-terr-nota" role="status">Leyendo las columnas</p>
         ) : (
           <div className="rec-sup-vacio">
-            <EstadoVacio tamano="compacto" icono={<ListChecks size={20} />} titulo="Sin columnas de la supervisión" descripcion={columnas.error || "El backend no devolvió las columnas."} />
+            <EstadoVacio tamano="compacto" icono={<ListChecks size={20} />} titulo="Sin columnas de la supervisión" descripcion={columnas.error || "El motor no devolvió las columnas."} />
           </div>
         )}
         {c && columnas.error ? <p className="rec-terr-error" role="alert">{columnas.error}</p> : null}

@@ -161,7 +161,7 @@
     # Una muestra sorteada antes del reparto de cuotas por ficha no trae celdas: se dice por qué.
     if (!length(cel)) {
       openxlsx::writeData(wb, hoja, paste("La muestra enviada no trae cuotas por ficha, así que las efectivas van en una sola columna.",
-                                          "Para anotarlas por sexo y edad, vuelve a sortear y a enviar la muestra desde Hojas de ruta."),
+                                          "Para anotarlas por sexo y edad, repite la selección y vuelve a enviar la muestra desde Hojas de ruta."),
                           startRow = 3)
     }
     openxlsx::addStyle(wb, hoja, openxlsx::createStyle(fontSize = 14, textDecoration = "bold"), rows = 1, cols = 1)

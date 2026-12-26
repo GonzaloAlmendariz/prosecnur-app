@@ -211,7 +211,8 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
         gap: 10,
         padding: "10px 12px",
         borderRadius: 10,
-        background: meta.bg,
+        // Los fondos de estado son translúcidos: sin la superficie debajo, el texto de la ficha se lee a través.
+        background: `linear-gradient(${meta.bg}, ${meta.bg}), var(--pulso-surface)`,
         border: `1px solid ${meta.border}`,
         boxShadow: "0 8px 24px rgba(15,23,42,0.12)",
         color: "var(--pulso-text)",

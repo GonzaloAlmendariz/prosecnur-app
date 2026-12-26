@@ -4,6 +4,15 @@
 
 export type SettingsTab = "project" | "appearance" | "connections" | "notes" | "credits";
 
+/** El nombre de cada sección de Ajustes. Un aviso que manda a una la escribe "Ajustes, <nombre>" (mencionesDeAjustes.contract.test.ts). */
+export const NOMBRE_DE_SECCION: Readonly<Record<SettingsTab, string>> = {
+  connections: "Cuentas conectadas",
+  project: "Proyecto",
+  appearance: "Pantalla",
+  notes: "Novedades",
+  credits: "Acerca de",
+};
+
 /** Tarjeta de Conexiones a la que llega un enlace: la configuración abre en Conexiones, desplazada y con el foco en ella. */
 export type TarjetaDeConfiguracion = "cloudflare";
 

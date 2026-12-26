@@ -4,6 +4,7 @@
 // paso a paso libre. «Aplicar al informe» guarda la regla en el proyecto.
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { contarCambios } from "../../../../lib/contarCambios";
 import { RadioDeTarjeta } from "../../../../components/RadioDeTarjeta";
 import { AlertCircle, AlertTriangle, Scale } from "../../../../vendor/lucide-react";
 import {
@@ -139,6 +140,12 @@ export function ReglaDiferenciasDialog() {
       subtitle="Una sola regla para todo el estudio: láminas, figuras del Word y tablas de cruces dicen lo mismo."
       icon={<Scale size={16} aria-hidden="true" />}
       dismissible={!estado.guardando}
+      cambiosSinGuardar={{
+        cantidad: respuesta && borrador ? contarCambios(respuesta.regla, borrador) : 0,
+        guardar: aplicar,
+        etiqueta: "Aplicar",
+        puedeGuardar: !bloqueaPrevia,
+      }}
       bodyClassName="pulso-sig-regla-cuerpo"
       footerStatus={estado.errorGuardar ? <span className="pulso-sig-error-pie" role="alert"><AlertCircle size={12} aria-hidden="true" /> {estado.errorGuardar}</span> : alcance}
       footer={(

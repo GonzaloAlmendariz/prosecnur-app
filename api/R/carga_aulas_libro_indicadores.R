@@ -251,9 +251,9 @@ aulas_libro_indicadores <- function(unidades, efectivas = NULL, responses = NULL
 .cali_motivo_sin_diario <- function(ind) {
   m <- ind$meta %||% list()
   if (is.null(m$logrado) || !length(m$logrado) || !is.finite(suppressWarnings(as.numeric(m$logrado)))) {
-    return("Todavia no hay base de respuestas cargada, asi que no hay efectivas por dia que seguir.")
+    return("Todavía no hay base de respuestas cargada, así que no hay efectivas por día que seguir.")
   }
-  "Las respuestas no traen fecha legible, asi que no se puede repartir el avance por dia."
+  "Las respuestas no traen fecha legible, así que no se puede repartir el avance por día."
 }
 
 # S10 (loop estética, 2026-09-07): la marca de lectura del libro se escribe

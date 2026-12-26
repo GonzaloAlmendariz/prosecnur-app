@@ -255,7 +255,7 @@ describe("Validación, Hallazgos: cola y decisión (rebanada V3)", () => {
     expect(hay(".pulso-hz-alcance", "Cubre los casos que la regla marque, también los de una auditoría nueva.")).toBe(true);
     await pulsar(OPCION, "Excluir los casos");
     await pulsar(".pulso-hz-segmentado button", "Los 2");
-    expect(hay(".pulso-hz-alcance", "Se aplica a los 2 casos que la regla marca hoy; los que marque una auditoría nueva quedan por decidir.")).toBe(true);
+    expect(hay(".pulso-hz-alcance", "Se aplica a los 2 casos que la regla marca hoy. Los que marque una auditoría nueva quedan por decidir.")).toBe(true);
     expect(hay(".pulso-pie-efecto-linea", "casos dejan de contar. Quedan 118 de 120.")).toBe(true);
     fijar("hallazgos_alcance-dicho");
   });

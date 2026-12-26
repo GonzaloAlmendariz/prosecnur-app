@@ -85,7 +85,7 @@
   cfg <- .mtel_config_cruda(state$material_telefonica_config, e$id)
   if (is.list(cfg$status) && length(cfg$status)) {
     out[[length(out) + 1L]] <- .mtr_pieza(
-      "status", "telefonica", e$id, "Status del barrido", e$name, .mtr_cuenta(length(cfg$status), "status", "status"),
+      "status", "telefonica", e$id, "Estados del barrido", e$name, .mtr_cuenta(length(cfg$status), "estado", "estados"),
       vapply(cfg$status, function(x) .mtf_txt(x$status), ""),
       list(status = cfg$status, observacion = .mtf_txt(cfg$observacion)))
   }

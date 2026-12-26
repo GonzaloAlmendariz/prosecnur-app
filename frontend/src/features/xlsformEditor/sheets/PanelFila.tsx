@@ -1,8 +1,8 @@
 import { PanelCard, PropRow } from "../kit";
-import type { BuilderDiagnostic, XlsformEditorSheet } from "../types";
+import type { ArregloDiagnostico, BuilderDiagnostic, XlsformEditorSheet } from "../types";
 import { COLUMN_HELP } from "./hojasModel";
 import type { CeldaElegida } from "./BarraFormula";
-import { columnaDeIdComillas } from "../parsing/comillas";
+import { agruparNotas } from "../shell/agruparNotas";
 
 // Panel derecho del Editor XLSForm (revamp E7, 2026-10-16): la fila elegida columna por columna (solo las que
 // tienen algo, con el nombre XLSForm y su ayuda) y la revisión del archivo, con los avisos de esa fila primero.
@@ -10,13 +10,15 @@ import { columnaDeIdComillas } from "../parsing/comillas";
 /** La lista se corta aquí para no alargar el panel; lo que queda fuera se cuenta al pie. */
 const TOPE_LISTA = 40;
 
-export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: {
+export function PanelFila({ hoja, celda, diagnosticos, nombreDeFila, onIrAFila, onArreglar }: {
   hoja: XlsformEditorSheet;
   celda: CeldaElegida | null;
   diagnosticos: BuilderDiagnostic[];
+  /** Nombre interno de una fila de Preguntas. */
+  nombreDeFila: (fila: number) => string;
   onIrAFila: (fila: number) => void;
-  /** Arreglo de un clic para los avisos que lo tienen (hoy: comillas tipográficas). */
-  onArreglar?: (diagnostico: BuilderDiagnostic) => void;
+  /** Corrección de un clic para los avisos que la tienen. */
+  onArreglar?: (arreglo: ArregloDiagnostico) => void;
 }) {
   const fila = celda ? hoja.rows[celda.fila] ?? [] : [];
   const llenas = celda ? hoja.columns.map((c, i) => [c, fila[i] ?? ""] as const).filter(([, v]) => v.trim()) : [];
@@ -24,7 +26,8 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
   // Los errores primero, como en el botón de la cabecera: un aviso arriba de lo que impide publicar se leía como lo
   // más importante (recorrido del 10-12).
   const gravedad = (nivel: string) => (nivel === "error" ? 0 : nivel === "warn" ? 1 : 2);
-  const resto = diagnosticos.filter((d) => !deLaFila.includes(d)).sort((a, b) => gravedad(a.level) - gravedad(b.level));
+  const resto = diagnosticos.filter((d) => !d.nota && !deLaFila.includes(d)).sort((a, b) => gravedad(a.level) - gravedad(b.level));
+  const lista = [...deLaFila, ...resto];
   const errores = diagnosticos.filter((d) => d.level === "error").length;
   const avisos = diagnosticos.filter((d) => d.level === "warn").length;
   // F18 de la auditoría (2026-12-09): un formulario sin preguntas abría aquí con "2 errores, 1 aviso" mientras la
@@ -51,24 +54,41 @@ export function PanelFila({ hoja, celda, diagnosticos, onIrAFila, onArreglar }: 
           <p className="xfx-panel__nada">Sin problemas detectados.</p>
         ) : (
           <ul className="xfx-diag" data-qa-geometry-group="xlsform/hojas-diagnostico" data-qa-geometry-contract="intrinsic">
-            {[...deLaFila, ...resto].slice(0, TOPE_LISTA).map((d) => (
+            {lista.slice(0, TOPE_LISTA).map((d) => (
               <li key={d.id} className={`is-${vacio ? "info" : d.level}${deLaFila.includes(d) ? " is-fila" : ""}`}>
                 <span className="xfx-diag__marca" aria-hidden="true" />
                 <span className="xfx-diag__txt">
                   <span className="xfx-diag__tit">{d.title}</span>
                   <span className="xfx-diag__det">{d.detail}</span>
-                  {onArreglar && columnaDeIdComillas(d.id) ? (
-                    <button type="button" className="xfx-diag__fix" onClick={() => onArreglar(d)}>Cambiar por comillas rectas</button>
-                  ) : null}
+                  {onArreglar ? [d.arreglo, d.revisar].map((a) => a ? (
+                    <button key={a.etiqueta} type="button" className="xfx-diag__fix" onClick={() => onArreglar(a)}>{a.etiqueta}</button>
+                  ) : null) : null}
                   {typeof d.rowIndex === "number" ? (
                     <button type="button" className="xfx-diag__ir" onClick={() => onIrAFila(d.rowIndex!)}>Preguntas, fila {d.rowIndex + 1}</button>
                   ) : null}
                 </span>
               </li>
             ))}
-            {diagnosticos.length > TOPE_LISTA ? (
-              <li className="xfx-diag__mas">Y {diagnosticos.length - TOPE_LISTA} más. Al corregir estos aparecen los siguientes.</li>
+            {lista.length > TOPE_LISTA ? (
+              <li className="xfx-diag__mas">Y {lista.length - TOPE_LISTA} más. Al corregir estos aparecen los siguientes.</li>
             ) : null}
+            {agruparNotas(diagnosticos.filter((d) => d.nota && !deLaFila.includes(d))).map((g) => (
+              <li key={g.clave} className="is-info">
+                <span className="xfx-diag__marca" aria-hidden="true" />
+                <span className="xfx-diag__txt">
+                  <span className="xfx-diag__tit">{g.titulo}</span>
+                  <span className="xfx-diag__det">{g.detalle}</span>
+                  <details className="xfx-diag__filas">
+                    <summary>{g.notas.length === 1 ? "1 pregunta" : `${g.notas.length} preguntas`}</summary>
+                    {g.notas.map((n) => typeof n.rowIndex === "number" ? (
+                      <button key={n.id} type="button" className="xfx-diag__ir" onClick={() => onIrAFila(n.rowIndex!)}>
+                        {nombreDeFila(n.rowIndex) || `Fila ${n.rowIndex + 1}`}
+                      </button>
+                    ) : null)}
+                  </details>
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </PanelCard>

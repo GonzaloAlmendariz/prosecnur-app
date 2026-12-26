@@ -78,9 +78,9 @@ function simularProgreso(p: ProyectoAbierto, ahora: number, totalMs: number): Pr
   if (p.estado !== "preparando" || p.warmup.inicioMs === null) return p;
   const tareas = [
     { id: "project", module: "project", message: "Proyecto activo verificado", ms: 0.06 },
-    { id: "graficos", module: "graficos", message: "Configuracion local de graficos disponible.", ms: 0.14 },
+    { id: "graficos", module: "graficos", message: "Configuración local de gráficos disponible.", ms: 0.14 },
     { id: "xlsform", module: "xlsform", message: "Estado del editor XLSForm", ms: 0.24 },
-    { id: "monitoreo", module: "monitoreo", message: "Preparando consultas de revision", ms: 0.78 },
+    { id: "monitoreo", module: "monitoreo", message: "Preparando consultas de revisión", ms: 0.78 },
     { id: "carga", module: "carga", message: "Estado de carga disponible.", ms: 0.92 },
   ];
   const t = Math.min(0.97, (ahora - p.warmup.inicioMs) / totalMs);
@@ -100,7 +100,7 @@ function simularProgreso(p: ProyectoAbierto, ahora: number, totalMs: number): Pr
 function escenarioInicial(escenario: EscenarioLobby): ProyectoAbierto[] {
   const [a, b, c, d] = RECIENTES.map((r) => r.path);
   if (escenario === "preparando") return [proyecto(c, "preparando", 58_000, 8787)];
-  if (escenario === "dos") return [proyecto(a, "listo", 300_000, 8787), proyecto(b, "preparando", 9_000, 8788)];
+  if (escenario === "dos") return [{ ...proyecto(a, "listo", 300_000, 8787), sinGuardar: true }, proyecto(b, "preparando", 9_000, 8788)];
   if (escenario === "tope") return [proyecto(a, "listo", 300_000, 8787), proyecto(c, "preparando", 141_000, 8788), proyecto(d, "espera", 0, 8789)];
   if (escenario === "dentro") return [proyecto(a, "listo", 300_000, 8787), proyecto(b, "preparando", 24_000, 8788)];
   return [];
@@ -158,6 +158,11 @@ export function crearApiSimulada(escenario: EscenarioLobby, opciones: { sidActua
       const sid = (await opciones.sidActual?.()) ?? null;
       const propio = vista()[0];
       return propio ? { ...propio, sid: sid ?? propio.sid } : null;
+    },
+    save: async (id) => {
+      lista = lista.map((p) => (p.id === id ? { ...p, sinGuardar: false } : p));
+      emitir();
+      return { ok: true };
     },
     showLobby: async () => undefined,
   };

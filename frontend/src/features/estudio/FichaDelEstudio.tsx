@@ -72,6 +72,8 @@ export default function FichaDelEstudio() {
 
   // Elegir sólo el color no obliga a escribir el nombre: el aviso de arriba ya dice que falta.
   const nombreFalta = cambioTexto && !form.nombre.trim();
+  // Un cambio por dato: así lo cuenta el pie al cerrar.
+  const cambiosEstudio = (Object.keys(VACIO) as Array<keyof typeof VACIO>).filter((k) => form[k] !== base[k]).length;
   const origen = estado
     ? estado.origen.perfiles === "declarado"
       ? textoOrigen("declarado", estado.declaradoEn.perfiles)
@@ -86,6 +88,11 @@ export default function FichaDelEstudio() {
       subtitle="El nombre y el tipo con que los módulos y los entregables reconocen este estudio."
       icon={<FileText size={16} aria-hidden="true" />}
       dismissible={!guardando}
+      cambiosSinGuardar={{
+        cantidad: estado ? cambiosEstudio + (cambioTipo ? 1 : 0) : 0,
+        guardar: () => declarar(pasos),
+        puedeGuardar: !nombreFalta,
+      }}
       footerStatus={origen}
       footer={(
         <PulsoButton

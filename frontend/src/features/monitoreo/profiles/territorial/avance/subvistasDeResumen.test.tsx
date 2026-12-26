@@ -154,3 +154,12 @@ describe("el rótulo de Distritos y Ritmo diario nombra lo que se ve", () => {
     });
   }
 });
+
+describe("Distritos sin muestra", () => {
+  it("dice que faltan los distritos y lleva a la muestra de Hojas de ruta", () => {
+    const html = pintar("distritos", { ...CORTE_DE_RESUMEN, district_progress: [], advance: undefined } as unknown as MonitoreoTerritorialDashboard);
+    expect(html).toContain("Faltan los distritos del estudio");
+    expect(html).toContain("Abrir la muestra en Hojas de ruta");
+    expect(html).not.toContain("SAN MARTIN DE PORRES");
+  });
+});

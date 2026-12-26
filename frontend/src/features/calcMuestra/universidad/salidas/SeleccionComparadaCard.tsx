@@ -153,7 +153,7 @@ export function SeleccionComparadaCard({
       <p className="cmv2-nota-denominador">
         El total son los cursos-horario <b>sorteados</b>. "Aulas que pide el cálculo", arriba,
         cuenta lo que el diseño exige por facultad: si son distintos, la diferencia son los
-        adicionales que el sorteo añade donde una facultad no llegaría a su cuota.
+        adicionales que la selección aleatoria añade donde una facultad no llegaría a su cuota.
       </p>
       {tooltip}
     </section>

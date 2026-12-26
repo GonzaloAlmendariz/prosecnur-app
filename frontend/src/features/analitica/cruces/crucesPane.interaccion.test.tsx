@@ -496,7 +496,7 @@ describe("Cruces: estados de la vista previa", () => {
     await montar();
     const s = await store();
     await act(async () => { s.getState().setCruces({ orden: "original" }); });
-    await act(async () => { s.getState().setErrorGuardado("Sin conexión con el backend."); });
+    await act(async () => { s.getState().setErrorGuardado("Sin conexión con el motor."); });
     expect(texto().match(/No se pudieron guardar los ajustes\. La vista previa muestra los anteriores\./g)).toHaveLength(1);
     expect(boton("Generar Excel")?.disabled).toBe(true);
     expect(texto()).toContain("Ajustes sin guardar");

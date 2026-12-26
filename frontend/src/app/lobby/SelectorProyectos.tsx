@@ -17,7 +17,7 @@ function normalizarRuta(ruta: string) {
 }
 
 /**
- * La columna derecha del lobby (ADR 0154): cabecera con la marca y Configuración, "Proyectos" con abrir y crear,
+ * La columna derecha del lobby (ADR 0154): cabecera con la marca y Ajustes, "Proyectos" con abrir y crear,
  * los proyectos abiertos con su estado y los recientes. Un solo dueño de scroll: el cuerpo.
  */
 export function SelectorProyectos({
@@ -34,6 +34,7 @@ export function SelectorProyectos({
   onAbrirReciente,
   onQuitarReciente,
   onEntrar,
+  onGuardar,
   onCerrar,
 }: {
   version: string;
@@ -50,6 +51,7 @@ export function SelectorProyectos({
   onAbrirReciente: (path: string) => void;
   onQuitarReciente: (path: string) => void;
   onEntrar: (id: string) => void;
+  onGuardar?: (id: string) => void;
   onCerrar: (id: string) => void;
 }) {
   const [editando, setEditando] = useState(false);
@@ -94,7 +96,7 @@ export function SelectorProyectos({
           }}
         >
           <Settings2 size={16} aria-hidden="true" />
-          Configuración
+          Ajustes
         </button>
       </header>
 
@@ -133,6 +135,7 @@ export function SelectorProyectos({
                   desplegada={desplegado?.id === p.id}
                   textoEspera={espera}
                   onEntrar={() => onEntrar(p.id)}
+                  onGuardar={onGuardar ? () => onGuardar(p.id) : undefined}
                   onCerrar={() => onCerrar(p.id)}
                 />
               ))}

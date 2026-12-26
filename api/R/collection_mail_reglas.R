@@ -323,7 +323,7 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
   }
   if (!nzchar(r$etiquetado_en) || r$etiquetado_en < r$sorteado_en) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_ETIQUETA",
-             "El grupo de control se sorteó después de la última carga de la audiencia: vuelve a cargarla para marcarlo en Mailchimp.")
+             "El grupo de control se seleccionó al azar después de la última carga de la audiencia: vuelve a cargarla para marcarlo en Mailchimp.")
   }
   .mreg_etiqueta_control(session_get(sid), campaign)
 }

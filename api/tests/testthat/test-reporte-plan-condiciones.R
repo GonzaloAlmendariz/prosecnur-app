@@ -48,7 +48,7 @@ test_that("spec invalida en p_*() aborta con condicion clasificada api_error 400
   expect_identical(cnd$status, 400L)
   expect_identical(cnd$code, "E_REPORTE_PLAN_SPEC")
   # El mensaje historico se preserva (los tests viejos asertan por regexp).
-  expect_match(conditionMessage(cnd), "`var` debe ser character\\(1\\) no vacio")
+  expect_match(conditionMessage(cnd), "`var` debe ser character\\(1\\) no vacío")
 
 })
 

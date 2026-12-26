@@ -24,6 +24,7 @@
  * El perfil lo calcula R: la base real tiene 136.284 filas y contar categorías
  * en el cliente exigiría moverla entera por cada clic.
  */
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Compass, Filter, Search, X } from "../../../../vendor/lucide-react";
 import type {
@@ -249,9 +250,9 @@ export function ExploradorBasesTab({
   }, [fuente?.tipo, columnasMarco, perfil]);
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = paraBuscar(busqueda);
     const orden = [...columnas].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
-    return q ? orden.filter((col) => col.titulo.toLowerCase().includes(q)) : orden;
+    return q ? orden.filter((col) => paraBuscar(col.titulo).includes(q)) : orden;
   }, [columnas, busqueda]);
 
   const activa = visibles.find((col) => col.columna === variable) ?? visibles[0] ?? null;

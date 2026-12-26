@@ -688,7 +688,7 @@ test_that("cartografia vial INEI 2017 se sirve localmente con respaldo OSM", {
   .hr_engine_pesado()
   meta <- hojas_ruta_cartografia_calles_meta()
   expect_true(meta$ok)
-  expect_match(meta$source, "INEI|Informacion Digital")
+  expect_match(meta$source, "INEI|Informaci[oó]n Digital")
   expect_match(meta$attribution, "INEI")
   expect_equal(meta$mode, "local_only_inei_primary_osm_fallback")
   expect_equal(meta$primary, "inei2017")

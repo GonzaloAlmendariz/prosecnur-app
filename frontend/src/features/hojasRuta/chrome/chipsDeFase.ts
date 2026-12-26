@@ -33,14 +33,14 @@ export function chipsDeFase(args: {
   const otra: HojasRutaPhase = fase === "pilot" ? "field" : "pilot";
   // La corrida de campo siempre existe; la piloto, sólo si se hizo.
   const hayOtra = otra === "pilot" ? hayPiloto : true;
-  const base = fase === "pilot" ? "La corrida piloto es histórica: se consulta, no se cambia." : evitaPiloto ? "Campo real, evita las titulares del piloto." : "Campo real.";
+  const base = fase === "pilot" ? "La selección piloto es histórica: se consulta, no se cambia." : evitaPiloto ? "Campo real, evita las titulares del piloto." : "Campo real.";
   const chips: ChipDeFase[] = [
     {
       id: "fase",
       label: NOMBRE[fase],
       tone: "info",
       // La corrida que se mira es la etapa que usan el envío y la campaña: pasar a la otra es una decisión.
-      detail: hayOtra ? `${base} Clic para pasar a la corrida de ${NOMBRE[otra]}: es la que se envía a Material.` : base,
+      detail: hayOtra ? `${base} Clic para pasar a la selección de ${NOMBRE[otra]}: es la que se envía a Material.` : base,
       ...(hayOtra ? { accion: { tipo: "ver" as const, fase: otra } } : {}),
     },
   ];

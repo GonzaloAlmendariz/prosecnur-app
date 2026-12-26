@@ -61,16 +61,16 @@
   if (falta_columna) {
     return(paste(
       "descuento_sin_ids: el marco no guarda a que alumnos comparte cada aula,",
-      "asi que el descuento secuencial de repetidos se desactivo y la seleccion",
-      "corrio sin descontarlos. Pasa con marcos construidos por una version",
+      "así que el descuento secuencial de repetidos se desactivo y la selección",
+      "corrio sin descontarlos. Pasa con marcos construidos por una versión",
       "anterior o reabiertos de un proyecto guardado antes de que esos datos se",
       "conservaran: reconstruir el marco desde la base los devuelve."
     ))
   }
   paste(
-    "descuento_sin_ids: el marco es anonimo y no identifica alumnos, asi que no",
+    "descuento_sin_ids: el marco es anonimo y no identifica alumnos, así que no",
     "se puede saber que aulas comparten a los mismos y el descuento secuencial",
-    "de repetidos no aplica. La seleccion corrio sin descontarlos."
+    "de repetidos no aplica. La selección corrio sin descontarlos."
   )
 }
 

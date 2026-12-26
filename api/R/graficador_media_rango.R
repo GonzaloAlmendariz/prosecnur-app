@@ -363,7 +363,7 @@ graficar_media_rango <- function(
       .data$peso > 0
     )
 
-  if (!nrow(df)) stop("No hay datos numericos validos para media-rango.", call. = FALSE)
+  if (!nrow(df)) stop("No hay datos numéricos válidos para media-rango.", call. = FALSE)
 
   if (cat_is_factor && length(cat_levels_in)) {
     lvls <- cat_levels_in[cat_levels_in %in% df$categoria]
@@ -402,7 +402,7 @@ graficar_media_rango <- function(
 
   ref_value <- .resolve_ref_value(ref_score, df$valor, df$peso)
   if (!is.finite(ref_value)) {
-    stop("No se pudo resolver una referencia valida en `ref_score`.", call. = FALSE)
+    stop("No se pudo resolver una referencia válida en `ref_score`.", call. = FALSE)
   }
 
   ponderar_rango <- .graficos_pesos_distintos(df$peso)   # una decisión para toda la lámina, no por grupo

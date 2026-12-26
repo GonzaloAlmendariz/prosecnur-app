@@ -37,12 +37,12 @@ describe("Simulación con corridas hechas", () => {
   });
 
   it("dice cuántos sorteos hay detrás del puntaje", () => {
-    expect(render([fila()])).toContain("puntaje medio de 500 corridas");
+    expect(render([fila()])).toContain("puntaje medio de 500 repeticiones");
   });
 
   it("cada tarjeta explica qué hace su método", () => {
     // La explicación existía en las constantes y no se pintaba en Simulación.
-    expect(render([fila()])).toContain("sortea de forma que el reparto");
+    expect(render([fila()])).toContain("selecciona al azar de forma que el reparto");
   });
 
   it("si NINGÚN método corrió, el vacío se declara una vez y no cuatro", () => {
@@ -73,7 +73,7 @@ describe("Simulación con corridas hechas", () => {
 
   it("el método que sí corrió conserva su media y su rango en el caso mixto", () => {
     const html = render([fila(), fila({ method_id: "pool_controlado", executed_runs: 0, score_mean: null })]);
-    expect(html).toContain("puntaje medio de 500 corridas");
+    expect(html).toContain("puntaje medio de 500 repeticiones");
     expect(html).toContain("8 de cada 10");
   });
 });

@@ -148,7 +148,7 @@ collection_qr_matrix <- function(link, correction = "M", quiet_zone = 4L) {
   correction <- match.arg(as.character(correction)[[1]], c("L", "M", "Q", "H"))
   quiet_zone <- as.integer(quiet_zone[[1]])
   if (is.na(quiet_zone) || quiet_zone < 4L || quiet_zone > 12L) {
-    stop("quiet_zone debe estar entre 4 y 12 modulos.", call. = FALSE)
+    stop("quiet_zone debe estar entre 4 y 12 módulos.", call. = FALSE)
   }
   raw <- qrcode::qr_code(link, ecl = correction)
   raw <- matrix(as.logical(raw), nrow = nrow(raw), ncol = ncol(raw))
@@ -483,11 +483,11 @@ collection_material_compile <- function(template, instance, project, plan, deplo
                                         resolved_access = list()) {
   template_result <- collection_material_template_validate(template)
   if (!isTRUE(template_result$ok)) {
-    stop("Plantilla de material invalida: ", paste(collection_contract_problem_lines(template_result), collapse = "; "), call. = FALSE)
+    stop("Plantilla de material inválida: ", paste(collection_contract_problem_lines(template_result), collapse = "; "), call. = FALSE)
   }
   instance_result <- collection_material_instance_validate(instance)
   if (!isTRUE(instance_result$ok)) {
-    stop("Instancia de material invalida: ", paste(collection_contract_problem_lines(instance_result), collapse = "; "), call. = FALSE)
+    stop("Instancia de material inválida: ", paste(collection_contract_problem_lines(instance_result), collapse = "; "), call. = FALSE)
   }
   resolved <- .crf_named_access(resolved_access)
   selected_units <- as.character(unlist(instance$unit_refs %||% list(), use.names = FALSE))
@@ -543,7 +543,7 @@ collection_material_compile <- function(template, instance, project, plan, deplo
       )
     }
   }
-  if (!length(pages)) stop("La instancia no produjo paginas renderizables.", call. = FALSE)
+  if (!length(pages)) stop("La instancia no produjo páginas renderizables.", call. = FALSE)
   layout_material <- list(
     template_sha256 = template$template_sha256,
     instance_fingerprint = instance$instance_fingerprint,
@@ -1428,7 +1428,7 @@ collection_material_render_compiled <- function(compiled, path, device = c("pdf"
   selected <- if (identical(device, "png")) {
     index <- suppressWarnings(as.integer(page[[1]]))
     if (is.na(index) || index < 1L || index > length(compiled$pages)) {
-      stop("La pagina de preview no existe.", call. = FALSE)
+      stop("La página de preview no existe.", call. = FALSE)
     }
     index
   } else {

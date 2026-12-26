@@ -10,6 +10,7 @@
 //   4. Estado vacío: CTA para crear el primer catálogo.
 // =============================================================================
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useMemo, useState } from "react";
 import { ListChecks, Plus, Search } from "lucide-react";
 import type { CatalogSummary } from "../types";
@@ -34,9 +35,9 @@ export function CatalogLibrary({
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     if (!q) return catalogs;
-    return catalogs.filter((catalog) => catalog.listName.toLowerCase().includes(q));
+    return catalogs.filter((catalog) => paraBuscar(catalog.listName).includes(q));
   }, [catalogs, query]);
 
   if (catalogs.length === 0) {

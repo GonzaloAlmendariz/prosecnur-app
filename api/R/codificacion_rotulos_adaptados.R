@@ -47,7 +47,7 @@ codificacion_grupos_guardar <- function(sid, parent, grupos) {
   tryCatch(
     codificacion_propagar_rotulos_adaptados(sid, parent, grupos, base = base),
     error = function(e) {
-      message(sprintf("[codificacion] rótulos de '%s' no llevados a la base adaptada '%s': %s",
+      message(sprintf("[codificación] rótulos de '%s' no llevados a la base adaptada '%s': %s",
                       parent, base, conditionMessage(e)))
       list(
         estado = "error", base = base, variables = list(), propagados = list(),

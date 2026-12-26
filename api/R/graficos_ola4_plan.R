@@ -153,7 +153,7 @@ p_barras_divergentes <- function(vars = NULL,
   if (is.null(tab) || !is.data.frame(tab) || !nrow(tab) ||
       !all(c("Opciones", "n") %in% names(tab))) {
     stop(
-      "La pregunta `", ref_txt, "` no devolvio frecuencias utilizables.",
+      "La pregunta `", ref_txt, "` no devolvió frecuencias utilizables.",
       call. = FALSE
     )
   }
@@ -169,14 +169,14 @@ p_barras_divergentes <- function(vars = NULL,
       any(!nzchar(opciones_originales)) || anyDuplicated(opciones_originales) ||
       any(!is.finite(n_original)) || any(n_original < 0)) {
     stop(
-      "La pregunta `", ref_txt, "` no devolvio frecuencias utilizables.",
+      "La pregunta `", ref_txt, "` no devolvió frecuencias utilizables.",
       call. = FALSE
     )
   }
   total_original <- sum(n_original)
   if (!is.finite(total_original) || total_original <= 0) {
     stop(
-      "La pregunta `", ref_txt, "` no devolvio frecuencias utilizables.",
+      "La pregunta `", ref_txt, "` no devolvió frecuencias utilizables.",
       call. = FALSE
     )
   }
@@ -207,12 +207,12 @@ p_barras_divergentes <- function(vars = NULL,
   if (!nrow(tab)) {
     if (vaciada_por_exclusion) {
       stop(
-        "La pregunta `", ref_txt, "` quedo vacia tras aplicar exclusiones.",
+        "La pregunta `", ref_txt, "` quedó vacía tras aplicar exclusiones.",
         call. = FALSE
       )
     }
     stop(
-      "La pregunta `", ref_txt, "` no devolvio frecuencias utilizables.",
+      "La pregunta `", ref_txt, "` no devolvió frecuencias utilizables.",
       call. = FALSE
     )
   }
@@ -224,12 +224,12 @@ p_barras_divergentes <- function(vars = NULL,
     if (vaciada_por_exclusion) {
       stop(
         "La pregunta `", ref_txt,
-        "` quedo vacia tras aplicar exclusiones (denominador cero).",
+        "` quedó vacía tras aplicar exclusiones (denominador cero).",
         call. = FALSE
       )
     }
     stop(
-      "La pregunta `", ref_txt, "` no devolvio frecuencias utilizables.",
+      "La pregunta `", ref_txt, "` no devolvió frecuencias utilizables.",
       call. = FALSE
     )
   }
@@ -460,7 +460,7 @@ p_barras_divergentes <- function(vars = NULL,
     if (!any(reparto_ref$negativas %in% opts)) {
       stop(
         "La pregunta `", as.character(ref)[1],
-        "` queda con el lado negativo vacio tras aplicar exclusiones; ",
+        "` queda con el lado negativo vacío tras aplicar exclusiones; ",
         "no se puede inferir polaridad.",
         call. = FALSE
       )
@@ -468,7 +468,7 @@ p_barras_divergentes <- function(vars = NULL,
     if (!any(reparto_ref$positivas %in% opts)) {
       stop(
         "La pregunta `", as.character(ref)[1],
-        "` queda con el lado positivo vacio tras aplicar exclusiones; ",
+        "` queda con el lado positivo vacío tras aplicar exclusiones; ",
         "no se puede inferir polaridad.",
         call. = FALSE
       )
@@ -516,7 +516,7 @@ p_barras_divergentes <- function(vars = NULL,
     stop(
       paste0(
         "barras_divergentes: el reparto original y las exclusiones dejan ",
-        "el lado negativo vacio; no se puede inferir polaridad."
+        "el lado negativo vacío; no se puede inferir polaridad."
       ),
       call. = FALSE
     )
@@ -525,7 +525,7 @@ p_barras_divergentes <- function(vars = NULL,
     stop(
       paste0(
         "barras_divergentes: el reparto original y las exclusiones dejan ",
-        "el lado positivo vacio; no se puede inferir polaridad."
+        "el lado positivo vacío; no se puede inferir polaridad."
       ),
       call. = FALSE
     )
@@ -776,7 +776,7 @@ p_dumbbell <- function(vars = NULL,
     if (is.null(par)) diferido <- TRUE else vars <- .dumbbell_vars_de_bases(par)
   }
   if (diferido) {
-    if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_dumbbell(): `corte` debe traer al menos un codigo de la escala.")
+    if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_dumbbell(): `corte` debe traer al menos un código de la escala.")
     if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
     ov <- .dumbbell_slot_overrides(overrides, orden, mostrar_brecha, umbral_brecha_pct, etiqueta_brecha)
     ov <- .dumbbell_resumen_overrides(ov, estilo, universos, separar_tras, base_en, leyenda_con_n)
@@ -789,14 +789,14 @@ p_dumbbell <- function(vars = NULL,
   }
   vars <- .graf_aplicar_titulos_grupo(vars, titulos_grupo, "p_dumbbell()")
   if (!is.list(vars) || !length(vars)) {
-    .plan_spec_abort("p_dumbbell(): `vars` debe ser una lista nombrada no vacia.")
+    .plan_spec_abort("p_dumbbell(): `vars` debe ser una lista nombrada no vacía.")
   }
   # H2: un par sin nombre toma, al dibujar, el enunciado de su primera pregunta (graficos_dumbbell_temas_nombre.R).
   nombres <- names(vars) %||% rep("", length(vars))
   nombres[is.na(nombres)] <- ""
   names(vars) <- trimws(nombres)
   if (!length(.radar_mb_codigos(corte))) {
-    .plan_spec_abort("p_dumbbell(): `corte` debe traer al menos un codigo de la escala.")
+    .plan_spec_abort("p_dumbbell(): `corte` debe traer al menos un código de la escala.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
 
@@ -932,7 +932,7 @@ p_lollipop <- function(var,
                        excluir_opciones = NULL,
                        residuales_gris = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("p_lollipop(): `var` debe ser character(1) no vacio.")
+    .plan_spec_abort("p_lollipop(): `var` debe ser character(1) no vacío.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
 
@@ -980,7 +980,7 @@ p_lollipop <- function(var,
   )
   tab <- .ola4_lollipop_completar_escala(tab)
   if (is.null(tab) || !nrow(tab)) {
-    stop("lollipop: `var` no devolvio frecuencias utilizables.", call. = FALSE)
+    stop("lollipop: `var` no devolvió frecuencias utilizables.", call. = FALSE)
   }
   n <- suppressWarnings(as.numeric(tab$n))
   total <- sum(n, na.rm = TRUE)
@@ -1016,7 +1016,7 @@ p_lollipop <- function(var,
   tab_freq <- dynGet(".tab_freq", ifnotfound = NULL)
   if (!is.function(tab_freq)) stop("El render no expone `.tab_freq()` del motor.", call. = FALSE)
   crudo <- tab_freq(ref, filtros = filtros)
-  if (is.null(crudo) || !nrow(crudo)) stop("lollipop: `var` no devolvio frecuencias utilizables.", call. = FALSE)
+  if (is.null(crudo) || !nrow(crudo)) stop("lollipop: `var` no devolvió frecuencias utilizables.", call. = FALSE)
   base <- .plan_base_de_tab(crudo, crudo, es_sm = TRUE)$n
   tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(crudo), excluir_opciones)
   tab <- tab[as.character(tab$Opciones) != "Total", , drop = FALSE]

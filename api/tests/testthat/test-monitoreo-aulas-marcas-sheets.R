@@ -80,6 +80,6 @@ test_that("el resumen dice las tres cifras, y sólo las que existen", {
   out <- monitoreo_aulas_marcas_por_publicar(plan, .mms_hoja(c("R 1.1", "R 2.1"), c("", "RECHAZO")))
   txt <- monitoreo_aulas_marcas_texto(out)
   expect_true(grepl("1 celda por marcar", txt, fixed = TRUE))
-  expect_true(grepl("1 que el equipo ya escribio", txt, fixed = TRUE))
+  expect_true(grepl("1 que el equipo ya escribió", txt, fixed = TRUE))
   expect_true(grepl("1 sin fila en la hoja", txt, fixed = TRUE))
 })

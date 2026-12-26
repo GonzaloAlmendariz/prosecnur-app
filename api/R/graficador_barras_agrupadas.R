@@ -845,7 +845,7 @@ graficar_barras_agrupadas <- function(
     ) |>
     dplyr::mutate(.serie = dplyr::recode(.data$.col_pct, !!!etiquetas_series))
 
-  if (!is.numeric(df_long$.valor)) stop("Las columnas de porcentaje deben ser numericas.", call. = FALSE)
+  if (!is.numeric(df_long$.valor)) stop("Las columnas de porcentaje deben ser numéricas.", call. = FALSE)
 
   df_long$.valor_raw_plot <- if (escala_valor == "proporcion_100") df_long$.valor / 100 else df_long$.valor
   df_long$.valor_plot <- df_long$.valor_raw_plot
@@ -1837,7 +1837,7 @@ graficar_barras_agrupadas <- function(
       }
     }
 
-    stop("Tipo de exportacion no soportado.", call. = FALSE)
+    stop("Tipo de exportación no soportado.", call. = FALSE)
   }
 
   # ---------------------------------------------------------------------------
@@ -2408,5 +2408,5 @@ graficar_barras_agrupadas <- function(
     }
   }
 
-  stop("Tipo de exportacion no soportado.", call. = FALSE)
+  stop("Tipo de exportación no soportado.", call. = FALSE)
 }

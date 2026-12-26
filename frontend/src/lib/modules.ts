@@ -27,6 +27,7 @@ import {
   ListOrdered,
   Map as MapIcon,
   MapPinned,
+  LandPlot,
   Package,
   PhoneCall,
   PlugZap,
@@ -36,6 +37,7 @@ import {
   Send,
   ShieldAlert,
   Table2,
+  Tally5,
   Shuffle,
   Target,
   TrendingUp,
@@ -482,7 +484,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     shortLabel: "Hojas de ruta",
     tagline: "Cuotas, rutas y cartografía para el equipo de campo",
     blurb:
-      "Muestreo territorial aleatorio: sortea zonas, manzanas y viviendas sobre la cartografía, arma cuotas y rutas por conglomerado y envía la selección a Material de campo, que imprime las hojas de zona. Monitoreo recibe las metas.",
+      "Muestreo territorial aleatorio: selecciona al azar zonas, manzanas y viviendas sobre la cartografía, arma cuotas y rutas por conglomerado y envía la selección a Material de campo, que imprime las hojas de zona. Monitoreo recibe las metas.",
     features: [
       "Cuotas por conglomerado (UPM)",
       "Rutas de visita por conglomerado",
@@ -635,12 +637,12 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "manzanas", label: "Origen de la muestra", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=manzanas", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "zonas", label: "Zonas y cuotas", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
+              { id: "zonas", label: "Zonas y cuotas", icon: LandPlot, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
               { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
               { id: "zona", label: "Hoja de zona", icon: MapIcon, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
               { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
               { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
-              { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
+              { id: "conteo", label: "Hoja de conteo por zona", icon: Tally5, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
               { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=codigos", layoutPolicy: "viewport" },
               { id: "credenciales", label: "Credenciales y carta", icon: ContactRound, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=credenciales", layoutPolicy: "viewport" },
             ],
@@ -705,7 +707,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "casos", label: "Casos", icon: PhoneCall, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=casos", layoutPolicy: "viewport" },
               { id: "operadores", label: "Operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=operadores", layoutPolicy: "viewport" },
-              { id: "estados", label: "Status del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=estados", layoutPolicy: "viewport" },
+              { id: "estados", label: "Estados del barrido", icon: ListChecks, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=estados", layoutPolicy: "viewport" },
               { id: "plantilla", label: "Libro de barrido", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=plantilla", layoutPolicy: "viewport" },
               { id: "guion", label: "Guion de llamada", icon: ScrollText, to: "/material-campo?modo=telefonica&seccion=preparacion&pestana=guion", layoutPolicy: "viewport" },
             ],
@@ -999,9 +1001,9 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
         motivo:
           "El tablero publicado es un artefacto que ve el cliente y lleva su " +
           "propia cabecera de identidad, que no es chrome de la app. Conserva su " +
-          "capa de nombres `dash-*` (excepcion ya documentada en " +
+          "capa de nombres `dash-*` (excepción ya documentada en " +
           "docs/ui-layout-grammar.md) con los valores reasignados a los tokens " +
-          "compartidos, asi que no divergen aunque se llamen distinto.",
+          "compartidos, así que no divergen aunque se llamen distinto.",
       },
     },
     title: "Presentaciones",

@@ -2,6 +2,8 @@
 // enlace personal por correo (ADR 0150).
 // Movido sin cambios de comportamiento desde canvas/FocusedWorkspace.tsx (rediseño del Constructor, 2026-10-17).
 
+import { idiomasDelFormulario } from "../../../../api/idiomasXlsform";
+import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { CalidadCampo } from "../../ajustes/CalidadCampo";
 import { EnlacePersonal } from "../../ajustes/EnlacePersonal";
 import type { XlsformEditorWorkbook } from "../../types";
@@ -13,6 +15,8 @@ export function FichaAjustes({ values, onChange, workbook, onEditar }: {
   workbook: XlsformEditorWorkbook | null;
   onEditar: (mutar: (draft: XlsformEditorWorkbook) => void) => void;
 }) {
+  const idiomas = workbook ? idiomasDelFormulario(workbook) : { principal: "", otros: [] };
+  const principal = idiomas.principal || "Sin nombre";
   return (
     <>
       <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
@@ -29,7 +33,20 @@ export function FichaAjustes({ values, onChange, workbook, onEditar }: {
           </div>
           <div className="xfh-dos-campos">
             <CampoTexto etiqueta="Versión" valor={values?.version ?? ""} placeholder="1" onCambio={(v) => onChange("version", v)} />
-            <CampoTexto etiqueta="Idioma por defecto" valor={values?.default_language ?? "es"} onCambio={(v) => onChange("default_language", v)} />
+            {idiomas.otros.length ? (
+              <div className="xfh-campo">
+                <label htmlFor="xfh-idioma-principal">Idioma por defecto</label>
+                <PulsoSelect
+                  value={principal}
+                  options={[principal, ...idiomas.otros].map((i) => ({ value: i, label: i }))}
+                  onValueChange={(v) => onChange("default_language", v)}
+                  id="xfh-idioma-principal"
+                />
+                <small className="xfh-campo__ayuda">Cambiarlo muestra en el Constructor los textos de ese idioma.</small>
+              </div>
+            ) : (
+              <CampoTexto etiqueta="Idioma por defecto" valor={values?.default_language ?? "es"} onCambio={(v) => onChange("default_language", v)} />
+            )}
           </div>
         </BloqueFicha>
       </section>

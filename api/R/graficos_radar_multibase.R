@@ -947,13 +947,13 @@ p_radar_publicos <- function(
   forma <- .radar_mb_forma(forma)
   eje_pocos_l <- .radar_mb_eje_pocos(eje_pocos, eje_pocos_min, eje_pocos_max)
   if (!is.list(vars) || !length(vars)) {
-    .plan_spec_abort("p_radar_publicos(): `vars` debe ser una lista nombrada no vacia.")
+    .plan_spec_abort("p_radar_publicos(): `vars` debe ser una lista nombrada no vacía.")
   }
   if (is.null(names(vars)) || any(!nzchar(trimws(names(vars))))) {
     .plan_spec_abort("p_radar_publicos(): cada eje necesita nombre — es la etiqueta del vertice.")
   }
   if (!length(.radar_mb_codigos(corte))) {
-    .plan_spec_abort("p_radar_publicos(): `corte` debe traer al menos un codigo de la escala.")
+    .plan_spec_abort("p_radar_publicos(): `corte` debe traer al menos un código de la escala.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")

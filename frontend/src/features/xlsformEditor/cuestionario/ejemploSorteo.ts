@@ -43,7 +43,7 @@ export function valoresDeEjemplo(outline: readonly BuilderNode[]): { sorteados: 
   return { sorteados, valores };
 }
 
-export const ROTULO_EJEMPLO = "Ejemplo: los niveles se sortean en cada entrevista.";
+export const ROTULO_EJEMPLO = "Ejemplo: los niveles se asignan al azar en cada entrevista.";
 
 /**
  * El workbook que va al PDF y al Word (E8c, decisión de Gonzalo: «Par de ejemplo»). En cada nota que cita valores

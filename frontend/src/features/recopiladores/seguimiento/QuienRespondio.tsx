@@ -258,7 +258,7 @@ function AntesDeCadaEnvio({ onGuardar, ocupadoGuardando }: Acciones) {
           </dd>
         </div>
         <div className="rec-seg-dato">
-          <dt>Última corrida automática</dt>
+          <dt>Última actualización automática</dt>
           <dd>{fondo.corriendo ? "Actualizando ahora" : estado.config.ultima_at ? fechaHoraLegible(estado.config.ultima_at) : "Todavía no corrió"}</dd>
         </div>
       </dl>

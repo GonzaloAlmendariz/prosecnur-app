@@ -245,7 +245,7 @@ export function fichaDeFacultad(
         // selección corrida viaja null y la ficha lo dice — un 0 se leería
         // como «se sorteó y no le tocó ninguna».
         hoy: titularesSeleccionados, antes: h?.aulas_titulares ?? null,
-        detalle: "M1 del sorteo vigente",
+        detalle: "M1 de la selección aleatoria vigente",
       },
     ],
   };

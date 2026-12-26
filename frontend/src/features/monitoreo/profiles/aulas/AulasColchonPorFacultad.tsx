@@ -9,6 +9,9 @@ import {
 } from "./etiquetaDelEje";
 import { fmt } from "./kpisDeAulas";
 
+/** El verde de las efectivas, oscurecido: la cifra blanca de 11 px va dentro de la barra. */
+const FONDO_CON_CIFRA = `color-mix(in srgb, ${COLOR_RESULTADO.efectiva} 85%, black)`;
+
 /**
  * Dónde se está quedando sin reservas el operativo.
  *
@@ -112,7 +115,7 @@ export function AulasColchonPorFacultad({ filas, eje }: {
                 </i>
               ) : null}
               {f.libres ? (
-                <i style={{ width: `${(100 * f.libres) / tope}%`, background: COLOR_RESULTADO.efectiva }}>
+                <i style={{ width: `${(100 * f.libres) / tope}%`, background: FONDO_CON_CIFRA }}>
                   {f.libres}
                 </i>
               ) : null}

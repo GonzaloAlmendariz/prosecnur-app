@@ -90,7 +90,7 @@ function CurvaCerteza({ fila }: { fila: CertezaFilaVista }) {
     })
     .join(" ");
   const titulo = plana
-    ? `El rendimiento no crece al sumar aulas (${puntos[0]!.aulas} → ${puntos[puntos.length - 1]!.aulas}): la corrida no está evaluando el número que declara.`
+    ? `El rendimiento no crece al sumar aulas (${puntos[0]!.aulas} → ${puntos[puntos.length - 1]!.aulas}): la simulación no está evaluando el número que declara.`
     : puntos.map((p) => `${p.aulas} aulas: ${Math.round(p.rendimiento_medio)}`).join(", ");
   return (
     <td className="cmv2-certeza-curva" data-plana={plana ? "" : undefined}>
@@ -152,10 +152,10 @@ function FilaCerteza({ fila, nivel, onFijarAulas }: {
             data-ruido={precision.dentroDelRuido ? "" : undefined}
             title={
               precision.dentroDelRuido
-                ? `Decidido con ${precision.corridas} sorteos, y el veredicto es frágil: a ${fila.aulas_certeza! - 1} aulas le falta sólo ${(precision.distancia * 100).toFixed(2)} puntos para alcanzar el nivel, que son ${precision.erroresHastaVoltear!.toFixed(1)} veces el error de muestreo (±${(precision.error * 100).toFixed(2)}). Otra corrida podría dejar el mínimo en ${fila.aulas_certeza! - 1}.`
+                ? `Decidido con ${precision.corridas} selecciones simuladas, y el veredicto es frágil: a ${fila.aulas_certeza! - 1} aulas le falta sólo ${(precision.distancia * 100).toFixed(2)} puntos para alcanzar el nivel, que son ${precision.erroresHastaVoltear!.toFixed(1)} veces el error de muestreo (±${(precision.error * 100).toFixed(2)}). Otra repetición podría dejar el mínimo en ${fila.aulas_certeza! - 1}.`
                 : precision.erroresHastaVoltear == null
-                  ? `Decidido con ${precision.corridas} sorteos`
-                  : `Decidido con ${precision.corridas} sorteos, el veredicto aguanta: a ${fila.aulas_certeza! - 1} aulas le faltan ${(precision.distancia * 100).toFixed(1)} puntos para el nivel, ${precision.erroresHastaVoltear.toFixed(1)} veces el error de muestreo`
+                  ? `Decidido con ${precision.corridas} selecciones simuladas`
+                  : `Decidido con ${precision.corridas} selecciones simuladas, el veredicto aguanta: a ${fila.aulas_certeza! - 1} aulas le faltan ${(precision.distancia * 100).toFixed(1)} puntos para el nivel, ${precision.erroresHastaVoltear.toFixed(1)} veces el error de muestreo`
             }
           >
             {fmtInt(precision.corridas)} sorteos
@@ -173,7 +173,7 @@ function FilaCerteza({ fila, nivel, onFijarAulas }: {
             type="button"
             className="cmv2-certeza-fijar"
             onClick={() => onFijarAulas(fila.label, fila.aulas_certeza as number)}
-            title={`Fija ${fila.label} en ${fila.aulas_certeza} titulares, el mínimo que alcanza el nivel exigido. Invalida la selección vigente: hay que volver a sortear.`}
+            title={`Fija ${fila.label} en ${fila.aulas_certeza} titulares, el mínimo que alcanza el nivel exigido. Invalida la selección vigente: hay que repetir la selección.`}
           >
             Llevar a {fmtInt(fila.aulas_certeza)}
           </button>
@@ -268,8 +268,8 @@ export function CertezaCoberturaPanel({
       <p className="cmv2-certeza-explicacion" data-qa-geometry-member>
         La tabla de arriba divide la cuota entre el tamaño típico de un aula. Esa cuenta apunta
         al centro: dice cuántas aulas harían falta si cada una rindiera lo normal. Pero el
-        sorteo se hace una sola vez, las aulas no son todas iguales y los estudiantes se repiten
-        entre ellas. Acá se simula el sorteo real muchas veces y se cuenta en cuántas se llegó
+        selección aleatoria se hace una sola vez, las aulas no son todas iguales y los estudiantes se repiten
+        entre ellas. Acá se simula la selección aleatoria real muchas veces y se cuenta en cuántas se llegó
         a la cuota.
       </p>
 
@@ -375,7 +375,7 @@ export function CertezaCoberturaPanel({
                     Suma {fmtInt(vista.brechaSoloSubidas)}{" "}
                     {vista.brechaSoloSubidas === 1 ? "aula" : "aulas"} y deja el diseño
                     en <strong>{fmtInt(vista.aulasSoloSubidas)}</strong> titulares. Hay que
-                    volver a sortear.
+                    repetir la selección.
                   </span>
                 </p>
               )}
@@ -383,7 +383,7 @@ export function CertezaCoberturaPanel({
           ) : (
             <AvisoModulo tone="success" role="status">
               Todas las facultades alcanzan su cuota en al menos {PCT.format(nivelMostrado)} de los
-              sorteos con las aulas dimensionadas.
+              selecciones simuladas con las aulas dimensionadas.
             </AvisoModulo>
           )}
 
@@ -400,7 +400,7 @@ export function CertezaCoberturaPanel({
                   <th>Cuota</th>
                   <th title="Cursos-horario elegibles del marco en esa facultad">Aulas del marco</th>
                   <th>Titulares (fórmula)</th>
-                  <th title="Proporción de sorteos simulados en los que ese número alcanza la cuota">
+                  <th title="Proporción de selecciones simuladas en las que ese número alcanza la cuota">
                     Alcanza en
                   </th>
                   <th>Titulares para {PCT.format(nivelMostrado)}</th>
@@ -408,7 +408,7 @@ export function CertezaCoberturaPanel({
                   <th title="Alumnos que rinde un aula en la simulación: la media arriba, y debajo el percentil 5 —el peor escenario razonable—.">
                     Alumnos por aula
                   </th>
-                  <th title="Cómo crece el rendimiento a medida que se suman aulas. Una curva plana significa que la corrida no está evaluando el número que declara.">
+                  <th title="Cómo crece el rendimiento a medida que se suman aulas. Una curva plana significa que la simulación no está evaluando el número que declara.">
                     Curva
                   </th>
                   <th>Estado</th>

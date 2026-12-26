@@ -1,4 +1,4 @@
-// Aviso de que la conexión con Cloudflare cambió (guardada, probada o quitada en Configuración, Conexiones).
+// Aviso de que la conexión con Cloudflare cambió (guardada, probada o quitada en Ajustes, Cuentas conectadas).
 // Archivo liviano: lo escuchan Publicación del tablero y la tarjeta, sin importarse entre sí.
 
 export const EVENTO_CONEXION_CLOUDFLARE = "pulso:conexion-cloudflare";

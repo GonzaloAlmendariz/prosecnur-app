@@ -1,6 +1,6 @@
 .barras_categoricas_as_name <- function(x, arg) {
   if (!is.character(x) || length(x) != 1L || !nzchar(trimws(x))) {
-    stop("`", arg, "` debe ser character(1) no vacio.", call. = FALSE)
+    stop("`", arg, "` debe ser character(1) no vacío.", call. = FALSE)
   }
   trimws(x)
 }
@@ -286,7 +286,7 @@ graficar_barras_categoricas <- function(
   df$pct <- if (!is.null(var_pct)) suppressWarnings(as.numeric(data[[var_pct]])) else NA_real_
 
   df <- df[!is.na(df$categoria) & nzchar(trimws(df$categoria)), , drop = FALSE]
-  if (!nrow(df)) stop("No hay categorias validas para graficar.", call. = FALSE)
+  if (!nrow(df)) stop("No hay categorías válidas para graficar.", call. = FALSE)
 
   if (is.null(var_valor)) {
     if (is.null(var_n)) {
@@ -313,7 +313,7 @@ graficar_barras_categoricas <- function(
     }
   }
   df <- df[is.finite(df$valor), , drop = FALSE]
-  if (!nrow(df)) stop("No hay valores numericos validos para graficar.", call. = FALSE)
+  if (!nrow(df)) stop("No hay valores numéricos válidos para graficar.", call. = FALSE)
 
   om <- .barras_categoricas_normalizar(.orden_manual_etiquetas(orden_categorias_manual), normalizar_etiquetas)
   if (.orden_manual_manda(om, orden_barras, c("mayor_menor", "menor_mayor"))) {

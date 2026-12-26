@@ -251,7 +251,7 @@ export function monitoreoEvidencePackHighlights(result?: MonitoreoPublicationEvi
   if (pack.operational_package_request_csv || pack.operational_package_request) {
     highlights.push({
       kind: "operational_request",
-      label: "Solicitud de payload operacional",
+      label: "Solicitud de datos operativos",
       detail: "CSV/JSON para completar UMP o tachas pendientes; no aplica cambios ni muta .pulso.",
     });
   }
@@ -320,15 +320,15 @@ export function monitoreoOperationalPackageDetail(result?: MonitoreoTerritorialO
   const payloadLabel = payloadReady
     ? reviewStatus === "review_ready" && safeToApply === true
       ? publicationReady === true || (publicationReady == null && blocksPublication !== true)
-        ? "payload publicable listo"
-        : "payload aplicable; falta aplicar/revalidar"
-      : "payload parcial listo"
+        ? "datos listos para publicar"
+        : "datos listos, falta aplicarlos y volver a validar"
+      : "datos parciales listos"
     : "";
   return [
     `${fmt(missingUmps)} UMP faltantes`,
     `${fmt(missingTachas)} tachas faltantes`,
     `${fmt(incompleteRows)} filas incompletas`,
-    applyBlockedRows > 0 ? `${fmt(applyBlockedRows)} filas sin payload aplicable` : "",
+    applyBlockedRows > 0 ? `${fmt(applyBlockedRows)} filas sin datos que aplicar` : "",
     payloadLabel,
   ].filter(Boolean).join(", ");
 }
@@ -360,7 +360,7 @@ export function monitoreoOperationalPackageMessage(result: MonitoreoTerritorialO
   if (kind === "missing") return "Falta el paquete operacional validado.";
   if (monitoreoOperationalPackageApplyBlocked(result)) return "Paquete revisable, pero faltan campos para aplicar con seguridad.";
   if ((result.review?.application_plan ?? result.application_plan)?.payload_ready === true) {
-    return "Paquete parcial con payload listo, pero faltan filas críticas.";
+    return "Paquete parcial con datos listos. Faltan filas críticas.";
   }
   return "Paquete operacional incompleto para revisión.";
 }

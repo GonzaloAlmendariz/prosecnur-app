@@ -45,7 +45,7 @@ MATERIAL_SUPERVISION_CONFIG_SCHEMA <- "material_supervision_config/v1"
   if (identical(entry$tipo, "telefonica")) MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR else MATERIAL_SUPERVISION_COLUMNAS_FIJAS
 }
 
-# La lista de Status del barrido de la telefónica de la que viene la supervisión (la propia o la de siempre).
+# La lista de Estados del barrido de la telefónica de la que viene la supervisión (la propia o la de siempre).
 .msup_status_del_barrido <- function(s, viene_de) {
   hits <- .mcamp_telefonica_entries(.mcamp_registry(s))
   if (is.null(Find(function(h) identical(h$entry$id, viene_de), hits))) return(character(0))
@@ -196,7 +196,7 @@ collection_supervision_excel <- function(sid, campaign_id = NULL) {
        todas = c(ident, barrido, resultados, fijas))
 }
 
-# Las listas cerradas de una base: en la de un corte, "Status de la supervisión" con el Status del barrido y
+# Las listas cerradas de una base: en la de un corte, "Status de la supervisión" con el Estados del barrido y
 # "Status final" con el catálogo del Veredicto; en la de un lote, el Veredicto.
 .msup_listas <- function(col) {
   fijas <- unlist(col$fijas) %||% character(0)

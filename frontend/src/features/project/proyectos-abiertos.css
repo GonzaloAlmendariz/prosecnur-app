@@ -405,3 +405,18 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
 .proy-sub.is-ambar {
   color: var(--pulso-warn-fg);
 }
+
+/* Guardar detenido porque el archivo cambió fuera de la app (ArchivoCambiadoDialog). */
+.proy-archivo-cambiado {
+  display: grid;
+  gap: 10px;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+  color: var(--pulso-text);
+}
+.proy-archivo-cambiado p { margin: 0; }
+.proy-archivo-cambiado ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.proy-archivo-cambiado-error { color: var(--pulso-danger-fg); }

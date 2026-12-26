@@ -176,7 +176,7 @@ describe("CalculoDistribucionTab", () => {
 
   it.each([
     ["empty", null, FRAME_HASH, "Aún no hay una distribución calculada"],
-    ["legacy", { n_teorico: 10 } as CalcMuestraResultado, FRAME_HASH, "Esta corrida es de una versión anterior de la app"],
+    ["legacy", { n_teorico: 10 } as CalcMuestraResultado, FRAME_HASH, "Esta selección es de una versión anterior de la app"],
     ["stale", result("p1_universidad"), "otro-frame", "La distribución pertenece a otro marco"],
     ["invalid", {
       distribucion_universitaria: {

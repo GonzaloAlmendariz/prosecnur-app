@@ -45,6 +45,27 @@ export function escriturasHechas(): number {
   return escrituras;
 }
 
+// Escrituras que todavía no respondieron. Guardar el proyecto las espera: el motor escribe lo que tiene en ese momento.
+const escriturasEnCurso = new Set<Promise<unknown>>();
+/** Espera las escrituras en curso y las que ellas encadenen (hasta tres vueltas). Nunca rechaza. */
+export async function esperarEscriturasEnCurso(): Promise<void> {
+  for (let vuelta = 0; vuelta < 3 && escriturasEnCurso.size > 0; vuelta += 1) {
+    await Promise.allSettled([...escriturasEnCurso]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+// Cada respuesta del motor dice si el proyecto tiene cambios sin guardar. Cuando eso cambia, el indicador del
+// proyecto se vuelve a leer sin esperar su consulta periódica.
+let ultimosCambios: string | null = null;
+function notificarCambios(res: Response) {
+  const valor = typeof res?.headers?.get === "function" ? res.headers.get("X-Pulso-Cambios") : null;
+  if (valor === null || valor === ultimosCambios) return;
+  const primera = ultimosCambios === null;
+  ultimosCambios = valor;
+  if (!primera && typeof window !== "undefined") window.dispatchEvent(new Event("pulso:project-status-changed"));
+}
+
 // Guardia de escrituras (ADR 0162): con el diseño protegido, una escritura que el motor rechazaría no sale.
 // La registra features/proteccionDiseno/store.ts para no crear un ciclo de imports.
 type GuardiaDeEscritura = (metodo: string, ruta: string) => ApiError | null;
@@ -54,7 +75,18 @@ export function registrarGuardiaDeEscritura(fn: GuardiaDeEscritura | null) {
 }
 
 export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (!["GET", "HEAD", "OPTIONS"].includes(String(init?.method ?? "GET").toUpperCase())) escrituras += 1;
+  if (["GET", "HEAD", "OPTIONS"].includes(String(init?.method ?? "GET").toUpperCase())) return pedir(input, init);
+  escrituras += 1;
+  const pedido = pedir(input, init);
+  escriturasEnCurso.add(pedido);
+  try {
+    return await pedido;
+  } finally {
+    escriturasEnCurso.delete(pedido);
+  }
+}
+
+async function pedir(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (guardiaDeEscritura && typeof input === "string") {
     const rechazo = guardiaDeEscritura(String(init?.method ?? "GET").toUpperCase(), input.split("?")[0] ?? input);
     if (rechazo) throw rechazo;
@@ -69,6 +101,7 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   try {
     const res = await globalThis.fetch(typeof input === "string" ? apiPath(input) : input, init);
     notificarRespuesta(res);
+    notificarCambios(res);
     return res;
   } catch (e) {
     notificarFallo(e);
@@ -107,10 +140,13 @@ export function headers(extra: Record<string, string> = {}): Record<string, stri
 // dentro del mensaje.
 export class ApiError extends Error {
   readonly code: string;
-  constructor(code: string, message: string) {
+  /** Datos del error que el motor adjunta para la pantalla (`error.details`). */
+  readonly detalles: unknown;
+  constructor(code: string, message: string, detalles: unknown = null) {
     super(`${message} · ${code}`);
     this.name = "ApiError";
     this.code = code;
+    this.detalles = detalles;
   }
 }
 
@@ -141,7 +177,7 @@ function summarizeProblems(details: unknown): string {
 // seguir. `raw` (body del backend) solo se anexa como detalle si es corto
 // y legible (ni JSON/HTML ni multilínea) — nunca se vuelca el body crudo.
 export function downloadFailedMessage(status: number, raw = ""): string {
-  const base = `No se pudo descargar el archivo (HTTP ${status}). Reintenta; si persiste, revisa la conexión con el backend.`;
+  const base = `No se pudo descargar el archivo (HTTP ${status}). Reintenta; si persiste, revisa la conexión con el motor.`;
   const detail = raw.trim();
   const legible = detail.length > 0
     && detail.length < 120
@@ -188,7 +224,7 @@ export async function handle<T>(res: Response): Promise<T> {
       localStorage.removeItem(SESSION_KEY);
       window.dispatchEvent(new CustomEvent("pulso:session-lost"));
     }
-    throw new ApiError(code, message);
+    throw new ApiError(code, message, body?.error?.details ?? null);
   }
   // Una respuesta 200 que no es JSON (la página del SPA cuando la ruta no existe, un proxy que
   // contesta HTML) reventaba con el SyntaxError del navegador ("Unexpected token '<'") en el panel.

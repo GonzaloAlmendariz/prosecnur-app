@@ -22,7 +22,7 @@ export function AulasOrigenDesfasado({ origen }: {
     <div className="aulas-origen-desfasado" role="status" data-qa-geometry-capacity="owned">
       <AlertTriangle size={15} aria-hidden="true" />
       <span>
-        Este plan viene de <strong>otra corrida de la selección</strong>
+        Este plan viene de <strong>otra selección</strong>
         {fechaDeCorrida(origen.plan_run_id) ? <> (del {fechaDeCorrida(origen.plan_run_id)})</> : null}
         {" "}y la selección vigente es otra
         {fechaDeCorrida(origen.selection_run_id)

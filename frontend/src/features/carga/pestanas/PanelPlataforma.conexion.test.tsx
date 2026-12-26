@@ -92,7 +92,7 @@ describe("catálogo de plataforma: la conexión", () => {
     const onRevisarConexiones = vi.fn();
     await pintar({ koboConnection: undefined, catalogoPedido: false, onLoadCatalog, onRevisarConexiones });
     expect(host.textContent).toContain("KoboToolbox sin conexión");
-    expect(host.textContent).toContain("Abrir conexiones");
+    expect(host.textContent).toContain("Abrir Cuentas conectadas");
     expect(onLoadCatalog).not.toHaveBeenCalled();
     expect(onRevisarConexiones).toHaveBeenCalledTimes(1);
   });

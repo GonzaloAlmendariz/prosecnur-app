@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { createProjectHosts } = require("../project-hosts.cjs");
+const { createProjectHosts, textoMotorDetenido } = require("../project-hosts.cjs");
 
 const LOBBY_PORT = 8800;
 
@@ -15,7 +15,7 @@ async function settle(times = 6) {
 
 // Backend R falso: responde open, warmup, jobs, status, save y close. El estado
 // de cada job lo decide la prueba con `finishJob`.
-function createFakeWorld({ dirty = {}, copias = {}, failOpen = new Set(), colores = {} } = {}) {
+function createFakeWorld({ dirty = {}, copias = {}, failOpen = new Set(), colores = {}, ocupados = new Set() } = {}) {
   const calls = [];
   const jobs = new Map();
   const spawned = [];
@@ -61,6 +61,7 @@ function createFakeWorld({ dirty = {}, copias = {}, failOpen = new Set(), colore
     }
     if (method === "GET" && urlPath === "/api/project/status") {
       const ruta = sidPath.get(sid);
+      if (ocupados.has(ruta)) throw new Error("El motor local no respondió a tiempo.");
       return {
         status: 200,
         headers: {},
@@ -96,11 +97,13 @@ function createFakeWorld({ dirty = {}, copias = {}, failOpen = new Set(), colore
     await settle();
   }
 
+  // El más reciente: un proyecto que se vuelve a abrir se prepara otra vez.
   function jobFor(path) {
+    let ultimo = null;
     for (const [jobId, job] of jobs) {
-      if (sidPath.get(job.sid) === path) return jobId;
+      if (sidPath.get(job.sid) === path) ultimo = jobId;
     }
-    return null;
+    return ultimo;
   }
 
   function finishJob(path, status = "done") {
@@ -370,6 +373,101 @@ test("sin color declarado el proyecto queda con el de la marca", async () => {
   await hosts.open("/p/b.pulso");
   await settle();
   assert.equal(byPath(hosts, "/p/b.pulso").color, "marino");
+});
+
+test("un motor ocupado no se toma por uno sin cambios: se pregunta, y Guardar espera antes de cerrar", async () => {
+  const ocupados = new Set();
+  const world = createFakeWorld({ ocupados });
+  const asked = [];
+  let answer = "cancelar";
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async (p, contexto) => { asked.push(contexto); return answer; } });
+  await hosts.open("/p/a.pulso");
+  await settle();
+  ocupados.add("/p/a.pulso");
+
+  assert.deepEqual(await hosts.close("p1"), { ok: false, cancelado: true });
+  assert.deepEqual(asked, [{ ocupado: true }]);
+  assert.equal(world.spawned[0].stopped, false);
+  assert.deepEqual(await hosts.confirmQuit(), { ok: false, cancelado: true });
+
+  answer = "guardar";
+  assert.deepEqual(await hosts.close("p1"), { ok: true });
+  assert.equal(world.calls.filter((c) => c.path === "/api/project/save").length, 1);
+  assert.equal(world.spawned[0].stopped, true);
+});
+
+test("un proyecto cuyo motor se cayó se cierra sin preguntar", async () => {
+  const ocupados = new Set();
+  const world = createFakeWorld({ ocupados });
+  let asked = 0;
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async () => { asked += 1; return "cancelar"; } });
+  await hosts.open("/p/a.pulso");
+  await settle();
+  ocupados.add("/p/a.pulso");
+  world.spawned[0].onExit();
+  assert.deepEqual(await hosts.close("p1"), { ok: true });
+  assert.equal(asked, 0);
+});
+
+test("al volver al selector se lee qué proyectos tienen cambios, y se pueden guardar desde ahí", async () => {
+  const dirty = {};
+  const world = createFakeWorld({ dirty });
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/a.pulso");
+  await settle();
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.equal(byPath(hosts, "/p/a.pulso").sinGuardar, false);
+  dirty["/p/a.pulso"] = true;
+  await hosts.showLobby();
+  await settle();
+  assert.equal(byPath(hosts, "/p/a.pulso").sinGuardar, true);
+  assert.deepEqual(await hosts.save("p1"), { ok: true });
+  assert.equal(byPath(hosts, "/p/a.pulso").sinGuardar, false);
+});
+
+test("al detenerse el motor del proyecto visible se avisa con su último guardado y sus áreas con cambios", async () => {
+  const world = createFakeWorld();
+  const avisos = [];
+  const hosts = createProjectHosts({ ...world.deps, onEngineLost: (p, perdido) => avisos.push([p.nombre, perdido]) });
+  await hosts.open("/p/a.pulso");
+  await settle();
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.equal(hosts.current().id, "p1");
+  assert.deepEqual(hosts.anotarGuardado({ guardadoEn: "jue 24 dic, 10:42", sinGuardar: true, cambios: ["Formularios", 7, "Monitoreo"] }), { ok: true });
+
+  world.spawned[0].onExit({ code: 1, signal: null });
+  await settle();
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0][1], "Último guardado: jue 24 dic, 10:42. Cambios sin guardar: Formularios, Monitoreo.");
+  assert.equal(byPath(hosts, "/p/a.pulso").estado, "error");
+  assert.match(byPath(hosts, "/p/a.pulso").error, /Cambios sin guardar: Formularios, Monitoreo\./);
+
+  // Volver a abrir lee el archivo en otro motor y entra al terminar de prepararse.
+  const r = await hosts.reopen("p1");
+  assert.equal(r.ok, true);
+  assert.equal(world.shown.at(-1), null);
+  assert.equal(world.spawned.length, 2);
+  await settle();
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.equal(hosts.current().id, r.id);
+});
+
+test("un motor detenido fuera de la ventana no interrumpe, y sin resumen no se inventa nada", async () => {
+  const world = createFakeWorld();
+  let avisos = 0;
+  const hosts = createProjectHosts({ ...world.deps, onEngineLost: () => { avisos += 1; } });
+  await hosts.open("/p/a.pulso");
+  await settle();
+  assert.deepEqual(hosts.anotarGuardado({ guardadoEn: "x" }), { ok: false }, "la ventana está en el selector");
+  world.spawned[0].onExit({ code: 1, signal: null });
+  await settle();
+  assert.equal(avisos, 0);
+  assert.equal(byPath(hosts, "/p/a.pulso").error, "El motor de este proyecto se detuvo.");
+  assert.equal(textoMotorDetenido(null), "");
+  assert.equal(textoMotorDetenido({ guardadoEn: "", sinGuardar: false, cambios: [] }), "No había cambios sin guardar.");
 });
 
 test("una copia automática queda registrada con la ruta de su archivo original", async () => {

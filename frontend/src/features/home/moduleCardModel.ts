@@ -382,7 +382,7 @@ export function buildModuleCardView(
         sub: warningStep
           ? `${warningStep.label} requiere revisión`
           : done >= total
-            ? "Flujo completo; revisa las salidas"
+            ? "Flujo completo. Revisa las salidas"
             : `Sigue: ${next.label}`,
         facts: cardFacts,
         action: warningStep
@@ -634,8 +634,8 @@ export function buildModuleCardView(
             : "Empieza o importa un formulario",
         facts: [
           // Un instrumento sin grupos no tiene secciones: "0 secciones" junto a "32 preguntas" se leía como falta.
-          ...(editor.sections_count > 0 ? [{ label: "secciones", value: formatCount(editor.sections_count) }] : []),
-          { label: "catálogos", value: formatCount(editor.catalogs_count) },
+          ...(editor.sections_count > 0 ? [{ label: editor.sections_count === 1 ? "sección" : "secciones", value: formatCount(editor.sections_count) }] : []),
+          { label: editor.catalogs_count === 1 ? "catálogo" : "catálogos", value: formatCount(editor.catalogs_count) },
           { label: "origen", value: origin },
         ],
         // Sin preguntas, "Crear formulario" abre el espacio con "Cómo empezar" ya desplegado.
@@ -655,13 +655,15 @@ export function buildModuleCardView(
           state: "pending",
           statusLabel: "No aplica",
           viz: { kind: "stat", value: "No aplica", label: "en este estudio" },
-          sub: "Este estudio no sortea manzanas: no lleva hojas de ruta.",
+          sub: "Este estudio no lleva selección de manzanas ni hojas de ruta.",
           facts: [],
           action: moduleAction(module, "Abrir hojas de ruta"),
           alert: null,
           summary: "No aplica en este estudio",
         };
       }
+      // El tamaño objetivo de partida es de la app: sin rutas todavía no lo confirmó nadie.
+      const conRutas = nodeState === "ready" || nodeState === "warning" || routes.blocks_count > 0;
       const routeFacts: ModuleCardFact[] = [
         { label: "distritos", value: formatCount(routes.districts_count) },
         routes.blocks_count > 0
@@ -670,7 +672,7 @@ export function buildModuleCardView(
       ];
       if (routes.interviews_count > 0) {
         routeFacts.push({ label: "entrevistas", value: formatCount(routes.interviews_count) });
-      } else if (routes.n_objetivo > 0) {
+      } else if (conRutas && routes.n_objetivo > 0) {
         routeFacts.push({ label: "n objetivo", value: formatCount(routes.n_objetivo) });
       } else {
         routeFacts.push({ label: "objetivo", value: "Sin definir" });
@@ -689,7 +691,7 @@ export function buildModuleCardView(
             ? routes.from_pilot
               ? "A partir de la muestra del piloto"
               : "Rutas y cartografía generadas"
-            : "Genera las rutas para el equipo de campo",
+            : routes.districts_count > 0 ? "Falta generar las rutas" : "Falta elegir el territorio",
         facts: routeFacts,
         action: moduleAction(module, "Abrir hojas de ruta"),
         alert: nodeAlert,

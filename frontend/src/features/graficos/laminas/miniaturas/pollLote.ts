@@ -21,7 +21,7 @@ export type DepsPollLote = {
   maxNoExiste?: number;
 };
 
-export const MENSAJE_LOTE_PERDIDO = "El backend se reinició y las miniaturas pendientes se perdieron.";
+export const MENSAJE_LOTE_PERDIDO = "El motor se reinició y las miniaturas pendientes se perdieron.";
 export const MENSAJE_LOTE_INALCANZABLE = "No se pudo consultar el avance de las miniaturas.";
 
 const noExiste = (e: unknown) => e instanceof ApiError

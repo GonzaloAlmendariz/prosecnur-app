@@ -14,7 +14,7 @@ export const PANEL_MODULOS: PanelDeclarado = {
 
 export const PANEL_CONFIGURACION: PanelDeclarado = {
   id: "configuracion",
-  label: "Configuración global",
+  label: "Ajustes",
   clase: "dialogo",
   alias: [{ param: "settings" }],
 };

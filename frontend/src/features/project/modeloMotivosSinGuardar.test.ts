@@ -25,6 +25,10 @@ describe("motivos de «sin guardar» (L22)", () => {
     expect(areaDeMotivo("hojas_ruta_ok")).toBe("Hojas de ruta");
     expect(areaDeMotivo("calc_muestra_referencia_asistencia")).toBe("Cálculo de muestra");
     expect(areaDeMotivo("estudio")).toBe("Bases y archivos de Carga");
+    // El área lleva el nombre del módulo en la barra. "planner" caía en Gráficos por empezar con "plan".
+    expect(areaDeMotivo("planner")).toBe("Ficha del estudio");
+    expect(areaDeMotivo("plan_rows")).toBe("Gráficos");
+    expect(areaDeMotivo("material_campaigns")).toBe("Material de campo");
     expect(areaDeMotivo(".pulso_repair_algo")).toBe("Otro cambio");
   });
 

@@ -373,7 +373,7 @@ test_that("las tres exportaciones de Cálculo de muestra traen el registro dentr
   fx3 <- .f5b_guardada()
   s3 <- session_get(fx3$sid); s3$calc_muestra_estudio <- s$calc_muestra_estudio; .session_env[[fx3$sid]] <- s3
   gen <- .bv_call(mount_calc_muestra_general, "POST", "/api/calc-muestra/general/exportar", fx3$sid, list(componente_id = "c1"))
-  .f5b_contrato(gen$export, fx3, "Cálculo de muestra", "Sorteo de muestra", .f5_patron("HSVG2026_Sorteo_de_muestra", "xlsx"))
+  .f5b_contrato(gen$export, fx3, "Cálculo de muestra", "Selección aleatoria de la muestra", .f5_patron("HSVG2026_Seleccion_aleatoria_de_la_muestra", "xlsx"))
 })
 
 test_that("Carga › base normalizada trae filename, size y los campos del registro", {

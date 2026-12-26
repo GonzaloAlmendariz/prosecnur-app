@@ -27,7 +27,7 @@ function consecuencia(p: PiezaImportable, destino: string | undefined): string {
   return CON_CONTENIDO_DE_PARTIDA.includes(p.pieza) ? "Reemplaza el contenido de partida" : "";
 }
 
-/** "Guion de llamada, status del barrido, textos para el operador", cada uno una vez; los correos, con su nombre propio. */
+/** "Guion de llamada, estados del barrido, textos para el operador", cada uno una vez; los correos, con su nombre propio. */
 const nombresDe = (piezas: readonly PiezaImportable[]) => [...new Set(piezas.map((p) => (p.pieza === "correo" && p.campana ? p.campana : p.titulo)))]
   .map((nombre, i) => (i && piezas[0].pieza !== "correo" ? nombre.charAt(0).toLowerCase() + nombre.slice(1) : nombre))
   .join(", ");

@@ -126,8 +126,8 @@ test_that("el PPT trae portada, cinco tipos de lámina y contraportada al final"
   expect_match(orden[6], "ESCENARIOS DE MUESTRA", fixed = TRUE)
   expect_match(orden[7], "METAS POR SEGMENTO: DOCENTES", fixed = TRUE)
   # Un barrido no habla de sorteo salvo para decir que no lo hay.
-  con_sorteo <- textos$text[grepl("sorteo", textos$text, ignore.case = TRUE)]
-  expect_true(all(grepl("no hay sorteo", con_sorteo, fixed = TRUE)))
+  expect_false(any(grepl("sorteo", textos$text, ignore.case = TRUE)))
+  expect_true(any(grepl("no hay selección previa", textos$text, fixed = TRUE)))
   # La contraportada queda al final (orden de las láminas, no su id interno).
   ultima <- officer::slide_summary(officer::on_slide(doc, length(doc)))
   expect_true(any(grepl("pucp.edu.pe", ultima$text, fixed = TRUE)))

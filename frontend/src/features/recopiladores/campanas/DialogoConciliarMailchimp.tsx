@@ -60,6 +60,10 @@ export function DialogoConciliarMailchimp({ publico, onCerrar, onGuardado }: Pro
       open={publico !== null}
       onOpenChange={(v) => { if (!v && !guardando) onCerrar(); }}
       dismissible={!guardando}
+      cambiosSinGuardar={{
+        cantidad: filas.filter((m) => valores[m.mcId] !== undefined && valores[m.mcId] !== valorDe(m)).length,
+        guardar,
+      }}
       icon={<Link2 size={16} aria-hidden />}
       title={publico ? `Conciliar ${publico.publico} con Mailchimp` : "Conciliar con Mailchimp"}
       subtitle="Para envíos armados directamente en Mailchimp: di a qué envío del plan corresponde cada campaña. Se guarda por el id de la campaña."

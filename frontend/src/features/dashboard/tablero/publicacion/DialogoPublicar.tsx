@@ -158,7 +158,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
   onPublicar: (formato: FormatoDelPaquete) => void;
   /** Publica con enlace público; `reemplazar` si el nombre ya es un enlace de este tablero. */
   onPublicarEnlace: (nombre: string, reemplazar: boolean) => void;
-  /** Abre Configuración, Conexiones. */
+  /** Abre Ajustes, Cuentas conectadas. */
   onAbrirConexiones: () => void;
   laminas: readonly LaminaConAvisos[];
   onIrARecorridos: () => void;

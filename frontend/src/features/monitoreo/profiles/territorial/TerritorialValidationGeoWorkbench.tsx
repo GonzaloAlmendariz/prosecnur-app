@@ -267,7 +267,7 @@ function TerritorialValidationGeoWorkbenchImpl({
         });
         if (Object.keys(next).length) setCartography((current) => ({ ...current, ...next }));
         if (results.some((result) => result.status === "rejected")) {
-          setMapError("No se pudo cargar la cartografia local de Hojas de Ruta para la UMP seleccionada.");
+          setMapError("No se pudo cargar la cartografía local de Hojas de Ruta para la UMP seleccionada.");
         }
       })
       .finally(() => {
@@ -1753,7 +1753,7 @@ function buildTerritorialGpsCase(
     routeBlocks: routeBlocks.length ? routeBlocks : groupBlock ? [groupBlock] : [],
     groupKey,
     blockLabel,
-    assignmentLabel: groupBlock ? "Asignacion por UMP declarada" : "Sin UMP declarada",
+    assignmentLabel: groupBlock ? "Asignación por UMP declarada" : "Sin UMP declarada",
     responsable: territorialCaseResponsibleLabel(row),
     geoDisposition,
     spatialDistrito: spatialDistrict?.properties.distrito || "",

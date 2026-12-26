@@ -91,6 +91,11 @@ export function Lobby({
         onEntrar={(id) => {
           void api.enter(id).catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
         }}
+        onGuardar={api.save ? (id) => {
+          void api.save?.(id)
+            .then((r) => setError(r.ok ? "" : r.message ?? "No se pudo guardar el proyecto."))
+            .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+        } : undefined}
         onCerrar={(id) => {
           void api.close(id).catch(() => undefined);
         }}

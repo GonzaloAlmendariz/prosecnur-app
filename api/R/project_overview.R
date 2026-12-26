@@ -745,7 +745,7 @@
 # placeholder genérico. Solo si tampoco hay archivo cae al sentinel.
 .overview_project_name <- function(protocol, project_path) {
   title <- trimws(.diseno_scalar(protocol$title, ""))
-  if (nzchar(title) && !title %in% c("Estudio sin título", "Proyecto sin titulo")) return(title)
+  if (nzchar(title) && !title %in% c("Estudio sin título", "Proyecto sin título", "Proyecto sin titulo")) return(title)
   path <- .diseno_scalar(project_path, "")
   if (!nzchar(path)) path <- .diseno_scalar(protocol$project_file, "")
   path <- gsub("\\\\", "/", path)
@@ -782,6 +782,8 @@
       client = .diseno_scalar(protocol$client, ""),
       code = .diseno_scalar(protocol$code, ""),   # ADR 0122: código del estudio, del Planner
       project_file = .diseno_scalar(protocol$project_file, ""),
+      # El Inicio recuerda sus cifras por estudio, no por nombre de archivo.
+      study_id = .proyecto_id_de_sesion(s),
       has_project = isTRUE(has_project),
       processing_mode = .diseno_scalar(protocol$processing_mode, "multibase"),
       saved_at = .diseno_scalar(s$project_last_saved_at, "")

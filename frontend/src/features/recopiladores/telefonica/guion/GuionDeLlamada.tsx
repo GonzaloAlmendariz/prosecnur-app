@@ -1,6 +1,6 @@
 // Telefónica › Material › Guion de llamada: lo que el operador dice en cada llamada, paso por paso, y cómo responde
 // a las objeciones frecuentes. A la izquierda se edita; a la derecha, la vista del operador con un caso de ejemplo
-// (los campos con su valor) y el catálogo de Status con el que registra el resultado. "Imprimir" saca el guion en A4
+// (los campos con su valor) y el catálogo de estados con el que registra el resultado. "Imprimir" saca el guion en A4
 // para la sala de operadores; la ficha por operador se imprime desde Salida a campo › Entrega al equipo.
 //
 // Guardado explícito con la revisión leída (409 si otra pestaña guardó antes). Sin guion guardado, la campaña lee el

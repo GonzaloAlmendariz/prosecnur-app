@@ -146,7 +146,7 @@ export function MetodoGeneralVista({
             calculado={Boolean(comp.resultado)}
             calculando={calculando}
             onCalcular={onCalcular}
-            nota="Calcula el n con estos parámetros; cambiar uno borra el resultado anterior."
+            nota="Calcula el n con estos parámetros. Cambiar uno borra el resultado anterior."
             motivo={marcoN === 0 ? "Declara primero el N del marco en Marco." : null}
           />
         </Panel>

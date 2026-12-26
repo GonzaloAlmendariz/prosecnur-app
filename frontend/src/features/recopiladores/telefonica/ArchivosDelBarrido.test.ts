@@ -5,7 +5,7 @@ import { textoDeLosCasos } from "./SheetsDelBarrido";
 
 describe("Entrega al equipo, textos de cada salida", () => {
   it("las fichas dicen cuántas salen o por qué no hay ninguna", () => {
-    expect(detalleDeFichas(1, false, "")).toBe("1 ficha en A4 con los casos por cuota, el guion y los status");
+    expect(detalleDeFichas(1, false, "")).toBe("1 ficha en A4 con los casos por cuota, el guion y los estados");
     expect(detalleDeFichas(10, false, "")).toContain("10 fichas en A4, una por operador");
     expect(detalleDeFichas(0, false, "Sin operadores.")).toBe("Sin operadores.");
     expect(detalleDeFichas(0, true, "")).toBe("Leyendo el reparto");

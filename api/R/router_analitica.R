@@ -1423,7 +1423,7 @@
   if (!exists("estudio_is_independent_siblings", mode = "function") ||
       !estudio_is_independent_siblings(sid)) {
     stop_api(409, "E_NOT_INDEPENDENT_SIBLINGS",
-             "La base unificada solo esta disponible para bases hermanas independientes.")
+             "La base unificada solo está disponible para bases hermanas independientes.")
   }
 
   s <- session_get(sid)
@@ -4089,7 +4089,7 @@ mount_analitica <- function(pr) {
       cfg <- .analitica_get_config(sid)
       sources <- .load_rp_sources(sid)
       if (length(sources$data_sources) != 1L) {
-        stop_api(409, "E_MULTIBASE_INTEGRATED_REQUIRED", "Este reporte requiere una base integrada unica.")
+        stop_api(409, "E_MULTIBASE_INTEGRATED_REQUIRED", "Este reporte requiere una base integrada única.")
       }
       base_name <- names(sources$data_sources)[1]
       data <- sources$data_sources[[base_name]]
@@ -4242,7 +4242,7 @@ mount_analitica <- function(pr) {
         path_docx = out_path,
         data = built$base_wide,
         instrumento = built$inst_wide,
-        reporte = "Ficha tecnica de base panel",
+        reporte = "Ficha técnica de base panel",
         fuente = sources$fuente,
         cfg = cfg_ficha,
         template_path = template_path,

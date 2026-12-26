@@ -211,7 +211,7 @@
       stop_api(
         409,
         "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_EXACT",
-        "No hay XLSForm exacto para Procesamiento. Sube el XLSForm del formulario (la ultima version descargada de Kobo) antes de traer la data a Procesamiento."
+        "No hay XLSForm exacto para Procesamiento. Sube el XLSForm del formulario (la última versión descargada de Kobo) antes de traer la data a Procesamiento."
       )
     }
     scored <- lapply(seq_along(exact_candidates), function(i) {
@@ -240,7 +240,7 @@
       409,
       "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_INCOMPATIBLE",
       sprintf(
-        "No se encontro un XLSForm compatible con la data procesable. Mejor candidato: %s (%s).",
+        "No se encontró un XLSForm compatible con la data procesable. Mejor candidato: %s (%s).",
         .monitoreo_scalar(best$source, "desconocido"),
         .monitoreo_scalar(best$score$message, "incompatible")
       )
@@ -252,7 +252,7 @@
     "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM",
     paste(
       "No se encontró un XLSForm exacto para empaquetar.",
-      "Sube el XLSForm del formulario (la ultima version descargada de Kobo) antes de generar el paquete."
+      "Sube el XLSForm del formulario (la última versión descargada de Kobo) antes de generar el paquete."
     )
   )
 }
@@ -266,7 +266,7 @@
   cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data)
   family <- .monitoreo_scalar(cfg$monitoreo_profile$family, "")
   if (!identical(family, "territorial")) {
-    stop_api(400, "E_MONITOREO_PROCESSING_HANDOFF_FAMILY", "El paquete manual para Procesamiento esta disponible para Monitoreo territorial.")
+    stop_api(400, "E_MONITOREO_PROCESSING_HANDOFF_FAMILY", "El paquete manual para Procesamiento está disponible para Monitoreo territorial.")
   }
   universe <- .monitoreo_processing_handoff_universe(parsed$universe %||% parsed$universo)
   statuses <- .monitoreo_processing_handoff_statuses(universe)
@@ -280,7 +280,7 @@
   reports <- dashboard$territorial_reports %||% list()
   audit <- .monitoreo_territorial_rows_df(reports$response_audit %||% list())
   if (!nrow(audit)) {
-    stop_api(409, "E_MONITOREO_PROCESSING_HANDOFF_AUDIT", "No hay auditoria territorial vigente para seleccionar casos procesables.")
+    stop_api(409, "E_MONITOREO_PROCESSING_HANDOFF_AUDIT", "No hay auditoría territorial vigente para seleccionar casos procesables.")
   }
   status <- tolower(trimws(as.character(audit$validation_status %||% "")))
   keep <- status %in% statuses
@@ -292,7 +292,7 @@
   response_ids <- unique(as.vector(audit_keys))
   response_ids <- response_ids[nzchar(response_ids)]
   if (!length(response_ids)) {
-    stop_api(409, "E_MONITOREO_PROCESSING_HANDOFF_IDS", "La auditoria territorial no tiene UUID/ID de respuesta para emparejar la data cruda.")
+    stop_api(409, "E_MONITOREO_PROCESSING_HANDOFF_IDS", "La auditoría territorial no tiene UUID/ID de respuesta para emparejar la data cruda.")
   }
   data_keys <- .monitoreo_territorial_response_candidate_keys(snapshot$data)
   if (!length(data_keys)) {
@@ -375,7 +375,7 @@
   if (nzchar(fallo_xlsform)) {
     stop_api(
       422, "E_MONITOREO_PROCESSING_HANDOFF_XLSFORM_ILEGIBLE",
-      paste0("El XLSForm del traspaso existe pero no se pudo leer, asi que no se ",
+      paste0("El XLSForm del traspaso existe pero no se pudo leer, así que no se ",
              "pudo comprobar que calce con la data. Detalle: ", fallo_xlsform)
     )
   }
@@ -447,8 +447,8 @@
     xlsform_source = xlsform_meta$source,
     notes = list(
       "La hoja 'datos' del XLSX contiene la data filtrada y alineada al XLSForm exacto para Procesamiento.",
-      "El universo procesable incluye validada + revision y excluye no_defendible y tachas/anulaciones activas.",
-      "El archivo no modifica el .pulso ni carga automaticamente Procesamiento."
+      "El universo procesable incluye validada + revisión y excluye no_defendible y tachas/anulaciones activas.",
+      "El archivo no modifica el .pulso ni carga automáticamente Procesamiento."
     )
   )
   jsonlite::write_json(manifest, manifest_path, auto_unbox = TRUE, pretty = TRUE, null = "null")
@@ -459,7 +459,7 @@
     sprintf("- `%s`: XLSX principal. Cargar esta data en Prosecnur > Carga/Procesamiento.", data_xlsx_name),
     sprintf("- `%s`: la misma data en CSV.", data_csv_name),
     sprintf("- `%s`: XLSForm/instrumento para cargar junto con la data.", xlsform_name),
-    sprintf("- `%s`: auditoria Prosecnur de los casos incluidos.", audit_csv_name),
+    sprintf("- `%s`: auditoría Prosecnur de los casos incluidos.", audit_csv_name),
     "- `manifest.json`: conteos, universo y metadatos del corte.",
     "",
     sprintf("Universo exportado: `%s` (%s).", universe, paste(statuses, collapse = " + ")),

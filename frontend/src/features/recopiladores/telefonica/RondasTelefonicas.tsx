@@ -67,7 +67,7 @@ export function RondasTelefonicas({ config, vista, onElegir, onNueva }: Props) {
     >
       <p className="rec-terr-nota">
         Cuando el estudio se repite con el mismo instrumento, cada ronda tiene su base del cliente y su libro. Una ronda nueva cierra
-        la anterior y copia los status, los operadores y las columnas.
+        la anterior y copia los estados, los operadores y las columnas.
       </p>
       <div className="rec-tel-rondas" role="group" aria-label="Rondas de la campaña">
         <div className="rec-tel-rondas-lista" data-qa-geometry-group="material-campo/telefonica/rondas" data-qa-geometry-contract="equal">

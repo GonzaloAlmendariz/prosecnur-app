@@ -232,7 +232,7 @@
     denominador = "los elegibles (`eligible_n`) de la propia aula",
     estados = paste0(
       "se contrasta el aula APLICADA: la que declara su estado ",
-      "(aplicada/cerrada/parcial) y tambien la que trae evidencia de campo ",
+      "(aplicada/cerrada/parcial) y también la que trae evidencia de campo ",
       "—efectivas de plataforma o del parte— aunque el plan siga diciendo ",
       "«planificada», que es lo que dice mientras nadie lo actualice. La ",
       "prevista del diseño es condicional a aplicarse. ",
@@ -241,7 +241,7 @@
       "reemplazada/cancelada/sin_acceso/reemplazo_pendiente como `retirada` ",
       "—su desenlace ya no es aplicarse por esta via—, y el estado literal ",
       "viaja en `estado_operativo`. El RECHAZO tecleado en STATUS MUESTRA ",
-      "(el eje del agendamiento) tambien retira lo pendiente: el docente dijo ",
+      "(el eje del agendamiento) también retira lo pendiente: el docente dijo ",
       "que no y esa aula ya no va a aplicarse por esta via"
     ),
     banda = paste0(
@@ -252,7 +252,7 @@
       "elegibles del aula, que no se cumple —comparten profesor, hora y ",
       "sala— y el deff medido de la casa (HSVG 2025: 1,29-1,55) la ",
       "ensancharia x1,14-1,25. Con menos de ", .madt_ELEGIBLES_MINIMOS,
-      " elegibles no se arma (`sin_banda`): mediria mas de ±24 puntos y ",
+      " elegibles no se arma (`sin_banda`): mediría más de ±24 puntos y ",
       "cualquier cifra saldria conforme"
     ),
     vara_agregada = paste0(
@@ -261,9 +261,9 @@
       "son dos lecturas distintas y las dos viajan"
     ),
     senal = paste0(
-      "conforme dentro de la banda y sin direccion; bajo/sobre solo fuera; ",
-      "descuadre cuando hay mas efectivas que elegibles —inconsistencia de ",
-      "numeros, no un logro—. Esto SEÑALA, no descarta: ninguna aula sale ",
+      "conforme dentro de la banda y sin dirección; bajo/sobre solo fuera; ",
+      "descuadre cuando hay más efectivas que elegibles —inconsistencia de ",
+      "números, no un logro—. Esto SEÑALA, no descarta: ninguna aula sale ",
       "del calculo por su tasa"
     )
   )

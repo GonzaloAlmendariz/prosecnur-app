@@ -304,7 +304,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 .rec-tab-ump[data-en-campo="finalizada"]::after { background: var(--pulso-success-fg); }
 .rec-tab-ump[data-en-campo="pendiente"] { border-style: dotted; }
 .rec-tab-ump[data-en-campo="reemplazada"],
-.rec-tab-ump[data-en-campo="anulada"] { text-decoration: line-through; opacity: 0.6; }
+.rec-tab-ump[data-en-campo="anulada"] { text-decoration: line-through; opacity: 0.85; }
 .rec-tab-estados {
   display: flex;
   flex-wrap: wrap;

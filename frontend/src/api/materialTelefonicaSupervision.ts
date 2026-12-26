@@ -95,9 +95,9 @@ export type CasoDeSupervision = {
 
 export type CasosDelCorte = { casos: CasoDeSupervision[]; causa: string | null };
 
-export const SIN_RUTA_DE_SUPERVISION = "Esta versión del backend todavía no guarda los cortes de supervisión.";
-export const SIN_RESPUESTA_DEL_BACKEND = "El backend no respondió; los cortes se leen al volver a conectarse.";
-export const SIN_RUTA_DE_CASOS = "Esta versión del backend todavía no publica los casos elegidos por corte.";
+export const SIN_RUTA_DE_SUPERVISION = "Esta versión del motor todavía no guarda los cortes de supervisión.";
+export const SIN_RESPUESTA_DEL_BACKEND = "El motor no respondió; los cortes se leen al volver a conectarse.";
+export const SIN_RUTA_DE_CASOS = "Esta versión del motor todavía no publica los casos elegidos por corte.";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -302,7 +302,7 @@ export async function apiTelefonicaSupervisionExcel(campaignId: string, corteId:
   }));
   const o = registro(r);
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió la base del supervisor.");
+  if (!file_id) throw new Error("El motor no devolvió la base del supervisor.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), casos: enteroONulo(o.casos) ?? 0 };
 }
 

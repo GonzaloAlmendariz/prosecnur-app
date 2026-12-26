@@ -2,6 +2,7 @@
 // cambiarla por otra o crear una nueva, y lleva a «Listas de opciones» para editarla. Si el formulario todavía no
 // tiene listas, explica en dos líneas cómo funcionan.
 
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useMemo, useState } from "react";
 import { Search } from "../../../../vendor/lucide-react";
 import { Sello, tipoPregunta } from "../../kit";
@@ -195,10 +196,10 @@ function RespuestaCampo({ base }: { base: string }) {
 function ElegirLista({ catalogs, actual, fija, onElegir, onCerrar }: { catalogs: CatalogSummary[]; actual: string; fija: boolean; onElegir: (l: string) => void; onCerrar: () => void }) {
   const [q, setQ] = useState("");
   const candidatas = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const t = paraBuscar(q);
     return catalogs
       .filter((c) => c.listName !== actual)
-      .filter((c) => !t || c.listName.toLowerCase().includes(t) || c.title.toLowerCase().includes(t) || c.items.some((i) => i.label.toLowerCase().includes(t)));
+      .filter((c) => !t || paraBuscar(c.listName).includes(t) || paraBuscar(c.title).includes(t) || c.items.some((i) => paraBuscar(i.label).includes(t)));
   }, [catalogs, actual, q]);
   return (
     <div className="xfh-elegir" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCerrar(); } }}>

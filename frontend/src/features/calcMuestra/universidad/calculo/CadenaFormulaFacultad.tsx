@@ -72,7 +72,7 @@ export function CadenaFormulaFacultad({
           dónde vive el reemplazo de verdad, que es lo que el analista busca al
           no encontrarlo aquí. */}
       <p className="cmv2-cadfor-nota">
-        Estos son los <b>titulares</b>: las aulas que hay que visitar, y las que el sorteo
+        Estos son los <b>titulares</b>: las aulas que hay que visitar, y las que la selección aleatoria
         reparte por facultad. El reemplazo no se dimensiona aquí — la selección construye
         una cadena por titular (R1, R2…) más un banco de extras por facultad, y son
         bastantes más; viven en <i>Selección → Reemplazos</i>.

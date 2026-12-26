@@ -240,7 +240,7 @@ test_that("invariante 5: una fila que no se puede dibujar sale con su causa y no
     if (identical(ref, "p2")) return(NULL)
     data.frame(Opciones = c("Negativa", "Neutral", "Positiva", "Total"), n = c(20, 30, 50, 100), stringsAsFactors = FALSE)
   }
-  expect_error(.ola4_tabla_escala(c("p1", "p2", "p3"), list(), n_negativas = 1), "p2.*no devolvio frecuencias utilizables")
+  expect_error(.ola4_tabla_escala(c("p1", "p2", "p3"), list(), n_negativas = 1), "p2.*no devolvió frecuencias utilizables")
   tab <- .ola4_tabla_escala_tolerante(c("p1", "p2", "p3"), list(), n_negativas = 1)
   expect_identical(tab$data$categoria, c("p1", "p3"))
   expect_identical(tab$omitidas, list(p2 = "no tienen respuestas"))

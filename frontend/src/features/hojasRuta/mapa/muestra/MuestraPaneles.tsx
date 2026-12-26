@@ -59,6 +59,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
   const nav = useSeccion("hojas-ruta");
   const s = config.sample_size;
   const ruta = config.entrevistas_por_manzana;
+  const rutas = Math.floor(r.nUsado / ruta);
   const estrato = estratoVigente(estratoServidor, estratoDe(s), config.sample_size_mode === "external_district");
   // Ciudades como entradas del mapa (Lima y Callao cuenta una), igual que Territorio y Recorrido (F5).
   const visitadas = estrato ? ciudadesDeProvincias(estrato.ciudades.filter((c) => c.condicion !== "no_sorteada" && c.rutas > 0).map((c) => c.ciudad)) : 0;
@@ -76,7 +77,7 @@ export function MuestraInspector({ config, resultado: r, bloqueado, guardando, h
           <small>N final</small>
           <strong>{fmt(r.nUsado)}</strong>
           <span>
-            {fmt(Math.floor(r.nUsado / ruta))} rutas de {ruta}, {razon}
+            {fmt(rutas)} {rutas === 1 ? "ruta" : "rutas"} de {ruta}, {razon}
           </span>
           <div className="hr-mapa-cifras" data-qa-geometry-group="hojas-ruta/cifras-muestra" data-qa-geometry-contract="equal">
             <div><small>Margen total</small><strong data-aviso={r.margenTotal != null && r.margenTotal > s.margin_total + 1e-9 || undefined}>{pct(r.margenTotal)}</strong></div>
@@ -150,6 +151,7 @@ type EstructuraProps = {
 export function MuestraEstructura({ config, resultado: r, bloqueado, estratoServidor = null }: EstructuraProps) {
   const { muestraBorrador, setMuestraBorrador } = useLienzoHojasRuta();
   const ruta = config.entrevistas_por_manzana;
+  const rutas = Math.floor(r.nUsado / ruta);
   const porDistrito = config.sample_size_mode === "external_district";
   const tope = Math.max(1, ...r.filas.map((f) => Math.max(f.nUsado, f.nMinimo)));
   const ponerN = (ubigeo: string, n: number) => setMuestraBorrador({ ...muestraBorrador, n_por_distrito: { ...config.n_por_distrito, ...muestraBorrador?.n_por_distrito, [ubigeo]: Math.max(0, Math.round(n)) } });

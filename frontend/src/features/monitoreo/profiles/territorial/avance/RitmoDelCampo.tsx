@@ -133,7 +133,7 @@ function PanelPorDia({ dias, geometria, x, paso }: { dias: readonly DiaDelRitmo[
 function bajadaDelRitmo(promedio: number | null, diasAlPromedio: number | null): string | undefined {
   if (promedio == null || promedio <= 0) return undefined;
   if (diasAlPromedio == null) return `${fmt(promedio)} por día en promedio`;
-  return `${fmt(promedio)} por día en promedio; a ese ritmo faltan ${fmt(diasAlPromedio)} ${diasAlPromedio === 1 ? "día" : "días"} para la meta`;
+  return `${fmt(promedio)} por día en promedio. A ese ritmo faltan ${fmt(diasAlPromedio)} ${diasAlPromedio === 1 ? "día" : "días"} para la meta`;
 }
 
 function descripcionDelRitmo(dias: readonly DiaDelRitmo[], modelo: ModeloResumen, promedio: number | null): string {

@@ -89,7 +89,7 @@ test_that("cada fila lleva su denominador y ninguna usa jerga", {
   # «Recorta el 43,8 %» no dice de que; «39 de 89» si.
   f <- .crf()[["teacher_type"]]$filas
   expect_match(f[[1]]$etiqueta, "39 de 50 aulas|39 de 89 aulas")
-  expect_identical(f[[2]]$etiqueta, "No quita ninguna aula aqui")
+  expect_identical(f[[2]]$etiqueta, "No quita ninguna aula aquí")
   frases <- c(vapply(f, function(x) x$etiqueta, character(1)),
               .crf()[["teacher_type"]]$etiqueta)
   expect_false(any(grepl(MONITOREO_AULAS_JERGA_PROHIBIDA, frases, ignore.case = TRUE)))

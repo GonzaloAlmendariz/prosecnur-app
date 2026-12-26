@@ -159,7 +159,7 @@ describe("B1 — numerador capado de la cadena vs crudo del global (glosario com
     const normalizado = api.normalizeCalcMuestraReferenciaAsistencia(payloadGlosario());
     expect(
       normalizado,
-      "El derivado capado por debajo del crudo es la salida legítima del backend",
+      "El derivado capado por debajo del crudo es la salida legítima del motor",
     ).not.toBeNull();
     expect(normalizado?.cadena.asistencia).toMatchObject({
       numerador: 85,

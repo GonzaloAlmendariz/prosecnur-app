@@ -3,6 +3,7 @@
 // correos: el backend devuelve conteos. También recuerda, en este equipo, lo
 // último elegido (comodidad, no estado del proyecto).
 
+import { estudioActivo, type EstudioActivo } from "../../../lib/estudioActivo";
 import type { ResultadoDeAudiencia, ResultadoDeBorrador } from "../../../api/mailchimpSync";
 import type { MailSendKind } from "../../../api/materialMail";
 import { ApiError } from "../../../api/core";
@@ -64,6 +65,8 @@ export function etiquetaExcluida(kind: MailSendKind, etiquetaRespondio: string):
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export const correoValido = (correo: string): boolean => CORREO.test(correo.trim());
+
 /** Qué falta para crear el borrador, en una línea; vacío si está todo. */
 export function faltaParaElBorrador(remitente: Remitente, audiencia: string): string {
   if (!audiencia) return "Elige la audiencia de Mailchimp.";
@@ -85,10 +88,15 @@ const CODIGOS_DE_CONEXION = new Set(["E_MAILCHIMP_TOKEN", "E_MAILCHIMP_API", "E_
 export function mensajeDeError(e: unknown, porDefecto: string): string {
   const base = causaSinCodigo(e, porDefecto);
   if (e instanceof ApiError && CODIGOS_DE_CONEXION.has(e.code)) {
-    return `${base} Revisa la conexión en Configuración › Conexiones.`;
+    return `${base} ${REVISAR_CUENTAS}`;
   }
   return base;
 }
+
+const REVISAR_CUENTAS = "Revisa la conexión en Ajustes, Cuentas conectadas.";
+
+/** ¿El mensaje manda a Cuentas conectadas? Entonces va con el botón que la abre. */
+export const remiteACuentas = (mensaje: string): boolean => mensaje.endsWith(REVISAR_CUENTAS);
 
 // ---------- Lo recordado en este equipo ----------
 
@@ -118,13 +126,17 @@ function escribir(clave: string, valor: unknown): void {
 
 const texto = (v: unknown) => (typeof v === "string" ? v : "");
 
-export function leerRemitente(): Remitente {
+/** El último remitente usado en este equipo y su estudio. Vale el del estudio abierto: este solo se propone. */
+export function leerRemitenteRecordado(): { remitente: Remitente; estudio: EstudioActivo } | null {
   const o = leer(CLAVE_REMITENTE);
-  return { from_name: texto(o?.from_name), reply_to: texto(o?.reply_to) };
+  const remitente = { from_name: texto(o?.from_name), reply_to: texto(o?.reply_to) };
+  if (!remitente.from_name || !remitente.reply_to) return null;
+  return { remitente, estudio: { id: texto(o?.estudio_id), nombre: texto(o?.estudio) } };
 }
 
 export function guardarRemitente(r: Remitente): void {
-  escribir(CLAVE_REMITENTE, { from_name: r.from_name.trim(), reply_to: r.reply_to.trim() });
+  const { id, nombre } = estudioActivo();
+  escribir(CLAVE_REMITENTE, { from_name: r.from_name.trim(), reply_to: r.reply_to.trim(), estudio_id: id, estudio: nombre });
 }
 
 export function leerEleccionMailchimp(campana: string | null): EleccionMailchimp | null {

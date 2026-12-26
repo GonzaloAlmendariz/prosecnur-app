@@ -66,7 +66,7 @@ export function CambioDeReparto({ titulo, previa, error, aplicando, onAplicar, o
             {conCasos ? (
               <PulsoTable columnas={CASOS} filas={previa.casos} idDeFila={(c) => c.caso} ariaLabel="Casos que cambian de operador" densidad="compacta" altoMaximo={320} />
             ) : null}
-            {previa.cambian ? <p className="rec-terr-nota">En una hoja de llamadas ya compartida, el operador se cambia en la columna Responsable. Los intentos, el status y la observación de cada caso se conservan.</p> : null}
+            {previa.cambian ? <p className="rec-terr-nota">En una hoja de llamadas ya compartida, el operador se cambia en la columna Responsable. Los intentos, el estado y la observación de cada caso se conservan.</p> : null}
           </>
         ) : null}
         <div className="rec-tel-asg-acciones">

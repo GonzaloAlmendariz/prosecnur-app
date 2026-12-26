@@ -112,9 +112,9 @@ calc_muestra_aulas_ampliacion_operativa <- function(universo, facultad, criterio
   aulas$criterio_exceptuado <- as.character(criterio)
   aulas$activation_weight_status <- "not_selected_extra_pool"
   aulas$analysis_weight_warning <- paste0(
-    "Reserva extra anadida por ampliacion operativa declarada (excepcion de '",
-    criterio, "'): no forma parte del marco sorteado ni de una cadena; ",
-    "no usar peso analitico."
+    "Reserva extra añadida por ampliación operativa declarada (excepción de '",
+    criterio, "'): no forma parte del marco seleccionado ni de una cadena; ",
+    "no usar peso analítico."
   )
   rownames(aulas) <- NULL
 

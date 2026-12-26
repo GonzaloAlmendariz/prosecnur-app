@@ -8,7 +8,7 @@
 #   cruce_llave_bajo              casi ninguna respuesta cruza con el barrido
 #   filtro_columna_no_encontrada  un filtro habilitado apunta a una columna que
 #                                 no existe en las respuestas
-#   status_desconocido            un Status del barrido sin regla ni vocabulario
+#   status_desconocido            un Estados del barrido sin regla ni vocabulario
 #                                 (solo con `status_from_rules` encendida)
 #
 # Plomería: `.monitoreo_report_alerts_df` vive aquí como envoltura. El cuerpo
@@ -37,7 +37,7 @@
 .monitoreo_aviso_fila_ok <- function() {
   out <- .monitoreo_aviso_fila(
     "OK", "Sin alertas",
-    "Barrido y respuestas conectadas no muestran diferencias criticas."
+    "Barrido y respuestas conectadas no muestran diferencias críticas."
   )
   out$Detalle <- ""
   out
@@ -197,7 +197,7 @@
     .monitoreo_aviso_fila(
       "Media", "status_desconocido",
       sprintf(
-        "%s: %d. Este Status no casa con ninguna regla de estado ni con el vocabulario conocido; se cuenta como «Sin respuesta». Corrige el dato o agrega una regla.",
+        "%s: %d. Este estado no coincide con ninguna regla ni con el vocabulario conocido y se cuenta como \"Sin respuesta\". Corrige el dato o agrega una regla.",
         names(conteo)[[i]], as.integer(conteo[[i]])
       )
     )
@@ -212,7 +212,7 @@
   codigos <- codigos[nzchar(codigos)]
   repetidos <- unique(codigos[duplicated(codigos)])
   lapply(utils::head(repetidos, 25L), function(codigo) {
-    fila <- .monitoreo_aviso_fila("Alta", "llave_duplicada_barrido", "La llave aparece mas de una vez en barrido.")
+    fila <- .monitoreo_aviso_fila("Alta", "llave_duplicada_barrido", "La llave aparece más de una vez en barrido.")
     fila$CodPulso <- codigo
     fila
   })

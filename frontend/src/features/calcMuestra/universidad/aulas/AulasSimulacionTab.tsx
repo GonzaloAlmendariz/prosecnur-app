@@ -141,13 +141,13 @@ function PiMonteCarloHistogram({ model }: { model: ClassroomLabModel }) {
   return (
     <div
       className="cmv2-aulas-histo"
-      aria-label="Frecuencia de selección por curso-horario entre corridas"
+      aria-label="Frecuencia de selección por curso-horario entre repeticiones"
       data-qa-geometry-group="aulas-simulacion-probabilidades"
       data-qa-geometry-contract="intrinsic"
     >
       <div className="cmv2-subhead">
-        <strong>Frecuencia entre corridas</strong>
-        <small>{fmtInt(piRows.length)} cursos-horario con probabilidad simulada{mcRuns ? ` en ${fmtInt(mcRuns)} corridas` : ""}</small>
+        <strong>Frecuencia entre repeticiones</strong>
+        <small>{fmtInt(piRows.length)} cursos-horario con probabilidad simulada{mcRuns ? ` en ${fmtInt(mcRuns)} repeticiones` : ""}</small>
       </div>
       <div className="cmv2-aulas-histo-bins" role="img" aria-label={`Con qué frecuencia salió cada uno de los ${fmtInt(piRows.length)} cursos-horario al repetir la selección`}>
         {bins.map((bin) => (
@@ -262,8 +262,8 @@ export function AulasSimulacionTab({
                 <h4>¿Para qué se repite la selección?</h4>
                 <p>
                   Para ver cuánto cambia el resultado de una vez a otra, y para contar con qué
-                  frecuencia sale cada aula: de ahí salen los pesos. <b>Las corridas miden, no
-                  eligen.</b> La selección que va a campo es una corrida aparte, con la semilla
+                  frecuencia sale cada aula: de ahí salen los pesos. <b>Las repeticiones miden, no
+                  eligen.</b> La selección que va a campo se hace aparte, con la semilla
                   que queda registrada.
                 </p>
               </article>

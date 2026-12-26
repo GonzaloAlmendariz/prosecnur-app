@@ -368,7 +368,7 @@ collection_material_draw_poster <- function(page, page_no = 1L, total_pages = 1L
 #' @return `collection_material_template/v1` determinista.
 #' @export
 collection_material_poster_template <- function(assets,
-                                                instructions = "Escanea el codigo con la camara de tu celular para responder la encuesta.",
+                                                instructions = "Escanea el código con la camara de tu celular para responder la encuesta.",
                                                 align = "center",
                                                 max_height_mm = 14) {
   template <- list(

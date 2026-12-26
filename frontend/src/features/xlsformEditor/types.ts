@@ -160,6 +160,13 @@ export type CatalogSummary = {
 // Diagnostics
 // -----------------------------------------------------------------------------
 
+/** Corrección de un clic de un aviso, cuando es evidente (state/arreglarDiagnostico.ts). */
+export type ArregloDiagnostico = { etiqueta: string } & (
+  | { hoja: "survey" | "choices"; fila: number; columna: string; valor: string }
+  | { quitarFilas: { desde: number; hasta: number } }
+  | { colocarDespuesDe: { fila: number; destino: number } }
+);
+
 export type BuilderDiagnostic = {
   id: string;
   /** `error` bloquea la publicación de una revisión; `warn` e `info` no. */
@@ -175,6 +182,11 @@ export type BuilderDiagnostic = {
    * de Gonzalo del 2026-12-02: "fuera del conteo").
    */
   nota?: boolean;
+  /** Le falta algo a la pregunta abierta: se muestra en gris y no cuenta como error (parsing/pendientes.ts). */
+  pendiente?: boolean;
+  arreglo?: ArregloDiagnostico;
+  /** Deja el aviso como revisado: la celda guarda a qué se refería, y si eso cambia el aviso vuelve. */
+  revisar?: ArregloDiagnostico;
 };
 
 // -----------------------------------------------------------------------------

@@ -16,7 +16,7 @@
     if (nzchar(hoja) && tolower(tools::file_ext(path)) %in% c("xlsx", "xls")) {
       disponibles <- readxl::excel_sheets(path)
       if (!hoja %in% disponibles) {
-        stop(errorCondition(sprintf("No se encontro la pestana '%s' en el Excel. Hojas disponibles: %s.",
+        stop(errorCondition(sprintf("No se encontró la pestaña '%s' en el Excel. Hojas disponibles: %s.",
                                     hoja, paste(disponibles, collapse = ", ")), class = "cm_aulas_hoja_error"))
       }
     }

@@ -185,7 +185,7 @@ describe("Perfiles de monitoreo: navegación y readiness ligados al scope activo
     expect.soft(dependencies, `${label}: readiness debe seguir ausente mientras carga`).toContain("loading");
     expect.soft(dependencies, `${label}: loading=false no basta sin estado hidratado`).toContain("state");
     expect.soft(dependencies, `${label}: readiness debe invalidarse cuando cambia la sección activa`).toContain("seccionActiva");
-    expect.soft(dependencies, `${label}: readiness debe comprobar el scope devuelto por el backend`).toContain("report_scope");
+    expect.soft(dependencies, `${label}: readiness debe comprobar el scope devuelto por el motor`).toContain("report_scope");
     expect.soft(dependencies, `${label}: Teléfono requiere phone_summary`).toContain("phone_summary");
     // «Un payload `full` también cubre» se comprobaba aquí buscando el literal
     // dentro de la expresión. La regla no desapareció: se mudó a

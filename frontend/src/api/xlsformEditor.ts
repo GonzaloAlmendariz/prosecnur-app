@@ -529,7 +529,7 @@ export async function apiXlsformFormPublishRevision(
   if (!revision) {
     throw new ApiError(
       "E_INVALID_RESPONSE",
-      "El backend no devolvió una revisión de instrumento válida",
+      "El motor no devolvió una revisión de instrumento válida",
     );
   }
   return {

@@ -393,7 +393,7 @@ export function normalizeHandoffReceipt(value: unknown): CollectionHandoffReceip
 }
 
 function contractError(detail: string): Error {
-  return new Error(`El backend devolvió un contrato inválido de Recopiladores: ${detail}`);
+  return new Error(`El motor devolvió una respuesta inválida de Recopiladores: ${detail}`);
 }
 
 // R serializa un escalar como `[x]` cuando no se le pide `auto_unbox`; la

@@ -194,7 +194,7 @@ function RepartoDeLaTarjeta({ reparto, totalDeCasos, promedio, maximo }: {
           {comparado ? <span className={`rec-tel-op-comparado is-${comparado.tono}`}>{comparado.texto}</span> : null}
         </div>
       ) : null}
-      {reparto.carga !== 1 ? <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0); se cambia en Salida a campo, Asignación">
+      {reparto.carga !== 1 ? <span className="rec-tel-op-carga" title="Proporción de casos que recibe dentro de su cuota frente a un operador de carga normal (1.0). Se cambia en Salida a campo, Asignación">
         {rotuloDeCarga(reparto.carga)}
       </span> : null}
     </div>

@@ -57,7 +57,7 @@ describe("bibliotecas de Gráficos degradadas L5", () => {
     const causes: unknown[] = [
       new Error("stack privado"),
       "respuesta técnica",
-      { body: "detalle del backend" },
+      { body: "detalle del motor" },
       new Error(""),
       undefined,
     ];

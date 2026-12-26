@@ -208,7 +208,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
     size <- suppressWarnings(as.numeric(block$min_size_mm %||% 35))
     if (is.na(quiet) || quiet < 4L || quiet > 12L) {
       problems[[length(problems) + 1L]] <- .cm_problem(
-        paste0(path, ".quiet_zone"), "bad_qr_quiet_zone", "quiet_zone debe estar entre 4 y 12 modulos."
+        paste0(path, ".quiet_zone"), "bad_qr_quiet_zone", "quiet_zone debe estar entre 4 y 12 módulos."
       )
     }
     if (is.na(size) || size < 28 || size > 70) {
@@ -227,7 +227,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
     } else if (anyDuplicated(assets) || !all(vapply(as.list(assets), .cm_asset_id_ok, logical(1)))) {
       problems[[length(problems) + 1L]] <- .cm_problem(
         paste0(path, ".assets"), "bad_brand_asset_id",
-        "Cada logo es un id slug unico ([a-z0-9_-]), nunca una ruta ni una URL."
+        "Cada logo es un id slug único ([a-z0-9_-]), nunca una ruta ni una URL."
       )
     }
     align <- as.character(block$align %||% "center")[[1]]
@@ -277,7 +277,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
           if (!is.list(cell) || !.cc_is_scalar_string(cell$label)) {
             problems[[length(problems) + 1L]] <- .cm_problem(
               paste0(cell_path, ".label"), "missing_form_label",
-              "Una linea sin etiqueta no le dice nada a quien la llena."
+              "Una línea sin etiqueta no le dice nada a quien la llena."
             )
             next
           }
@@ -329,7 +329,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
           if (is.na(span) || span < 0.10 || span > 1) {
             problems[[length(problems) + 1L]] <- .cm_problem(
               paste0(cell_path, ".span"), "bad_form_span",
-              "span es la fraccion del ancho del renglon, entre 0.10 y 1."
+              "span es la fracción del ancho del renglón, entre 0.10 y 1."
             )
           } else {
             total <- total + span
@@ -338,7 +338,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
         if (total > 1.001) {
           problems[[length(problems) + 1L]] <- .cm_problem(
             paste0(row_path, ".fields"), "form_row_overflow",
-            sprintf("Los campos del renglon suman %.2f del ancho; el maximo es 1.", total)
+            sprintf("Los campos del renglón suman %.2f del ancho; el máximo es 1.", total)
           )
         }
       }
@@ -384,7 +384,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
           if (is_blank && !is.null(field$binding)) {
             problems[[length(problems) + 1L]] <- .cm_problem(
               paste0(field_path, ".binding"), "blank_with_binding",
-              "Un campo `blank` no resuelve datos: o se imprime un valor o se deja la linea."
+              "Un campo `blank` no resuelve datos: o se imprime un valor o se deja la línea."
             )
           }
           problems <- c(problems, .cm_plain_text_problem(field$label %||% "", paste0(field_path, ".label")))
@@ -429,7 +429,7 @@ COLLECTION_MATERIAL_BINDINGS <- c(
           label_path <- sprintf("%s.labels[%d]", path, i)
           if (!.cc_is_scalar_string(labels[[i]])) {
             problems[[length(problems) + 1L]] <- .cm_problem(
-              label_path, "bad_log_label", "Cada etiqueta es un texto escalar no vacio."
+              label_path, "bad_log_label", "Cada etiqueta es un texto escalar no vacío."
             )
             next
           }
@@ -740,7 +740,7 @@ collection_material_template_validate <- function(template) {
   if (.cc_is_scalar_string(template$sensitivity_policy) &&
       !(template$sensitivity_policy %in% c("public", "operational", "restricted", "sensitive"))) {
     problems[[length(problems) + 1L]] <- .cm_problem(
-      "template.sensitivity_policy", "bad_sensitivity", "Politica de sensibilidad no reconocida."
+      "template.sensitivity_policy", "bad_sensitivity", "Política de sensibilidad no reconocida."
     )
   }
   if (!.cc_is_integer_ge(template$revision, 1L)) {
@@ -772,7 +772,7 @@ collection_material_template_validate <- function(template) {
   pages <- template$pages
   if (!is.list(pages) || !length(pages)) {
     problems[[length(problems) + 1L]] <- .cm_problem(
-      "template.pages", "missing_pages", "La plantilla necesita al menos una pagina."
+      "template.pages", "missing_pages", "La plantilla necesita al menos una página."
     )
   } else {
     ids <- character(0)
@@ -780,20 +780,20 @@ collection_material_template_validate <- function(template) {
       path <- sprintf("template.pages[%d]", i)
       page_spec <- pages[[i]]
       if (!is.list(page_spec)) {
-        problems[[length(problems) + 1L]] <- .cm_problem(path, "not_object", "Cada pagina debe ser un objeto.")
+        problems[[length(problems) + 1L]] <- .cm_problem(path, "not_object", "Cada página debe ser un objeto.")
         next
       }
       for (field in setdiff(names(page_spec) %||% character(0), c("page_id", "layout_preset", "blocks"))) {
         problems[[length(problems) + 1L]] <- .cm_problem(
           paste0(path, ".", field), "page_spec_field_not_allowed",
-          "Cada pagina solo admite page_id, layout_preset y blocks."
+          "Cada página solo admite page_id, layout_preset y blocks."
         )
       }
       if (!.cc_is_scalar_string(page_spec$page_id)) {
         problems[[length(problems) + 1L]] <- .cm_problem(paste0(path, ".page_id"), "missing_page_id", "page_id es obligatorio.")
       } else {
         if (page_spec$page_id %in% ids) {
-          problems[[length(problems) + 1L]] <- .cm_problem(paste0(path, ".page_id"), "duplicate_page_id", "page_id debe ser unico.")
+          problems[[length(problems) + 1L]] <- .cm_problem(paste0(path, ".page_id"), "duplicate_page_id", "page_id debe ser único.")
         }
         ids <- c(ids, page_spec$page_id)
       }
@@ -808,7 +808,7 @@ collection_material_template_validate <- function(template) {
       }
       blocks <- page_spec$blocks
       if (!is.list(blocks) || !length(blocks)) {
-        problems[[length(problems) + 1L]] <- .cm_problem(paste0(path, ".blocks"), "missing_blocks", "La pagina necesita bloques.")
+        problems[[length(problems) + 1L]] <- .cm_problem(paste0(path, ".blocks"), "missing_blocks", "La página necesita bloques.")
       } else {
         block_ids <- character(0)
         for (j in seq_along(blocks)) {
@@ -821,7 +821,7 @@ collection_material_template_validate <- function(template) {
           if (.cc_is_scalar_string(bid)) {
             if (bid %in% block_ids) {
               problems[[length(problems) + 1L]] <- .cm_problem(
-                paste0(block_path, ".block_id"), "duplicate_block_id", "block_id debe ser unico por pagina."
+                paste0(block_path, ".block_id"), "duplicate_block_id", "block_id debe ser único por página."
               )
             }
             block_ids <- c(block_ids, bid)
@@ -969,7 +969,7 @@ collection_material_instance_validate <- function(instance) {
     missing_units <- identical(field, "unit_refs") && !length(refs)
     if (missing_units || any(!nzchar(refs)) || anyDuplicated(refs)) {
       problems[[length(problems) + 1L]] <- .cm_problem(
-        paste0("instance.", field), "bad_refs", sprintf("%s debe ser una lista de ids unicos.", field)
+        paste0("instance.", field), "bad_refs", sprintf("%s debe ser una lista de ids únicos.", field)
       )
     }
   }
@@ -1000,7 +1000,7 @@ collection_artifact_receipt_validate <- function(receipt) {
   for (field in setdiff(names(receipt) %||% character(0), allowed_receipt_fields)) {
     problems[[length(problems) + 1L]] <- .cm_problem(
       paste0("receipt.", field), "receipt_field_not_allowed",
-      sprintf("`%s` no pertenece al recibo-manifest canonico.", field)
+      sprintf("`%s` no pertenece al recibo-manifest canónico.", field)
     )
   }
   if (!identical(receipt$schema, COLLECTION_ARTIFACT_RECEIPT_SCHEMA)) {
@@ -1024,10 +1024,10 @@ collection_artifact_receipt_validate <- function(receipt) {
     problems[[length(problems) + 1L]] <- .cm_problem("receipt", "bad_size_or_pages", "size_bytes y page_count deben ser enteros positivos.")
   }
   if (!is.list(receipt$page_map) || length(receipt$page_map) != as.integer(receipt$page_count)) {
-    problems[[length(problems) + 1L]] <- .cm_problem("receipt.page_map", "bad_page_map", "page_map debe tener una entrada por pagina.")
+    problems[[length(problems) + 1L]] <- .cm_problem("receipt.page_map", "bad_page_map", "page_map debe tener una entrada por página.")
   }
   if (!is.list(receipt$template_ref) || !.cc_is_fingerprint(receipt$template_ref$sha256)) {
-    problems[[length(problems) + 1L]] <- .cm_problem("receipt.template_ref", "bad_template_ref", "Falta la revision de plantilla usada.")
+    problems[[length(problems) + 1L]] <- .cm_problem("receipt.template_ref", "bad_template_ref", "Falta la revisión de plantilla usada.")
   }
   generator <- receipt$generator
   if (!is.list(generator) || !.cc_is_scalar_string(generator$id) ||
@@ -1177,7 +1177,7 @@ collection_material_instance_create <- function(sid, expected_revision, unit_ref
 .cm_resolved_access_map <- function(resolved_access) {
   if (is.null(resolved_access)) return(list())
   if (!is.list(resolved_access)) {
-    stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "resolved_access debe ser un objeto efimero.")
+    stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "resolved_access debe ser un objeto efímero.")
   }
   out <- list()
   if (!is.null(names(resolved_access)) && all(nzchar(names(resolved_access)))) {
@@ -1196,7 +1196,7 @@ collection_material_instance_create <- function(sid, expected_revision, unit_ref
     value <- out[[id]]
     if (!nzchar(value) || nchar(value, type = "bytes") > 4096L ||
         !grepl("^https?://", value, ignore.case = TRUE)) {
-      stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "Cada acceso resuelto debe ser una URL http(s) no vacia de hasta 4096 bytes.")
+      stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "Cada acceso resuelto debe ser una URL http(s) no vacía de hasta 4096 bytes.")
     }
   }
   out

@@ -216,7 +216,7 @@ export function Discrepancias({
                   </th>
                   {/* La hoja y Kobo en dos celdas: cada una dice su dato, sin frase
                       que los encadene. La lectura completa va en el tooltip. */}
-                  <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.hojaDice || (caso.sentido === "hoja_sin_kobo" ? "Efectivo" : "Sin status")}</td>
+                  <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.hojaDice || (caso.sentido === "hoja_sin_kobo" ? "Efectivo" : "Sin estado")}</td>
                   <td className="mon-dsc-una-linea" title={queDice(caso)}>{caso.sentido === "hoja_sin_kobo" ? "Sin envío" : "Efectiva"}</td>
                   <td className="mon-dsc-quien">
                     <span className="mon-dsc-una-linea" title={caso.responsable}>{caso.responsable || "—"}</span>
@@ -306,7 +306,7 @@ function FichaDeDiscrepancia({
       <section className="mon-dsc-ficha-bloque" aria-label="Lo que dice la hoja">
         <span className="mon-ctl-antetitulo">La hoja de barrido</span>
         <dl>
-          <div><dt>Status</dt><dd>{caso.hojaDice || "—"}</dd></div>
+          <div><dt>Estado en la hoja</dt><dd>{caso.hojaDice || "—"}</dd></div>
           <div><dt>Responsable</dt><dd>{caso.responsable}</dd></div>
           <div><dt>Fecha</dt><dd>{caso.fechaHoja || "—"}</dd></div>
         </dl>

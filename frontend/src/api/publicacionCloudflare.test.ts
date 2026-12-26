@@ -83,12 +83,12 @@ describe("lista de enlaces", () => {
         { nombre: "resultados-2026-k3f9qa", url: "https://resultados-2026-k3f9qa.equipo.workers.dev", publicado_en: "2026-10-07T10:00:00Z", modificado_en: null, revision_publicada: 4, revision_actual: 6, desactualizado: true, peso_bytes: 1000, archivos: 40, en_la_cuenta: null, en_este_proyecto: true },
         { nombre: "", url: null },
       ],
-      avisos: [{ codigo: "sin_credencial", mensaje: "Falta conectar Cloudflare en Configuración, Conexiones." }],
+      avisos: [{ codigo: "sin_credencial", mensaje: "Falta conectar Cloudflare en Ajustes, Cuentas conectadas." }],
     });
     expect(l.cuenta).toBeNull();
     expect(l.enlaces).toHaveLength(1);
     expect(l.enlaces[0]).toMatchObject({ desactualizado: true, enLaCuenta: null, enEsteProyecto: true, revisionPublicada: 4 });
-    expect(l.avisos).toEqual([{ codigo: "sin_credencial", mensaje: "Falta conectar Cloudflare en Configuración, Conexiones.", code: null }]);
+    expect(l.avisos).toEqual([{ codigo: "sin_credencial", mensaje: "Falta conectar Cloudflare en Ajustes, Cuentas conectadas.", code: null }]);
   });
 
   it("listas vacías de R como {}", () => {

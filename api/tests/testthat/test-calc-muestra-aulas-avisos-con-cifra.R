@@ -189,7 +189,7 @@ test_that("el aviso de CV trae el valor medido y el critico", {
   cifras <- regmatches(av, gregexpr("[0-9]+\\.[0-9]{2}", av))[[1]]
   expect_identical(cifras, c("1.39", "1.00"))
   # Conserva la salida accionable que ya tenia.
-  expect_true(grepl("postestratificacion", av, fixed = TRUE))
+  expect_true(grepl("postestratificación", av, fixed = TRUE))
 })
 
 test_that("con pesos parejos no se avisa del CV", {

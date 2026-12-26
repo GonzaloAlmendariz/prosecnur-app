@@ -51,21 +51,21 @@ export function direccionVisible(url: string): string {
 
 export type AccionDelFallo =
   | { id: "revision"; rotulo: "Volver a la revisión" }
-  | { id: "conexiones"; rotulo: "Abrir Conexiones" }
+  | { id: "conexiones"; rotulo: "Abrir Cuentas conectadas" }
   | { id: "nombre"; rotulo: "Corregir el nombre" }
   | { id: "reintentar"; rotulo: "Reintentar" }
   | { id: "reintentar_activacion"; rotulo: "Reintentar activación" };
 
 export type FalloDelEnlace = { causa: string; accion: AccionDelFallo | null; conRecorridos: boolean };
 
-export const TEXTO_SIN_CONEXION = "Falta conectar Cloudflare en Configuración";
+export const TEXTO_SIN_CONEXION = "Falta conectar Cloudflare en Ajustes";
 export const TEXTO_SUBIDA = "No se pudo subir el tablero; el enlace anterior sigue igual.";
 export const TEXTO_ACTIVACION = "El tablero se subió pero el enlace no quedó activo.";
 export const TEXTO_CANCELADO = "Publicación cancelada; no cambió nada en el enlace.";
 export const TEXTO_NO_RESPONDE = "El enlace puede tardar unos minutos en responder.";
 
 const TEXTO_DE_CODIGO: Record<string, string> = {
-  E_CLOUDFLARE_SIN_CREDENCIAL: "Falta conectar Cloudflare en Configuración, Conexiones.",
+  E_CLOUDFLARE_SIN_CREDENCIAL: "Falta conectar Cloudflare en Ajustes, Cuentas conectadas.",
   E_CLOUDFLARE_TOKEN: "Cloudflare rechazó el token: revisa que siga activo y que tenga el permiso Workers Scripts: Edit sobre la cuenta.",
   E_CLOUDFLARE_CUENTA: "El identificador de cuenta no corresponde a una cuenta que este token pueda usar.",
   E_CLOUDFLARE_SIN_SUBDOMINIO: "La cuenta de Cloudflare todavía no tiene subdominio: elígelo en Workers y Pages antes de publicar.",
@@ -81,7 +81,7 @@ const DE_NOMBRE = new Set(["E_CLOUDFLARE_NOMBRE", "E_CLOUDFLARE_NOMBRE_OCUPADO"]
  */
 export function falloDelEnlace(codigo: string | null, causaDelMotor: string, resumen: ResumenDelPaquete | null): FalloDelEnlace {
   if (codigo && DE_CREDENCIAL.has(codigo)) {
-    return { causa: TEXTO_DE_CODIGO[codigo] ?? causaDelMotor, accion: { id: "conexiones", rotulo: "Abrir Conexiones" }, conRecorridos: false };
+    return { causa: TEXTO_DE_CODIGO[codigo] ?? causaDelMotor, accion: { id: "conexiones", rotulo: "Abrir Cuentas conectadas" }, conRecorridos: false };
   }
   if (codigo && DE_NOMBRE.has(codigo)) {
     return { causa: causaDelMotor || "El nombre del enlace no vale: escribe otro.", accion: { id: "nombre", rotulo: "Corregir el nombre" }, conRecorridos: false };

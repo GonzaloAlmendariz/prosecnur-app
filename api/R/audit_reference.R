@@ -362,7 +362,7 @@ audit_reference_fixture_paths <- function(dir = audit_reference_dir()) {
 
 .audit_reference_write_workbook <- function(path, sheets) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete openxlsx es necesario para generar la auditoria canonica.", call. = FALSE)
+    stop("El paquete openxlsx es necesario para generar la auditoría canónica.", call. = FALSE)
   }
   wb <- openxlsx::createWorkbook()
   for (sheet in names(sheets)) {

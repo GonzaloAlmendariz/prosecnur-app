@@ -2092,7 +2092,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       return(list(scale = scale, special = options[[sp_idx]]))
     }
     warning(sprintf(
-      "Columna especial forzada '%s' inexistente en la matriz; se usa autodeteccion.", ov))
+      "Columna especial forzada '%s' inexistente en la matriz; se usa autodetección.", ov))
     # fall-through a la heuristica de abajo.
   }
 

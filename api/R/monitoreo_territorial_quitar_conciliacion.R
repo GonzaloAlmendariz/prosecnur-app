@@ -9,7 +9,7 @@
 #' @keywords internal
 .monitoreo_territorial_quitar_conciliacion <- function(tcfg, kind, payload) {
   if (!kind %in% c("code", "ump")) {
-    stop_api(400, "E_TERRITORIAL_RECONCILIATION_BATCH_KIND", "Tipo de reconciliacion no soportado en el lote.")
+    stop_api(400, "E_TERRITORIAL_RECONCILIATION_BATCH_KIND", "Tipo de reconciliación no soportado en el lote.")
   }
   phase <- .monitoreo_territorial_phase(payload$phase %||% payload$fase %||% tcfg$active_route_phase, "pilot")
   campo <- if (identical(kind, "code")) "enumerator_code_reconciliation" else "ump_reconciliation"

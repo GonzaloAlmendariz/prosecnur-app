@@ -5,6 +5,7 @@
 // ordinalidad efectiva siguen en `panes/ordenCategoriasModel.ts`, que es el
 // contrato con el motor.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import type { DataReviewOption, DataReviewVariable, VariableInstrumento } from "../../../api/analitica";
 import { textoPlano } from "../../../lib/textoPlano";
 import {
@@ -44,14 +45,14 @@ export function listasQueCasan(
   preguntas: readonly VariableInstrumento[],
   consulta: string,
 ): ListaCatalogoEntry[] {
-  const q = consulta.trim().toLowerCase();
+  const q = paraBuscar(consulta);
   if (!q) return [...catalogo];
   const porPregunta = new Set(
     preguntas
-      .filter((v) => v.name.toLowerCase().includes(q) || textoPlano(v.label ?? "").toLowerCase().includes(q))
+      .filter((v) => paraBuscar(v.name).includes(q) || paraBuscar(textoPlano(v.label ?? "")).includes(q))
       .map((v) => (v.list_name ?? "").trim()),
   );
-  return catalogo.filter((e) => e.listName.toLowerCase().includes(q) || porPregunta.has(e.listName));
+  return catalogo.filter((e) => paraBuscar(e.listName).includes(q) || porPregunta.has(e.listName));
 }
 
 export type CodigoEspecialDelEstudio = { code: string; label: string; casos: number };

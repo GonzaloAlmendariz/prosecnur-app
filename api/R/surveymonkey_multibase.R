@@ -429,7 +429,7 @@
   files <- s$files %||% list()
   xls <- Filter(function(f) identical(f$kind, "xlsform"), files)
   if (!length(xls)) {
-    stop_api(409, "E_NO_CANONICAL_XLSFORM", "Carga o exporta primero el XLSForm canonico.")
+    stop_api(409, "E_NO_CANONICAL_XLSFORM", "Carga o exporta primero el XLSForm canónico.")
   }
   meta <- xls[[length(xls)]]
   list(path = meta$path, inst = reporte_instrumento(path = meta$path), meta = meta)
@@ -628,7 +628,7 @@
     if (hard) {
       out[[length(out) + 1L]] <- list(
         pos = i, variable = paste0("p", i), severity = "blocking",
-        kind = "structure", message = "Tipo, filas, columnas o validacion no coinciden.",
+        kind = "structure", message = "Tipo, filas, columnas o validación no coinciden.",
         ref = ref$heading[i], current = cur$heading[i]
       )
     } else if (choice_diff) {
@@ -640,7 +640,7 @@
     } else if (heading_diff || row_text_diff) {
       out[[length(out) + 1L]] <- list(
         pos = i, variable = paste0("p", i), severity = "review",
-        kind = "wording", message = "Fraseo distinto; el usuario decide el texto canonico.",
+        kind = "wording", message = "Fraseo distinto; el usuario decide el texto canónico.",
         ref = ref$heading[i], current = cur$heading[i]
       )
     }
@@ -675,7 +675,7 @@
     variable = variable,
     severity = "review",
     kind = "wording",
-    message = "Fraseo distinto; el usuario decide el texto canonico.",
+    message = "Fraseo distinto; el usuario decide el texto canónico.",
     ref = .sm_mb_trim(ref),
     current = .sm_mb_trim(current),
     survey_id = survey_id,
@@ -3974,7 +3974,7 @@ sm_multibase_import <- function(sid,
   }
   unsupported_variants <- Filter(function(x) identical(x$kind, "options_variant"), audit$diffs %||% list())
   if (length(unsupported_variants)) {
-    stop_api(409, "E_SM_MULTIBASE_VARIANTS_UNSUPPORTED", "Hay categorias distintas por origen; importa desde el flujo multi integrado.")
+    stop_api(409, "E_SM_MULTIBASE_VARIANTS_UNSUPPORTED", "Hay categorías distintas por origen; importa desde el flujo multi integrado.")
   }
   company_vars <- unlist(audit$company_variables %||% list(), use.names = FALSE)
 
@@ -4119,7 +4119,7 @@ sm_multibase_import_independent <- function(sid,
   }
   if ((length(existing) + length(specs)) > independent_limit) {
     stop_api(400, "E_BASE_LIMITE",
-             sprintf("La importacion excede el limite de %d bases hermanas independientes.", independent_limit))
+             sprintf("La importación excede el limite de %d bases hermanas independientes.", independent_limit))
   }
 
   audit <- tryCatch(
@@ -4578,7 +4578,7 @@ sm_multibase_refresh_plan <- function(sid,
   estudio_ensure(sid)
   if (!estudio_is_independent_siblings(sid)) {
     stop_api(409, "E_SM_REFRESH_MODE",
-             "La actualizacion SurveyMonkey esta disponible para bases hermanas independientes.")
+             "La actualización SurveyMonkey está disponible para bases hermanas independientes.")
   }
   bases_map <- estudio_list_bases(sid)
   sm_bases <- Filter(function(b) {
@@ -4771,7 +4771,7 @@ sm_multibase_refresh <- function(sid,
             data_refresh_blocked = TRUE,
             raw_snapshot_regenerated = TRUE,
             raw_snapshot_file_id = raw_result$raw_snapshot_file_id %||% "",
-            reason = "Snapshot raw regenerado; la data activa no se actualizo porque el diagnostico no permitia incorporar filas.",
+            reason = "Respuestas originales actualizadas; la data activa no se actualizó porque el diagnóstico no permitía incorporar filas.",
             issues = row$issues %||% list(),
             structure = row$structure %||% list(),
             refresh_action = row$refresh_action %||% "blocked"
@@ -4838,7 +4838,7 @@ sm_multibase_refresh <- function(sid,
             "Sin filas nuevas; se conserva la base local. Hay alertas estructurales para revisar antes de incorporar futuros casos."
           }
         } else {
-          if (!is.null(raw_result)) "Snapshot raw regenerado; la base efectiva ya estaba al dia." else "Sin filas nuevas; la base ya esta al dia."
+          if (!is.null(raw_result)) "Respuestas originales actualizadas; la base efectiva ya estaba al día." else "Sin filas nuevas; la base ya esta al día."
         },
         n_new = 0L,
         current_rows_before = row$current_rows,

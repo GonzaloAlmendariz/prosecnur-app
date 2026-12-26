@@ -49,6 +49,26 @@
   ))
 }
 
+#' Cambios sin guardar, en cada respuesta.
+#'
+#' `X-Pulso-Cambios` vale "1" si la sesión del pedido tiene cambios que el
+#' `.pulso` no trae y "0" si no. La interfaz lo sabía solo al consultar
+#' `/api/project/status` cada 30 segundos, y entre tanto decía "guardado".
+#' Interno: sólo lo llama `build_plumber_app()`.
+#' @noRd
+.api_cambios_hooks <- function(pr) {
+  plumber::pr_hooks(pr, list(
+    postserialize = function(data, req, res, value) {
+      sid <- session_header(req)
+      s <- if (length(sid) == 1L && !is.na(sid) && nzchar(sid)) .session_env[[sid]] else NULL
+      if (!is.null(s$project_path)) {
+        value$headers[["X-Pulso-Cambios"]] <- if (isTRUE(s$project_dirty)) "1" else "0"
+      }
+      value
+    }
+  ))
+}
+
 #' Build the Plumber app with all routers mounted.
 #'
 #' @param static_dir Path to the directory containing the frontend build
@@ -67,6 +87,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     plumber::pr_set_serializer(.api_serializer()) |>
     plumber::pr_set_error(function(req, res, err) handle_api_error(req, res, err)) |>
     .api_label_overrides_hooks() |>
+    .api_cambios_hooks() |>
     # ADR 0157: tabla de trabajo de Codificación con alcance de pedido.
     .api_codif_tabla_hooks()
 

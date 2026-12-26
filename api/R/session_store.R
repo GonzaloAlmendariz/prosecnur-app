@@ -155,7 +155,7 @@ session_set_many <- function(sid, named_values) {
     stop("session_set_many() requiere una lista nombrada.", call. = FALSE)
   }
   if (anyNA(keys) || any(!nzchar(trimws(keys)))) {
-    stop("session_set_many() no acepta nombres vacios.", call. = FALSE)
+    stop("session_set_many() no acepta nombres vacíos.", call. = FALSE)
   }
   if (anyDuplicated(keys)) {
     stop("session_set_many() no acepta nombres duplicados.", call. = FALSE)

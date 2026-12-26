@@ -35,6 +35,8 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
   const [gps, setGps] = useState(SIN_GPS);
   const [clave, setClave] = useState<string[]>([]);
   const [codigoControl, setCodigoControl] = useState(NUEVO);
+  // Lo elegido a mano; lo que la app propone al leer la encuesta no es un cambio.
+  const [tocados, setTocados] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let vivo = true;
@@ -83,6 +85,10 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
     if (!encuesta || !codigo) return;
     onInsertar({ formId, encuesta, codigoEnEncuesta: codigo, codigoEnControl: codigoControl === NUEVO ? null : codigoControl, gps: gps === SIN_GPS ? null : gps, clave });
   };
+  const tocar = (dato: string, fijar: (valor: string) => void) => (valor: string) => {
+    fijar(valor);
+    setTocados((antes) => new Set(antes).add(dato));
+  };
   const alternar = (name: string) => setClave((c) => (c.includes(name) ? c.filter((x) => x !== name) : [...c, name]));
 
   return (
@@ -90,6 +96,7 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
       open
       onOpenChange={(abierto) => { if (!abierto) onCerrar(); }}
       size="md"
+      cambiosSinGuardar={{ cantidad: tocados.size + clave.length, guardar: insertar, etiqueta: "Agregar", puedeGuardar: listo }}
       title="Ubicar la encuesta"
       className="xcf-dialogo-kit"
       footer={(
@@ -104,7 +111,7 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
           <p className="xcf-nota" role="status">El proyecto no tiene otro formulario. Crea o importa primero la encuesta que se va a supervisar.</p>
         ) : (
           <PulsoField label="Encuesta que se supervisa">
-            <PulsoSelect value={formId || undefined} onValueChange={setFormId} placeholder={formularios ? "Elige un formulario" : "Cargando"}
+            <PulsoSelect value={formId || undefined} onValueChange={tocar("formulario", setFormId)} placeholder={formularios ? "Elige un formulario" : "Cargando"}
               options={(formularios ?? []).map((f) => ({ value: f.id, label: f.name }))} />
           </PulsoField>
         )}
@@ -113,15 +120,15 @@ export function UbicarEncuestaDialog({ formIdActivo, control, onInsertar, onCerr
           <>
             <PulsoFieldRow geometryGroup="xlsform/ubicar-encuesta">
             <PulsoField label="Pregunta con el código">
-              <PulsoSelect value={codigo || undefined} onValueChange={setCodigo} placeholder="Elige la pregunta"
+              <PulsoSelect value={codigo || undefined} onValueChange={tocar("codigo", setCodigo)} placeholder="Elige la pregunta"
                 options={preguntas.filter((p) => p.base !== "geopoint" && p.base !== "start-geopoint").map((p) => ({ value: p.name, label: `${p.name}: ${p.label}`, textValue: `${p.name} ${p.label}` }))} />
             </PulsoField>
             <PulsoField label="Punto GPS">
-              <PulsoSelect value={gps} onValueChange={setGps}
+              <PulsoSelect value={gps} onValueChange={tocar("gps", setGps)}
                 options={[{ value: SIN_GPS, label: "La encuesta no guarda ubicación" }, ...preguntas.filter((p) => p.base === "geopoint" || p.base === "start-geopoint").map((p) => ({ value: p.name, label: `${p.name}: ${p.label}` }))]} />
             </PulsoField>
             <PulsoField label="Dónde escribe el código el supervisor">
-              <PulsoSelect value={codigoControl} onValueChange={setCodigoControl}
+              <PulsoSelect value={codigoControl} onValueChange={tocar("control", setCodigoControl)}
                 options={[{ value: NUEVO, label: "Pregunta nueva \"Código de la encuesta\"" }, ...textosDelControl]} />
             </PulsoField>
             </PulsoFieldRow>

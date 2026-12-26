@@ -27,7 +27,7 @@ const cruce = (total: number, mismatch: number) => ({
 describe("el cruce no coincide si no se cruzó nada", () => {
   it("sin registros comparados no declara coincidencia", () => {
     expect(phoneCodPulsoDifferenceSentence(cruce(0, 0))).not.toMatch(/coinciden/i);
-    expect(phoneCodPulsoDifferenceSentence(cruce(0, 0))).toMatch(/todavia no hay/i);
+    expect(phoneCodPulsoDifferenceSentence(cruce(0, 0))).toMatch(/todavía no hay/i);
     expect(phoneCodPulsoDifferenceHint(cruce(0, 0))).not.toMatch(/coincidencia/i);
   });
 

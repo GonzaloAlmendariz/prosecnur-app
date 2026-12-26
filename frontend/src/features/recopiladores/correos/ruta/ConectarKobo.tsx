@@ -1,5 +1,5 @@
 // Conectar Kobo sin salir de la campaña: el servidor y la clave de la cuenta donde está el formulario. Se guarda
-// como perfil de Kobo, igual que en Configuración › Conexiones (fuera del .pulso, ADR 0005), y se prueba antes.
+// como perfil de Kobo, igual que en Ajustes, Cuentas conectadas (fuera del .pulso, ADR 0005), y se prueba antes.
 
 import { useState } from "react";
 

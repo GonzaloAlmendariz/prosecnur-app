@@ -122,7 +122,7 @@
 
 calc_muestra_aulas_exportar_workbook <- function(frame_result, selection_result, path, comparison = NULL, replacement_simulation = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("El paquete R 'openxlsx' no esta instalado.", call. = FALSE)
+    stop("El paquete R 'openxlsx' no está instalado.", call. = FALSE)
   }
   wb <- openxlsx::createWorkbook()
   canonicalize_codes <- function(data, name) {

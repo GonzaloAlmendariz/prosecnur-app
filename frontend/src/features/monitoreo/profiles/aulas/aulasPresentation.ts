@@ -185,7 +185,7 @@ export const FIELD_LABELS: Record<string, string> = {
   schedule_range: "Rango - horario",
   // Trazabilidad y diseño muestral.
   collection_unit_id: "ID de unidad de recolección",
-  selection_run_id: "Corrida de selección",
+  selection_run_id: "Identificador de la selección",
   pi_final: "Probabilidad de selección",
   probability_source: "Origen de la probabilidad",
   weight_classroom: "Peso del curso-horario",
@@ -317,7 +317,7 @@ export const FIELD_LABELS: Record<string, string> = {
   detail: "Detalle",
   campo: "Campo",
   valor: "Valor",
-  corrida: "Corrida",
+  corrida: "Selección",
   marco: "Marco",
   anonimas: "Respuestas anónimas",
   generado: "Generado",

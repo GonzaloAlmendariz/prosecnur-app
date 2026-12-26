@@ -28,6 +28,7 @@ import {
   Lightbulb,
   ArrowUpRight,
 } from "../../../vendor/lucide-react";
+import { agruparNotas } from "./agruparNotas";
 import type { XlsformFormPublication, XlsformPublicationDiagnostic } from "../../../api/client";
 import { campanasDeFuente } from "../../../api/xlsformCampanas";
 import { leerLogicaExterna } from "../../../api/xlsformLogicaExterna";
@@ -517,7 +518,7 @@ export function FormCard({
                 <span>{warnings.length > 0 ? "(no impide publicar)" : `(${notas.length} ${notas.length === 1 ? "nota" : "notas"})`}</span>
               </summary>
               <ul>
-                {[...warnings, ...notas].map((warning, i) => (
+                {[...warnings, ...agruparNotas(notas).map((g) => ({ id: g.clave, title: g.titulo, detail: g.detalle }))].map((warning, i) => (
                   <li key={warning.id}>
                     {i === warnings.length && warnings.length > 0 ? <em>Notas</em> : null}
                     <strong>{warning.title}</strong>

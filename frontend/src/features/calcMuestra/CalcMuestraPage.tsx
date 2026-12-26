@@ -344,7 +344,7 @@ function railSectionsForDesk(desk: ActiveDesk): CalcMuestraSectionNavItem[] {
       { id: "definicion", label: "Datos", detail: "bases, variables y unidades", icon: Database, targetId: "cmv2-section-university-setup" },
       { id: "marco", label: "Marco", detail: "criterios, embudos y cobertura", icon: ClipboardList, targetId: "cmv2-section-university-marco" },
       { id: "calculo", label: "Cálculo", detail: "parámetros, escenarios y reparto", icon: Calculator, targetId: "cmv2-section-university-calculo" },
-      { id: "aulas", label: "Selección", detail: "método, sorteo y reemplazos", icon: Grid3X3, targetId: "cmv2-section-university-aulas" },
+      { id: "aulas", label: "Selección", detail: "método, selección aleatoria y reemplazos", icon: Grid3X3, targetId: "cmv2-section-university-aulas" },
       { id: "salidas", label: "Entrega", detail: "tablas, reportes y monitoreo", icon: Route, targetId: "cmv2-section-university-salidas" },
     ];
   }
@@ -352,7 +352,7 @@ function railSectionsForDesk(desk: ActiveDesk): CalcMuestraSectionNavItem[] {
     return [
       { id: "marco", label: "Marco", detail: "unidad y cobertura", icon: Database, targetId: "cmv2-section-general-marco" },
       { id: "metodo", label: "Método", detail: "muestra, cobertura o cuotas", icon: Settings2, targetId: "cmv2-section-general-metodo" },
-      { id: "seleccion", label: "Selección", detail: "sorteo, π y pesos", icon: Grid3X3, targetId: "cmv2-section-general-seleccion" },
+      { id: "seleccion", label: "Selección", detail: "selección aleatoria, π y pesos", icon: Grid3X3, targetId: "cmv2-section-general-seleccion" },
       { id: "resultados", label: "Resultados", detail: "n, distribución y reporte", icon: BarChart3, targetId: "cmv2-section-general-resultados" },
     ];
   }
@@ -1852,7 +1852,7 @@ export default function CalcMuestraPage() {
         setMsg({
           kind: "info",
           text: typeof executed === "number" && typeof requested === "number" && executed < requested
-            ? `Comparación de métodos lista. Marco grande: se ejecutaron ${executed} de ${requested} corridas por método (queda registrado en el resultado).`
+            ? `Comparación de métodos lista. Marco grande: se ejecutaron ${executed} de ${requested} repeticiones por método (queda registrado en el resultado).`
             : "Comparación de métodos lista.",
         });
       } else {

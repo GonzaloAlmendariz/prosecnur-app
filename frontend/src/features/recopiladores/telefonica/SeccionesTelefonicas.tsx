@@ -71,10 +71,10 @@ function CasosConBase({ datos, config, sinEntregar, hrefEntrega, rondaDelModelo 
   );
 }
 
-/** Origen › Status del barrido: el catálogo de Status que usan los operadores. */
+/** Origen › Estados del barrido: el catálogo de estados que usan los operadores. */
 export function StatusTelefonico({ datos }: { datos: Datos }) {
   const { config } = datos;
-  if (!config) return <Cargando datos={datos} titulo="Status del barrido" />;
+  if (!config) return <Cargando datos={datos} titulo="Estados del barrido" />;
   return <TableroDeStatus config={config} guardando={datos.guardando} error={datos.error} guardar={datos.guardar} />;
 }
 

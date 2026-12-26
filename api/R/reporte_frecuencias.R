@@ -1836,7 +1836,7 @@ exportar_frecuencias_spss <- function(
         detalles = list(
           "Orden de categorias" = orden,
           "Variables numericas declaradas" = if (length(numericas)) paste(numericas, collapse = ", ") else "Ninguna",
-          "Muestra todas las categorias del instrumento" = if (isTRUE(mostrar_todo)) "Si" else "No"
+          "Muestra todas las categorías del instrumento" = if (isTRUE(mostrar_todo)) "Si" else "No"
         )
       ),
       ficha_tecnica

@@ -199,7 +199,7 @@ function useReglaDelInforme(): { valor: string | null; nota: string } {
   }, [version]);
   if (r === null) return { valor: null, nota: "Leyendo la regla del informe" };
   if (r === "error") return { valor: null, nota: "No se pudo leer la regla del informe." };
-  return { valor: reglaEnPalabras(r.regla), nota: r.origen === "estudio" ? "Vale para las láminas, el Word y las tablas de cruces." : "Propuesta según el diseño del estudio; vale mientras no se guarde otra." };
+  return { valor: reglaEnPalabras(r.regla), nota: r.origen === "estudio" ? "Vale para las láminas, el Word y las tablas de cruces." : "Propuesta según el diseño del estudio. Vale mientras no se guarde otra." };
 }
 
 /** Públicos declarados por variable en Datos del informe (G12), o `null` si el informe compara cada base. */

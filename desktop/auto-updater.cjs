@@ -66,10 +66,10 @@ function setupAutoUpdater({ logger, onUpdateAvailable } = {}) {
   autoUpdater.on("update-downloaded", async (info) => {
     const choice = await dialog.showMessageBox({
       type: "info",
-      title: "Actualizacion lista",
-      message: `Prosecnur ${info.version} esta listo para instalarse.`,
-      detail: "La actualizacion se aplica al reiniciar. Tus proyectos y el runtime de R se conservan.",
-      buttons: ["Reiniciar y actualizar", "Mas tarde"],
+      title: "Actualización lista",
+      message: `Prosecnur ${info.version} está listo para instalarse.`,
+      detail: "La actualización se aplica al reiniciar. Tus proyectos y el runtime de R se conservan.",
+      buttons: ["Reiniciar y actualizar", "Más tarde"],
       defaultId: 0,
       cancelId: 1,
     });
@@ -89,7 +89,7 @@ function setupAutoUpdater({ logger, onUpdateAvailable } = {}) {
   // Esperamos un poco antes del primer check para que la UI termine de cargar.
   setTimeout(() => {
     autoUpdater.checkForUpdates().catch((err) => {
-      log(logger, `[updater] checkForUpdates fallo: ${err && err.message ? err.message : err}`);
+      log(logger, `[updater] checkForUpdates falló: ${err && err.message ? err.message : err}`);
     });
   }, 8000);
 

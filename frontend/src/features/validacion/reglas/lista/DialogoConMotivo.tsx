@@ -46,6 +46,7 @@ export function DialogoConMotivo({
         if (!siguiente) cerrar();
       }}
       size="sm"
+      cambiosSinGuardar={{ cantidad: limpio ? 1 : 0, guardar: aceptar, etiqueta: confirmar }}
       tono="aviso"
       title={titulo}
       closeLabel="Cerrar el motivo"

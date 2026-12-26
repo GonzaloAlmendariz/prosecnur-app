@@ -109,6 +109,8 @@ import "./angosto.css";
 import { formatoMargen } from "./muestra/formatoMargen";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { LoadingBlock, ErrorBlock } from "../../../components/States";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { DatoEnEspera } from "./DatoEnEspera";
 /**
  * Hojas de ruta con el mapa como lienzo (ADR 0114). Esqueleto de U4: barra del
  * documento en la top bar, estructura, lienzo e inspector, con lo que el
@@ -127,6 +129,8 @@ export default function HojasRutaMapaPage() {
   const location = useLocation();
   const [estado, setEstado] = useState<HojasRutaState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Cada lectura al entrar o al reintentar. Mientras no hay `estado`, ningún texto afirma que algo falta.
+  const [lectura, setLectura] = useState(0);
   const [guardando, setGuardando] = useState(false);
   // Desde cuándo corre el sorteo (SorteoEnCurso): el pedido tarda minutos y no informa avance.
   const [sorteoDesde, setSorteoDesde] = useState<number | null>(null);
@@ -157,7 +161,9 @@ export default function HojasRutaMapaPage() {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [lectura]);
+  const errorDeLectura = estado ? null : error;
+  const reintentarLectura = () => { setError(null); setLectura((n) => n + 1); };
 
   const confirmados = useMemo(() => estado?.integrated_config.territorios ?? [], [estado]);
   const borrador = useMemo(() => borradorCrudo ?? confirmados, [borradorCrudo, confirmados]);
@@ -368,7 +374,7 @@ export default function HojasRutaMapaPage() {
         setSorteoBorrador(null);
         setEstado(await apiHojasRutaState());
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "No se pudo cambiar de corrida");
+        setError(e instanceof Error ? e.message : "No se pudo cambiar de selección");
       } finally {
         setGuardando(false);
       }
@@ -947,8 +953,8 @@ export default function HojasRutaMapaPage() {
       contexto={
         // Maqueta aprobada (lámina 0): a la izquierda el estudio y su alcance; lo decidido (N, k, estrato) lo resume
         // el botón "Diseño" y el detalle completo sigue en el `title` del grupo.
-        <ChromeIndicatorGroup ariaLabel="Estudio" resumen={decidido.map((i) => i.detalle).join(", ")}>
-          <ChromeIndicator label="Alcance" value={alcanceEstudio(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre), confirmados.length)} prioridad="alta" onClick={() => nav.irA("seccion", "territorio")} />
+        <ChromeIndicatorGroup ariaLabel="Estudio" resumen={estado ? decidido.map((i) => i.detalle).join(", ") : undefined}>
+          <ChromeIndicator label="Alcance" detalle={estado ? undefined : "Alcance del estudio"} value={!estado ? <DatoEnEspera fallo={Boolean(errorDeLectura)} /> : alcanceEstudio(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre), confirmados.length)} prioridad="alta" onClick={() => nav.irA("seccion", "territorio")} />
         </ChromeIndicatorGroup>
       }
       acciones={accionesChrome}
@@ -990,7 +996,7 @@ export default function HojasRutaMapaPage() {
           <>
           <header className="hr-mapa-cab">
             <h2>{seccionActual?.label ?? "Hojas de ruta"}</h2>
-            <small>{confirmados.length ? `${confirmados.length} distrito${confirmados.length === 1 ? "" : "s"}` : "Sin distritos confirmados"}</small>
+            {estado ? <small>{confirmados.length ? `${confirmados.length} distrito${confirmados.length === 1 ? "" : "s"}` : "Sin distritos confirmados"}</small> : null}
           </header>
           <ul className="hr-mapa-lista">
             {territorios.map((t) => (
@@ -1005,7 +1011,7 @@ export default function HojasRutaMapaPage() {
             ))}
             {!territorios.length ? (
               <li>
-                {error ? <ErrorBlock label="No se pudo leer el estudio" detail={error} />
+                {errorDeLectura ? <ErrorBlock variante="enmarcado" label="No se pudo leer el estudio" detail={errorDeLectura} acciones={<PulsoButton variant="secondary" size="sm" onClick={reintentarLectura}>Reintentar</PulsoButton>} />
                   : estado ? <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay distritos" descripcion="Confírmalos en Territorio." />
                   : <LoadingBlock variant="inline" label="Leyendo el estudio" />}
               </li>
@@ -1017,7 +1023,7 @@ export default function HojasRutaMapaPage() {
         <LienzoMapa
           className="hr-mapa-lienzo"
           ariaLabel="Mapa del territorio del estudio"
-          miga={<>{enAtlas ? <MigaAtlas total={atlas.length} departamento={departamentoEnfocado} ciudad={atlas.find((c) => c.codigo === ciudadEnfocada) ?? null} distritos={contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada).length} cargando={regionesCargando.length > 0} fallo={regionesFallidas.length > 0} onReintentar={reintentarRegiones} distrito={distritoAtlas ? nombreDistrito(distritoAtlas.nombre) : null} adentro={Boolean(adentro)} cargandoManzanas={geoAdentro.cargando} onCiudad={() => setDistritoEnfocado(null)} enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))} onPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} onDepartamento={(d) => { setCiudadEnfocada(null); setDepartamentoEnfocado(d); }} sinCiudad={vista.contorno ? vista.sinCiudad : null} /> : enTerritorio && ciudadAbierta && vista.contorno ? <><button type="button" className="hr-miga-nivel" onClick={() => setDistritoEnfocado(null)}>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</button> › <b>{nombreDistrito(vista.contorno.nombre)}</b>{geoAdentro.cargando ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}</> : enTerritorio && ciudadAbierta ? <><b>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</b>{regionesCargando.length ? "(cargando su mapa…)" : <span className="hr-lienzo-miga-ayuda">(clic en un distrito para abrirlo)</span>}</> : nacional.miga ? <>{nacional.miga}{regionesCargando.length && nacional.nivel?.nivel !== "nacional" ? <span className="hr-lienzo-miga-ayuda">(cargando sus distritos…)</span> : null}</> : migaLienzo(nav.seccion as SeccionLienzo, confirmados.length, titularEnfocada ? { distrito: nombreDistrito(titularEnfocada.distrito), ump: codigoDeUmp(titularEnfocada) } : null, atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre))}{(enManzanas || enSeleccion) && estado ? <AvanceDeMapas total={confirmados.length} listos={distritos.length} fallidos={territorios.filter((t) => sinGeometria.has(t.ubigeo)).map((t) => nombreDistrito(t.distrito))} onReintentar={reintentarGeometrias} /> : null}</>}
+          miga={<>{enAtlas ? <MigaAtlas total={atlas.length} departamento={departamentoEnfocado} ciudad={atlas.find((c) => c.codigo === ciudadEnfocada) ?? null} distritos={contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada).length} cargando={regionesCargando.length > 0} fallo={regionesFallidas.length > 0} onReintentar={reintentarRegiones} distrito={distritoAtlas ? nombreDistrito(distritoAtlas.nombre) : null} adentro={Boolean(adentro)} cargandoManzanas={geoAdentro.cargando} onCiudad={() => setDistritoEnfocado(null)} enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))} onPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} onDepartamento={(d) => { setCiudadEnfocada(null); setDepartamentoEnfocado(d); }} sinCiudad={vista.contorno ? vista.sinCiudad : null} /> : enTerritorio && ciudadAbierta && vista.contorno ? <><button type="button" className="hr-miga-nivel" onClick={() => setDistritoEnfocado(null)}>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</button> › <b>{nombreDistrito(vista.contorno.nombre)}</b>{geoAdentro.cargando ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}</> : enTerritorio && ciudadAbierta ? <><b>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</b>{regionesCargando.length ? "(cargando su mapa…)" : <span className="hr-lienzo-miga-ayuda">(clic en un distrito para abrirlo)</span>}</> : nacional.miga ? <>{nacional.miga}{regionesCargando.length && nacional.nivel?.nivel !== "nacional" ? <span className="hr-lienzo-miga-ayuda">(cargando sus distritos…)</span> : null}</> : !estado ? null : migaLienzo(nav.seccion as SeccionLienzo, confirmados.length, titularEnfocada ? { distrito: nombreDistrito(titularEnfocada.distrito), ump: codigoDeUmp(titularEnfocada) } : null, atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre))}{(enManzanas || enSeleccion) && estado ? <AvanceDeMapas total={confirmados.length} listos={distritos.length} fallidos={territorios.filter((t) => sinGeometria.has(t.ubigeo)).map((t) => nombreDistrito(t.distrito))} onReintentar={reintentarGeometrias} /> : null}</>}
           leyenda={adentro ? leyendaDistrito({ conMuestraRural: papelesRurales.size > 0, capa: vista.capa, capaLienzo: capaAdentro, sinCalles: vista.sinCalles, rangos: (vista.grupos ?? []).filter((g) => g.vias.length).map((g) => g.rango) }) : escalaCiudad ? leyendaCapaDistritos(escalaCiudad) : enAtlas && ciudadEnfocada ? <><span className="hr-atlas-punto" data-forma="distrito" aria-hidden="true" /> Distrito <span className="hr-atlas-punto" data-forma="distrito" data-en-estudio aria-hidden="true" /> En el estudio</> : enAtlas ? <LeyendaAtlas diseno={disenoAtlas} /> : nacional.nivel?.nivel === "nacional" ? <><span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> Ciudad del estudio</> : leyendaLienzo(nav.seccion as SeccionLienzo, { zonasCortas: zonasCortas.size > 0, areas: (configSorteo?.marco_elegible?.areas_excluidas ?? []).length > 0, capa: capaMapa })}
           // Con una capa por distrito, las manzanas de los confirmados tapaban el color de su distrito.
           distritos={adentro ? (geoAdentro.piezas ? [geoAdentro.piezas] : []) : enPoblacion || enMuestra || escalaCiudad ? [] : distritos}
@@ -1114,8 +1120,8 @@ export default function HojasRutaMapaPage() {
           }
           rotuloCursor={rotuloDelCursor}
         />
-        {enSeleccion ? <SeleccionCajon titulares={bloquesTitulares} reemplazos={bloquesReemplazos} cuotas={cuotas} nseDe={nseDeBloque} /> : null}
-        {enMuestra ? <MuestraCajon cuotas={cuotas} calculando={guardando} onCalcular={salidas?.sample_size_preview && !bloqueado ? () => void calcularCuotas() : undefined} modoCuotas={enCuotas} fase={fase} version={estado?.integrated_config} /> : null}
+        {enSeleccion && estado ? <SeleccionCajon titulares={bloquesTitulares} reemplazos={bloquesReemplazos} cuotas={cuotas} nseDe={nseDeBloque} /> : null}
+        {enMuestra && estado ? <MuestraCajon cuotas={cuotas} calculando={guardando} onCalcular={salidas?.sample_size_preview && !bloqueado ? () => void calcularCuotas() : undefined} modoCuotas={enCuotas} fase={fase} version={estado.integrated_config} /> : null}
         {enPoblacion && estado ? <PoblacionCajon matriz={matriz} rangos={rangosConfig} sexo={estado.integrated_config.subquota_var !== "ninguna"} zonas={zonas} config={estado.integrated_config} /> : null}
         <section className="hr-mapa-inspector" aria-label={enTerritorio ? "Territorio" : "Lo decidido"}>
           {(enSeleccion && !titularEnfocada) || enManzanas ? (manzanaFicha ? (
@@ -1213,7 +1219,7 @@ export default function HojasRutaMapaPage() {
                 {decidido.map((i) => (
                   <div key={i.id}>
                     <dt>{i.label}</dt>
-                    <dd>{i.value}</dd>
+                    <dd>{estado ? i.value : <DatoEnEspera fallo={Boolean(errorDeLectura)} />}</dd>
                   </div>
                 ))}
               </dl>

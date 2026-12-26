@@ -65,9 +65,9 @@
   if (a$titulares <= 0L || a$inalcanzables <= 0L) return(character(0))
   sprintf(
     paste0(
-      "El diseno declara %d estratos y sortea %d aulas titulares: al menos %d ",
+      "El diseño declara %d estratos y selecciona al azar %d aulas titulares: al menos %d ",
       "estratos no pueden recibir ninguna, y eso no lo corrige el balanceo. ",
-      "Para cubrirlos hay que subir el numero de aulas o agrupar los estratos."
+      "Para cubrirlos hay que subir el número de aulas o agrupar los estratos."
     ),
     a$estratos, a$titulares, a$inalcanzables
   )

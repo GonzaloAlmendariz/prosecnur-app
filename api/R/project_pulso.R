@@ -2468,7 +2468,7 @@
     .pulso_aviso(sprintf(
       paste0("%d ícono(s) del proyecto no traían su PNG y se retiraron del catálogo. ",
              "Las láminas que los usaban se generan sin ícono; vuelve a subirlos ",
-             "en Identidad > Íconos."),
+             "en Gráficos, Formato, Íconos propios."),
       podados
     ))
   }
@@ -2586,7 +2586,7 @@
   fid
 }
 
-build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwrite = FALSE) {
+build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwrite = FALSE, forzar = FALSE) {
   if (!requireNamespace("zip", quietly = TRUE)) {
     stop_api(500, "E_NO_ZIP", "El paquete R 'zip' no está instalado.")
   }
@@ -2596,6 +2596,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
 
   s <- session_get(sid)
   .pulso_version_exigir_guardado(sid)   # ADR 0122 §7: no pisar un .pulso que exige algo que esta app no conoce
+  .pulso_exigir_sin_cambio_externo(s, dest_path, forzar = forzar)   # project_pulso_cambio_externo.R
   .pulso_refuse_empty_project_overwrite(s, dest_path, allow_empty_overwrite = allow_empty_overwrite)
   # Convierte referencias legacy path-only a file_id antes de decidir qué
   # inputs viajan. Opera sobre una copia y no altera la sesión abierta.
@@ -2657,6 +2658,8 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s_clean$project_dirty <- NULL
   s_clean$project_dirty_reasons <- NULL
   s_clean$project_last_saved_at <- NULL
+  s_clean$project_huella <- NULL
+  s_clean$project_id <- .proyecto_id_para_guardar(s, dest_path)   # project_identidad.R
   saveRDS(s_clean, file = file.path(stage_dir, "state.rds"),
           version = 3, compress = getOption("prosecnurapp.pulso_compresion", "xz"))
 
@@ -2716,6 +2719,8 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s$project_dirty <- FALSE
   s$project_dirty_reasons <- NULL
   s$project_last_saved_at <- now_iso
+  s$project_id <- s_clean$project_id
+  s <- .pulso_anotar_archivo(s, dest_path, s_clean)
   .session_env[[sid]] <- s
 
   list(
@@ -2772,6 +2777,7 @@ load_pulso <- function(src_path) {
     ))
   }
   s_saved <- .pulso_leer_estado(state_path)
+  archivo_abierto <- .pulso_anotar_archivo(list(), src_path, s_saved)$project_huella
   # `case_rollup` vuelve a registros y, si el .pulso es de antes, se quitan los
   # tableros guardados dos veces (monitoreo_acreditacion_compacto.R).
   s_saved <- .monitoreo_acr_expandir_sesion_segura(s_saved)
@@ -2833,6 +2839,7 @@ load_pulso <- function(src_path) {
   s_saved$project_last_saved_at <- as.character(
     manifest$saved_at %||% format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   )
+  s_saved$project_huella <- archivo_abierto
   # Un .pulso viejo pudo guardar el contexto del tablero anterior (closures de otro proceso): se descarta.
   s_saved$dashboard_dim_ctx <- NULL
   .session_env[[new_sid]] <- s_saved
@@ -2952,6 +2959,7 @@ project_status <- function(sid) {
     # es el nombre por defecto al guardar como y en los recientes.
     nombre_estudio = if (has) .project_status_nombre_estudio(s) else NA_character_,
     color_proyecto = .proyecto_color(s),
+    study_id      = .proyecto_id_de_sesion(s),
     dirty         = isTRUE(s$project_dirty),
     dirty_reasons = if (isTRUE(s$project_dirty)) .project_dirty_reasons_payload(s) else list(),
     last_saved_at = s$project_last_saved_at %||% NA_character_,
@@ -2973,6 +2981,7 @@ project_close <- function(sid) {
   s$project_dirty <- FALSE
   s$project_dirty_reasons <- NULL
   s$project_last_saved_at <- NULL
+  s$project_huella <- NULL
   .session_env[[sid]] <- s
   invisible(TRUE)
 }

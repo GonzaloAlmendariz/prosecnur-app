@@ -19,7 +19,7 @@ let root: Root;
 
 const dialogo = () => document.querySelector<HTMLElement>(".home-settings-dialog");
 const boton = () =>
-  Array.from(host.querySelectorAll<HTMLButtonElement>(".boot-footer-btn")).find((b) => b.textContent === "Configuración");
+  Array.from(host.querySelectorAll<HTMLButtonElement>(".boot-footer-btn")).find((b) => b.textContent === "Ajustes");
 
 async function esperarCarga() {
   for (let i = 0; i < 20 && !dialogo(); i += 1) {

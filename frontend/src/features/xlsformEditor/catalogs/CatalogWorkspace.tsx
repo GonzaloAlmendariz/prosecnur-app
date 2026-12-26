@@ -10,6 +10,7 @@
 //   5. Estado vacío explicativo si el catálogo no tiene opciones todavía.
 // =============================================================================
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ListChecks, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import {
@@ -60,12 +61,12 @@ export function CatalogWorkspace({
 
   const filteredItems = useMemo(() => {
     if (!catalog) return [];
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     if (!q) return catalog.items;
     return catalog.items.filter((item) => {
       return (
-        item.label.toLowerCase().includes(q) ||
-        item.name.toLowerCase().includes(q)
+        paraBuscar(item.label).includes(q) ||
+        paraBuscar(item.name).includes(q)
       );
     });
   }, [catalog, query]);

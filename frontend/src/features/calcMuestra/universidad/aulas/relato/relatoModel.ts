@@ -413,7 +413,7 @@ function escenaMarco(
     frameAuditNumber(frame, "classroom_n") ||
     null;
   if (!frame) {
-    huecos.push("El marco vigente no está en memoria: esta escena muestra solo lo que la corrida registró.");
+    huecos.push("El marco vigente no está en memoria: esta escena muestra solo lo que la selección registró.");
   }
   const porFacultad = estratosCalculo
     .map((estrato) => ({
@@ -470,7 +470,7 @@ function escenaEstratos(
   const estratos = estratosDelSorteo(titulares);
   const huecos: string[] = [];
   if (estratos.some((item) => item.elegiblesEstrato == null)) {
-    huecos.push("La corrida no publicó los elegibles de cada estrato (stratum_eligible_n).");
+    huecos.push("La selección no publicó los elegibles de cada estrato (stratum_eligible_n).");
   }
   return {
     id: "estratos",
@@ -657,7 +657,7 @@ function escenaProbabilidades(
   const huecos: string[] = [];
   const sinPi = aulas.filter((aula) => aula.pi == null).length;
   if (sinPi > 0) {
-    huecos.push(`${sinPi} de ${fmtInt(aulas.length)} cursos-horario no traen π publicada en esta corrida.`);
+    huecos.push(`${sinPi} de ${fmtInt(aulas.length)} cursos-horario no traen π publicada en esta selección.`);
   }
   const bombo = bomboDelSorteo(fuente, titulares, aulas, foco);
   return {
@@ -747,7 +747,7 @@ function balanceDelEnsamblaje(
   const eco = (selection.selector ?? null) as Record<string, unknown> | null;
   const declaradas = listaDelEco(eco, "balance_vars");
   if (!declaradas.length) {
-    huecos.push("La corrida no trae el eco de sus variables de balance (selector.balance_vars).");
+    huecos.push("La selección no trae el eco de sus variables de balance (selector.balance_vars).");
   }
 
   const slugFoco = foco ? focoDeFacultad(foco) : null;
@@ -820,7 +820,7 @@ function balanceDelEnsamblaje(
       ["weighted_distance"],
     );
   if (score == null) {
-    huecos.push("La corrida no publicó su métrica de representatividad (representativity_score).");
+    huecos.push("La selección no publicó su métrica de representatividad (representativity_score).");
   }
 
   let dispersion: string[] | null = null;
@@ -913,7 +913,7 @@ function escenaSorteo(
   const porEstrato = estratosDelSorteo(titulares);
   const modo: RelatoEscenaSorteo["modo"] = pasos.length ? "pasos" : "agregado";
   if (modo === "agregado") {
-    huecos.push("Esta corrida no registró el orden de la selección: se muestra el agregado por estrato.");
+    huecos.push("Esta selección no registró el orden de la selección: se muestra el agregado por estrato.");
   }
   const advertencias = (selection.methodological_warning ?? [])
     .map((texto) => String(texto ?? "").trim())
@@ -1040,7 +1040,7 @@ function escenaTitulares(
   }
   const huecos: string[] = [];
   if (reservas.length && estados.size === 0) {
-    huecos.push("La corrida no publicó el estado de activación de las reservas (activation_weight_status).");
+    huecos.push("La selección no publicó el estado de activación de las reservas (activation_weight_status).");
   }
   const cadenas = slotsDeCadenas(titulares, reservas);
   return {
@@ -1067,7 +1067,7 @@ function escenaCierre(
   semilla: string | null,
 ): RelatoEscenaCierre {
   const huecos: string[] = [];
-  if (semilla == null) huecos.push("La corrida no publicó su semilla.");
+  if (semilla == null) huecos.push("La selección no publicó su semilla.");
   const advertencias = (selection.methodological_warning ?? [])
     .map((texto) => String(texto ?? "").trim())
     .filter(Boolean);
@@ -1084,7 +1084,7 @@ function escenaCierre(
       }
     : null;
   if (!pesoEjemplo && titulares.length) {
-    huecos.push("La corrida no publicó pesos por curso-horario (weight_classroom).");
+    huecos.push("La selección no publicó pesos por curso-horario (weight_classroom).");
   }
   return {
     id: "cierre",

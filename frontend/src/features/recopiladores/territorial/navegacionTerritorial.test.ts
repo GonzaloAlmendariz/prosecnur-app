@@ -95,3 +95,12 @@ describe("Territorial: las cinco etapas (ADR 0161)", () => {
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "ficha" }, null)).toEqual({ seccion: "preparacion", pestana: "ficha" });
   });
 });
+
+describe("los íconos de la barra", () => {
+  it("cada pestaña de una sección lleva un ícono propio", () => {
+    for (const envio of ["ump", "cuotas"] as const) {
+      const iconos = pestanasDeLaSeccion("preparacion", envio).map((t) => t.icon);
+      expect(new Set(iconos).size).toBe(iconos.length);
+    }
+  });
+});

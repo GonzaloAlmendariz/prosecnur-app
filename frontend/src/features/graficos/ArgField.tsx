@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { RUTA_ICONOS_PROPIOS } from "./pestanaGraficos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import BaseLabelsField from "./BaseLabelsField";
 import { createPortal } from "react-dom";
@@ -1725,7 +1727,7 @@ function buildTypeHint(meta: ArgMetadata, options: { forText?: boolean; forNumbe
     return "Este control usa una interfaz dedicada para combinar condiciones lógicas.";
   }
   if (tipo === "base_config") {
-    return "Parametros base usados por el render del graficador.";
+    return "Parámetros base usados por el render del graficador.";
   }
   if (tipo === "meta") {
     return "Configuración técnica interna; normalmente no requiere edición manual.";
@@ -2649,7 +2651,7 @@ function IconoSelect({
         }}
       >
         <ImageIcon size={12} style={{ display: "inline", marginRight: 4, verticalAlign: "-2px" }} />
-        No tienes iconos subidos. Sube PNGs en <strong>Configuración global → Iconos</strong>.
+        El proyecto no tiene íconos subidos. Se suben en <Link to={RUTA_ICONOS_PROPIOS}>Gráficos, Formato, Íconos propios</Link>.
       </div>
     );
   }

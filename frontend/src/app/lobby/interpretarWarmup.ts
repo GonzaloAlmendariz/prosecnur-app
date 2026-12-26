@@ -33,16 +33,21 @@ export function isWarmupResult(value: unknown): value is BootWarmupResult {
   return Boolean(value && typeof value === "object" && Array.isArray((value as BootWarmupResult).tasks));
 }
 
+/** Los patrones comparan sin tildes: el motor las escribe y las versiones guardadas pueden no traerlas. */
+function sinTildes(texto: string | null | undefined) {
+  return (texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
 export function friendlyWarmupMessage(raw: string | null | undefined, phase: GatePhase) {
   if (phase === "loading") return "Abriendo Prosecnur";
-  const text = (raw ?? "").trim();
+  const text = sinTildes(raw);
   if (!text || /trabajando/i.test(text) || /preparando proyecto local/i.test(text)) {
     return "Preparando proyecto";
   }
-  if (/bad request|http_|warmup backend|no termino|no terminó/i.test(text)) {
+  if (/bad request|http_|warmup backend|no termino/i.test(text)) {
     return "Terminando algunos detalles";
   }
-  if (/revisando cach[eé] territorial/i.test(text)) {
+  if (/revisando cache territorial/i.test(text)) {
     return "Revisando territorio";
   }
   if (/leyendo fuentes de monitoreo/i.test(text)) {
@@ -51,14 +56,14 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
   if (/avance y cuotas/i.test(text)) {
     return "Preparando avance y cuotas";
   }
-  if (/consultas de revisi[oó]n/i.test(text)) {
+  if (/consultas de revision/i.test(text)) {
     return "Preparando consultas de revisión";
   }
-  if (/multiactor|acreditaci[oó]n/i.test(text)) {
+  if (/multiactor|acreditacion/i.test(text)) {
     if (/listo|preparad|complet/i.test(text)) return "Multiactor listo";
     return "Preparando multiactor";
   }
-  if (/tablero telef[oó]nico/i.test(text)) {
+  if (/tablero telefonico/i.test(text)) {
     return "Preparando tablero telefónico";
   }
   if (/seguimiento de campo/i.test(text)) {
@@ -67,7 +72,7 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
   if (/seguimiento piloto/i.test(text)) {
     return "Preparando seguimiento piloto";
   }
-  if (/cache de mapa|cach[eé] de mapa/i.test(text)) {
+  if (/cache de mapa/i.test(text)) {
     return "Preparando mapas";
   }
   if (/preparando fuente/i.test(text)) {
@@ -76,7 +81,7 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
   if (/hojas de ruta/i.test(text)) {
     return "Ordenando hojas de ruta";
   }
-  if (/preparando validaci[oó]n|revisando validaciones/i.test(text)) {
+  if (/preparando validacion|revisando validaciones/i.test(text)) {
     return "Revisando validaciones";
   }
   if (/consultas internas/i.test(text)) {
@@ -94,14 +99,14 @@ export function friendlyWarmupMessage(raw: string | null | undefined, phase: Gat
   if (/cartograf/i.test(text)) {
     return "Rutas y mapas";
   }
-  if (/configuraci[oó]n local de monitoreo/i.test(text)) {
+  if (/configuracion local de monitoreo/i.test(text)) {
     return "Monitoreo local";
   }
   if (/estado del editor xlsform/i.test(text)) {
     return "Formularios";
   }
-  /* Los scopes del backend llegan como frases crudas y sin tildes ("Estado de
-   * codificacion disponible.") y caían al fallback, que las mostraba tal cual
+  /* Los scopes del backend llegan como frases crudas ("Estado de
+   * codificación disponible.") y caían al fallback, que las mostraba tal cual
    * junto a etiquetas ya traducidas. Cada scope tiene su nombre de módulo. */
   if (/estado de carga disponible/i.test(text)) {
     return "Carga local";

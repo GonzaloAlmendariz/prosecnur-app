@@ -2321,7 +2321,7 @@ export default function AulasMonitoreoPage() {
               </div>
             ) : null}
             {loading ? (
-              resumenPropio ?? <LoadingBlock label="Leyendo cache local del proyecto…" />
+              resumenPropio ?? <LoadingBlock label="Leyendo los datos guardados del proyecto" />
             ) : sinCorte ? (
               <AvanceSinCorte titulo={pestanaActivaLabel || activeDef.label} vacio={vacioSinTablero} />
             ) : resumenPropio ? resumenPropio : seccionActiva === "avance" && pestanaActiva === "salidas" ? (

@@ -13,6 +13,7 @@
 // sesión compara contra la misma apertura anterior, no contra hace un minuto.
 
 import type { ProjectOverview } from "../../api/client";
+import { casosPorRevisar } from "./lecturaDeMonitoreo";
 
 /** `singular` es la etiqueta cuando la diferencia es de uno: «+1 fase lista», no «+1 fases listas». */
 export type Cifra = { clave: string; etiqueta: string; singular: string; valor: number };
@@ -29,9 +30,9 @@ export type LecturaDeHoy =
 const PREFIJO = "prosecnur:home:ultima-apertura:";
 const FASES_PROCESAMIENTO = ["carga", "validacion", "codificacion", "analitica", "graficos"];
 
-/** La clave del proyecto en el almacenamiento: su archivo, o su nombre si no lo tiene. */
+/** La clave del proyecto en el almacenamiento: su identificador. Por nombre de archivo, dos estudios homónimos compartían cifras. */
 export function claveDelProyecto(overview: Pick<ProjectOverview, "project">): string | null {
-  const id = overview.project.project_file || overview.project.name;
+  const id = overview.project.study_id;
   return id ? `${PREFIJO}${id}` : null;
 }
 
@@ -55,7 +56,8 @@ export function cifrasDelProyecto(overview: ProjectOverview): Cifra[] {
     // la cifra vieja, la primera apertura habría dicho «+255» sin campo de por
     // medio. Una clave que la apertura anterior no tiene no se lee como cambio.
     { clave: "monitoreo.efectivas", etiqueta: `${validas} en Monitoreo`, singular: `${validas.replace(/s$/, "")} en Monitoreo`, valor: monitoreo?.valid ?? 0 },
-    { clave: "monitoreo.alertas", etiqueta: "casos por revisar en Monitoreo", singular: "caso por revisar en Monitoreo", valor: monitoreo?.alerts ?? 0 },
+    // `por_revisar`: la misma cuenta de la tarjeta. La clave anterior guardaba otra.
+    { clave: "monitoreo.por_revisar", etiqueta: "casos por revisar en Monitoreo", singular: "caso por revisar en Monitoreo", valor: monitoreo ? casosPorRevisar(monitoreo) : 0 },
     { clave: "procesamiento.registros", etiqueta: "registros en la base", singular: "registro en la base", valor: metrics.records_count ?? 0 },
     { clave: "procesamiento.fases", etiqueta: "fases de Procesamiento listas", singular: "fase de Procesamiento lista", valor: fasesListas },
   ];

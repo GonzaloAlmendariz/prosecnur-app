@@ -67,7 +67,7 @@ export function PlantillasDelEquipo() {
       <Panel
         data-qa-geometry-member
         aria-label="Plantillas del equipo"
-        hint="En blanco y con las aulas de la entrega ya puestas. Campo las llena; la lectura y el seguimiento siguen en Monitoreo."
+        hint="En blanco y con las aulas de la entrega ya puestas. Campo las llena. La lectura y el seguimiento siguen en Monitoreo."
       >
         <FormatosDeSalida>
           {PIEZAS.map((p) => {

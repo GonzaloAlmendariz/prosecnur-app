@@ -9,7 +9,7 @@ export type TipoConRecorrido = Exclude<TipoDeCampana, "supervision">;
 const PREPARACION: Record<TipoConRecorrido, string> = {
   aulas: "la lista de aulas, el enlace de cada una y la ficha que se imprime",
   correo: "los contactos, el correo y las fechas de sus envíos",
-  telefonica: "los casos, sus operadores, el catálogo de status y el guion de llamada",
+  telefonica: "los casos, sus operadores, el catálogo de estados y el guion de llamada",
   territorial: "las manzanas de la muestra, las hojas de campo y los códigos de resultado",
 };
 

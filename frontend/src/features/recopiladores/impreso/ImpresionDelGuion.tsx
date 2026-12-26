@@ -1,8 +1,8 @@
 // Impresos de la campaña telefónica, en A4 vertical, con el diálogo del sistema (que también guarda como PDF):
 //
-// - Guion de llamada: los pasos numerados, las respuestas a las objeciones y el catálogo de status por clase.
+// - Guion de llamada: los pasos numerados, las respuestas a las objeciones y el catálogo de estados por clase.
 // - Fichas de operador (con `operadores`): una hoja por operador con sus casos por cuota, dónde trabaja, el guion
-//   con su nombre ya puesto y el catálogo de status. Sin datos personales: los casos viven en el libro de barrido.
+//   con su nombre ya puesto y el catálogo de estados. Sin datos personales: los casos viven en el libro de barrido.
 //
 // Mismo mecanismo que la copia para imprimir del Dashboard: un portal fuera de la pantalla que, al imprimir, es lo
 // único que se ve (`useImpresion.ts`).
@@ -93,9 +93,9 @@ function CatalogoDeStatus({ config }: { config: ConfigTelefonica }) {
   if (!filas.length) return null;
   return (
     <section className="rec-imp-bloque">
-      <h2 className="rec-imp-h2">Catálogo de status</h2>
+      <h2 className="rec-imp-h2">Catálogo de estados</h2>
       <table className="rec-imp-tabla rec-imp-status">
-        <thead><tr><th>N.º</th><th>Status</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
+        <thead><tr><th>N.º</th><th>Estado</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
         <tbody>
           {filas.map((s) => (
             <tr key={s.codigo} className={`is-${s.clase}`}>
@@ -149,7 +149,7 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
             </table>
           </div>
           <p className="rec-imp-nota">
-            Tus casos están en el libro de barrido, filtrados por Responsable. Registra cada intento con su status. Si acuerdas otra llamada, {dondeSeAnotaLaRellamada(config)}.
+            Tus casos están en el libro de barrido, filtrados por Responsable. Registra cada intento con su estado. Si acuerdas otra llamada, {dondeSeAnotaLaRellamada(config)}.
             {sheets ? <><br />Libro de barrido: {sheets}</> : null}
           </p>
           <section className="rec-imp-bloque">

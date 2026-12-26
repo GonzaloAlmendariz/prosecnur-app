@@ -44,6 +44,6 @@ export function origenRegla(origen: string | null): { rotulo: string; propuesta:
 /** Los dos 422 de la regla con su texto; cualquier otro error, su mensaje. */
 export function textoErrorRegla(code: string, message: string): string {
   if (code === "E_SIG_SIN_CONGLOMERADO") return "La regla pide Rao-Scott y la base no tiene la columna de conglomerado.";
-  if (code === "E_SIG_ESTRATO_NO_ANIDADO") return "El estrato no es constante dentro de cada conglomerado: no sirve como estrato del sorteo.";
+  if (code === "E_SIG_ESTRATO_NO_ANIDADO") return "El estrato no es constante dentro de cada conglomerado: no sirve como estrato de la selección aleatoria.";
   return message || "No se pudo leer la regla del estudio.";
 }

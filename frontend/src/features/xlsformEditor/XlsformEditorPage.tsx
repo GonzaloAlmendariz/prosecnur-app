@@ -15,7 +15,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -58,6 +58,7 @@ import type { XlsformPaperExportOptions } from "../../api/xlsformEditor";
 import { useExportacionImpresa, useExportacionXlsform } from "./entregas/useExportaciones";
 import { apiLibroCodigos } from "../../api/formulariosIngesta";
 import { useCerrarAlCambiarPestana } from "./entregas/useCerrarAlCambiarPestana";
+import { conservarEnKobo, type CorreccionParaKobo } from "./opciones/conservarEnKobo";
 import { avisoCodigoEnCitas, renombrarCodigoEnCitas } from "./opciones/renombrarCodigo";
 import { useProjectShell } from "../project/ProjectShell";
 import { ImportSurveyMonkeyDialog } from "./shell/ImportSurveyMonkeyDialog";
@@ -95,6 +96,7 @@ import type {
   BuilderStructure,
   XlsformEditorWorkbook,
 } from "./types";
+import { avisoDeIdiomas, cambiarIdiomaPrincipal } from "../../api/idiomasXlsform";
 import { PAPER_COLUMNS } from "./types";
 import {
   cloneWorkbook,
@@ -130,6 +132,7 @@ import {
   resolveInsertionIndex,
   indiceParaSeccionNueva,
 } from "./parsing/buildIndex";
+import { conPendientes } from "./parsing/pendientes";
 import { buildDiagnostics, expresionesLeidas, fusionarDiagnosticos } from "./parsing/diagnostics";
 import { detectMatrixCandidates } from "./parsing/detectMatrixCandidates";
 import { detectConsentQuestions } from "./parsing/detectConsentQuestions";
@@ -198,6 +201,8 @@ import { useActivePublicationRefresh } from "./shell/useActivePublicationRefresh
 import { contarEscalasRepetidas, useListasOpcionesPanel } from "./listas";
 import { buildSuiteMetrics } from "./shell/editorMetrics";
 import { RestoreOfferBanner } from "./shell/RestoreOfferBanner";
+import { AvisoCopiaDelEquipo } from "./shell/AvisoCopiaDelEquipo";
+import { useCopiaDelEquipo } from "./state/useCopiaDelEquipo";
 import { OfertaInstrumentoDelEstudio } from "./shell/OfertaInstrumentoDelEstudio";
 import { ofrecerInstrumentoDelEstudio } from "./shell/instrumentoDelEstudio";
 import { avisoLlaveDelCaso } from "./shell/llaveDelCaso";
@@ -408,7 +413,14 @@ export default function XlsformEditorPage() {
   if (persistenceRef.current === null) {
     persistenceRef.current = createPersistenceScheduler((savedAt) => {
       dispatch({ type: "MARK_SAVED", savedAt });
-    }, 2000);
+    }, 2000, () => {
+      toasts.push({
+        kind: "danger",
+        title: "El último cambio no llegó al proyecto",
+        detail: "Queda guardado en este equipo y se vuelve a enviar cada 5 segundos.",
+        durationMs: 7000,
+      });
+    });
   }
   const persistence = persistenceRef.current;
 
@@ -418,9 +430,16 @@ export default function XlsformEditorPage() {
   // desmontar despachamos el pendiente y recién entonces des-registramos,
   // así un guardado inmediatamente posterior aún espera ese POST.
   useEffect(() => {
-    const unregister = registerPendingFlush(() => persistence.flushAndSync());
+    const unregister = registerPendingFlush(async () => {
+      await persistence.flushAndSync();
+      if (persistence.sinEnviar()) throw new Error("El formulario no llegó al proyecto.");
+    }, "Formularios");
     return () => {
-      void persistence.flushAndSync().finally(unregister);
+      void persistence.flushAndSync().finally(() => {
+        unregister();
+        // Fuera del editor no se repite el envío: lo que no llegó se ofrece al volver a abrir el formulario.
+        if (persistence.sinEnviar()) persistence.cancel();
+      });
     };
   }, [persistence]);
 
@@ -617,7 +636,7 @@ export default function XlsformEditorPage() {
       toasts.push({ kind: "info", title: "Formulario eliminado", durationMs: 4000 });
     } catch (err: unknown) {
       await refreshBackendFormIndex().catch(() => undefined);
-      const detail = err instanceof Error ? err.message : "El backend rechazó la eliminación.";
+      const detail = err instanceof Error ? err.message : "El motor rechazó la eliminación.";
       toasts.push({
         kind: "danger",
         title: "No se pudo eliminar el formulario",
@@ -651,7 +670,7 @@ export default function XlsformEditorPage() {
       // Ante hash obsoleto (409), validación o cualquier rechazo, no hacemos
       // optimismo: recargamos el estado remoto y mostramos el error original.
       await refreshBackendFormIndex().catch(() => undefined);
-      const detail = err instanceof Error ? err.message : "El backend rechazó la publicación.";
+      const detail = err instanceof Error ? err.message : "El motor rechazó la publicación.";
       setPublicationUi((prev) => ({
         ...prev,
         errorsByFormId: { ...prev.errorsByFormId, [id]: detail },
@@ -1113,6 +1132,7 @@ export default function XlsformEditorPage() {
   }, [selection, structure, workbook, sectionEndRows]);
 
   const selectBuilderFocus = useCallback((next: BuilderSelection) => {
+    setExportadaConAbierta(null);
     setSelection(next);
   }, []);
 
@@ -1243,17 +1263,22 @@ export default function XlsformEditorPage() {
 
   // Una sola lista para el punto de la Estructura, el filtro «Con aviso» y la cabecera (I1): lo que el servidor
   // repite de lo local (con otra lectura de las listas o con otro id) no entra dos veces.
+  // Lo que falta en la pregunta abierta en el Constructor es un pendiente hasta que se la deja o se exporta.
+  const [exportadaConAbierta, setExportadaConAbierta] = useState<number | null>(null);
+  const nodoAbierto = pestana === "constructor" && selection?.kind === "survey" && selection.rowIndex !== exportadaConAbierta
+    ? structure?.byRow.get(selection.rowIndex) ?? null
+    : null;
   const diagnostics = useMemo<BuilderDiagnostic[]>(
-    () => fusionarDiagnosticos(localDiagnostics, remoteDiagnostics, expresionesLeidas(xlsformIndex)),
-    [localDiagnostics, remoteDiagnostics, xlsformIndex],
+    () => conPendientes(fusionarDiagnosticos(localDiagnostics, remoteDiagnostics, expresionesLeidas(xlsformIndex)), nodoAbierto),
+    [localDiagnostics, remoteDiagnostics, xlsformIndex, nodoAbierto],
   );
   // Marca de aviso en cada fila de la Estructura (C22). Contrato con la ficha: no cambiar la forma.
   const avisosPorFila = useMemo(() => {
     const out = new Map<number, AvisoFila[]>();
     for (const d of diagnostics) {
-      if (d.rowIndex == null || d.level === "info") continue;
+      if (d.rowIndex == null || (d.level === "info" && !d.pendiente)) continue;
       const lista = out.get(d.rowIndex) ?? [];
-      lista.push({ nivel: d.level, titulo: d.title });
+      lista.push({ nivel: d.pendiente || d.level === "info" ? "pendiente" : d.level, titulo: d.title });
       out.set(d.rowIndex, lista);
     }
     return out as ReadonlyMap<number, AvisoFila[]>;
@@ -1321,7 +1346,7 @@ export default function XlsformEditorPage() {
       next: XlsformEditorWorkbook,
       nextSource: XlsformFormSource,
       nextStatus: string,
-      opts?: { formId?: string; register?: boolean; activate?: boolean; hallazgos?: Hallazgo[] },
+      opts?: { formId?: string; register?: boolean; activate?: boolean; hallazgos?: Hallazgo[]; savedAt?: number },
     ): string => {
       // LOAD_FORM resetea historia y dirty=false. Sellamos (flush) cualquier
       // autosave pendiente del formulario ANTERIOR antes de cargar el nuevo —
@@ -1353,7 +1378,7 @@ export default function XlsformEditorPage() {
       const nombreBiblioteca = opts?.register === false
         ? listForms(projectScope).find((f) => f.id === formId)?.name?.trim()
         : undefined;
-      const savedAt = saveForm(projectScope, formId, loadedWorkbook, sourceMeta);
+      const savedAt = saveForm(projectScope, formId, loadedWorkbook, sourceMeta, opts?.savedAt);
       if (nombreBiblioteca) {
         const guardada = listForms(projectScope).find((f) => f.id === formId);
         if (guardada && guardada.name !== nombreBiblioteca) {
@@ -1426,6 +1451,13 @@ export default function XlsformEditorPage() {
     [openWorkbookAsForm],
   );
 
+  const { oferta: copiaDelEquipo, revisar: revisarCopia, cerrar: cerrarCopia } = useCopiaDelEquipo(projectScope);
+  const recuperarCopia = useCallback(() => {
+    // Entra como una edición: el autosave la lleva al motor y el proyecto queda sin guardar.
+    if (copiaDelEquipo) dispatch({ type: "SET", workbook: cloneWorkbook(copiaDelEquipo.copia.workbook) });
+    cerrarCopia();
+  }, [cerrarCopia, copiaDelEquipo]);
+
   // Salta a otro formulario de la biblioteca: sella el actual (flush),
   // lo activa en el backend, baja su workbook (local + .pulso reconciliados)
   // y lo hidrata. El undo/redo del anterior se descarta (ya quedó persistido).
@@ -1457,7 +1489,8 @@ export default function XlsformEditorPage() {
       } catch {
         // ignore — reconciliamos solo con lo local.
       }
-      const reconciled = reconcileSnapshotWithBackend(local, remote) ?? local ?? remote;
+      const abreElProyecto = revisarCopia(id, local, remote);
+      const reconciled = reconcileSnapshotWithBackend(abreElProyecto ? null : local, remote);
       if (!reconciled) {
         toasts.push({
           kind: "danger",
@@ -1475,10 +1508,10 @@ export default function XlsformEditorPage() {
           original_name: reconciled.sourceName,
         },
         "Cambiaste de formulario.",
-        { formId: id, register: false },
+        { formId: id, register: false, savedAt: reconciled.savedAt },
       );
     },
-    [persistence, projectScope, openWorkbookAsForm, refreshForms, toasts],
+    [persistence, projectScope, openWorkbookAsForm, refreshForms, revisarCopia, toasts],
   );
 
   useEffect(() => {
@@ -1605,6 +1638,8 @@ export default function XlsformEditorPage() {
         title: "Borrador importado como nuevo",
         detail: `Abrimos ${file.name} como un formulario nuevo. Revisa lógica y público antes de publicar.`,
       });
+      const idiomas = avisoDeIdiomas(out.workbook);
+      if (idiomas) toasts.push({ kind: "info", title: "Cuestionario en varios idiomas", detail: idiomas });
     } catch (e: unknown) {
       const msg = (e as Error).message;
       setError(msg);
@@ -1719,7 +1754,7 @@ export default function XlsformEditorPage() {
       toasts.push({
         kind: "warn",
         title: `Límite de ${MAX_FORMS} formularios`,
-        detail: `Quedó(aron) fuera ${plan.skipped.join(", ")} por el tope del proyecto. Elimina formularios para generar el resto.`,
+        detail: `Sin generar: ${plan.skipped.join(", ")}. Elimina formularios para generar el resto.`,
         durationMs: 7000,
       });
     }
@@ -1917,6 +1952,7 @@ export default function XlsformEditorPage() {
   async function onExport() {
     if (!workbook) return;
     resetMessages();
+    if (selection?.kind === "survey") setExportadaConAbierta(selection.rowIndex);
     const exportableWorkbook = { ...workbook, diagnostico: null };
     const resultado = await exportacionXlsform.ejecutar(() => apiXlsformEditorExport(
       exportableWorkbook,
@@ -1925,10 +1961,8 @@ export default function XlsformEditorPage() {
       { include_app_columns: includeAppColumns },
     ));
     if (!resultado.ok) return;
-    // Tras un export exitoso el workbook está "guardado" (en disco). Forzamos el flush del autosave también para
-    // sellar el snapshot local con el mismo timestamp.
-    const savedAt = persistence.flush() ?? Date.now();
-    dispatch({ type: "MARK_SAVED", savedAt });
+    // Exportar no espera los 2 s del autosave. Queda como guardado cuando el motor lo confirme.
+    persistence.flush();
   }
 
   // El impreso (PDF o Word) es un job: el kit lo sigue y pinta su avance en el bloque de la pestaña Impreso.
@@ -1987,11 +2021,13 @@ export default function XlsformEditorPage() {
   // SurveyMonkey). Devuelve `true` si ya no hay cupo.
   function blockIfAtFormLimit(): boolean {
     if (canCreateForm) return false;
+    // Queda a la vista hasta cerrarlo: la importación no siguió y la salida está en la biblioteca.
     toasts.push({
       kind: "info",
-      title: `Límite de ${MAX_FORMS} formularios`,
-      detail: "Este proyecto ya tiene el máximo de formularios. Elimina uno para crear otro.",
-      durationMs: 5000,
+      title: `${forms.length} de ${MAX_FORMS} formularios`,
+      detail: "Elimina uno para agregar otro.",
+      durationMs: 0,
+      ...(workbook ? { action: { label: "Ir a la biblioteca", onClick: onBackToHub } } : {}),
     });
     return true;
   }
@@ -2070,6 +2106,7 @@ export default function XlsformEditorPage() {
       if (!draft.settings.rows.length) {
         draft.settings.rows.push(new Array(draft.settings.columns.length).fill(""));
       }
+      if (field === "default_language") cambiarIdiomaPrincipal(draft, value);
       setCell(draft.settings, 0, field, value);
     });
   }
@@ -2078,7 +2115,7 @@ export default function XlsformEditorPage() {
   function avisarCodigoEnCitas(cambiadas: number, viejo: string, nuevo: string) {
     toasts.push({ kind: "info", ...avisoCodigoEnCitas(cambiadas, viejo, nuevo) });
   }
-  const { sheetsUpdateCell, sheetsUpdateCells, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
+  const { sheetsUpdateCell, sheetsUpdateCells, aplicarArreglo, sheetsAddRow, sheetsDeleteRow, sheetsMoveRow, sheetsAddColumn, sheetsDeleteColumn } = crearManejadoresHojas(
     updateWorkbook,
     (cambiadas, anterior, nuevo) =>
       toasts.push({
@@ -2275,6 +2312,8 @@ export default function XlsformEditorPage() {
     const r = resultado as ReturnType<typeof insertarEn> | null;
     if (!r) return;
     if (r.listName) setCatalogFocus(r.listName);
+    // Igual que "Añadir pieza" y Ctrl N: lo que se escribe enseguida va al texto de la pieza nueva.
+    if (baseType !== "calculate" && baseType !== "hidden") pedirFocoAlCrear(r.name);
     selectBuilderFocus({ kind: "survey", rowIndex: r.rowIndex });
   }
 
@@ -2465,7 +2504,7 @@ export default function XlsformEditorPage() {
       toasts.push({
         kind: "warn",
         title: "Eliminado con referencias rotas",
-        detail: `${rotas} ${rotas === 1 ? "celda" : "celdas"} ahora apuntan a un nombre inexistente. Revisa los diagnostics.`,
+        detail: `${rotas} ${rotas === 1 ? "celda" : "celdas"} ahora apuntan a un nombre inexistente. Revisa los avisos.`,
       });
     }
     setSelection(
@@ -2601,21 +2640,32 @@ export default function XlsformEditorPage() {
   // Un solo catálogo de tipos (outline/tiposInsertables.ts) para este menú y el «+» de la Estructura; aquí se suma
   // el cierre suelto de sección, que en la Estructura no existe (el cierre es el borde de la sección).
   // "Uso y Kobo" publica la copia del servidor: antes se guarda el borrador y, si el guardado falla, no se abre.
-  async function abrirUsoYKobo(formId: string) {
+  async function guardarParaPublicar(formId: string): Promise<boolean> {
     await persistence.flushAndSync();
     // El libro de este momento, no el del clic: durante la espera el autosave pudo enviar uno más nuevo, y volver a
     // enviar el del clic lo pisaría en el servidor.
-    if (activeFormIdRef.current !== formId) return;
+    if (activeFormIdRef.current !== formId) return false;
     const actual = workbookRef.current;
     if (actual) {
       try {
         await guardarFormularioEnServidor(formId, actual, { sourceKind: source?.kind ?? null, sourceName: source?.original_name ?? null, source });
       } catch (e) {
         toasts.push({ kind: "warn", title: "No se pudo guardar el formulario", detail: `Antes de publicar hay que guardar el último cambio. ${e instanceof Error ? e.message : ""}`.trim(), durationMs: 8000 });
-        return;
+        return false;
       }
     }
-    setUsoYKoboAbierto(true);
+    return true;
+  }
+
+  async function abrirUsoYKobo(formId: string) {
+    if (await guardarParaPublicar(formId)) setUsoYKoboAbierto(true);
+  }
+
+  // Una corrección pedida desde la comparación con Kobo: se escribe en el editor y se guarda antes de comparar otra vez.
+  async function corregirParaKobo(formId: string, correccion: CorreccionParaKobo): Promise<boolean> {
+    let hecha = false;
+    flushSync(() => updateWorkbook((draft) => { hecha = conservarEnKobo(draft, correccion); }));
+    return hecha && guardarParaPublicar(formId);
   }
 
   const cableadoBloque: CableadoBloque = {
@@ -2685,6 +2735,8 @@ export default function XlsformEditorPage() {
           onUndo={() => { recordarElegida.current(); dispatch({ type: "UNDO" }); }}
           onRedo={() => { recordarElegida.current(); dispatch({ type: "REDO" }); }}
           diagnostics={diagnostics}
+          onArreglar={aplicarArreglo}
+          nombreDeFila={(fila) => structure?.byRow.get(fila)?.name ?? ""}
           publication={activeFormId ? publicationUi.byFormId[activeFormId] ?? null : null}
           revisionAlDia={revisionAlDia}
           selection={selection}
@@ -2725,6 +2777,9 @@ export default function XlsformEditorPage() {
         siguen controlando su propio scroll interno.
       */}
       {error && <ErrorBlock label="No pudimos abrir el editor" detail={error} />}
+      {workbook && copiaDelEquipo && copiaDelEquipo.formId === activeFormId ? (
+        <AvisoCopiaDelEquipo savedAt={copiaDelEquipo.copia.savedAt} onRecuperar={recuperarCopia} onDescartar={cerrarCopia} />
+      ) : null}
 
       {/* Input file oculto para "Importar XLSForm" — disponible siempre,
           tanto desde el espacio de formularios como desde la barra del
@@ -2835,6 +2890,7 @@ export default function XlsformEditorPage() {
                 scope={logicScope}
                 structure={structure}
                 diagnostics={estadoCabecera.revision}
+                onArreglar={aplicarArreglo}
                 onUpdateCell={sheetsUpdateCell}
                 onUpdateCells={(hoja, cambios, omitidas) => {
                   sheetsUpdateCells(hoja, cambios);
@@ -2977,6 +3033,7 @@ export default function XlsformEditorPage() {
                       // Sin filtro, "Crear en Filtros de opciones" abre "Nuevo filtro" con la pregunta elegida (B9).
                       irPestana: (p, foco) => (p === "filtros" && foco && !selectedNode?.choiceFilter ? pestanaEditor.irANuevoFiltro(foco) : pestanaEditor.irConFoco(p, foco)),
                       ajuste: updateSettingsField,
+                      arreglar: aplicarArreglo,
                       editarFormulario: updateWorkbook,
                     }}
                   />
@@ -3172,7 +3229,7 @@ export default function XlsformEditorPage() {
       <ToastDeck items={toasts.items} onDismiss={toasts.dismiss} />
 
       {usoYKoboAbierto && activeFormId ? (
-        <UsoYKoboDialog formId={activeFormId} abierto onCerrar={() => setUsoYKoboAbierto(false)} onCambio={() => { void refreshBackendFormIndex().catch(() => undefined); }} />
+        <UsoYKoboDialog formId={activeFormId} abierto onCerrar={() => setUsoYKoboAbierto(false)} onCambio={() => { void refreshBackendFormIndex().catch(() => undefined); }} onCorregir={(c) => corregirParaKobo(activeFormId, c)} />
       ) : null}
 
       {ubicarEn != null && workbook ? (

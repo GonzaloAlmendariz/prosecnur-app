@@ -29,7 +29,7 @@ import type { XlsformFormPublication } from "../../../api/xlsformEditor";
 import type { XlsformFormSource } from "../../../api/multiIntegrado";
 import type { BuilderDiagnostic, BuilderSelection } from "../types";
 import { formatSource, formatSourceLong } from "../parsing/parseType";
-import { DiagnosticsBadge, type LogicaExternaCabecera } from "./DiagnosticsPopover";
+import { DiagnosticsBadge, type DiagnosticsBadgeProps, type LogicaExternaCabecera } from "./DiagnosticsPopover";
 import { deriveEditorHeaderStatus } from "./editorHeaderStatus";
 import { etiquetaGuardado, formatSaveStatus, plural } from "./editorMetrics";
 import { ExportMenu, type ExportMenuProps } from "./ExportMenu";
@@ -52,6 +52,8 @@ export type EditorCommandBarProps = {
   onRedo: () => void;
   /** H7: escalas repetidas y apertura del diálogo «Listas de opciones». */
   diagnostics: BuilderDiagnostic[];
+  onArreglar?: DiagnosticsBadgeProps["onArreglar"];
+  nombreDeFila?: DiagnosticsBadgeProps["nombreDeFila"];
   publication: XlsformFormPublication | null;
   /** La publicación describe el libro abierto (ver usePublicacionAlDia). */
   revisionAlDia?: boolean;
@@ -180,6 +182,8 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             onFocusCatalog={props.onFocusCatalog}
             onReviewLogic={props.onReviewLogic}
             logicaExterna={props.logicaExterna}
+            onArreglar={props.onArreglar}
+            nombreDeFila={props.nombreDeFila}
           />
           <LeyendaIconos />
           <ExportMenu

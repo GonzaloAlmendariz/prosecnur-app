@@ -38,7 +38,7 @@ export function ElegirEstudio({ ocupado, entreCampanas, onElegir }: Props) {
             <li>
               <button type="button" className="rec-traer-estudio" disabled={ocupado} onClick={() => onElegir(null)}>
                 <PhoneCall size={16} aria-hidden="true" />
-                <span><b>Otra campaña telefónica</b><small>Guion, status y textos para el operador</small></span>
+                <span><b>Otra campaña telefónica</b><small>Guion, estados y textos para el operador</small></span>
               </button>
             </li>
           </ul>

@@ -92,6 +92,7 @@ export function RelationDialog({
       icon={<Link2 size={18} />}
       size="md"
       flush
+      cambiosSinGuardar={{ cantidad: sentido === porDefecto ? 0 : 1, guardar: emparejar, etiqueta: "Emparejar", puedeGuardar: listo }}
       returnFocusTo={retorno}
       className="pulso-preg-dialogo-sentido"
       footer={(

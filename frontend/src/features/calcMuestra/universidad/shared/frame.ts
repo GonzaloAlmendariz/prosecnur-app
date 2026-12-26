@@ -376,7 +376,7 @@ export function decidirConsistenciaMarco(
     return result(
       "ready",
       "Fuente única: la conciliación entre bases no aplica.",
-      "El estudio usa una sola fuente; no hay una segunda base que conciliar. Puedes pasar a la sección Marco.",
+      "El estudio usa una sola fuente. No hay una segunda base que conciliar. Puedes pasar a la sección Marco.",
     );
   }
   if (!relationPresent && legacyCatalogUsed) {
@@ -416,7 +416,7 @@ export function decidirConsistenciaMarco(
     return result(
       "ready",
       "Fuente única: la conciliación entre bases no aplica.",
-      "El estudio usa una sola fuente; no hay una segunda base que conciliar. Puedes pasar a la sección Marco.",
+      "El estudio usa una sola fuente. No hay una segunda base que conciliar. Puedes pasar a la sección Marco.",
     );
   }
   if (used === true && status === "ok") {

@@ -88,6 +88,10 @@ export type ProyectoAbierto = {
   error: string | null;
   /** Regla 8 del ADR: la app entra sola al terminar de prepararse. */
   autoEntrar: boolean;
+  /** Cambios sin guardar según la última lectura; `null` si no se sabe. Ausente con un shell anterior. */
+  sinGuardar?: boolean | null;
+  /** Se está guardando desde el selector o al cerrar. */
+  guardando?: boolean;
 };
 
 export type ResultadoAperturaProyecto =
@@ -101,11 +105,15 @@ export type ProyectosAbiertosApi = {
   create: () => Promise<ResultadoAperturaProyecto>;
   enter: (id: string) => Promise<void>;
   close: (id: string) => Promise<{ ok: boolean; cancelado?: boolean }>;
+  /** Guarda el proyecto desde el selector. Opcional: un shell anterior no lo expone. */
+  save?: (id: string) => Promise<{ ok: boolean; message?: string }>;
   /** El proyecto que aloja esta ventana, o null si está en el lobby. */
   current: () => Promise<ProyectoAbierto | null>;
   showLobby: () => Promise<void>;
   /** Relee nombre y color del proyecto tras cambiar la Ficha del estudio. */
   refresh?: (id: string) => Promise<{ ok: boolean }>;
+  /** Último guardado y áreas con cambios de esta ventana: lo que el escritorio dice si el motor se detiene. */
+  anotarGuardado?: (resumen: { guardadoEn: string; sinGuardar: boolean; cambios: string[] }) => Promise<{ ok: boolean }>;
   tope: number;
 };
 

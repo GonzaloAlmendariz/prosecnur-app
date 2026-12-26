@@ -341,7 +341,7 @@
         sid, pair$base_nombre, .carga_review_codigos_fuera(pair$data, pair$instrumento), pair$instrumento
       ),
       error = function(e) {
-        message(sprintf("[carga_review] codigos fuera de lista sin leer: %s", conditionMessage(e)))
+        message(sprintf("[carga_review] códigos fuera de lista sin leer: %s", conditionMessage(e)))
         NULL
       }
     ),

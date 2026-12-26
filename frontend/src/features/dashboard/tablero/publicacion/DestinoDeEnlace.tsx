@@ -1,7 +1,7 @@
 /**
  * Destino de la publicación en la revisión antes de publicar (contrato de publicación en Cloudflare, 3.7, y del
  * archivo HTML único, 5): tres opciones, "Carpeta o zip", "Archivo HTML único" y "Enlace público". Sin conexión con
- * Cloudflare el enlace se ve apagado, con su causa y el botón que abre Configuración, Conexiones. Sin página de
+ * Cloudflare el enlace se ve apagado, con su causa y el botón que abre Ajustes, Cuentas conectadas. Sin página de
  * lectura (o si el resumen cortó antes) el archivo HTML se ve apagado con su causa; elegido, dice su peso estimado
  * y, sobre el umbral de R, el aviso de tamaño con "Cambiar a zip". Con enlace:
  *
@@ -38,7 +38,7 @@ function lineaDelNombre(escrito: string, propuesta: ReturnType<typeof usePublica
   if (!propuesta.valido) return consultando ? { tipo: "nada", texto: "" } : { tipo: "causa", texto: propuesta.motivo ?? "El nombre no vale: escribe otro." };
   const url = propuesta.url ?? urlDelEnlace(propuesta.nombre, subdominio);
   if (url) return { tipo: "url", texto: direccionVisible(url) };
-  return { tipo: "causa", texto: `El nombre será ${propuesta.nombre}. Prueba la conexión en Configuración para leer el subdominio de la cuenta y ver la dirección completa.` };
+  return { tipo: "causa", texto: `El nombre será ${propuesta.nombre}. Prueba la conexión en Ajustes, Cuentas conectadas, para leer el subdominio de la cuenta y ver la dirección completa.` };
 }
 
 export function DestinoDeEnlace({ onAbrirConexiones }: { onAbrirConexiones: () => void }) {
@@ -95,7 +95,7 @@ export function DestinoDeEnlace({ onAbrirConexiones }: { onAbrirConexiones: () =
           </span>
           <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
             <KeyRound size={14} aria-hidden="true" />
-            Abrir Conexiones
+            Abrir Cuentas conectadas
           </PulsoButton>
         </div>
       ) : null}

@@ -46,7 +46,7 @@ function showFatalErrorDialog(err, source) {
     const choice = dialog.showMessageBoxSync({
       type: "error",
       title: "Prosecnur tuvo un problema",
-      message: "Algo fallo al iniciar Prosecnur.",
+      message: "Algo falló al iniciar Prosecnur.",
       detail,
       buttons: ["Copiar detalles", "Cerrar"],
       defaultId: 0,
@@ -992,9 +992,13 @@ function registerIpcHandlers() {
 
   trustedHandle("projects:close", (_event, args) => projectHosts.close(projectIdFrom(args)));
 
+  trustedHandle("projects:save", (_event, args) => projectHosts.save(projectIdFrom(args)));
+
   trustedHandle("projects:current", () => projectHosts.current());
 
   trustedHandle("projects:refresh", (_event, args) => projectHosts.refresh(projectIdFrom(args)));
+
+  trustedHandle("projects:anotarGuardado", (_event, resumen) => projectHosts.anotarGuardado(resumen));
 
   trustedHandle("projects:showLobby", async () => {
     await projectHosts.showLobby();
@@ -1268,7 +1272,7 @@ function loadingMessageFor(elapsedMs) {
   if (s < 15) return { title: "Abriendo Prosecnur", hint: `Cargando paquetes del motor R. (${s}s)` };
   if (s < 30) return { title: "Abriendo Prosecnur", hint: `Aún cargando. La primera vez puede tardar. (${s}s)` };
   if (s < 60) return { title: "Abriendo Prosecnur", hint: `El primer arranque con paquetes nuevos toma ~1 min. Seguimos. (${s}s)` };
-  return { title: "Abriendo Prosecnur", hint: `Está tardando más de lo esperado (${s}s). Si no responde en unos minutos, revisa el menú Ayuda → Abrir carpeta de logs.` };
+  return { title: "Abriendo Prosecnur", hint: `Está tardando más de lo esperado (${s}s). Si no responde en unos minutos, revisa el menú Ayuda → Abrir la carpeta de registros.` };
 }
 
 function renderLoadingPage(elapsedMs) {
@@ -1320,28 +1324,36 @@ function showError(message) {
   });
 }
 
-// Dialog nativo con botones Reintentar / Ver logs / Salir. Reemplaza
+// El motor del selector no aloja proyectos: los abiertos siguen en los suyos.
+function proyectosEnPie() {
+  const nombres = projectHosts
+    ? projectHosts.list().filter((p) => p.estado === "listo" || p.estado === "preparando").map((p) => p.nombre)
+    : [];
+  if (!nombres.length) return "";
+  return `${nombres.length === 1 ? "Sigue abierto" : "Siguen abiertos"}: ${nombres.join(", ")}.`;
+}
+
+// Dialog nativo con botones Reintentar / Ver registros / Salir. Reemplaza
 // al showError estático cuando R crashea después del arranque o cuando
 // el startup falla de verdad (después de los reintentos por bind).
-// Recursivo: "Ver logs" abre la carpeta y vuelve al dialog para que el
+// Recursivo: "Ver registros" abre la carpeta y vuelve al dialog para que el
 // usuario decida qué hacer.
-async function showBackendError(message) {
+async function showBackendError(message, { alArrancar = false } = {}) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (backendErrorDialogOpen) return;
 
   backendErrorDialogOpen = true;
   try {
     let currentMessage = message;
+    let sinArrancar = alArrancar;
     while (mainWindow && !mainWindow.isDestroyed()) {
       showError(currentMessage);
       const { response } = await dialog.showMessageBox(mainWindow, {
         type: "error",
         title: APP_NAME,
-        message: "Se detuvo el motor local de R",
-        detail:
-          `${currentMessage}\n\n` +
-          (logsDir ? `Logs en: ${logsDir}` : "(no se pudo inicializar el archivo de logs)"),
-        buttons: ["Reintentar", "Ver logs", "Salir"],
+        message: sinArrancar ? "No arrancó el motor de R" : "Se detuvo el selector de proyectos",
+        detail: [currentMessage, proyectosEnPie()].filter(Boolean).join("\n\n"),
+        buttons: ["Reintentar", "Ver registros", "Salir"],
         defaultId: 0,
         cancelId: 2
       });
@@ -1361,6 +1373,7 @@ async function showBackendError(message) {
           return;
         } catch (error) {
           currentMessage = error.message || String(error);
+          sinArrancar = true;
         }
       } else if (response === 1) {
         if (logsDir) {
@@ -1718,9 +1731,9 @@ async function spawnBackendOnce(rscript, launchScript, root, port) {
     if (backendStopping || expectingBackendRestart) return;
     if (code === 0) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    showBackendError(
-      `El motor local de R se cerró inesperadamente (código ${code ?? "n/a"}, señal ${signal ?? "n/a"}).`
-    );
+    // El código de salida sirve al soporte y va al registro, no al aviso.
+    writeLog(`[backend] el motor del selector terminó (código ${code ?? "n/a"}, señal ${signal ?? "n/a"})\n`);
+    showBackendError("El motor de R que lo atiende se cerró.");
   });
 
   try {
@@ -1754,12 +1767,12 @@ async function startBackendImpl() {
         requestedPort < MIN_R_PORT ||
         requestedPort > MAX_R_PORT) {
       throw new Error(
-        `PULSO_PORT debe ser un puerto local valido en modo Electron+Vite. Recibido: ${process.env.PULSO_PORT || "(vacio)"}`
+        `PULSO_PORT debe ser un puerto local válido en modo Electron+Vite. Recibido: ${process.env.PULSO_PORT || "(vacio)"}`
       );
     }
     if (!(await canUsePort(requestedPort))) {
       throw new Error(
-        `PULSO_PORT=${requestedPort} ya esta ocupado. En modo Electron+Vite no se cambia de puerto automaticamente ` +
+        `PULSO_PORT=${requestedPort} ya está ocupado. En modo Electron+Vite no se cambia de puerto automáticamente ` +
         `porque Vite proxya /api a ese puerto. Cierra el proceso que lo usa o elige otro PULSO_PORT.`
       );
     }
@@ -1908,12 +1921,16 @@ async function spawnProjectBackend({ onExit } = {}) {
   throw new Error("No arrancó el motor de R para el proyecto.");
 }
 
-async function askSaveBeforeClose(project) {
+async function askSaveBeforeClose(project, { ocupado = false } = {}) {
   const options = {
     type: "question",
     title: APP_NAME,
-    message: `"${project.nombre}" tiene cambios sin guardar`,
-    detail: "Si cierras sin guardar, se pierden los cambios hechos desde el último guardado.",
+    message: ocupado
+      ? `"${project.nombre}" está terminando un cálculo`
+      : `"${project.nombre}" tiene cambios sin guardar`,
+    detail: ocupado
+      ? "No se puede comprobar si tiene cambios sin guardar. Al elegir Guardar, el proyecto se guarda y se cierra cuando termine el cálculo."
+      : "Si cierras sin guardar, se pierden los cambios hechos desde el último guardado.",
     buttons: ["Guardar", "No guardar", "Cancelar"],
     defaultId: 0,
     cancelId: 2,
@@ -1925,6 +1942,31 @@ async function askSaveBeforeClose(project) {
   if (response === 0) return "guardar";
   if (response === 1) return "no-guardar";
   return "cancelar";
+}
+
+// El motor del proyecto que se está viendo se detuvo. La pantalla ya no puede leer ni guardar nada: se dice qué se
+// perdió y se ofrece volver a abrirlo desde su archivo.
+async function showProjectEngineLost(project, perdido) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: "error",
+    title: APP_NAME,
+    message: `Se detuvo el motor de "${project.nombre}"`,
+    detail: [perdido, "Al volver a abrirlo se lee la última versión guardada."].filter(Boolean).join("\n\n"),
+    buttons: ["Volver a abrir", "Ir al selector"],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  const action = response === 0
+    ? projectHosts.reopen(project.id).then((r) => { if (!r.ok && r.message) throw new Error(r.message); })
+    : projectHosts.showLobby();
+  await action.catch((error) => {
+    writeLog(`[proyectos] no se pudo salir del motor detenido: ${error.message}\n`);
+    void dialog.showMessageBox(mainWindow, {
+      type: "error", title: APP_NAME, message: `No se pudo abrir "${project.nombre}"`, detail: error.message, buttons: ["Aceptar"],
+    });
+  });
 }
 
 function createProjectRegistry() {
@@ -1950,6 +1992,7 @@ function createProjectRegistry() {
       return result.canceled || !result.filePath ? null : result.filePath;
     },
     askSaveBeforeClose,
+    onEngineLost: (project, perdido) => { void showProjectEngineLost(project, perdido); },
     showWindow: showProjectWindow,
     onChange: (lista) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -2072,7 +2115,7 @@ function createMenu() {
       label: "Ayuda",
       submenu: [
         {
-          label: "Abrir carpeta de logs",
+          label: "Abrir la carpeta de registros",
           click: () => {
             if (logsDir) shell.openPath(logsDir);
           }
@@ -2090,7 +2133,7 @@ function createMenu() {
                 ...(projectHosts
                   ? projectHosts.list().map((p) => `Proyecto ${p.nombre}: puerto ${p.port || "pendiente"}, ${p.estado}`)
                   : []),
-                `Logs: ${logsDir ?? "(no inicializados)"}`
+                `Registros: ${logsDir ?? "sin iniciar"}`
               ].join("\n"),
               buttons: ["OK"]
             });
@@ -2300,9 +2343,9 @@ async function createWindow() {
     flushPendingLaunchProject();
   } catch (error) {
     stopLoadingUpdates();
-    // Dialog con botones Reintentar / Ver logs / Salir en vez del
+    // Dialog con botones Reintentar / Ver registros / Salir en vez del
     // showError estático que dejaba al usuario sin salida.
-    showBackendError(error.message || String(error));
+    showBackendError(error.message || String(error), { alArrancar: true });
   }
 }
 
@@ -2351,7 +2394,7 @@ if (!gotLock) {
         process.env.RHOME = macSetup.rHome;
       }
     } catch (err) {
-      writeLog(`[bootstrap] fallo: ${err && err.message ? err.message : err}\n`);
+      writeLog(`[bootstrap] falló: ${err && err.message ? err.message : err}\n`);
       app.quit();
       return;
     }

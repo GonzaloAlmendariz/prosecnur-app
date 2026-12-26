@@ -363,10 +363,10 @@ collection_material_render_job <- function(snapshot_path, format, result_path,
       root = stage, mode = "mirror"
     )
   }
-  report("verify", percent = 92, message = "Verificando checksum y paginas...")
+  report("verify", percent = 92, message = "Verificando checksum y páginas...")
   sha <- paste0("sha256:", tolower(digest::digest(file = result_path, algo = "sha256")))
   bytes <- as.integer(file.info(result_path)$size)
-  if (!is.finite(bytes) || bytes < 1L) stop("El renderer no produjo un artefacto valido.", call. = FALSE)
+  if (!is.finite(bytes) || bytes < 1L) stop("El renderer no produjo un artefacto válido.", call. = FALSE)
   report("done", percent = 100, message = "Material listo.")
   list(
     format = format,
@@ -424,11 +424,11 @@ collection_material_render_on_complete <- function(job) {
   result <- job$result_data
   path <- job$result_path
   if (!is.list(result) || is.null(path) || !file.exists(path)) {
-    stop("El job de materiales termino sin artefacto registrable.", call. = FALSE)
+    stop("El job de materiales terminó sin artefacto registrable.", call. = FALSE)
   }
   actual_sha <- paste0("sha256:", tolower(digest::digest(file = path, algo = "sha256")))
   if (!identical(actual_sha, result$sha256)) {
-    stop("El checksum del artefacto cambio antes de registrarlo.", call. = FALSE)
+    stop("El checksum del artefacto cambió antes de registrarlo.", call. = FALSE)
   }
   meta <- .register_output_file(
     job$sid, paste0("collection_material_", result$format), path,
@@ -437,7 +437,7 @@ collection_material_render_on_complete <- function(job) {
   receipt <- .cmj_receipt(meta, result)
   valid <- collection_artifact_receipt_validate(receipt)
   if (!isTRUE(valid$ok)) {
-    stop("El recibo del artefacto es invalido: ", paste(collection_contract_problem_lines(valid), collapse = "; "), call. = FALSE)
+    stop("El recibo del artefacto es inválido: ", paste(collection_contract_problem_lines(valid), collapse = "; "), call. = FALSE)
   }
 
   # Enriquecer el file store (fuera del .pulso) antes de hacer la mutacion

@@ -351,7 +351,7 @@
 
 .graficos_share_read_package <- function(path, keep_stage = FALSE) {
   if (is.null(path) || !file.exists(path)) {
-    stop_api(404, "E_GRAFICOS_SHARE_NO_FILE", "No se encontro el paquete compartido.")
+    stop_api(404, "E_GRAFICOS_SHARE_NO_FILE", "No se encontró el paquete compartido.")
   }
   stage <- tempfile("graficos_share_read_")
   dir.create(stage, recursive = TRUE, showWarnings = FALSE)
@@ -375,7 +375,7 @@
   )
   if (!identical(as.character(manifest$package_type %||% ""), "graficos_plan_bundle")) {
     stop_api(400, "E_GRAFICOS_SHARE_KIND",
-             "El archivo no es un paquete de plan de Graficos.")
+             "El archivo no es un paquete de plan de Gráficos.")
   }
   parsed <- tryCatch(
     jsonlite::fromJSON(config_path, simplifyVector = FALSE),
@@ -691,7 +691,7 @@
         effects = c(
           "Se conserva XLSForm",
           "Se conserva la base de datos",
-          "Se reemplaza el plan de Graficos",
+          "Se reemplaza el plan de Gráficos",
           "Se deben regenerar PPT/Word"
         )
       ),
@@ -798,7 +798,7 @@
   unknown <- setdiff(selected_bases, names(rows_by_base))
   if (length(unknown)) {
     stop_api(404, "E_GRAFICOS_SHARE_BASE_UNKNOWN",
-             sprintf("Base no encontrada en el plan de importacion: %s", paste(unknown, collapse = ", ")))
+             sprintf("Base no encontrada en el plan de importación: %s", paste(unknown, collapse = ", ")))
   }
   blocked <- selected_bases[vapply(selected_bases, function(b) isTRUE(rows_by_base[[b]]$blocking), logical(1))]
   if (length(blocked)) {

@@ -41,7 +41,7 @@ export function AvisosDeLaBase({
         {fuera.n > 0 ? (
           <>
             <dt>Efecto</dt>
-            <dd>Los valores pasan tal como vienen. En Validación se decide si se vacían o se corrigen; si no, llegan a la base limpia y a los entregables como una categoría más.</dd>
+            <dd>Los valores pasan tal como vienen. En Validación se decide si se vacían o se corrigen. Si no, llegan a la base limpia y a los entregables como una categoría más.</dd>
           </>
         ) : (
           <>

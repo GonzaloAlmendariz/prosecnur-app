@@ -89,6 +89,8 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
     ? "Pon primero las etiquetas en Mailchimp."
     : faltaParaElBorrador(remitente, estado.config.list_id);
 
+  const faltaRemitente = !remitente.from_name.trim() || !remitente.reply_to.trim();
+
   const proponer = () => guardado.correr(async () => {
     useSeguimientoStore.getState().aplicar(await apiProponerPlan({
       rondas: h.rondas.map((r) => ({ ronda: r.ronda, fecha: p.fechas[r.ronda] })),
@@ -232,6 +234,14 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
         </ul>
       ) : null}
 
+      <p className="rec-seg-remitente">
+        <span>
+          {faltaRemitente ? "Remitente de los borradores: sin definir" : `Remitente de los borradores: ${remitente.from_name}, ${remitente.reply_to}`}
+        </span>
+        <PulsoButton variant="ghost" size="sm" onClick={() => useSeguimientoStore.getState().alternarPaso("borradores", true)}>
+          {faltaRemitente ? "Definir" : "Cambiar"}
+        </PulsoButton>
+      </p>
       {grilla.map((r) => {
         const cab = cabeceraDeRonda(h.plan, r.ronda);
         return (

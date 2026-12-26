@@ -17,8 +17,8 @@ function EnLaHoja({ codigo, caso }: { codigo: string; caso: CasoEnLaHoja | null 
   return (
     <>
       <b className="mon-dsc-enlace-codigo">{codigo || "—"}</b>
-      <small className="mon-dsc-una-linea" title={caso?.responsable ? `${caso.status || "Sin status"} en la hoja, de ${caso.responsable}` : undefined}>
-        {caso ? `${caso.status || "Sin status"} en la hoja` : "No está en la hoja"}
+      <small className="mon-dsc-una-linea" title={caso?.responsable ? `${caso.status || "Sin estado"} en la hoja, de ${caso.responsable}` : undefined}>
+        {caso ? `${caso.status || "Sin estado"} en la hoja` : "No está en la hoja"}
       </small>
     </>
   );

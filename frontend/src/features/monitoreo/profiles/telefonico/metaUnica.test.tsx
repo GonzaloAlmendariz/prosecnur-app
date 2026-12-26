@@ -277,7 +277,7 @@ describe("meta única: Control, Barrido", () => {
     expect(html).not.toContain("mon-barrido-matriz");
     expect(html).not.toContain("Listado por");
     expect(html).toContain("Embudo del barrido");
-    expect(html).toContain("Status en la hoja");
+    expect(html).toContain("Estado en la hoja");
   });
 
   it("con un eje real el listado por categoría sigue", () => {

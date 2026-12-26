@@ -132,7 +132,7 @@ export function ListaDeCampanas({
           />
           {registro && fuente === "derivada" ? (
             <p className="rec-campanas-nota" role="status">
-              {cuentaDeCampanas(visibles.length)} leídas de lo que el proyecto ya tiene: esta versión del backend no registra campañas.
+              {cuentaDeCampanas(visibles.length)} leídas de lo que el proyecto ya tiene: esta versión del motor no registra campañas.
             </p>
           ) : null}
         </header>

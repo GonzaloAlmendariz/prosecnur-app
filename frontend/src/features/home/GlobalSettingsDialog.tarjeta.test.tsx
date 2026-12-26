@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// "Abrir Conexiones" desde Publicación llega con la tarjeta de Cloudflare a la vista y con el foco en ella
+// "Abrir Cuentas conectadas" desde Publicación llega con la tarjeta de Cloudflare a la vista y con el foco en ella
 // (revisión del 2026-11-23: abría Conexiones arriba de todo y había que buscarla).
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

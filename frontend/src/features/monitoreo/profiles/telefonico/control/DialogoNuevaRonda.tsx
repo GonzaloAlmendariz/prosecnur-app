@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../../lib/busqueda";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { RadioDeTarjeta } from "../../../../../components/RadioDeTarjeta";
@@ -148,9 +149,9 @@ export function DialogoNuevaRonda({
   const previa = vista.previa;
   // Sin búsqueda se ven las primeras disponibles: elegir un caso no exige saber su código.
   const encontrados = useMemo(() => {
-    const termino = busqueda.trim().toLowerCase();
+    const termino = paraBuscar(busqueda);
     const lista = termino
-      ? base.filter((caso) => dentroDelCorte(caso.fechaKobo, corte) && [caso.codigo, caso.progres, caso.enumerador].some((valor) => valor.toLowerCase().includes(termino)))
+      ? base.filter((caso) => dentroDelCorte(caso.fechaKobo, corte) && [caso.codigo, caso.progres, caso.enumerador].some((valor) => paraBuscar(valor).includes(termino)))
       : disponibles;
     return lista.slice(0, 8);
   }, [base, busqueda, disponibles, corte]);

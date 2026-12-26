@@ -105,7 +105,7 @@
   ref <- suppressWarnings(as.numeric(vals[1]))
   if (is.na(ref)) {
     warning(sprintf(
-      paste0("Filtro `%s` (op `%s`) con umbral no numerico (`%s`): ",
+      paste0("Filtro `%s` (op `%s`) con umbral no numérico (`%s`): ",
              "ninguna fila lo satisface."),
       nm, op, as.character(vals[1])
     ), call. = FALSE)
@@ -245,7 +245,7 @@
       if (identical(mode, "strict") && length(filters[[nm]])) {
         warning(sprintf(
           paste0("Filtro `%s` con valores vacios/NA se degrada a no-op: ",
-                 "la lamina se calcula SIN esa restriccion."),
+                 "la lámina se calcula SIN esa restricción."),
           nm
         ), call. = FALSE)
       }

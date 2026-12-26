@@ -425,7 +425,7 @@ export function normalizarCentroPobladoDeCampana(valor: unknown): CentroPobladoD
 }
 
 export function normalizarUnidadesTerritoriales(valor: unknown): UnidadesTerritoriales {
-  if (!esRegistro(valor)) throw new Error("El backend devolvió unidades territoriales inválidas.");
+  if (!esRegistro(valor)) throw new Error("El motor devolvió unidades territoriales inválidas.");
   const kind = tipoDeEnvio(valor.kind);
   const vistas = new Set<string>();
   const units: UnidadTerritorial[] = [];
@@ -625,7 +625,7 @@ export function normalizarAmbitosDeSupervision(valor: unknown): AmbitoDeSupervis
 }
 
 export function normalizarAsignacionTerritorial(valor: unknown): AsignacionTerritorial {
-  if (!esRegistro(valor)) throw new Error("El backend devolvió una asignación territorial inválida.");
+  if (!esRegistro(valor)) throw new Error("El motor devolvió una asignación territorial inválida.");
   const equipo: IntegranteEquipo[] = [];
   for (const crudo of lista(valor.equipo)) {
     if (!esRegistro(crudo)) continue;
@@ -818,7 +818,7 @@ export type ImportacionAsignacion = {
 };
 
 export function normalizarImportacionAsignacion(valor: unknown): ImportacionAsignacion {
-  if (!esRegistro(valor)) throw new Error("El backend devolvió una lectura del Excel inválida.");
+  if (!esRegistro(valor)) throw new Error("El motor devolvió una lectura del Excel inválida.");
   const resumen = esRegistro(valor.resumen) ? valor.resumen : {};
   const propuesta = lista(valor.propuesta)
     .filter(esRegistro)
@@ -881,7 +881,7 @@ export async function apiMaterialTerritorialExcelAsignacion(campaignId: string):
   );
   const o = esRegistro(r) ? r : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió el Excel de asignación.");
+  if (!file_id) throw new Error("El motor no devolvió el Excel de asignación.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), umps: entero(o.umps) };
 }
 
@@ -1049,7 +1049,7 @@ export async function apiMaterialTerritorialPapel(
   );
   const o = esRegistro(r) ? r : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió la hoja.");
+  if (!file_id) throw new Error("El motor no devolvió la hoja.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), umps: enteroONulo(o.umps), paginas: enteroONulo(o.paginas) };
 }
 

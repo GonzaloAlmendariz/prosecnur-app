@@ -130,7 +130,7 @@
 }
 
 .comparativos-fila[data-fuera] :is(.comparativos-celda-pregunta, .comparativos-celda-base) {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .comparativos-celda-entra {

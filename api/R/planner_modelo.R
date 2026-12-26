@@ -178,7 +178,7 @@ PLANNER_MAX_INSUMOS <- 60L
 }
 
 .planner_norm_codigo <- function(k, grupos = PLANNER_GRUPOS_CODIGO, defecto = "otro") {
-  # Los Status del barrido llevan códigos de texto («numero_incorrecto»).
+  # Los Estados del barrido llevan códigos de texto («numero_incorrecto»).
   codigo <- .bit_texto(k$codigo, 40L)
   if (!nzchar(codigo)) return(NULL)
   retirado <- suppressWarnings(as.integer(k$retirado_en_version %||% NA))
@@ -382,7 +382,7 @@ PLANNER_MAX_INSUMOS <- 60L
   esperado <- suppressWarnings(as.integer(expected_revision %||% NA))
   if (!length(esperado) || is.na(esperado) || !identical(esperado, actual$revision)) {
     stop_api(409, "E_PLANNER_DESACTUALIZADO",
-             "El Planner cambió desde que lo abriste. Vuelve a cargarlo antes de guardar.",
+             "La planificación cambió desde que la abriste. Vuelve a cargarla antes de guardar.",
              details = list(expected_revision = esperado, current_revision = actual$revision))
   }
   limpio <- switch(seccion,

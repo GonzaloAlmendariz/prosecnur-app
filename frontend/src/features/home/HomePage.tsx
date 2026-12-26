@@ -171,11 +171,6 @@ export default function HomePage() {
 function MissionControlSkeleton() {
   return (
     <section className="home-mission is-loading" aria-hidden="true">
-      <div className="home-mission-metrics">
-        {[0, 1, 2, 3].map((i) => (
-          <div className="home-mc-stat is-skeleton" key={i} />
-        ))}
-      </div>
       <div className="home-mission-grid">
         {[0, 1].map((fila) => (
           <div className="home-mission-fila" key={fila} style={{ ["--home-fila-cols" as string]: 3 }}>
@@ -241,7 +236,7 @@ function HomeFooter({
           className="home-footer-notes"
           onClick={onOpenSettings}
         >
-          <Settings2 size={14} aria-hidden="true" /> Configuración
+          <Settings2 size={14} aria-hidden="true" /> Ajustes
         </button>
         <button type="button" className="home-footer-quit" onClick={onClose}>
           {cierraProyecto ? (

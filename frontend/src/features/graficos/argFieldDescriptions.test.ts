@@ -14,12 +14,12 @@ describe("resolveArgumentDescription", () => {
   test("usa descripción explícita cuando existe", () => {
     const text = resolveArgumentDescription(
       baseMeta({
-        descripcion: "Texto descriptivo personalizado del backend.",
+        descripcion: "Texto descriptivo personalizado del motor.",
       }),
       { forText: true },
     );
 
-    expect(text).toBe("Texto descriptivo personalizado del backend.");
+    expect(text).toBe("Texto descriptivo personalizado del motor.");
   });
 
   test("genera pista útil para título sin descripción", () => {

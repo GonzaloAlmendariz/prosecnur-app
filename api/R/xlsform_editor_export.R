@@ -139,14 +139,14 @@ xlsform_editor_export_job_runner <- function(input_path, formato, fail_code, fai
         if (!is.null(j$result_path)) unlink(j$result_path)
         data$.detalle_interno <- NULL
         if (!is.list(data$error)) {
-          data <- .xlsform_editor_export_error(simpleError("el worker no devolvio resultado"),
+          data <- .xlsform_editor_export_error(simpleError("el worker no devolvió resultado"),
                                                spec$fail_code, spec$fail_message)
           data$.detalle_interno <- NULL
         }
         return(data)
       }
       if (is.null(j$result_path) || !file.exists(j$result_path)) {
-        stop("el worker termino sin escribir el archivo")
+        stop("el proceso terminó sin escribir el archivo")
       }
       s <- session_get(sid)
       out_path <- file.path(s$dir, "downloads", paste0(uuid::UUIDgenerate(), ".", spec$ext))

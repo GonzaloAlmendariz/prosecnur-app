@@ -196,7 +196,7 @@
   white-space: nowrap;
 }
 
-.cmv2-alumnos-ch-tira-cifras em { font-style: normal; opacity: 0.75; }
+.cmv2-alumnos-ch-tira-cifras em { font-style: normal; }
 
 .cmv2-alumnos-ch-tira-vacia {
   color: var(--pulso-text-muted);

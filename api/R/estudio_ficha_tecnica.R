@@ -409,7 +409,7 @@ estudio_ficha_tecnica <- function(sid, base = NULL, data = NULL) {
   poner("margen_logrado", .estudio_ficha_margen_segun_diseno((.sig_diseno_del_estudio(s) %||% list())$clase, confianza, casos,
                                                              n_eff, universo, diseno$deff_diseno))   # D5
   poner("ponderacion", .estudio_ficha_pieza(pond, "dato", TRUE,
-                                            "Ponderación con que salen las cifras de la base (estado de la corrida de Analítica)."))
+                                            "Ponderación con que salen las cifras de la base (estado de Analítica)."))
   poner("deff_pesos", if (!is.null(pond$deff_pesos)) {
     .estudio_ficha_pieza(pond$deff_pesos, "dato", TRUE, "Efecto de diseño de los pesos (Kish, 1 + CV²) de la base.")
   } else list(motivo = "La base no tiene ponderación aplicada."))

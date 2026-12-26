@@ -62,8 +62,8 @@ describe("crearCargaPreviewPorJob", () => {
     const b = crearDeps();
     const pb = crearCargaPreviewPorJob(b.deps)({ slide, config: {}, options: {}, signal: new AbortController().signal });
     await tick();
-    b.emitir({ failure: { kind: "lost", message: "El backend se reinició" } });
-    await expect(pb).rejects.toThrow("El backend se reinició");
+    b.emitir({ failure: { kind: "lost", message: "El motor se reinició" } });
+    await expect(pb).rejects.toThrow("El motor se reinició");
   });
 
   it("reemplazar (abortar) detiene el poll y pide cancelar el job", async () => {

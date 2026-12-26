@@ -1096,7 +1096,7 @@ export async function apiCalcMuestraCriteriosPreview(
     !preview || preview.momento !== "borrador_no_persistido" ||
     preview.source_frame_hash !== input.source_frame_hash
   ) {
-    throw new Error("El backend devolvió una cascada de criterios inválida u obsoleta.");
+    throw new Error("El motor devolvió una cascada de criterios inválida u obsoleta.");
   }
   return { ok: true, preview };
 }

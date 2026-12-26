@@ -64,7 +64,7 @@ export function nombreDelFallo(titulo: string, articulo?: Articulo | null): stri
 
 export type ErrorLegible = { causa: string; codigo: string | null };
 
-const SIN_DETALLE = "La generación terminó sin detalle del error. Reintenta; si persiste, revisa la conexión con el backend.";
+const SIN_DETALLE = "La generación terminó sin detalle del error. Reintenta; si persiste, revisa la conexión con el motor.";
 
 /**
  * Causa legible y código `E_*` de un error. Usa el mensaje que ya armó

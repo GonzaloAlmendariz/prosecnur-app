@@ -137,7 +137,7 @@ monitoreo_fuentes_avance_del_job <- function(sources = list(), family = "") {
     resto <- idx[!sin_corte]
     if (!length(resto)) next
     fecha <- tryCatch(modificado(id), error = function(e) {
-      message(sprintf("[monitoreo] Drive no informa la fecha de %s (%s); se comparan los titulos de sus pestanas.", id, conditionMessage(e)))
+      message(sprintf("[monitoreo] Drive no informa la fecha de %s (%s); se comparan los títulos de sus pestañas.", id, conditionMessage(e)))
       as.POSIXct(NA)
     })
     if (!is.na(fecha)) {
@@ -145,7 +145,7 @@ monitoreo_fuentes_avance_del_job <- function(sources = list(), family = "") {
       next
     }
     titulos <- tryCatch(cabeceras(id, hojas[resto]), error = function(e) {
-      message(sprintf("[monitoreo] no se pudieron leer los titulos de %s: %s", id, conditionMessage(e)))
+      message(sprintf("[monitoreo] no se pudieron leer los títulos de %s: %s", id, conditionMessage(e)))
       NULL
     })
     if (is.null(titulos)) next

@@ -145,9 +145,9 @@ if (!exists("%||%", mode = "function")) {
       "No se registran variables excluidas para este entregable."
     },
     if (length(cod_presentes)) {
-      sprintf("Codigos especiales documentados solo si aparecen en la data: %s.", paste(cod_presentes, collapse = ", "))
+      sprintf("Códigos especiales documentados solo si aparecen en la data: %s.", paste(cod_presentes, collapse = ", "))
     } else {
-      "No se registran codigos especiales condicionados a presencia."
+      "No se registran códigos especiales condicionados a presencia."
     }
   )
 
@@ -161,14 +161,14 @@ if (!exists("%||%", mode = "function")) {
       "Ambito geografico",
       "Distritos seleccionados",
       "Aplicacion piloto",
-      "Aplicacion del recojo de informacion",
+      "Aplicación del recojo de información",
       "Marco muestral",
-      "Tamano de la muestra",
+      "Tamaño de la muestra",
       "Procedimiento de muestreo",
       "Nivel de representatividad",
       "Instrumento",
       "Tecnica de aplicacion",
-      "Supervision y control de calidad",
+      "Supervisión y control de calidad",
       "Digitacion / procesamiento",
       "Plan de limpieza de datos y consistencia",
       "Entregables",
@@ -205,22 +205,22 @@ if (!exists("%||%", mode = "function")) {
       )
     ),
     Observacion = c(
-      "Campo descriptivo editable; no reemplaza la documentacion metodologica completa del estudio.",
+      "Campo descriptivo editable; no reemplaza la documentación metodológica completa del estudio.",
       if (identical(estudio, "No documentado en la ficha metodológica disponible.")) "Pendiente de completar en la ficha metodológica." else "Tomado de la documentación metodológica o del instrumento.",
-      "Pendiente si el proyecto no registra ficha metodologica.",
+      "Pendiente si el proyecto no registra ficha metodológica.",
       "Pendiente si el proyecto no registra base de análisis.",
       "Pendiente si el proyecto no registra criterios de elegibilidad.",
-      "Pendiente si el proyecto no registra ficha metodologica.",
+      "Pendiente si el proyecto no registra ficha metodológica.",
       "Pendiente si el proyecto no registra distritos de la muestra.",
       "Pendiente si no corresponde o no fue documentado.",
       "Pendiente si el proyecto no registra periodo de campo.",
       "Pendiente si el proyecto no registra marco muestral.",
       "Calculado desde la base escrita en este entregable.",
-      "Pendiente si el proyecto no registra diseno muestral.",
+      "Pendiente si el proyecto no registra diseño muestral.",
       "Pendiente si el proyecto no registra alcance de representatividad.",
       "Calculado desde el XLSForm usado por el entregable.",
-      "Pendiente si el proyecto no registra modalidad de aplicacion.",
-      "Describe el procesamiento disponible desde Analitica.",
+      "Pendiente si el proyecto no registra modalidad de aplicación.",
+      "Describe el procesamiento disponible desde Analítica.",
       "Generado automáticamente.",
       "Generado automáticamente desde la configuración metodológica.",
       "Generado automáticamente desde el libro actual.",
@@ -354,7 +354,7 @@ if (!exists("%||%", mode = "function")) {
 
 .ficha_tecnica_docx_rows <- function(data = NULL,
                                      instrumento = NULL,
-                                     reporte = "Ficha tecnica",
+                                     reporte = "Ficha técnica",
                                      fuente = NULL,
                                      cfg = NULL,
                                      hojas = NULL,
@@ -438,10 +438,10 @@ if (!exists("%||%", mode = "function")) {
 
 .ficha_tecnica_write_docx_template <- function(rows, template_path, path_docx) {
   if (!requireNamespace("xml2", quietly = TRUE)) {
-    stop("Para escribir la ficha tecnica Word desde plantilla se requiere xml2.", call. = FALSE)
+    stop("Para escribir la ficha técnica Word desde plantilla se requiere xml2.", call. = FALSE)
   }
   if (!requireNamespace("zip", quietly = TRUE)) {
-    stop("Para escribir la ficha tecnica Word desde plantilla se requiere zip.", call. = FALSE)
+    stop("Para escribir la ficha técnica Word desde plantilla se requiere zip.", call. = FALSE)
   }
   if (!file.exists(template_path)) {
     stop(sprintf("No existe la plantilla Word: %s", template_path), call. = FALSE)
@@ -456,7 +456,7 @@ if (!exists("%||%", mode = "function")) {
   ns <- xml2::xml_ns(doc)
   table <- xml2::xml_find_first(doc, ".//w:tbl", ns)
   if (inherits(table, "xml_missing")) {
-    stop("La plantilla Word no contiene una tabla de ficha tecnica.", call. = FALSE)
+    stop("La plantilla Word no contiene una tabla de ficha técnica.", call. = FALSE)
   }
 
   values <- stats::setNames(as.character(rows$Detalle), .ficha_tecnica_norm_field(rows$Campo))
@@ -609,7 +609,7 @@ if (!exists("%||%", mode = "function")) {
 .ficha_tecnica_docx_insert_nested_tables <- function(path_docx, subtables = NULL) {
   if (is.null(subtables) || !length(subtables)) return(invisible(path_docx))
   if (!requireNamespace("xml2", quietly = TRUE) || !requireNamespace("zip", quietly = TRUE)) {
-    stop("Para insertar subtablas en la ficha tecnica Word se requieren xml2 y zip.", call. = FALSE)
+    stop("Para insertar subtablas en la ficha técnica Word se requieren xml2 y zip.", call. = FALSE)
   }
   path_docx <- normalizePath(path_docx, mustWork = TRUE)
   tmp <- tempfile("ficha_nested_docx_")
@@ -813,7 +813,7 @@ if (!exists("%||%", mode = "function")) {
                                             header = NULL) {
   if (!requireNamespace("officer", quietly = TRUE) ||
       !requireNamespace("flextable", quietly = TRUE)) {
-    stop("Para generar ficha tecnica Word se requieren officer y flextable.", call. = FALSE)
+    stop("Para generar ficha técnica Word se requieren officer y flextable.", call. = FALSE)
   }
 
   rows <- rows[, c("Campo", "Detalle"), drop = FALSE]
@@ -924,7 +924,7 @@ if (!exists("%||%", mode = "function")) {
 .ficha_tecnica_write_docx_fallback <- function(rows, path_docx) {
   if (!requireNamespace("officer", quietly = TRUE) ||
       !requireNamespace("flextable", quietly = TRUE)) {
-    stop("Para generar ficha tecnica Word se requieren officer y flextable.", call. = FALSE)
+    stop("Para generar ficha técnica Word se requieren officer y flextable.", call. = FALSE)
   }
   doc <- officer::read_docx()
   title <- officer::fpar(
@@ -2536,7 +2536,7 @@ if (!exists("%||%", mode = "function")) {
 .analitica_write_ficha_tecnica_docx <- function(path_docx,
                                                 data = NULL,
                                                 instrumento = NULL,
-                                                reporte = "Ficha tecnica",
+                                                reporte = "Ficha técnica",
                                                 fuente = NULL,
                                                 cfg = NULL,
                                                 hojas = NULL,
@@ -2600,7 +2600,7 @@ if (!exists("%||%", mode = "function")) {
                                                detalles = NULL,
                                                sheet = "Ficha tecnica") {
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("Se requiere openxlsx para agregar la ficha tecnica.", call. = FALSE)
+    stop("Se requiere openxlsx para agregar la ficha técnica.", call. = FALSE)
   }
   cfg <- .ficha_tecnica_cfg_with_hojas_ruta(cfg %||% list(), data = data)
   if (is.null(hojas)) hojas <- names(wb)
@@ -2616,11 +2616,11 @@ if (!exists("%||%", mode = "function")) {
   )
 
   openxlsx::addWorksheet(wb, sheet, gridLines = FALSE)
-  openxlsx::writeData(wb, sheet, "FICHA TECNICA", startRow = 1, startCol = 1, colNames = FALSE)
+  openxlsx::writeData(wb, sheet, "FICHA TÉCNICA", startRow = 1, startCol = 1, colNames = FALSE)
   openxlsx::writeData(
     wb,
     sheet,
-    "Ficha generada automaticamente para documentar el entregable analitico.",
+    "Ficha generada automáticamente para documentar el entregable analítico.",
     startRow = 2,
     startCol = 1,
     colNames = FALSE

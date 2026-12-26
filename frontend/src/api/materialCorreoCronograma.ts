@@ -225,7 +225,7 @@ export async function apiMaterialCorreoCronogramaExcel(): Promise<ExcelDelCronog
   const o = registro(r);
   const archivo = registro(o.file);
   const file_id = texto(archivo.file_id) || texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió el Excel del cronograma.");
+  if (!file_id) throw new Error("El motor no devolvió el Excel del cronograma.");
   return { ...camposDeEntregable(archivo), file_id, filename: texto(archivo.filename) || texto(o.filename) };
 }
 

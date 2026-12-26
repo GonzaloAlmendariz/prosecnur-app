@@ -70,7 +70,7 @@
     if (nzchar(previous) && !identical(previous, survey_id)) {
       .acm_fail(
         "E_ACREDITACION_MAPPING_SOURCE_AMBIGUOUS",
-        sprintf("La fuente '%s' declara mas de un survey_id.", source_id),
+        sprintf("La fuente '%s' declara más de un survey_id.", source_id),
         details = list(source_id = source_id)
       )
     }
@@ -92,7 +92,7 @@
   if (length(hits) > 1L) {
     .acm_fail(
       "E_ACREDITACION_MAPPING_VARIANT_AMBIGUOUS",
-      sprintf("La revision contiene mas de una variante para survey_id '%s'.", survey_id),
+      sprintf("La revisión contiene más de una variante para survey_id '%s'.", survey_id),
       details = list(survey_id = survey_id)
     )
   }
@@ -163,7 +163,7 @@
   if (length(matches) != 1L) {
     .acm_fail(
       if (length(matches)) "E_ACREDITACION_MAPPING_MATRIX_AMBIGUOUS" else "E_ACREDITACION_MAPPING_MATRIX_UNKNOWN",
-      sprintf("No se pudo resolver de forma unica la fila matriz '%s' de la fuente '%s'.", source_var, source_id),
+      sprintf("No se pudo resolver de forma única la fila matriz '%s' de la fuente '%s'.", source_var, source_id),
       details = list(
         source_id = source_id,
         source_variable = source_var,

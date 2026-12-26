@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../lib/busqueda";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -51,7 +52,7 @@ import {
   type MonitoreoVariable,
 } from "../../../../api/client";
 import type { MonitoreoSeccion } from "../../core/monitoreoRegistry";
-import { cruceDeDistritos } from "./cruceDeDistritos";
+import { cruceDeDistritos, distritosDelEstudio, esElMismoDistrito } from "./cruceDeDistritos";
 import { describirFilasDeFase } from "./filasDeFase";
 import { useFormatoDelPadron } from "./formatoDelPadron";
 import { useWaitForSourceSyncJob } from "./sync/pollSourceSync";
@@ -139,7 +140,7 @@ export function territorialPhaseStatusLabel(item: MonitoreoTerritorialPhaseCoher
     case "dashboard_stale":
       return `${label} tiene tablero desactualizado respecto de su fuente.`;
     case "source_snapshot_mismatch":
-      return `${label} tiene desalineación entre fuente aplicada y snapshot.`;
+      return `${label} tiene desalineación entre la fuente aplicada y los datos guardados.`;
     case "sync_error":
       return `La última actualización de ${label} terminó con error.`;
     default:
@@ -574,7 +575,7 @@ function TerritorialSourceConsoleImpl({
       });
       const result = normalizeMonitoreoSheetsSyncResult(snapshot.result_data);
       onStateChange(result.state);
-      setMessage("Snapshot de Hojas de Ruta sincronizado.");
+      setMessage("Copia de Hojas de ruta actualizada.");
     } catch (error) {
       setMessage("");
       notifyError(error);
@@ -615,10 +616,10 @@ function TerritorialSourceConsoleImpl({
   const entregandoPadron = plantillaPadron.enCurso || codigosPadron.enCurso;
 
   const filteredAssets = useMemo(() => {
-    const q = assetQuery.trim().toLocaleLowerCase("es-PE");
+    const q = paraBuscar(assetQuery);
     return assets
       .filter((asset) => assetFilter === "all" || asset.deployment_active)
-      .filter((asset) => !q || `${asset.name} ${asset.uid}`.toLocaleLowerCase("es-PE").includes(q))
+      .filter((asset) => !q || paraBuscar(`${asset.name} ${asset.uid}`).includes(q))
       .sort((a, b) => {
         if (a.uid === activeAssetUid) return -1;
         if (b.uid === activeAssetUid) return 1;
@@ -647,16 +648,14 @@ function TerritorialSourceConsoleImpl({
   const notCountingCount = sourceNonEffectiveCount ?? (
     sourceEffectiveCount == null ? null : Math.max(0, responseCount - sourceEffectiveCount - (sourceMissingCount ?? 0))
   );
-  const liveDistricts = sourceCoherence?.district_choices ?? config.territorial.district_crosswalk.map((row) => ({ name: row.kobo_code, label: row.kobo_label }));
-  const routeDistricts = config.territorial.district_crosswalk;
-  const alignedDistricts = routeDistricts.filter((row) => (
-    liveDistricts.some((district) => district.name === row.kobo_code || district.label === row.kobo_label)
-  ));
+  const routeDistricts = distritosDelEstudio(config.territorial.district_crosswalk, reports?.district_progress);
+  const liveDistricts = sourceCoherence?.district_choices ?? routeDistricts.map((row) => ({ name: row.kobo_code, label: row.kobo_label }));
+  const alignedDistricts = routeDistricts.filter((row) => liveDistricts.some((district) => esElMismoDistrito(row, district)));
   const missingRouteDistricts = routeDistricts.filter((row) => !alignedDistricts.some((aligned) => aligned.kobo_code === row.kobo_code));
   const extraKoboDistricts = liveDistricts.filter((district) => (
-    !routeDistricts.some((row) => row.kobo_code === district.name || row.kobo_label === district.label)
+    !routeDistricts.some((row) => esElMismoDistrito(row, district))
   ));
-  const routeDistrictTotal = routeDistricts.length || liveDistricts.length;
+  const routeDistrictTotal = routeDistricts.length;
   const districtCrossPct = routeDistrictTotal ? Math.round((alignedDistricts.length / routeDistrictTotal) * 100) : null;
   const veredictoDistritos = cruceDeDistritos(alignedDistricts.length, routeDistrictTotal, fmt);
   const surveyQuestionCount = sourceCoherence?.survey_count ?? null;
@@ -1177,7 +1176,7 @@ function TerritorialSourceConsoleImpl({
 
       {activeTab === "filter" && mapping ? (
         <div className="mon-territorial-source-workgrid mon-territorial-source-workgrid--filter">
-          <section className="mon-territorial-source-card mon-territorial-filter-config-summary" aria-label="Configuracion operativa del formulario">
+          <section className="mon-territorial-source-card mon-territorial-filter-config-summary" aria-label="Configuración operativa del formulario">
             <header>
               <span><SlidersHorizontal size={14} /> Configuración operativa del formulario</span>
               <strong>{phaseLabel(phase)}, {activeAssetName || "Formulario territorial"}</strong>
@@ -1281,7 +1280,7 @@ function TerritorialSourceConsoleImpl({
             </label>
             <div className="mon-territorial-source-coverage-summary">
               {(sourceCoherence?.district_choices ?? []).slice(0, 12).map((district) => (
-                <span key={district.name} className={config.territorial.district_crosswalk.some((row) => row.kobo_code === district.name) ? "" : "is-warning"}>
+                <span key={district.name} className={routeDistricts.some((row) => esElMismoDistrito(row, district)) ? "" : "is-warning"}>
                   <strong>{district.name}</strong>
                   <em>{district.label}</em>
                 </span>

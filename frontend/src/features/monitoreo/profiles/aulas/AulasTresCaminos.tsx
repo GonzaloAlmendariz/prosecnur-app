@@ -36,7 +36,7 @@ export function AulasTresCaminos({ filas, porTipo }: {
   return (
     <div className="aulas-cam" data-qa-geometry-capacity="owned" data-qa-geometry-member>
       <p className="aulas-cam-intro">
-        Los tres se escriben en la misma columna del libro; los distingue{" "}
+        Los tres se escriben en la misma columna del libro. Los distingue{" "}
         <strong>lo que ocurrió con el titular</strong>.
         {total ? (
           <>

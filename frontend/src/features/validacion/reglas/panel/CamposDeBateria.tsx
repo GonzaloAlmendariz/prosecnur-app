@@ -162,9 +162,9 @@ function filasDeAdemas(
   filas.push(
     <Fila key="ademas-rango" variante="campo" rotulo="Respuesta de">
       <span className="pulso-regla-bateria-rango">
-        <PulsoInput type="number" value={textoDe(ademas.desde)} onChange={(e) => set("desde", e.target.value)} aria-label="Inicio del rango de la segunda condición" />
+        <PulsoInput type="number" step="any" value={textoDe(ademas.desde)} onChange={(e) => set("desde", e.target.value)} aria-label="Inicio del rango de la segunda condición" />
         <span>a</span>
-        <PulsoInput type="number" value={textoDe(ademas.hasta)} onChange={(e) => set("hasta", e.target.value)} aria-label="Final del rango de la segunda condición" />
+        <PulsoInput type="number" step="any" value={textoDe(ademas.hasta)} onChange={(e) => set("hasta", e.target.value)} aria-label="Final del rango de la segunda condición" />
       </span>
     </Fila>,
     <Fila key="ademas-codigos" variante="campo" rotulo="O los códigos">

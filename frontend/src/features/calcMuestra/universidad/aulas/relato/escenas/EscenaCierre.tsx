@@ -6,12 +6,13 @@
 import { fmtDec, fmtPct } from "../../../../sharedCore";
 import type { RelatoEscenaCierre } from "../relatoModel";
 import { RelatoCifra, RelatoHuecos } from "./relatoPartes";
+import { fechaDeCorrida } from "../../../../../recopiladores/fechaDeCorrida";
 
 export function EscenaCierre({ escena }: { escena: RelatoEscenaCierre }) {
   return (
     <div className="cmv2-relato-escena-cuerpo">
       <div className="cmv2-relato-cifras">
-        <RelatoCifra label="Corrida" valor={escena.runId || "—"} realce />
+        <RelatoCifra label="Selección" valor={fechaDeCorrida(escena.runId) || escena.runId || "—"} realce />
         <RelatoCifra label="Semilla" valor={escena.semilla ?? "—"} />
         <RelatoCifra label="Motor" valor={escena.motor || "—"} />
       </div>
@@ -23,7 +24,7 @@ export function EscenaCierre({ escena }: { escena: RelatoEscenaCierre }) {
         </p>
       )}
       {escena.advertencias.length > 0 && (
-        <ul className="cmv2-relato-huecos is-ajuste" aria-label="Advertencias metodológicas de la corrida">
+        <ul className="cmv2-relato-huecos is-ajuste" aria-label="Advertencias metodológicas de la selección">
           {escena.advertencias.map((texto) => (
             <li key={texto}>{texto}</li>
           ))}

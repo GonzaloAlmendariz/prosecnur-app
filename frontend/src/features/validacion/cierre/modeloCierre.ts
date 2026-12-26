@@ -603,7 +603,7 @@ export function lineaDeArchivo(a: ArchivoDelCierre): LineaDeArchivo {
     return { texto: a.clave === "paquete_metodologico" ? "Sin generar" : "Se genera al cerrar la base", tono: "neutro" };
   }
   const cuando = fechaYHora(a.generado_en);
-  const fueraDeSesion = !a.disponible && !a.guardado_en ? "; no se guardó con el proyecto" : "";
+  const fueraDeSesion = !a.disponible && !a.guardado_en ? ". No se guardó con el proyecto" : "";
   if (a.estado === "desactualizado") {
     const causas = a.causas.map((c) => CAUSAS[c]).filter(Boolean);
     const causa = causas.length === 2 ? "cambiaron las decisiones y la auditoría" : causas[0] ?? null;

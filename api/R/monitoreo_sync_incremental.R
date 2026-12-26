@@ -641,7 +641,7 @@
   for (tab_name in tab_names) {
     tab <- tab_map[[tab_name]]
     if (is.null(tab) || is.na(tab$sheet_id)) {
-      stop(sprintf("No se pudo preparar la pestana controlada %s.", tab_name), call. = FALSE)
+      stop(sprintf("No se pudo preparar la pestaña controlada %s.", tab_name), call. = FALSE)
     }
     padded <- .monitoreo_sync_sheets_padded_rows(.monitoreo_sheets_values_rows(tabs[[tab_name]]))
     hash <- .monitoreo_sync_sheets_tab_hash(padded)
@@ -950,9 +950,9 @@ monitoreo_sync_snapshot_artifacts_light <- function(data,
     if (length(.monitoreo_normalize_source_collectors(source$collectors %||% list()))) next
     causa <- .monitoreo_scalar(source$collectors_error, "")
     if (!nzchar(causa)) causa <- .monitoreo_scalar(raw_errors[[source_id]], "")
-    if (!nzchar(causa)) causa <- "el worker no devolvio collectors"
+    if (!nzchar(causa)) causa <- "el worker no devolvió collectors"
     warning(sprintf(
-      "Fuente SurveyMonkey %s sin collectors tras un sync completo (%s); se reintentara en el proximo sync sin bloquear el event loop.",
+      "Fuente SurveyMonkey %s sin collectors tras un sync completo (%s); se reintentará en el próximo sync sin bloquear el event loop.",
       source_id, causa
     ), call. = FALSE)
   }

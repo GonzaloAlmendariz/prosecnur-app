@@ -404,7 +404,7 @@ aulas_agendadas_a_plan <- function(df, titulos = NULL) {
 #' @export
 aulas_agendadas_leer <- function(path, hoja = "Aulas Agendadas") {
   if (!file.exists(path)) {
-    stop_api(400, "E_AULAS_AGENDADAS_NO_EXISTE", "No se encontro el libro de aulas agendadas.")
+    stop_api(400, "E_AULAS_AGENDADAS_NO_EXISTE", "No se encontró el libro de aulas agendadas.")
   }
   hojas <- tryCatch(readxl::excel_sheets(path), error = function(e) character(0))
   if (!hoja %in% hojas) {

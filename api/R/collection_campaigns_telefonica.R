@@ -9,7 +9,7 @@
 # nombres de columna, archivo y huella). Aquí se guarda la configuración con que se arma la plantilla
 # (collection_barrido_plantilla.R):
 #   llave del caso, estratos declarados, teléfonos por caso, reemplazo, casos de muestra y
-#   de backup (números), responsables, el catálogo de Status (código, etiqueta, clase y
+#   de backup (números), responsables, el catálogo de estados (código, etiqueta, clase y
 #   definición opcional) y, desde el libro de la etapa 4 (ADR 0155 §4), los textos de la hoja
 #   Información, "Teléfono de la encuesta" (apagada por defecto), el orden de las columnas y las
 #   opciones de la hoja; desde la etapa 5, la asignación por cuota (variable de cuota, semilla, operadores por

@@ -41,7 +41,7 @@
 .SM_MB_COBERTURA_MINIMA <- 0.8
 
 .SM_MB_MENSAJE_OTRO_INSTRUMENTO <- paste(
-  "Impórtala como base separada y relaciónala con esta en la pestaña",
+  "Impórtala como base separada y relaciónala con está en la pestaña",
   "Equivalencias de Carga."
 )
 
@@ -727,7 +727,7 @@
     if (any(as.character(unlist(ref[i_ref, campos])) != as.character(unlist(cur[i_cur, campos])))) {
       out[[length(out) + 1L]] <- list(
         pos = as.integer(pares$ref[k]), variable = paste0("p", pares$ref[k]), severity = "blocking",
-        kind = "structure", message = "Tipo, columnas o validacion no coinciden.",
+        kind = "structure", message = "Tipo, columnas o validación no coinciden.",
         ref = heading_de(ref, pares$ref[k]), current = heading_de(cur, pares$cur[k])
       )
     }
@@ -892,5 +892,5 @@
       .SM_MB_MENSAJE_OTRO_INSTRUMENTO
     ))
   }
-  "La base no paso el diagnostico."
+  "La base no pasó el diagnóstico."
 }

@@ -192,7 +192,7 @@ export function normalizeMiniaturasLote(raw: unknown): MiniaturasLote {
 function normalizarArranque(raw: unknown) {
   const r = objeto(raw);
   const jobId = texto(r.job_id);
-  if (!jobId) throw new Error("El backend no devolvió el trabajo de la vista previa. Reintenta.");
+  if (!jobId) throw new Error("El motor no devolvió el trabajo de la vista previa. Reintenta.");
   return {
     ok: true as const,
     job_id: jobId,

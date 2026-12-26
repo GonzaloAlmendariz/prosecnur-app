@@ -488,10 +488,10 @@ calc_muestra_aulas_certeza <- function(frame, config = list(), estratos = list()
       pedidas <- vapply(busqueda$curva, function(p) as.integer(p$aulas), integer(1))
       warning(sprintf(
         paste0(
-          "Certeza de cobertura en %s: se probaron %d a %d aulas y el sorteo ",
-          "devolvio %s en todos los casos, asi que la curva no mide el n ",
-          "solicitado y el minimo no es interpretable. Revisa que la config no ",
-          "fije el numero de aulas por su cuenta."
+          "Certeza de cobertura en %s: se probaron %d a %d aulas y la selección aleatoria ",
+          "devolvió %s en todos los casos, así que la curva no mide el n ",
+          "solicitado y el mínimo no es interpretable. Revisa que la config no ",
+          "fije el número de aulas por su cuenta."
         ),
         estrato$label, min(pedidas), max(pedidas),
         format(round(.cm_aulas_num(busqueda$curva[[1L]]$aulas_efectivas, NA_real_), 2))
@@ -568,7 +568,7 @@ calc_muestra_aulas_certeza <- function(frame, config = list(), estratos = list()
     frame_hash = .cm_aulas_scalar(frame$frame_hash %||% "", ""),
     corridas_solicitadas = as.integer(.cm_certeza_corridas(corridas, 1L)),
     criterio = list(
-      pregunta = "¿Cuántas aulas hacen falta para que la cuota se alcance en al menos el nivel exigido de los sorteos posibles?",
+      pregunta = "¿Cuántas aulas hacen falta para que la cuota se alcance en al menos el nivel exigido de las selecciones posibles?",
       metodo = "monte_carlo_del_sorteo",
       unidad = "estudiantes únicos netos × τ del estrato",
       olas = "solo titulares",

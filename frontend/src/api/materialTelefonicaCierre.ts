@@ -33,7 +33,7 @@ const texto = (v: unknown): string => {
 export function normalizarCierreTelefonico(r: unknown): CierreTelefonico {
   const o = r && typeof r === "object" && !Array.isArray(r) ? (r as Record<string, unknown>) : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió el cierre.");
+  if (!file_id) throw new Error("El motor no devolvió el cierre.");
   return {
     ...camposDeEntregable(o), file_id, filename: texto(o.filename), casos: entero(o.casos), sin_llamar: entero(o.sin_llamar),
     sin_status: entero(o.sin_status), sin_llave: entero(o.sin_llave), fechas_ilegibles: entero(o.fechas_ilegibles),

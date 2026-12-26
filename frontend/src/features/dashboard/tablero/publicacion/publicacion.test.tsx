@@ -172,12 +172,12 @@ describe("Publicación > Paquete, destino Enlace público", () => {
       usePublicacionStore.setState({ resumen: r, cargaDelResumen: "listo", cargaDeConexion: "listo", conexion: { tieneToken: false, tokenEnmascarado: "", cuenta: null, subdominio: null } });
       raiz.render(<PestanaPaquete tablero={tablero} fuente={null} resumen={r} rotulo={rotulo} laminas={[]} onIrA={vi.fn()} onAbrirConexiones={abrir} />);
     });
-    expect(nodo.textContent).toContain("Falta conectar Cloudflare en Configuración");
-    act(() => boton("Abrir Conexiones")?.click());
+    expect(nodo.textContent).toContain("Falta conectar Cloudflare en Ajustes");
+    act(() => boton("Abrir Cuentas conectadas")?.click());
     expect(abrir).toHaveBeenCalled();
     act(() => usePublicacionStore.setState({ conexion: { tieneToken: true, tokenEnmascarado: "xxxx...yyyyyy", cuenta: "0123456789abcdef0123456789abcdef", subdominio: "equipo" } }));
     expect(nodo.textContent).toContain("En equipo.workers.dev");
-    expect(boton("Abrir Conexiones")).toBeUndefined();
+    expect(boton("Abrir Cuentas conectadas")).toBeUndefined();
   });
 });
 

@@ -47,7 +47,7 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
     expect(fila({ columnas: [], filas: 0, casos: 0, otra_base: true, ronda: 1 })?.detalle).toBe("Es de la ronda 1");
   });
 
-  it("un catálogo de Status vacío no pasa por bueno", () => {
+  it("un catálogo de estados vacío no pasa por bueno", () => {
     expect(comprobacionesTelefonicas(config({ status: [] })).find((f) => f.id === "status")?.ok).toBe(false);
   });
 });

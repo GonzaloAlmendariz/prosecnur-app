@@ -264,9 +264,9 @@ describe("clasificación del desenlace", () => {
     expect(clasificarResultadoJob({
       estrategia: "unica",
       status: null,
-      falloPoll: { kind: "lost", message: "El backend se reinició" },
+      falloPoll: { kind: "lost", message: "El motor se reinició" },
       cancelSolicitado: false,
-    })).toMatchObject({ tipo: "error", codigo: null, mensaje: "El backend se reinició" });
+    })).toMatchObject({ tipo: "error", codigo: null, mensaje: "El motor se reinició" });
   });
 
   it("errores de lanzamiento: ApiError conserva el código sin duplicarlo en el mensaje", () => {

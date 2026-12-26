@@ -411,7 +411,7 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
     sources = .mtpdf_safe_columns(sources),
     universe_filter = snapshot$report_universe_filter %||% list(applied = FALSE),
     methodology = c(
-      "El universo operativo proviene de la hoja de barrido y las encuestas validas provienen de la base de respuestas filtrada.",
+      "El universo operativo proviene de la hoja de barrido y las encuestas válidas provienen de la base de respuestas filtrada.",
       "Las fechas equivalentes se normalizan al día civil; fechas inválidas o alejadas más de un año del corte se excluyen del gráfico y se contabilizan.",
       "El documento cliente presenta el volumen recogido, su distribución, el registro diario y la base telefónica considerada.",
       if (isTRUE((snapshot$report_universe_filter %||% list())$applied)) {

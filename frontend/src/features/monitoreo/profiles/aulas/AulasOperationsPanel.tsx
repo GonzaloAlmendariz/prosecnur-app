@@ -159,7 +159,7 @@ export function AulasOperationsPanel({
       hint: config?.selection_run_id
         ? aulasOpsShortId(config.selection_run_id)
         : hayPlan
-          ? `${filasDelPlan} del libro, sin corrida de cálculo`
+          ? `${filasDelPlan} del libro, sin selección de cálculo`
           : esperando
             ? `${fmt(esperando)} cursos-horario seleccionados sin traer`
             : "el cálculo de muestra todavía no seleccionó aulas",

@@ -32,7 +32,9 @@ import { LoadingBlock } from "../../../components/States";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { Loader2, Mail, Search, Shuffle, Tags } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
-import { leerRemitente, type Remitente } from "../correos/mailchimpPorApiModel";
+import { correoValido, type Remitente } from "../correos/mailchimpPorApiModel";
+import { RemitenteDeOtroEstudio } from "../correos/RemitenteDeOtroEstudio";
+import { apiGuardarRemitente } from "../../../api/mailchimpRuta";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
 import {
   ROTULO_DE_ESTADO,
@@ -57,21 +59,20 @@ import { useEstadoDeLaRuta } from "../correos/useEstadoDeLaRuta";
 import { cargarMedicion, useMedicionStore } from "./storeMedicion";
 import { useOperacion } from "./useOperacion";
 
+const SIN_REMITENTE: Remitente = { from_name: "", reply_to: "" };
+
 export function PruebaDeHorarios() {
   const estado = useSeguimientoStore((s) => s.estado);
   const carga = useSeguimientoStore((s) => s.carga);
   const pedidos = useSeguimientoStore((s) => s.pasosAbiertos);
   const hayResultados = useMedicionStore((s) => Boolean(s.resultados?.recordatorios.length));
   const leidas = useMedicionStore((s) => (s.estado?.resumen.campanas_leidas ?? 0) > 0);
-  const [remitente, setRemitente] = useState<Remitente>(leerRemitente);
-  // El remitente de partida es el del estudio (Entrega › Envío por Mailchimp, paso Remitente, en el .pulso), no solo
-  // el que quedó en este navegador: abierto el proyecto en otro equipo, los borradores salen con el mismo nombre.
+  // Vale siempre el remitente del estudio (el mismo de Envío por Mailchimp, en el .pulso). El último usado en este
+  // equipo puede ser de otro cliente: se propone con el nombre de su estudio y no se aplica solo.
   const ruta = useEstadoDeLaRuta(estado?.campanas[0]?.campaign_id ?? null);
   const delEstudio = ruta.estado?.remitente ?? null;
-  useEffect(() => {
-    if (!delEstudio) return;
-    setRemitente((r) => (r.from_name.trim() || r.reply_to.trim() ? r : { from_name: delEstudio.from_name, reply_to: delEstudio.reply_to }));
-  }, [delEstudio]);
+  const [guardado, setGuardado] = useState<Remitente | null>(null);
+  const remitente = guardado ?? delEstudio ?? SIN_REMITENTE;
   // La medición se lee al entrar a la pestaña, no al abrir el paso 6: la cabecera la
   // muestra y el paso 6 se abre solo cuando hay datos (si se leyera al abrirlo, nunca se abriría).
   useEffect(() => { cargarMedicion(); }, []);
@@ -82,7 +83,7 @@ export function PruebaDeHorarios() {
     asignacion: <PasoSorteo />,
     etiquetas: <PasoEtiquetas />,
     plan: <PlanDeRecordatorios remitente={remitente} />,
-    borradores: <PasoBorradores remitente={remitente} onRemitente={setRemitente} />,
+    borradores: <PasoBorradores remitente={remitente} leido={delEstudio !== null} onGuardado={setGuardado} />,
     resultados: <MedicionDeHorarios />,
   };
 
@@ -394,9 +395,24 @@ function PasoEtiquetas() {
 
 // ---- 5. Borradores por grupo ---------------------------------------------------------------
 
-function PasoBorradores({ remitente, onRemitente }: { remitente: Remitente; onRemitente: (r: Remitente) => void }) {
+function PasoBorradores({ remitente, leido, onGuardado }: { remitente: Remitente; leido: boolean; onGuardado: (r: Remitente) => void }) {
   const estado = useSeguimientoStore((s) => s.estado);
   const op = useOperacion<LecturaDeEnvios>();
+  const guardando = useOperacion<void>();
+  const [borrador, setBorrador] = useState<Remitente | null>(null);
+  const r = borrador ?? remitente;
+  const correoMal = r.reply_to.trim() !== "" && !correoValido(r.reply_to);
+  // Se guarda en el estudio al salir del campo, como el resto de los pasos.
+  const guardar = (valor: Remitente) => {
+    const limpio = { from_name: valor.from_name.trim(), reply_to: valor.reply_to.trim() };
+    if (limpio.reply_to && !correoValido(limpio.reply_to)) return;
+    if (limpio.from_name === remitente.from_name && limpio.reply_to === remitente.reply_to) { setBorrador(null); return; }
+    void guardando.correr(async () => {
+      const final = await apiGuardarRemitente(limpio);
+      onGuardado({ from_name: final.from_name, reply_to: final.reply_to });
+      setBorrador(null);
+    }, "No se pudo guardar el remitente.");
+  };
   if (!estado) return null;
   const conHora = estado.horario.plan.filter((f) => f.programado);
   const creados = conHora.filter((f) => f.mailchimp_id).length;
@@ -410,27 +426,33 @@ function PasoBorradores({ remitente, onRemitente }: { remitente: Remitente; onRe
 
   return (
     <>
+      {leido && !r.from_name && !r.reply_to ? <RemitenteDeOtroEstudio deshabilitado={guardando.corriendo} onUsar={guardar} /> : null}
       <PulsoFieldRow geometryGroup="material-campo/correo/seguimiento/horarios/remitente" ariaLabel="Remitente de los borradores" role="group">
         <PulsoField label="Remitente">
           <PulsoInput
-            value={remitente.from_name}
+            value={r.from_name}
+            disabled={!leido || guardando.corriendo}
             maxLength={100}
             placeholder="El nombre que ve la persona"
             autoComplete="organization"
-            onChange={(e) => onRemitente({ ...remitente, from_name: e.target.value })}
+            onChange={(e) => setBorrador({ ...r, from_name: e.target.value })}
+            onBlur={() => guardar(r)}
           />
         </PulsoField>
-        <PulsoField label="Correo de respuesta">
+        <PulsoField label="Correo de respuesta" error={correoMal ? "Escribe un correo de respuesta válido." : undefined}>
           <PulsoInput
             type="email"
-            value={remitente.reply_to}
+            value={r.reply_to}
+            disabled={!leido || guardando.corriendo}
             maxLength={200}
             placeholder="Un correo de un dominio verificado en Mailchimp"
             autoComplete="email"
-            onChange={(e) => onRemitente({ ...remitente, reply_to: e.target.value })}
+            onChange={(e) => setBorrador({ ...r, reply_to: e.target.value })}
+            onBlur={() => guardar(r)}
           />
         </PulsoField>
       </PulsoFieldRow>
+      {guardando.error ? <p className="rec-seg-error" role="alert">{guardando.error}</p> : null}
       <p className="rec-seg-nota">
         {conHora.length
           ? `${formatoConteo(creados)} de ${formatoConteo(conHora.length)} ${conHora.length === 1 ? "borrador creado" : "borradores creados"}. Cada uno se crea desde su celda del plan.`

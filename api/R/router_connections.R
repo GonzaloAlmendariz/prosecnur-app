@@ -612,7 +612,7 @@ mount_connections <- function(pr) {
     plumber::pr_get("/api/connections/google_sheets/oauth/callback", function(req, res, code = NULL, state = NULL, error = NULL, ...) {
       if (!is.null(error) && nzchar(error)) {
         return(sprintf(
-          "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>No se pudo autorizar Google Sheets</h1><p>%s</p><p>Vuelve a Configuracion en Prosecnur e inicia la autorizacion nuevamente.</p></body>",
+          "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>No se pudo autorizar Google Sheets</h1><p>%s</p><p>Vuelve a Configuración en Prosecnur e inicia la autorización nuevamente.</p></body>",
           htmltools::htmlEscape(error)
         ))
       }
@@ -621,10 +621,10 @@ mount_connections <- function(pr) {
         TRUE
       }, error = function(e) conditionMessage(e))
       if (isTRUE(ok)) {
-        return("<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Google Sheets autorizado</h1><p>Ya puedes cerrar esta pestana y volver a Prosecnur.</p></body>")
+        return("<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Google Sheets autorizado</h1><p>Ya puedes cerrar esta pestaña y volver a Prosecnur.</p></body>")
       }
       sprintf(
-        "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>No se pudo autorizar Google Sheets</h1><p>%s</p><p>Vuelve a Configuracion en Prosecnur e inicia la autorizacion nuevamente.</p></body>",
+        "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>No se pudo autorizar Google Sheets</h1><p>%s</p><p>Vuelve a Configuración en Prosecnur e inicia la autorización nuevamente.</p></body>",
         htmltools::htmlEscape(as.character(ok))
       )
     }) |>

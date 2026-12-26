@@ -61,7 +61,7 @@ describe("construirMetas", () => {
     if (m.estado !== "listo") throw new Error("esperaba listo");
     expect(m.columnas).toEqual([]);
     expect(m.filas.map((f) => [f.etiqueta, f.cuota, f.titulares])).toEqual([["6", 119, null], ["7", 122, null]]);
-    expect(m.origen).toContain("Planner");
+    expect(m.origen).toContain("Ficha del estudio");
     expect(m.cobertura).toBeNull();
   });
 

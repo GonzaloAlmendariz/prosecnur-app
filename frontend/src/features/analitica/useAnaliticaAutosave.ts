@@ -4,6 +4,8 @@ import {
   apiAnaliticaConfigPut,
 } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
+import { toast } from "../../components/toasterStore";
+import { registerPendingFlush } from "../../lib/pendingFlushRegistry";
 import { useAnaliticaStore, AnaliticaConfig, DEFAULT_CONFIG, normalizeCrucesVars, coerceOrdenCategorias, coerceListasOrdinales, coerceOrdenTablas } from "./store";
 
 // Misma mecánica que el autosave de RespuestasCodificador en Fase 3:
@@ -18,6 +20,40 @@ import { useAnaliticaStore, AnaliticaConfig, DEFAULT_CONFIG, normalizeCrucesVars
 //   el archivo se escribe solo cuando el usuario guarda explícitamente.
 
 const DEBOUNCE_MS = 2000;
+// Esperas entre reintentos de la lectura, como en Gráficos.
+const REINTENTOS_DE_LECTURA_MS = [2000, 5000, 10000, 15000];
+
+// Guardado en vuelo: quien guarda el proyecto lo espera en vez de mandar otro igual.
+let enVuelo: Promise<void> | null = null;
+
+/**
+ * Guarda la configuración si hay un cambio pendiente. La usan la espera de 2 s, la salida del módulo y el guardado
+ * del proyecto. Rechaza si el motor no la recibió; la causa queda en el store.
+ */
+export async function guardarAnaliticaPendiente(): Promise<void> {
+  if (enVuelo) await enVuelo.catch(() => undefined);
+  const { hydrated, dirty, config: enviada, markClean, setErrorGuardado } = useAnaliticaStore.getState();
+  if (!hydrated || !dirty) return;
+  const envio = (async () => {
+    try {
+      await apiAnaliticaConfigPut(enviada);
+      window.dispatchEvent(new Event("pulso:project-status-changed"));
+      // Limpio solo si nada cambió mientras el guardado estaba en vuelo: el cambio nuevo tiene su propia espera.
+      if (useAnaliticaStore.getState().config === enviada) markClean();
+      setErrorGuardado(null);
+    } catch (e) {
+      // El fallo queda en el store para que la pantalla lo diga; el próximo cambio, o "Reintentar", vuelve a guardar.
+      setErrorGuardado(e instanceof Error ? e.message : String(e));
+      throw e;
+    }
+  })();
+  enVuelo = envio;
+  try {
+    await envio;
+  } finally {
+    if (enVuelo === envio) enVuelo = null;
+  }
+}
 
 function mergeWithDefaults(remote: unknown): AnaliticaConfig {
   if (!remote || typeof remote !== "object") return DEFAULT_CONFIG;
@@ -108,8 +144,6 @@ export function useAnaliticaAutosave() {
   const dirty = useAnaliticaStore((s) => s.dirty);
   const hydrated = useAnaliticaStore((s) => s.hydrated);
   const hydrate = useAnaliticaStore((s) => s.hydrate);
-  const markClean = useAnaliticaStore((s) => s.markClean);
-  const setErrorGuardado = useAnaliticaStore((s) => s.setErrorGuardado);
   const reintentos = useAnaliticaStore((s) => s.reintentosGuardado);
   const timer = useRef<number | null>(null);
 
@@ -119,26 +153,43 @@ export function useAnaliticaAutosave() {
   useEffect(() => {
     if (!sessionId) return;
     let cancelled = false;
+    let reintento: number | null = null;
+    let lectura = 0;
 
-    async function hydrateFromBackend() {
+    async function hydrateFromBackend(intento = 0) {
       if (cancelled) return;
+      const esta = ++lectura;
+      const vigente = () => !cancelled && esta === lectura;
       try {
         const r = await apiAnaliticaConfigGet();
-        if (!cancelled) hydrate(mergeWithDefaults(r.config));
-      } catch {
-        if (!cancelled) hydrate(DEFAULT_CONFIG);
+        if (!vigente()) return;
+        useAnaliticaStore.setState({ errorLectura: null });
+        hydrate(mergeWithDefaults(r.config));
+      } catch (e) {
+        if (!vigente()) return;
+        // Nunca se hidrata con los valores iniciales ante un fallo: el primer cambio los guardaba encima de la
+        // configuración del estudio. Sin hidratar, los controles y el guardado quedan detenidos hasta leerla.
+        useAnaliticaStore.setState({ errorLectura: e instanceof Error ? e.message : String(e) });
+        const espera = REINTENTOS_DE_LECTURA_MS[Math.min(intento, REINTENTOS_DE_LECTURA_MS.length - 1)];
+        reintento = window.setTimeout(() => { void hydrateFromBackend(intento + 1); }, espera);
       }
+    }
+    // Salir de Analítica y volver antes de que termine su guardado: se lee después de guardar.
+    async function leerTrasGuardar() {
+      if (enVuelo) await enVuelo.catch(() => undefined);
+      await hydrateFromBackend();
     }
 
     // El store es global: al volver a Analítica, o con otro proyecto abierto,
     // conserva la config de la visita anterior —que Carga pudo cambiar, p. ej.
     // al declarar el origen de una base (ADR 0100)—. Hasta que llegue la
     // vigente no cuenta como hidratada.
-    useAnaliticaStore.setState({ hydrated: false });
-    void hydrateFromBackend();
+    useAnaliticaStore.setState({ hydrated: false, errorLectura: null });
+    void leerTrasGuardar();
 
     function rehydrateScopedConfig() {
       if (timer.current) window.clearTimeout(timer.current);
+      if (reintento) window.clearTimeout(reintento);
       // La config en memoria es la de la base anterior: mientras llega la nueva
       // no está hidratada. Sin esto las pestañas seguían pintando —y la
       // readiness publicando— las exclusiones de la otra base (U6).
@@ -150,6 +201,7 @@ export function useAnaliticaAutosave() {
     return () => {
       cancelled = true;
       if (timer.current) window.clearTimeout(timer.current);
+      if (reintento) window.clearTimeout(reintento);
       window.removeEventListener("pulso:session-changed", rehydrateScopedConfig);
       window.removeEventListener("pulso:active-base-changed", rehydrateScopedConfig);
     };
@@ -159,27 +211,25 @@ export function useAnaliticaAutosave() {
   useEffect(() => {
     if (!sessionId || !hydrated || !dirty) return;
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(async () => {
-      const enviada = config;
-      try {
-        await apiAnaliticaConfigPut(enviada);
-        window.dispatchEvent(new Event("pulso:project-status-changed"));
-        // Limpio solo si nada cambió mientras el guardado estaba en vuelo
-        // (patrón de useCalcMuestraAutosave). Antes era incondicional: un
-        // cambio hecho durante el POST quedaba marcado como guardado, el
-        // efecto perdía su temporizador y ese cambio no se guardaba nunca.
-        // Con la condición `dirty` sigue en verdadero y el temporizador que
-        // armó el cambio nuevo hace el guardado que falta.
-        if (useAnaliticaStore.getState().config === enviada) markClean();
-        setErrorGuardado(null);
-      } catch (e) {
-        // El fallo queda en el store para que la pantalla lo diga; el
-        // próximo cambio, o "Reintentar" (reintentarGuardado), vuelve a guardar.
-        setErrorGuardado(e instanceof Error ? e.message : String(e));
-      }
+    timer.current = window.setTimeout(() => {
+      guardarAnaliticaPendiente().catch(() => undefined);
     }, DEBOUNCE_MS);
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
     };
-  }, [config, dirty, hydrated, markClean, setErrorGuardado, reintentos, sessionId]);
+  }, [config, dirty, hydrated, reintentos, sessionId]);
+
+  // Guardar el proyecto adelanta el cambio pendiente, y salir de Analítica lo guarda sin esperar los 2 s. Se
+  // desregistra al terminar: un guardado del proyecto inmediato todavía lo espera.
+  useEffect(() => {
+    if (!sessionId) return;
+    const soltar = registerPendingFlush(guardarAnaliticaPendiente, "Analítica");
+    return () => {
+      guardarAnaliticaPendiente()
+        .catch((e: unknown) => {
+          toast.error("El último cambio de Analítica no se guardó", { detalle: e instanceof Error ? e.message : String(e) });
+        })
+        .finally(soltar);
+    };
+  }, [sessionId]);
 }

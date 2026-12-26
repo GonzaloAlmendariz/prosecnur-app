@@ -116,7 +116,7 @@ export function RamaEstructura({
                 variante="sorteo"
                 titulo={c.rotuloSorteo?.(fila, h.tarea) ?? `Asignación del par ${h.tarea}`}
                 conteo={n}
-                conteoLargo={`${n} cálculos que sortean los dos perfiles`}
+                conteoLargo={`${n} cálculos que asignan al azar los dos perfiles`}
                 abierta={abierto}
                 enRecorrido={c.enRecorrido === h.id}
                 onPlegar={c.onPlegar}

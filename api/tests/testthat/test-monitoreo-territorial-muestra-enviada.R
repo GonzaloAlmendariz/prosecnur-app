@@ -29,7 +29,7 @@ test_that("se vuelve a sortear después de enviar: lo dice con la causa, la fech
   expect_setequal(unlist(r$entran), c("M4", "M5"))
   expect_setequal(unlist(r$salen), c("M2", "M3"))
   expect_identical(r$cambian, 4L)
-  expect_match(r$texto, "se volvió a sortear después del envío (semilla 42; la enviada es la 11)", fixed = TRUE)
+  expect_match(r$texto, "se volvió a seleccionar después del envío (semilla 42; la enviada es la 11)", fixed = TRUE)
   expect_match(r$texto, "Material y Monitoreo miden la enviada el 20 de octubre", fixed = TRUE)
   expect_match(r$texto, "2 UMP entran, 2 UMP salen", fixed = TRUE)
 })

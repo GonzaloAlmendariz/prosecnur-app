@@ -1352,9 +1352,9 @@ find_other_dummy_for_parent <- function(parent_original, name_map){
   mode_so <- tolower(trimws(as.character(mode_so %||% "")))
 
   title <- if (identical(tipo, "select_one") && identical(mode_so, "padre")) {
-    paste0("Modo padre: nuevas categorias para ", sheet_name %||% target_col)
+    paste0("Modo padre: nuevas categorías para ", sheet_name %||% target_col)
   } else if (identical(tipo, "select_one") && identical(mode_so, "hijo")) {
-    paste0("Modo hijo: nuevas categorias para ", target_col)
+    paste0("Modo hijo: nuevas categorías para ", target_col)
   } else if (identical(tipo, "integer")) {
     paste0("Nuevas categorias para ", target_col)
   } else {
@@ -1363,26 +1363,26 @@ find_other_dummy_for_parent <- function(parent_original, name_map){
 
   code_comment <- if (identical(tipo, "select_one") && identical(mode_so, "padre")) {
     paste0(
-      "Declare aqui cada codigo nuevo de ", target_col,
-      " una sola vez. Este bloque define las categorias nuevas de la variable principal."
+      "Declare aquí cada código nuevo de ", target_col,
+      " una sola vez. Este bloque define las categorías nuevas de la variable principal."
     )
   } else if (identical(tipo, "select_one") && identical(mode_so, "hijo")) {
     paste0(
-      "Declare aqui cada codigo nuevo de ", target_col,
-      " una sola vez. Este bloque define las categorias del texto abierto recodificado."
+      "Declare aquí cada código nuevo de ", target_col,
+      " una sola vez. Este bloque define las categorías del texto abierto recodificado."
     )
   } else if (identical(tipo, "integer")) {
     paste0(
-      "Declare aqui cada codigo nuevo de ", target_col,
+      "Declare aquí cada código nuevo de ", target_col,
       " una sola vez. Si otra variable integer usa exactamente el mismo diccionario, el instrumento recodificado compartira la misma lista."
     )
   } else {
-    "Declare aqui cada codigo nuevo una sola vez."
+    "Declare aquí cada código nuevo una sola vez."
   }
 
   label_comment <- paste0(
-    "Escriba la etiqueta visible del codigo nuevo. ",
-    "No repita etiquetas con el mismo codigo y no deje codigos nuevos sin etiqueta."
+    "Escriba la etiqueta visible del código nuevo. ",
+    "No repita etiquetas con el mismo código y no deje códigos nuevos sin etiqueta."
   )
 
   list(
@@ -1404,7 +1404,7 @@ find_other_dummy_for_parent <- function(parent_original, name_map){
       "Columna de ejemplo. La fila 1 muestra el nombre técnico y la fila 2 la etiqueta visible. ",
       "Use 1 para marcar, 0 para desmarcar y deje vacío si no desea cambiar. ",
       "Esta columna reservada no se adapta; duplíquela o úsela como referencia para crear una opción real. ",
-      "La posición de la nueva columna no es obligatoria: el adaptador la reconoce por el patrón <parent>/<codigo>_recod."
+      "La posición de la nueva columna no es obligatoria: el adaptador la reconoce por el patrón <parent>/<código>_recod."
     )
   )
 }
@@ -3667,27 +3667,27 @@ exportar_plantilla_codificacion_xlsx <- function(plantilla,
   st_instr <- add_sheet("INSTRUCCIONES", tab_colour = "#FCE4D6")
   instr_intro <- data.frame(
     texto = c(
-      "Como editar esta plantilla de recodificacion",
-      "1. No modifique la fila 1 ni la fila 2: la fila 1 es tecnica y la usa el paquete.",
+      "Como editar esta plantilla de recodificación",
+      "1. No modifique la fila 1 ni la fila 2: la fila 1 es técnica y la usa el paquete.",
       "2. Edite solo las columnas *_recod y Control / notas.",
-      "3. En hojas select_multiple, use 1 para marcar, 0 para desmarcar y deje vacio si no desea cambiar.",
-      "4. En hojas select_one, text e integer, escriba la nueva recodificacion en la unica columna *_recod visible o deje vacio si no desea cambiar.",
+      "3. En hojas select_multiple, use 1 para marcar, 0 para desmarcar y deje vacío si no desea cambiar.",
+      "4. En hojas select_one, text e integer, escriba la nueva recodificación en la única columna *_recod visible o deje vacío si no desea cambiar.",
       "5. Para crear una opcion nueva en select_multiple, agregue una columna con fila 1 = <parent>/<nuevo_codigo>_recod y fila 2 = etiqueta visible.",
-      "6. En select_multiple, la columna nueva puede quedar antes o despues de Control / notas; el adaptador la reconoce por el nombre tecnico.",
+      "6. En select_multiple, la columna nueva puede quedar antes o después de Control / notas; el adaptador la reconoce por el nombre técnico.",
       "7. Las hojas select_multiple incluyen a la derecha una columna reservada de ejemplo (<parent>/ejemplo_recod); sirve de referencia y el adaptador la ignora.",
-      "8. En hojas select_one e integer, las categorias nuevas se declaran en el bloque auxiliar de la derecha, con dos columnas: nuevo_codigo y nueva_etiqueta.",
+      "8. En hojas select_one e integer, las categorías nuevas se declaran en el bloque auxiliar de la derecha, con dos columnas: nuevo_codigo y nueva_etiqueta.",
       "9. En select_one modo padre, la columna editable recodifica la variable original; en modo hijo, la columna editable recodifica el texto abierto.",
-      "10. Las columnas _uuid/respondent_id, _index, Codigo pulso, Seleccionadas, Seleccionadas_cod, *_label y valores crudos son solo referencia."
+      "10. Las columnas _uuid/respondent_id, _index, Código pulso, Seleccionadas, Seleccionadas_cod, *_label y valores crudos son solo referencia."
     ),
     stringsAsFactors = FALSE
   )
   instr_table <- data.frame(
     elemento = c("*_recod", "Control / notas", "Fila 1", "Fila 2", "Columnas crudas y *_label"),
     uso = c(
-      "Campo editable de recodificacion. Complete solo si desea aplicar un cambio.",
-      "Campo opcional para observaciones, validacion o notas de revision.",
-      "Nombre tecnico que usa el paquete. No editar.",
-      "Etiqueta humana para orientar la edicion. No editar.",
+      "Campo editable de recodificación. Complete solo si desea aplicar un cambio.",
+      "Campo opcional para observaciones, validación o notas de revisión.",
+      "Nombre técnico que usa el paquete. No editar.",
+      "Etiqueta humana para orientar la edición. No editar.",
       "Valores originales para consulta. No editar."
     ),
     se_edita = c("Si", "Si", "No", "No", "No"),
@@ -3697,27 +3697,27 @@ exportar_plantilla_codificacion_xlsx <- function(plantilla,
     paso = c("Insertar columna", "Fila 1", "Fila 2", "Filas de datos"),
     detalle = c(
       "En una hoja select_multiple, agregue la nueva columna donde le resulte mas comodo; no tiene que ir obligatoriamente antes de Control / notas.",
-      "Use exactamente el patron <parent>/<nuevo_codigo>_recod. Ejemplo: p8/99_recod.",
-      "Escriba la etiqueta visible de la nueva opcion. Ejemplo: Otro servicio comunitario.",
-      "Use 1 para marcar la nueva opcion, 0 para desmarcar y deje vacio si no desea cambiar ese caso. La columna <parent>/ejemplo_recod es solo referencia."
+      "Use exactamente el patrón <parent>/<nuevo_codigo>_recod. Ejemplo: p8/99_recod.",
+      "Escriba la etiqueta visible de la nueva opción. Ejemplo: Otro servicio comunitario.",
+      "Use 1 para marcar la nueva opción, 0 para desmarcar y deje vacío si no desea cambiar ese caso. La columna <parent>/ejemplo_recod es solo referencia."
     ),
     stringsAsFactors = FALSE
   )
   instr_so <- data.frame(
     paso = c("Modo", "Codigo final", "Bloque auxiliar", "Validacion"),
     detalle = c(
-      "Cada hoja select_one usa un unico modo: modo padre o modo hijo. El modo aparece en el bloque auxiliar de la derecha.",
-      "Complete la unica columna *_recod visible con el codigo final. Ejemplo: 3.",
-      "Declare la etiqueta del codigo nuevo una sola vez en las columnas nuevo_codigo y nueva_etiqueta del bloque auxiliar.",
-      "Si un codigo nuevo no tiene etiqueta o aparece con dos etiquetas distintas, el adaptador devolvera un error claro."
+      "Cada hoja select_one usa un único modo: modo padre o modo hijo. El modo aparece en el bloque auxiliar de la derecha.",
+      "Complete la única columna *_recod visible con el código final. Ejemplo: 3.",
+      "Declare la etiqueta del código nuevo una sola vez en las columnas nuevo_codigo y nueva_etiqueta del bloque auxiliar.",
+      "Si un código nuevo no tiene etiqueta o aparece con dos etiquetas distintas, el adaptador devolvera un error claro."
     ),
     stringsAsFactors = FALSE
   )
   instr_int <- data.frame(
     paso = c("Codigo final", "Bloque auxiliar", "Lista compartida"),
     detalle = c(
-      "En hojas integer, complete <var>_recod con el codigo final.",
-      "Declare cada codigo nuevo una sola vez en nuevo_codigo y nueva_etiqueta.",
+      "En hojas integer, complete <var>_recod con el código final.",
+      "Declare cada código nuevo una sola vez en nuevo_codigo y nueva_etiqueta.",
       "Si dos variables integer usan exactamente el mismo diccionario, el instrumento recodificado compartira la misma lista."
     ),
     stringsAsFactors = FALSE
@@ -3725,11 +3725,11 @@ exportar_plantilla_codificacion_xlsx <- function(plantilla,
   openxlsx::writeData(wb, st_instr, x = instr_intro[1, , drop = FALSE], startRow = 1, colNames = FALSE)
   openxlsx::writeData(wb, st_instr, x = instr_intro[-1, , drop = FALSE], startRow = 3, colNames = FALSE)
   openxlsx::writeData(wb, st_instr, x = instr_table, startRow = 10, colNames = TRUE)
-  openxlsx::writeData(wb, st_instr, x = data.frame(texto = "Como agregar una opcion nueva en select_multiple", stringsAsFactors = FALSE), startRow = 18, colNames = FALSE)
+  openxlsx::writeData(wb, st_instr, x = data.frame(texto = "Como agregar una opción nueva en select_multiple", stringsAsFactors = FALSE), startRow = 18, colNames = FALSE)
   openxlsx::writeData(wb, st_instr, x = instr_sm, startRow = 20, colNames = TRUE)
-  openxlsx::writeData(wb, st_instr, x = data.frame(texto = "Como declarar una categoria nueva en select_one", stringsAsFactors = FALSE), startRow = 27, colNames = FALSE)
+  openxlsx::writeData(wb, st_instr, x = data.frame(texto = "Como declarar una categoría nueva en select_one", stringsAsFactors = FALSE), startRow = 27, colNames = FALSE)
   openxlsx::writeData(wb, st_instr, x = instr_so, startRow = 29, colNames = TRUE)
-  openxlsx::writeData(wb, st_instr, x = data.frame(texto = "Como declarar una categoria nueva en integer", stringsAsFactors = FALSE), startRow = 35, colNames = FALSE)
+  openxlsx::writeData(wb, st_instr, x = data.frame(texto = "Como declarar una categoría nueva en integer", stringsAsFactors = FALSE), startRow = 35, colNames = FALSE)
   openxlsx::writeData(wb, st_instr, x = instr_int, startRow = 37, colNames = TRUE)
   openxlsx::addStyle(wb, st_instr, style_instr_title, rows = 1, cols = 1, gridExpand = TRUE)
   openxlsx::addStyle(wb, st_instr, style_instr_text, rows = 3:10, cols = 1, gridExpand = TRUE, stack = TRUE)

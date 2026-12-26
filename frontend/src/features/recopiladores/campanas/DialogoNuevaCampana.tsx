@@ -390,7 +390,7 @@ export function DialogoNuevaCampana({ panel, registro, fuente, presets, miniatur
                 {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
                 <p className="rec-nueva-pie-nota">
                   Los cursos-horario se cargan desde la selección de Cálculo de muestra o se agregan a mano.
-                  {fuente === "derivada" ? ' Esta versión del backend no guarda el nombre: la campaña se llama "Campo en aulas".' : ""}
+                  {fuente === "derivada" ? ' Esta versión del motor no guarda el nombre: la campaña se llama "Campo en aulas".' : ""}
                 </p>
               </div>
             ) : null}

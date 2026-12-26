@@ -142,7 +142,7 @@
   partes <- character(0)
   if (length(d$sin_variacion)) {
     partes <- c(partes, sprintf(
-      "%s sin variacion dentro del estrato (definen la estratificacion o son constantes)",
+      "%s sin variación dentro del estrato (definen la estratificacion o son constantes)",
       paste(d$sin_variacion, collapse = ", ")))
   }
   # El descarte por cardinalidad cambia el diseno que el usuario declaro, asi
@@ -157,7 +157,7 @@
       paste(detalle, collapse = ", "), .CM_AULAS_MAX_BALANCE_COLS))
   }
   sprintf(
-    "Balance del sorteo: %s; se balancea con %s.",
+    "Balance de la selección aleatoria: %s; se balancea con %s.",
     paste(partes, collapse = "; y "),
     if (length(d$vivas)) paste(d$vivas, collapse = ", ") else "solo las probabilidades de inclusion"
   )

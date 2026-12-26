@@ -48,7 +48,7 @@ export function BarraDeLaJornada({
       <output className="mon-rgps-repro-reloj" aria-live="off">
         {total ? `${fmt(indice)} de ${fmt(total)}${hora ? `, ${hora}` : ""}` : "Sin formularios"}
       </output>
-      <span className="mon-rgps-repro-nota">{porCuotas ? "Un paso por formulario, en orden de hora." : "Un paso por formulario, en orden de hora; el camino une solo los de la misma UMP."}</span>
+      <span className="mon-rgps-repro-nota">{porCuotas ? "Un paso por formulario, en orden de hora." : "Un paso por formulario, en orden de hora. El camino une solo los de la misma UMP."}</span>
     </div>
   );
 }

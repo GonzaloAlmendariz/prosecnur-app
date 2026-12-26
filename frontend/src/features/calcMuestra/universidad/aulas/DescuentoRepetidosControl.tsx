@@ -54,7 +54,7 @@ export function DescuentoRepetidosControl({
             )}
             {behavior === "unknown" && (
               <em>
-                La corrida dirá si el descuento cambió la selección mientras ocurría o si sólo contó los
+                El resultado dirá si el descuento cambió la selección mientras ocurría o si sólo contó los
                 repetidos después.
               </em>
             )}

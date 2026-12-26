@@ -12,7 +12,8 @@
 //     en una cola FIFO; mientras espera, el proyecto está "espera";
 //   - autoEntrar sólo para el proyecto que se abrió sin ningún otro abierto;
 //   - cerrar consulta `GET /api/project/status` y, con cambios, pregunta
-//     Guardar / No guardar / Cancelar; Cancelar no apaga nada.
+//     Guardar / No guardar / Cancelar; Cancelar no apaga nada. Un motor que no
+//     contesta está calculando, no libre de cambios: también se pregunta.
 //
 // No depende de Electron: el proceso principal inyecta cómo lanzar un backend,
 // cómo hablarle por HTTP, los diálogos y la ventana. Así las reglas se prueban
@@ -24,6 +25,10 @@ const { randomUUID } = require("node:crypto");
 const TOPE = 3;
 const POLL_MS = 1000;
 const MAX_POLL_FAILURES = 5;
+// Espera de la consulta de cambios antes de dar el motor por ocupado.
+const STATUS_MS = 6000;
+// Guardar espera a que el motor termine lo que calcula: Monitoreo de un estudio grande pasa de los 2 minutos.
+const SAVE_MS = 30 * 60 * 1000;
 
 const ESTADOS = Object.freeze(["abriendo", "espera", "preparando", "listo", "error"]);
 
@@ -52,6 +57,35 @@ function nombreDesdeApertura(filePath, body) {
   return declarado || path.basename(filePath, path.extname(filePath));
 }
 
+// Lo que se perdió al detenerse un motor: cuándo se guardó por última vez y qué áreas tenían cambios. El motor ya no
+// responde, así que sale de lo último que anotó la ventana del proyecto. Lo que no se sabe se omite.
+function textoMotorDetenido(resumen) {
+  const partes = [];
+  if (resumen && resumen.guardadoEn) partes.push(`Último guardado: ${resumen.guardadoEn}.`);
+  if (resumen && resumen.sinGuardar) {
+    partes.push(resumen.cambios.length
+      ? `Cambios sin guardar: ${resumen.cambios.join(", ")}.`
+      : "Había cambios sin guardar.");
+  } else if (resumen) {
+    partes.push("No había cambios sin guardar.");
+  }
+  return partes.join(" ");
+}
+
+const MAX_CAMBIOS = 20;
+const texto = (valor, tope) => (typeof valor === "string" ? valor.trim().slice(0, tope) : "");
+
+// El resumen llega de la ventana: solo se conserva lo que el aviso muestra.
+function limpiarResumen(crudo) {
+  if (!crudo || typeof crudo !== "object") return null;
+  const cambios = Array.isArray(crudo.cambios) ? crudo.cambios : [];
+  return {
+    guardadoEn: texto(crudo.guardadoEn, 60),
+    sinGuardar: crudo.sinGuardar === true,
+    cambios: cambios.map((c) => texto(c, 80)).filter(Boolean).slice(0, MAX_CAMBIOS),
+  };
+}
+
 function createProjectHosts({
   lobbyPort,
   spawnBackend,
@@ -63,6 +97,8 @@ function createProjectHosts({
   onChange = () => {},
   recordRecent = () => {},
   notifyError = () => {},
+  // El motor del proyecto que muestra la ventana se detuvo: recibe el proyecto y lo que se perdió.
+  onEngineLost = () => {},
   schedule = (fn, ms) => setTimeout(fn, ms),
   cancelSchedule = (handle) => clearTimeout(handle),
   now = () => Date.now(),
@@ -103,6 +139,8 @@ function createProjectHosts({
       },
       error: entry.error,
       autoEntrar: entry.autoEntrar,
+      sinGuardar: entry.sinGuardar,
+      guardando: entry.guardando,
     };
   }
 
@@ -280,6 +318,11 @@ function createProjectHosts({
       error: null,
       // Regla 8: entra sola sólo si se abrió sin ningún otro proyecto abierto.
       autoEntrar: registry.size === 0,
+      // Cambios sin guardar según la última lectura; null si no se sabe.
+      sinGuardar: null,
+      // Último guardado y áreas con cambios, según la ventana del proyecto.
+      resumen: null,
+      guardando: false,
       backend: null,
       pollTimer: null,
       pollFailures: 0,
@@ -407,6 +450,7 @@ function createProjectHosts({
     const color = typeof response.body.color_proyecto === "string" ? response.body.color_proyecto.trim() : "";
     if (nombre) entry.nombre = nombre;
     if (color) entry.color = color;
+    entry.sinGuardar = response.body.dirty === true;
     return true;
   }
 
@@ -417,6 +461,15 @@ function createProjectHosts({
     const ok = await leerIdentidad(entry);
     emit();
     return { ok };
+  }
+
+  // La ventana del proyecto anota su último guardado y sus áreas con cambios cada vez que cambian.
+  function anotarGuardado(crudo) {
+    const entry = currentId ? registry.get(currentId) : null;
+    const resumen = limpiarResumen(crudo);
+    if (!entry || !resumen) return { ok: false };
+    entry.resumen = resumen;
+    return { ok: true };
   }
 
   async function create() {
@@ -467,6 +520,10 @@ function createProjectHosts({
   async function showLobby() {
     currentId = null;
     await showWindow(null);
+    // Las tarjetas dicen qué proyectos tienen cambios sin guardar.
+    for (const entry of registry.values()) {
+      if (entry.estado === "listo") void refresh(entry.id);
+    }
   }
 
   function current() {
@@ -484,28 +541,61 @@ function createProjectHosts({
   // Cerrar
   // ---------------------------------------------------------------------------
 
-  // Devuelve "seguir" o "cancelar". Con cambios sin guardar pregunta; si el
-  // backend no responde, no hay nada que guardar y se sigue.
-  async function resolveUnsaved(entry) {
-    if (!entry.sid) return "seguir";
+  // "con-cambios", "sin-cambios" u "ocupado". Un motor vivo que no contesta está
+  // calculando (R atiende una petición a la vez) y puede tener cambios: antes se
+  // tomaba por "sin cambios" y el proyecto se cerraba sin preguntar.
+  async function readUnsaved(entry) {
     let status;
     try {
-      status = await call(entry, "GET", "/api/project/status", { timeout: 10000 });
+      status = await call(entry, "GET", "/api/project/status", { timeout: STATUS_MS });
     } catch (_error) {
-      return "seguir";
+      return motorCaido(entry) ? "sin-cambios" : "ocupado";
     }
-    if (!isOk(status) || !status.body || status.body.dirty !== true) return "seguir";
-    const choice = await askSaveBeforeClose(snapshot(entry));
+    if (!isOk(status) || !status.body) return motorCaido(entry) ? "sin-cambios" : "ocupado";
+    return status.body.dirty === true ? "con-cambios" : "sin-cambios";
+  }
+
+  // El proceso del proyecto terminó: ya no hay memoria que guardar.
+  function motorCaido(entry) {
+    return !entry.alojaLobby && !entry.backend;
+  }
+
+  // Guarda un proyecto y devuelve null, o el mensaje del fallo.
+  async function saveEntry(entry) {
+    entry.guardando = true;
+    emit();
+    let saved;
+    try {
+      saved = await call(entry, "POST", "/api/project/save", { body: {}, timeout: SAVE_MS });
+    } catch (error) {
+      saved = { status: 0, body: { error: { message: error.message } } };
+    }
+    entry.guardando = false;
+    const ok = isOk(saved);
+    if (ok) entry.sinGuardar = false;
+    emit();
+    return ok ? null : apiErrorMessage(saved, `No se pudo guardar ${entry.nombre}.`);
+  }
+
+  // Guardar desde la tarjeta del selector.
+  async function save(id) {
+    const entry = registry.get(String(id || ""));
+    if (!entry || !entry.sid || !entry.port || entry.guardando) return { ok: false };
+    const message = await saveEntry(entry);
+    return message ? { ok: false, message } : { ok: true };
+  }
+
+  // Devuelve "seguir" o "cancelar".
+  async function resolveUnsaved(entry) {
+    if (!entry.sid) return "seguir";
+    const estado = await readUnsaved(entry);
+    if (estado === "sin-cambios") return "seguir";
+    const choice = await askSaveBeforeClose(snapshot(entry), { ocupado: estado === "ocupado" });
     if (choice === "cancelar") return "cancelar";
     if (choice === "guardar") {
-      let saved;
-      try {
-        saved = await call(entry, "POST", "/api/project/save", { body: {}, timeout: 120000 });
-      } catch (error) {
-        saved = { status: 0, body: { error: { message: error.message } } };
-      }
-      if (!isOk(saved)) {
-        notifyError(apiErrorMessage(saved, `No se pudo guardar ${entry.nombre}.`));
+      const message = await saveEntry(entry);
+      if (message) {
+        notifyError(message);
         return "cancelar";
       }
     }
@@ -575,10 +665,27 @@ function createProjectHosts({
     const queued = queue.indexOf(entry.id);
     if (queued >= 0) queue.splice(queued, 1);
     entry.estado = "error";
-    entry.error = "El motor de este proyecto se cerró inesperadamente.";
+    const perdido = textoMotorDetenido(entry.resumen);
+    entry.error = ["El motor de este proyecto se detuvo.", perdido].filter(Boolean).join(" ");
     if (wasActive) activeId = null;
     emit();
+    if (currentId === entry.id) onEngineLost(snapshot(entry), perdido);
     if (wasActive) pump();
+  }
+
+  // Vuelve a abrir, desde su archivo, un proyecto cuyo motor se detuvo, y entra cuando termina de prepararse.
+  async function reopen(id) {
+    const entry = registry.get(String(id || ""));
+    if (!entry || !motorCaido(entry)) return { ok: false };
+    const filePath = entry.path;
+    forget(entry);
+    emit();
+    await showLobby();
+    const result = await open(filePath);
+    const nueva = result.ok ? registry.get(result.id) : null;
+    if (nueva && nueva.estado === "listo" && currentId === null) await enter(nueva.id);
+    else if (nueva) nueva.autoEntrar = true;
+    return result;
   }
 
   // El backend del lobby se cayó y se reinició: el proyecto que alojaba ya no
@@ -605,10 +712,13 @@ function createProjectHosts({
     open,
     create,
     enter,
+    save,
     close,
     current,
     showLobby,
     refresh,
+    anotarGuardado,
+    reopen,
     windowAtLobby,
     confirmQuit,
     shutdownAll,
@@ -621,4 +731,5 @@ module.exports = {
   ESTADOS,
   TOPE,
   createProjectHosts,
+  textoMotorDetenido,
 };

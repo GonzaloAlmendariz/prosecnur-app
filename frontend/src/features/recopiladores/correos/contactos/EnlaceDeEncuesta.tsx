@@ -25,6 +25,7 @@ import { opcionesDeFormularios } from "./modeloEnlaceKobo";
 import { textoDelResultado } from "./modeloContactos";
 import { useContactosStore } from "./store";
 import { useRevisionDelFormularioKobo } from "./useRevisionDelFormularioKobo";
+import { useAbrirConfiguracion } from "../../../home/useAbrirConfiguracion";
 import { ConectarKobo } from "../ruta/ConectarKobo";
 import { RecorridoDelCodigo } from "./RecorridoDelCodigo";
 
@@ -68,7 +69,8 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
   // Un código real de la página de la lista, para que el recorrido muestre uno de verdad.
   const ejemplo = useContactosStore((s) => s.lista?.rows.find((f) => f.codigo)?.codigo ?? null);
   const kobo = enlace.plataforma === "kobo";
-  // Conectar Kobo aquí mismo (antes remitía a Configuración › Conexiones) vuelve a leer los formularios.
+  const abrirConfiguracion = useAbrirConfiguracion();
+  // Conectar Kobo aquí mismo (antes remitía a Ajustes, Cuentas conectadas) vuelve a leer los formularios.
   const [vuelta, setVuelta] = useState(0);
   const formularios = useFormulariosDeKobo(kobo, vuelta);
   const sinCuentaDeKobo = formularios?.estado === "listo" && !formularios.perfiles.some((p) => p.connected);
@@ -180,7 +182,10 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
                 : 'Se llama igual que la variable de la encuesta de SurveyMonkey que guarda el código ("t" si no se cambió).'}
           </p>
         )}
-        {kobo && opciones?.aviso && !sinCuentaDeKobo ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
+        {kobo && opciones?.aviso && !sinCuentaDeKobo ? <p className="rec-contactos-aviso" role="status">
+          {opciones.aviso}
+          {opciones.sinRespuesta ? <>{" "}<PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>Abrir Cuentas conectadas</PulsoButton></> : null}
+        </p> : null}
         {kobo && formularios?.estado === "error" ? <p className="rec-contactos-error" role="alert">{formularios.mensaje}</p> : null}
       </form>
       {kobo && sinCuentaDeKobo ? (

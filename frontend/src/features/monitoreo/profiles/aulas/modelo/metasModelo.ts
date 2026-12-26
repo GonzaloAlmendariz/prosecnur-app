@@ -62,7 +62,7 @@ function pct(proporcion: number | null | undefined): string {
 }
 
 const ORIGEN: Record<string, string> = {
-  planner: "Universo y variables del Planner; cuotas del diseño en Cálculo de muestra",
+  planner: "Universo y variables de la Ficha del estudio; cuotas del diseño en Cálculo de muestra",
   diseno: "Del diseño en Cálculo de muestra",
   traducida_v1: "Del diseño en Cálculo de muestra (contrato anterior)",
 };

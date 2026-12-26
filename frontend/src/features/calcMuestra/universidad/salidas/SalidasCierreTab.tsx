@@ -252,7 +252,7 @@ export function SalidasCierreTab({
           />
         </CifraFila>
 
-        <div className="cmv2-sal-meta" aria-label="Reproducibilidad del sorteo">
+        <div className="cmv2-sal-meta" aria-label="Reproducibilidad de la selección aleatoria">
           <span>
             <b>Método</b>
             {selection
@@ -271,7 +271,7 @@ export function SalidasCierreTab({
                 ? String(frame.frame_hash).slice(0, 10)
                 : "pendiente"}
           </span>
-          <em>Con estos datos el sorteo se reconstruye exacto; el detalle completo vive en Selección › Sustento técnico.</em>
+          <em>Con estos datos la selección aleatoria se reconstruye exacta; el detalle completo vive en Selección › Sustento técnico.</em>
         </div>
 
         {/*

@@ -99,7 +99,7 @@ export function SheetsDelBarrido({ config, campaignId, resumen, hayCambios = fal
           <dt>Monitoreo</dt><dd>{barrido.conectado_en_monitoreo || barrido.monitoreo_lo_toma === "material" ? "Lee este Sheets" : "Todavía no lee este Sheets"}</dd>
         </dl>
         {barrido.del_cliente ? (
-          <p className="rec-terr-nota">Es el Sheets que ya leía Monitoreo. La app no escribe en él: los casos, los operadores y los status se llenan ahí.</p>
+          <p className="rec-terr-nota">Es el Sheets que ya leía Monitoreo. La app no escribe en él: los casos, los operadores y los estados se llenan ahí.</p>
         ) : null}
         {barrido.diferencia ? (
           <div className="rec-tel-entrega-diferencia" role="status">

@@ -15,10 +15,11 @@
 // =============================================================================
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Info, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, Info, X } from "../../../vendor/lucide-react";
 import { Popover } from "../../../components/Popover";
 import { IconConditionalLogic } from "../../../lib/icons";
-import type { BuilderDiagnostic, BuilderSelection } from "../types";
+import type { ArregloDiagnostico, BuilderDiagnostic, BuilderSelection } from "../types";
+import { agruparNotas } from "./agruparNotas";
 import type { EditorHeaderStatus } from "./editorHeaderStatus";
 import { LogicaExternaDeshacer, LogicaExternaDisparador } from "./LogicaExterna";
 import { CONSECUENCIA_LOGICA_EXTERNA, rotuloLogicaExterna } from "./logicaExternaModel";
@@ -38,6 +39,10 @@ export type DiagnosticsBadgeProps = {
   /** Abre la revisión de la lógica cuando ése es el paso pendiente. */
   onReviewLogic?: () => void;
   logicaExterna?: LogicaExternaCabecera;
+  /** Aplica la corrección de un aviso. */
+  onArreglar?: (arreglo: ArregloDiagnostico) => void;
+  /** Nombre interno de una fila de Preguntas. */
+  nombreDeFila?: (fila: number) => string;
 };
 
 export function DiagnosticsBadge({
@@ -48,6 +53,8 @@ export function DiagnosticsBadge({
   onFocusCatalog,
   onReviewLogic,
   logicaExterna,
+  onArreglar,
+  nombreDeFila,
 }: DiagnosticsBadgeProps) {
   const [cierres, setCierres] = useState(0);
   const cerrar = () => setCierres((n) => n + 1);
@@ -107,6 +114,8 @@ export function DiagnosticsBadge({
             },
           },
         } : undefined}
+        onArreglar={onArreglar}
+        nombreDeFila={nombreDeFila}
         onClose={cerrar}
       />
     </Popover>
@@ -125,6 +134,8 @@ function DiagnosticsContenido({
   onFocusCatalog,
   onReviewLogic,
   logicaExterna,
+  onArreglar,
+  nombreDeFila,
   onClose,
 }: {
   diagnostics: BuilderDiagnostic[];
@@ -134,6 +145,8 @@ function DiagnosticsContenido({
   selection: BuilderSelection | null;
   onSelectRow: (rowIndex: number) => void;
   onFocusCatalog: (name: string) => void;
+  onArreglar?: (arreglo: ArregloDiagnostico) => void;
+  nombreDeFila?: (fila: number) => string;
   onClose: () => void;
 }) {
   // Severidad ordering: error > warn > info, y dentro de cada nivel,
@@ -145,7 +158,8 @@ function DiagnosticsContenido({
   // arriba es el mismo de la cabecera (F13 de la auditoría, 2026-12-09).
   const revision = status.revision;
   // Las notas describen cómo se comporta una fila: se listan al final, aparte, y no cuentan como puntos por revisar.
-  const sorted = revision.filter((d) => !d.nota).sort((a, b) => rank(a.level) - rank(b.level));
+  const sorted = revision.filter((d) => !d.nota && !d.pendiente).sort((a, b) => rank(a.level) - rank(b.level));
+  const pendientes = revision.filter((d) => d.pendiente);
   const notas = revision.filter((d) => d.nota);
   const blockingCount = sorted.filter((d) => d.level === "error").length;
 
@@ -155,7 +169,9 @@ function DiagnosticsContenido({
         <div>
           <strong style={{ fontSize: 13 }}>Revisión del formulario</strong>
           <div style={{ fontSize: 11, color: "var(--pulso-text-soft)", marginTop: 2 }}>
-            {sorted.length === 0 && notas.length > 0 && !status.logicStepPending
+            {sorted.length === 0 && pendientes.length > 0 && !status.logicStepPending
+              ? "Falta completar la pregunta abierta."
+              : sorted.length === 0 && notas.length > 0 && !status.logicStepPending
               ? `Nada por revisar. ${notas.length} ${notas.length === 1 ? "nota" : "notas"} sobre cómo se comportan las preguntas.`
               : sorted.length === 0
               ? status.logicStepPending
@@ -221,7 +237,7 @@ function DiagnosticsContenido({
             )}
           </div>
         )}
-        {sorted.length === 0 && notas.length === 0 && !status.logicStepPending && !status.logicaExterna ? (
+        {sorted.length === 0 && notas.length === 0 && pendientes.length === 0 && !status.logicStepPending && !status.logicaExterna ? (
           <EstadoVacio
             tamano="normal"
             icono={<CheckCircle2 size={20} />}
@@ -236,20 +252,40 @@ function DiagnosticsContenido({
               selection={selection}
               onSelectRow={onSelectRow}
               onFocusCatalog={onFocusCatalog}
+              onArreglar={onArreglar}
             />
           ))
         )}
+        {pendientes.length > 0 ? (
+          <>
+            <div className="pulso-diagnostics-popover-grupo">Pendientes de la pregunta abierta</div>
+            {pendientes.map((diag) => (
+              <DiagnosticItem key={diag.id} diag={diag} selection={selection} onSelectRow={onSelectRow} onFocusCatalog={onFocusCatalog} />
+            ))}
+          </>
+        ) : null}
         {notas.length > 0 ? (
           <>
-            <div style={{ padding: "10px 14px 4px", fontSize: 11, fontWeight: 600, color: "var(--pulso-text-faint)" }}>Notas</div>
-            {notas.map((diag) => (
-              <DiagnosticItem
-                key={diag.id}
-                diag={diag}
-                selection={selection}
-                onSelectRow={onSelectRow}
-                onFocusCatalog={onFocusCatalog}
-              />
+            <div className="pulso-diagnostics-popover-grupo">Notas</div>
+            {agruparNotas(notas).map((g) => g.notas.length === 1 ? (
+              <DiagnosticItem key={g.clave} diag={g.notas[0]!} selection={selection} onSelectRow={onSelectRow} onFocusCatalog={onFocusCatalog} />
+            ) : (
+              <details key={g.clave} className="pulso-diagnostics-popover-notas">
+                <summary>
+                  <Info size={14} aria-hidden="true" />
+                  <span>
+                    <strong>{g.titulo}</strong>
+                    <small>{g.detalle}</small>
+                  </span>
+                </summary>
+                <ul>
+                  {g.notas.map((n) => n.rowIndex != null ? (
+                    <li key={n.id}>
+                      <button type="button" onClick={() => onSelectRow(n.rowIndex!)}>{nombreDeFila?.(n.rowIndex) || `Fila ${n.rowIndex + 1}`}</button>
+                    </li>
+                  ) : null)}
+                </ul>
+              </details>
             ))}
           </>
         ) : null}
@@ -263,19 +299,22 @@ function DiagnosticItem({
   selection,
   onSelectRow,
   onFocusCatalog,
+  onArreglar,
 }: {
   diag: BuilderDiagnostic;
   selection: BuilderSelection | null;
   onSelectRow: (rowIndex: number) => void;
   onFocusCatalog: (name: string) => void;
+  onArreglar?: (arreglo: ArregloDiagnostico) => void;
 }) {
   const isActiveRow =
     diag.rowIndex != null &&
     selection?.kind === "survey" &&
     selection.rowIndex === diag.rowIndex;
-  const Icon = diag.level === "info" ? Info : AlertTriangle;
-  const color =
-    diag.level === "error"
+  const Icon = diag.pendiente ? Circle : diag.level === "info" ? Info : AlertTriangle;
+  const color = diag.pendiente
+    ? "var(--pulso-text-faint)"
+    : diag.level === "error"
       ? "var(--pulso-danger-fg)"
       : diag.level === "warn"
         ? "var(--pulso-warn-fg)"
@@ -288,7 +327,9 @@ function DiagnosticItem({
 
   const clickable = diag.rowIndex != null || !!diag.catalogName;
 
-  return (
+  const arreglos = onArreglar ? [diag.arreglo, diag.revisar].filter((a): a is ArregloDiagnostico => !!a) : [];
+
+  const cuerpo = (
     <div
       role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
@@ -316,6 +357,17 @@ function DiagnosticItem({
         >
           {diag.detail}
         </div>
+      </div>
+    </div>
+  );
+  if (!arreglos.length) return cuerpo;
+  return (
+    <div className="pulso-diagnostics-popover-con-arreglo">
+      {cuerpo}
+      <div className="pulso-diagnostics-popover-arreglos">
+        {arreglos.map((a) => (
+          <button key={a.etiqueta} type="button" onClick={() => onArreglar!(a)}>{a.etiqueta}</button>
+        ))}
       </div>
     </div>
   );

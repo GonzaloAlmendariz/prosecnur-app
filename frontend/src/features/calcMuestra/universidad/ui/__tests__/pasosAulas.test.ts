@@ -27,7 +27,7 @@ describe("pasosDeAulas", () => {
   it("Explorador e Histórico no llevan indicador; Selección y Entrega sí (D17, diferencia 5 de la fidelidad final)", () => {
     expect(pasosDeAulas("definicion", "def-explorador", tabs("definicion"))).toEqual([]);
     expect(pasosDeAulas("definicion", "def-historico", tabs("definicion"))).toEqual([]);
-    expect(pasosDeAulas("aulas", "objetivo", tabs("aulas")).map((p) => p.rotulo)).toEqual(["Objetivo", "Método", "Sorteo", "Revisión", "Reemplazos"]);
+    expect(pasosDeAulas("aulas", "objetivo", tabs("aulas")).map((p) => p.rotulo)).toEqual(["Objetivo", "Método", "Selección aleatoria", "Revisión", "Reemplazos"]);
     expect(pasosDeAulas("salidas", "salidas-coincidencia", tabs("salidas"))).toHaveLength(5);
   });
 

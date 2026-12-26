@@ -174,7 +174,7 @@ carga_disponibilidad_aplicadores <- function(path) {
   if (!is.character(path) || length(path) != 1L || is.na(path) ||
       !nzchar(path) || !file.exists(path)) {
     stop_api(400, "E_DISPONIBILIDAD_APLICADORES_NO_EXISTE",
-             "No se encontro el excel de disponibilidad de aplicadores.")
+             "No se encontró el excel de disponibilidad de aplicadores.")
   }
   hojas <- tryCatch(openxlsx::getSheetNames(path), error = function(e) character(0))
   # **La lista FINAL manda sobre el borrador.** El directorio del operativo

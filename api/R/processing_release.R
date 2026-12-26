@@ -165,14 +165,14 @@
     if (isTRUE(condition)) blockers[[length(blockers) + 1L]] <<- .processing_release_issue(code, message)
   }
   add_blocker(!nzchar(entry_id), "missing_entry_identity", "La base no conserva la identidad estable del plan de ingreso.")
-  add_blocker(!isTRUE(data_pin$healthy), "data_file_unhealthy", "El archivo de datos de la base no esta disponible.")
-  add_blocker(!isTRUE(instrument_pin$healthy), "instrument_file_unhealthy", "El instrumento de la base no esta disponible.")
-  add_blocker(!isTRUE(validation$audited), "validation_pending", "Falta ejecutar la auditoria de Validacion.")
+  add_blocker(!isTRUE(data_pin$healthy), "data_file_unhealthy", "El archivo de datos de la base no está disponible.")
+  add_blocker(!isTRUE(instrument_pin$healthy), "instrument_file_unhealthy", "El instrumento de la base no está disponible.")
+  add_blocker(!isTRUE(validation$audited), "validation_pending", "Falta ejecutar la auditoría de Validación.")
   add_blocker(!isTRUE(validation$cleaning_finalized), "cleaning_pending", "Falta finalizar Limpieza para esta base.")
-  add_blocker(!isTRUE(coding$adapted_pair), "coding_pending", "Falta aplicar la Codificacion y publicar su par adaptado.")
+  add_blocker(!isTRUE(coding$adapted_pair), "coding_pending", "Falta aplicar la Codificación y publicar su par adaptado.")
   add_blocker(!isTRUE(analytics$required$analitica_prep_ok), "analytics_prepare_pending", "Falta preparar Analitica.")
-  add_blocker(!isTRUE(analytics$required$analitica_frecuencias_ok), "frequencies_pending", "Falta generar las frecuencias analiticas.")
-  add_blocker(!isTRUE(analytics$required$analitica_cruces_ok), "crosses_pending", "Falta generar los cruces analiticos.")
+  add_blocker(!isTRUE(analytics$required$analitica_frecuencias_ok), "frequencies_pending", "Falta generar las frecuencias analíticas.")
+  add_blocker(!isTRUE(analytics$required$analitica_cruces_ok), "crosses_pending", "Falta generar los cruces analíticos.")
 
   provenance <- list(
     processing_intake_entry_id = entry_id,
@@ -254,7 +254,7 @@
 
 processing_release_get <- function(sid) {
   s <- session_get(sid, required = FALSE)
-  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesion.")
+  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesión.")
   .processing_release_catalog(s)
 }
 
@@ -265,7 +265,7 @@ processing_release_approve <- function(sid, base_name, expected_input_fingerprin
     stop_api(400, "E_PROCESSING_RELEASE_INPUT", "Faltan base y expected_input_fingerprint.")
   }
   s <- session_get(sid, required = FALSE)
-  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesion.")
+  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesión.")
   if (is.null(((s$estudio %||% list())$bases %||% list())[[base_name]])) {
     stop_api(404, "E_PROCESSING_RELEASE_BASE", "La base solicitada no existe.")
   }
@@ -281,7 +281,7 @@ processing_release_approve <- function(sid, base_name, expected_input_fingerprin
   fresh <- session_get(sid)
   fresh_entry <- .processing_release_entry(fresh, base_name)
   if (!identical(fresh_entry$input_fingerprint, expected) || !isTRUE(fresh_entry$ready)) {
-    stop_api(409, "E_PROCESSING_RELEASE_STALE", "Los insumos cambiaron durante la aprobacion.")
+    stop_api(409, "E_PROCESSING_RELEASE_STALE", "Los insumos cambiaron durante la aprobación.")
   }
   now <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   release <- list(

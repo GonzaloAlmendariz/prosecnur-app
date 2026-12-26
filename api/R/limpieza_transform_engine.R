@@ -209,7 +209,7 @@ complete_select_multiple_hierarchy <- function(data,
   dummy_map <- .transform_dummy_map(data_out, target_variable, choices)
   has_mother <- target_variable %in% names(data_out)
   if (!has_mother && !length(dummy_map)) {
-    warning_msg <- sprintf("No se encontro la variable '%s' ni columnas dummy asociadas.", target_variable)
+    warning_msg <- sprintf("No se encontró la variable '%s' ni columnas dummy asociadas.", target_variable)
     return(list(data = data_out, trace = tibble::tibble(), warnings = warning_msg,
                 impact = list(cells_changed = 0L, transformations = 0L)))
   }
@@ -343,7 +343,7 @@ adjust_select_multiple_values <- function(data,
   dummy_map <- .transform_dummy_map(data_out, target_variable, choices)
   has_mother <- target_variable %in% names(data_out)
   if (!has_mother && !length(dummy_map)) {
-    warning_msg <- sprintf("No se encontro la variable '%s' ni columnas dummy asociadas.", target_variable)
+    warning_msg <- sprintf("No se encontró la variable '%s' ni columnas dummy asociadas.", target_variable)
     return(list(data = data_out, trace = tibble::tibble(), warnings = warning_msg,
                 impact = list(cells_changed = 0L, transformations = 0L)))
   }

@@ -161,7 +161,7 @@ export function BaseDelCliente({ config, ronda, alSubir, guardar, guardando = fa
   const ocupado = accion.tipo === "subiendo" || accion.tipo === "columnas" || accion.tipo === "quitando";
   const leyendo = lectura.fase === "leyendo";
   const puede = editable && !ocupado && !leyendo;
-  const cerrada = editable ? undefined : `La ronda ${ronda} está cerrada; la base se sube en la ronda en curso.`;
+  const cerrada = editable ? undefined : `La ronda ${ronda} está cerrada. La base se sube en la ronda en curso.`;
 
   const elegir = (
     <PulsoButton variant={base ? "secondary" : "primary"} size="sm" disabled={!puede} title={cerrada} onClick={() => entrada.current?.click()}>

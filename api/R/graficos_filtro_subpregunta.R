@@ -43,7 +43,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
   }
   for (nm in c("var", "subpregunta")) {
     v <- get(nm)
-    if (!is.character(v) || length(v) != 1L || !nzchar(trimws(v))) .plan_spec_abort("`", nm, "` debe ser character(1) no vacio.")
+    if (!is.character(v) || length(v) != 1L || !nzchar(trimws(v))) .plan_spec_abort("`", nm, "` debe ser character(1) no vacío.")
   }
   habilita <- trimws(as.character(unlist(habilita %||% character(0))))
   habilita <- unique(habilita[!is.na(habilita) & nzchar(habilita)])

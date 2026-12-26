@@ -24,7 +24,7 @@ const LEGACY_PREFIX_RE = /^\[((?:E_|HTTP_)[A-Z0-9_]+)\]\s*(.*)$/s;
 
 // Copy de respaldo cuando el string era SOLO el código: el contrato prohíbe
 // mostrar un código como único contenido del error.
-const NO_DETAIL_FALLBACK = "Ocurrió un error sin más detalle. Reintenta; si persiste, revisa la conexión con el backend.";
+const NO_DETAIL_FALLBACK = "Ocurrió un error sin más detalle. Reintenta; si persiste, revisa la conexión con el motor.";
 
 export function splitErrorDetail(detail: string): SplitErrorDetail {
   const trimmed = detail.trim();

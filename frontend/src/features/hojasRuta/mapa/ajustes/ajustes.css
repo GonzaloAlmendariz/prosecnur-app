@@ -59,7 +59,7 @@
 .hr-boton-diseno:focus-visible { outline: 2px solid var(--pulso-module-routes); outline-offset: 2px; }
 .hr-boton-diseno[data-compacto] { gap: 8px; padding: 0 10px; }
 .hr-boton-diseno-texto { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
-.hr-boton-diseno-texto small { font-size: var(--pulso-type-micro-size); font-weight: 700; color: var(--pulso-module-routes); }
+.hr-boton-diseno-texto small { font-size: var(--pulso-type-micro-size); font-weight: 700; color: color-mix(in srgb, var(--pulso-module-routes) 78%, var(--pulso-text)); }
 .hr-boton-diseno b { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); white-space: nowrap; }
 .hr-boton-diseno-pendientes { padding: 3px 8px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes); color: var(--pulso-on-primary, var(--pulso-surface)); font-size: var(--pulso-type-micro-size); font-weight: 700; white-space: nowrap; }
 .hr-boton-diseno-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--pulso-module-routes); }
@@ -69,7 +69,7 @@
 .hr-acceso-ajustes-texto { display: flex; flex-direction: column; gap: 1px; flex: 1 1 0; min-width: 0; white-space: normal; }
 .hr-acceso-ajustes-texto small { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); color: var(--pulso-text-soft); }
 .hr-acceso-ajustes-texto b { font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
-.hr-acceso-ajustes-rotulo { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes-soft); color: var(--pulso-module-routes); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
+.hr-acceso-ajustes-rotulo { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 4px 9px; border-radius: var(--pulso-control-radius); background: var(--pulso-module-routes-soft); color: color-mix(in srgb, var(--pulso-module-routes) 78%, var(--pulso-text)); font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-type-eyebrow-weight); transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .hr-acceso-ajustes:hover { background: color-mix(in srgb, var(--pulso-module-routes) 8%, var(--pulso-surface-2)); }
 .hr-acceso-ajustes:hover .hr-acceso-ajustes-rotulo { background: color-mix(in srgb, var(--pulso-module-routes) 16%, var(--pulso-surface)); }
 .hr-acceso-ajustes:active { transform: scale(var(--mov-press-tarjeta)); }

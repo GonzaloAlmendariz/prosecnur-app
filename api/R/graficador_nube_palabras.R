@@ -58,7 +58,7 @@ graficar_nube_palabras <- function(
 ) {
   if (!is.data.frame(data)) stop("`data` debe ser data.frame.", call. = FALSE)
   if (!is.character(var_texto) || length(var_texto) != 1L || !nzchar(trimws(var_texto))) {
-    stop("`var_texto` debe ser character(1) no vacio.", call. = FALSE)
+    stop("`var_texto` debe ser character(1) no vacío.", call. = FALSE)
   }
   if (!var_texto %in% names(data)) {
     stop("`var_texto` no existe en `data`: ", var_texto, call. = FALSE)

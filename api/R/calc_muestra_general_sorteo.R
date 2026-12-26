@@ -71,7 +71,7 @@
 # el data.frame ordenado por id.
 .cm_general_preparar_marco <- function(marco, columnas, metodo, orden_por = NULL) {
   if (!is.data.frame(marco) || !nrow(marco)) {
-    .cm_general_error_marco("El marco está vacío: no hay unidades que sortear.")
+    .cm_general_error_marco("El marco está vacío: no hay unidades que seleccionar.")
   }
   col_id <- columnas$id %||% ""
   if (!nzchar(col_id) || !col_id %in% names(marco)) {
@@ -114,7 +114,7 @@
   tamano <- if (nzchar(col_tamano)) suppressWarnings(as.numeric(marco[[col_tamano]])) else rep(1, length(ids))
   if (identical(metodo, "pps")) {
     if (!nzchar(col_tamano)) {
-      .cm_general_error_marco("El sorteo PPS necesita una columna de tamaño declarada.")
+      .cm_general_error_marco("La selección PPS necesita una columna de tamaño declarada.")
     }
     malos <- !is.finite(tamano) | tamano <= 0
     if (any(malos)) {
@@ -197,7 +197,7 @@ calc_muestra_general_sortear <- function(marco, columnas, metodo = "mas", n,
   semilla <- calc_int(semilla, .CM_GENERAL_SEMILLA_DEFAULT, min = 1L, max = .Machine$integer.max)
   n <- calc_int(n, 0L, min = 0L)
   if (n <= 0L) {
-    stop_api(400, "E_CALC_MUESTRA_GENERAL_N", "El tamaño a sortear debe ser mayor que cero.")
+    stop_api(400, "E_CALC_MUESTRA_GENERAL_N", "El tamaño a seleccionar debe ser mayor que cero.")
   }
   df <- .cm_general_preparar_marco(marco, columnas, metodo, orden_por)
   claves <- sort(unique(df$estrato), method = "radix")

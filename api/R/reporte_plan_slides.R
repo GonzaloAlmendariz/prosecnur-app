@@ -267,7 +267,7 @@ p_plan <- function(..., slides = NULL) {
 #' @export
 p_slide_seccion <- function(titulo, subtitulo = NULL, introduccion_word = NULL, meta = list()) {
   titulo <- .ppt_norm_text1(titulo)
-  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser un texto no vacio.")
+  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser un texto no vacío.")
 
   subtitulo <- .ppt_norm_text1(subtitulo, blank = NULL)
   introduccion_word <- .ppt_norm_text1(introduccion_word, blank = NULL)
@@ -338,11 +338,11 @@ p_slide_texto <- function(
     meta = list()
 ) {
   titulo <- .ppt_norm_text1(titulo)
-  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser un texto no vacio.")
+  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser un texto no vacío.")
 
   body_text <- .ppt_norm_text_lines(texto = texto, bullets = bullets, blank = NULL)
   if (is.null(body_text)) {
-    .plan_spec_abort("`texto` o `bullets` debe contener al menos una linea no vacia.")
+    .plan_spec_abort("`texto` o `bullets` debe contener al menos una línea no vacía.")
   }
 
   body_base <- .ppt_norm_text_like(base, nm = "base", blank = NULL)
@@ -387,7 +387,7 @@ p_slide_tabla_tecnica <- function(
     meta = list()
 ) {
   titulo <- .ppt_norm_text1(titulo)
-  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser un texto no vacio.")
+  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser un texto no vacío.")
 
   filas <- .ppt_parse_technical_table_rows(filas)
 
@@ -428,7 +428,7 @@ p_slide_portada <- function(
     meta = list()
 ) {
   titulo <- .ppt_norm_text1(titulo)
-  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser texto no vacio.")
+  if (is.null(titulo)) .plan_spec_abort("`titulo` debe ser texto no vacío.")
 
   .ppt_chk_meta(meta)
 
@@ -2022,7 +2022,7 @@ p_slide_6_graficos_poblacion <- function(
   )
   if (!isTRUE(valido)) {
     esperado <- switch(tipo,
-      numero = if (is.finite(min)) sprintf("un numero >= %s", format(min)) else "un numero finito",
+      numero = if (is.finite(min)) sprintf("un número >= %s", format(min)) else "un numero finito",
       bool = "TRUE o FALSE", texto = "character(1)",
       opcion = paste0("uno de: ", paste(opciones, collapse = ", "))
     )
@@ -2066,7 +2066,7 @@ p_barras_agrupadas <- function(var, titulo = NULL, cruces = NULL, overrides = li
                                otros_al_final = NULL, normalizar_etiquetas = NULL, residuales_gris = NULL,
                                temas_de_texto = NULL, excluir_grupos = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
 
@@ -2074,7 +2074,7 @@ p_barras_agrupadas <- function(var, titulo = NULL, cruces = NULL, overrides = li
 
   if (!is.null(cruces)) {
     if (!is.character(cruces) || length(cruces) != 1L || !nzchar(trimws(cruces))) {
-      .plan_spec_abort("`cruces` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruces` debe ser NULL o character(1) no vacío.")
     }
     cruces <- trimws(cruces)
   }
@@ -2160,7 +2160,7 @@ p_barras_categoricas <- function(
     ...
 ) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
   titulo <- .ppt_norm_text1(titulo, blank = NULL)
@@ -2215,7 +2215,7 @@ p_barras_apiladas <- function(var, titulo = NULL, cruces = NULL, overrides = lis
                               mostrar_significancia = NULL, significancia_alpha = NULL, invertir_barras = NULL,
                               excluir_grupos = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
 
@@ -2223,7 +2223,7 @@ p_barras_apiladas <- function(var, titulo = NULL, cruces = NULL, overrides = lis
 
   if (!is.null(cruces)) {
     if (!is.character(cruces) || length(cruces) != 1L || !nzchar(trimws(cruces))) {
-      .plan_spec_abort("`cruces` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruces` debe ser NULL o character(1) no vacío.")
     }
     cruces <- trimws(cruces)
   }
@@ -2351,13 +2351,13 @@ p_barras_multiapiladas <- function(
   if (is.list(cruces) && !length(cruces)) cruces <- NULL
   if (!is.null(cruces)) {
     if (!is.character(cruces) || length(cruces) != 1L || !nzchar(trimws(cruces))) {
-      .plan_spec_abort("`cruces` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruces` debe ser NULL o character(1) no vacío.")
     }
     cruces <- trimws(cruces)
   }
 
   if (!is.numeric(wrap_y) || length(wrap_y) != 1L || !is.finite(wrap_y) || wrap_y < 10) {
-    .plan_spec_abort("`wrap_y` debe ser numerico (>=10).")
+    .plan_spec_abort("`wrap_y` debe ser numérico (>=10).")
   }
 
   # NOTE: top2box_codes se deja por compatibilidad futura; por ahora se usa top2box_labels
@@ -2373,7 +2373,7 @@ p_barras_multiapiladas <- function(
   }
   if (!is.null(top2box_labels)) {
     if (!is.character(top2box_labels)) {
-      .plan_spec_abort("`top2box_labels` debe ser NULL o character() no vacio.")
+      .plan_spec_abort("`top2box_labels` debe ser NULL o character() no vacío.")
     }
     top2box_labels <- trimws(top2box_labels)
     top2box_labels <- top2box_labels[nzchar(top2box_labels)]
@@ -2396,7 +2396,7 @@ p_barras_multiapiladas <- function(
   }
   if (!is.null(titulos_grupo)) {
     if (!is.character(titulos_grupo) || !length(titulos_grupo)) {
-      .plan_spec_abort("`titulos_grupo` debe ser NULL o character() no vacio.")
+      .plan_spec_abort("`titulos_grupo` debe ser NULL o character() no vacío.")
     }
     titulos_grupo <- trimws(titulos_grupo)
     titulos_grupo <- titulos_grupo[nzchar(titulos_grupo)]
@@ -2433,7 +2433,7 @@ p_barras_multiapiladas <- function(
 
   if (identical(modo, "multilista")) {
     if (!is.list(bloques) || !length(bloques)) {
-      .plan_spec_abort("modo='multilista': `bloques` debe ser una lista no vacia.")
+      .plan_spec_abort("modo='multilista': `bloques` debe ser una lista no vacía.")
     }
 
     bloques_norm <- lapply(seq_along(bloques), function(i) {
@@ -2529,7 +2529,7 @@ p_barras_multiapiladas <- function(
     if (!is.character(vars) || length(vars) < 1L) .plan_spec_abort("modo='var': `vars` debe ser character() con >= 1 variable.")
     vars <- trimws(vars)
     vars <- vars[nzchar(vars)]
-    if (!length(vars)) .plan_spec_abort("modo='var': `vars` quedo vacio luego de limpiar.")
+    if (!length(vars)) .plan_spec_abort("modo='var': `vars` quedó vacío luego de limpiar.")
     # Una sola pregunta repetida en cada público es una premisa entre públicos: va como `var_cruce` de un tema, que
     # admite hasta nueve barras y conserva el orden de los públicos (graficos_multiapiladas_tope.R). Los rótulos por
     # fila de `var` nombraban públicos; en `var_cruce` cada fila lleva el nombre de su base.
@@ -2590,27 +2590,27 @@ p_barras_multiapiladas <- function(
       if (length(vars) < 1L) .plan_spec_abort("modo='var_cruce': `vars` debe ser character() con >= 1 variable.")
       vars <- trimws(vars)
       vars <- vars[nzchar(vars)]
-      if (!length(vars)) .plan_spec_abort("modo='var_cruce': `vars` quedo vacio luego de limpiar.")
+      if (!length(vars)) .plan_spec_abort("modo='var_cruce': `vars` quedó vacío luego de limpiar.")
 
       if (is.null(cruces)) .plan_spec_abort("modo='var_cruce': `cruces` es obligatorio (character(1)).")
     } else if (is.list(vars)) {
-      if (!length(vars)) .plan_spec_abort("modo='var_cruce': `vars` no puede ser una lista vacia.")
+      if (!length(vars)) .plan_spec_abort("modo='var_cruce': `vars` no puede ser una lista vacía.")
       if (is.null(names(vars)) || any(!nzchar(trimws(names(vars))))) {
         .plan_spec_abort("modo='var_cruce': cuando `vars` es lista, debe ser una lista nombrada.")
       }
       names(vars) <- trimws(names(vars))
       vars <- vars[nzchar(names(vars))]
-      if (!length(vars)) .plan_spec_abort("modo='var_cruce': `vars` quedo vacio luego de limpiar.")
+      if (!length(vars)) .plan_spec_abort("modo='var_cruce': `vars` quedó vacío luego de limpiar.")
 
       vars <- lapply(vars, function(x) {
         x <- .ppt_as_chr_vec(x)
         if (!is.character(x) || !length(x)) {
-          .plan_spec_abort("modo='var_cruce': cada bloque de `vars` debe ser character() no vacio.")
+          .plan_spec_abort("modo='var_cruce': cada bloque de `vars` debe ser character() no vacío.")
         }
         x <- trimws(x)
         x <- x[nzchar(x)]
         if (!length(x)) {
-          .plan_spec_abort("modo='var_cruce': un bloque de `vars` quedo vacio luego de limpiar.")
+          .plan_spec_abort("modo='var_cruce': un bloque de `vars` quedó vacío luego de limpiar.")
         }
         x
       })
@@ -2645,7 +2645,7 @@ p_barras_multiapiladas <- function(
 
   # modo == "cruce"
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("modo='cruce': `var` debe ser character(1) no vacio.")
+    .plan_spec_abort("modo='cruce': `var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
 
@@ -2689,7 +2689,7 @@ p_pie <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
                   overrides = list(), base = list(), filtros = list(), orden_categorias = NULL,
                   casos_leyenda = NULL, excluir_opciones = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
   # top_k/etiqueta_otros existian solo como formals del graficador: sin
@@ -2731,7 +2731,7 @@ p_donut <- function(var, titulo = NULL, top_k = NULL, etiqueta_otros = NULL,
                   overrides = list(), base = list(), filtros = list(), orden_categorias = NULL,
                   al_centro = NULL, frase_centro = NULL, casos_leyenda = NULL, excluir_opciones = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
   # top_k/etiqueta_otros existian solo como formals del graficador: sin
@@ -2787,7 +2787,7 @@ p_nube_palabras <- function(
     mostrar_ranking = NULL
 ) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
   # La UI curaba max_palabras/min_chars pero el puente payload->constructor
@@ -2801,7 +2801,7 @@ p_nube_palabras <- function(
 
   if (!is.null(parent_var)) {
     if (!is.character(parent_var) || length(parent_var) != 1L || !nzchar(trimws(parent_var))) {
-      .plan_spec_abort("`parent_var` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`parent_var` debe ser NULL o character(1) no vacío.")
     }
     parent_var <- trimws(parent_var)
   }
@@ -2840,7 +2840,7 @@ p_nube_palabras <- function(
 #' @export
 p_citas <- function(var, citas_aprobadas = NULL, max_citas = 5L, titulo = NULL, filtros = list(), overrides = list(),
                     base = list(), var_persona = NULL) {
-  if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) .plan_spec_abort("`var` debe ser character(1) no vacio.")
+  if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) .plan_spec_abort("`var` debe ser character(1) no vacío.")
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
   ap <- .citas_aprobadas_normalizar(citas_aprobadas)   # ids sueltos u objetos {id, texto, sic} (texto_citas.R)
@@ -2880,7 +2880,7 @@ p_citas <- function(var, citas_aprobadas = NULL, max_citas = 5L, titulo = NULL, 
              n = "N", frecuencia = "N", conteo = "N", pct = "pct", porcentaje = "pct")
   clave <- if (m %in% canonicas) m else alias[tolower(m)]
   if (is.na(clave) || !nzchar(m)) {
-    .plan_spec_abort(sprintf("`metrica` debe ser una de %s (o media, mediana, porcentaje); se recibio «%s».", paste(canonicas, collapse = ", "), m))
+    .plan_spec_abort(sprintf("`metrica` debe ser una de %s (o media, mediana, porcentaje); se recibió «%s».", paste(canonicas, collapse = ", "), m))
   }
   unname(clave)
 }
@@ -2909,14 +2909,14 @@ p_numerico <- function(
 
   if (!is.null(var)) {
     if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-      .plan_spec_abort("`var` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`var` debe ser NULL o character(1) no vacío.")
     }
     var <- trimws(var)
   }
 
   if (!is.null(cruce)) {
     if (!is.character(cruce) || length(cruce) != 1L || !nzchar(trimws(cruce))) {
-      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacío.")
     }
     cruce <- trimws(cruce)
   }
@@ -2979,13 +2979,13 @@ p_histograma <- function(
     ...
 ) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
 
   if (!is.null(grupo)) {
     if (!is.character(grupo) || length(grupo) != 1L || !nzchar(trimws(grupo))) {
-      .plan_spec_abort("`grupo` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`grupo` debe ser NULL o character(1) no vacío.")
     }
     grupo <- trimws(grupo)
   }
@@ -3059,13 +3059,13 @@ p_boxplot <- function(
 ) {
   modo_semaforo <- .dim_normalize_semaforo_modo(modo_semaforo)
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
 
   if (!is.null(cruce)) {
     if (!is.character(cruce) || length(cruce) != 1L || !nzchar(trimws(cruce))) {
-      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacío.")
     }
     cruce <- trimws(cruce)
   }
@@ -3084,20 +3084,20 @@ p_boxplot <- function(
   if (!is.null(tamano_promedio)) {
     tamano_promedio <- suppressWarnings(as.numeric(tamano_promedio)[1])
     if (!is.finite(tamano_promedio) || is.na(tamano_promedio) || tamano_promedio <= 0) {
-      .plan_spec_abort("`tamano_promedio` debe ser NULL o numerico positivo.")
+      .plan_spec_abort("`tamano_promedio` debe ser NULL o numérico positivo.")
     }
   }
   if (!is.null(cortes_chip)) {
     cortes_chip <- suppressWarnings(as.numeric(cortes_chip))
     cortes_chip <- cortes_chip[is.finite(cortes_chip)]
     if (length(cortes_chip) < 2L) {
-      .plan_spec_abort("`cortes_chip` debe ser NULL o numerico con al menos 2 valores.")
+      .plan_spec_abort("`cortes_chip` debe ser NULL o numérico con al menos 2 valores.")
     }
     cortes_chip <- sort(unique(cortes_chip))[1:2]
   }
   if (!is.null(chip_colores)) {
     if (!is.atomic(chip_colores) || !length(chip_colores)) {
-      .plan_spec_abort("`chip_colores` debe ser NULL o vector atomico no vacio.")
+      .plan_spec_abort("`chip_colores` debe ser NULL o vector atomico no vacío.")
     }
     chip_colores <- as.character(chip_colores)
     if (length(chip_colores) < 3L) {
@@ -3177,13 +3177,13 @@ p_media_rango <- function(
 ) {
   modo_semaforo <- .dim_normalize_semaforo_modo(modo_semaforo)
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("`var` debe ser character(1) no vacio.")
+    .plan_spec_abort("`var` debe ser character(1) no vacío.")
   }
   var <- trimws(var)
 
   if (!is.null(cruce)) {
     if (!is.character(cruce) || length(cruce) != 1L || !nzchar(trimws(cruce))) {
-      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacío.")
     }
     cruce <- trimws(cruce)
   }
@@ -3202,7 +3202,7 @@ p_media_rango <- function(
   if (!is.null(tamano_promedio)) {
     tamano_promedio <- suppressWarnings(as.numeric(tamano_promedio)[1])
     if (!is.finite(tamano_promedio) || is.na(tamano_promedio) || tamano_promedio <= 0) {
-      .plan_spec_abort("`tamano_promedio` debe ser NULL o numerico positivo.")
+      .plan_spec_abort("`tamano_promedio` debe ser NULL o numérico positivo.")
     }
   }
   if (!is.null(mostrar_ref_label) && !isTRUE(mostrar_ref_label) && !identical(mostrar_ref_label, FALSE)) {
@@ -3212,13 +3212,13 @@ p_media_rango <- function(
     cortes_chip <- suppressWarnings(as.numeric(cortes_chip))
     cortes_chip <- cortes_chip[is.finite(cortes_chip)]
     if (length(cortes_chip) < 2L) {
-      .plan_spec_abort("`cortes_chip` debe ser NULL o numerico con al menos 2 valores.")
+      .plan_spec_abort("`cortes_chip` debe ser NULL o numérico con al menos 2 valores.")
     }
     cortes_chip <- sort(unique(cortes_chip))[1:2]
   }
   if (!is.null(chip_colores)) {
     if (!is.atomic(chip_colores) || !length(chip_colores)) {
-      .plan_spec_abort("`chip_colores` debe ser NULL o vector atomico no vacio.")
+      .plan_spec_abort("`chip_colores` debe ser NULL o vector atomico no vacío.")
     }
     chip_colores <- as.character(chip_colores)
     if (length(chip_colores) < 3L) {
@@ -3296,7 +3296,7 @@ p_radar_tabla <- function(
 
   if (identical(modo, "sm")) {
     if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-      .plan_spec_abort("p_radar_tabla(modo='sm'): `var` debe ser character(1) no vacio.")
+      .plan_spec_abort("p_radar_tabla(modo='sm'): `var` debe ser character(1) no vacío.")
     }
     var <- trimws(var)
     if (!is.null(vars)) .plan_spec_abort("p_radar_tabla(modo='sm'): no usar `vars`.")
@@ -3314,26 +3314,26 @@ p_radar_tabla <- function(
         .plan_spec_abort("p_radar_tabla(modo='box'): `vars` debe ser character() con >=1 variable.")
       }
       vars <- trimws(vars); vars <- vars[nzchar(vars)]
-      if (!length(vars)) .plan_spec_abort("p_radar_tabla(modo='box'): `vars` quedo vacio.")
+      if (!length(vars)) .plan_spec_abort("p_radar_tabla(modo='box'): `vars` quedó vacío.")
     } else if (is.list(vars)) {
       if (!length(vars)) {
-        .plan_spec_abort("p_radar_tabla(modo='box'): `vars` no puede ser una lista vacia.")
+        .plan_spec_abort("p_radar_tabla(modo='box'): `vars` no puede ser una lista vacía.")
       }
       if (is.null(names(vars)) || any(!nzchar(trimws(names(vars))))) {
         .plan_spec_abort("p_radar_tabla(modo='box'): cuando `vars` es lista, debe ser una lista nombrada.")
       }
       names(vars) <- trimws(names(vars))
       vars <- vars[nzchar(names(vars))]
-      if (!length(vars)) .plan_spec_abort("p_radar_tabla(modo='box'): `vars` quedo vacio luego de limpiar.")
+      if (!length(vars)) .plan_spec_abort("p_radar_tabla(modo='box'): `vars` quedó vacío luego de limpiar.")
 
       vars <- lapply(vars, function(x) {
         if (!is.character(x) || !length(x)) {
-          .plan_spec_abort("p_radar_tabla(modo='box'): cada bloque de `vars` debe ser character() no vacio.")
+          .plan_spec_abort("p_radar_tabla(modo='box'): cada bloque de `vars` debe ser character() no vacío.")
         }
         x <- trimws(x)
         x <- x[nzchar(x)]
         if (!length(x)) {
-          .plan_spec_abort("p_radar_tabla(modo='box'): un bloque de `vars` quedo vacio luego de limpiar.")
+          .plan_spec_abort("p_radar_tabla(modo='box'): un bloque de `vars` quedó vacío luego de limpiar.")
         }
         x
       })
@@ -3354,7 +3354,7 @@ p_radar_tabla <- function(
 
   if (!is.null(cruce)) {
     if (!is.character(cruce) || length(cruce) != 1L || !nzchar(trimws(cruce))) {
-      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacio.")
+      .plan_spec_abort("`cruce` debe ser NULL o character(1) no vacío.")
     }
     cruce <- trimws(cruce)
   }
@@ -3363,7 +3363,7 @@ p_radar_tabla <- function(
 
   if (!is.null(top_n)) {
     if (!is.numeric(top_n) || length(top_n) != 1L || !is.finite(top_n) || top_n < 3) {
-      .plan_spec_abort("`top_n` debe ser numerico >= 3 (o NULL).")
+      .plan_spec_abort("`top_n` debe ser numérico >= 3 (o NULL).")
     }
     top_n <- as.integer(top_n)
   }

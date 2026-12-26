@@ -194,7 +194,7 @@ export function CalculoDisenoTab({
         <p className="cmv2-calc-diseno-nota">
           <Sigma size={13} aria-hidden="true" />
           {/* En un span: la nota es flex con gap y cada nodo de texto suelto quedaba separado de "Propuestas". */}
-          <span>Aquí se regulan los parámetros; la cifra se ejecuta en <strong>Propuestas</strong>.</span>
+          <span>Aquí se regulan los parámetros. La cifra se ejecuta en <strong>Propuestas</strong>.</span>
         </p>
       </Panel>
 
@@ -208,7 +208,7 @@ export function CalculoDisenoTab({
           <SupuestoFila
             id="confianza"
             titulo="Confianza y precisión"
-            resumen="El z fija cuánta seguridad exige el diseño; el margen de error, qué tan fina debe ser la lectura."
+            resumen="El z fija cuánta seguridad exige el diseño. El margen de error, qué tan fina debe ser la lectura."
             popover={
               <>
                 <strong>Precisión</strong>
@@ -240,7 +240,7 @@ export function CalculoDisenoTab({
           <SupuestoFila
             id="p"
             titulo="Proporción esperada (p)"
-            resumen="Qué tan frecuente esperamos el fenómeno que medimos; define la varianza p·(1−p) de la fórmula."
+            resumen="Qué tan frecuente esperamos el fenómeno que medimos. Define la varianza p·(1−p) de la fórmula."
             popover={
               <>
                 <strong>Variabilidad</strong>
@@ -258,7 +258,7 @@ export function CalculoDisenoTab({
               <>
                 <CurvaP p={pT} pFacultades={pF} />
                 <p className="cmv2-calc-svg-nota">
-                  La varianza p·(1−p) es máxima en 0.5; con p = {fmtDecimal(pT, 2)} Universidad
+                  La varianza p·(1−p) es máxima en 0.5. Con p = {fmtDecimal(pT, 2)} Universidad
                   trabaja con {fmtDecimal(4 * pT * (1 - pT) * 100, 0)} % de esa exigencia.
                 </p>
               </>
@@ -268,7 +268,7 @@ export function CalculoDisenoTab({
           <SupuestoFila
             id="deff"
             titulo="Efecto de diseño (deff)"
-            resumen="Encuestar cursos-horario completos agrupa estudiantes parecidos; el deff compensa esa pérdida de información."
+            resumen="Encuestar cursos-horario completos agrupa estudiantes parecidos. El deff compensa esa pérdida de información."
             popover={
               <>
                 <strong>Variabilidad por conglomerados</strong>

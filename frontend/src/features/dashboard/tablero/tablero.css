@@ -347,7 +347,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-chrome-commandbar-gap);
   margin-left: auto;
 }
 
@@ -367,9 +367,6 @@
   .tablero-barra-lienzo-sel:not(.is-pagina) ~ .tablero-barra-lienzo-extremo :is(.tablero-sin-terminar-texto, .tablero-practicas-texto) { display: none; }
   .tablero-barra-lienzo-sel:not(.is-pagina) ~ .tablero-barra-lienzo-extremo :is(.tablero-sin-terminar-cifra, .tablero-practicas-cifra) { display: inline; }
 }
-
-/* Dos botones con borde nunca van pegados. */
-.tablero-barra-lienzo-extremo > .tablero-acomodar + .tablero-acomodar { margin-left: var(--pulso-space-1); }
 
 @media (hover: hover) {
   .tablero-barra-lienzo .pulso-button.is-peligro:hover {

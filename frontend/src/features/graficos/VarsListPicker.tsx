@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -55,18 +56,18 @@ export default function VarsListPicker({ value, onChange }: Props) {
   }, [open]);
 
   const options = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     return variables
       .map((variable) => toOption(variable, multi))
       .filter((variable) => {
         if (!q) return true;
         return (
-          variable.ref.toLowerCase().includes(q) ||
-          variable.name.toLowerCase().includes(q) ||
-          variable.label.toLowerCase().includes(q) ||
-          safeText(variable.source).toLowerCase().includes(q) ||
-          safeText(variable.seccion).toLowerCase().includes(q) ||
-          safeText(variable.list_name).toLowerCase().includes(q)
+          paraBuscar(variable.ref).includes(q) ||
+          paraBuscar(variable.name).includes(q) ||
+          paraBuscar(variable.label).includes(q) ||
+          paraBuscar(safeText(variable.source)).includes(q) ||
+          paraBuscar(safeText(variable.seccion)).includes(q) ||
+          paraBuscar(safeText(variable.list_name)).includes(q)
         );
       });
   }, [multi, query, variables]);
