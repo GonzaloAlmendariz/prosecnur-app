@@ -91,7 +91,9 @@
     display: none;
   }
 
-  .visor[data-visor-vista="tablero"] .tb-solo-lector {
+  /* El nombre de la página, que en pantalla está en su pestaña. Las tablas equivalentes de cada gráfico siguen ocultas:
+     repetían las cifras encima del dibujo. */
+  .visor[data-visor-vista="tablero"] h2.tb-solo-lector {
     position: static;
     width: auto;
     height: auto;
@@ -99,6 +101,17 @@
     overflow: visible;
     clip: auto;
     clip-path: none;
+  }
+
+  /* Un bloque que en pantalla se desplaza tiene en papel todo su contenido: sin el borde desvanecido. */
+  .visor[data-visor-vista="tablero"] .tb-celda [data-desplaza] {
+    mask-image: none !important;
+  }
+
+  /* Las filas que vuelven al imprimir salen en su estado final, sin la animación de entrada. */
+  .visor[data-visor-vista="tablero"] .tb-celda * {
+    animation: none !important;
+    transition: none !important;
   }
 
   .tb-solo-papel {
@@ -115,5 +128,10 @@
   .visor[data-visor-vista="tablero"] .tb-celda {
     grid-column: auto !important;
     grid-row: auto !important;
+  }
+
+  /* Lo que ocupa todo el ancho en pantalla lo ocupa en papel: a media hoja, la última cifra de una fila salía cortada. */
+  .visor[data-visor-vista="tablero"] .tb-celda[data-entera] {
+    grid-column: 1 / -1 !important;
   }
 }

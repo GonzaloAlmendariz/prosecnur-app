@@ -86,10 +86,12 @@ export type PropsDeLaPagina = PaginaRenderProps & {
   /** Del tablero a la sala: "Foco" y "Presentar desde aquí" en cada bloque que una escena encuadra. */
   aLaSala?: SalidaALaSala | null;
   comparacion?: ComparacionDeLaPagina | null;
+  /** En papel no hay cómo abrir lo que no cabe: cada fila crece con su contenido, con su alto declarado como piso. */
+  altoDelContenido?: boolean;
 };
 
 /** Una celda de la página, con su ref (la cabecera del bloque recibe las acciones de la sala). */
-function Celda({ bloque, children, aLaSala, nombre, ...resto }: { bloque: Bloque; children: ReactNode; aLaSala: SalidaALaSala | null; nombre: string } & HTMLAttributes<HTMLDivElement> & { "data-bloque": string; "data-espera"?: string }) {
+function Celda({ bloque, children, aLaSala, nombre, ...resto }: { bloque: Bloque; children: ReactNode; aLaSala: SalidaALaSala | null; nombre: string } & HTMLAttributes<HTMLDivElement> & { "data-bloque": string; "data-entera"?: string; "data-espera"?: string }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const conSala = aLaSala !== null && aLaSala.ofrece(bloque);
   return (
@@ -157,7 +159,9 @@ export function PaginaRender(props: PropsDeLaPagina) {
   );
   // En una columna (teléfono) un ranking de ordenamiento crece con sus opciones: cada una suma la línea de su rótulo y
   // en el alto declarado las últimas quedaban fuera. No tiene vecinos a los que estirar.
-  const crecen = new Set([...(cmp ? comparados : []), ...(columnas === 1 ? bloques.filter((b) => b.consulta?.medida === "orden").map((b) => b.id) : [])]);
+  const crecen = props.altoDelContenido
+    ? new Set(bloques.map((b) => b.id))
+    : new Set([...(cmp ? comparados : []), ...(columnas === 1 ? bloques.filter((b) => b.consulta?.medida === "orden").map((b) => b.id) : [])]);
   const filas = crecen.size ? filasConComparados(bloques.map((b) => ({ id: b.id, fila: b.posicion.fila, alto: b.posicion.alto })), crecen) : null;
   return (
     <div
@@ -199,6 +203,7 @@ export function PaginaRender(props: PropsDeLaPagina) {
                 nombre={props.aLaSala ? tituloDelBloque(b, rotulosDelBloque(props.tablero, pagina, b)) : ""}
                 className={`tb-celda${bloqueEnFoco === b.id ? " is-foco" : ""}`}
                 data-bloque={b.id}
+                data-entera={p.ancho === columnas ? "" : undefined}
                 // La cifra a la vista es la del filtro anterior: la hoja atenúa el bloque hasta que llega la nueva.
                 data-espera={carga.estado === "listo" && carga.esperando ? "si" : undefined}
                 style={
