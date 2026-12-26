@@ -1080,10 +1080,11 @@
   text-align: right;
 }
 
+/* Cada cifra toma su ancho: "420 de 1,543" se montaba sobre la siguiente en tercios iguales. */
 .acr-pub-kvs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--pulso-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-3) var(--pulso-space-6);
 }
 
 /* ------------------------------------------------------------- Ventanas */

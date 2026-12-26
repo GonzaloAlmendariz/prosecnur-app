@@ -446,7 +446,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           abierto ? null : (
             <AccionesDelTablero
               buscar={conBuscar(tablero.paginas) ? <BuscarEnElTablero paginas={tablero.paginas} tituloDe={tituloDeBusqueda} abrirPagina={elegirPagina} /> : undefined}
-              pantalla={<BotonPantallaCompleta objetivo={contenedor} conRotulo />}
+              pantalla={<BotonPantallaCompleta objetivo={contenedor} />}
             />
           )
         }

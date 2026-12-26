@@ -89,17 +89,6 @@
   border-color: var(--pulso-module-fieldkit-border);
 }
 
-.rec-sec-importar-item.is-apagada {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.rec-sec-importar-item input {
-  accent-color: var(--pulso-module-fieldkit);
-  flex-shrink: 0;
-  margin: 2px 0 0;
-}
-
 .rec-sec-importar-texto {
   display: grid;
   gap: 1px;

@@ -13,7 +13,7 @@
 # Histórico: una re-finalización de limpieza borraba `codif_por_base[[base]]`
 # entero, destruyendo silenciosamente todo el catálogo de codificación de esa
 # base (el usuario quedaba "descodificado" aunque su data adaptada seguía viva).
-.codif_applied_cache_keys <- c("aplicado", "inst", "data")
+.codif_applied_cache_keys <- c("aplicado", "codigos_aplicados", "inst", "data")
 
 .codif_strip_applied_state <- function(entry) {
   if (!is.list(entry) || !length(entry)) return(entry)
@@ -355,7 +355,12 @@
 
 # Volver atrás es una operación de la misma cadena que promover: restituye la
 # base anterior e invalida aguas abajo, porque el insumo volvió a cambiar.
-limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
+limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codificacion = FALSE) {
+  if (isTRUE(retirar_codificacion)) {
+    madre <- tryCatch(.resolve_base_nombre(session_get(sid), base_nombre), error = function(e) NULL)
+    .limpieza_retirar_codificacion(sid, base_nombre)
+    if (!is.null(madre)) .limpieza_cascada_retirar_codificacion(sid, madre)
+  }
   if (isTRUE(.limpieza_codificada_sobre_la_limpia(sid, base_nombre))) {
     stop_api(409, "E_LIMPIEZA_REVERTIR_CODIFICADA",
              paste("No se revirtió la limpieza porque la base ya se codificó sobre la base limpia:",
@@ -927,6 +932,9 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
   }
   previa <- if (length(idx)) decisions[[idx[1]]] else NULL
   if (!is.null(scope)) {
+    # `restaurar`: deshacer devuelve la decisión tal como estaba. Los casos que tenía registrados se conservan de la
+    # versión que llega, no de la que se deshace.
+    if (isTRUE(payload$restaurar)) previa <- payload
     normalized <- .limpieza_registrar_casos_resueltos(
       normalized, previa, scope, now, incluir_nuevos = isTRUE(payload$incluir_casos_nuevos))
   }
@@ -1235,9 +1243,10 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
   }
 }
 
-.limpieza_decision_coverage <- function(scope, source_id, ready_hits, n_casos) {
+# `ajenas`: decisiones listas de otras reglas que resuelven el mismo valor (limpieza_hallazgos_coincidentes.R).
+.limpieza_decision_coverage <- function(scope, source_id, ready_hits, n_casos, ajenas = list()) {
   total <- as.integer(n_casos %||% 0L)
-  if (!length(ready_hits) || total <= 0L) {
+  if (!length(c(ready_hits, ajenas)) || total <= 0L) {
     return(list(covered = 0L, pending = max(0L, total), covers_all = FALSE))
   }
 
@@ -1253,6 +1262,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
     return(list(covered = total, pending = 0L, covers_all = TRUE))
   }
 
+  # Una ajena sin lista cubre solo las filas que su propia regla marca.
+  lista_ajena <- function(d) lista_de(d) %||% .limpieza_ids_marcados_con_marca(d, scope)
   explicit_ids <- unique(as.character(unlist(lapply(ready_hits, lista_de))))
   explicit_ids <- explicit_ids[!is.na(explicit_ids) & nzchar(explicit_ids)]
 
@@ -1263,13 +1274,14 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
   covered <- if (length(mapa$row_idx) && is.data.frame(df)) {
     cubiertas <- rep(FALSE, length(mapa$row_idx))
     numeracion_origen <- isTRUE(.limpieza_numeracion_auditada_es_origen(scope))
-    for (d in ready_hits) {
+    for (d in c(ready_hits, ajenas)) {
       r <- .limpieza_ids_por_marca(df, mapa$table, d$identificacion_casos)
       if (!isTRUE(r$aplicable)) next
       # Ids por número de fila de la numeración anterior que ya no se pueden
       # leer: no cubren nada (compararlos con los de hoy cubriría otra fila).
       if (.limpieza_decision_numeracion_anterior(d) && !numeracion_origen) next
-      cubiertas <- cubiertas | (r$ids[mapa$row_idx] %in% lista_de(d))
+      suyas <- if (any(vapply(ready_hits, identical, logical(1), d))) lista_de(d) else lista_ajena(d)
+      cubiertas <- cubiertas | (r$ids[mapa$row_idx] %in% suyas)
     }
     sum(cubiertas)
   } else {
@@ -1341,6 +1353,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
       planned_action_params = catalog$planned_action_params[[i]] %||% list()
     )
   })
+
+  queue <- .limpieza_unir_coincidentes(queue, scope, decisions)
 
   ord_pending <- vapply(queue, function(x) isTRUE(x$pending), logical(1))
   ord_cases <- vapply(queue, function(x) as.integer(x$n_casos %||% 0L), integer(1))
@@ -1680,6 +1694,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
 
   list(
     data = dplyr::select(data_out, -dplyr::any_of(c(".__case_id__", col_fila, .LIMPIEZA_COL_FILA_ORIGEN))),
+    # Fila del archivo recibido de cada caso que queda.
+    filas = .limpieza_filas_origen(original)[data_out[[col_fila]]],
     excluded_cases = if (length(excluded_cases_df)) excluded_cases_df else tibble::tibble(),
     replacements = if (length(replacements_log)) dplyr::bind_rows(replacements_log) else tibble::tibble(),
     imputations = if (length(imputations_log)) dplyr::bind_rows(imputations_log) else tibble::tibble(),
@@ -1736,7 +1752,16 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
 
 # La cuenta de antes medida sobre la base que se va a limpiar, cruzando por la
 # fila de origen con la tabla auditada.
-.limpieza_before_medido <- function(before, scope, data_raw) {
+.limpieza_before_medido <- function(before, scope, data_raw, desde_recibida = FALSE) {
+  if (isTRUE(desde_recibida)) {
+    # La auditoría pudo correr sobre la base ya limpia, sin los casos excluidos: el universo se mide en la recibida.
+    n <- as.integer(nrow(data_raw))
+    evaluadas <- as.integer(nrow(caso_valido_filtrar_evaluacion(data_raw, scope$operational_config)$data))
+    before$filas_base <- n
+    before$filas_evaluadas <- evaluadas
+    before$filas_fuera_universo <- n - evaluadas
+    return(before)
+  }
   aud <- .limpieza_tabla_auditada(scope, "principal")
   n <- as.integer(nrow(data_raw))
   fuera <- if (.limpieza_tiene_fila_origen(aud) && .limpieza_tiene_fila_origen(data_raw)) {
@@ -1777,7 +1802,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
     ))
   }
 
-  files <- .resolve_base_files(sid, base_nombre)
+  # Con la base ya cerrada se parte otra vez de la recibida (limpieza_base_recibida.R).
+  files <- .limpieza_archivos_de_partida(sid, base_nombre)
   inst <- leer_xlsform_limpieza(files$xlsform$path, verbose = FALSE)
   # La base que se limpia: sin el filtro de caso válido (ADR 0075, los casos
   # fuera del universo siguen en la base limpia), con su fila de origen.
@@ -1786,7 +1812,7 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
     ext = files$data_ext,
     instrumento = inst
   )$principal
-  before <- .limpieza_before_medido(before, scope, data_raw)
+  before <- .limpieza_before_medido(before, scope, data_raw, desde_recibida = files$promovida)
   apply_out <- .limpieza_apply_decisions_to_data(data_raw, scope, ready, inst = inst)
   plan_final <- .limpieza_effective_plan(scope, inst = inst, decisions = ready)
 
@@ -1827,7 +1853,8 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL) {
     impact = impact,
     residual_final = if (!is.null(ev_after) && !is.null(ev_after$resumen)) .plan_rows_preview(utils::head(ev_after$resumen, 500L), n = 500L) else list(),
     decisions_ready = length(ready),
-    data_final = apply_out$data,
+    # Lleva en un atributo la fila del archivo recibido de cada caso (limpieza_base_recibida.R).
+    data_final = structure(apply_out$data, filas_recibidas = apply_out$filas),
     evaluacion_final = ev_after,
     logs = list(
       excluded_cases = apply_out$excluded_cases,
@@ -1950,13 +1977,15 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
   # restituiría (limpieza_tablas_dependientes.R).
   .limpieza_cascada_exigir_tabla_libre(sid, base_nombre)
   decisions <- scope$limpieza_draft %||% list()
-  queue <- .limpieza_build_decision_queue(scope, decisions)
+  queue <- .limpieza_cola_unida(.limpieza_build_decision_queue(scope, decisions))
   pending <- Filter(function(x) isTRUE(x$pending), queue)
   if (length(queue) > 0L && length(pending) > 0L) {
     stop_api(409, "E_LIMPIEZA_PENDING", "Todavía hay inconsistencias pendientes de decisión.")
   }
 
+  .limpieza_exigir_recibida(.limpieza_archivos_de_partida(sid, base_nombre))
   preview <- .limpieza_simulate(sid, base_nombre, scope, decisions)
+  filas_finales <- attr(preview$data_final, "filas_recibidas", exact = TRUE)
   summary <- .limpieza_build_summary(scope, queue, decisions, preview)
 
   s <- session_get(sid)
@@ -1970,7 +1999,7 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
   # columnas de su origen; no la tabla de trabajo de Validación.
   # Sin decisiones listas `preview$data_final` es NULL y rige el origen tal cual
   # (limpieza_cierre_base.R). Una base sin columnas corta aquí, antes de escribir.
-  files_origen <- tryCatch(.resolve_base_files(sid, base_nombre), error = function(e) NULL)
+  files_origen <- tryCatch(.limpieza_archivos_de_partida(sid, base_nombre), error = function(e) NULL)
   data_promovible <- .limpieza_base_a_promover(preview$data_final, files_origen)
   .limpieza_exigir_base_promovible(data_promovible, base_nombre)
   n_promocion <- .limpieza_n_promocion(data_promovible, preview$impact$cases_excluded)
@@ -1990,7 +2019,13 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
     .limpieza_cascada_plan(sid, madre_resuelta, data_promovible)
   } else list(ok = TRUE, motivo = "", tablas = list())
   bloqueo <- if (!isTRUE(plan_cascada$ok)) plan_cascada$motivo else ""
-  linaje_limpieza <- .limpieza_promover_base(
+  # Un cierre que deja la misma base no la promueve de nuevo ni pide rehacer lo que ya se apoya en ella.
+  sin_cambios <- !nzchar(bloqueo) && .limpieza_cierre_sin_cambios(sid, base_nombre, data_promovible)
+  if (!nzchar(bloqueo) && !sin_cambios) {
+    .limpieza_retirar_codificacion(sid, base_nombre)
+    if (!is.null(madre_resuelta)) .limpieza_cascada_retirar_codificacion(sid, madre_resuelta)
+  }
+  linaje_limpieza <- if (sin_cambios) .limpieza_linaje_vigente(sid, base_nombre) else .limpieza_promover_base(
     sid = sid, base_nombre = base_nombre, clean_meta = clean_meta,
     source_fid = if (!is.null(files_origen)) files_origen$data$file_id else NULL,
     n_antes = n_promocion$n_antes,
@@ -1998,7 +2033,11 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
     n_columnas = ncol(data_promovible),
     motivo_bloqueo = bloqueo
   )
-  cascada <- if (!nzchar(bloqueo) && length(plan_cascada$tablas)) .limpieza_cascada_promover(sid, madre_resuelta, plan_cascada) else list()
+  if (!sin_cambios && !nzchar(bloqueo)) {
+    validacion_scope_set(sid, base_nombre, .LIMPIEZA_CLAVE_FILAS, list(
+      file_id = as.character(clean_meta$file_id), filas = filas_finales %||% seq_len(nrow(data_promovible))))
+  }
+  cascada <- if (!sin_cambios && !nzchar(bloqueo) && length(plan_cascada$tablas)) .limpieza_cascada_promover(sid, madre_resuelta, plan_cascada) else list()
 
   limpieza_payload <- build_limpieza(scope, sid = sid, base_nombre = base_nombre, preview_override = preview)
   estudio_nombre <- .limpieza_estudio_nombre(session_get(sid))
@@ -2042,8 +2081,7 @@ limpieza_finalize <- function(sid, base_nombre, scope) {
 
   validacion_scope_set(sid, base_nombre, "limpieza_preview", preview)
   validacion_scope_set(sid, base_nombre, "limpieza_artifacts", artifacts)
-  if ((preview$impact$cases_excluded %||% 0L) > 0L ||
-      (preview$impact$cells_changed %||% 0L) > 0L) {
+  if (!sin_cambios) {
     .limpieza_invalidate_downstream(sid, base_nombre)
   }
 

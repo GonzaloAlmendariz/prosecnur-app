@@ -15,7 +15,7 @@ async function settle(times = 6) {
 
 // Backend R falso: responde open, warmup, jobs, status, save y close. El estado
 // de cada job lo decide la prueba con `finishJob`.
-function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {}, ocupados = new Set() } = {}) {
+function createFakeWorld({ dirty = {}, copias = {}, failOpen = new Set(), colores = {}, ocupados = new Set() } = {}) {
   const calls = [];
   const jobs = new Map();
   const spawned = [];
@@ -38,7 +38,7 @@ function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {}, ocupa
       return {
         status: 200,
         headers: { "x-pulso-session": newSid },
-        body: { ok: true, session_id: newSid, project_path: body.path, manifest: { project_name: `Estudio ${body.path}` } },
+        body: { ok: true, session_id: newSid, project_path: copias[body.path] || body.path, recuperado: Boolean(copias[body.path]), manifest: { project_name: `Estudio ${body.path}` } },
       };
     }
     if (method === "POST" && urlPath === "/api/session?fresh=1") {
@@ -468,4 +468,17 @@ test("un motor detenido fuera de la ventana no interrumpe, y sin resumen no se i
   assert.equal(byPath(hosts, "/p/a.pulso").error, "El motor de este proyecto se detuvo.");
   assert.equal(textoMotorDetenido(null), "");
   assert.equal(textoMotorDetenido({ guardadoEn: "", sinGuardar: false, cambios: [] }), "No había cambios sin guardar.");
+});
+
+test("una copia automática queda registrada con la ruta de su archivo original", async () => {
+  const world = createFakeWorld({ copias: { "/app/recuperacion/copia_1.pulso": "/p/a.pulso" } });
+  const recientes = [];
+  const hosts = createProjectHosts({ ...world.deps, recordRecent: (ruta) => recientes.push(ruta) });
+  const abierto = await hosts.open("/app/recuperacion/copia_1.pulso");
+  await settle();
+  assert.equal(abierto.ok, true);
+  assert.equal(hosts.list()[0].path, "/p/a.pulso");
+  assert.deepEqual(recientes, ["/p/a.pulso"]);
+  // Abrir el archivo original enfoca el proyecto ya abierto en vez de abrirlo dos veces.
+  assert.equal((await hosts.open("/p/a.pulso")).id, abierto.id);
 });

@@ -58,7 +58,7 @@ export function MapaBasesBoton({ disabled }: { disabled?: boolean }) {
     <PulsoButton
       variant="secondary"
       className="pulso-equiv-btn"
-      onClick={panel.abrir}
+      onClick={panel.abrirEnInicio}
       disabled={disabled}
       aria-haspopup="dialog"
       data-mapa-bases-abrir

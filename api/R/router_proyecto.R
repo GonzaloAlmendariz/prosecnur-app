@@ -153,7 +153,7 @@ mount_proyecto <- function(pr) {
       if (is.na(src_path) || !nzchar(src_path)) {
         stop_api(400, "E_NO_PATH", "Pasa 'path' en el body con la ruta al .pulso a abrir.")
       }
-      result <- load_pulso(src_path)
+      result <- .pulso_abrir(src_path)   # reconoce una copia automática (project_pulso_recuperacion.R)
       in_place <- isTRUE(body$in_place) || isTRUE(body$replace_current) || isTRUE(body$into_current)
       current_sid <- session_header(req)
       if (isTRUE(in_place) && !is.null(current_sid) && nzchar(current_sid)) {

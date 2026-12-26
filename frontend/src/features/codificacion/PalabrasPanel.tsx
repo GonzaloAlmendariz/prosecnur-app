@@ -7,10 +7,12 @@
 // «Guardar» van en la barra, fuera del scroll, para que sigan a mano en una lista larga.
 
 import { useId } from "react";
+import { RadioDeTarjeta } from "../../components/RadioDeTarjeta";
 import { useInRouterContext } from "react-router-dom";
 import type { FraseDetectada, PalabraReconocida } from "../../api/textoAbierto";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { ErrorBlock, LoadingBlock } from "../../components/States";
 import { enumerar } from "../../lib/enumerar";
 import { formatoConteo } from "../../lib/formatoNumero";
@@ -51,9 +53,9 @@ export function readinessPalabras(estado: EstadoPalabras): string {
 export function PalabrasBoton() {
   const panel = usePanelDireccionable(PANEL_PALABRAS);
   return (
-    <PulsoButton variant="secondary" size="sm" onClick={panel.abrir} aria-haspopup="dialog" data-plf-abrir="palabras">
+    <PulsoButton variant="secondary" size="sm" onClick={panel.abrir} aria-haspopup="dialog" title="Palabras" data-plf-abrir="palabras">
       <Tags size={14} aria-hidden="true" />
-      Palabras
+      <span className="pulso-cc-palabras-rotulo">Palabras</span>
     </PulsoButton>
   );
 }
@@ -127,9 +129,8 @@ export function PalabrasBarra({ estado, despachar, onGuardar }: BarraProps) {
           <legend>¿Cuál se muestra?</legend>
           <div className="pulso-cv2-pal-union-opciones">
             {estado.union.opciones.map((o) => (
-              <label key={o} className="pulso-cv2-pal-union-opcion">
-                <input
-                  type="radio"
+              <label key={o} className="pulso-tarjeta-de-opcion">
+                <RadioDeTarjeta
                   name={idRadios}
                   value={o}
                   checked={estado.union?.mostrar === o}
@@ -302,7 +303,7 @@ function GruposSeccion({ estado, despachar }: CuerpoProps) {
   );
 }
 
-// Misma fila que «Respuestas únicas» del estandarizador: check, texto, conteo debajo. El check alimenta «Unir» y
+// Misma fila que "Respuestas únicas" del estandarizador: interruptor, texto, conteo debajo. El interruptor alimenta «Unir» y
 // «Excluir» de la barra.
 function PalabraFila({ p, estado, despachar }: { p: PalabraReconocida } & CuerpoProps) {
   const grupo = grupoDePalabra(p, estado.borrador);
@@ -310,13 +311,14 @@ function PalabraFila({ p, estado, despachar }: { p: PalabraReconocida } & Cuerpo
   const marcada = estado.seleccion.includes(p.clave);
   return (
     // Toda la fila marca la palabra (es un `label`): en la demo del 16-12, un clic en la palabra no hacía nada y solo
-    // respondía la casilla.
+    // respondía el control.
     <label className={`pulso-cv2-resp-row${grupo ? " is-assigned" : ""}${marcada ? " is-marcada" : ""}`} data-qa-geometry-member="palabra">
-      <input
-        type="checkbox"
+      <PulsoSwitch
+        size="sm"
+        className="pulso-cod-interruptor"
         checked={marcada}
-        onChange={() => despachar({ tipo: "marcar", clave: p.clave })}
-        aria-label={`Marcar "${p.forma}"`}
+        onCheckedChange={() => despachar({ tipo: "marcar", clave: p.clave })}
+        ariaLabel={`Marcar "${p.forma}"`}
       />
       <div className="pulso-cv2-resp-main">
         <div className="pulso-cv2-resp-text">{p.forma}</div>

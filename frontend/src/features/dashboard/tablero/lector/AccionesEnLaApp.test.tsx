@@ -1,34 +1,16 @@
 // @vitest-environment happy-dom
 /**
- * La imagen de la página en la app lleva los logos de la identidad arriba, como la del visor (`VisorApp.tsx`,
- * `Encabezado.logos`).
+ * Acciones de la cabecera en la Vista previa: solo Pantalla completa, en su ícono (Gonzalo, 2026-12-22). Vistas se
+ * conserva para el tablero que ya tiene vistas guardadas y para su dirección.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { urlImagenTablero } from "../../../../api/dashboardTablero";
 import { normalizarTablero } from "../modelo/normalizar";
-import type { Pagina } from "../modelo/tipos";
+import type { Pagina, Tablero } from "../modelo/tipos";
 import { AccionesEnLaApp } from "./AccionesEnLaApp";
-import { imagenesDeLogos } from "./logosDeLaImagen";
-import type { Encabezado } from "./publicado/ExportarImagen";
-
-const pedidos: Encabezado[] = [];
-vi.mock("./publicado/ExportarImagen", async (original) => ({
-  ...(await original<typeof import("./publicado/ExportarImagen")>()),
-  imagenDeNodo: vi.fn(async (_nodo: HTMLElement, e: Encabezado) => {
-    pedidos.push(e);
-    return new Blob(["png"], { type: "image/png" });
-  }),
-}));
-vi.mock("../../../../components/entregables/entregaArchivo", () => ({ descargarLocal: vi.fn() }));
-// La dirección real lleva la sesión del navegador; aquí basta una por id.
-vi.mock("../../../../api/dashboardTablero", async (original) => ({
-  ...(await original<typeof import("../../../../api/dashboardTablero")>()),
-  urlImagenTablero: (id: string) => `/api/dashboard/tablero/imagenes/${id}`,
-}));
 
 const PAGINA: Pagina = { id: "p1", nombre: "Resultados", icono: "", base_datos: null, filtro: null, bloques: [] };
 
@@ -36,41 +18,37 @@ let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+  document.documentElement.requestFullscreen ??= async () => {};
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  pedidos.length = 0;
 });
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  Reflect.deleteProperty(document, "fullscreenEnabled");
 });
 
-describe("imagen de la página en la app", () => {
-  it("el encabezado lleva los logos de la identidad, en su orden", async () => {
-    const tablero = normalizarTablero({ identidad: { titulo: "Estudio", logos: [{ id: "logo-a", alt: "Logo A" }, { id: "logo-b", alt: "Logo B" }] } });
-    act(() =>
-      root.render(
-        <MemoryRouter>
-          <div className="tablero-diseno">
-            <div className="tb-pagina" />
-            <AccionesEnLaApp tablero={tablero} pagina={PAGINA} filtro={[]} rotulo={(v) => v} categoria={() => null} casos="1,283 casos en el estudio" />
-          </div>
-        </MemoryRouter>,
-      ),
-    );
-    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Imagen de la página"));
-    expect(boton).toBeDefined();
-    await act(async () => {
-      boton?.click();
-    });
-    expect(pedidos).toHaveLength(1);
-    const logos = pedidos[0].logos ?? [];
-    expect(logos.map((l) => l.getAttribute("src"))).toEqual([urlImagenTablero("logo-a"), urlImagenTablero("logo-b")]);
-    expect(logos.map((l) => l.alt)).toEqual(["Logo A", "Logo B"]);
+function nombres(tablero: Tablero): string[] {
+  act(() =>
+    root.render(
+      <MemoryRouter>
+        <AccionesEnLaApp tablero={tablero} pagina={PAGINA} filtro={[]} rotulo={(v) => v} categoria={() => null} />
+      </MemoryRouter>,
+    ),
+  );
+  return [...host.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "");
+}
+
+describe("acciones de la cabecera", () => {
+  it("un tablero de pocas páginas y sin vistas lleva solo Pantalla completa, sin rótulo a la vista", () => {
+    expect(nombres({ ...normalizarTablero({}), paginas: [PAGINA, { ...PAGINA, id: "p2" }] })).toEqual(["Pantalla completa"]);
+    expect(host.textContent).toBe("");
   });
 
-  it("sin logos en la identidad, la imagen va sin ellos", () => {
-    expect(imagenesDeLogos([], urlImagenTablero)).toEqual([]);
+  it("con vistas guardadas, el botón Vistas se conserva", () => {
+    const tablero: Tablero = { ...normalizarTablero({}), vistas: [{ id: "v1", nombre: "Mujeres", pagina: "p1", filtro: [] }] };
+    expect(nombres(tablero).some((n) => n.includes("Vistas"))).toBe(true);
   });
 });

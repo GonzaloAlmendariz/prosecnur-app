@@ -11,14 +11,15 @@ import { templateHistoryShortcut } from "../templateHistory";
 import { ESTADO_INICIAL_DEL_EDITOR, reducirEditor, revisionParaGuardar, type AccionDelEditor } from "./estadoEditor";
 import { estadoDelGuardado } from "./guardadoDeReceta";
 import { hayCambiosSinGuardar } from "./modeloEditor";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 const ESTADO_VIEJO = "E_COLLECTION_STATE_STALE";
 
 function mensajeDe(cause: unknown, fallback: string): string {
   if (cause instanceof ApiError && cause.code === ESTADO_VIEJO) {
-    return "Otro cambio del módulo se guardó antes. Vuelve a cargar la receta para no pisarlo.";
+    return "Otro cambio del módulo se guardó antes. Vuelve a cargar la ficha para no pisarlo.";
   }
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /** El PUT devuelve `noop` cuando la receta enviada es igual a la guardada. */
@@ -41,7 +42,7 @@ export async function guardarReceta(
       : null;
     return { type: "guardado-ok", template: result.template, noop: fueNoop(result), stateRevision };
   } catch (cause) {
-    return { type: "guardado-error", texto: mensajeDe(cause, "No se pudo guardar la receta.") };
+    return { type: "guardado-error", texto: mensajeDe(cause, "No se pudo guardar la ficha.") };
   }
 }
 
@@ -76,12 +77,12 @@ export function useRecetaDelEditor(opts: {
       // Sin receta no se inventa una: se guardaría sobre el estado real una
       // ficha que el motor nunca produjo.
       if (!result.template) {
-        dispatch({ type: "carga-error", mensaje: "No llegó la receta en uso; el editor no se abre para no guardar una inventada." });
+        dispatch({ type: "carga-error", mensaje: "No llegó el diseño de la ficha. Vuelve a cargarlo." });
         return;
       }
       dispatch({ type: "carga-ok", template: result.template });
     } catch (cause) {
-      if (vivo.current) dispatch({ type: "carga-error", mensaje: mensajeDe(cause, "No se pudo leer la receta.") });
+      if (vivo.current) dispatch({ type: "carga-error", mensaje: mensajeDe(cause, "No se pudo leer la ficha.") });
     }
   }, []);
 

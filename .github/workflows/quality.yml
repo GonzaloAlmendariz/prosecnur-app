@@ -273,8 +273,9 @@ jobs:
       # ratos entrega 100 KB por segundo: en una de cada cuatro corridas, alguna
       # máquina de pruebas tardó más de 9 minutos en quedar lista, y en una de
       # cada diez más de 22 (70 corridas, 2026-12-23). Los .deb se guardan por
-      # semana. apt compara versiones: usa los guardados que sigan vigentes y
-      # baja los demás, así que sin caché todo funciona igual, solo más lento.
+      # semana, y la primera corrida de cada una parte de los de la anterior. apt
+      # compara versiones: usa los guardados que sigan vigentes y baja los demás,
+      # así que sin caché todo funciona igual, solo más lento.
       # Los jobs que siguen repiten estos pasos con su alias (`*`).
       - &apt-carpeta
         name: Keep downloaded Ubuntu packages
@@ -282,6 +283,7 @@ jobs:
           mkdir -p "$HOME/apt-debs/partial"
           echo "Dir::Cache::archives \"$HOME/apt-debs/\";" | sudo tee /etc/apt/apt.conf.d/99apt-debs
           echo "SEMANA=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+          echo "SEMANA_ANTERIOR=$(date -u -d '7 days ago' +%G-%V)" >> "$GITHUB_ENV"
 
       - &apt-guardados
         name: Restore Ubuntu packages
@@ -290,6 +292,14 @@ jobs:
         with:
           path: ~/apt-debs/*.deb
           key: apt-${{ runner.os }}-${{ env.R_VERSION }}-${{ env.SEMANA }}
+
+      - &apt-anteriores
+        name: Restore last week's Ubuntu packages
+        if: steps.apt.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/apt-debs/*.deb
+          key: apt-${{ runner.os }}-${{ env.R_VERSION }}-${{ env.SEMANA_ANTERIOR }}
 
       - &setup-r
         name: Setup R
@@ -326,7 +336,8 @@ jobs:
             qpdf
 
       # Los de LibreOffice se bajan aquí sin instalarlos, para que las máquinas
-      # de pruebas también los encuentren.
+      # de pruebas también los encuentren. `autoclean` quita las versiones que
+      # Ubuntu ya reemplazó, para que lo guardado no crezca cada semana.
       - name: Download the packages the test machines add
         if: steps.apt.outputs.cache-hit != 'true'
         run: |
@@ -335,6 +346,7 @@ jobs:
             libreoffice-core \
             libreoffice-writer \
             libreoffice-impress
+          sudo apt-get autoclean
 
       - name: Save Ubuntu packages
         if: steps.apt.outputs.cache-hit != 'true'
@@ -385,6 +397,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - *apt-carpeta
       - *apt-guardados
+      - *apt-anteriores
       - *setup-r
       - *sistema-r
       - *libreria-r
@@ -423,6 +436,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - *apt-carpeta
       - *apt-guardados
+      - *apt-anteriores
       - *setup-r
       - *sistema-r
       - *libreria-r
@@ -461,11 +475,17 @@ jobs:
       # namespace instalado). Sin este paso, los tests de contrato HTTP que
       # disparan jobs reales se skipean en CI. Va sin compilar a bytecode, que
       # era casi todo el paso (de 3 a 4 minutos): `R CMD check` sí lo compila.
+      # La huella, igual que la deja el launcher, dice que el instalado es esta
+      # misma fuente. Sin ella, cada trabajo y cada servidor de las pruebas
+      # vuelve a cargar el código entero: el doble de memoria y 20 s más.
       - name: R CMD INSTALL (runtime de jobs)
         run: |
           R_LIB="$(Rscript -e 'cat(Sys.getenv("R_LIBS_USER"))')"
           mkdir -p "$R_LIB"
           R CMD INSTALL --no-docs --no-multiarch --no-byte-compile --library="$R_LIB" api
+          Rscript -e 'huella <- new.env()' \
+            -e 'sys.source("api/R/jobs_huella_fuente.R", huella)' \
+            -e 'stopifnot(huella$.jobs_marcar_instalado("api"))'
 
       # Corre todos los archivos de su parte aunque fallen, y al final lista
       # los rojos con su detalle.

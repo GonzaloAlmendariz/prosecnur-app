@@ -8,7 +8,8 @@ import { fmt } from "../rotulos";
 /**
  * Lo que la barra del modo territorial dice en todas las pestañas (§0): CORTE,
  * la píldora de estado y las insignias de Control y Avance. Una sola lectura
- * de avance en todo el modo (L20): `advance$validas / advance$meta`.
+ * de avance en todo el modo (L20): las que cuentan sobre la meta. Con envío
+ * por cuotas cuentan las que cierran una celda; sin él, `advance$validas`.
  */
 
 /**
@@ -20,7 +21,7 @@ import { fmt } from "../rotulos";
 export { corteCorto, estadoDelModo } from "../../../core/barraComun";
 
 /** `fueraDelFiltro`: la frase de las encuestas que el filtro de edad del envío deja fuera (Z21), si hay. */
-export type LecturaDelAvance = { cuentan: number; meta: number; fueraDelFiltro?: string; sinCuota?: number; faltan?: number } | null;
+export type LecturaDelAvance = { cuentan: number; meta: number; fueraDelFiltro?: string; sinCuota?: number; sinCelda?: number; faltan?: number } | null;
 
 /** La única lectura de avance del modo, del corte de avance del motor. */
 export function lecturaDelAvance(reports: MonitoreoTerritorialDashboard | null | undefined): LecturaDelAvance {
@@ -34,7 +35,7 @@ export function lecturaDelAvance(reports: MonitoreoTerritorialDashboard | null |
     cuentan,
     meta,
     ...(filtro ? { fueraDelFiltro: filtro } : {}),
-    ...(cabecera ? { sinCuota: cabecera.sinCuota, faltan: cabecera.faltan } : {}),
+    ...(cabecera ? { sinCuota: cabecera.sinCuota, sinCelda: cabecera.sinCelda, faltan: cabecera.faltan } : {}),
   };
 }
 
@@ -67,9 +68,10 @@ export function insigniasDelModo(
       lectura: [
         `${fmt(avance.cuentan)} casos que cuentan de una meta de ${fmt(avance.meta)}`,
         avance.faltan != null ? `faltan ${fmt(avance.faltan)} en las celdas de cuota` : "",
+        avance.sinCelda ? `${fmt(avance.sinCelda)} sin celda asignada` : "",
         avance.sinCuota ? `${fmt(avance.sinCuota)} sin cuota` : "",
         avance.fueraDelFiltro ?? "",
-      ].filter(Boolean).join("; "),
+      ].filter(Boolean).join(", "),
     };
   }
   return insignias;

@@ -192,14 +192,14 @@ collection_mail_correo_personal_sortear <- function(sid, semilla = NULL, rehacer
     if (!is.data.frame(sc)) next
     pend <- sc[sc$brazo == "personal" & sc$estado == "por_cargar", , drop = FALSE]
     if (!nrow(pend)) next
-    aud <- .mc_audience_build(session, c)
+    aud <- .metq_filtrar(session, c, .mc_audience_build(session, c))
     fila <- match(pend$clave, tolower(aud$emails))
     pend <- pend[!is.na(fila), , drop = FALSE]; fila <- fila[!is.na(fila)]
     if (!nrow(pend)) next
     merge <- lapply(aud$merge, function(v) v[fila])
     campanas[[length(campanas) + 1L]] <- list(
       campaign_id = c$campaign_id, emails = pend$correo, merge = merge, merge_names = aud$merge_names,
-      tag_publico = .mc_audience_tag(c), grupos = pend$grupo
+      tag_publico = .mc_audience_tag(session, c), grupos = pend$grupo
     )
   }
   if (!length(campanas)) {

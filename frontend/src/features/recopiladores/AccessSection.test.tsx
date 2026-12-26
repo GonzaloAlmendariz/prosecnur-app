@@ -57,17 +57,19 @@ function render(deployment: CollectionDeployment | null) {
 }
 
 describe("target Kobo — enlace personalizado", () => {
-  it("agrupa los campos del target en bloques con encabezado", () => {
+  it("la conexión se nombra en palabras del analista y lo interno va en el detalle técnico", () => {
     const markup = render(null);
-    expect(markup).toContain("Conexión");
-    expect(markup).toContain("Identidad del asset");
-    expect(markup).toContain("Personalización del enlace");
+    expect(markup).toContain("Identificador del formulario en Kobo");
+    expect(markup).not.toMatch(/Asset|Return URL|collector ID|survey</);
+    const detalle = markup.slice(markup.indexOf("Detalle técnico"));
+    expect(detalle).toContain("Perfil de conexión");
+    expect(detalle).toContain("Tipo de recurso en Kobo");
   });
 
   it("sin asset_uid guardado, el campo de personalizacion ofrece el nombre pelado", () => {
     const markup = render(null);
-    expect(markup).toContain("Campo de personalización (avanzado)");
-    expect(markup).toContain("Return URL");
+    expect(markup).toContain("Campo que recibe el código del aula");
+    expect(markup).toContain("Página al terminar la encuesta");
     expect(markup).toContain('placeholder="collectorID"');
   });
 
@@ -95,16 +97,16 @@ describe("H27 — procedencia del deployment_active deducido", () => {
     return renderToStaticMarkup(<AccessSection payload={payload} activeTab="canales" onState={() => undefined} />);
   }
 
-  it("con target.deployment_active deducido, la casilla sale marcada y con su procedencia", () => {
+  it("con target.deployment_active deducido, el interruptor sale encendido y con su procedencia", () => {
     const markup = renderDerivado(["target.deployment_active"]);
-    expect(markup).toMatch(/aria-describedby="rec-activo-deducido" checked=""/);
+    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-describedby="[^"]*rec-activo-deducido/);
     expect(markup).toContain("Deducido del último chequeo.");
     expect(markup).toContain(">Confirmar<");
   });
 
-  it("sin derivados, la casilla marcada es un dato observado y no lleva marca", () => {
+  it("sin derivados, el interruptor encendido es un dato observado y no lleva marca", () => {
     const markup = renderDerivado([]);
-    expect(markup).toContain('checked=""');
+    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"/);
     expect(markup).not.toContain("Deducido del último chequeo");
     expect(markup).not.toContain("rec-activo-deducido");
   });

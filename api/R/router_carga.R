@@ -519,7 +519,22 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
   stop_api(400, "E_UNSUPPORTED_EXT", sprintf("Extensión de datos no soportada: %s. Usa CSV, XLSX, XLS o SAV.", ext))
 }
 
-estudio_init_default_base <- function(sid, choice_code_maps) {
+#
+# `llega` dice qué archivo se acaba de subir. Con la base ya creada, solo ese
+# cambia: el otro es el que la base tiene (`carga_par_de_la_base()`), no el
+# último subido, que puede ser un listado de contactos. Las reglas propias y las
+# decisiones de limpieza se conservan (carga_conservar_trabajo.R).
+estudio_init_default_base <- function(sid, choice_code_maps, llega = c("ambos", "formulario", "respuestas")) {
+  llega <- match.arg(llega)
+  sin_mapas <- missing(choice_code_maps)
+  accion <- function() {
+    if (sin_mapas) .estudio_init_default_base(sid, llega = llega)
+    else .estudio_init_default_base(sid, choice_code_maps, llega)
+  }
+  carga_con_trabajo_conservado(sid, "default", accion)
+}
+
+.estudio_init_default_base <- function(sid, choice_code_maps, llega = "ambos") {
   session_before_init <- session_get(sid)
   tryCatch({
   s <- session_get(sid)
@@ -547,8 +562,9 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     return(invisible(FALSE))
   }
   # Última subida de cada tipo (orden de inserción del files store).
-  xls_meta <- xls_metas[[length(xls_metas)]]
-  dat_meta <- dat_metas[[length(dat_metas)]]
+  par <- carga_par_de_la_base(s, xls_metas[[length(xls_metas)]], dat_metas[[length(dat_metas)]], llega)
+  xls_meta <- par$formulario
+  dat_meta <- par$respuestas
 
   # Computar reportes (caros: parsea xlsform + lee data completa).
   # Con memoria por archivo, formulario y mapas (carga_lectura_memoria.R).
@@ -596,6 +612,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
       n_columnas      = as.integer(ncol(data_df))
     )
   }
+  session_set(sid, "carga_formulario_pendiente", NULL)
   base_variables_carga_registrar(sid, "default", retiro)
   if (tolower(as.character(dat_meta$ext %||% "")) %in% c("xlsx", "xls")) {
     .carga_xlsx_register_repeat_bases(sid, parent_base_name = "default")
@@ -1527,7 +1544,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
 
     if (length(candidates)) {
       child_name <- candidates[[1]]
-      estudio_replace_base_files(
+      estudio_reemplazar_conservando(
         sid, child_name,
         xlsform_file_id = inst_meta$file_id,
         data_file_id = data_meta$file_id,
@@ -1697,7 +1714,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     source_spec$previous_data_file_id <- .carga_chr1(base$data_file_id, "")
 
     estudio_preserve_original_base_files(sid, base_name)
-    estudio_replace_base_files(
+    estudio_reemplazar_conservando(
       sid,
       base_name,
       xlsform_file_id = inst_meta$file_id,

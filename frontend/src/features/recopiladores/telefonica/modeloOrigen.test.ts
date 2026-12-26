@@ -44,7 +44,7 @@ describe("status del barrido por clase", () => {
     expect(nuevo?.filter((s, i) => s.clase !== CATALOGO[i].clase)).toHaveLength(1);
   });
 
-  it("mover de clase conserva la definición de cada status", () => {
+  it("mover de clase conserva la definición de cada estado", () => {
     const nuevo = moverDeClase(CATALOGO, "apagado", "rechazo");
     expect(nuevo?.map((s) => s.definicion)).toEqual(CATALOGO.map((s) => s.definicion));
     // Lo que agrega la vista (el orden) no viaja al PUT.
@@ -70,7 +70,7 @@ describe("status del barrido por clase", () => {
   });
 });
 
-describe("definición de cada status", () => {
+describe("definición de cada estado", () => {
   const ESTANDAR: DefinicionEstandar[] = [
     { codigo: "no_barrido", status: "No barrido", definicion: "Estándar de no barrido." },
     { codigo: "rechazo", status: "Rechazo", definicion: "Personas que reportan no querer participar de la encuesta." },

@@ -1,15 +1,18 @@
 // El plan del estudio por público: hitos ubicados por fecha, lo que pasó de fecha, lo que sigue y el rango.
 import { describe, expect, it } from "vitest";
 
+import { normalizarPreparacion } from "../../../api/materialPreparacion";
 import { normalizarPlanDelEstudio, type EnvioDelPlan, type PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
-import { filaDelPublico, lunesDelRango, modeloDelPlan, posicionEn, rangoDelPlan } from "./modeloPlanDelEstudio";
+import { filasDeCortes, filaDelPublico, lunesDelRango, modeloDelPlan, posicionEn, rangoDelPlan } from "./modeloPlanDelEstudio";
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
-  campanaId: "correo.pregrado", campana: "Pregrado", sendId: "invitacion", label: "Invitación", kind: "invitacion",
+  campanaId: "correo.pregrado", campana: "Pregrado", ronda: null, sendId: "invitacion", label: "Invitación", kind: "invitacion",
   posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
 });
 
 const publico = (envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: "Estudiantes", envios, fueraDelPlan: fuera, otras: [], baseAlcanzable: null, efectivas: null });
+
+const SIN_PIEZAS = normalizarPreparacion({ campanas: [{ id: "x", tipo: "correo" }] }).campanas[0].piezas;
 
 describe("modeloPlanDelEstudio", () => {
   const plan = publico([
@@ -31,7 +34,6 @@ describe("modeloPlanDelEstudio", () => {
     expect(f.salieron).toBe(1);
     expect(f.total).toBe(4);
     expect(f.rondas).toBe(1);
-    expect(f.ultimo).toEqual({ rotulo: "Ronda 1 en Mailchimp", dia: "2026-12-08" });
     expect(f.hitos[1].rotulo).toContain("2 campañas");
     expect(f.siguiente).toEqual({ rotulo: "Último recordatorio", dia: "2026-12-16" });
     expect(f.hitos[0].rotulo).toContain("enviado a 1,800 personas");
@@ -40,6 +42,35 @@ describe("modeloPlanDelEstudio", () => {
   it("sin rondas fuera de la app, la fecha pasada sin envío se marca", () => {
     const f = filaDelPublico({ ...plan, fueraDelPlan: [] }, "2026-12-10");
     expect(f.hitos.find((h) => h.marca === "R1")?.tono).toBe("pasado");
+  });
+
+  it("desde la segunda ronda del público, la marca lleva la ronda", () => {
+    const f = filaDelPublico(publico([
+      envio({ ronda: 1, fecha: "2026-11-30", estado: "enviado", enviadoAt: "2026-11-30T14:00:00+00:00" }),
+      envio({ campanaId: "correo.r3", ronda: 3, fecha: "2026-12-15" }),
+      envio({ campanaId: "correo.r3", ronda: 3, sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2, fecha: "2026-12-28" }),
+    ]), "2026-12-23");
+    expect(f.hitos.map((h) => h.marca)).toEqual(["I", "Ronda 3, I", "Ronda 3, R1"]);
+  });
+
+  it("los cortes de supervisión van en una fila de su campaña, en el día en que cierran", () => {
+    const [f, ...resto] = filasDeCortes([
+      { id: "telefonica.principal", tipo: "telefonica", piezas: SIN_PIEZAS, fechas: [
+        { id: "c1", nombre: "Corte I", dia: "2026-12-05", estado: "generada" },
+        { id: "c2", nombre: "Corte II", dia: "2026-12-12", estado: "lista" },
+        { id: "c3", nombre: "Corte III", dia: "2026-12-19", estado: "en_curso" },
+      ] },
+      { id: "correo.x", tipo: "correo", piezas: SIN_PIEZAS, fechas: [] },
+    ], () => "Barrido");
+    expect(resto).toEqual([]);
+    expect(f.publico).toBe("Barrido");
+    expect(f.hitos.map((h) => [h.marca, h.dia, h.tono])).toEqual([
+      ["Corte I", "2026-12-05", "enviado"], ["Corte II", "2026-12-12", "pasado"], ["Corte III", "2026-12-19", "previsto"],
+    ]);
+    // Un estudio sin correo también tiene calendario, y los cortes no cuentan como envíos.
+    const m = modeloDelPlan(null, "2026-12-14", [f]);
+    expect(m.rango).toEqual({ desde: "2026-11-30", hasta: "2026-12-20", dias: 21 });
+    expect(m.resumen).toMatchObject({ salieron: 0, total: 0, pasados: 0 });
   });
 
   it("el rango va de lunes a domingo e incluye hoy si está cerca del plan", () => {

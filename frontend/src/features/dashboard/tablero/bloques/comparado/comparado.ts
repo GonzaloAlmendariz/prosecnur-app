@@ -32,6 +32,8 @@ export type GrupoComparado = Segmento & {
 export type FilaComparada = {
   codigo: string | null;
   etiqueta: string;
+  /** Lo que se escribe en la fila si es más corto que la etiqueta (la parte que distingue a la pregunta). */
+  rotulo?: string;
   /** La celda del Total (el gráfico sin comparar) para esta fila; `null` sin Total. */
   total: Celda | null;
 };

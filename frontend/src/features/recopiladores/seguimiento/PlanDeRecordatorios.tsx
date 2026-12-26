@@ -34,6 +34,7 @@ import {
   planConHora,
   type CeldaDelPlan,
   type FilaDeLaGrilla,
+  rotulosDeCampanas,
 } from "./modeloSeguimiento";
 import { IrA, hrefDeEnvios } from "./enlacesDeSeguimiento";
 import { cabeceraDeRonda, estadoDeCelda } from "./modeloTablero";
@@ -76,7 +77,7 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
     );
   }
 
-  const publicos = Object.fromEntries(estado.campanas.map((c) => [c.campaign_id, c.publico]));
+  const publicos = rotulosDeCampanas(estado.campanas);
   const grilla = grillaDelPlan(h, publicos);
   const p: Propuesta = propuesta ?? {
     fechas: fechasDelPlan(h), manana: "09:30", noche: "20:00", oficina_temprano: h.oficina_desde, oficina_media: "10:00",
@@ -170,7 +171,7 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
 
   const columnasDe = (ronda: number): PulsoTableColumna<FilaDeLaGrilla>[] => [
     {
-      id: "publico", encabezado: "Público", ancho: 200,
+      id: "publico", encabezado: "Campaña", ancho: 200,
       celda: (f) => (f.oficina ? <>{f.publico} <Chip>Oficina</Chip></> : f.publico),
       valor: (f) => f.publico,
     },

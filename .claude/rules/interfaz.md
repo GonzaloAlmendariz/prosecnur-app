@@ -7,7 +7,7 @@ paths:
 
 **Navegación (ADR 0044).** Cinco niveles: módulo, modo, sección, pestaña y panel. `src/lib/modules.ts` los declara y `src/lib/navegacion/direccion.ts` los lee y los escribe. La ruta es el módulo; lo demás va en `modo`, `seccion`, `pestana`, `panel` y `foco`. Toda vista se abre con un enlace y un panel nuevo usa `usePanelDireccionable`. Los nombres antiguos (`tab`, `stage`, `mesa`) se leen y nunca se escriben. Todos los módulos usan la barra superior común (ADR 0042).
 
-**Kit.** Antes de crear un control se busca en `src/components/`: `PulsoButton`, `PulsoSwitch` para todo sí o no, `PulsoTable`, `EstadoVacio`, `Alert`, `Dialog`. Colores con tokens `--pulso-*` (`src/app/tokens.css` y sus hojas `tokens-*.css`), sin hexadecimales en el CSS de un módulo, e íconos desde `src/vendor/lucide-react.ts`.
+**Kit.** Antes de crear un control se busca en `src/components/`: `PulsoButton`, `PulsoSwitch` para todo sí o no y para elegir opciones de una lista corta (sin casillas en ninguna parte; las filas de una tabla se eligen con `CasillaDeSeleccion`, que dibuja un interruptor chico), `PulsoTable`, `EstadoVacio`, `Alert`, `Dialog`. Colores con tokens `--pulso-*` (`src/app/tokens.css` y sus hojas `tokens-*.css`), sin hexadecimales en el CSS de un módulo, e íconos desde `src/vendor/lucide-react.ts`.
 
 **Aspecto.** Son las correcciones que más repite Gonzalo:
 

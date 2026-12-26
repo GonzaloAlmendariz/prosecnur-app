@@ -567,7 +567,7 @@
   s_now <- session_get(sid)
   exists_base <- !is.null((s_now$estudio$bases %||% list())[[base_nombre]])
   if (exists_base) {
-    estudio_replace_base_files(sid, base_nombre,
+    estudio_reemplazar_conservando(sid, base_nombre,
                                xlsform_file_id = inst_meta$file_id,
                                data_file_id = data_meta$file_id,
                                data_ext = data_meta$ext,

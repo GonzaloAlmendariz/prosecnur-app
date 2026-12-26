@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   apiGuardarListaDePrueba, apiIncluirEnPrueba, apiListaDePrueba, apiPrepararPruebaReal, type ListaDePrueba as Lista, type PersonaDePrueba,
 } from "../../../api/materialCorreoPrueba";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
@@ -25,10 +26,11 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
-import { AlertTriangle, Plus, Send, X } from "../../../vendor/lucide-react";
+import { AlertTriangle, Plus, Send, Users, X } from "../../../vendor/lucide-react";
 import { fechaDelHito } from "./AprobacionDelCliente";
 import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
 import { remitenteListo } from "./ruta/modeloRuta";
+import { fechasTrasElCierre } from "./estadoDelEnvio";
 import { useEstadoDeLaRuta } from "./useEstadoDeLaRuta";
 import { useConsumirLlegada } from "./llegada";
 import "./listaDePrueba.css";
@@ -43,7 +45,7 @@ type Props = {
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function causaDe(e: unknown, porDefecto: string): string {
-  return e instanceof Error && e.message ? e.message : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function ListaDePrueba({ campaignId, onListo }: Props) {
@@ -123,15 +125,18 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
   }), "No se pudo preparar la prueba en Mailchimp.");
 
   const columnas: PulsoTableColumna<PersonaDePrueba>[] = [
-    { id: "nombre", encabezado: "Persona", ancho: 165, celda: (p) => p.nombre, valor: (p) => p.nombre },
-    { id: "equipo", encabezado: "Equipo", ancho: 60, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
-    { id: "correo", encabezado: "Correo", ancho: 225, celda: (p) => p.correo, valor: (p) => p.correo },
+    { id: "nombre", encabezado: "Persona", ancho: 145, valor: (p) => p.nombre,
+      celda: (p) => (p.en_lista
+        ? <span className="rec-pru-persona">{p.nombre}<span className="rec-pru-en-lista">También está en la lista de {p.en_lista}</span></span>
+        : p.nombre) },
+    { id: "equipo", encabezado: "Equipo", ancho: 68, celda: (p) => p.equipo || "Sin equipo", valor: (p) => p.equipo },
+    { id: "correo", encabezado: "Correo", ancho: 190, celda: (p) => p.correo, valor: (p) => p.correo },
     {
       id: "incluida", encabezado: "Recibe", ancho: 64,
       celda: (p) => <PulsoSwitch size="sm" checked={p.incluida} disabled={ocupado} onCheckedChange={(v) => { void incluir(p.id, v); }} ariaLabel={`${p.nombre} recibe la prueba`} />,
     },
     {
-      id: "quitar", encabezado: "Quitar", ancho: 56,
+      id: "quitar", encabezado: "Quitar", ancho: 66,
       celda: (p) => (
         <PulsoButton className="rec-pru-quitar" variant="ghost" size="sm" disabled={ocupado} aria-label={`Quitar a ${p.nombre} de la lista`} title="Quitar de la lista" onClick={() => { void quitar(p.id); }}>
           <X size={14} aria-hidden />
@@ -145,7 +150,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
     <div className="rec-apr-columna">
     <Panel
       className="rec-pru"
-      aria-label="Lista de prueba"
+      title={<><Users size={16} aria-hidden /> Personas de la prueba</>}
       // Sin personas la tabla ya lo dice; "0 de 0" no agrega nada.
       actions={l.personas.length ? <EstadoChip label={`${formatoConteo(l.incluidas)} de ${formatoConteoDe(l.personas.length, "persona")} en esta campaña`} tone="neutral" /> : null}
       data-qa-geometry-group="material-campo/correo/revision/prueba"
@@ -190,6 +195,7 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
       </div>
       <p className="rec-pru-nota">
         Reciben un envío real con su nombre y un enlace de prueba, con la etiqueta "{l.etiqueta}" en la audiencia. Las respuestas con ese enlace no son de ningún contacto.
+        {l.personas.some((p) => p.incluida && p.en_lista) ? " Quien también está en una lista del estudio recibe su enlace verdadero: su respuesta cuenta." : ""}
       </p>
       {l.borrador ? (
         <p className="rec-pru-listo" role="status">
@@ -204,13 +210,14 @@ export function ListaDePrueba({ campaignId, onListo }: Props) {
       ) : null}
       {falla ? <p className="rec-pru-falla" role="alert">{falla}</p> : null}
     </Panel>
-    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} conEnlace={false} />
+    <BandejaDeEntrada campaignId={campaignId} sendId={envioElegido || null} remitente={ruta.estado?.remitente.from_name ?? null} leyendo={!rutaLeida} conEnlace={false} />
     </div>
     {/* Revamp 2026-12-08: lo que recibe la lista de prueba, a la vista. Pinta el envío elegido (2026-12-10): un
         recordatorio llega con su asunto y su apertura, no con los de la invitación. */}
     <PreviaDelCorreoGuardado
       campaignId={campaignId}
       sendId={envioElegido || null}
+      avisos={fechasTrasElCierre(ruta.estado, envioElegido || null)}
       titulo={`El correo que recibe la lista${envioRotulo ? `: ${envioRotulo}` : ""}`}
     />
     </div>

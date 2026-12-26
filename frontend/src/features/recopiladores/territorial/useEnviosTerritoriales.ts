@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { apiMaterialTerritorialEnvios, type EnviosPorFase } from "../../../api/materialTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 /** Qué fases tienen muestra enviada; se lee sólo mientras `activo` (el diálogo abierto con el tipo disponible). */
 export function useEnviosTerritoriales(activo: boolean): { envios: EnviosPorFase | null; cargando: boolean; error: string } {
@@ -14,7 +15,7 @@ export function useEnviosTerritoriales(activo: boolean): { envios: EnviosPorFase
     setError("");
     apiMaterialTerritorialEnvios()
       .then((r) => { if (vivo) setEnvios(r); })
-      .catch((e: unknown) => { if (vivo) setError(e instanceof Error ? e.message : "No se pudo leer el envío de Hojas de ruta."); })
+      .catch((e: unknown) => { if (vivo) setError(mensajeDeError(e, "No se pudo leer el envío de Hojas de ruta.")); })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
   }, [activo]);

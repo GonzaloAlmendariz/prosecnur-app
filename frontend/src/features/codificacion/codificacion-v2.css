@@ -780,9 +780,13 @@ button.pulso-ghost-nav:disabled {
   scrollbar-width: thin;
   scrollbar-color: var(--pulso-border) transparent;
 }
+/* El interruptor que elige una respuesta o una palabra lleva el tono del módulo, como la fila elegida. */
+.pulso-cod-interruptor {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-primary));
+}
 .pulso-cv2-resp-row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 7px 10px;
@@ -1203,7 +1207,6 @@ button.pulso-ghost-nav:disabled {
   background: var(--pulso-surface-2);
 }
 .pulso-cv2-qa-item:focus-visible,
-.pulso-cv2-resp-row input:focus-visible,
 .pulso-cv2-chip-x:focus-visible,
 .pulso-cv2-sug:focus-visible,
 .pulso-codificacion-frame .pulso-codificacion-relation-button:focus-visible,

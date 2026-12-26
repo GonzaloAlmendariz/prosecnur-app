@@ -90,3 +90,23 @@
     white-space: nowrap;
   }
 }
+
+/* Aviso de códigos cambiados después de aplicar, en Analítica y Gráficos. */
+.pulso-banda-codigos {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  margin-left: var(--pulso-space-3);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.pulso-banda-codigos::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}

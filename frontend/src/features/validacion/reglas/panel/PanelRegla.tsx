@@ -202,10 +202,8 @@ function EditorDelPanel({
   const motivoIncompleta = vistaTipo || focoInexistente ? "" : validarBorrador(borrador);
   const incompleta = conteo.fase === "sin-regla" || !!motivoIncompleta;
   const [confirmar, setConfirmar] = useState(false);
-  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   async function eliminar() {
     if (!onEliminar) return;
-    setConfirmarEliminar(false);
     setEnvio({ guardando: true, error: "" });
     try {
       await onEliminar();
@@ -377,7 +375,7 @@ function EditorDelPanel({
             variant="danger"
             size="lg"
             className="pulso-panel-regla-eliminar"
-            onClick={() => setConfirmarEliminar(true)}
+            onClick={() => void eliminar()}
             disabled={envio.guardando}
           >
             <Trash2 size={14} aria-hidden="true" />
@@ -506,26 +504,6 @@ function EditorDelPanel({
         }
       >
         <p className="pulso-panel-regla-confirmar">Al cerrar se pierde lo que cambiaste desde que abriste la regla.</p>
-      </Dialog>
-      <Dialog
-        open={confirmarEliminar}
-        onOpenChange={setConfirmarEliminar}
-        size="sm"
-        tono="peligro"
-        title="Eliminar la regla"
-        closeLabel="Cerrar la confirmación"
-        footer={(
-          <>
-            <PulsoButton variant="secondary" onClick={() => setConfirmarEliminar(false)}>
-              Cancelar
-            </PulsoButton>
-            <PulsoButton variant="danger" confirm onClick={() => void eliminar()}>
-              Eliminar la regla
-            </PulsoButton>
-          </>
-        )}
-      >
-        <p className="pulso-panel-regla-confirmar">"{inicial?.nombre ?? ""}" se borra de las reglas propias. No se puede deshacer.</p>
       </Dialog>
     </Sideover>
   );

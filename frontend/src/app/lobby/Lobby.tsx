@@ -3,6 +3,7 @@ import type { BootManifestPeekItem } from "../../api/bootClient";
 import type { ProyectosAbiertosApi, RecentProject, ResultadoAperturaProyecto } from "../../features/project/types";
 import { EscaparateLobby } from "./EscaparateLobby";
 import { SelectorProyectos } from "./SelectorProyectos";
+import { TrabajoRecuperado } from "./TrabajoRecuperado";
 import { useProyectosAbiertos } from "./useProyectosAbiertos";
 import "../pantalla-de-carga.css";
 import "./lobby.css";
@@ -81,6 +82,7 @@ export function Lobby({
         recientes={recientes}
         peeks={peeks}
         error={error || errorArranque}
+        recuperado={<TrabajoRecuperado abiertos={lista} lleno={lista.length >= tope} onAbrir={abrir} />}
         enfocado={enfocado}
         onAbrir={() => abrir()}
         onCrear={crear}

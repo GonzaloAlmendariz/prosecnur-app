@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Check, FolderOpen, Pencil, Plus, Settings2 } from "lucide-react";
 import type { BootManifestPeekItem } from "../../api/bootClient";
 import type { ProyectoAbierto, RecentProject } from "../../features/project/types";
@@ -27,6 +27,7 @@ export function SelectorProyectos({
   recientes,
   peeks,
   error,
+  recuperado,
   enfocado,
   onAbrir,
   onCrear,
@@ -42,6 +43,8 @@ export function SelectorProyectos({
   recientes: RecentProject[];
   peeks: Record<string, BootManifestPeekItem>;
   error: string;
+  /** Copias que dejó un cierre inesperado; nada si no hay. */
+  recuperado?: ReactNode;
   enfocado: string | null;
   onAbrir: () => void;
   onCrear: () => void;
@@ -115,6 +118,8 @@ export function SelectorProyectos({
           {lleno ? <p className="lobby-aviso-tope">Hay {tope} proyectos abiertos. Cierra uno para abrir otro.</p> : null}
           {error ? <p className="lobby-error" role="alert">{error}</p> : null}
         </div>
+
+        {recuperado}
 
         {abiertos.length ? (
           <section className="lobby-bloque" aria-labelledby="lobby-abiertos-titulo">

@@ -7,9 +7,10 @@
 // Contrato de Superficie: el escenario es dueño de su alto y de su scroll (C3/C4); el vacío del equipo se dice en
 // el panel de acciones y la hoja en blanco igual se muestra (C3).
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { apiCredencialesTerritoriales, type PiezaDePresentacion } from "../../../api/credencialesTerritoriales";
+import { apiContactoTerritorial, SIN_CONTACTO, type ContactoDeConfirmacion as Contacto } from "../../../api/contactoTerritorial";
 import type { AsignacionTerritorial } from "../../../api/materialTerritorial";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -19,6 +20,8 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { Printer } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { ContactoDeConfirmacion } from "./ContactoDeConfirmacion";
+import { supervisorPropuesto } from "./modeloContacto";
 import { PastillaDePaso } from "./PastillaDePaso";
 import { VistaImpresa } from "./VistaImpresa";
 import "./ficha.css";
@@ -49,6 +52,16 @@ export function CredencialesYCarta({ campaignId, asignacion }: Props) {
   const [pieza, setPieza] = useState<PiezaDePresentacion>("credenciales");
   const equipo = asignacion?.equipo ?? [];
   const [elegido, setElegido] = useState("");
+  const [contacto, setContacto] = useState<Contacto | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    setContacto(null);
+    apiContactoTerritorial(campaignId)
+      .then((c) => { if (vigente) setContacto(c); })
+      .catch(() => { if (vigente) setContacto(SIN_CONTACTO); });
+    return () => { vigente = false; };
+  }, [campaignId]);
+  const propuesto = useMemo(() => supervisorPropuesto(asignacion?.ambitos_supervision ?? []), [asignacion]);
   const persona = equipo.find((p) => p.codigo === elegido) ?? equipo[0] ?? null;
   const indice = persona ? equipo.indexOf(persona) : -1;
   const ir = (paso: -1 | 1) => { const destino = equipo[indice + paso]; if (destino) setElegido(destino.codigo); };
@@ -56,11 +69,13 @@ export function CredencialesYCarta({ campaignId, asignacion }: Props) {
   const generando = gen.estado.fase === "en_curso";
   // La carta se ve de a una persona; las credenciales, la hoja entera del equipo.
   const unidad = pieza === "carta" && persona ? persona.codigo : "";
-  const version = `${asignacion?.revision ?? "sin-asignacion"}-${equipo.map((p) => `${p.codigo}:${p.nombre}`).join("|")}`;
+  const version = `${asignacion?.revision ?? "sin-asignacion"}-${equipo.map((p) => `${p.codigo}:${p.nombre}`).join("|")}-${contacto ? Object.values(contacto).join("|") : ""}`;
   const leyendo = asignacion === null;
   const totalEquipo = equipo.length;
 
   return (
+    <>
+    <ContactoDeConfirmacion campaignId={campaignId} guardado={contacto} propuesto={propuesto} onGuardado={setContacto} />
     <div className="rec-terr-ficha" data-qa-geometry-member>
       <VistaImpresa
         campaignId={campaignId}
@@ -75,8 +90,8 @@ export function CredencialesYCarta({ campaignId, asignacion }: Props) {
           <h2 id="rec-terr-cred-titulo">Impresión</h2>
           <p className="rec-terr-nota">
             {pieza === "credenciales"
-              ? "Ocho por hoja A4, de 85.6 x 54 mm, con marcas de corte. Lleva foto y firma de la coordinación. Nunca el DNI."
-              : "Una por persona. El lugar, la fecha y el contacto para verificar quedan en blanco para llenar a mano."}
+              ? "Ocho por hoja A4, de 85.6 x 54 mm, con marcas de corte. Lleva foto, firma de la coordinación y el teléfono de confirmación. Nunca lleva el DNI."
+              : "Una por persona. El lugar y la fecha quedan en blanco para llenar a mano."}
           </p>
         </div>
         <GlidingRadioGroup
@@ -119,5 +134,6 @@ export function CredencialesYCarta({ campaignId, asignacion }: Props) {
         <p className="rec-terr-nota">El estudio, el cliente y el objetivo salen de la Ficha del estudio.</p>
       </aside>
     </div>
+    </>
   );
 }

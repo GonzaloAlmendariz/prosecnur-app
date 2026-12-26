@@ -5,7 +5,7 @@ import type { EnvioDeMailchimp, EnvioDelPlan, PublicoDelPlan } from "../../../ap
 import { aConciliacion, hayPorConciliar, opcionesDelPublico, valorDe } from "./modeloConciliacion";
 
 const envio = (sendId: string, label: string, campanaId = "correo.pregrado", campana = "Pregrado"): EnvioDelPlan => ({
-  campanaId, campana, sendId, label, kind: sendId === "invitacion" ? "invitacion" : "recordatorio", posicion: 1, fecha: "",
+  campanaId, campana, ronda: null, sendId, label, kind: sendId === "invitacion" ? "invitacion" : "recordatorio", posicion: 1, fecha: "",
   audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null,
 });
 const mc = (over: Partial<EnvioDeMailchimp>): EnvioDeMailchimp => ({

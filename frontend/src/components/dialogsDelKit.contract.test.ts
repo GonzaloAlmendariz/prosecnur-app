@@ -48,7 +48,6 @@ const SNAPSHOT_DIALOGOS: Record<string, number> = {
   "features/graficos/ArgField.tsx": 1,
   "features/graficos/ExportarInformeMenu.tsx": 1,
   "features/graficos/GraficosHeader.tsx": 3,
-  "features/graficos/MultiApiladasBuilder.tsx": 1,
   "features/graficos/MultibaseReportMenu.tsx": 1,
   "features/graficos/PlanCoverageBadge.tsx": 1,
   "features/graficos/PlanHealthBadge.tsx": 1,

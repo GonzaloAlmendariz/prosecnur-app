@@ -187,7 +187,7 @@ export type AcreditacionProfileMode = "acreditacion" | "telefonico";
 export type AcreditacionActionStatus = { tone: "success" | "error" | "info"; message: string } | null;
 export type AcreditacionCaseReconciliationPayload = {
   response_id: string;
-  action: "keep_excluded" | "include_with_caveat";
+  action: "keep_excluded" | "include_with_caveat" | "undo";
   candidate_id?: string;
   note?: string;
 };

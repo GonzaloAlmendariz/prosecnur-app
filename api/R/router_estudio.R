@@ -1595,7 +1595,7 @@ estudio_apply_template_xlsform_logic <- function(sid,
     new_rp_data <- reporte_data(data_df, instrumento = new_inst)
 
     estudio_preserve_original_base_files(sid, target)
-    estudio_replace_base_files(
+    estudio_reemplazar_conservando(
       sid,
       target,
       xlsform_file_id = new_meta$file_id,
@@ -2087,7 +2087,7 @@ mount_estudio <- function(pr) {
         n_cols_new  <- as.integer(ncol(data_df))
       }
 
-      estudio_replace_base_files(
+      estudio_reemplazar_conservando(
         sid, as.character(nombre),
         xlsform_file_id = if (nzchar(xls_fid)) xls_fid else NULL,
         data_file_id    = if (nzchar(dat_fid)) dat_fid else NULL,

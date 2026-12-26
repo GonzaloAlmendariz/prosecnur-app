@@ -151,7 +151,7 @@ test_that("en el reporte, review_cases es advance$observacion", {
       distance_m = c(NA, 0, 0),
       nearest_block_id = rep("150133001001", 3),
       nearest_block_type = rep("titular", 3),
-      geometry_match = c("route_context_missing", "inside_selected_block", "inside_selected_block"),
+      geometry_match = c("district_outside_route", "inside_selected_block", "inside_selected_block"),
       stringsAsFactors = FALSE
     )
   )

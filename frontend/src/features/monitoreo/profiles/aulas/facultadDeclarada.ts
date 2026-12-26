@@ -6,12 +6,11 @@
  * Artes de la Comunicación»—. Sin eso no hay cruce, y adivinarlo sería inventar
  * justo el dato que el control existe para vigilar.
  *
- * Lo que sí se puede hacer es PROPONER, que es distinto de suponer: el
- * cuestionario lista las facultades en orden alfabético y los códigos van del 1
- * en adelante, así que la correspondencia por orden acierta casi siempre. Se
- * propone, se ve, y alguien la confirma. Y al guardar, el motor devuelve cuánto
- * coincide: un catálogo bien mapeado coincide en ~95 % y uno corrido una sola
- * posición, en ~1 %. Medido sobre HSVG2026 el 2026-09-17.
+ * Lo que sí se puede hacer es PROPONER: cuando el código es el propio nombre de
+ * la facultad, el par se ve en los dos lados y se ofrece. Un código numérico no
+ * dice qué facultad es, y emparejarlo por su posición en la lista cruzaba
+ * nombres idénticos cuando las dos listas se ordenan distinto: esos quedan sin
+ * declarar. Al guardar, el motor devuelve cuánto coincide.
  */
 
 import { formatoConteo } from "../../../../lib/formatoNumero";
@@ -27,26 +26,45 @@ export function codigosOrdenados(valores: ReadonlyArray<string>): string[] {
   return numericos ? v.sort((a, b) => Number(a) - Number(b)) : v.sort();
 }
 
+/** El nombre sin tildes, mayúsculas, signos ni espacios de más: así se comparan los dos lados. */
+function nombreComparable(valor: string): string {
+  return valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 /**
- * La propuesta por orden: el código n-ésimo con la facultad n-ésima en
- * alfabético.
- *
- * **Sólo cuando las dos listas miden lo mismo.** Con doce códigos y quince
- * facultades, emparejar por posición corre el catálogo entero desde el primer
- * hueco, y un catálogo corrido no se ve mal: se ve como un estudio donde nadie
- * coincide con su aula. Si no cuadran, no se propone nada y la pantalla lo dice.
+ * La propuesta: cada código que se llama igual que una facultad del plan.
+ * Un nombre que en cualquiera de las dos listas se repite no se propone, porque
+ * no se sabe cuál de los dos es.
  */
-export function propuestaPorOrden(
+export function propuestaPorNombre(
   codigos: ReadonlyArray<string>, facultades: ReadonlyArray<string>,
 ): MapaFacultades {
-  const c = codigosOrdenados(codigos);
-  const f = Array.from(new Set((facultades ?? []).map((x) => String(x ?? "").trim())))
-    .filter((x) => x !== "")
-    .sort((a, b) => a.localeCompare(b, "es"));
-  if (!c.length || c.length !== f.length) return {};
+  const porNombre = new Map<string, string[]>();
+  for (const f of new Set((facultades ?? []).map((x) => String(x ?? "").trim()))) {
+    const clave = nombreComparable(f);
+    if (clave) porNombre.set(clave, [...(porNombre.get(clave) ?? []), f]);
+  }
+  const lista = codigosOrdenados(codigos);
+  const veces = new Map<string, number>();
+  lista.forEach((k) => veces.set(nombreComparable(k), (veces.get(nombreComparable(k)) ?? 0) + 1));
   const out: MapaFacultades = {};
-  c.forEach((k, i) => { out[k] = f[i]; });
+  for (const k of lista) {
+    const clave = nombreComparable(k);
+    const iguales = porNombre.get(clave) ?? [];
+    if (iguales.length === 1 && veces.get(clave) === 1) out[k] = iguales[0];
+  }
   return out;
+}
+
+/** ¿El par declarado es el de los nombres iguales? Es lo que dice la fila al lado de su facultad. */
+export function esMismoNombre(codigo: string, facultad: string): boolean {
+  const clave = nombreComparable(codigo);
+  return clave !== "" && clave === nombreComparable(facultad);
 }
 
 /** Sólo los pares con código y nombre: un código sin nombre no traduce nada. */

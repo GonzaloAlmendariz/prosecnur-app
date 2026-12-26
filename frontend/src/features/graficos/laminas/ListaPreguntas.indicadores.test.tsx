@@ -57,15 +57,15 @@ afterEach(() => {
 describe("ListaPreguntas con indicadores", () => {
   test("nombra cada indicador por su nombre y el agregado dice Agregar indicador", async () => {
     const { host: h } = await montar(["estudiantes$ind:tec", "estudiantes$ind:xyz"]);
-    const quitar = [...h.querySelectorAll("button[aria-label^='Quitar']")].map((b) => b.getAttribute("aria-label"));
-    expect(quitar).toEqual(["Quitar Satisfacción con la tecnología", "Quitar Indicador retirado"]);
+    const quitar = [...h.querySelectorAll("button[aria-label^='Acciones de']")].map((b) => b.getAttribute("aria-label"));
+    expect(quitar).toEqual(["Acciones de Satisfacción con la tecnología", "Acciones de Indicador retirado"]);
     expect(h.textContent).not.toContain("ind:tec");
     expect(h.textContent).toContain("Agregar indicador");
   });
 
   test("el selector sólo ofrece indicadores admitidos y agrega la ref con su base", async () => {
     const { host: h, onCambio } = await montar(["estudiantes$ind:tec"]);
-    const nueva = h.querySelector<HTMLButtonElement>(".pulso-f6-preguntas-fila.is-nueva .pulso-gv2-variable-trigger");
+    const nueva = h.querySelector<HTMLButtonElement>(".pulso-lb-pie .pulso-gv2-variable-trigger");
     act(() => nueva?.click());
     const lista = document.querySelector('[role="listbox"][aria-label="Indicadores disponibles"]');
     expect(lista).toBeTruthy();

@@ -37,7 +37,7 @@ export type TramoDeAporte = {
   valor: number;
   /** Proporción 0–1 sobre la base alcanzable. */
   proporcion: number;
-  tipo: "envio" | "sin_envio" | "sin_respuesta";
+  tipo: "envio" | "sin_envio" | "otro_canal" | "sin_respuesta";
   /** Escalón de la secuencia de datos (0 = el más oscuro), sólo para envíos. */
   tono: number;
 };
@@ -49,6 +49,14 @@ export type RendimientoPorEnvio = {
   /** Respuestas que sumaron los recordatorios y su parte del total atribuido. */
   deRecordatorios: { respuestas: number; parte: number | null } | null;
 };
+
+/** El canal dicho dentro de una frase: "por teléfono", "sin canal". */
+export function enElCanal(canal: string): string {
+  if (canal === "Sin canal") return "sin canal registrado";
+  if (canal === "Telefónico") return "por teléfono";
+  if (canal === "Ficha QR") return "por código QR";
+  return `por ${canal.charAt(0).toLocaleLowerCase("es")}${canal.slice(1)}`;
+}
 
 const sumar = (a: number | null, b: number | null) => (a == null || b == null ? null : a + b);
 
@@ -106,8 +114,13 @@ export function rendimientoPorEnvio(tramos: readonly TramoDeEnvio[], publico: Mo
       if (v > 0) aportes.push({ clave: f.clave, rotulo: f.rotulo, valor: v, proporcion: v / base, tipo: "envio", tono: Math.min(f.posicion - 1, 4) });
     });
     const efectivas = publico.efectivas ?? atribuidas;
-    const sinEnvio = Math.max(0, efectivas - atribuidas);
-    if (sinEnvio > 0) aportes.push({ clave: "sin_envio", rotulo: "Respondieron sin un envío atribuido", valor: sinEnvio, proporcion: sinEnvio / base, tipo: "sin_envio", tono: 0 });
+    // Las de otro canal van aparte de las de correo sin envío: una llamada no es un envío que falte identificar.
+    const deOtros = publico.otros_canales.reduce((s, c) => s + c.n, 0);
+    const sinEnvio = Math.max(0, efectivas - atribuidas - deOtros);
+    if (sinEnvio > 0) aportes.push({ clave: "sin_envio", rotulo: "Respondieron por correo sin un envío identificado", valor: sinEnvio, proporcion: sinEnvio / base, tipo: "sin_envio", tono: 0 });
+    publico.otros_canales.forEach((c) => {
+      aportes.push({ clave: `canal::${c.canal}`, rotulo: `Respondieron ${enElCanal(c.canal)}`, valor: c.n, proporcion: c.n / base, tipo: "otro_canal", tono: 0 });
+    });
     const resto = Math.max(0, base - Math.max(efectivas, atribuidas));
     if (resto > 0) aportes.push({ clave: "sin_respuesta", rotulo: "Sin respuesta", valor: resto, proporcion: resto / base, tipo: "sin_respuesta", tono: 0 });
   } else {

@@ -105,6 +105,22 @@ describe("BarraDeCampana", () => {
     await cuadro();
     expect(envoltura?.getAttribute("data-filas")).toBe("1");
   });
+
+  it("vuelve a una fila cuando la marca de la sección termina de deslizarse", async () => {
+    pintar();
+    const envoltura = host.querySelector(".rec-barra-campana");
+    const pildoras = host.querySelector<HTMLElement>(".pulso-phase-pillbar")!;
+    Object.defineProperty(pildoras, "scrollWidth", { configurable: true, value: 480 });
+    Object.defineProperty(pildoras, "clientWidth", { configurable: true, value: 320 });
+    pintar({ actualizando: true });
+    await cuadro();
+    expect(envoltura?.getAttribute("data-filas")).toBe("2");
+
+    Object.defineProperty(pildoras, "scrollWidth", { configurable: true, value: 320 });
+    act(() => { pildoras.dispatchEvent(new Event("transitionend", { bubbles: true })); });
+    await cuadro();
+    expect(envoltura?.getAttribute("data-filas")).toBe("1");
+  });
 });
 
 describe("necesitaDosFilas", () => {

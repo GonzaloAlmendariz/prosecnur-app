@@ -102,4 +102,18 @@ describe("CeldaQueCompara", () => {
     expect(lugar()?.dataset.comparado).toBeUndefined();
     expect(lugar()?.getAttribute("aria-busy")).toBe("true");
   });
+
+  it("con las cifras ya respondidas y sin versión por grupos, el gráfico se ve entero y no espera", () => {
+    const vacia = { estado: "listo" as const, resultado: null };
+    const error = { estado: "error" as const, mensaje: "No se pudo calcular." };
+    for (const cargaComparada of [vacia, error]) {
+      act(() =>
+        raiz.render(
+          <CeldaQueCompara bloque={original} carga={simple} contexto={contextoDePrueba()} resaltado={null} comparar="sexo" pedido={pedido} cargaComparada={cargaComparada} pregunta="Sexo" />,
+        ),
+      );
+      expect(lugar()?.hasAttribute("aria-busy")).toBe(false);
+      expect(host.querySelector(".tb-cmp-dibujo > .tb-bloque")).not.toBeNull();
+    }
+  });
 });

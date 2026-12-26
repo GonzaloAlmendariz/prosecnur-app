@@ -51,7 +51,7 @@
 # KPIs minimos que consume la tarjeta de Monitoreo territorial del home. Deben
 # coincidir con las llaves que lee .overview_monitoreo_facts (project_overview.R).
 .MONITOREO_OVERVIEW_TERRITORIAL_KEYS <- c(
-  "total_respuestas", "validas", "efectivas", "meta", "avance_pct", "revision", "geo_no_defendible"
+  "total_respuestas", "validas", "cuentan", "efectivas", "meta", "avance_pct", "revision", "geo_no_defendible"
 )
 
 # Efectivas territoriales de un juego de KPIs, nuevo o de un corte anterior.

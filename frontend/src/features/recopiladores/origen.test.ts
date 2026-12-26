@@ -185,7 +185,7 @@ describe("la lista de diferencias", () => {
   it("todas, en orden: altas, bajas, cambios, roles", () => {
     const filas = filasDeDiferencias(origenDe(), "todas");
     expect(filas.map((f) => f.rotulo)).toEqual(["Entra", "Entra", "Cambia", "Cambia", "Rol"]);
-    expect(filas[0]).toMatchObject({ codigo: "CH 191", que: "Banco, Cálculo I, Ingeniería" });
+    expect(filas[0]).toMatchObject({ codigo: "CH 191", que: "Adicional, Cálculo I, Ingeniería" });
     expect(filas[2]).toMatchObject({ codigo: "CH 19", que: "Aula", antes: "H-105", despues: "H-110" });
   });
 
@@ -196,8 +196,8 @@ describe("la lista de diferencias", () => {
 
   it("el rol se traduce", () => {
     const [rol] = filasDeDiferencias(origenDe(), "roles");
-    expect(rol).toMatchObject({ antes: "Reserva", despues: "Titular" });
-    expect(rotuloDelRol("extra_reserve_pool")).toBe("Banco");
+    expect(rol).toMatchObject({ antes: "Reemplazo", despues: "Titular" });
+    expect(rotuloDelRol("extra_reserve_pool")).toBe("Adicional");
     expect(rotuloDelRol("otra_cosa")).toBe("otra_cosa");
   });
 

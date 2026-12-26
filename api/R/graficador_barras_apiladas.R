@@ -2935,6 +2935,7 @@ graficar_barras_apiladas <- function(
     i_esp <- match(cat_lvls, espec_escala$filas$id)
     btb_labels <- unname(espec_escala$box2$cifras[i_esp]); btb_labels[is.na(i_esp)] <- ""
   }
+  if (exportar == "rplot" && !is.null(solo <- .lienzo_solo_espec(espec_escala))) return(solo)   # la maqueta: sin dibujo
 
   # ---------------------------------------------------------------------------
   # 7) Caption (texto)

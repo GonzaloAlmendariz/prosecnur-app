@@ -8,7 +8,7 @@
 import type { ScaleVar } from "./multiApiladasScale";
 
 /** Lo que nunca entra al Top Two Box: falta de información y no aplica (mismo criterio que el motor, `.DIVERGENTES_ESPECIAL`). */
-const ESPECIAL = /^(sin inf|sin información|no sabe|no sé|no se\b|ns\/nr|ns\/no|no responde|no opina|no aplica|ninguno de los anteriores|no utilic|no us[eé]|no he usado)/i;
+export const ESPECIAL = /^(sin inf|sin información|no sabe|no sé|no se\b|ns\/nr|ns\/no|no responde|no opina|no aplica|ninguno de los anteriores|no utilic|no us[eé]|no he usado)/i;
 
 export const TOP2BOX_CANTIDAD = 2;
 

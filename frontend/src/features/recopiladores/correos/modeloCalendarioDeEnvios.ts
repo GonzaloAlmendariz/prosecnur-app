@@ -158,16 +158,9 @@ export function calendarioDeLaCampana(
   return { semanas, propios, sinFecha, campanaAusente: !propia, otrasCampanas: otras.length };
 }
 
-/** El día que se abre al entrar: hoy si tiene un envío propio; si no, el próximo envío propio; si no, el último. */
 const SEMANAS_MINIMAS = 5;
 
 const maxFecha = (a: string, b: string) => (a > b ? a : b);
-
-export function diaInicial(cal: CalendarioDeLaCampana, hoy: string): string | null {
-  if (!cal.propios.length) return null;
-  const fechas = cal.propios.map((e) => e.fecha).sort();
-  return fechas.find((f) => f >= hoy) ?? fechas[fechas.length - 1];
-}
 
 /** Cuánto falta para una fecha (o cuánto pasó), en días de calendario: "hoy", "mañana", "en 5 días", "hace 2 días". */
 export function cuantoFalta(fecha: string, hoy: string): string {

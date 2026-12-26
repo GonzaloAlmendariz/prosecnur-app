@@ -43,6 +43,8 @@ describe("el nombre de una campaña no se repite (F1)", () => {
     expect(subtituloDeCampana({ name: "Encuesta de Reacreditación", actor: "" }, "Encuesta de reacreditación de Contabilidad"))
       .toBe("Encuesta de reacreditación de Contabilidad");
     expect(subtituloDeCampana({ name: "Encuesta", actor: "" }, " encuesta ")).toBe("");
+    expect(subtituloDeCampana({ name: "Correo, Estudiantes, ronda 3", actor: "Estudiantes" }, "Asunto")).toBe("");
+    expect(subtituloDeCampana({ name: "Correo a exestudiantes", actor: "Estudiantes" })).toBe("Estudiantes");
     expect(subtituloDeCampana({ name: "Encuesta", actor: "" })).toBe("");
     expect(rotuloDelMenu({ name: "Encuesta" }, "Docentes")).toBe("Acciones de Encuesta (Docentes)");
     expect(rotuloDelMenu({ name: "Encuesta" }, "")).toBe("Acciones de Encuesta");

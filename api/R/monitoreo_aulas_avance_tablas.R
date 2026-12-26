@@ -199,7 +199,10 @@ monitoreo_aulas_avance_tablas <- function(sid, cfg = NULL) {
     # lo recogido. Y el padrón se lee con `[[` y no con `$`: vive sólo en la
     # sesión (ADR 0087) y el `$` parcial-matchearía `monitoreo_aulas_padron_corte`.
     avance_cuota = monitoreo_aulas_avance_cuota_del_plan(
-      plan, respuestas, aulas_cfg, padron = s[["monitoreo_aulas_padron"]])
+      plan, respuestas, aulas_cfg, padron = s[["monitoreo_aulas_padron"]]),
+    avance_sin_diseno = monitoreo_aulas_avance_sin_diseno(
+      plan, respuestas, aulas_cfg, cuotas = aulas_cfg[["design_targets"]],
+      padron = s[["monitoreo_aulas_padron"]])
   )
 
   # La misma portada que la hoja, de la misma función: día del corte y hora de

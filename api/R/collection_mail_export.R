@@ -84,8 +84,8 @@
   }
   who <- if (is.null(n_valid)) "" else sprintf(" y audiencia.csv trae a los %d destinatarios", as.integer(n_valid))
   .cmail_check("reminder_audience", "warning", if (is.null(n_valid)) NULL else as.integer(n_valid),
-               sprintf(paste0("Es un recordatorio%s. El borrador de Entrega › Envío por Mailchimp deja fuera a quien tiene la etiqueta \"%s\": ",
-                             "actualiza Seguimiento › Respuestas justo antes de pulsar Send. Si armas el envío a mano en Mailchimp, excluye esa etiqueta con un segmento."),
+               sprintf(paste0("Es un recordatorio%s. El borrador de Salida a campo › Envío por Mailchimp deja fuera a quien ya respondió: ",
+                             "actualiza Seguimiento › Quién respondió justo antes de pulsar Send. Si armas el envío a mano en Mailchimp, excluye con un segmento la etiqueta \"%s\" de esta campaña, la que lleva el nombre del público."),
                        who, .MC_TAG_DEFAULT))
 }
 
@@ -305,6 +305,9 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
   rep <- .cmail_subject_repeat_check(campaign, send, tpl)
   if (!is.null(rep)) push(rep)
   push(.cmail_contraction_check(tpl))
+  # Fechas del texto que pasan del cierre del campo (collection_mail_fecha_campo.R).
+  fechas <- .cmail_field_dates_check(session, tpl, campaign)
+  if (!is.null(fechas)) push(fechas)
   # Enlaces que no dicen adónde llevan (collection_mail_enlaces.R).
   push(.cmail_link_text_check(tpl))
   if (identical(send$kind, "recordatorio")) {
@@ -673,8 +676,8 @@ collection_mail_export <- function(sid, expected_revision = NULL, campaign_id = 
   columns <- character(0)
   tres <- if (completo) .cmail_trato_resolve(r$store, tpl, r$resolved)
   if (completo) {
-    # El grupo de control no entra a audiencia.csv (collection_mail_reglas.R).
-    r$resolved <- .mreg_resolved_sin_control(sid, campaign, r$store, r$resolved)
+    # Al archivo van solo quienes reciben (collection_mail_no_contactar.R).
+    r$resolved <- .cmail_resolved_reciben(sid, campaign, r$store, r$resolved)
     columns <- .cmail_write_audience(file.path(work, "audiencia.csv"), r$store, r$resolved, r$tag_rows, tres)
     entries <- c(entries, "audiencia.csv")
   }

@@ -47,6 +47,8 @@ export type EntradaDeHistorial = { id: string; cuando: string; orden: string; te
 
 export type ModeloSubsanaciones = {
   disponible: boolean;
+  /** El estudio lleva sus cuotas sin manzanas: la pestaña no se aplica. */
+  sinManzanas: boolean;
   umps: UmpConDeficit[];
   celdas: number;
   sugerencias: PaqueteSugerido[];
@@ -103,6 +105,8 @@ export function construirSubsanaciones(
   const rechazoPorClave = new Map(rechazos.map((rechazo) => [rechazo.clavePaquete, rechazo]));
   const ajustes = reports?.operational_adjustments;
   const disponible = Boolean(ajustes) && !/scope/i.test(String(ajustes?.reason ?? ""));
+  // Con cuotas por zona o por celda el motor responde "sin_cuotas" por UMP: no hay manzanas entre las que mover casos.
+  const sinManzanas = ajustes?.reason === "sin_cuotas" && Boolean(reports?.cuotas);
   const deficits = ajustes?.deficits ?? [];
 
   const porUmp = new Map<string, UmpConDeficit>();
@@ -178,6 +182,7 @@ export function construirSubsanaciones(
 
   return {
     disponible,
+    sinManzanas,
     umps,
     celdas: umps.reduce((suma, item) => suma + item.celdas.length, 0),
     sugerencias,

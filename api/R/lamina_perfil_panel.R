@@ -42,11 +42,19 @@
   y0 <- y + (rb$dy %||% (0.3 + (if (con_pub) 0.26 else 0) + .std_comp("perfil", "aire_titulo"))) + dy
   size <- estilo$rotulo_pt
   nb <- .std_negrita_forzada("categorias")
+  # Media columna, 2.6 in como en el recetario; el gráfico con su texto al lado es más ancho y su columna crece con él.
+  ancho <- w > .std_comp("perfil", "columna_ancha_desde")
   tope <- if (w <= 4.5) w * 0.55 else min(2.6, w * 0.45)
+  # Solo si en 2.6 in algún rótulo pide más de dos líneas o más alto que su fila: si caben, las barras no ceden largo.
+  if (ancho && length(espec$rotulos)) {
+    sobra <- .lam_barras_alto_rotulo(espec$rotulos, tope, size, nb, "preferido") > (fin - y0 - .std_comp("perfil", "margen_inf")) / n
+    if (any(sobra | .lam_lineas_tinta(espec$rotulos, tope, size, nb) > 2L)) tope <- w * .std_comp("perfil", "columna_ancha")
+  }
   if (.lam_reserva_inferior() > 0) tope <- w * 0.55   # con tarjetas debajo (ADR 0129 §6) el rótulo gana ancho en vez de líneas
   tinta <- if (length(espec$rotulos)) max(.lam_ancho_tinta(espec$rotulos, size, nb)) else 0
   wlab <- min(tope, max(rb$wlab %||% 1.2, tinta + 0.3))
   altos <- vapply(espec$rotulos, function(r) .lam_alto_tinta(r, wlab, size, nb), 0)
+  if (ancho && size > min(unlist(.std_comp("perfil", "rotulo_pt")))) altos <- .lam_barras_alto_rotulo(espec$rotulos, wlab, size, nb, "preferido") + 0.08   # dos rótulos partidos no se pegan
   # Los topes del recetario (0.42: la cuadrícula); un rótulo que a 13 pt va en dos líneas («Tiempo parcial por asignaturas
   # (TPA)», como en Contabilidad) sube el tope de la fila a lo que mide, si el panel tiene el alto.
   tope_fila <- rb$fila %||% max(if (alto) 0.95 else if (h < 2.5) 0.42 else 0.5, max(c(0, altos)) - 0.07)
@@ -70,6 +78,19 @@
 #' @return Lista con `geo` (la geometría a dibujar), `estilo` y `caben` (lógico por panel).
 #' @keywords internal
 .lam_perfil_plan <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
+  # Una lámina pide el mismo plan varias veces (si cabe, si se parte, al dibujar) y con cuatro gráficos cada uno toma
+  # segundos: los últimos se guardan con todo lo que los decide, el estándar y las opciones de la lámina incluidos.
+  op <- options(); clave <- list(especs, geo, preguntas, publicos, compartida, titulo, sub, .std(), op[startsWith(names(op), "prosecnur.")])
+  for (h in .LAM_PLANES$lista) if (identical(h$clave, clave)) return(h$plan)
+  r <- .lam_perfil_plan_nuevo(especs, geo, preguntas, publicos, compartida, titulo, sub)
+  .LAM_PLANES$lista <- utils::head(c(list(list(clave = clave, plan = r)), .LAM_PLANES$lista), 4L)
+  r
+}
+.LAM_PLANES <- new.env(parent = emptyenv())
+
+#' El plan de `.lam_perfil_plan`, calculado
+#' @keywords internal
+.lam_perfil_plan_nuevo <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
   r <- .lam_perfil_plan_regla(especs, geo, preguntas, publicos, compartida, titulo, sub)
   if (all(r$caben) || isTRUE(getOption("prosecnur.lam_panel_ajustar"))) return(r)
   # Segunda pasada: el reparto de alto entre filas cuenta también las barras ajustadas (lamina_panel_ajustado.R), que
@@ -144,6 +165,7 @@
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
   mejor$estilo$escala <- .lam_panel_escala_comun(mejor$geos)   # lamina_panel_escala.R
   if (!is.null(mejor$estilo$escala) && !is.null(mejor$estilo$grosor_in)) mejor$estilo$grosor_in <- mejor$estilo$escala$g
+  mejor <- .lam_perfil_igualar_filas(mejor, especs, preguntas, publicos)   # lamina_perfil_filas_iguales.R
   mejor$caben <- .lam_perfil_ultimo_recurso(mejor, especs, preguntas, publicos, compartida)   # lamina_panel_ajustado.R
   mejor$geos <- NULL; mejor$puntos <- NULL
   mejor

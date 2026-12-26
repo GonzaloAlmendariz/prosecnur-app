@@ -1254,7 +1254,8 @@ collection_material_instance_create <- function(sid, expected_revision, unit_ref
   lapply(latest[intersect(ids, names(latest))], function(meta) as.character(meta$path)[1])
 }
 
-collection_material_render_snapshot <- function(sid, instance_id, resolved_access = NULL) {
+collection_material_render_snapshot <- function(sid, instance_id, resolved_access = NULL, unit_refs = NULL,
+                                                agrupar = "facultad") {
   session <- session_get(sid)
   state <- .collection_current(session)
   instance <- .cm_instance_find(state, instance_id)
@@ -1270,12 +1271,16 @@ collection_material_render_snapshot <- function(sid, instance_id, resolved_acces
     )
   }
   template <- .cm_material_template(state)
+  instance <- .cmsel_recortar(instance, unit_refs)
+  agenda <- .cmsel_agenda(session, state$plan$units %||% list(), con_reparto = identical(agrupar, "aplicador"))
+  plan <- collection_plan_con_agenda(session, state$plan, agenda)
   list(
     schema = "collection_material_render_snapshot/v1",
     template = template,
     instance = instance,
     project = .cm_project_snapshot(session),
-    plan = state$plan,
+    plan = plan,
+    entregas = if (identical(agrupar, "aplicador")) .cmsel_entregas(plan, instance, agenda) else NULL,
     deployment = state$deployment,
     resolved_access = .cm_resolved_access_map(resolved_access),
     brand_assets = .cm_brand_assets_map(session, .cm_template_brand_ids(template))

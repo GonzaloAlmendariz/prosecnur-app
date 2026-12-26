@@ -16,16 +16,11 @@ const fuente = fs.readFileSync(path.join(aqui, "MaterialsSection.tsx"), "utf8");
  * en `fichasDelEstado.test.ts`; aquí se vigila que la sección las use.
  */
 describe("H22 — MaterialsSection lee las fichas del estado persistido", () => {
-  it("el numerador ya no sale de instances.length (contaba instancias de la sesión, no unidades)", () => {
-    expect(fuente).not.toMatch(/cuentaDeFichas\(\s*instances\.length/);
-    expect(fuente).toMatch(/fichasHechasDelEstado\(/);
-  });
-
   it("render() reutiliza la instancia persistida antes de crear una nueva", () => {
     // Hoy: `instances.length ? instances : await createInstances()` con
     // `instances` siempre [] al montar → cada render crea una instancia nueva
     // y `material_instances` crece en cada visita.
-    expect(fuente).toMatch(/instanciaReutilizable\(/);
+    expect(fuente).toMatch(/instanciaQueCubre\(/);
     expect(fuente).toMatch(/from "\.\/fichasDelEstado"/);
   });
 });

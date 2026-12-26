@@ -35,7 +35,7 @@ import "./correosSincronizacion.css";
 type Props = {
   campana: string | null;
   /** Como paso de la tarjeta «Mailchimp»: conexiones y audiencia vienen de afuera. */
-  incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string };
+  incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string; etiqueta: string };
   /** Avisa la etiqueta vigente (el borrador la excluye). */
   onEtiqueta?: (tag: string) => void;
   /** Avisa que la actualización terminó (Envío por Mailchimp vuelve a leer la campaña). */
@@ -50,7 +50,9 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
   const [cargando, setCargando] = useState(!incrustado);
   const [encuesta, setEncuesta] = useState(recordada?.survey_id ?? "");
   const [audienciaPropia, setAudiencia] = useState(recordada?.list_id ?? "");
-  const [etiqueta, setEtiqueta] = useState(recordada?.tag || "Respondió");
+  const [etiquetaPropia, setEtiqueta] = useState(recordada?.tag || "Respondió");
+  // En Envío por Mailchimp la etiqueta es la de este estudio, público y ronda: la compone el motor y no se escribe.
+  const etiqueta = incrustado?.etiqueta || etiquetaPropia;
   const [archivar, setArchivar] = useState(recordada?.archivar ?? false);
   const [avance, setAvance] = useState<AvanceDeTrabajo | null | undefined>(undefined);
   const [error, setError] = useState("");
@@ -138,7 +140,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
         ) : null}
       </header>
       <p className="rec-sync-intro">
-        Trae de {kobo ? "Kobo" : "SurveyMonkey"} quién terminó la encuesta y le pone la etiqueta "{etiqueta || "Respondió"}" en Mailchimp.
+        Trae de {kobo ? "Kobo" : "SurveyMonkey"} quién terminó la encuesta{incrustado ? "." : ` y le pone la etiqueta "${etiqueta || "Respondió"}" en Mailchimp.`}
       </p>
 
       {cargando ? (
@@ -202,10 +204,12 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
               <span>{revisionVigente.mensaje}</span>
             </p>
           ) : null}
-          <label className="rec-env-campo">
-            <span className="rec-mail-campo-rotulo"><span>Etiqueta</span></span>
-            <input className="rec-mail-input" value={etiqueta} maxLength={60} disabled={trabajando} onChange={(e) => setEtiqueta(e.target.value)} />
-          </label>
+          {!incrustado ? (
+            <label className="rec-env-campo">
+              <span className="rec-mail-campo-rotulo"><span>Etiqueta</span></span>
+              <input className="rec-mail-input" value={etiqueta} maxLength={60} disabled={trabajando} onChange={(e) => setEtiqueta(e.target.value)} />
+            </label>
+          ) : null}
           <PulsoSwitch
             size="sm"
             label="Archivar a quienes respondieron"

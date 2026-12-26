@@ -1,3 +1,4 @@
+import { aulaAplicada } from "./aulaAplicada";
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { ESTADOS_QUE_LIBERAN } from "./candidatosDeReemplazo";
 
@@ -55,9 +56,7 @@ const numero = (v: unknown) => {
  * van primero porque son el hecho; el estado se sigue mirando porque un aula
  * puede cerrarse sin haber traído ninguna.
  */
-const yaSalio = (f: MonitoreoAulasPlanRow | undefined) =>
-  !!f && (numero(f.respuestas_validas) > 0
-    || ESTADOS_QUE_LIBERAN.has(texto(f.operational_status).toLowerCase()));
+const yaSalio = (f: MonitoreoAulasPlanRow | undefined) => aulaAplicada(f);
 
 /** Qué fue esta aula para el plan. */
 export type PapelEnElPlan = "repone" | "neta";

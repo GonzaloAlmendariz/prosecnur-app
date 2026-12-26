@@ -7,7 +7,7 @@
 // Contrato de Superficie: es una tabla del kit (PulsoTable) sin scroll propio: el alto se le da entero
 // y el dueño del scroll sigue siendo el panel de la sección (C4).
 
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   closestCenter,
@@ -39,7 +39,6 @@ export function ColumnasDelBarrido({ config, guardar }: Props) {
   const { columnas, opciones } = config;
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const [arrastrada, setArrastrada] = useState<string | null>(null);
-  const idCausa = useId();
   const caja = useRef<HTMLDivElement>(null);
 
   const mover = (desde: number, hasta: number) => {
@@ -113,16 +112,9 @@ export function ColumnasDelBarrido({ config, guardar }: Props) {
       ancho: 120,
       celda: ({ columna }) => (
         <span className="rec-tel-libro-incluida">
-          <PulsoSwitch
-            size="sm"
-            ariaLabel={`Incluir ${columna.nombre}`}
-            checked={columna.incluida}
-            disabled={columna.fija}
-            title={columna.fija ? CAUSA_DE_FIJA : undefined}
-            describedBy={columna.fija ? idCausa : undefined}
-            onCheckedChange={(v) => incluir(columna.nombre, v)}
-          />
-          {columna.fija ? <span className="rec-tel-libro-fija" title={CAUSA_DE_FIJA}>Fija</span> : null}
+          {columna.fija
+            ? <span className="rec-tel-libro-fija" title={CAUSA_DE_FIJA}>Siempre<span className="pulso-sr-only">. {CAUSA_DE_FIJA}</span></span>
+            : <PulsoSwitch size="sm" ariaLabel={`Incluir ${columna.nombre}`} checked={columna.incluida} onCheckedChange={(v) => incluir(columna.nombre, v)} />}
         </span>
       ),
     },
@@ -141,7 +133,6 @@ export function ColumnasDelBarrido({ config, guardar }: Props) {
         Se ordenan arrastrando la fila. El orden es el de izquierda a derecha en el Sheets. Las protegidas solo las cambia el
         analista. El operador escribe desde Status.
       </p>
-      <span id={idCausa} className="pulso-sr-only">{CAUSA_DE_FIJA}</span>
       <DndContext
         sensors={sensores}
         collisionDetection={closestCenter}

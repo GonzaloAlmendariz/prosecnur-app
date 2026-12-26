@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarCronogramaDeEnvios } from "../../../api/materialCorreoCronograma";
-import { calendarioDeLaCampana, cuantoFalta, diaInicial, fechaCorta } from "./modeloCalendarioDeEnvios";
+import { calendarioDeLaCampana, cuantoFalta, fechaCorta } from "./modeloCalendarioDeEnvios";
 
 const cronograma = normalizarCronogramaDeEnvios({
   fases: [
@@ -70,10 +70,7 @@ describe("calendarioDeLaCampana", () => {
     expect(calendarioDeLaCampana(vacio, "mail-z", { verOtras: false, hoy: "2026-12-01" }).campanaAusente).toBe(true);
   });
 
-  it("abre en el próximo envío propio y nombra el día como el oficio", () => {
-    const cal = calendarioDeLaCampana(cronograma, "mail-a", { verOtras: false, hoy: "2026-12-04" });
-    expect(diaInicial(cal, "2026-12-04")).toBe("2026-12-07");
-    expect(diaInicial(cal, "2026-12-20")).toBe("2026-12-07");
+  it("nombra el día con el de la semana", () => {
     expect(fechaCorta("2026-12-03")).toBe("jue 3 dic");
   });
 });

@@ -149,7 +149,12 @@
   grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
 }
 
-.rec-contactos-resumen { min-width: 0; }
+.rec-contactos-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
 
 .rec-contactos-enlace {
   background: var(--pulso-surface);
@@ -170,9 +175,9 @@
 }
 
 .rec-contactos-etiqueta {
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-body-weight);
 }
 
 /* Dónde está la encuesta (ADR 0150): rótulo y selector en una línea. */
@@ -189,7 +194,6 @@
   --pulso-gliding-indicator-shadow: 0 1px 3px color-mix(in srgb, var(--pulso-text) 14%, transparent);
   background: color-mix(in srgb, var(--pulso-text) 6%, var(--pulso-surface));
   border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
   display: inline-grid;
   gap: 2px;
   grid-auto-columns: minmax(0, 1fr);
@@ -216,7 +220,7 @@
 }
 
 .rec-contactos-plataforma.pulso-gliding-tab-list > button[aria-checked="true"] {
-  color: var(--pulso-module-fieldkit);
+  color: var(--pulso-text);
   font-weight: var(--pulso-weight-bold);
 }
 
@@ -639,6 +643,13 @@ button.rec-contactos-dist-fila.is-on {
   color: var(--pulso-text-faint);
 }
 
+/* Un nombre largo se recorta con su texto completo al pasar el cursor: "Respondió" queda a la vista. */
+.rec-contactos-nombre {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .rec-contactos-correo {
   font-variant-numeric: tabular-nums;
 }
@@ -650,14 +661,19 @@ button.rec-contactos-dist-fila.is-on {
   padding: 1px 8px;
 }
 
-.rec-contactos-estado.is-efectivo {
+.rec-contactos-estado {
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.rec-contactos-estado.is-reciben {
   background: var(--pulso-success-bg);
   color: var(--pulso-success-fg);
 }
 
 .rec-contactos-estado.is-sin_correo,
 .rec-contactos-estado.is-correo_invalido,
-.rec-contactos-estado.is-repetido {
+.rec-contactos-estado.is-sin_decidir {
   background: var(--pulso-warn-bg);
   color: var(--pulso-warn-fg);
 }
@@ -722,21 +738,57 @@ button.rec-contactos-dist-fila.is-on {
   width: 260px;
 }
 
-/* El correo queda pegado a la izquierda al desplazar la lista en horizontal. */
-.rec-contactos-lista-tabla th:first-child,
-.rec-contactos-lista-tabla td:first-child {
+/* La casilla y el correo quedan pegados a la izquierda al desplazar la lista en horizontal. */
+.rec-contactos-lista-marco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-contactos-lista-tabla {
+  --rec-casilla: 46px;
+}
+
+.rec-contactos-tabla .is-casilla {
+  max-width: var(--rec-casilla);
+  min-width: var(--rec-casilla);
+  padding: 0 0 0 12px;
+  width: var(--rec-casilla);
+}
+
+.rec-contactos-lista-tabla tr > :nth-child(-n + 2) {
   background: var(--pulso-surface);
   left: 0;
   position: sticky;
   z-index: 1;
 }
 
-.rec-contactos-lista-tabla thead th:first-child {
+.rec-contactos-lista-tabla tr > :nth-child(2) {
+  left: var(--rec-casilla);
+}
+
+.rec-contactos-lista-tabla thead tr > :nth-child(-n + 2) {
   background: var(--pulso-surface-2);
 }
 
-.rec-contactos-lista-scroll.has-scroll-left .rec-contactos-lista-tabla th:first-child,
-.rec-contactos-lista-scroll.has-scroll-left .rec-contactos-lista-tabla td:first-child {
+.rec-contactos-lista-tabla tbody > tr:has(> th > button):hover > * {
+  background: var(--pulso-surface-2);
+}
+
+.rec-contactos-lista-tabla tbody > tr:is(.is-seleccionada, [aria-current="true"]) > * {
+  background: var(--pulso-module-fieldkit-soft);
+}
+
+.rec-contactos-correo > button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-height: 0;
+  padding: 0;
+}
+
+.rec-contactos-lista-scroll.has-scroll-left .rec-contactos-lista-tabla tr > :nth-child(2) {
   box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--pulso-text) 35%, transparent);
 }
 
@@ -869,7 +921,18 @@ button.rec-contactos-dist-fila.is-on {
   padding-top: var(--pulso-space-3);
 }
 
+/* ADR 0161: la lista importada vive en Contactos, sobre el enlace personal, en la columna derecha. */
+.rec-contactos-der {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
 /* ---- Compacto ---------------------------------------------------------------------------- */
+
+/* En angosto, la lista importada y el enlace quedan debajo de las personas: este botón lleva hasta ahí. */
+.rec-contactos-ir-al-origen.pulso-button { display: none; }
 
 @media (max-width: 1180px) {
   .rec-contactos-cabeza {
@@ -879,6 +942,10 @@ button.rec-contactos-dist-fila.is-on {
   .rec-contactos-buscar > input {
     width: 200px;
   }
+
+  .rec-contactos-ir-al-origen.pulso-button { display: inline-flex; margin-left: auto; }
+
+  .rec-contactos-der { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
 @media (max-width: 1320px), (max-height: 720px) {
@@ -912,17 +979,6 @@ button.rec-contactos-dist-fila.is-on {
   gap: var(--pulso-space-3);
   min-width: 0;
 }
-.rec-contactos-izq > .rec-contactos-a-monitoreo {
-  margin: 0;
-}
-
-/* ADR 0161: la lista importada vive en Contactos, sobre el enlace personal, en la columna derecha. */
-.rec-contactos-der {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-}
 
 .rec-lista-botones {
   align-items: center;
@@ -931,6 +987,10 @@ button.rec-contactos-dist-fila.is-on {
   gap: var(--pulso-space-2);
   margin-top: var(--pulso-space-1);
 }
+
+/* Olvidar la lista es secundario: gris, y rojo solo al pasar el cursor. */
+.rec-lista-olvidar.pulso-button { color: var(--pulso-text-soft); }
+.rec-lista-olvidar.pulso-button:hover:not(:disabled) { color: var(--pulso-danger-fg); }
 
 .rec-lista-importar {
   align-items: center;
@@ -941,14 +1001,19 @@ button.rec-contactos-dist-fila.is-on {
 
 /* ---- Código personal: su recorrido junto a "Generar enlaces" (2026-12-10) ---------------------- */
 
+.rec-contactos-codigo-recorrido[open] > .rec-contactos-codigo-titulo {
+  margin-bottom: var(--pulso-space-2);
+}
 .rec-contactos-codigo-recorrido {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
   padding-top: var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
 }
 .rec-contactos-codigo-titulo {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  list-style: none;
   margin: 0;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
@@ -978,4 +1043,18 @@ button.rec-contactos-dist-fila.is-on {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   line-height: 1.45;
+}
+
+/* ---- Lista propuesta para una ronda posterior ---- */
+
+.rec-lista-ronda {
+  max-width: 620px;
+  width: 100%;
+}
+
+.rec-lista-ronda-cifra {
+  font-size: var(--pulso-type-title-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
 }

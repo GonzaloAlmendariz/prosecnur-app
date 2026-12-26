@@ -31,7 +31,7 @@ describe("camposDeDatos", () => {
   });
   it("rótulos cortos y la descripción larga queda como detalle", () => {
     const [p, d] = camposDeDatos(agrupadas, {});
-    expect([p.rotulo, d.rotulo]).toEqual(["Pregunta", "Partir por una variable"]);
+    expect([p.rotulo, d.rotulo]).toEqual(["Pregunta", "Variable de grupo"]);
     expect(p.detalle).toMatch(/Descripción larga/);
   });
   it("total y línea por nivel: el cruce es el eje, y las líneas y las partes del total (partes) son filas de la tarjeta", () => {
@@ -69,7 +69,7 @@ describe("camposDeDatos", () => {
     expect(otros.map((c) => c.arg.name)).not.toContain("total_arriba");
     // Otro graficador con un arg del mismo nombre no lo hereda.
     expect(camposDeDatos([...agrupadas, a("series", "partes")], {}, "p_barras_agrupadas").map((c) => c.arg.name)).not.toContain("series");
-    expect(camposDeDatos(agrupadas, {}, "p_barras_agrupadas")[1].rotulo).toBe("Partir por una variable");
+    expect(camposDeDatos(agrupadas, {}, "p_barras_agrupadas")[1].rotulo).toBe("Variable de grupo");
   });
   it("total y línea por nivel: la lectura en gris se escribe en la tarjeta (antes solo en el plan) y no sale en otros gráficos", () => {
     const lineas = [a("var", "variable"), a("cruce", "variable"), a("lectura", "textarea", "textos")];
@@ -254,7 +254,7 @@ describe("F3.4: barras de indicadores en Datos", () => {
   const barras = [a("vars", "variables_list"), a("cruce", "variable_opt"), a("orden", "choice")];
   it("la lista se rotula Indicadores y el orden es un campo de la tarjeta", () => {
     const campos = camposDeDatos(barras, {}, "p_barras_indicadores");
-    expect(campos.map((c) => [c.arg.name, c.rotulo])).toEqual([["vars", "Indicadores"], ["cruce", "Partir por una variable"], ["orden", "Orden"]]);
+    expect(campos.map((c) => [c.arg.name, c.rotulo])).toEqual([["vars", "Indicadores"], ["cruce", "Variable de grupo"], ["orden", "Orden"]]);
   });
   it("en los demás graficadores la lista sigue siendo de preguntas", () => {
     expect(camposDeDatos(barras, {}, "p_panorama").find((c) => c.arg.name === "vars")?.rotulo).toBe("Preguntas");
@@ -267,7 +267,7 @@ describe("F3.4: tabla de indicadores en Datos", () => {
   it("la lista se rotula Indicadores y el encabezado es un campo de la tarjeta", () => {
     const campos = camposDeDatos(tabla, {}, "p_tabla_indicadores");
     expect(campos.map((c) => [c.arg.name, c.rotulo])).toEqual([
-      ["vars", "Indicadores"], ["cruce", "Partir por una variable"], ["encabezado", "Encabezado de la primera columna"],
+      ["vars", "Indicadores"], ["cruce", "Variable de grupo"], ["encabezado", "Encabezado de la primera columna"],
     ]);
   });
   it("el interruptor de letras aparece sólo con un cruce elegido", () => {
@@ -295,5 +295,21 @@ describe("F3.4: cuadrantes de indicadores en Datos", () => {
   it("la matriz de preguntas conserva su línea en porcentaje", () => {
     expect(camposDeDatos(cuad, { linea: "valor" }, "p_matriz_cuadrantes").find((c) => c.arg.name === "linea_x")?.rotulo)
       .toBe("Línea del eje horizontal (%)");
+  });
+});
+
+describe("radar entre públicos: solo lo que ese radar usa", () => {
+  const arg = (name: string) => ({ name, label: name, tipo_input: "choice", choices: ["a", "b"] }) as unknown as ArgMetadata;
+  const args = [arg("fallback_pocos"), arg("paleta_calor"), arg("color_calor")];
+  const vars = (temas: number, publicos: number) => Object.fromEntries(Array.from({ length: temas }, (_, t) => [`T${t}`, Array.from({ length: publicos }, (_, p) => `b${p}$v${t}`)]));
+  const de = (v: Record<string, unknown>) => camposDeDatos(args, { modo: "publicos", ...v }, "p_radar").map((c) => c.arg.name);
+  it("la paleta de celdas aparece desde seis públicos, cuando pasa a mapa de calor", () => {
+    expect(de({ vars: vars(6, 3) })).toEqual([]);
+    expect(de({ vars: vars(6, 6) })).toEqual(["paleta_calor", "color_calor"]);
+    expect(de({ vars: vars(6, 6), forma: "barras" })).toEqual([]);
+  });
+  it("la forma para pocos criterios aparece con menos de cinco y la forma automática", () => {
+    expect(de({ vars: vars(4, 3) })).toEqual(["fallback_pocos"]);
+    expect(de({ vars: vars(4, 3), forma: "radar" })).toEqual([]);
   });
 });

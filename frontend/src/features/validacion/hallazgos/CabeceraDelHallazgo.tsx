@@ -17,6 +17,7 @@
 import { CifraHallazgo } from "../../../components/procesamiento/CifraHallazgo";
 import { FraseRegla } from "../../../components/procesamiento/FraseRegla";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { enumerar } from "../../../lib/enumerar";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { NarrativaDeRegla } from "../../../api/validacionAuditoria";
 import { FraseDelHallazgo } from "./FraseDelHallazgo";
@@ -32,6 +33,7 @@ export function CabeceraDelHallazgo({
   cifra,
   onVerRegla,
   pautas = [],
+  coincidentes = [],
 }: {
   narrativa: NarrativaDeRegla;
   nombre: string;
@@ -42,6 +44,8 @@ export function CabeceraDelHallazgo({
   onVerRegla: () => void;
   /** Pautas de revisión del tipo de hallazgo (ítem 27). */
   pautas?: readonly string[];
+  /** Las otras reglas que marcan estos mismos valores. */
+  coincidentes?: readonly string[];
 }) {
   const clase = narrativa.clase === "caso_a_revisar" ? "revisar" : "inconsistencia";
   const singular = unidad === "respuestas" ? "respuesta marcada" : "caso marcado";
@@ -90,6 +94,11 @@ export function CabeceraDelHallazgo({
         </div>
         {/* A todo el ancho bajo la frase y la cifra (QA 5, H1): dentro de la columna de la frase
             partía en dos renglones y estiraba la cifra con hueco debajo (C3). */}
+        {coincidentes.length ? (
+          <p className="pulso-hz-detalle">
+            <span className="pulso-hz-detalle-rotulo">{coincidentes.length === 1 ? "Otra regla con los mismos casos:" : "Otras reglas con los mismos casos:"}</span> {enumerar(coincidentes.map((c) => `"${c}"`))}
+          </p>
+        ) : null}
         {narrativa.detalle ? (
           <p className="pulso-hz-detalle">
             <span className="pulso-hz-detalle-rotulo">Detalle de la regla:</span> {narrativa.detalle}

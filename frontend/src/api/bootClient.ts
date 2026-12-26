@@ -240,6 +240,36 @@ export async function bootApiProjectManifestPeek(paths: string[]) {
   );
 }
 
+/** Copia automática que dejó un cierre inesperado (`project_pulso_recuperacion.R`). */
+export type CopiaRecuperada = {
+  id: string;
+  nombre: string;
+  /** Archivo original del proyecto. */
+  ruta: string;
+  ruta_copia: string;
+  hora_copia: string;
+  archivo_existe: boolean;
+  hora_archivo: string | null;
+  motivos: unknown;
+};
+
+export async function bootApiCopiasRecuperadas() {
+  const r = await handle<{ copias: CopiaRecuperada[] }>(
+    await apiFetch("/api/project/recuperacion", { headers: headers() }),
+  );
+  return Array.isArray(r.copias) ? r.copias : [];
+}
+
+export async function bootApiDescartarCopia(id: string) {
+  return handle<{ ok: true }>(
+    await apiFetch("/api/project/recuperacion/descartar", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id }),
+    }),
+  );
+}
+
 export async function bootApiProjectWarmupPlan() {
   return handle<BootWarmupPlan>(
     await apiFetch("/api/project/warmup-plan", { headers: headers() }),

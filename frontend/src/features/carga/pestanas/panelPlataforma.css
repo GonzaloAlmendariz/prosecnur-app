@@ -92,7 +92,7 @@
 
 .pulso-catalogo-fila {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--pulso-space-3);
   min-height: 52px;
@@ -114,6 +114,7 @@
 
 .pulso-catalogo-fila:has(input:checked) {
   background: var(--module-accent-soft, var(--pulso-primary-soft));
+  box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
 }
 
 .pulso-catalogo-fila:has(input:focus-visible) {
@@ -123,11 +124,6 @@
 
 .pulso-catalogo-fila:has(input:disabled) {
   cursor: default;
-}
-
-.pulso-catalogo-fila > input {
-  margin: 0;
-  accent-color: var(--module-accent, var(--pulso-primary));
 }
 
 .pulso-catalogo-fila-texto {

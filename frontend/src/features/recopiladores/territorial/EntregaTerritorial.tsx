@@ -19,12 +19,14 @@ import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { BarraAsignacion, useAsignacionEquipo } from "./AsignacionEquipo";
 import "./asignacion.css";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { Panel } from "../../../components/Panel";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { TableroDeEntrega, VOCABULARIO_FICHAS } from "./TableroDeEntrega";
 import { armarTableroCuotas } from "./modeloTableroCuotas";
 import { armarTablero } from "./modeloTablero";
 import { ZonasAsignadas, type AsignarZona } from "./ZonasAsignadas";
+import { PasarAOtroEncuestador } from "./PasarAOtroEncuestador";
 import { SupervisoresDelPlan } from "./SupervisoresDelPlan";
 import { cuerpoConZona, motivoDeBloqueo } from "./modeloAsignacion";
 import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
@@ -50,9 +52,7 @@ type Props = {
 const SIN_ESTADOS: ReadonlyMap<string, string> = new Map();
 
 export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo = SIN_ESTADOS }: Props) {
-  // Decisión I3: quién hace cada columna, elegido de la lista de encuestadores de Monitoreo.
-  // `cabeza` (el selector por columna del calendario) era del Plan de campo: aquí no se usa.
-  const { cabeza: _cabeza, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
+  const { releer, ...asignacion } = useAsignacionEquipo(unidades?.campaign_id || null);
   const tablero = useMemo(() => armarTablero(unidades, asignacion.datos, estadoDeCampo), [unidades, asignacion.datos, estadoDeCampo]);
   // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
   const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos, estadoDeCampo) : null), [unidades, asignacion.datos, estadoDeCampo]);
@@ -76,6 +76,7 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo =
         <TraspasoAMonitoreo
           modo="territorial"
           filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
+          accionDeFila={(fila) => (fila.accion === "reintentar" ? <PulsoButton variant="secondary" size="sm" onClick={releer}>Reintentar</PulsoButton> : null)}
           propio={PROPIO_TERRITORIAL}
           accion={<AbrirEnModulo modulo="monitoreo" ruta={A_MONITOREO_TERRITORIAL} variant="primary" />}
         />
@@ -87,7 +88,7 @@ export function EntregaTerritorial({ unidades, vista, hrefDeUmp, estadoDeCampo =
 
 type PartesDelPlan = {
   unidades: UnidadesTerritoriales;
-  asignacion: Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza">;
+  asignacion: Omit<ReturnType<typeof useAsignacionEquipo>, "releer">;
   tablero: ReturnType<typeof armarTablero>;
   deCuotas: ReturnType<typeof armarTableroCuotas> | null;
   conFoto: boolean;
@@ -127,7 +128,20 @@ function PlanDeLaEntrega({ unidades, asignacion, tablero, deCuotas, conFoto, enC
           hint={<>Es la que Monitoreo compara con lo que llega del campo, en <Link to={A_MONITOREO_EQUIPO}>Control › Equipo</Link>.</>}
         >
           {/* Material no lleva costos ni precios: de eso se encarga otra persona (Gonzalo, 2026-10-30). */}
-          <BarraAsignacion {...asignacion} unidad={enCuotas ? (unidades.fichas.length ? "ficha" : "zona") : "ump"} />
+          <BarraAsignacion
+            {...asignacion}
+            unidad={enCuotas ? (unidades.fichas.length ? "ficha" : "zona") : "ump"}
+            accion={enCuotas && !deCuotas ? null : (
+              <PasarAOtroEncuestador
+                datos={datos}
+                tablero={deCuotas?.tablero ?? tablero}
+                unidades={unidades}
+                guardando={asignacion.estado === "guardando"}
+                error={asignacion.error}
+                aplicar={asignacion.aplicar}
+              />
+            )}
+          />
         </Panel>
       </div>
       {/* Etapa 9: en su propia fila y a todo el ancho; al lado de la asignación, el panel más bajo quedaba con un

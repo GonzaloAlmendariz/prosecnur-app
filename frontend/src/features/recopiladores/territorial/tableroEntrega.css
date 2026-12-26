@@ -208,7 +208,7 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
   color: var(--pulso-text);
 }
 
-/* —— Tonos de identidad (8, como el Sistema Pabellón) —— */
+/* —— Tonos de identidad (8, como el Sistema Pabellón; del 8 al 15, los mismos con el fondo lleno) —— */
 .rec-tab .es-tono-0 { --chip-tono: var(--pulso-accent-steel); }
 .rec-tab .es-tono-1 { --chip-tono: var(--pulso-accent-green); }
 .rec-tab .es-tono-2 { --chip-tono: var(--pulso-accent-rose); }
@@ -217,6 +217,19 @@ a.rec-tab-ump:active { transform: scale(var(--mov-press)); }
 .rec-tab .es-tono-5 { --chip-tono: var(--pulso-accent-cyan); }
 .rec-tab .es-tono-6 { --chip-tono: var(--pulso-module-monitoring); }
 .rec-tab .es-tono-7 { --chip-tono: var(--pulso-module-processing); }
+.rec-tab .es-tono-8 { --chip-tono: var(--pulso-accent-steel); }
+.rec-tab .es-tono-9 { --chip-tono: var(--pulso-accent-green); }
+.rec-tab .es-tono-10 { --chip-tono: var(--pulso-accent-rose); }
+.rec-tab .es-tono-11 { --chip-tono: var(--pulso-accent-amber); }
+.rec-tab .es-tono-12 { --chip-tono: var(--pulso-accent-violet); }
+.rec-tab .es-tono-13 { --chip-tono: var(--pulso-accent-cyan); }
+.rec-tab .es-tono-14 { --chip-tono: var(--pulso-module-monitoring); }
+.rec-tab .es-tono-15 { --chip-tono: var(--pulso-module-processing); }
+.rec-tab :is(.es-tono-8, .es-tono-9, .es-tono-10, .es-tono-11, .es-tono-12, .es-tono-13, .es-tono-14, .es-tono-15) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--chip-tono) 78%, var(--pulso-text));
+  color: var(--pulso-surface);
+}
 
 
 /* Equipo: quienes aún no tienen carga, plegados al final con su cuenta. */

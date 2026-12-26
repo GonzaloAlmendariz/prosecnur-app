@@ -62,7 +62,7 @@ import { avisoLibroImportado, type TonoAviso } from "./avisoLibroImportado";
 import { avisoDisponibilidadImportada } from "./avisoDisponibilidadImportada";
 import { avisoTraslapeRecalculado } from "./avisoLibroPublicado";
 
-/** Material › Entrega de cursos-horario, donde se construyen las tablas del Sheets (R13). */
+/** Material › Traspaso a Monitoreo de cursos-horario, donde se construyen las tablas del Sheets (R13). */
 const RUTA_CONSTRUIR_EN_MATERIAL = "/material-campo?modo=aulas&campana=aulas.principal&seccion=cierre&pestana=traspaso";
 import { sugerenciasDeDescarte } from "./AulasSexoYDescartes";
 import { AulasOrigenDesfasado } from "./AulasOrigenDesfasado";
@@ -1447,7 +1447,7 @@ export default function AulasMonitoreoPage() {
     }
   }, []);
 
-  // R13: las tablas del Sheets se construyen en Material › Entrega (mismo motor,
+  // R13: las tablas del Sheets se construyen en Material › Traspaso a Monitoreo (mismo motor,
   // 8d9659dfe); Monitoreo lleva allá y se queda con leer y supervisar.
   const navigate = useNavigate();
   const irAMaterial = useCallback(() => navigate(RUTA_CONSTRUIR_EN_MATERIAL), [navigate]);
@@ -1818,7 +1818,7 @@ export default function AulasMonitoreoPage() {
   // P1: «Traer respuestas» se abre (qué hará), corre (en qué paso va) y deja
   // recibo, medido desde fuera del sync. `leer=false` recalcula sin pedir nada.
   const reciboSync = useReciboDeActualizar();
-  const syncField = useCallback(async (leer = true) => {
+  const syncField = useCallback(async (leer = true, modo: "advance" | "full" = "advance") => {
     setMutating(true);
     setLeyendoCampo(true);
     setError("");
@@ -1845,7 +1845,7 @@ export default function AulasMonitoreoPage() {
           // cada «Traer respuestas» la población de «A quién se está
           // alcanzando» quedaba en 0 (CCSS, 2026-09-23). Aquí no hay nada que
           // editar en ella: el backend usa la que ya tiene.
-          const inicio = await apiMonitoreoSync(undefined, [], { syncMode: "advance" });
+          const inicio = await apiMonitoreoSync(undefined, [], { syncMode: modo });
           if (inicio?.job_id) await esperarSyncDeFuentes(inicio.job_id);
         } catch (cause) {
           avisoDescarga = cause instanceof Error ? cause.message : String(cause);
@@ -2128,6 +2128,8 @@ export default function AulasMonitoreoPage() {
           tituloActualizar: refreshTitle,
           onActualizar: reciboSync.abrir,
           onRecalcular: () => { void syncField(false); },
+          onTraerTodo: activeSources > 0 ? () => { void syncField(true, "full"); } : undefined,
+          lectura: state,
           onReleerAvance: () => {
             if (direccion.seccion !== "avance") irASeccion("avance");
             void loadView("avance", true);

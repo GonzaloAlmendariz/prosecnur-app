@@ -421,11 +421,12 @@ monitoreo_supervision_corte_invalidate <- function(sid = NULL) {
 #' Vista previa de la ronda siguiente: la misma selección que guardaría
 #' `.monitoreo_supervision_ronda_nueva`, sin guardarla.
 #' @noRd
-.monitoreo_supervision_previa <- function(ctx, porcentaje = NULL, agregados = character(0), marcados = character(0), semilla = NULL) {
+.monitoreo_supervision_previa <- function(ctx, porcentaje = NULL, agregados = character(0), marcados = character(0), semilla = NULL,
+                                          corte = NULL) {
   pct <- if (is.null(porcentaje)) .MONITOREO_SUPERVISION_PORCENTAJE_DEFECTO else porcentaje
   ronda <- .monitoreo_supervision_ronda_nueva(ctx$base, ctx$rondas, ctx$cfg, porcentaje = pct, agregados = agregados,
                                               semilla = semilla, externos = ctx$externos, marcados = marcados,
-                                              externos_truncados = isTRUE(ctx$truncado),
+                                              externos_truncados = isTRUE(ctx$truncado), corte = corte,
                                               numero = length(ctx$rondas_todas %||% ctx$rondas) + 1L)
   conteo <- .monitoreo_supervision_conteo_motivos(ronda$casos)
   list(

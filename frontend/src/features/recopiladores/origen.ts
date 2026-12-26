@@ -166,8 +166,8 @@ export function vigenciaDelOrigen(origen: CollectionOrigen): VigenciaDelOrigen {
       etiqueta: "Vigente",
       titulo: "Al día con la fuente",
       frases: origen.solo_corrida
-        ? ["La lista coincide con la huella de la fuente.", "Hay una selección aleatoria más reciente con las mismas unidades."]
-        : ["La lista coincide con la huella de la fuente."],
+        ? ["La lista coincide con la fuente.", "Hay una selección aleatoria más reciente con las mismas unidades."]
+        : ["La lista coincide con la fuente."],
     };
   }
 
@@ -234,7 +234,7 @@ export function queEntrega(origen: CollectionOrigen): string[] {
     return ["Las unidades del plan, con su código y su rol"];
   }
   return [
-    "Cursos-horario titulares, con sus reservas y el banco",
+    "Cursos-horario titulares, con sus reemplazos y los adicionales",
     "Docente, aula, horario, facultad y matriculados",
     "El código operativo de cada aula",
   ];
@@ -289,9 +289,9 @@ export type FilaDeDiferencia = {
 
 const ROTULO_ROL: Readonly<Record<string, string>> = {
   titular: "Titular",
-  chain_reserve: "Reserva",
-  reserva: "Reserva",
-  extra_reserve_pool: "Banco",
+  chain_reserve: "Reemplazo",
+  reserva: "Reemplazo",
+  extra_reserve_pool: "Adicional",
   fuera_de_muestra: "Fuera de la muestra",
 };
 

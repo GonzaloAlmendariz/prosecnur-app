@@ -10,7 +10,7 @@
 
 # conteo: sólo cuotas (collection_territorial_papel_conteo.R); leeme: el de toda la campaña (collection_territorial_leeme.R)
 .MTP_PIEZAS <- c("ruteo", "consolidados", "conteo", "leeme")
-.MTP_ALCANCES <- c("titulares", "todas")
+.MTP_ALCANCES <- c("titulares", "todas", "pendientes")
 
 .mtp_txt <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) "" else as.character(x[[1]])
 
@@ -19,7 +19,7 @@
 
 # La banda de la hoja lleva zona, manzana, encuestas y a quién reemplaza; el distrito va en su campo.
 .mtp_subtitulo_ump <- function(zona, manzana, rango, reemplaza_a) {
-  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", zona),
+  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", .hojas_ruta_rotulo_zona(zona)),
                    if (nzchar(.mtp_txt(manzana))) paste("manzana", manzana)), collapse = ", ")
   partes <- Filter(nzchar, c(lugar,
                              if (length(rango)) sprintf("encuestas %d a %d", rango[1], rango[2]) else "",
@@ -257,6 +257,7 @@
 
 # Rótulo y valor de la casilla de la unidad: "UMP" con el número, "Reemplazo", "Zona" o "Ficha".
 .mtp_casilla_unidad <- function(cab) {
+  if (is.list(cab$casilla)) return(cab$casilla)  # la relación de entrega lleva el código de la persona
   rol <- cab$role %||% "titular"
   rotulo <- switch(rol, reemplazo = "Reemplazo", zona = "Zona", ficha = "Ficha", "UMP")
   valor <- sub("^(UMP|Ficha)\\s+", "", .mtp_txt(cab$label))
@@ -277,7 +278,7 @@
   uni_w <- max(.mtp_px(52, geo), .mtp_ancho_txt(unidad$valor, 10, "bold") + .mtp_px(14, geo))
   x_hoja <- R - hoja_w
   x_uni <- x_hoja - .mtp_px(8, geo) - uni_w
-  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", ""))) {
+  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", .mtp_txt(cab$hoja)))) {
     .hojas_ruta_hd_txt_at(cj[[3]], cj[[1]] + cj[[2]] / 2, caja_y + .mtp_py(6, geo), 6.8, tk$soft, just = c("center", "center"))
     .mtp_caja(cj[[1]], caja_y, cj[[2]], caja_h, fill = "white", col = tk$navy, lwd = 0.8)
     if (nzchar(cj[[4]])) .hojas_ruta_hd_txt_at(cj[[4]], cj[[1]] + cj[[2]] / 2, caja_y - caja_h / 2, 10, tk$navy, "bold", just = c("center", "center"))
@@ -527,7 +528,7 @@
       n <- max(1L, floor((y - cab_h - .MTP_PISO) / fila_h))
       .mtp_grilla(cols, anchos, margen, y, cab_h, fila_h, n, tk, geo, primera = n0 + seq_len(n), guia = 5L)
       n0 <- n0 + n
-      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo), paginas, tk, ty, geo)
+      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d, %s", cara, f$caras_ruteo, cab$label), paginas, tk, ty, geo)
     }
   }
   attr(out_pdf, "paginas") <- paginas
@@ -563,7 +564,10 @@
     notas_oc <- c(sprintf("(%s)", vapply(no_apl, `[[`, "", "codigo")), "",
                   if (length(efectiva)) sprintf("(%s)", efectiva[[1]]$codigo), "", sprintf("(%s)", vapply(manzana, `[[`, "", "codigo")))
     oscuras_oc <- c(rep(FALSE, length(no_apl)), TRUE, if (length(efectiva)) TRUE, TRUE, rep(FALSE, length(manzana)))
-    yb <- .mtp_grilla(cols_oc, rep(ancho / length(cols_oc), length(cols_oc)), margen, y, .mtp_py(32, geo), .mtp_py(28, geo), 1L, tk, geo,
+    # La cabecera crece con el rótulo más largo de la lista de códigos: con cuatro líneas y su código, 32 pt no alcanzan.
+    w_oc <- ancho / length(cols_oc)
+    renglones <- max(lengths(lapply(cols_oc, .mtp_partir, w_oc - .mtp_px(6, geo), 6.8, "bold")) + nzchar(notas_oc))
+    yb <- .mtp_grilla(cols_oc, rep(w_oc, length(cols_oc)), margen, y, .mtp_py(max(32, 6.8 * 1.12 * renglones + 6), geo), .mtp_py(28, geo), 1L, tk, geo,
                       oscuras = oscuras_oc, notas = notas_oc)
 
     # --- Registro de encuestados: una fila por cuestionario del rango de la unidad (prenumerado, decisión d) ---
@@ -618,6 +622,8 @@
 #' PDF de la hoja de ruteo o de consolidados de la campaña territorial (D1).
 #' Sin `unidad`, una por UMP titular (`alcance = "todas"` suma los reemplazos).
 #' `pieza = "leeme"` entrega el LEEME de impresión de toda la campaña (Markdown, sin `unidad`).
+#' `alcance = "pendientes"` (sólo `pieza = "conteo"`): las unidades sin completar en el corte de Monitoreo, con lo
+#' logrado y lo que falta por celda (collection_territorial_papel_pendientes.R).
 #' `dim_columnas` (sólo `pieza = "conteo"`): la clave de la dimensión de la cuota que va en columnas; sin ella,
 #' la primera declarada. Una clave que alguna unidad no tiene es 422, con esas unidades y las claves posibles.
 #' @keywords internal
@@ -635,6 +641,9 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
     stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS", "Elegir la dimensión de las columnas es sólo para la hoja de conteo.",
              details = list(pieza = pieza, dim_columnas = dc))
   }
+  if (identical(alcance, "pendientes") && !identical(pieza, "conteo")) {
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "Las hojas pendientes son solo las de conteo.", details = list(pieza = pieza, alcance = alcance))
+  }
   # El LEEME describe el paquete entero y lee sus propias cabeceras: no pasa por el contexto de una UMP.
   if (identical(pieza, "leeme")) return(collection_territorial_leeme_archivo(sid, campaign_id, unidad))
   ctx <- .mtp_contexto(sid, campaign_id, unidad, alcance)
@@ -642,6 +651,7 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
     stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja de conteo es de un territorial por cuotas: esta muestra se envió por UMP.",
              details = list(pieza = pieza))
   }
+  if (identical(alcance, "pendientes")) ctx <- .mtpp_contexto(ctx, sid, campaign_id)
   if (nzchar(dc)) {
     claves <- lapply(ctx$cabeceras, .mtp_conteo_claves)
     sin <- vapply(claves, function(k) !dc %in% k, logical(1))

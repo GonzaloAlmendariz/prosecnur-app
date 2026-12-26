@@ -69,6 +69,9 @@ export default function RolesDeclarados({ value, onChange, baseNombre, disabled,
   const abiertas = value.abiertas ?? { enabled: false, variables: [] };
   const listo = configuracion !== "leyendo" && !cargando && inventario.lectura !== "leyendo";
 
+  // Cada variable se nombra por su enunciado; el código queda en el título.
+  const enunciado = (variable: string) => inventario.variables.find((v) => v.name === variable)?.label || variable;
+
   function setIdentidad(patch: Partial<InstrumentoOperationalConfig["identity"]>) {
     onChange({ ...value, identity: { ...identidad, ...patch } });
   }
@@ -105,14 +108,14 @@ export default function RolesDeclarados({ value, onChange, baseNombre, disabled,
         activo={identidad.enabled}
         onToggle={(enabled) => setIdentidad({ enabled })}
         disabled={disabled}
-        resumen={identidad.variables.length ? identidad.variables.join(" + ") : "Sin declarar"}
+        resumen={identidad.variables.length ? identidad.variables.map(enunciado).join(" + ") : "Sin declarar"}
       >
         {!cargando && sug?.identidad.llaves.length ? (
           <Sugerencias
             titulo="Sugeridas"
             items={sug.identidad.llaves.map((k) => ({
               clave: k.variable,
-              etiqueta: k.variable,
+              etiqueta: k.etiqueta || k.variable,
               porque: k.porque,
               yaEsta: identidad.variables.includes(k.variable),
             }))}
@@ -124,6 +127,8 @@ export default function RolesDeclarados({ value, onChange, baseNombre, disabled,
             }
             disabled={disabled}
           />
+        ) : !cargando && sug && !identidad.variables.length ? (
+          <p className="pulso-rol-bloque-ayuda">Ninguna variable de la base distingue a cada caso.</p>
         ) : null}
       </RolBloque>
 
@@ -134,20 +139,22 @@ export default function RolesDeclarados({ value, onChange, baseNombre, disabled,
         ayuda="La variable del encuestador. Con ella se detectan variantes de un mismo nombre."
         activo={identidad.enabled && identidad.agent_variable.length > 0}
         disabled={disabled}
-        resumen={identidad.agent_variable || "Sin declarar"}
+        resumen={identidad.agent_variable ? enunciado(identidad.agent_variable) : "Sin declarar"}
       >
         {!cargando && sug?.identidad.agentes.length ? (
           <Sugerencias
             titulo="Sugeridas"
             items={sug.identidad.agentes.map((a) => ({
               clave: a.variable,
-              etiqueta: `${a.variable}, ${a.distintos} valores`,
+              etiqueta: a.etiqueta || a.variable,
               porque: a.porque,
               yaEsta: identidad.agent_variable === a.variable,
             }))}
             onUsar={(clave) => setIdentidad({ enabled: true, agent_variable: clave })}
             disabled={disabled}
           />
+        ) : !cargando && sug && !identidad.agent_variable ? (
+          <p className="pulso-rol-bloque-ayuda">La base no tiene una variable que identifique a quien recolectó.</p>
         ) : null}
       </RolBloque>
 
@@ -308,7 +315,7 @@ function Sugerencias({
         {items.map((it) => (
           <li key={it.clave} className={it.tono === "warn" ? "is-aviso" : undefined}>
             <div>
-              <code>{it.etiqueta}</code>
+              <code title={it.clave}>{it.etiqueta}</code>
               {it.aviso && <span className="pulso-rol-sugerencia-aviso">{it.aviso}</span>}
               <p>{it.porque}</p>
             </div>

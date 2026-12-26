@@ -2,7 +2,7 @@
 //
 // Contrato, todo bajo /api/recopiladores/:
 //   GET mail-contacts                 lista paginada en el backend, con resumen
-//       ?campaign_id=&q=&estado=efectivo|sin_correo|correo_invalido|repetido|todos
+//       ?campaign_id=&q=&estado=<renglón de la cuenta>|fuera|todos
 //       &filtros=<JSON {col:[valores]}>&respondio=si|no|parcial|todos&page=&per_page=
 //   GET mail-contacts/perfil          tablero por variables de control
 //       ?campaign_id=&filtros=<JSON>&cruce=a,b
@@ -22,10 +22,12 @@
 // almacenamiento del navegador; viven en memoria mientras la vista existe.
 
 import { apiFetch, handle, headers } from "./core";
+import { motivoDe, normalizarCuenta, renglonDe, type CuentaDeDestinatarios, type MotivoNoContactar, type Renglon } from "./mailDestinatarios";
 
 export const ESTADOS_DE_CONTACTO = ["efectivo", "sin_correo", "correo_invalido", "repetido"] as const;
 export type EstadoDeContacto = (typeof ESTADOS_DE_CONTACTO)[number];
-export type FiltroDeEstado = EstadoDeContacto | "todos";
+/** Un renglón de la cuenta de destinatarios, o `fuera`: todos los que no reciben. */
+export type FiltroDeEstado = Renglon | "fuera" | "todos";
 /** `parcial`: dejaron la encuesta a medias sin completarla. */
 export type FiltroDeRespuesta = "si" | "no" | "parcial" | "todos";
 
@@ -45,6 +47,9 @@ export type FilaDeContacto = {
   nombre: string;
   /** `null` si el backend manda un estado que este cliente no conoce. */
   estado: EstadoDeContacto | null;
+  /** Si recibe la invitación o por qué no; `null` si llega uno que este cliente no conoce. */
+  renglon: Renglon | null;
+  no_contactar: MotivoNoContactar | null;
   tiene_enlace: boolean;
   /** El código personal que va al final de su enlace ("" sin enlace). Solo en la lista local. */
   codigo: string;
@@ -71,6 +76,8 @@ export type ResumenDeContactos = {
   enlace_url: string | null;
   /** La variable de SurveyMonkey con que se generaron los enlaces; `null` si aún no. */
   enlace_variable: string | null;
+  /** De las filas importadas a quienes reciben la invitación; `null` sin lista. */
+  cuenta: CuentaDeDestinatarios | null;
 } & EncuestaGuardada;
 
 export type PaginaDeContactos = {
@@ -299,6 +306,8 @@ function normalizarFila(valor: unknown, posicion: number): FilaDeContacto | null
     email: texto(valor.email),
     nombre: texto(valor.nombre),
     estado: estadoDe(valor.estado),
+    renglon: renglonDe(valor.renglon),
+    no_contactar: motivoDe(valor.no_contactar),
     tiene_enlace: booleanoONulo(valor.tiene_enlace) === true,
     codigo: texto(valor.codigo),
     respondio: booleanoONulo(valor.respondio),
@@ -321,6 +330,7 @@ export function normalizarResumenDeContactos(valor: unknown): ResumenDeContactos
     leido_en: textoONulo(r.leido_en),
     enlace_url: textoONulo(r.enlace_url)?.trim() || null,
     enlace_variable: textoONulo(r.enlace_variable)?.trim() || null,
+    cuenta: normalizarCuenta(r.cuenta),
     ...normalizarEncuestaGuardada(r),
   };
 }

@@ -21,6 +21,12 @@ export function esPestanaDeSeguimiento(valor: string): valor is PestanaDeSeguimi
   return (PESTANAS_DE_SEGUIMIENTO as readonly string[]).includes(valor);
 }
 
+/** Las que miden el conjunto de campañas: no se abren dentro de una (ADR 0168). */
+export function esPestanaDelEstudio(valor: string | null | undefined): boolean {
+  const p = (valor ?? "").trim().toLowerCase();
+  return esPestanaDeSeguimiento(p) && p !== "respondieron";
+}
+
 /** La pestaña pedida si existe; si no, la de aterrizaje. */
 export function resolverPestanaDeSeguimiento(pedida: string | null | undefined): PestanaDeSeguimiento {
   const p = (pedida ?? "").trim().toLowerCase();

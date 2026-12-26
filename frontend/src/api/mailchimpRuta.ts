@@ -4,6 +4,8 @@
 // participantes: solo conteos.
 
 import { apiFetch, handle, headers } from "./core";
+import { normalizarAnteriores, normalizarDiferencias, type BorradorAnterior, type DiferenciaDelBorrador } from "./mailchimpBorradores";
+import { normalizarCuenta, type CuentaDeDestinatarios } from "./mailDestinatarios";
 import { normalizarRevisionDeFormularioKobo, type RevisionDeFormularioKobo } from "./mailContactos";
 
 type Registro = Record<string, unknown>;
@@ -25,6 +27,12 @@ export type BorradorRegistrado = {
   subject: string;
   recipient_count: number | null;
   at: string;
+  /** Se creó para otra etiqueta que la de hoy: no se dirige a la lista cargada ahora. */
+  otra_etiqueta: boolean;
+  /** En qué se diferencia del correo de hoy; vacío si está al día. */
+  diferencias: DiferenciaDelBorrador[];
+  /** Otros borradores de este envío que siguen en Mailchimp y se pueden enviar. */
+  anteriores: BorradorAnterior[];
   /** Leído de Mailchimp al abrir la pestaña; null si no hay conexión. */
   mailchimp: { estado: EstadoEnMailchimp; send_time: string; emails_sent: number | null; revision: RevisionDeMailchimp | null } | null;
 };
@@ -42,6 +50,8 @@ export type RevisionDelEnvio = {
   listo: boolean;
   errores: number | null;
   avisos: number | null;
+  /** Los errores y avisos de la revisión, con su código y su detalle. */
+  puntos: { code: string; status: "error" | "warning"; detail: string }[];
   /** Lo que impide subir la audiencia (lista, columnas, enlaces), con su detalle. */
   bloquea_audiencia: { code: string; detalle: string }[];
 };
@@ -59,9 +69,25 @@ export type EnvioDeLaRuta = {
   date: string;
   /** Destinatarios declarados en el editor: `todos` en la invitación; en un recordatorio, `sin_respuesta`, `parcial` o `ambos`. */
   audience: string;
+  /** Etiqueta de Mailchimp que el borrador deja fuera; vacía si va a todos. */
+  excluye: string;
   revision: RevisionDelEnvio | null;
   borrador: BorradorRegistrado | null;
+  /** Cuándo salió según la última lectura de Monitoreo (ISO), aunque aquí no quede su borrador; vacío si no consta. */
+  enviado_at: string;
   llega_a: LlegaA;
+};
+
+/**
+ * Personas que entraron a la lista cuando la invitación ya había salido (`collection_mail_ingresos.R`): no la recibieron.
+ * `borrador` es la invitación para ellas, creada y todavía sin enviar.
+ */
+export type IngresosPorInvitar = {
+  personas: number;
+  /** De ellas, las que todavía no están en Mailchimp. */
+  por_cargar: number;
+  sin_borrador: number;
+  borrador: { edit_url: string; estado: EstadoEnMailchimp; send_time: string; at: string; personas: number } | null;
 };
 
 export type CargaRegistrada = {
@@ -108,7 +134,16 @@ export type EstadoDeLaRuta = {
   /** null si no se pudieron leer de Mailchimp. */
   dominios: { dominio: string; verificado: boolean }[] | null;
   remitente_verificado: boolean | null;
-  contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string };
+  contactos: { importados: number; efectivos: number; con_enlace: number; respondieron: number | null; leido_en: string;
+    /** Personas que suben a Mailchimp: los efectivos sin quienes tienen un motivo para quedar fuera. */
+    se_cargan: number;
+    /** Correos que están en dos públicos y nadie decidió cuál recibe. */
+    sin_decidir: number;
+    otro_publico: number;
+    rechazaron: number;
+  };
+  /** De las filas importadas a quienes reciben la invitación; `null` sin lista. */
+  cuenta: CuentaDeDestinatarios | null;
   encuesta: { plataforma: string; formulario: string; perfil: string; nombre: string; variable: string; url: string; survey_id: string };
   reglas: {
     control_activo: boolean;
@@ -121,6 +156,10 @@ export type EstadoDeLaRuta = {
   carga: CargaRegistrada | null;
   carga_desfasada: boolean;
   envios: EnvioDeLaRuta[];
+  /** Último día previsto del campo de este público (AAAA-MM-DD), del plan de Monitoreo; vacío sin plan. */
+  cierre: string;
+  /** `null` si la invitación no ha salido o todos los de la lista la recibieron. */
+  ingresos: IngresosPorInvitar | null;
   aprobacion: { estado: string; aprobado_en: string } | null;
   prueba: unknown;
   seguimiento: { tag: string; ultima_at: string };
@@ -128,17 +167,25 @@ export type EstadoDeLaRuta = {
 
 const ESTADOS_MC: readonly EstadoEnMailchimp[] = ["save", "paused", "schedule", "sending", "sent", "borrado", "desconocido"];
 
+/** Solo una dirección de Mailchimp se vuelve enlace. */
+function deMailchimp(v: unknown): string {
+  const url = str(v).trim();
+  return /^https:\/\/[a-z0-9-]+\.admin\.mailchimp\.com\//i.test(url) ? url : "";
+}
+
 function normalizarBorrador(v: unknown): BorradorRegistrado | null {
   if (!esRegistro(v) || !str(v.mailchimp_campaign_id)) return null;
   const mc = esRegistro(v.mailchimp) ? v.mailchimp : null;
   const estado = mc ? str(mc.estado) : "";
-  const edit = str(v.edit_url).trim();
   return {
     mailchimp_campaign_id: str(v.mailchimp_campaign_id),
-    edit_url: /^https:\/\/[a-z0-9-]+\.admin\.mailchimp\.com\//i.test(edit) ? edit : "",
+    edit_url: deMailchimp(v.edit_url),
     subject: str(v.subject),
     recipient_count: numONulo(v.recipient_count),
     at: str(v.at),
+    otra_etiqueta: v.otra_etiqueta === true,
+    diferencias: normalizarDiferencias(v.diferencias),
+    anteriores: normalizarAnteriores(v.anteriores),
     mailchimp: mc
       ? {
           estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",
@@ -147,6 +194,20 @@ function normalizarBorrador(v: unknown): BorradorRegistrado | null {
           revision: normalizarRevisionDeMailchimp(mc.revision),
         }
       : null,
+  };
+}
+
+function normalizarIngresos(v: unknown): IngresosPorInvitar | null {
+  if (!esRegistro(v) || num(v.personas) < 1) return null;
+  const b = esRegistro(v.borrador) && str(v.borrador.mailchimp_campaign_id) ? v.borrador : null;
+  const estado = b ? str(b.estado) : "";
+  return {
+    personas: num(v.personas), por_cargar: num(v.por_cargar), sin_borrador: num(v.sin_borrador),
+    borrador: b ? {
+      edit_url: deMailchimp(b.edit_url),
+      estado: (ESTADOS_MC as readonly string[]).includes(estado) ? (estado as EstadoEnMailchimp) : "desconocido",
+      send_time: str(b.send_time), at: str(b.at), personas: num(b.personas),
+    } : null,
   };
 }
 
@@ -168,6 +229,7 @@ function normalizarRevision(v: unknown): RevisionDelEnvio | null {
     listo: v.listo === true,
     errores: numONulo(v.errores),
     avisos: numONulo(v.avisos),
+    puntos: lista(v.puntos).filter(esRegistro).map((c) => ({ code: str(c.code), status: str(c.status) === "error" ? "error" : "warning", detail: str(c.detail) })),
     bloquea_audiencia: lista(v.bloquea_audiencia).filter(esRegistro).map((c) => ({ code: str(c.code), detalle: str(c.detalle) })),
   };
 }
@@ -233,7 +295,12 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       con_enlace: num(co.con_enlace),
       respondieron: numONulo(co.respondieron),
       leido_en: str(co.leido_en),
+      se_cargan: numONulo(co.se_cargan) ?? num(co.efectivos),
+      sin_decidir: num(co.sin_decidir),
+      otro_publico: num(co.otro_publico),
+      rechazaron: num(co.rechazaron),
     },
+    cuenta: normalizarCuenta(r.cuenta),
     encuesta: {
       plataforma: str(en.plataforma),
       formulario: str(en.formulario),
@@ -264,10 +331,14 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
       label: str(e.label),
       date: str(e.date),
       audience: str(e.audience) || (str(e.kind) === "recordatorio" ? "sin_respuesta" : "todos"),
+      excluye: str(e.excluye),
       revision: normalizarRevision(e.revision),
       borrador: normalizarBorrador(e.borrador),
+      enviado_at: str(e.enviado_at),
       llega_a: normalizarLlegaA(e.llega_a),
     })),
+    cierre: str(r.cierre),
+    ingresos: normalizarIngresos(r.ingresos),
     aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,
     prueba: r.prueba ?? null,
     seguimiento: { tag: str(se.tag) || "Respondió", ultima_at: str(se.ultima_at) },
@@ -290,6 +361,11 @@ export async function apiEstadoDeLaRuta(campaignId: string, signal?: AbortSignal
 export async function apiGuardarRemitente(cambio: Partial<Remitente>): Promise<Remitente> {
   const r = await handle<unknown>(await conCuerpo("PUT", `${BASE}/remitente`, cambio));
   return normalizarRemitente(esRegistro(r) ? r.remitente : null);
+}
+
+/** Crea la invitación para quienes entraron a la lista después, o suma a quienes falten a la que no ha salido. */
+export async function apiInvitarIngresos(input: { campaign_id: string; list_id: string }): Promise<void> {
+  await handle<unknown>(await conCuerpo("POST", `${BASE}/ingresos`, input));
 }
 
 export async function apiCrearAudiencia(input: { nombre: string } & Partial<Remitente>): Promise<AudienciaDeLaCuenta> {

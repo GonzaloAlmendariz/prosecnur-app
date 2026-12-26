@@ -6,7 +6,7 @@
 // Lógica pura: la vista solo pinta.
 
 import type { CargaReviewPayload } from "../../../../api/client";
-import { pideDecision, type ClaveDeComprobacion, type Comprobacion } from "./comprobacionesModel";
+import { codigosResueltos, pideDecision, type ClaveDeComprobacion, type Comprobacion } from "./comprobacionesModel";
 
 export type FilaConforme = { clave: ClaveDeComprobacion; titulo: string; detalle: string };
 
@@ -62,6 +62,7 @@ export function resumenConforme({
  */
 export function centroConforme(elegida: ClaveDeComprobacion | null, revision: CargaReviewPayload | null): boolean {
   if (elegida === null) return true;
+  if (elegida === "codigos" && codigosResueltos(revision)) return false;
   if (elegida === "formulario" || elegida === "respuestas" || elegida === "columnas" || elegida === "codigos") return true;
   return elegida === "extra" && revision?.propias?.n_extra === 0;
 }

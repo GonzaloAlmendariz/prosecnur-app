@@ -103,7 +103,7 @@ async function escribir(campo: HTMLTextAreaElement, valor: string) {
 }
 
 describe("Telefónica › Estados del barrido, definiciones", () => {
-  it("el PUT tras un arrastre lleva la definición de cada status", async () => {
+  it("el PUT tras un arrastre lleva la definición de cada estado", async () => {
     await pintar(normalizarConfigTelefonica(payload(CON_DEFINICIONES)));
     expect(dnd.props?.onDragEnd).toBeTypeOf("function");
     await act(async () => { dnd.props?.onDragEnd?.({ active: { id: "apagado" }, over: { id: "clase:rechazo" } } as never); });
@@ -112,7 +112,7 @@ describe("Telefónica › Estados del barrido, definiciones", () => {
     expect(cuerpos[0].status?.map((s) => [s.codigo, s.definicion])).toEqual(CON_DEFINICIONES.map((s) => [s.codigo[0], s.definicion[0]]));
   });
 
-  it("cada status muestra su definición entera o Sin definición", async () => {
+  it("cada estado muestra su definición entera o Sin definición", async () => {
     const sinUna = CON_DEFINICIONES.map((s) => (s.codigo[0] === "rechazo" ? { ...s, definicion: [""] } : s));
     await pintar(normalizarConfigTelefonica(payload(sinUna)));
     const tarjeta = (nombre: string) => [...contenedor.querySelectorAll<HTMLElement>(".rec-tel-st-tarjeta")].find((t) => t.textContent?.includes(nombre));

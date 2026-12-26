@@ -77,6 +77,19 @@ export function pestanasDeLaSeccion(seccion: SeccionTerritorial, envio: TipoDeEn
     .map((t) => ({ ...t, label: (envio && t.labelsPorVariante?.[envio]) || t.label }));
 }
 
+export type EntradaDelRail = { key: string; label: string; icon: ProsecnurNavigationLeafMeta["icon"]; pestanas: readonly string[] };
+
+/** Las entradas del rail: una por pestaña, y una sola para las que comparten entrada. */
+export function entradasDelRail(tabs: readonly ProsecnurNavigationLeafMeta[]): EntradaDelRail[] {
+  const salida: EntradaDelRail[] = [];
+  for (const t of tabs) {
+    const grupo = t.entradaDelRail ? salida.find((e) => e.key === t.entradaDelRail?.id) : undefined;
+    if (grupo) { grupo.pestanas = [...grupo.pestanas, t.id]; continue; }
+    salida.push({ key: t.entradaDelRail?.id ?? t.id, label: t.entradaDelRail?.label ?? t.label, icon: t.icon, pestanas: [t.id] });
+  }
+  return salida;
+}
+
 /**
  * Pestañas de una variante que, en la otra, tienen su equivalente en otra pestaña (o sección).
  * Lo que no figura cae en la primera pestaña de su sección en ese envío.
@@ -90,8 +103,6 @@ const EQUIVALENTE: Readonly<Record<TipoDeEnvio, Readonly<Record<string, DestinoT
     "preparacion/zona": CONTEO,
     "preparacion/ruteo": CONTEO,
     "preparacion/consolidados": CONTEO,
-    // Lo que campo imprime en cuotas es la hoja de conteo: su paquete está en Revisión.
-    "salida/paquetes": { seccion: "revision", pestana: "hojas" },
     // Por cuotas no hay reemplazos puntuales: el encuestador completa la cuota de su zona.
     "seguimiento/reemplazos": { seccion: "salida", pestana: "plan" },
   },
@@ -110,35 +121,4 @@ export function ajustarAlEnvio(destino: DestinoTerritorial, envio: TipoDeEnvio |
   if (equivalente) return equivalente;
   if (vigentes[0]) return { seccion: destino.seccion, pestana: vigentes[0] };
   return envio === "cuotas" ? { seccion: "preparacion", pestana: "zonas" } : MANZANAS;
-}
-
-const CLAVE_VARIANTE = "pulso:material-territorial:variante:";
-
-function varianteRecordada(campanaId: string): TipoDeEnvio | null {
-  try {
-    const guardada = window.localStorage.getItem(CLAVE_VARIANTE + campanaId);
-    return guardada === "ump" || guardada === "cuotas" ? guardada : null;
-  } catch {
-    return null;
-  }
-}
-
-export function recordarVariante(campanaId: string, envio: TipoDeEnvio): void {
-  try {
-    window.localStorage.setItem(CLAVE_VARIANTE + campanaId, envio);
-  } catch {
-    // Sin almacenamiento, la próxima vez la barra parte de la variante por UMP.
-  }
-}
-
-/**
- * La variante con la que se dibujan la barra y las secciones. Mientras se lee la muestra se usaban las pestañas de las
- * dos variantes y, al llegar el envío, dos salían y las demás subían bajo el cursor. Sin envío manda la pestaña
- * abierta, si es propia de una variante; después, la última que tuvo la campaña.
- */
-export function varianteDeLaBarra(envio: TipoDeEnvio | null | undefined, destino: DestinoTerritorial, campanaId: string): TipoDeEnvio {
-  if (envio) return envio;
-  const abierta = SECCIONES_TERRITORIALES.find((s) => s.id === destino.seccion)?.tabs?.find((t) => t.id === destino.pestana)?.variantes;
-  if (abierta?.length === 1) return abierta[0] === "cuotas" ? "cuotas" : "ump";
-  return varianteRecordada(campanaId) ?? "ump";
 }

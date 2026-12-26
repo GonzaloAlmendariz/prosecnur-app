@@ -774,6 +774,7 @@
   if (is.null(sync_summary) || !is.list(sync_summary) || !length(sync_summary)) return(FALSE)
   all(vapply(sync_summary, function(item) {
     if (!is.list(item)) return(FALSE)
+    if (length(.monitoreo_sync_eliminadas(item))) return(FALSE)
     cursor <- item$cursor %||% list()
     fetched <- suppressWarnings(as.integer(cursor$fetched_count %||% NA_integer_))[1]
     if (!is.na(fetched) && is.finite(fetched)) return(fetched == 0L)
@@ -799,6 +800,8 @@ monitoreo_sync_noop_result <- function(sid,
                                        sync_mode = "full",
                                        report = NULL) {
   if (length(result$errors %||% list())) return(NULL)
+  # Si no se comprobó lo ya leído, el corte tiene que guardar ese aviso.
+  if (length(.monitoreo_sync_sin_comprobar(result$sync_summary %||% list()))) return(NULL)
   if (!.monitoreo_sync_summary_delta_cero(result$sync_summary %||% list())) return(NULL)
   if (!is.list(prev_snapshot) || !is.list(prev_snapshot$dashboard)) return(NULL)
   if (!nzchar(.monitoreo_scalar(prev_snapshot$dashboard_cache_token, ""))) return(NULL)
@@ -963,6 +966,8 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
   complete_report <- if (is.function(report)) report else function(...) invisible(NULL)
   t_total <- Sys.time()
   sync_mode <- .monitoreo_sync_mode(sync_mode)
+  # Ninguna fuente respondió: el corte anterior queda como está (monitoreo_ultima_actualizacion.R).
+  if (.monitoreo_sync_nada_leido(result)) return(monitoreo_sync_sin_lectura(sid, result, sync_mode))
   family <- result$config$monitoreo_profile$family %||% ""
 
   # -- merge: upsert incremental sobre la data previa de la sesión ------------
@@ -982,6 +987,7 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
     incremental_source_ids = incremental_source_ids,
     empty_source_ids = .monitoreo_sync_empty_source_ids(result$sync_summary %||% list())
   )
+  combined_data <- .monitoreo_quitar_eliminadas(combined_data, result$sync_summary %||% list())
   # El universo desde la base del cliente de Material, al día con esta lectura (monitoreo_universo_desde_material.R).
   combined_data <- monitoreo_datos_con_universo_material(s_prev, combined_data)
   .monitoreo_sync_oncomplete_log("merge", t_fase, list(rows = nrow(combined_data)))
@@ -1064,6 +1070,8 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
   # -- no-op de delta 0 (unidad 3.10): INTACTO ---------------------------------
   noop_payload <- monitoreo_sync_noop_result(sid, prev_snapshot, dashboard_data, result, sync_mode, complete_report)
   if (!is.null(noop_payload)) {
+    prev_snapshot$ultima_actualizacion <- monitoreo_ultima_actualizacion(result, s_prev$monitoreo_sources)
+    session_set(sid, "monitoreo_snapshot", prev_snapshot)
     .monitoreo_sync_oncomplete_log("total", t_total, list(noop = "1"))
     return(noop_payload)
   }
@@ -1088,6 +1096,9 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
     data = combined_data,
     config = result$config,
     errors = result$errors,
+    ultima_actualizacion = monitoreo_ultima_actualizacion(result, s_prev$monitoreo_sources),
+    # Lo que cambió en respuestas ya leídas y su efecto en las efectivas.
+    cambios_del_corte = tryCatch(monitoreo_cambios_del_corte(prev_data, combined_data, result$config, synced_source_ids), error = function(e) NULL),
     # B3: el aviso vive en el SNAPSHOT, no sólo en el resultado del job. Quien
     # abre la app al día siguiente ve las cifras de la última sincronización que
     # sí trajo algo, con la fecha de la que no trajo nada, y tiene el mismo
@@ -1186,6 +1197,10 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
 # capturaban antes del fetch), para no pisar ediciones hechas mientras el job
 # corría — mismo criterio que el on_complete de /api/monitoreo/sync.
 monitoreo_sheets_sync_apply_result <- function(sid, result, report = NULL) {
+  if (.monitoreo_sync_nada_leido(result)) {
+    sin_lectura <- monitoreo_sync_sin_lectura(sid, result)
+    return(c(sin_lectura[c("synced_at", "n_rows", "n_sources", "errors")], list(ok = TRUE, state = .monitoreo_state_payload(sid))))
+  }
   if (is.function(report)) report("merge", percent = 84, message = "Uniendo datos de Sheets...")
   s_current <- session_get(sid)
   sources_before <- monitoreo_normalize_sources(s_current$monitoreo_sources %||% list())
@@ -1261,7 +1276,8 @@ monitoreo_sheets_sync_apply_result <- function(sid, result, report = NULL) {
     config = result$config,
     dashboard = result$dashboard,
     variables = if (nrow(combined_data)) monitoreo_variables(combined_data) else list(),
-    errors = result$errors
+    errors = result$errors,
+    ultima_actualizacion = monitoreo_ultima_actualizacion(result, sources_before)
   ), artifacts)
   session_set(sid, "monitoreo_sources", sources_now)
   session_set(sid, "monitoreo_config", result$config)

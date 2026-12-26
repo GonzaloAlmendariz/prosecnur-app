@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { splitErrorDetail } from "./errorPresentation";
+import { mensajeDeError, splitErrorDetail } from "./errorPresentation";
 
 describe("splitErrorDetail", () => {
   it("separa mensaje y código del formato canónico «mensaje · E_CODE»", () => {
@@ -61,5 +61,15 @@ describe("splitErrorDetail", () => {
       message: "promedio · 3.4",
       code: null,
     });
+  });
+});
+
+describe("mensajeDeError", () => {
+  it("quita el código, usa el texto por defecto sin causa y conserva la referencia de un error interno", () => {
+    expect(mensajeDeError(new Error("Falta la lista. · E_COLLECTION_X"), "No se pudo leer.")).toBe("Falta la lista.");
+    expect(mensajeDeError("otra cosa", "No se pudo leer.")).toBe("No se pudo leer.");
+    expect(mensajeDeError(new Error("Error interno del servidor (ref. 7F3A21C4). · E_INTERNAL"), "No se pudo leer."))
+      .toBe("No se pudo leer. Es un error inesperado de la app, no de tus datos. Referencia 7F3A21C4.");
+    expect(mensajeDeError(new Error("Failed to fetch"), "No se pudo leer.")).toBe("El motor de la app no respondió.");
   });
 });

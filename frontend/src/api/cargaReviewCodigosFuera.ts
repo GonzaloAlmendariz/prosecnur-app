@@ -12,10 +12,15 @@ export type CargaReviewCodigoFuera = {
   codigos: string[];
   /** Casos con al menos uno de esos códigos. */
   casos: number;
+  /** Ya se decidió en Validación y la base está cerrada. */
+  resuelta?: boolean;
 };
 
 export type CargaReviewCodigosFuera = {
+  /** Preguntas por decidir. */
   n: number;
+  /** Cuándo se cerró la base con las preguntas resueltas (UTC), o "" si no hay ninguna. */
+  resueltoEn?: string;
   preguntas: CargaReviewCodigoFuera[];
 };
 
@@ -51,7 +56,8 @@ export function normalizeCargaReviewCodigosFuera(raw: unknown): CargaReviewCodig
       lista: texto(fila.lista),
       codigos: (Array.isArray(fila.codigos) ? fila.codigos : [fila.codigos]).map(texto).filter(Boolean),
       casos: entero(fila.casos),
+      resuelta: escalar(fila.resuelta) === true,
     }))
     .filter((fila) => fila.variable.length > 0 && fila.casos > 0);
-  return { n: preguntas.length, preguntas };
+  return { n: preguntas.filter((p) => !p.resuelta).length, resueltoEn: texto(r.resuelto_en), preguntas };
 }

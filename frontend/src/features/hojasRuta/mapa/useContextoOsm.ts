@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiHojasRutaContextMap } from "../../../api/hojasRuta";
+import { esperarMapa } from "./preparacionDeMapas";
 import { piezasDeContexto, type PiezaContexto } from "./lienzo/contextoOsm";
 
 // Un pedido por distrito por sesión de la página: el contexto OSM no cambia con el estudio.
@@ -8,7 +9,8 @@ const cache = new Map<string, Promise<PiezaContexto[]>>();
 function delDistrito(ubigeo: string): Promise<PiezaContexto[]> {
   let p = cache.get(ubigeo);
   if (!p) {
-    p = apiHojasRutaContextMap(ubigeo)
+    p = esperarMapa(ubigeo)
+      .then(() => apiHojasRutaContextMap(ubigeo))
       .then((r) => piezasDeContexto(r.geojson?.features ?? []))
       .catch(() => {
         cache.delete(ubigeo);

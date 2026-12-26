@@ -52,3 +52,23 @@ test_that("con la campaña: descarga registrada, vista impresa por persona y có
   expect_identical(code(collection_territorial_vista_impresa(sid, pieza = "carta", unidad = "NO-EXISTE")), "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD")
   expect_identical(code(collection_territorial_credenciales(sid, pieza = "otra")), "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA")
 })
+
+test_that("el contacto de confirmación sale en la carta y su teléfono en la credencial; sin él, igual que antes", {
+  sid <- .mtc_sesion(); on.exit(session_delete(sid), add = TRUE)
+  C <- "territorial.principal"
+  expect_identical(collection_territorial_contacto_get(sid, C)$contacto, list(nombre = "", telefono = "", correo = ""))
+  antes <- .mtvi_huella(sid, C)
+  r <- collection_territorial_contacto_put(sid, C, " Persona Uno ", "900 000 000", "")
+  expect_identical(r$contacto, list(nombre = "Persona Uno", telefono = "900 000 000", correo = ""))
+  # La vista impresa guardada no se reutiliza con otro contacto.
+  expect_false(identical(.mtvi_huella(sid, C), antes))
+  carta <- .mtc_texto(.mtc_escribir(sid, C, "carta", tempfile(fileext = ".pdf"))$path)
+  expect_match(carta, "Persona Uno"); expect_match(carta, "900 000 000")
+  cred <- .mtc_texto(.mtc_escribir(sid, C, "credenciales", tempfile(fileext = ".pdf"))$path)
+  expect_match(cred, "Confirmar identidad"); expect_match(cred, "900 000 000")
+  collection_territorial_contacto_put(sid, C, "", "", "")
+  expect_false(grepl("Confirmar identidad", .mtc_texto(.mtc_escribir(sid, C, "credenciales", tempfile(fileext = ".pdf"))$path)))
+  code <- function(expr) tryCatch({ force(expr); NA_character_ }, api_error = function(e) e$code)
+  expect_identical(code(collection_territorial_contacto_put(sid, C, "Persona", "llamar", "")), "E_COLLECTION_TERRITORIAL_CONTACTO_INVALIDO")
+  expect_identical(code(collection_territorial_contacto_put(sid, C, "Persona", "", "persona arroba")), "E_COLLECTION_TERRITORIAL_CONTACTO_INVALIDO")
+})

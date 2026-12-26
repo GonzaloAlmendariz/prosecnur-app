@@ -3,6 +3,7 @@
 // configuración y lleva el campo del contrato. Estos tests miran el cuerpo del PUT, no solo lo que pinta.
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DndContext as DndContextReal } from "@dnd-kit/core";
@@ -19,7 +20,7 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
   return { ...real, DndContext };
 });
 
-const { LibroDeBarrido } = await import("./LibroDeBarrido");
+const { LibroDeBarrido, notaDelLibro } = await import("./LibroDeBarrido");
 
 type Cuerpo = Record<string, unknown> & { expected_revision: number };
 
@@ -74,11 +75,11 @@ afterEach(() => {
   dnd.props = null;
 });
 
-async function pintar() {
+async function pintar(primeras?: Record<string, string>[]) {
   const onCambio = vi.fn();
   const config = normalizarConfigTelefonica(SERVIDOR_INICIAL);
   await act(async () => {
-    raiz.render(<LibroDeBarrido config={config} campaignId="telefonica.principal" onCambio={onCambio} salidas={<span>salidas</span>} />);
+    raiz.render(<MemoryRouter><LibroDeBarrido config={config} primeras={primeras} campaignId="telefonica.principal" onCambio={onCambio} hrefEntrega="/entrega" /></MemoryRouter>);
   });
   return onCambio;
 }
@@ -102,6 +103,15 @@ const hoja = (nombre: string) => [...document.querySelectorAll<HTMLButtonElement
 
 const orden = (c: Cuerpo) => (c.columnas as Array<{ nombre: string; incluida: boolean }>).map((x) => x.nombre);
 
+describe("libro de barrido, alcance de un cambio", () => {
+  it("con el Sheets ya creado lo dice; con el del cliente, sus columnas se cambian ahí", () => {
+    const con = (barrido: Record<string, unknown>) => notaDelLibro(normalizarConfigTelefonica({ ...SERVIDOR_INICIAL, barrido }));
+    expect(con({})).toContain("una fila por caso");
+    expect(con({ construido: true, url: "https://x", pestana: "Barrido" })).toContain("El Sheets ya creado conserva sus columnas");
+    expect(con({ construido: true, url: "https://x", pestana: "Barrido", del_cliente: true })).toContain("sus columnas se cambian ahí");
+  });
+});
+
 describe("libro de barrido, hoja Barrido", () => {
   it("las hojas son pestañas reales con su panel", async () => {
     await pintar();
@@ -115,6 +125,16 @@ describe("libro de barrido, hoja Barrido", () => {
     expect(document.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Hoja Incidencias: columnas Código, Detalle, Encargado y Fecha");
     // Columnas del barrido solo acompaña a la hoja Barrido.
     expect(document.body.textContent).not.toContain("Columnas del barrido");
+  });
+
+  it("con los casos de la campaña la vista previa muestra sus filas; sin ellos, un esquema", async () => {
+    await pintar();
+    expect(document.querySelectorAll(".rec-tel-libro-relleno").length).toBeGreaterThan(0);
+    await pintar([{ "Cod pulso": "7", "Código": "U-1", "Región": "Lima", Responsable: "Operador 2" }]);
+    const vista = document.querySelector(".rec-tel-libro-hoja-vista");
+    expect(vista?.querySelectorAll(".rec-tel-libro-relleno")).toHaveLength(0);
+    expect(vista?.textContent).toContain("U-1");
+    expect(vista?.textContent).toContain("Operador 2");
   });
 
   it("cada conmutador guarda su opción con las demás y la revisión leída", async () => {
@@ -199,12 +219,10 @@ describe("libro de barrido, Columnas del barrido", () => {
     expect(orden(cuerpos[1]).slice(0, 2)).toEqual(["Cod pulso", "Región"]);
   });
 
-  it("Incluida guarda la exclusión y una fija queda deshabilitada con su causa", async () => {
+  it("Incluida guarda la exclusión y una fija no lleva interruptor y dice su causa", async () => {
     await pintar();
-    const status = switchDe("Incluir Status");
-    expect(status?.disabled).toBe(true);
-    expect(document.getElementById(status?.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "")?.textContent)
-      .toBe("No se quita: la leen Monitoreo, la supervisión o el reemplazo.");
+    expect(switchDe("Incluir Status")).toBeUndefined();
+    expect(document.querySelector(".rec-tel-libro-fija")?.textContent).toBe("Siempre. No se quita: la leen Monitoreo, la supervisión o el reemplazo.");
     await pulsar(switchDe("Incluir Sexo"));
     expect(cuerpos[0].columnas).toContainEqual({ nombre: "Sexo", incluida: false });
     expect(cuerpos[0].columnas).toHaveLength(normalizarConfigTelefonica(SERVIDOR_INICIAL).columnas.length);
@@ -276,7 +294,7 @@ describe("libro de barrido, hoja Información", () => {
     const pares = [...document.querySelectorAll(".rec-tel-libro-tabla dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
     expect(pares).toEqual([
       ["No barrido", "Casos sin contactar, sin intentos de llamada."],
-      ["Contactar después", "Sin definición; se escribe en Estados del barrido"],
+      ["Contactar después", "Sin definición"],
       ["Efectivo", "Encuestas realizadas."],
     ]);
   });

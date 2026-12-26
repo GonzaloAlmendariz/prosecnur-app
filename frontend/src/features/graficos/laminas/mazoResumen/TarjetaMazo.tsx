@@ -1,15 +1,14 @@
 // Una lámina propuesta del mazo «Resumen ejecutivo» (maqueta graficos-sintesis, Mazo): su lugar, el tipo de lámina, el
 // gráfico que va dentro, los públicos que lee, la miniatura del gráfico y la regla con su conteo en vivo desde el motor (POST
-// /api/graficos/resumenes/regla, la misma firma anti-bucle de useConteoRegla). Nace sin elegir: la casilla de la esquina
-// (un botón con rol de casilla; K1 no admite la casilla nativa) la marca, y su `::after` cubre la tarjeta para que todo el
-// cuerpo alterne. El conteo se pide elegida o no: es lo que el analista mira para decidir. «Editar» abre la Regla de
+// /api/graficos/resumenes/regla, la misma firma anti-bucle de useConteoRegla). Nace sin elegir: el interruptor de la
+// esquina la elige, y su etiqueta cubre la tarjeta para que todo el cuerpo alterne. El conteo se pide elegida o no: es lo que el analista mira para decidir. «Editar» abre la Regla de
 // preguntas en el lateral del diálogo (EdicionReglaMazo.tsx) y la tarjeta queda marcada con una banda en su borde (sin
 // insignia: a 1024 con el lateral abierto partía el texto letra por letra).
 
 import { useId, type ReactNode } from "react";
-import { Check } from "../../../../vendor/lucide-react";
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { ComposicionLamina } from "../../iconos/ComposicionLamina";
 import { GlifoGrafico } from "../../iconos/GlifoGrafico";
 import { SLIDE_GRAF_SLOTS } from "../../store";
@@ -67,10 +66,8 @@ export function TarjetaMazo({ numero, propuesta: p, elegida, editando, scope, id
           </span>
           <span className="pulso-f6-mazo-lee">{listaPublicos(p.publicos)}</span>
         </span>
-        <button type="button" role="checkbox" aria-checked={elegida} aria-label={nombre}
-          className="pulso-f6-mazo-elegir" onClick={onAlternar}>
-          <span className="pulso-f6-mazo-elegir-caja" aria-hidden="true">{elegida && <Check size={13} strokeWidth={2.5} />}</span>
-        </button>
+        <PulsoSwitch size="sm" id={`${id}-elegir`} className="pulso-f6-mazo-elegir" ariaLabel={nombre} checked={elegida} onCheckedChange={onAlternar} />
+        <label className="pulso-f6-mazo-zona" htmlFor={`${id}-elegir`} aria-hidden="true" />
       </div>
       <span className={`pulso-f6-mazo-miniatura${miniatura ? " has-imagen" : ""}`}>
         {miniatura

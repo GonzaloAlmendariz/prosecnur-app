@@ -97,9 +97,10 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
   const ofrecePortada = ofreceClientPdf && (family === "aulas" || family === "telefonico");
   // **"Incluir metas" no hace nada en cursos-horario.** Su reporte se define
   // contra la cuota del diseño y el motor ignora el parámetro: ofrecer el
-  // interruptor haría creer que cambió algo. En territorial y telefónico sí
-  // gobierna las secciones de cuotas.
-  const ofreceMetasOpcionales = includeTargetsSupported && family !== "aulas";
+  // interruptor haría creer que cambió algo. Lo mismo en territorial: sus PDF y
+  // sus Sheets llevan siempre las cuotas del diseño. En telefónico y
+  // acreditación sí gobierna las secciones de metas.
+  const ofreceMetasOpcionales = includeTargetsSupported && family !== "aulas" && family !== "territorial";
   const ofreceProductionPdf = pdfSupport?.production ?? pdfDeLaFamilia.production;
   const hasSnapshot = corte.hasSnapshot;
   const nRows = corte.ingesta;

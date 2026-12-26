@@ -18,7 +18,7 @@
 #   - Locale UTF-8 explicito en el subproceso (load_all muere parseando .R
 #     con tildes bajo locale "C").
 #   - PULSO_API_DIR apuntando al arbol dev, para que los jobs callr que el
-#     server dispare hagan load_all del codigo fuente y no del instalado.
+#     server dispare corran el codigo fuente y no un instalado anterior.
 #   - PULSO_PUBLIC_MODE vaciado: en modo publico el app monta otra cosa.
 
 .http_contract_state <- new.env(parent = emptyenv())
@@ -103,7 +103,17 @@ http_contract_skip_if_no_jobs_runtime <- function() {
                  error = function(e) NULL, warning = function(w) NULL)
       }
       options(encoding = "UTF-8")
-      suppressMessages(pkgload::load_all(api_dir, quiet = TRUE))
+      # Como el launcher: el paquete instalado con la huella de esta fuente es
+      # el mismo codigo, y arranca en 8 s con 0.5 GB; con load_all son 27 s y
+      # 1.1 GB, y varios servidores a la vez agotan la memoria del CI.
+      huella <- new.env()
+      sys.source(file.path(api_dir, "R", "jobs_huella_fuente.R"), envir = huella)
+      if (huella$.jobs_instalado_es_fuente(api_dir)) {
+        library(prosecnurapp)
+        get(".jobs_exponer_internos", envir = asNamespace("prosecnurapp"))()
+      } else {
+        suppressMessages(pkgload::load_all(api_dir, quiet = TRUE))
+      }
       build <- get("build_plumber_app", envir = asNamespace("prosecnurapp"))
       # static_dir = "": sin frontend build; solo la superficie /api/*.
       pr <- build(static_dir = "")

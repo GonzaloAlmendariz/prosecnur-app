@@ -199,7 +199,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
       <div className="mon-barrido-lateral">
         <section className="mon-ctl-panel mon-barrido-status" aria-label="Estado en la hoja">
           {/* La explicación va una sola vez, en el subtítulo (y entera en su tooltip). */}
-          <header className="mon-ctl-panel-cabecera" title="La hoja guarda un status por caso, el del último intento: no guarda cada llamada, su hora ni el número marcado.">
+          <header className="mon-ctl-panel-cabecera" title="La hoja guarda un estado por caso, el del último intento: no guarda cada llamada, su hora ni el número marcado.">
             <b>Estado en la hoja</b>
             <span>del último intento</span>
           </header>
@@ -224,7 +224,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
                     <li key={item.status}>
                       <span>
                         {item.status}
-                        {item.conRegla ? null : <EstadoChip label="sin regla" tone="warn" detail="El vocabulario del proyecto no declara este status" />}
+                        {item.conRegla ? null : <EstadoChip label="sin regla" tone="warn" detail="El vocabulario del proyecto no declara este estado" />}
                         {item.porRegla ? <em className="mon-ctl-por-regla">{rotuloDeRegla(grupo.familia)}</em> : null}
                       </span>
                       <i aria-hidden="true"><b style={{ width: `${(item.casos / modelo.maximoStatus) * 100}%` }} /></i>

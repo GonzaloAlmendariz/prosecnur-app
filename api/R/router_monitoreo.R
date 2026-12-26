@@ -1255,6 +1255,8 @@
     # revisar antes de creerle a las cifras— pero NO es un error: el sync
     # terminó bien, sólo que de vacío.
     aviso_fuentes_vacias = snapshot$aviso_fuentes_vacias %||% NULL,
+    cambios_del_corte = snapshot$cambios_del_corte %||% NULL, # monitoreo_sync_cambios.R
+    ultima_actualizacion = snapshot$ultima_actualizacion %||% NULL,
     pending_regeneration = isTRUE(snapshot$pending_regeneration),
     n_rows = as.integer(nrow(display_data)),
     variables = monitoreo_variables_cached(sid, display_data, snapshot$synced_at %||% "", cfg),
@@ -2161,7 +2163,9 @@
     if (!is.list(payload)) payload <- list()
 
     item <- tryCatch({
-      if (identical(kind, "code")) {
+      if (isTRUE(change$quitar)) {
+        result <- .monitoreo_territorial_quitar_conciliacion(tcfg, kind, payload)
+      } else if (identical(kind, "code")) {
         if (is.null(code_context)) {
           code_context <- .monitoreo_territorial_code_reconciliation_context(tcfg)
         }
@@ -2433,16 +2437,7 @@
   publication_family <- detect_monitoreo_family(config = cfg, data = snapshot$data)
   engine_family <- .monitoreo_publication_engine_family(publication_family)
   if (identical(engine_family, "territorial")) {
-    dashboard <- snapshot$dashboard %||% NULL
-    reports <- if (is.list(dashboard)) dashboard$territorial_reports %||% list() else list()
-    if (!length(reports) || is.null(reports$advance)) {
-      dashboard <- monitoreo_build_dashboard(
-        snapshot$data,
-        cfg,
-        include_reports = TRUE,
-        report_scope = "advance_summary"
-      )
-    }
+    dashboard <- snapshot$dashboard %||% NULL # el de la sesión, con las cuotas (monitoreo_corte_para_pdf)
     # El PDF de avance territorial es un documento a cliente: consume las
     # secciones de la audiencia "client" (avance_diario, cuotas_resumen,
     # avance_por_distrito, avance_por_ump con columnas renombradas). Con
@@ -2528,6 +2523,7 @@
     synced_at = snapshot$synced_at %||% "",
     context = list(family = publication_family)
   )
+  model$validas_corte <- dashboard$territorial_reports$kpis$validas
   model$report_kind <- "production_report_pdf"
   model
 }
@@ -2764,7 +2760,8 @@ monitoreo_sync_job_runner <- function(sources_path,
                                       since = NULL,
                                       sid = NULL,
                                       sync_mode = "full",
-                                      progress_path = NULL) {
+                                      progress_path = NULL,
+                                      previos_path = NULL) {
   sources <- readRDS(sources_path)
   cfg <- readRDS(cfg_path)
   sync_mode <- .monitoreo_sync_mode(sync_mode)
@@ -2789,6 +2786,7 @@ monitoreo_sync_job_runner <- function(sources_path,
   if ("sid" %in% sync_formals) sync_args$sid <- sid
   if ("connection_tokens" %in% sync_formals) sync_args$connection_tokens <- connection_tokens
   if ("sync_mode" %in% sync_formals) sync_args$sync_mode <- sync_mode
+  if ("previos" %in% sync_formals && !is.null(previos_path) && file.exists(previos_path)) sync_args$previos <- readRDS(previos_path)
   do.call(sync_fun, sync_args)
 }
 
@@ -3162,6 +3160,7 @@ mount_monitoreo <- function(pr) {
       if (is.list(occ_snap) && is.data.frame(occ_snap$data) && nrow(occ_snap$data) && !is.null(snapshot)) {
         attr(snapshot, "occurrences_snapshot") <- occ_snap
       }
+      snapshot <- monitoreo_corte_para_pdf(sid, snapshot, cfg, "client")
       model <- .monitoreo_client_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets,
                                                           padron = s[["monitoreo_aulas_padron"]])
       if (identical(model$report_kind, "acreditacion_client_report_pdf")) model$segmentos <- monitoreo_segmentos_para_informe(sid, parsed$segmentos)
@@ -3242,6 +3241,7 @@ mount_monitoreo <- function(pr) {
       snapshot <- s$monitoreo_snapshot %||% NULL
       cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data %||% data.frame())
       include_targets <- .monitoreo_bool(parsed$include_targets %||% parsed$includeTargets, FALSE)
+      snapshot <- monitoreo_corte_para_pdf(sid, snapshot, cfg, "internal")
       model <- .monitoreo_production_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets)
       report_title <- .monitoreo_scalar(parsed$title %||% parsed$report_title %||% parsed$reportTitle, "")
       if (nzchar(report_title)) model$display_title <- report_title
@@ -4842,8 +4842,8 @@ mount_monitoreo <- function(pr) {
       response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
       action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
       if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decisión.")
-      if (!action %in% c("keep_excluded", "include_with_caveat")) {
-        stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded o include_with_caveat.")
+      if (!action %in% .monitoreo_acreditacion_acciones_de_caso) {
+        stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded, include_with_caveat o undo.")
       }
 
       s <- session_get(sid)
@@ -5147,6 +5147,7 @@ mount_monitoreo <- function(pr) {
                           # ahí para que la purga lo alcance (ADR 0087), y el
                           # `$` parcial-matchearía `monitoreo_aulas_padron_corte`.
                           padron = s[["monitoreo_aulas_padron"]],
+                          corte = .mac_corte_de_fuentes(s$monitoreo_sources),
                           cfg = ((s$monitoreo_config %||% list())$aulas_universitarias %||% list()))
       # Las que entraron al archivo, no las del plan: el banco sin usar se queda
       # fuera y contar el plan crudo hacia decir «Libro de 2616 aulas» de un
@@ -5737,13 +5738,14 @@ mount_monitoreo <- function(pr) {
       sources_path <- job_save_rds(sid, "monitoreo_sources", sources)
       cfg_path <- job_save_rds(sid, "monitoreo_config", cfg)
       connection_tokens_path <- job_save_rds(sid, "monitoreo_connection_tokens", connection_tokens)
+      previos_path <- job_save_rds(sid, "monitoreo_indice_previo", monitoreo_kobo_indice_previo(s$monitoreo_snapshot$data, sources))
       sync_job_runner <- monitoreo_sync_job_runner
       attr(sync_job_runner, "prosecnur_job_function_name") <- "monitoreo_sync_job_runner"
       job_id <- job_submit(
         sid = sid,
         kind = "monitoreo.sync",
 	        func = sync_job_runner,
-	        args = list(sources_path = sources_path, cfg_path = cfg_path, connection_tokens_path = connection_tokens_path, since = since, sid = sid, sync_mode = sync_mode),
+	        args = list(sources_path = sources_path, cfg_path = cfg_path, connection_tokens_path = connection_tokens_path, since = since, sid = sid, sync_mode = sync_mode, previos_path = previos_path),
 	        on_complete = function(j) {
 	          complete_report <- if (!is.null(j$progress_path)) job_progress_writer(j$progress_path) else function(...) invisible(NULL)
 	          tryCatch(unlink(connection_tokens_path), error = function(e) NULL)
@@ -5753,7 +5755,7 @@ mount_monitoreo <- function(pr) {
 	          monitoreo_sync_apply_deferred(j$sid, j$result_data, sync_mode = sync_mode, report = complete_report)
 	        },
 	        # Cancelado, error del worker o kill: on_complete no corre y los tokens no pueden quedar en jobs/inputs (ADR 0005).
-	        on_cleanup = function(j) job_unlink_inputs(c(connection_tokens_path, sources_path, cfg_path)),
+	        on_cleanup = function(j) job_unlink_inputs(c(connection_tokens_path, sources_path, cfg_path, previos_path)),
 	        dedupe_key = "monitoreo.sync"  # un sync a la vez por sesión (M7, jobs_dedupe.R)
       )
       job_respuesta_inicio(job_id, "monitoreo.sync")

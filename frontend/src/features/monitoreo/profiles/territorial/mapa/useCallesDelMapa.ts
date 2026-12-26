@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiHojasRutaGeometria, type RangoVia } from "../../../../../api/hojasRuta";
+import { esperarMapa } from "../../../../hojasRuta/mapa/preparacionDeMapas";
 import type { Caja } from "../../../../hojasRuta/mapa/lienzo/camara";
 import { piezasDeGeometria, type PiezasDistrito } from "../../../../hojasRuta/mapa/lienzo/piezas";
 import {
@@ -26,7 +27,7 @@ const cache = new Map<string, Promise<PiezasDistrito | null>>();
 function pedir(ubigeo: string): Promise<PiezasDistrito | null> {
   let p = cache.get(ubigeo);
   if (!p) {
-    p = apiHojasRutaGeometria(ubigeo).then((g) => (g.ok ? piezasDeGeometria(g) : null));
+    p = esperarMapa(ubigeo, true).then(() => apiHojasRutaGeometria(ubigeo)).then((g) => (g.ok ? piezasDeGeometria(g) : null));
     p.catch(() => cache.delete(ubigeo));
     cache.set(ubigeo, p);
   }

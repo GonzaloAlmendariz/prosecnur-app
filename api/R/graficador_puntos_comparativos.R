@@ -9,6 +9,10 @@
 # `graficos_puntos_comparativos_plan.R` y solo resuelve la fuente activa antes
 # de llamar estas funciones.
 
+# Grupos que admite el gráfico. Con más de quince se reparte en varias láminas (lamina_lollipop.R); antes el tope era doce y
+# un cruce por región salía con "Sin datos".
+.PUNTOS_COMPARATIVOS_MAX <- 45L
+
 .puntos_comparativos_codigos <- function(x, argumento, permitir_null = FALSE) {
   if (is.null(x) && isTRUE(permitir_null)) return(NULL)
   if (is.null(x) || !length(x)) {
@@ -286,9 +290,9 @@
     )
   }
   n_grupos <- length(observados)
-  if (n_grupos < 2L || n_grupos > 12L) {
+  if (n_grupos < 2L || n_grupos > .PUNTOS_COMPARATIVOS_MAX) {
     stop(
-      "puntos_comparativos: deben quedar entre 2 y 12 grupos observados; quedaron ",
+      "puntos_comparativos: deben quedar entre 2 y ", .PUNTOS_COMPARATIVOS_MAX, " grupos observados; quedaron ",
       n_grupos, ".",
       call. = FALSE
     )
@@ -398,9 +402,9 @@ graficar_puntos_comparativos <- function(
   grupos <- as.character(data[[var_grupo]])
   valores <- suppressWarnings(as.numeric(data[[var_valor]]))
   casos <- suppressWarnings(as.numeric(data[[var_n]]))
-  if (length(grupos) < 2L || length(grupos) > 12L || anyNA(grupos) ||
+  if (length(grupos) < 2L || length(grupos) > .PUNTOS_COMPARATIVOS_MAX || anyNA(grupos) ||
       any(!nzchar(trimws(grupos))) || anyDuplicated(grupos)) {
-    stop("`data` debe contener entre 2 y 12 grupos únicos no vacíos.", call. = FALSE)
+    stop("`data` debe contener entre 2 y ", .PUNTOS_COMPARATIVOS_MAX, " grupos únicos no vacíos.", call. = FALSE)
   }
   if (any(!is.finite(valores)) || any(valores < 0 | valores > 100)) {
     stop("Los porcentajes deben ser finitos y estar entre 0 y 100.", call. = FALSE)

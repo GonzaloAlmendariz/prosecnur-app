@@ -800,12 +800,6 @@
   padding: 0;
 }
 
-.rec-hermanas-fila {
-  align-items: center;
-  display: flex;
-  gap: var(--pulso-space-2);
-}
-
 .rec-hermanas-partes {
   border-top: 1px solid var(--pulso-border);
   display: grid;

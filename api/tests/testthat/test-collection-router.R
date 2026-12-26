@@ -28,6 +28,8 @@ test_that("router de Recopiladores declara exactamente las rutas V1 (diecinueve 
     "/api/recopiladores/material-catalog/preview",
     "/api/recopiladores/materials/instances",
     "/api/recopiladores/materials/render",
+    # ADR 0170: qué ficha tiene cada aula de la agenda vigente y cuál falta actualizar.
+    "/api/recopiladores/materials/fichas",
     # B6(b): subir al Drive del operativo un artefacto YA renderizado, por su
     # file_id del recibo. Escritura de estado (carpeta recordada + publicacion
     # anotada): exige expected_revision como el resto.
@@ -96,6 +98,7 @@ test_that("router de Recopiladores declara exactamente las rutas V1 (diecinueve 
     "/api/recopiladores/mail-revision",
     "/api/recopiladores/mail-textos-word",
     "/api/recopiladores/mail-recipients/import",
+    "/api/recopiladores/mail-recipients/restaurar",
     "/api/recopiladores/mail-recipients",
     "/api/recopiladores/mail-recipients/mapping",
     # «Actualizar quién respondió» y Mailchimp (jobs con avance). Faltaban en

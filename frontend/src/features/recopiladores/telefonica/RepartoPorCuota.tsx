@@ -2,14 +2,15 @@
 // fila por operador con su carga, sus casos en cada cuota y el total, tal como los calcula el backend
 // (collection_barrido_reparto.R). La carga se edita en su misma columna (campo numérico de 0.1 a 2.0, se
 // guarda al salir del campo o con Enter: un PUT por cambio). Arriba, el aviso de las cuotas sin operadores,
-// que se ve antes de "Asignar"; en la cabecera, "Nueva asignación aleatoria" (otra semilla: cambian los casos
-// de cada operador, no las cantidades) y "Asignar", que arma la base de barrido con la columna Responsable
-// llena. La semilla va al pie, como dato de detalle.
+// que se ve antes de entregar; en la cabecera, "Nueva asignación aleatoria" (otra semilla: cambian los casos
+// de cada operador, no las cantidades) y el paso siguiente, Entrega al equipo. La semilla va al pie, como dato
+// de detalle.
 //
 // Contrato de Superficie: miembro de `material-campo/telefonica/entrega/asignacion/par` (intrinsic). La tabla
 // es del kit y su scroll lateral es el único de la superficie (C4); sin reparto, el vacío va dentro (C3).
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { CARGA_MAXIMA, CARGA_MINIMA, CARGA_PASO } from "../../../api/materialTelefonicaReparto";
 import { Alert } from "../../../components/Alert";
@@ -18,7 +19,7 @@ import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { Printer, RefreshCw, Table2, Users } from "../../../vendor/lucide-react";
+import { RefreshCw, Table2 } from "../../../vendor/lucide-react";
 import { redondearCarga, type FilaDelReparto } from "./modeloAsignacion";
 
 type Props = {
@@ -28,22 +29,15 @@ type Props = {
   aviso: string | null;
   semilla: number;
   guardando: boolean;
-  /** "Asignar" se apaga con su causa; `null` si se puede. */
-  bloqueoDeAsignar: string | null;
-  asignando: boolean;
   /** La carga vigente (la pedida mientras viaja el guardado). */
   cargaDe: (operador: string) => number;
   onCarga: (operador: string, carga: number) => void;
   onSortear: () => void;
-  onAsignar: () => void;
-  /** El resultado de "Asignar" (el contenedor de la descarga). */
-  salida?: ReactNode;
-  /** Imprime una ficha por operador (sus casos, el guion y el catálogo de estados). */
-  onImprimirFichas?: () => void;
-  imprimiendo?: boolean;
+  /** Salida a campo › Entrega al equipo: el Sheets, los archivos y las fichas con este reparto. */
+  hrefEntrega: string;
 };
 
-export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, guardando, bloqueoDeAsignar, asignando, cargaDe, onCarga, onSortear, onAsignar, salida, onImprimirFichas, imprimiendo = false }: Props) {
+export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, guardando, cargaDe, onCarga, onSortear, hrefEntrega }: Props) {
   const columnas: PulsoTableColumna<FilaDelReparto>[] = [
     { id: "operador", encabezado: "Operador", ancho: 168, celda: (f) => f.operador, valor: (f) => f.operador },
     {
@@ -81,30 +75,11 @@ export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, gua
           >
             <RefreshCw size={14} aria-hidden /> Nueva asignación aleatoria
           </PulsoButton>
-          {onImprimirFichas ? (
-            <PulsoButton
-              variant="secondary"
-              size="sm"
-              disabled={!disponible || imprimiendo || !filas.some((f) => f.total > 0)}
-              ayuda="Una hoja A4 por operador: sus casos por cuota, el guion de llamada y los estados"
-              onClick={onImprimirFichas}
-            >
-              <Printer size={14} aria-hidden /> Imprimir fichas
-            </PulsoButton>
-          ) : null}
-          <PulsoButton
-            variant="primary"
-            size="sm"
-            disabled={Boolean(bloqueoDeAsignar) || guardando || asignando}
-            ayuda={bloqueoDeAsignar ?? "Columna Responsable de la base de barrido llena con este reparto"}
-            onClick={onAsignar}
-          >
-            <Users size={14} aria-hidden /> Asignar
-          </PulsoButton>
+          {disponible ? <Link className="pulso-button pulso-button--primary pulso-button--sm" to={hrefEntrega}>Entrega al equipo</Link> : null}
         </span>
       )}
     >
-      <p className="rec-terr-nota">La carga es la proporción de casos dentro de cada cuota: con 2.0 un operador recibe el doble que uno con 1.0. Los casos concretos salen de una selección aleatoria dentro de la cuota.</p>
+      {disponible ? <p className="rec-terr-nota">La carga es la proporción de casos dentro de cada cuota: con 2.0 un operador recibe el doble que uno con 1.0. Los casos concretos salen de una selección aleatoria dentro de la cuota.</p> : null}
       {aviso ? <Alert kind="warn">{aviso}</Alert> : null}
       {disponible ? (
         <div className="rec-tel-asg-tabla" aria-busy={guardando}>
@@ -121,7 +96,6 @@ export function RepartoPorCuota({ disponible, cuotas, filas, aviso, semilla, gua
         <EstadoVacio icono={<Table2 size={18} />} titulo="Sin reparto" tamano="compacto" />
       )}
       {disponible ? <p className="rec-tel-asg-semilla">{`Semilla ${semilla}`}</p> : null}
-      {salida}
     </Panel>
   );
 }

@@ -13,7 +13,7 @@ import { useRotulosCortos } from "../useRotulosCortos";
 import { CifraEstado } from "../cifrasInspector/CifraEstado";
 import { pctDe, textoBase } from "../cifrasInspector/modeloCifras";
 import { useDetalleCifras } from "../cifrasInspector/useDetalleCifras";
-import { ACTUAL, efectoSondeo, EXCLUIDA, SIN, SONDEO, variantesExcluir } from "./modeloExcluir";
+import { ACTUAL, efectoSondeo, EXCLUIDA, FUERA, SIN, SONDEO, variantesExcluir } from "./modeloExcluir";
 import "./excluirRespuestas.css";
 
 type Props = {
@@ -27,9 +27,10 @@ type Props = {
   valor: unknown;
   onCambio: (codigos: string[]) => void;
   textoRespaldo: ReactNode;
+  variasPreguntas?: boolean;
 };
 
-export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, args, argName, valor, onCambio, textoRespaldo }: Props) {
+export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, args, argName, valor, onCambio, textoRespaldo, variasPreguntas = false }: Props) {
   // Las fichas y su lista, sobre la base de la lámina (sus filtros): la misma que cuenta el motor.
   const filtros = filtrosDeLaLamina(args.filtros);
   const cats = useCategoriasGrafico(variable, scope, graficador, filtros);
@@ -49,6 +50,9 @@ export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, a
     // de la lámina actual con los decimales del gráfico (los del detalle del motor).
     if (!actual || actual.sinDetalle) return null;
     if (elegidos.includes(codigo)) return { texto: EXCLUIDA, vigente: true };
+    // La divergente en su estilo estándar deja fuera las respuestas sin lado ("Sin información"): la fila lo dice.
+    const dibujadas = graficador === "p_barras_divergentes" && actual.vigente ? actual.detalle?.categorias ?? [] : [];
+    if (dibujadas.length && !dibujadas.some((c) => c.clave === codigo || c.clave === etiquetaCat || c.rotulo === etiquetaCat)) return { texto: FUERA, vigente: true };
     if (n === 0) return { texto: SIN_CASOS, vigente: true };
     const texto = pctDe(actual.detalle, [etiquetaCat, rotuloVisible(cortos, etiquetaCat).texto, codigo]);
     return texto ? { texto, vigente: actual.vigente } : null;
@@ -65,7 +69,7 @@ export function ExcluirRespuestas({ id, etiqueta, variable, scope, graficador, a
   const conEfecto = !!actual && !actual.sinDetalle && !!sondeada && !det[SONDEO]?.sinDetalle;
 
   return (
-    <SelectorCategorias id={id} etiqueta={etiqueta} variable={variable} scope={scope} graficador={graficador} valor={valor} modo="excluir" filtros={filtros}
+    <SelectorCategorias id={id} etiqueta={etiqueta} variable={variable} scope={scope} graficador={graficador} valor={valor} modo="excluir" filtros={filtros} variasPreguntas={variasPreguntas}
       textoRespaldo={textoRespaldo} nota={null} onCambio={onCambio} cifraDe={cifraDe} onSondear={setSondeo}
       estado={<CifraEstado texto={base} vigente={!!actual?.vigente && (!elegidos.length || !!sin?.vigente)} esperando={!actual?.sinDetalle && !actual?.vigente} qa="excluir-base" />}
       efecto={conEfecto ? (

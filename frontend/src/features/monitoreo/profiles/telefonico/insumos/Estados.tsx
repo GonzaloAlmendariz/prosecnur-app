@@ -67,7 +67,7 @@ export function Estados({
         <EstadoVacio
           tamano="normal"
           icono={<ListChecks size={18} />}
-          titulo="Sin status que leer"
+          titulo="Sin estados que leer"
           descripcion="Conecta la hoja de barrido en Insumos, Fuentes, o actualiza el corte."
           accion={<button type="button" className="mon-insumos-boton" onClick={() => onIrA("insumos", "fuentes")}>Ir a Fuentes</button>}
         />
@@ -162,13 +162,13 @@ export function Estados({
       </section>
 
       <div className="mon-insumos-lateral" data-qa-geometry-group="telefonico-insumos-estados-lateral" data-qa-geometry-contract="intrinsic">
-        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Reglas de status">
+        <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Reglas de estados">
           <div className="mon-insumos-fila">
-            <b>Reglas de status</b>
+            <b>Reglas de estados</b>
             <EstadoChip label={encendidas ? "Encendidas" : "Apagadas"} tone={encendidas ? "success" : "neutral"} />
           </div>
           <p title={encendidas ? undefined : "Se encienden por proyecto"}>
-            {encendidas ? "Cada status se cuenta con la regla declarada en el proyecto." : "Los status se cuentan con el vocabulario fijo de la app."}
+            {encendidas ? "Cada estado se cuenta con la regla declarada en el proyecto." : "Los estados se cuentan con el vocabulario fijo de la app."}
           </p>
           {sinRegla.valores ? (
             <div className="mon-insumos-aviso">

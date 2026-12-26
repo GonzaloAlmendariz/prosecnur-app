@@ -20,7 +20,10 @@ import { leerSlideMeta } from "../slideMeta";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../store";
 import { usePlanValidator } from "../usePlanValidator";
 import { EstructuraInforme, type MarcaValidacion } from "./EstructuraInforme";
-import { InspectorLamina } from "./InspectorLamina";
+import { InspectorLamina, ranuraEditada } from "./InspectorLamina";
+import { ContextoMesa } from "./editorGrafico/mesaEdicion";
+import { PestanasDeEdicion, ZonaVariables } from "./editorGrafico/ZonaVariables";
+import { useEdicionUi } from "./editorGrafico/graficoEnEdicion";
 import { VisorLamina } from "./VisorLamina";
 import { useVistaEstructura, vieneDeCambioDeVista } from "./vistaEstructura";
 import { RepetirLaminaDialog } from "./repetir/RepetirLaminaDialog";
@@ -67,6 +70,7 @@ import { useGraficosRegistry } from "../useGraficosRegistry";
 import type { GraficadorRef } from "../../../api/graficos";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
+import "./editorGrafico/mesaEdicion.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
 const panelDe = (l: Lateral) => (l === "estructura" ? PANEL_ESTRUCTURA_LAMINAS : PANEL_INSPECTOR_LAMINA);
@@ -110,6 +114,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   const parte = useLaminasUi((s) => s.parte);
   const setParte = useLaminasUi((s) => s.setParte);
   const setSeccion = useLaminasUi((s) => s.setSeccionInspector);
+  const seccionInspector = useLaminasUi((s) => s.seccionInspector);
   const lateralPreferido = useLaminasUi((s) => s.lateral);
   const setLateralPreferido = useLaminasUi((s) => s.setLateral);
   const duplicateSlide = usePlanStore((s) => s.duplicateSlide);
@@ -289,7 +294,28 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   // Bajo 1120 px de contenedor (mismo umbral que el CSS) el inspector se superpone a la lámina: es un diálogo modal.
   const compacto = useAnchoCompacto(hostRef, 1120);
   // Con un selector abierto, su diálogo es el modal: el inspector suelta su trampa de foco y su Escape.
-  const inspectorModal = compacto && visible === "inspector" && !panelSelector;
+  // Con un gráfico abierto la vista es su mesa de edición (editorGrafico/): el panel es parte de ella y no se superpone.
+  const editando = visible === "inspector" && !!slide && ranuraEditada((SLIDE_GRAF_SLOTS[slide.tipo] ?? []).length, ranura, seccionInspector) !== null;
+  // Al pasar de lámina con un gráfico abierto, se sigue editando: se abre el primer gráfico de la que llega.
+  const irDesdeVisor = useCallback((posicion: number) => {
+    const destino = editando ? usePlanStore.getState().plan.slides[posicion - 1] : undefined;
+    const valor = destino && SLIDE_GRAF_SLOTS[destino.tipo]?.length ? focoDeId(destino.id, 1) : null;
+    if (valor) escribirFoco(valor); else irA(posicion);
+  }, [editando, escribirFoco, irA]);
+  // De vuelta a la lámina en una ventana angosta: el panel de la lámina la taparía, así que no se abre.
+  const volverDeEdicion = useCallback(() => {
+    if (!compacto || !lamina) { elegirFondo(); return; }
+    setSeccion("contenido");
+    navigate({ pathname: location.pathname, search: searchConLateral(conNivel(location.search, "foco", focoDeId(lamina.id, null)), null) }, { replace: true });
+    setLateralPreferido(null);
+    window.setTimeout(() => ajustesRef.current?.focus({ preventScroll: true }), 60);
+  }, [compacto, lamina, elegirFondo, setSeccion, navigate, location.pathname, location.search, searchConLateral, setLateralPreferido]);
+  const [zonaVariables, setZonaVariables] = useState<HTMLElement | null>(null);
+  const [zonaTipo, setZonaTipo] = useState<HTMLElement | null>(null);
+  const [zonaAvisos, setZonaAvisos] = useState<HTMLElement | null>(null);
+  const vistaEdicion = useEdicionUi((s) => s.vista);
+  const zonas = useMemo(() => (editando ? { variables: zonaVariables, tipo: zonaTipo, avisos: zonaAvisos } : null), [editando, zonaVariables, zonaTipo, zonaAvisos]);
+  const inspectorModal = compacto && visible === "inspector" && !panelSelector && !editando;
   const cerrarInspector = useCallback(() => ponerLateral(null), [ponerLateral]);
   // La X y el velo cierran por la misma vía que Escape: el foco vuelve a «Ajustes» (D2).
   // UX 20-12: con el panel de un gráfico abierto, Escape vuelve primero al de su lámina (lo mismo que su botón "Lámina",
@@ -305,7 +331,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   // compacto, donde el Inspector era modal, el foco pasa a Avisos.
   const avisosDesdeModal = avisos.abierto && compacto && lateral === "inspector";
   // El lienzo se re-encaja con FLIP cuando un lateral entra o sale (contrato de movimiento F6, M11).
-  useReencajeLienzo(hostRef, visible ?? "");
+  useReencajeLienzo(hostRef, `${visible ?? ""}${editando ? "-edicion" : ""}`);
 
   // «Siguiente sin título» (hallazgo 12): la próxima lámina con título editable y sin título escrito, con su campo abierto
   // en el lienzo. Sólo cuentan las que tienen cabecera de título (una portada o un separador no).
@@ -396,8 +422,10 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   return (
     <div className="pulso-f6-laminas-host" ref={hostRef}>
     <span className="pulso-sr-only" role="status" aria-live="polite">{anuncioMover}</span>
+    <ContextoMesa.Provider value={zonas}>
     <div
-      className={`pulso-f6-laminas${entraDeOtraVista ? " is-cambio-vista" : ""}${visible === "inspector" ? " is-inspector-abierto" : ""}${visible === "estructura" ? "" : " is-sin-estructura"}${visible === "inspector" ? "" : " is-sin-inspector"}`}
+      data-vista={editando ? vistaEdicion : undefined}
+      className={`pulso-f6-laminas${editando ? " is-editando" : ""}${entraDeOtraVista ? " is-cambio-vista" : ""}${visible === "inspector" ? " is-inspector-abierto" : ""}${visible === "estructura" ? "" : " is-sin-estructura"}${visible === "inspector" ? "" : " is-sin-inspector"}`}
       data-qa-surface="graficos/f6-laminas"
     >
       <EstructuraInforme
@@ -457,7 +485,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
         prepOk={prepOk}
         parte={parte}
         onParte={setParte}
-        onIr={irA}
+        onIr={irDesdeVisor}
         motorNativoApagado={leerSlideMeta(slide).motor_nativo === false}
         onAbrirAjustes={() => alternarLateral("inspector")}
         ajustesAbiertos={visible === "inspector"}
@@ -473,6 +501,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
         onCambiarGrafico={abrirSelectorGrafico}
         onInsertarLamina={() => abrirSelectorLamina("insertar")}
         formas={vista.formas}
+        edicion={editando ? { onVolver: volverDeEdicion } : null}
         onEditarEnFormato={(pieza) => navigate({ pathname: location.pathname, search: searchDePiezaIdentidad(location.search, pieza) })}
       />
       <div
@@ -494,6 +523,8 @@ function MesaLista({ onIrEditorAnterior }: Props) {
           onCambiarGrafico={abrirSelectorGrafico}
         />
       </div>
+      {editando && <PestanasDeEdicion zonaTipo={setZonaTipo} zonaAvisos={setZonaAvisos} />}
+      {editando && <ZonaVariables ref={setZonaVariables} />}
       <EditorAmplio />
       {avisos.abierto && <PanelAvisos panel={avisos} grupos={grupos} estructura={estructura} onIr={irA} enfocarAlAbrir={avisosDesdeModal} coloresPendientes={coloresPendientes} baseImplicita={baseImplicita}
         sinTitulo={{ cuantas: sinTitulo, siguiente: irSiguienteSinTitulo }} />}
@@ -502,6 +533,7 @@ function MesaLista({ onIrEditorAnterior }: Props) {
         <button type="button" className="pulso-f6-velo pulso-f6-solo-compacto" aria-label="Cerrar ajustes" tabIndex={-1} onClick={cerrarInspectorConFoco} />
       )}
     </div>
+    </ContextoMesa.Provider>
     <SelectorTipoLamina slide={slide} posicion={lamina.posicion} cerrar={cerrarSelectorLamina} />
     <SelectorTipoGrafico slide={slide} posicion={lamina.posicion} ranura={ranura} cerrar={cerrarSelectorGrafico} />
     <RepetirLaminaDialog slide={slide} posicion={lamina.posicion} variables={variables} />

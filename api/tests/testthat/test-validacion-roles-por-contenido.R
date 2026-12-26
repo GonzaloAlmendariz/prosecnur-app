@@ -63,3 +63,44 @@ test_that("el periodo de campo se propone sobre una fecha dd.mm.aaaa", {
   expect_identical(p[[1]]$semilla$columna, "fecha")
   expect_identical(p[[1]]$semilla$n_casos_afectados, 1L)
 })
+
+.roles_survey <- function(...) {
+  et <- c(...)
+  data.frame(type = "text", name = names(et), label = unname(et), stringsAsFactors = FALSE)
+}
+
+test_that("con el formulario, una pregunta de opinión no se propone como quien recolectó", {
+  d <- .roles_base_digitada()
+  d$mejora <- rep(c("Atencion rapida", "Mejor senal", "Menor precio"), length.out = nrow(d))
+  d$req_general <- rep(c("si aplica", "no aplica"), length.out = nrow(d))
+  agentes <- function(...) vapply(identidad_candidatas(d, ...)$agentes, `[[`, "", "variable")
+  expect_true("mejora" %in% agentes())
+  sv <- .roles_survey(mejora = "¿Qué se debería mejorar?", req_general = "req_general", encuestador = "Encuestador")
+  expect_identical(agentes(survey = sv), "encuestador")
+  # Sin otra columna que lo diga, no se sugiere ninguna.
+  sin <- d[setdiff(names(d), "encuestador")]
+  expect_length(identidad_candidatas(sin, survey = sv[1:2, ])$agentes, 0L)
+})
+
+test_that("el código de la encuesta va antes que el número de fila de la plataforma", {
+  d <- .roles_base_digitada()
+  d <- cbind(`_index` = seq_len(nrow(d)), d)
+  out <- identidad_candidatas(d, survey = .roles_survey(nro_encuesta = "Código de la encuesta"))
+  expect_identical(vapply(out$llaves, `[[`, "", "variable")[1], "nro_encuesta")
+  expect_identical(out$llaves[[1]]$etiqueta, "Código de la encuesta")
+  expect_false("_index" %in% vapply(out$llaves, `[[`, "", "variable"))
+  solo <- identidad_candidatas(d["_index"])
+  expect_identical(solo$llaves[[1]]$variable, "_index")
+})
+
+test_that("lo declarado en Monitoreo va primero, si la columna está en la base", {
+  d <- .roles_base_digitada()
+  d$cuenta <- rep(c("equipo1", "equipo2"), length.out = nrow(d))
+  dec <- .roles_declarados_en_monitoreo(list(enumerator_var = "cuenta", cases = list(case_id_var = "nro_encuesta")))
+  out <- identidad_candidatas(d, declarados = dec)
+  expect_identical(out$agentes[[1]]$variable, "cuenta")
+  expect_match(out$agentes[[1]]$porque, "Declarado en Monitoreo", fixed = TRUE)
+  expect_match(out$llaves[[1]]$porque, "Declarado en Monitoreo", fixed = TRUE)
+  otra <- identidad_candidatas(d, declarados = list(agente = "no_existe", llave = ""))
+  expect_identical(otra$agentes[[1]]$variable, "encuestador")
+})

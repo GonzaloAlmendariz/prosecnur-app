@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiMonitoreoActores, apiMonitoreoState, type MonitoreoActorUnit } from "../../../../api/monitoreo";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { Dialog } from "../../../../components/Dialog";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { usePanelDireccionable, searchSinPanel } from "../../../../lib/navegacion/paneles";
@@ -61,7 +62,7 @@ export function DialogoCanalesPorPublico({ onGuardado }: { onGuardado?: () => vo
         setPublicos(publicosConCanales(unidades, estado.sources ?? []));
         setLectura({ fase: "lista" });
       })
-      .catch((e: unknown) => { if (vigente) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer los públicos del estudio." }); });
+      .catch((e: unknown) => { if (vigente) setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer los públicos del estudio.") }); });
     return () => { vigente = false; };
   }, [panel.abierto]);
 
@@ -92,7 +93,7 @@ export function DialogoCanalesPorPublico({ onGuardado }: { onGuardado?: () => vo
       onGuardado?.();
       cerrar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron guardar los canales.");
+      setError(mensajeDeError(e, "No se pudieron guardar los canales."));
     } finally {
       setGuardando(false);
     }

@@ -71,8 +71,10 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   expect_identical(.pll_fill(.pll_xml(d2), "segmento"), .pll_hex(.std_paleta("dicotomica")[1:2]))
   # 2026-12-23 (Gonzalo, galería, G6): porcentajes más grandes sobre la torta y la dona, y en la leyenda sólo la categoría. Las
   # dos huellas se rehicieron con ese cambio (antes a084ddc7… y 7086d71f…); los rellenos no cambian.
+  # 2026-12-24 (Gonzalo, galería, G7): los casos bajo cada categoría van apagados de fábrica; la huella de la torta se rehízo
+  # (antes d37f4786…) y los rellenos siguen iguales.
   expect_identical(.pll_hash(.lam_laminas_dona_grande(.pll_doc(), pie3, "Torta", folio = 69, unidad_n = "egresados")),
-                   "d37f4786e8c721932f152c94fa0100aac5efd60cf0c7310e0b17cbf55a220b65")
+                   "fc4c99c8278e5f43971018facbe80c57828abc1a5edd70aa038e8aff52c9a8fd")
   expect_identical(.pll_hash(.lam_laminas_dona(.pll_doc(), dona2, "Dona", folio = 70, unidad_n = "estudiantes", rotulo_centro = "conoce")),
                    "64a40917be54e7c6274c56ae314bf1ce77ac69a6238442d142aac235397bb9bb")
 })

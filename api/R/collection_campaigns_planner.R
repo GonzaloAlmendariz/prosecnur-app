@@ -35,6 +35,6 @@
   del <- .mcamp_tipos_del_estudio(s)
   if (is.null(del) || tipo %in% del) return(invisible(TRUE))
   stop_api(409, "E_COLLECTION_CAMPAIGN_TIPO_NO_DISPONIBLE",
-           "Este estudio no declara ese tipo de campaña: agrega el perfil de recojo en el Planner.",
+           "El tipo del estudio no incluye esa campaña: cámbialo en la Ficha del estudio.",
            details = list(tipo = tipo, tipos_del_estudio = as.list(del)))
 }

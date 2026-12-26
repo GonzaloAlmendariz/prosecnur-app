@@ -32,7 +32,7 @@ import { Contact, Loader2, Shuffle, Upload } from "../../../vendor/lucide-react"
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { motivoDeFallo } from "../correos/mailchimpPorApiModel";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { fechaHoraLegible, semillaDeHoy } from "./modeloSeguimiento";
+import { fechaHoraLegible, semillaDeHoy, rotulosDeCampanas } from "./modeloSeguimiento";
 import { BarraDeMedicion } from "./BarraDeMedicion";
 import { IrA, LLEGADA_AL_SELECTOR, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { ImportarAsignacion } from "./ImportarAsignacion";
@@ -67,14 +67,15 @@ export function CorreoPersonal() {
     void guardar({ proporcion: Number(pct) / 100 }).then(() => setProporcion(null));
   };
 
+  const rotulos = rotulosDeCampanas(estado.campanas);
   const columnas: PulsoTableColumna<CampanaCorreoPersonal>[] = [
-    { id: "publico", encabezado: "Público", ancho: 200, celda: (c) => c.publico, valor: (c) => c.publico },
+    { id: "publico", encabezado: "Campaña", ancho: 240, celda: (c) => rotulos[c.campaign_id], valor: (c) => rotulos[c.campaign_id] },
     {
       id: "columna", encabezado: "Columna con el correo personal", ancho: 260,
       celda: (c) => (c.candidatas.length ? (
         <PulsoSelect
           size="sm"
-          ariaLabel={`Columna con el correo personal, ${c.publico}`}
+          ariaLabel={`Columna con el correo personal, ${rotulos[c.campaign_id]}`}
           value={c.columna || SIN_COLUMNA}
           disabled={guardado.corriendo || Boolean(cp.cargado_en)}
           options={[{ value: SIN_COLUMNA, label: "No participa" }, ...c.candidatas.map((k) => ({ value: k.key, label: k.label }))]}
@@ -161,6 +162,7 @@ function SorteoCorreoPersonal() {
   const cp = estado.correo_personal;
   const valor = semilla ?? String(cp.semilla ?? semillaDeHoy());
   const valida = /^\d+$/.test(valor) && Number(valor) >= 1;
+  const rotulos = rotulosDeCampanas(estado.campanas);
   const conColumna = cp.campanas.filter((c) => c.columna);
   const sortear = async (rehacer: boolean) => {
     const ok = await op.correr(async () => {
@@ -174,7 +176,7 @@ function SorteoCorreoPersonal() {
   return (
     <section className="rec-seg-tarjeta" aria-labelledby="rec-seg-cp-asignacion">
       <header className="rec-seg-cabeza">
-        <h3 id="rec-seg-cp-asignacion" className="rec-seg-titulo"><Shuffle size={16} aria-hidden /> Asignación al azar</h3>
+        <h3 id="rec-seg-cp-asignacion" className="rec-seg-titulo"><Shuffle size={16} aria-hidden /> Asignación aleatoria</h3>
         {cp.sorteado_en ? <Chip tono="hecho">Hecho</Chip> : null}
       </header>
       <div className="rec-seg-fila">
@@ -188,7 +190,7 @@ function SorteoCorreoPersonal() {
             </PulsoButton>
           ) : (
             <PulsoButton variant="primary" size="sm" disabled={op.corriendo || !valida || !conColumna.length} title={conColumna.length ? undefined : "Elige la columna de al menos una campaña."} onClick={() => void sortear(false)}>
-              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar al azar
+              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar los grupos
             </PulsoButton>
           )}
         </span>
@@ -210,7 +212,7 @@ function SorteoCorreoPersonal() {
           titulo={`Asignados el ${fechaHoraLegible(cp.sorteado_en)} con la semilla ${cp.semilla ?? ""}.`}
           lineas={conColumna.map((c) => {
             const s = porId.get(c.campaign_id)?.segundo_correo;
-            return { id: c.campaign_id, texto: `${c.publico}: ${formatoConteo(s?.personal ?? 0)} con correo personal, ${formatoConteo(s?.control ?? 0)} de control.` };
+            return { id: c.campaign_id, texto: `${rotulos[c.campaign_id]}: ${formatoConteo(s?.personal ?? 0)} con correo personal, ${formatoConteo(s?.control ?? 0)} de control.` };
           })}
         />
       ) : null}
@@ -225,8 +227,8 @@ function CargaCorreoPersonalTarjeta() {
   const op = useOperacion<CargaCorreoPersonal>();
   if (!estado) return null;
   const cp = estado.correo_personal;
-  const publicos = Object.fromEntries(estado.campanas.map((c) => [c.campaign_id, c.publico]));
-  const falta = !cp.sorteado_en ? "Asigna primero al azar." : !estado.config.list_id ? "Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
+  const publicos = rotulosDeCampanas(estado.campanas);
+  const falta = !cp.sorteado_en ? "Falta la asignación aleatoria." : !estado.config.list_id ? "Falta la audiencia de Mailchimp: se elige en Salida a campo, Envío por Mailchimp, paso Audiencia." : !conexiones.mailchimp ? "Falta conectar Mailchimp." : "";
 
   const cargar = () => op.correr(async (onAvance) => {
     const { job_id } = await apiCargarCorreoPersonal();

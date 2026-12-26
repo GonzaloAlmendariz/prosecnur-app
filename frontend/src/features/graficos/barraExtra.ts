@@ -127,33 +127,3 @@ export function resolverBarraExtra(
   return { valor: porDefecto, origen: "ninguno" };
 }
 
-const etiquetasDe = (v: unknown): number => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).length : 0);
-
-export type ResumenBloques = {
-  total: number;
-  /** Bloques que dibujan alguna barra extra (propia o heredada de la lámina). */
-  conBarra: number;
-  /** Bloques que declaran su propia `barra_extra` (aunque sea apagada). */
-  propios: number;
-  /** Bloques con Top Two Box encendido y sin categorías: el motor omite esa columna. */
-  sinCategorias: number;
-  /** Ídem para el Bottom Two Box. */
-  conBottomSinCategorias: number;
-};
-
-export function resumenDeBloques(bloques: unknown, lamina: BarraExtra | undefined): ResumenBloques {
-  const lista = Array.isArray(bloques) ? bloques : [];
-  const out: ResumenBloques = { total: lista.length, conBarra: 0, propios: 0, sinCategorias: 0, conBottomSinCategorias: 0 };
-  for (const b of lista) {
-    const propia = barraExtraDeBloque(b);
-    if (propia !== undefined) out.propios += 1;
-    const { valor } = resolverBarraExtra({ bloque: propia, lamina });
-    const activas = opcionesActivas(valor);
-    if (activas.length === 0) continue;
-    out.conBarra += 1;
-    const r = registro(b);
-    if (activas.includes("top2box") && etiquetasDe(r.top2box_labels) === 0) out.sinCategorias += 1;
-    if (activas.includes("bottom2box") && etiquetasDe(r.bottom2box_labels) === 0) out.conBottomSinCategorias += 1;
-  }
-  return out;
-}

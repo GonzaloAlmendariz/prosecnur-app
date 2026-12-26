@@ -229,7 +229,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           },
           {
             id: "sin", rotulo: "Sin encuestador", valor: miles(sinAsignar),
-            nota: sinAsignar > 0 ? "por asignar antes de salir" : "todas tienen quien las haga",
+            nota: sinAsignar > 0 ? "por asignar antes de salir" : undefined,
             tono: sinAsignar > 0 ? "aviso" : "listo",
           },
         ]}

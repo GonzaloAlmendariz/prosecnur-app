@@ -51,7 +51,7 @@ test_that("una fase por campaña, en su orden, con el público; alcance por día
   expect_identical(pre[[2]]$alcance$tipo, "todos_los_publicos")
   expect_identical(pre[[2]]$alcance$n_publicos, 2L)
   expect_identical(pre[[3]]$alcance$tipo, "algunos_publicos")
-  expect_identical(pre[[3]]$alcance$publicos, list("Pregrado"))
+  expect_identical(pre[[3]]$alcance$publicos, list("Estudiantes"))
   expect_identical(c(pre[[3]]$alcance$n_publicos, pre[[3]]$alcance$de_publicos), c(1L, 2L))
   expect_identical(m$resumen$a_algunos_publicos, 1L)
   expect_identical(m$resumen$publicos_con_envios_fechados, 2L)
@@ -208,19 +208,18 @@ test_that("el Excel sale en el formato de Pulso y queda registrado como entregab
   expect_identical(x[2, 9], "S2: 2-8 nov")
   expect_identical(x[3, 2], "L\n26 oct")
   expect_identical(x[3, 8], "D\n1 nov")
-  expect_identical(x[4, 1], "I. Pregrado (Estudiantes)")
-  expect_identical(x[5, 1], "1.1  Invitación\nDestinatarios: todos")
+  # Las filas de la pantalla: la invitación y el recordatorio común ocupan una fila cada uno.
+  expect_identical(x[4:8, 1], c("I. Envíos de correo", "1.1  Invitación\n2 de 2 públicos", "1.2  Recordatorio 1\n2 de 2 públicos",
+                                "1.3  Recordatorio 2\nEstudiantes", "1.4  Recordatorio 3\nEstudiantes. Sin fecha prevista"))
   # 29 oct = columna 2 + 3; 3 nov = 2 + 8; 18 nov = 2 + 23.
   expect_identical(x[5, 5], "X")
   expect_identical(x[6, 10], "X")
   expect_identical(x[7, 25], "X")
   expect_identical(sum(x[5, 2:29] %in% "X"), 1L)
-  expect_match(x[8, 1], "Sin fecha prevista$")
   expect_false(any(x[8, 2:29] %in% "X"))
-  expect_identical(x[9, 1], "II. Docentes")
-  expect_identical(x[11, 10], "X")
   leyenda <- unlist(x[, 3])
-  expect_true(all(c("Envío a todos los públicos", "Envío solo a algunos públicos") %in% leyenda))
+  # Las fechas ya pasaron y nada consta como enviado: es lo que dice el color de las tres.
+  expect_true("Fecha pasada sin envío registrado" %in% leyenda)
   expect_false("Calendario académico (referencial)" %in% leyenda)
 })
 
@@ -278,4 +277,28 @@ test_that("PUT del calendario devuelve 422 con details.problemas y no guarda nad
                       '{"expected_revision":0,"eventos":[{"nombre":"Feriado","desde":"2026-12-08","hasta":"2026-12-08"}]}')
   expect_identical(h$status, 200L)
   expect_identical(h$body$calendario_academico$eventos[[1]]$desde, "2026-12-08")
+})
+
+test_that("con dos rondas el alcance se cuenta sobre los públicos, y los envíos iguales del día son una fila", {
+  # Rojo con la cuenta por campañas: cuatro públicos y cinco campañas dejaban la ronda 1 como parcial.
+  cp <- function(id, publico, ronda, dias) list(
+    campaign_id = id, name = paste(publico, "ronda", ronda), actor = publico, relacion = list(publico = tolower(publico), ronda = ronda),
+    sends = list(.crono_envio("invitacion", dias[[1]], "todos", "Invitación"),
+                 .crono_envio("recordatorio", dias[[2]], "sin_respuesta", "Recordatorio 1", "recordatorio-1")))
+  r1 <- c("2026-11-30", "2026-12-03")
+  camp <- list(cp("a1", "Estudiantes", 1L, r1), cp("b1", "Docentes", 1L, r1), cp("c1", "Administrativos", 1L, r1),
+               cp("d1", "Egresados", 1L, r1), cp("d2", "Egresados", 2L, c("2026-12-09", "2026-12-14")))
+  m <- .cmail_crono_modelo(camp, hoy = as.Date("2026-12-10"),
+                           registrados = list(a1 = c("invitacion", "recordatorio-1"), b1 = c("invitacion", "recordatorio-1"),
+                                              c1 = c("invitacion", "recordatorio-1"), d1 = "invitacion", d2 = "invitacion"))
+  expect_identical(vapply(m$filas, `[[`, "", "nombre"),
+                   c("Invitación, ronda 1", "Recordatorio 1, ronda 1", "Invitación, ronda 2", "Recordatorio 1, ronda 2"))
+  expect_identical(vapply(m$filas, `[[`, "", "publicos_rotulo"), c("4 de 4 públicos", "4 de 4 públicos", "Egresados", "Egresados"))
+  expect_identical(vapply(m$filas, function(f) f$alcance$tipo, ""),
+                   c("todos_los_publicos", "todos_los_publicos", "algunos_publicos", "algunos_publicos"))
+  # Solo falta registro donde la fecha ya pasó: el del 14 todavía no llega.
+  expect_identical(lapply(m$filas, function(f) unlist(f$sin_registro)), list(NULL, "Egresados", NULL, NULL))
+  expect_identical(m$resumen[c("a_algunos_publicos", "sin_registro", "publicos_con_envios_fechados")],
+                   list(a_algunos_publicos = 2L, sin_registro = 1L, publicos_con_envios_fechados = 4L))
+  expect_identical(m$fases[[1]]$actividades[[1]]$alcance$tipo, "todos_los_publicos")
 })

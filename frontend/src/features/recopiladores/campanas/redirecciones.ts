@@ -11,13 +11,15 @@
 // vista y, si hace falta, la dirección canónica que la reemplaza (`replace`).
 
 import type { CampanaMaterial, RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
+import { PANEL_ESTUDIO } from "../../estudio/panelEstudio";
+import { PANEL_ATAJOS_APP, PANEL_CONFIGURACION, PANEL_MODULOS, PANEL_PALETA } from "../../home/panelesHome";
 import { SEPARADOR_FOCO } from "../editor/modeloEditor";
 import { PESTANAS_DEL_CORREO_LEGADAS } from "../navegacion";
 import { resolverSeccionCorreo } from "../correos/navegacionCorreo";
-import { SECCION_SEGUIMIENTO, resolverPestanaDeSeguimiento, type PestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
+import { SECCION_SEGUIMIENTO, esPestanaDelEstudio, resolverPestanaDeSeguimiento, type PestanaDeSeguimiento } from "../seguimiento/navegacionSeguimiento";
 import { resolverSeccionTelefonica } from "../telefonica/navegacionTelefonica";
 import { resolverSeccionTerritorial } from "../territorial/navegacionTerritorial";
-import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA } from "./panelesCampanas";
+import { PANEL_CALENDARIO_ENVIOS, PANEL_CANALES_PUBLICOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_NUEVA_CAMPANA_ID, PANEL_RENOMBRAR_CAMPANA, PANEL_TRAER_DE_OTRO_ESTUDIO } from "./panelesCampanas";
 import {
   ID_CAMPANA_AULAS,
   campanaAulasNaciente,
@@ -63,6 +65,12 @@ export { PANEL_NUEVA_CAMPANA_ID };
 /** El panel viejo de «Gestionar campañas» del correo: hoy es la lista. */
 export const PANEL_CAMPANAS_LEGADO = "correo-campanas";
 
+/**
+ * "Rendimiento por envío" fue un diálogo de la portada hasta el ADR 0169: el rendimiento de los envíos se ve en
+ * Monitoreo. El shell lleva allí la dirección guardada.
+ */
+export const PANEL_RENDIMIENTO_LEGADO = "rendimiento-por-envio";
+
 /** Los paneles que se abren sobre la lista; cualquier otro se quita. */
 export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_NUEVA_CAMPANA_ID,
@@ -71,9 +79,17 @@ export const PANELES_DE_LA_LISTA: readonly string[] = [
   PANEL_CANALES_PUBLICOS.id,
   PANEL_CALENDARIO_ENVIOS.id,
   PANEL_CONCILIAR_MAILCHIMP.id,
+  PANEL_ENVIOS_POR_CAMPANA.id,
+  PANEL_TRAER_DE_OTRO_ESTUDIO.id,
   "correo-campana-borrar",
   "correo-hermanas",
   "correo-importar",
+  // Los de toda la app: sin ellos, la configuración, la búsqueda, los atajos y la Ficha no abrían desde la portada.
+  PANEL_MODULOS.id,
+  PANEL_CONFIGURACION.id,
+  PANEL_PALETA.id,
+  PANEL_ATAJOS_APP.id,
+  PANEL_ESTUDIO.id,
 ];
 
 
@@ -189,6 +205,8 @@ function laUnicaVieja(registro: RegistroDeCampanas): CampanaMaterial | null {
  * demás pestañas, donde el editor sigue montado (oculto) con su borrador.
  */
 function aCorreo(campana: CampanaMaterial, entrada: EntradaDeCampanas, bloque: string | null): ResolucionDeCampanas {
+  // Flujo de respuesta, Prueba de horarios y Correo personal son del estudio entero (ADR 0168).
+  if (esPestanaDelEstudio(entrada.pestana)) return aSeguimiento(entrada);
   const panel = limpio(entrada.panel);
   // Un panel del inspector del editor pedido desde otra sección abre el editor con ese panel (B17).
   const { seccion, pestana } = PANELES_DEL_EDITOR_DE_CORREO.includes(panel)
