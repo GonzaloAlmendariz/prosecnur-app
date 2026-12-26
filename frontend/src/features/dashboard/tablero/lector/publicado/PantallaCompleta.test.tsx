@@ -2,7 +2,7 @@
 import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BotonPantallaCompleta, pantallaCompletaDisponible } from "./PantallaCompleta";
+import { BotonPantallaCompleta, escalaDePantalla, pantallaCompletaDisponible } from "./PantallaCompleta";
 
 function Prueba() {
   const ref = useRef<HTMLDivElement>(null);
@@ -55,5 +55,13 @@ describe("pantalla completa", () => {
     expect(boton?.textContent).toBe("Salir de pantalla completa");
     act(() => root.unmount());
     host.remove();
+  });
+});
+
+describe("ampliación de un bloque en pantalla completa", () => {
+  it("crece con la pantalla, sin reducir en una chica ni pasar de tres veces", () => {
+    expect(escalaDePantalla(1440, 1000)).toBe(1.6);
+    expect(escalaDePantalla(800, 500)).toBe(1);
+    expect(escalaDePantalla(7680, 4320)).toBe(3);
   });
 });

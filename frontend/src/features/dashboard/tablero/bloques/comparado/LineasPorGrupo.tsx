@@ -16,12 +16,12 @@
 
 import { useId, type CSSProperties, type ReactNode } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
+import { formatoCasos, formatoDecimal } from "../../modelo/formato";
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco } from "../BloqueMarco";
 import { tonoSegmento } from "../Cruce";
 import { EstadoVacio } from "../estados";
-import { celdaDelIndicador, dibujable, escalaDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
+import { cifraDelIndicador, celdaDelIndicador, dibujable, escalaDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { marcasDelEje } from "../Lineas";
 import { columnasDelCalor } from "../MapaCalor";
 import { conEtiquetaDe, nombreDePregunta, TONOS_CATEGORICOS, tonoCategorico } from "../partes";
@@ -52,7 +52,7 @@ export function ejeComun(series: readonly Serie[], escala: EscalaDelIndicador): 
   return { lo, hi, marcas: marcasDelRango([lo, hi], 3).map((m) => Math.round(m * 1000) / 1000) };
 }
 
-const texto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
+const texto = cifraDelIndicador;
 const corto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 2) : formatoDecimal(v * 100, 0));
 
 type Eje = ReturnType<typeof marcasDelEje>;

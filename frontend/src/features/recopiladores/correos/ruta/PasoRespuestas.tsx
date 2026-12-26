@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 
+import { apiGuardarConfigSeguimiento } from "../../../../api/mailSeguimiento";
 import { apiOpcionesDeSincronizacion, type OpcionesDeSincronizacion } from "../../../../api/mailchimpSync";
 import type { EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import { LoadingBlock } from "../../../../components/States";
@@ -26,6 +27,16 @@ export function PasoRespuestas({ estado, onCambio }: Props) {
     return () => { vivo = false; };
   }, [estado.campaign_id]);
 
+  const [archivar, setArchivar] = useState(estado.seguimiento.archivar);
+  useEffect(() => { setArchivar(estado.seguimiento.archivar); }, [estado.seguimiento.archivar]);
+  const guardarArchivar = (valor: boolean) => {
+    setArchivar(valor);
+    setError("");
+    apiGuardarConfigSeguimiento({ archivar: valor })
+      .then(onCambio)
+      .catch((e) => { setArchivar(!valor); setError(textoDeError(e, "No se pudo guardar.")); });
+  };
+
   const n = estado.contactos.respondieron;
   return (
     <div className="rec-ruta-bloque">
@@ -44,7 +55,7 @@ export function PasoRespuestas({ estado, onCambio }: Props) {
       {opciones ? (
         <SincronizarRespuestas
           campana={estado.campaign_id}
-          incrustado={{ opciones, audiencia: estado.audiencia.list_id, etiqueta: estado.seguimiento.tag }}
+          incrustado={{ opciones, audiencia: estado.audiencia.list_id, etiqueta: estado.seguimiento.tag, archivar, onArchivar: guardarArchivar }}
           onActualizado={onCambio}
         />
       ) : null}

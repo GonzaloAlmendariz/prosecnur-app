@@ -15,6 +15,7 @@ import {
   filtrosComoJson,
 } from "../../../../api/mailContactos";
 import { columnasFiltradas, cruceVigente, filtrosSin, validarEnlace, validarFormulario, validarVariable } from "./modeloContactos";
+import { useListaDelCorreo } from "../listaDelCorreo";
 import { useContactosStore } from "./store";
 import { mensajeDeError } from "../../../../components/errorPresentation";
 
@@ -164,6 +165,7 @@ export function useContactos(campaignId: string | null): AccionesDeContactos {
         plataforma, url: validacion.url, variable: variable.variable, formulario, perfil,
       });
       if (s.getState().campana === id) s.getState().enlaceListo(resultado);
+      await useListaDelCorreo.getState().acciones?.releer();
     } catch (causa) {
       if (s.getState().campana === id) s.getState().enlaceFallo(mensajeDe(causa, "No se pudieron generar los enlaces."));
     }

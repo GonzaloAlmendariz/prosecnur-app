@@ -5,6 +5,7 @@
  * - En una escala confirmada en Datos, la suma favorable: las dos opciones más altas (Top Two Box, la misma regla que la
  *   columna de la Escala, `topTwoBox.ts`). Si el documento declara el extremo `favorable` (Datos > Agrupaciones), el
  *   motor ya lo publica entre los grupos; si no, se suma aquí lo que R publicó por opción, sin calcular nada nuevo.
+ *   Se suman los porcentajes enteros que se rotulan, como en la Escala y en el PPT: 34.5 % y 34.5 % dan 70 %.
  * - En otra pregunta, la primera opción de la lista (sin las no sustantivas).
  *
  * El bloque lo dice en su pie. Elegir otra cifra en el panel (`aspecto.codigo`) manda siempre. Con `aspecto.codigo =
@@ -16,7 +17,7 @@
 import type { ContextoDeBloque } from "../modelo/contratoVista";
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
 import { queSeCompara, type QueSeCompara } from "./indicador";
-import { dosMasAltas } from "./topTwoBox";
+import { dosMasAltas, porcentajeEntero } from "./topTwoBox";
 
 export const CODIGO_FAVORABLE = "favorable";
 
@@ -51,7 +52,7 @@ function sumaFavorable(celdas: readonly Celda[], segmento: string | null, noSust
     etiqueta: nombreDeLaSuma(dos),
     segmento_codigo: segmento,
     segmento_etiqueta: molde.segmento_etiqueta,
-    valor: conValor ? dos.reduce((s, c) => s + (c.valor ?? 0), 0) : null,
+    valor: conValor ? dos.reduce((s, c) => s + porcentajeEntero(c.valor ?? 0), 0) / 100 : null,
     n: publicables && dos.every((c) => c.n !== null) ? dos.reduce((s, c) => s + (c.n ?? 0), 0) : null,
     denominador: publicables ? (dos[0].denominador ?? dos[1].denominador) : null,
     estado,
@@ -59,6 +60,7 @@ function sumaFavorable(celdas: readonly Celda[], segmento: string | null, noSust
     valor_total: null,
     diferencia: null,
     codigos: dos.map((c) => c.codigo).filter((c): c is string => c !== null),
+    suma_de_enteros: true,
   };
 }
 

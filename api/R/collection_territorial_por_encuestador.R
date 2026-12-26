@@ -276,7 +276,7 @@ collection_territorial_por_encuestador_get <- function(sid, campaign_id = NULL) 
   while (i <= length(filas) || !firmado) {
     grid::grid.newpage(); pagina <- pagina + 1L
     cab <- list(casilla = list(rotulo = "Código", valor = persona$codigo), hoja = as.character(pagina), subtitulo = sub)
-    y <- .mtp_cabecera(ctx, cab, titulo, if (parcial) "UMP que cambian" else "Material asignado", geo, tk)
+    y <- .mtp_cabecera(ctx, cab, titulo, if (!parcial) "Material asignado" else if (identical(persona$kind, "cuotas")) "Unidades que cambian" else "UMP que cambian", geo, tk)
     y <- .mtp_fila_campos(list(list("Encuestador", persona$nombre, peso = 3), list("Supervisor de campo", persona$supervisor, peso = 2)),
                           m, y - .mtp_py(4, geo), ancho, tk, geo)
     if (length(juego_txt)) {
@@ -457,7 +457,7 @@ collection_territorial_por_encuestador_dibujar <- function(trabajo, result_path,
   } else if (!op$con_reemplazos) personas <- lapply(personas, function(p) { p$unidades <- Filter(function(u) !identical(u$role, "reemplazo"), p$unidades); p })
   if (!solo_cambios) personas <- Filter(function(p) length(p$unidades) > 0L, personas)
   if (!length(personas)) {
-    stop_api(422, "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR", "Ninguna de las personas elegidas tiene UMP asignadas.", details = list(codigos = as.list(pedidos)))
+    stop_api(422, "E_COLLECTION_TERRITORIAL_POR_ENCUESTADOR", sprintf("Ninguna de las personas elegidas tiene %s asignadas.", if (identical(ctx$kind, "cuotas")) "unidades" else "UMP"), details = list(codigos = as.list(pedidos)))
   }
   huellas <- lapply(personas, function(p) list(huella = .mtpe_huella(p, ctx$asig, ctx$formatos, ctx$contacto),
                                                unidades = as.list(vapply(p$unidades, `[[`, "", "unit_id")), con_reemplazos = if (solo_cambios) !isFALSE(unlist(generadas[[p$codigo]]$con_reemplazos)) else op$con_reemplazos,

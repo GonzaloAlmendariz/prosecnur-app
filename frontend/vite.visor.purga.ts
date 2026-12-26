@@ -4,9 +4,10 @@
  * Las hojas del tablero y de los tokens se escriben para toda la app; el visor solo alcanza una parte. Al cerrar el
  * paquete se lee el código compilado, que ya no trae comentarios ni módulos sin uso, y se quita de `visor.css`, de forma conservadora:
  *
- * - propiedades `--x` que ningún `var(--x)` de la hoja ni el código nombra;
- * - `@keyframes` que ninguna `animation` ni el código nombra;
- * - reglas cuyo selector exige una clase que no aparece, ni entera ni armada, en el código compilado.
+ * - reglas cuyo selector exige una clase que no aparece, ni entera ni armada, en el código compilado;
+ * - propiedades `--x` que ningún `var(--x)` de lo que queda ni el código nombra, también las que solo servían a otra
+ *   propiedad quitada;
+ * - `@keyframes` que el código no nombra, y las reglas que se quedan vacías.
  *
  * Ante la duda se conserva. No toca a la hoja de la app: solo corre en la compilación del visor.
  */
@@ -17,7 +18,7 @@ import type { Plugin } from "vite";
 type Nodo = { type: string; name?: string; selector?: string; prop?: string; value?: string; nodes?: Nodo[]; remove: () => void; walk: (fn: (n: Nodo) => void) => void; walkRules: (fn: (n: Nodo) => void) => void; walkDecls: (fn: (n: Nodo) => void) => void; walkAtRules: (fn: (n: Nodo) => void) => void };
 type PostCss = { parse: (css: string) => Nodo & { toString: () => string } };
 
-const requireDesdeVite = (): PostCss => {
+export const requireDesdeVite = (): PostCss => {
   const r = createRequire(import.meta.url);
   return createRequire(r.resolve("vite"))("postcss") as PostCss;
 };
@@ -39,18 +40,8 @@ export function podarHojaDelVisor(): Plugin {
       const css = String(hoja.source);
       const raiz = requireDesdeVite().parse(css);
 
-      const usadasEnLaHoja = new Set<string>();
-      raiz.walkDecls((d) => {
-        for (const m of String(d.value).matchAll(/var\(\s*(--[\w-]+)/g)) usadasEnLaHoja.add(m[1]);
-        if (/^animation/.test(String(d.prop))) for (const m of String(d.value).matchAll(/[\w-]+/g)) usadasEnLaHoja.add(m[0]);
-      });
-
-      raiz.walkDecls((d) => {
-        const p = String(d.prop);
-        if (p.startsWith("--") && !usadasEnLaHoja.has(p) && !corpus.includes(p)) d.remove();
-      });
       raiz.walkAtRules((a) => {
-        if (/keyframes$/.test(String(a.name)) && !usadasEnLaHoja.has(String(a.selector ?? "")) && !corpus.includes(String((a as unknown as { params: string }).params))) a.remove();
+        if (/keyframes$/.test(String(a.name)) && !corpus.includes(String((a as unknown as { params: string }).params))) a.remove();
       });
 
       const claseViva = clasesDelCodigo(corpus);
@@ -61,12 +52,37 @@ export function podarHojaDelVisor(): Plugin {
         if (podado === null) r.remove();
         else r.selector = podado;
       });
-      raiz.walk((n) => {
-        if (n.type === "atrule" && n.nodes && n.nodes.length === 0 && /^(media|supports|layer)$/.test(String(n.name))) n.remove();
-      });
+      quitarPropiedadesSinUso(raiz, corpus);
       hoja.source = raiz.toString();
     },
   };
+}
+
+/**
+ * Quita de la hoja, ya sin las reglas muertas, las propiedades `--x` que nadie nombra y las reglas que se quedan
+ * vacías. Repite hasta que no sale nada más: al irse una propiedad puede quedar sin uso la que su valor leía.
+ */
+export function quitarPropiedadesSinUso(raiz: Nodo, codigo: string): void {
+  for (let quitadas = -1; quitadas !== 0; ) {
+    quitadas = 0;
+    const usadas = new Set<string>();
+    raiz.walkDecls((d) => {
+      for (const m of String(d.value).matchAll(/var\(\s*(--[\w-]+)/g)) usadas.add(m[1]);
+    });
+    raiz.walkDecls((d) => {
+      const p = String(d.prop);
+      if (p.startsWith("--") && !usadas.has(p) && !codigo.includes(p)) {
+        d.remove();
+        quitadas++;
+      }
+    });
+  }
+  raiz.walkRules((r) => {
+    if (r.nodes?.length === 0) r.remove();
+  });
+  raiz.walkAtRules((a) => {
+    if (a.nodes?.length === 0 && /^(media|supports|layer)$/.test(String(a.name))) a.remove();
+  });
 }
 
 /**

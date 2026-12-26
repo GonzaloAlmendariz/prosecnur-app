@@ -289,7 +289,7 @@ function Sobre({ sobre: s, visible, abierto, encima, elegido, capa, nodo }: Prop
         </div>
         <div className="rec-sobre-l2">
           <span className="rec-sobre-dato">
-            {s.enviados !== null ? alcanceDelSobre(s) : s.destinatarios ? `Para: ${s.destinatarios.toLocaleLowerCase("es-PE")}` : ""}
+            {s.enviados !== null ? alcanceDelSobre(s) : s.destinatarios}
           </span>
           <span className={`rec-sobre-estado is-${s.tono}`}>{ROTULO_DEL_TONO[s.tono]}</span>
         </div>

@@ -71,6 +71,12 @@ test_that("solo lo que cambió: las hojas de la UMP que entra y, en la relación
   expect_length(entrega$txt, 1L)
   expect_match(entrega$txt[[1]], "Por devolver")
   expect_match(entrega$txt[[1]], "UMP 1")
+  expect_match(entrega$txt[[1]], "UMP que cambian")
+  # Por cuotas el material va por ficha o zona: la relación habla de unidades.
+  cuotas <- entrega$t$trabajo; cuotas$kind <- "cuotas"
+  f <- tempfile(fileext = ".pdf"); collection_territorial_por_encuestador_dibujar(cuotas, f)
+  expect_match(pdftools::pdf_text(f)[[1]], "Unidades que cambian")
+  expect_no_match(pdftools::pdf_text(f)[[1]], "UMP que cambian")
   todo <- .mtpe_trabajo(sid, NULL, NULL, op, solo_cambios = TRUE)
   .mtpe_registrar(sid, todo$cid, todo$opciones, todo$huellas)
   g <- collection_territorial_por_encuestador_get(sid)

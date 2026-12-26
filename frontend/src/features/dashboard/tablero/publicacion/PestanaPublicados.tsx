@@ -10,7 +10,7 @@ import { AccionesArchivo } from "../../../../components/entregables/AccionesArch
 import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
-import { EmptyState } from "../../../../components/States";
+import { EmptyState, LoadingBlock } from "../../../../components/States";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { Archive, Globe2, Package } from "../../../../vendor/lucide-react";
 import type { FormatoDelPaquete } from "../modelo/tipos";
@@ -28,6 +28,7 @@ export const rotuloDelFormato = (formato: FormatoDelPaquete | undefined): string
 export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones }: { publicados: readonly Publicado[]; onIrAPaquete: () => void; onAbrirConexiones: () => void }) {
   const enlaces = usePublicacionStore((s) => s.enlaces);
   const delProyecto = usePublicacionStore((s) => s.alcanceDePublicados) === "proyecto";
+  const leyendo = usePublicacionStore((s) => s.cargaDePublicados) === "cargando";
   const columnas: PulsoTableColumna<Publicado>[] = [
     {
       id: "tablero",
@@ -53,8 +54,10 @@ export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones 
       <SeccionDeHoja titulo="Enlaces públicos" icono={Globe2} cuenta={enlaces ? enlaces.enlaces.length : null}>
         <TablaDeEnlaces onAbrirConexiones={onAbrirConexiones} />
       </SeccionDeHoja>
-      <SeccionDeHoja titulo={delProyecto ? "Paquetes del proyecto" : "Paquetes de esta sesión"} icono={Archive} cuenta={publicados.length}>
-        {publicados.length ? (
+      <SeccionDeHoja titulo={leyendo ? "Paquetes" : delProyecto ? "Paquetes del proyecto" : "Paquetes de esta sesión"} icono={Archive} cuenta={leyendo ? null : publicados.length}>
+        {leyendo ? (
+          <LoadingBlock label="Leyendo los paquetes publicados" variant="inline" />
+        ) : publicados.length ? (
           <PulsoTable columnas={columnas} filas={[...publicados]} idDeFila={(p) => p.id} ariaLabel={delProyecto ? "Paquetes del proyecto" : "Paquetes armados en esta sesión"} altoMaximo={100000} />
         ) : (
           <EmptyState
