@@ -141,3 +141,36 @@ describe("M8: cómo se resuelve la más frecuente", () => {
     expect(indicadorDeLaCifra(hallazgo, conFiltro(null), contexto())).toBeNull();
   });
 });
+
+describe("cifra destacada sobre un cruce", () => {
+  const celda = (codigo: string, etiqueta: string, segmento_codigo: string, segmento_etiqueta: string, valor: number, denominador: number) => ({
+    ...resultadoDePrueba("frecuencia", 487, [[codigo, etiqueta, valor, Math.round(valor * denominador), "publicable"]]).celdas[0],
+    segmento_codigo, segmento_etiqueta, denominador,
+  });
+  const cruce: Resultado = {
+    ...resultadoDePrueba("frecuencia", 487, []),
+    medida: "cruce",
+    cruce: "turno",
+    celdas: [
+      celda("1", "En desacuerdo", "m", "Mañana", 0.214, 285), celda("2", "De acuerdo", "m", "Mañana", 0.33, 285),
+      celda("1", "En desacuerdo", "t", "Tarde", 0.356, 202), celda("2", "De acuerdo", "t", "Tarde", 0.26, 202),
+    ],
+  };
+  const dibujar = (codigo: string | null) => {
+    const bloque = bloqueDePrueba("cifra", { medida: "cruce", cruce: "turno" }, codigo === null ? {} : { codigo });
+    act(() => root.render(<Cifra bloque={bloque} carga={{ estado: "listo", resultado: cruce } as CargaDeBloque} contexto={contextoDePrueba()} resaltado={null} />));
+    return host.textContent ?? "";
+  };
+
+  it("nombra la opción, el grupo y sus casos: nunca el primer grupo sin decirlo", () => {
+    const texto = dibujar(null);
+    expect(texto).toContain("35.6");
+    expect(texto).toContain("En desacuerdo, Tarde (202 casos)");
+  });
+
+  it("respeta la opción elegida, en el grupo donde es mayor", () => {
+    const texto = dibujar("2");
+    expect(texto).toContain("33.0");
+    expect(texto).toContain("De acuerdo, Mañana (285 casos)");
+  });
+});

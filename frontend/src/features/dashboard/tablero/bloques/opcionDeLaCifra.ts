@@ -11,6 +11,8 @@
  * - Empates: el orden del cuestionario (la lista de la pregunta, o el de las celdas). Una opción que no es respuesta
  *   (No sabe, No responde: las no sustantivas de la lista) nunca es la más frecuente.
  * - Un conteo, una media o un promedio no son de una opción.
+ * - Sobre un cruce ("Barras por grupos") el motor no publica el total: la cifra es la del grupo donde la opción es
+ *   mayor (sin opción guardada, la mayor de todas) y siempre nombra la opción, el grupo y sus casos.
  *
  * El editor fija la opción en cuanto se crea o edita el bloque (`opcionParaFijar`), contra el total sin filtro.
  *
@@ -19,6 +21,7 @@
 
 import type { ContextoDeBloque } from "../modelo/contratoVista";
 import { fijosDe } from "../modelo/corteDeBloque";
+import { formatoCasos } from "../modelo/formato";
 import type { Bloque, Celda, Filtro, Resultado } from "../modelo/tipos";
 import { codigoDelAspecto } from "./BloqueMarco";
 import { conRespuestas, pesoDeCelda } from "./valorDeCelda";
@@ -30,12 +33,15 @@ export type OpcionDeLaCifra =
   | { tipo: "fija"; codigo: string }
   /** Sin opción guardada: la más frecuente del total sin el filtro del lector. */
   | { tipo: "mas_frecuente"; codigo: string }
+  /** De un cruce: la opción en uno de sus grupos. */
+  | { tipo: "de_grupo"; codigo: string; segmento: string }
   /** No hay cifra: la causa, para escribirla. */
   | { tipo: "sin_opcion"; causa: string };
 
 export const CAUSA_SIN_TOTAL = "Sin opción fijada: con este filtro no se sabe cuál es la más frecuente.";
 export const CAUSA_TOTAL_PROTEGIDO = "Opción mayor no disponible: hay opciones sin cifra.";
 export const CAUSA_SIN_RESPUESTAS = "Sin opción fijada: el total no tiene respuestas.";
+export const CAUSA_SIN_GRUPO = "Ningún grupo tiene una cifra publicada de esta opción.";
 export const CAUSA_YA_NO_EXISTE = "La opción elegida ya no está entre las respuestas de la pregunta: elige otra en el panel.";
 
 const DE_UNA_OPCION = new Set(["frecuencia", "multiple"]);
@@ -98,10 +104,24 @@ function existe(codigo: string, bloque: Bloque, r: Resultado, contexto: Pick<Con
   return false;
 }
 
+/** En un cruce de una pregunta, el grupo donde la opción es mayor; en un empate, el primero en el orden del gráfico. */
+function opcionDeUnGrupo(codigo: string | null, bloque: Bloque, r: Resultado, contexto: Pick<ContextoDeLaOpcion, "listas">): OpcionDeLaCifra {
+  const variable = bloque.consulta?.variables[0] ?? null;
+  const fuera = new Set(codigo === null && variable ? (contexto.listas?.[variable]?.noSustantivas ?? []) : []);
+  let mayor: Celda | null = null;
+  for (const c of [...r.celdas, ...r.grupos]) {
+    if (c.codigo === null || c.segmento_codigo === null || !conRespuestas(c)) continue;
+    if (codigo === null ? fuera.has(c.codigo) || r.grupos.includes(c) : c.codigo !== codigo) continue;
+    if (!mayor || pesoDeCelda(c) > pesoDeCelda(mayor)) mayor = c;
+  }
+  return mayor ? { tipo: "de_grupo", codigo: mayor.codigo as string, segmento: mayor.segmento_codigo as string } : { tipo: "sin_opcion", causa: CAUSA_SIN_GRUPO };
+}
+
 /** De qué opción es la cifra del bloque con este resultado. */
 export function opcionDeLaCifra(bloque: Bloque, r: Resultado, contexto: ContextoDeLaOpcion): OpcionDeLaCifra {
-  if (!DE_UNA_OPCION.has(r.medida)) return { tipo: "medida" };
   const codigo = codigoDelAspecto(bloque);
+  if (r.medida === "cruce" && r.celdas.some((c) => c.segmento_codigo !== null)) return opcionDeUnGrupo(codigo, bloque, r, contexto);
+  if (!DE_UNA_OPCION.has(r.medida)) return { tipo: "medida" };
   if (codigo !== null) return existe(codigo, bloque, r, contexto) ? { tipo: "fija", codigo } : { tipo: "sin_opcion", causa: CAUSA_YA_NO_EXISTE };
   const total = totalSinElFiltro(bloque, r, contexto);
   if (!total) return { tipo: "sin_opcion", causa: CAUSA_SIN_TOTAL };
@@ -113,14 +133,19 @@ export function opcionDeLaCifra(bloque: Bloque, r: Resultado, contexto: Contexto
 export function celdaDeLaOpcion(r: Resultado, opcion: OpcionDeLaCifra): Celda | undefined {
   if (opcion.tipo === "medida") return r.celdas[0];
   if (opcion.tipo === "sin_opcion") return undefined;
+  if (opcion.tipo === "de_grupo") return [...r.celdas, ...r.grupos].find((c) => c.codigo === opcion.codigo && c.segmento_codigo === opcion.segmento);
   return r.celdas.find((c) => c.codigo === opcion.codigo && c.segmento_codigo === null) ?? r.grupos.find((g) => g.codigo === opcion.codigo && g.segmento_codigo === null);
 }
 
 /**
  * Lo que se escribe junto a la cifra para nombrar su opción: la etiqueta; sin opción fijada, "Respuesta más frecuente
- * en el total: X"; en una respuesta múltiple, "% que mencionó X". `null` si la cifra no es de una opción.
+ * en el total: X"; en una respuesta múltiple, "% que mencionó X"; en un cruce, "X, Mañana (285 casos)". `null` si la cifra no es de una opción.
  */
 export function nombreDeLaOpcion(opcion: OpcionDeLaCifra, r: Resultado, etiqueta: string | null): string | null {
+  if (opcion.tipo === "de_grupo") {
+    const c = celdaDeLaOpcion(r, opcion);
+    return c ? `${c.etiqueta}, ${c.segmento_etiqueta ?? c.segmento_codigo}${c.denominador !== null ? ` (${formatoCasos(c.denominador)})` : ""}` : null;
+  }
   if (opcion.tipo !== "fija" && opcion.tipo !== "mas_frecuente") return null;
   const e = etiqueta?.trim();
   if (!e) return null;
