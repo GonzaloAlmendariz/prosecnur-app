@@ -92,11 +92,11 @@ describe("InspectorField asocia su rótulo al control", () => {
       expect(controlPorRotulo(html, rotulo)).toMatch(/^<input/);
     }
     // `paper_layout` es un select: sólo lo que el motor respeta, o vacío.
-    expect(controlPorRotulo(html, /^Layout impreso/)).toMatch(/^<select/);
+    expect(controlPorRotulo(html, /^Disposición impresa/)).toMatch(/^<select/);
     expect(html).not.toContain("aria-label=");
   });
 
-  test("Layout impreso: castellano sin el código, y un valor desconocido de la fila se conserva como opción", () => {
+  test("Disposición impresa: castellano sin el código, y un valor desconocido de la fila se conserva como opción", () => {
     const html = renderToStaticMarkup(
       <PaperSettingsBlock node={node({ paperLayout: "matrix" })} onFieldChange={noop} />,
     );

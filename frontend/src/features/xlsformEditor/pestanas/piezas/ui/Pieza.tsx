@@ -25,7 +25,7 @@ export function Hueco({ ruta, forma, rot }: { ruta: Ruta; forma: FormaDeNodo; ro
   const f = forma2(forma);
   return (
     <button type="button" className={`hueco hueco--${f}`} data-silueta={forma === "condicion" ? "hueco-condicion" : "hueco-valor"}
-      data-hueco={claveDe(ruta)} data-forma={f} aria-pressed={sel} aria-label={`Hueco vacío para ${txt}`}
+      data-hueco={claveDe(ruta)} data-forma={f} aria-pressed={sel} aria-label={`Espacio vacío para ${txt}`}
       onClick={() => L.acciones.elegir(ruta)}>
       <Forma /><span>{txt}</span>
     </button>

@@ -94,8 +94,8 @@ export function DisenoPares({ prefijoSugerido, existente, onInsertar }: {
           <h3 id="xfe-cj-atributos">2. Atributos</h3>
           <p className="xfe-conjoint__explica">
             Cada perfil toma al azar un nivel de cada atributo. Sin pesos, todos los niveles salen con la misma
-            probabilidad. Con pesos, la selección aleatoria los respeta. Un atributo puede depender de otro: si la condición no se cumple, se muestra
-            "—" y en la base queda NA.
+            probabilidad. Con pesos, la selección aleatoria los respeta. Un atributo puede depender de otro: si la condición no se cumple, se muestra una
+            raya y en la base queda NA.
           </p>
           <EditorAtributos atributos={d.atributos} despachar={despachar} />
         </section>
