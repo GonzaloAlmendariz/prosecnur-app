@@ -347,12 +347,9 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-chrome-commandbar-gap);
   margin-left: auto;
 }
-
-/* Dos botones con borde nunca van pegados. */
-.tablero-barra-lienzo-extremo > .tablero-acomodar + .tablero-acomodar { margin-left: var(--pulso-space-1); }
 
 @media (hover: hover) {
   .tablero-barra-lienzo .pulso-button.is-peligro:hover {
