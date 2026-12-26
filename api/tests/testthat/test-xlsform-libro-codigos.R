@@ -67,6 +67,8 @@ test_that("un formulario sin variables no da libro de códigos", {
   expect_match(r$original_name, "\\.xlsx$")
   r2 <- .xlsform_libro_codigos_generar(sid, list(workbook = wb, formato = "docx"))
   expect_match(r2$original_name, "\\.docx$")
+  # Los dos archivos siguen donde el registro los declara: la cabecera no dice que falten.
+  expect_identical(.pulso_archivos_faltantes(session_get(sid)), character(0))
 })
 
 test_that("una variable dentro de un grupo condicionado hereda su condición", {
