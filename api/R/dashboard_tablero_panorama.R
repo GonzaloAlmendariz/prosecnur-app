@@ -1,6 +1,6 @@
 # Panorama de públicos en el tablero (diseño en docs/qa/diseno-graficos-de-resumen-2026-11-25.md, ficha "Panorama de
 # públicos"; decisiones del dueño del 2026-11-25: Q1 y Q2, opción A). Este archivo trae además el indicador por
-# pregunta, que comparte con Fortalezas y alertas (dashboard_tablero_fortalezas.R).
+# pregunta, que comparte con Puntajes extremos (dashboard_tablero_fortalezas.R).
 #
 # Consulta: una batería de una base (`variables`, de 2 a 12 preguntas, medida "frecuencia", sin cruce, sin ítems,
 # sin bases comparadas) con

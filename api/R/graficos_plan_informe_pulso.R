@@ -306,7 +306,8 @@
   lamina <- function(tipo, titulo, cuerpo) list(
     id = .graficos_plan_slide_id("auto"), tipo = tipo,
     payload = c(list(titulo = titulo, texto = ""), cuerpo,
-                list(base = base_label, pie = "", etiqueta = "", meta = list(suppress_base_placeholder = FALSE))))
+                list(base = base_label, pie = "", etiqueta = "",
+                     meta = c(list(suppress_base_placeholder = FALSE), if (identical(tipo, "p_slide_2_graficos_narrativo")) .graficos_plan_base_de_dos(base_label)))))
   slides <- list()
   i <- 1L
   while (i <= length(graphs)) {
@@ -391,7 +392,7 @@
   ml <- (((primera %||% list())$piezas %||% list())$margen_logrado %||% list())$valor
   if (length(fichas) == 1L && !is.null(ml$valor)) {
     conf <- primera$piezas$confianza$valor$nivel
-    add("Margen con la muestra lograda", sprintf("±%s, con %s casos%s", .ficha_tecnica_fmt_pct(ml$valor), .ficha_tecnica_fmt_int(ml$n),
+    add("Margen con la muestra lograda", sprintf("%s, con %s casos%s", .ficha_tecnica_fmt_margen(ml$valor), .ficha_tecnica_fmt_int(ml$n),
                                                  if (is.null(conf)) "" else sprintf(" y un nivel de confianza de %s", .ficha_tecnica_fmt_pct(conf))))
   }
   filas

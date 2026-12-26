@@ -133,8 +133,8 @@ test_that("el panorama da la mediana y cuántas preguntas quedan bajo la referen
   expect_setequal(.re_txt(xml, "tabla:encabezado"), c("Mediana", "Bajo 60%"))
 })
 
-test_that("p_panorama exige referencias calificadas y un corte", {
-  expect_error(p_panorama(vars = "p1", corte = "4"), "base\\$variable")
+test_that("p_panorama exige un corte y acepta la pregunta sin su base, que se completa al dibujar", {
+  expect_identical(p_panorama(vars = "p1", corte = "4")$vars, "p1")
   expect_error(p_panorama(vars = "b$*", corte = NULL), "corte")
   el <- p_panorama(vars = c("est$*", "doc$p1"), corte = c("4", "5"), referencia = 70)
   expect_identical(el$.element_type, "panorama"); expect_identical(el$corte, "4,5"); expect_identical(el$overrides$referencia, 70)

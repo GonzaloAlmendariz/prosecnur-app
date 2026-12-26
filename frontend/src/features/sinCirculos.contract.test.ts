@@ -16,12 +16,18 @@ const OCULTOS_POR_SU_HOJA: Record<string, [hoja: string, selector: string]> = {
   "carga/SavBundleImportPanel.tsx": ["carga/carga-v2.css", ".pulso-carga-frame .pulso-sav-policy input"],
 };
 
-const vistas = (dir: string): string[] =>
+const archivos = (dir: string, extension: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const completo = path.join(dir, e.name);
-    if (e.isDirectory()) return e.name === "recopiladores" ? [] : vistas(completo);
-    return e.name.endsWith(".tsx") && !e.name.includes(".test.") ? [completo] : [];
+    if (e.isDirectory()) return e.name === "recopiladores" ? [] : archivos(completo, extension);
+    return e.name.endsWith(extension) && !e.name.includes(".test.") ? [completo] : [];
   });
+const vistas = (dir: string) => archivos(dir, ".tsx");
+
+/** Un círculo vacío de 14 a 20 px con el borde de un control: el radio dibujado por la hoja y no por el navegador. */
+const circulosDeHoja = (css: string) => (css.match(/[^{}]+\{[^{}]*\}/g) ?? []).filter((regla) =>
+  /border-radius: 50%/.test(regla) && /[ ;{]width: (?:14|15|16|17|18|20)px/.test(regla) && /border: [\d.]+px solid/.test(regla)
+  && /(?:::before|-punto|-radio|-mark)\s*\{/.test(regla));
 
 const circulos = (fuente: string) => (fuente.match(NATIVO) ?? []).filter((radio) => !OCULTO.test(radio));
 
@@ -37,6 +43,13 @@ describe("opciones únicas sin el círculo del radio", () => {
     const css = readFileSync(path.join(aqui, hoja), "utf8");
     const regla = css.slice(css.indexOf(`${selector} {`)).split("}")[0];
     expect(regla).toContain("opacity: 0;");
+  });
+
+  it("ninguna hoja de Gráficos dibuja el círculo por su cuenta", () => {
+    const hojas = archivos(path.join(aqui, "graficos"), ".css").filter((f) => !f.includes(`${path.sep}v2${path.sep}`));
+    expect(hojas.length).toBeGreaterThan(20);
+    expect(hojas.flatMap((f) => circulosDeHoja(readFileSync(f, "utf8"))).map((r) => r.split("{")[0].trim())).toEqual([]);
+    expect(circulosDeHoja('.regla-tipo::before { content: ""; width: 16px; height: 16px; border: 1.5px solid gray; border-radius: 50%; }')).toHaveLength(1);
   });
 
   it("reconoce el nativo y acepta el oculto", () => {

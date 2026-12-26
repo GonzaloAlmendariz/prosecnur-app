@@ -100,6 +100,18 @@ node -e "const fs=require('fs'); const p='$ROOT/desktop/package.json'; const ver
 echo "[Prosecnur] pnpm install en desktop/..."
 (cd "$ROOT/desktop" && pnpm install --frozen-lockfile)
 
+# ----- 4b. motor compilado --------------------------------------------------
+# Funciones del motor ya compiladas (launcher/motor_compilado.R). Sin las dependencias de R no se pueden
+# compilar aquí: el instalador sale igual y el motor se instala sin compilar.
+echo "[Prosecnur] Preparando el motor compilado..."
+MOTOR_DIR="${PROSECNUR_MOTOR_DIR:-$DIST_ROOT/motor}"
+if Rscript packaging/compilar-motor.R api "$MOTOR_DIR"; then
+  MOTOR_LISTO=1
+else
+  MOTOR_LISTO=0
+  echo "[Prosecnur] AVISO: el instalador sale sin el motor compilado." >&2
+fi
+
 # ----- 5. helper: stage runtime de R por arch -------------------------------
 # CRAN usa nombres "arm64" y "x86_64" para macOS. electron-builder usa "arm64"
 # y "x64". Mantenemos un mapeo: arch_eb=arm64|x64, arch_cran=arm64|x86_64.
@@ -168,6 +180,10 @@ build_for_arch() {
   cp "${binary_files[@]}" "$RUNTIME_DIR/r-packages/"
   cp "$pkgs_cache/manifest.csv" "$RUNTIME_DIR/r-packages/manifest.csv"
   cp packaging/macos/install-r-deps-offline.R "$RUNTIME_DIR/install-r-deps-offline.R"
+  if [ "$MOTOR_LISTO" = 1 ]; then
+    mkdir -p "$RUNTIME_DIR/motor"
+    cp "$MOTOR_DIR/"* "$RUNTIME_DIR/motor/"
+  fi
 
   # 5c'. LibreOffice para la vista previa real de láminas. No entra en la
   # limpieza de xattrs de abajo: lo que firmó TDF no se toca.

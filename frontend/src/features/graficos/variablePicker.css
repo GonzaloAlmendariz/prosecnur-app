@@ -23,3 +23,6 @@
 .pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-meta em.is-muted { color: var(--pulso-warn-fg); }
 /* GI5 (19-12): la lámina donde ya se usa la pregunta, en el tono del módulo. */
 .pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-meta em.is-usada { color: var(--pulso-module-processing); }
+
+/* La opción que Enter elige, con el foco en el buscador (`useListaConTeclado`). */
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option[data-senalada] { border-color: var(--gv2-accent, var(--pulso-primary)); background: color-mix(in srgb, var(--gv2-accent-soft, var(--pulso-primary-soft)) 48%, var(--pulso-surface)); }

@@ -190,6 +190,26 @@
 
 # --- G12: públicos por variable -------------------------------------------------------------------------------------
 
+#' Lista de opciones de cada fila del instrumento si es de una sola opción; `NA` en las demás
+#'
+#' El lector del cuestionario parte el tipo en dos columnas ("select_one" en `type` y la lista en `list_name`); las
+#' variables construidas en la app lo traen junto ("select_one sino"). Valen las dos formas.
+#' @keywords internal
+.informe_lista_de_una_opcion <- function(survey) {
+  tipo <- trimws(as.character(survey$type))
+  junta <- ifelse(grepl("^select_one\\s+\\S", tipo), trimws(sub("^select_one\\s+", "", tipo)), NA_character_)
+  aparte <- if ("list_name" %in% names(survey)) trimws(as.character(survey$list_name)) else rep(NA_character_, length(tipo))
+  aparte[!tipo %in% "select_one" | !nzchar(aparte)] <- NA_character_
+  ifelse(is.na(junta), aparte, junta)
+}
+
+#' Filas del instrumento de una sola opción que están en la base, sin las variables auxiliares de la app (`__...`)
+#' @keywords internal
+.informe_preguntas_de_una_opcion <- function(survey, columnas) {
+  nombre <- as.character(survey$name)
+  survey[!is.na(.informe_lista_de_una_opcion(survey)) & nombre %in% columnas & !startsWith(nombre, "__"), , drop = FALSE]
+}
+
 #' Categorías de una variable en orden del instrumento: código y rótulo
 #' @keywords internal
 .informe_categorias <- function(dat, inst, variable) {
@@ -199,8 +219,8 @@
   choices <- (inst %||% list())$choices
   lista <- ""
   if (is.data.frame(survey) && all(c("name", "type") %in% names(survey))) {
-    tipo <- as.character(survey$type[match(variable, survey$name)])
-    if (length(tipo) && !is.na(tipo) && grepl("^select_one\\s+", tipo)) lista <- trimws(sub("^select_one\\s+", "", tipo))
+    lista <- .informe_lista_de_una_opcion(survey)[match(variable, survey$name)]
+    if (is.na(lista)) lista <- ""
   }
   if (nzchar(lista) && is.data.frame(choices) && all(c("list_name", "name") %in% names(choices))) {
     ch <- choices[as.character(choices$list_name) == lista, , drop = FALSE]
@@ -338,7 +358,7 @@
     dat <- sources$data_sources[[b]]; inst <- sources$inst_sources[[b]]
     survey <- (inst %||% list())$survey
     if (!is.data.frame(dat) || !is.data.frame(survey) || !all(c("name", "type") %in% names(survey))) next
-    so <- survey[grepl("^select_one\\s+", as.character(survey$type)) & as.character(survey$name) %in% names(dat), , drop = FALSE]
+    so <- .informe_preguntas_de_una_opcion(survey, names(dat))
     for (i in seq_len(nrow(so))) {
       v <- as.character(so$name[i])
       cats <- .informe_categorias(dat, inst, v)
@@ -362,7 +382,7 @@
   for (b in names(sources$data_sources %||% list())) {
     dat <- sources$data_sources[[b]]; survey <- (sources$inst_sources[[b]] %||% list())$survey
     if (!is.data.frame(dat) || !is.data.frame(survey) || !all(c("name", "type") %in% names(survey))) next
-    so <- survey[grepl("^select_one\\s+", as.character(survey$type)) & as.character(survey$name) %in% names(dat), , drop = FALSE]
+    so <- .informe_preguntas_de_una_opcion(survey, names(dat))
     col <- .guess_label_col(so)
     for (i in seq_len(nrow(so))) {
       v <- as.character(so$name[i])

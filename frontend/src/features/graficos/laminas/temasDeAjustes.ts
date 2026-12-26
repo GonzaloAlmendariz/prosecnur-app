@@ -27,7 +27,7 @@ const DIBUJO: Readonly<Record<string, string>> = {
   p_matriz_cuadrantes: "Cuadrantes", p_cuadrantes_indicadores: "Cuadrantes", p_nube_palabras: "Palabras", p_citas: "Citas",
   p_tabla: "Tabla", p_tabla_indicadores: "Tabla", p_heatmap_cruce: "Celdas", p_sintesis_calor: "Celdas", p_serie_temporal: "Líneas",
   p_lineas_nivel: "Líneas", p_sintesis_pendiente: "Líneas", p_dumbbell: "Puntos", p_puntos_comparativos: "Puntos", p_sintesis_puntos: "Puntos",
-  p_ranking: "Lectura y realce", p_cifra: "Cifra", p_panorama: "Panorama", p_fortalezas: "Fortalezas", p_filtro_subpregunta: "Subpregunta",
+  p_ranking: "Lectura y realce", p_cifra: "Cifra", p_panorama: "Panorama", p_fortalezas: "Puntajes extremos", p_filtro_subpregunta: "Subpregunta",
 };
 
 /** El título de la tarjeta del dibujo, según lo que ese tipo dibuja. */

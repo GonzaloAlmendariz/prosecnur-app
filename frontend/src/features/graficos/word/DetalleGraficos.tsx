@@ -5,6 +5,7 @@
 import { useId } from "react";
 import { resolveWordPresetsDefaults, wordChartPresetsDecisiones } from "../../../api/graficosConfigDefaults";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { RadioDeTarjeta } from "../../../components/RadioDeTarjeta";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { Switch } from "../../../components/Switch";
 import { conOcultarEtiqueta, ocultarEtiquetaSiTitulo, type MapaPresets } from "../estiloInforme/modeloEstiloInforme";
@@ -85,10 +86,9 @@ export function DetalleGraficos() {
             {MODOS_MULTI_INFORME.map((m) => {
               const activa = leerModoInforme(wPresets) === m.clave;
               return (
-                <label key={m.clave} className={`pulso-f6-w-opcion${activa ? " is-activa" : ""}`}>
-                  <input type="radio" className="pulso-sr-only" name={idMulti} value={m.clave} checked={activa}
+                <label key={m.clave} className="pulso-tarjeta-de-opcion">
+                  <RadioDeTarjeta name={idMulti} value={m.clave} checked={activa}
                     onChange={() => { if (esModoInforme(m.clave)) setWPresets(conModoInforme(wPresets, m.clave)); }} />
-                  <span className="pulso-f6-w-opcion-punto" aria-hidden="true" />
                   <span className="pulso-f6-w-opcion-texto"><b>{m.rotulo}</b><small>{m.detalle}</small></span>
                 </label>
               );

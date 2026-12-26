@@ -1,5 +1,5 @@
 /**
- * Lo que dibujan Panorama de públicos y Fortalezas y alertas (diseño de gráficos de resumen; motor
+ * Lo que dibujan Panorama de públicos y Puntajes extremos (diseño de gráficos de resumen; motor
  * `dashboard_tablero_panorama.R` y `dashboard_tablero_fortalezas.R`), armado desde lo que publica el motor:
  *
  * - Panorama: un punto por pregunta con su valor (de 0 a 100), la mediana, la referencia y cuántas quedan bajo ella.

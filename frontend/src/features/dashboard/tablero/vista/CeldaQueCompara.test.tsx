@@ -103,10 +103,12 @@ describe("CeldaQueCompara", () => {
     expect(lugar()?.getAttribute("aria-busy")).toBe("true");
   });
 
-  it("con las cifras ya respondidas y sin versión por grupos, el gráfico se ve entero y no espera", () => {
-    const vacia = { estado: "listo" as const, resultado: null };
-    const error = { estado: "error" as const, mensaje: "No se pudo calcular." };
-    for (const cargaComparada of [vacia, error]) {
+  it("con las cifras ya respondidas y sin versión por grupos, el total se ve entero y lo dice", () => {
+    const casos = [
+      { cargaComparada: { estado: "listo" as const, resultado: null }, nota: "Se muestra el total. No hay cifras por grupo." },
+      { cargaComparada: { estado: "error" as const, mensaje: "x" }, nota: "Se muestra el total. No se pudieron calcular las cifras por grupo." },
+    ];
+    for (const { cargaComparada, nota } of casos) {
       act(() =>
         raiz.render(
           <CeldaQueCompara bloque={original} carga={simple} contexto={contextoDePrueba()} resaltado={null} comparar="sexo" pedido={pedido} cargaComparada={cargaComparada} pregunta="Sexo" />,
@@ -114,6 +116,9 @@ describe("CeldaQueCompara", () => {
       );
       expect(lugar()?.hasAttribute("aria-busy")).toBe(false);
       expect(host.querySelector(".tb-cmp-dibujo > .tb-bloque")).not.toBeNull();
+      expect(host.querySelector(".tb-cmp-nota")?.textContent).toBe(nota);
     }
+    dibujar("sexo");
+    expect(host.querySelector(".tb-cmp-nota")).toBeNull();
   });
 });

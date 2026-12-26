@@ -6,6 +6,7 @@
  */
 
 import { comparaDePartida } from "../../modelo/compararDePartida";
+import { esListaDeTramos } from "../../modelo/listaDeTramos";
 import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, preguntasQueSeSuman, type PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, Consulta, ItemDeCifra, ObjetoLibre, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
 import { tituloDeVariasPreguntas } from "../../modelo/rotulos";
@@ -19,10 +20,11 @@ export function porNombre(variables: readonly VariableDeFuente[]): Map<string, V
  * Las preguntas de una opción cuya lista el analista confirmó como escala en Datos, con el tipo `escala`
  * (como las muestra Datos > Preguntas). El motor las describe como de una opción; sin esto la galería nunca
  * ofrecía Radar, Mapa de calor, Líneas ni Dispersión, ni el inspector sumaba preguntas de la misma escala.
+ * Unos tramos de edad, tiempo o cantidad tienen orden pero no son una escala: siguen de una opción.
  */
 export function conEscalasConfirmadas(variables: readonly VariableDeFuente[], escalas: Escalas): VariableDeFuente[] {
   const confirmadas = new Set(escalas.confirmadas);
-  return variables.map((v) => (v.tipo === "unica" && v.lista && confirmadas.has(v.lista) ? { ...v, tipo: "escala" } : v));
+  return variables.map((v) => (v.tipo === "unica" && v.lista && confirmadas.has(v.lista) && !esListaDeTramos(v.opciones) ? { ...v, tipo: "escala" } : v));
 }
 
 /** Perfil del bloque para la galería: el tipo de su primera pregunta y cuántas lleva. `null` sin pregunta conocida. */

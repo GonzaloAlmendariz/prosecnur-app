@@ -9,6 +9,7 @@ import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 import { ListOrdered, Search } from "../../../vendor/lucide-react";
+import { etiquetaDiceRecodificada, etiquetaSinRecodificada } from "../tablas/vistaPreviaModelo";
 import type { ListaCatalogoEntry } from "../panes/ordenCategoriasModel";
 
 export function PanelDeListas({ total, listas, elegida, consulta, onBuscar, onElegir }: {
@@ -61,7 +62,10 @@ export function PanelDeListas({ total, listas, elegida, consulta, onBuscar, onEl
           data-qa-geometry-group="analitica/categorias-listas"
           data-qa-geometry-contract="intrinsic"
         >
-          {listas.map((e) => (
+          {listas.map((e) => {
+            const recodificada = etiquetaDiceRecodificada(e.primeraPregunta) || e.listName.endsWith("_recod");
+            const nombre = e.nVariables === 1 && e.primeraPregunta ? etiquetaSinRecodificada(e.primeraPregunta) : e.listName;
+            return (
             <li key={e.listName}>
               <button
                 type="button"
@@ -70,11 +74,12 @@ export function PanelDeListas({ total, listas, elegida, consulta, onBuscar, onEl
                 onClick={() => onElegir(e.listName)}
               >
                 {/* Con una sola pregunta, la lista se nombra por ella; el nombre interno queda como código. */}
-                <b>{e.nVariables === 1 && e.primeraPregunta ? e.primeraPregunta : e.listName}</b>
+                <b title={nombre}>{nombre}</b>
                 <span className="categorias-lista-detalle">
                   <span className="categorias-marca" data-tono={e.ordinalEfectivo ? "ordinal" : undefined}>
                     {e.ordinalEfectivo ? "Ordinal" : "Sin orden"}
                   </span>
+                  {recodificada && e.nVariables === 1 ? <span className="tablas-recodificada">recodificada</span> : null}
                   {e.nVariables === 1 && e.primeraPregunta
                     ? <code className="categorias-lista-codigo">{e.listName}</code>
                     : formatoConteoDe(e.nVariables, "pregunta", "preguntas")}
@@ -82,7 +87,8 @@ export function PanelDeListas({ total, listas, elegida, consulta, onBuscar, onEl
                 </span>
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : null}
     </PanelDeMesa>

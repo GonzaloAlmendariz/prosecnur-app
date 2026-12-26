@@ -103,9 +103,9 @@ test_that("test 3 (S1): el tabulado XLSX no gana columna y vuelca el n ponderado
   celdas <- celdas[!is.na(celdas)]
   nums <- suppressWarnings(as.numeric(celdas)); nums <- nums[is.finite(nums)]
   expect_true(all(c(31, 24, 55) %in% round(nums)))
-  # Ni 16/14/30 (casos) ni una cabecera nueva: el XLSX es el histórico.
+  # Ni 16/14/30 (casos) como cifra de la tabla ni una cabecera nueva: los casos van solo en la línea de lectura del pie.
   expect_false(any(c(16, 14, 30) %in% nums))
-  expect_false(any(grepl("casos", celdas, ignore.case = TRUE)))
+  expect_identical(grep("casos", celdas, ignore.case = TRUE, value = TRUE), "Respondieron 30 de 30 casos (100.0 %).")
 })
 
 test_that("prepare_freq_options arrastra n_casos y lo suma al deduplicar", {

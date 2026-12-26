@@ -127,6 +127,16 @@ mkdir -p "$STAGING/Internals/desktop/node_modules"
 bash "$COPY_TREE" "$DESKTOP_PROD/node_modules" "$STAGING/Internals/desktop/node_modules" ".DS_Store"
 rm -rf "$DESKTOP_PROD"
 
+# Funciones del motor ya compiladas (launcher/motor_compilado.R). Sin las dependencias de R no se pueden
+# compilar aquí: el instalador sale igual y el motor se instala sin compilar.
+echo "[Prosecnur] Preparando el motor compilado..."
+MOTOR_DIR="${PROSECNUR_MOTOR_DIR:-$DIST_ROOT/motor}"
+if Rscript packaging/compilar-motor.R api "$MOTOR_DIR"; then
+  bash "$COPY_TREE" "$MOTOR_DIR" "$STAGING/Internals/motor" ".DS_Store"
+else
+  echo "[Prosecnur] AVISO: el instalador sale sin el motor compilado." >&2
+fi
+
 mkdir -p "$STAGING/Internals/offline-r"
 cp packaging/windows/install-r-deps-offline.R "$STAGING/Internals/offline-r/install-r-deps-offline.R"
 

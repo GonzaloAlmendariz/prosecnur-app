@@ -1,6 +1,6 @@
 /**
  * Arnés de los gráficos de resumen (solo desarrollo): Brecha entre grupos con 2, 4 y 5 grupos, Pregunta filtro y
- * subpregunta sin grupos y con 2, Panorama de públicos y Fortalezas y alertas, en todo el ancho, dos tercios y un
+ * subpregunta sin grupos y con 2, Panorama de públicos y Puntajes extremos, en todo el ancho, dos tercios y un
  * tercio, dibujados con las hojas reales, el registro de bloques y resultados con la forma del motor
  * (`bloques/resumen/ejemplosDeResumen.ts`), sin backend.
  *

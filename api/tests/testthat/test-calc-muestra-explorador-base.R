@@ -192,3 +192,28 @@ test_that("sin columna de estudiante la unidad por persona no se finge", {
   expect_false(perfil$unidad_disponible)
   expect_identical(perfil$unidad, "filas")
 })
+
+test_that("cada curso-horario se normaliza una vez y el conteo se conserva entre filtros", {
+  base <- data.frame(
+    `Código PUCP` = sprintf("A%03d", 1:600),
+    Curso = rep(c("MAT101", "FIS 202", "Química"), 200L),
+    `Sección` = rep(c("A", "B"), each = 300L),
+    Horario = "H01",
+    Facultad = rep(c("CIENCIAS", "DERECHO", "ARTE"), 200L),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+  sin_guardar <- calc_muestra_explorar_base(datos = base)
+  filtro <- list(list(columna = "Facultad", valores = list("CIENCIAS", "ARTE")))
+  con_filtro <- calc_muestra_explorar_base(datos = base, filtros = filtro)
+  expect_identical(sin_guardar$cursos_horario, 6L)
+  expect_identical(con_filtro$cursos_horario, 4L)
+
+  textos <- 0L
+  original <- .cm_aulas_text_key
+  local_mocked_bindings(.cm_aulas_text_key = function(x) { textos <<- textos + (length(x) == 1L); original(x) })
+  leida <- .cm_expl_con_identidad(base)
+  expect_lt(textos, 60L)
+  local_mocked_bindings(.cm_aulas_classroom_id = function(...) stop("no se vuelve a calcular"))
+  expect_identical(calc_muestra_explorar_base(datos = leida), sin_guardar)
+  expect_identical(calc_muestra_explorar_base(datos = leida, filtros = filtro), con_filtro)
+})

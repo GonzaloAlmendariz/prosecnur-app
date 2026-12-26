@@ -203,7 +203,7 @@ const unicas = (xs: readonly string[]) => [...new Set(xs.filter(Boolean))];
  *   - cobertura: todas las del estudio (las que entran las marca `bases`);
  *   - contraste entre bases: las de dos a cuatro declaradas en `bases` (graficos_dumbbell_auto.R) o, sin ellas, las del primer tema
  *     (cada tema declara las mismas, en el mismo orden);
- *   - fortalezas: la base de sus preguntas (un solo público).
+ *   - fortalezas: la base de sus preguntas (un solo público). En un estudio de una base la pregunta se guarda sin ella.
  */
 export function publicosDe(graficador: string, args: Args, basesEstudio: readonly string[]): string[] {
   if (graficador === "p_cobertura") {
@@ -215,7 +215,10 @@ export function publicosDe(graficador: string, args: Args, basesEstudio: readonl
     if (par.length >= 2 && par.length <= 4) return par;
   }
   const vars = args.vars;
-  if (graficador === "p_fortalezas") return unicas((Array.isArray(vars) ? vars : [vars]).map(fuenteDe)).slice(0, 1);
+  if (graficador === "p_fortalezas") {
+    const unica = basesEstudio.length === 1 ? basesEstudio[0] : "";
+    return unicas((Array.isArray(vars) ? vars : [vars]).map((r) => (typeof r === "string" && r.trim() ? fuenteDe(r) || unica : ""))).slice(0, 1);
+  }
   if (vars && typeof vars === "object" && !Array.isArray(vars)) {
     const primero = Object.values(vars as Record<string, unknown>)[0];
     return unicas((Array.isArray(primero) ? primero : [primero]).map(fuenteDe));

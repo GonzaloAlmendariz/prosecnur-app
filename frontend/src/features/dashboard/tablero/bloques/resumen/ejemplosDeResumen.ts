@@ -187,7 +187,7 @@ export function panoramaCrudo(referencia = 60, preguntas = PREGUNTAS) {
   };
 }
 
-/** Fortalezas y alertas, como las publica el motor: las `n` más altas y las `n` más bajas del resto. */
+/** Puntajes extremos, como los publica el motor: las `n` más altas y las `n` más bajas del resto. */
 export function fortalezasCrudo(n = 5, preguntas = PREGUNTAS) {
   const puntos = puntosDeEjemplo(preguntas);
   const desc = [...puntos].sort((a, b) => b.valor - a.valor);

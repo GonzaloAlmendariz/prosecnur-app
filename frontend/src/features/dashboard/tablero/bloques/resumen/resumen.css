@@ -313,7 +313,7 @@
 .tb-panorama-marcas > small.is-inicio { transform: none; }
 .tb-panorama-marcas > small.is-fin { transform: translateX(-100%); }
 
-/* --- Fortalezas y alertas ----------------------------------------------------------------------------------------- */
+/* --- Puntajes extremos ----------------------------------------------------------------------------------------- */
 /* Como el prototipo (`R.D.fortalezas`): dos columnas con la misma escala, separadas por una raya; cada pregunta con su
    rótulo y una barra de 1.5 em en el tono alto o bajo del tablero, la cifra dentro si cabe. */
 .tb-fortalezas { flex: 100 1 auto; display: grid; align-content: start; gap: 12px 28px; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }

@@ -51,7 +51,7 @@
   ind <- .indicadores_base_condicion_resolver(ind, inds, listas$con_lista)
   significancia <- ((.analitica_cfg_para_base(sid, base, s) %||% fuente$cfg)$cruces %||% list())$significancia
   out <- indicadores_resumen(ind, data, grupo = .indicadores_grupo_de(data, grupo), cruce = cruce,
-                             caso = cv, significancia = significancia)
+                             caso = cv, significancia = significancia, diseno = .sig_diseno_del_estudio(s)$clase)
   if (isTRUE(distribucion)) out$distribucion <- indicadores_distribucion(ind, data, caso = cv)
   out
 }

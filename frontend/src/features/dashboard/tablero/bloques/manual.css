@@ -45,13 +45,14 @@
 }
 /* Un conteo no tiene largo: la cifra va al final de la hilera de puntos, en el lugar reservado. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-valor.is-conteo { justify-self: end; margin-left: 0; }
-@container tbcuerpo (min-width: 381px) {
+@container tbcuerpo (min-width: 341px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"]:not(.is-ranking) { grid-template-columns: fit-content(50%) minmax(40px, 1fr); }
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"][data-rotulos="cortos"]:not(.is-ranking) { grid-template-columns: fit-content(42%) minmax(40px, 1fr); }
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: clamp(20px, calc(var(--tb-paso) * 0.42), 26px) fit-content(42%) minmax(40px, 1fr); }
 }
-/* Bloque angosto: el rótulo arriba y, debajo, la barra con su cifra al extremo. */
-@container tbcuerpo (max-width: 380px) {
+/* Bloque angosto: el rótulo arriba y, debajo, la barra con su cifra al extremo. Un tercio de la página de 1200 px (392 px)
+   no es angosto: con el corte en 380 px perdía opciones en el lienzo y las mostraba completas a 1440 px (falla 09-F8). */
+@container tbcuerpo (max-width: 340px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] { grid-template-columns: minmax(0, 1fr); }
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: 20px minmax(0, 1fr); }
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > :is(.tb-barra-pista, .tb-barra-valor) { grid-row: 2; }
