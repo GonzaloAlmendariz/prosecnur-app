@@ -59,7 +59,7 @@
   # Reemplazo: qué cambió y si la codificación debe volver a adaptarse.
   cambios <- tryCatch(carga_cambios_contra_archivo_previo(sid, previa_meta, meta),
                       error = function(e) NULL)
-  list(ok = TRUE, preview = preview, cambios = cambios, trabajo = trabajo)
+  .carga_sin_campos_nulos(list(ok = TRUE, preview = preview, cambios = cambios, trabajo = trabajo))
 }
 
 #' Rechaza, con su causa, una base a la que le falta más de la mitad del formulario.

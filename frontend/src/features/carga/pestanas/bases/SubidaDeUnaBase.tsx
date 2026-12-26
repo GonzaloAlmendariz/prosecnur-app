@@ -11,6 +11,7 @@ import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../components/Cif
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Database, FileSpreadsheet } from "../../../../vendor/lucide-react";
 import { RespuestasResumen, type DataPreview } from "../../RespuestasResumen";
+import { baseLeidaConFormulario } from "../../respuestasResumenModel";
 import { choiceMappingReviewFromPreview, type InstrumentoResumen } from "../cargaPaginaModelo";
 import { PasoDeArchivo } from "../TarjetaSubida";
 import { Alert } from "../../../../components/Alert";
@@ -151,7 +152,7 @@ export function SubidaDeUnaBase({
                 onRevisar: () => onRevisarMapeo(choiceMappingReviewFromPreview(vistaPrevia)),
               }
             : null}
-          exportar={vistaPrevia.normalizacion?.applied && !mapeoPendiente
+          exportar={baseLeidaConFormulario(vistaPrevia) && !mapeoPendiente
             ? { disabled: ocupado, generar: (format: NormalizedExportFormat) => apiCargaExportNormalized(format) }
             : null}
         />

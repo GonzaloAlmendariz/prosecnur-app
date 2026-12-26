@@ -37,8 +37,8 @@
   pendiente <- !is.null(causa) && !is.null(session_get(sid)$estudio$bases$default)
   session_set(sid, "carga_formulario_pendiente",
               if (pendiente) list(file_id = meta$file_id, nombre = calc_str(meta$original_name), causa = causa))
-  list(ok = TRUE, resumen = summarize_instrumento(inst), trabajo = trabajo,
-       pendiente = if (pendiente) list(causa = causa))
+  .carga_sin_campos_nulos(list(ok = TRUE, resumen = summarize_instrumento(inst), trabajo = trabajo,
+                               pendiente = if (pendiente) list(causa = causa)))
 }
 
 #' El formulario del editor, escrito como XLSForm y registrado en la sesión.
