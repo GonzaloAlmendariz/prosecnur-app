@@ -11,6 +11,7 @@ import { FilasDePreguntas, filaDeVariable, type FilaDePregunta } from "../pregun
 import { TemasDeLista } from "./TemasDeLista";
 import type { TipoIndicador } from "../../../api/indicadores";
 import { baseDeRefIndicador, esRefIndicador, idDeRefIndicador } from "../refIndicador";
+import { baseDeIndicadoresSueltos } from "./indicadoresComoVariables";
 import { useIndicadoresDeBase } from "../useIndicadoresDeBase";
 
 type Props = {
@@ -25,12 +26,12 @@ type Props = {
 };
 
 export function ListaPreguntas({ valor, onCambio, describe, admiteIndicadores = false, soloIndicadores = false, excluirTiposIndicador, ordenLamina }: Props) {
-  const { variables, baseActiva } = useVariables();
+  const { variables, baseActiva, sources } = useVariables();
   const lista = (Array.isArray(valor) ? valor : []).map(String).filter(Boolean);
   // Un indicador se nombra como en Analítica, no por su id: se leen los de la base del primero citado.
   const primerIndicador = lista.find(esRefIndicador);
   const conIndicadores = (admiteIndicadores || soloIndicadores) && !!primerIndicador;
-  const indicadores = useIndicadoresDeBase(conIndicadores ? baseDeRefIndicador(primerIndicador) ?? baseActiva ?? null : null, conIndicadores);
+  const indicadores = useIndicadoresDeBase(conIndicadores ? baseDeRefIndicador(primerIndicador) ?? baseDeIndicadoresSueltos(baseActiva, sources) : null, conIndicadores);
   const nombre = (ref: string) => {
     const id = idDeRefIndicador(ref);
     if (id !== null) {

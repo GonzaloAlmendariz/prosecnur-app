@@ -999,7 +999,7 @@
     },
     {
       "name": "p_fortalezas",
-      "titulo_humano": "Fortalezas y alertas",
+      "titulo_humano": "Puntajes extremos",
       "familia_editor": "sintesis",
       "salida": "nativa",
       "en_selector": true,

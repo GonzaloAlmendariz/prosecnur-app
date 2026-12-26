@@ -207,10 +207,10 @@ function MesaLista({ onIrEditorAnterior }: Props) {
   // previa del motor sólo corre con «Previsualizar» activo.
   const { verComoQueda } = previa;
   // Q4-4: con un dato obligatorio pendiente no se pide el dibujo al motor (respondería con un error): queda la maqueta.
-  const falta = slide ? faltaEnLamina(slide) : null;
+  const { graficadoresById, slidesById } = useGraficosRegistry();
+  const falta = slide ? faltaEnLamina(slide, graficadoresById) : null;
   const vista = usePreviewLamina(previa.slideDibujo, lamina?.antetituloHeredado ?? null, prepOk && verComoQueda && !falta);
   const ranuras = useRanurasLamina(slide);
-  const { graficadoresById, slidesById } = useGraficosRegistry();
   const nombreRanura = useCallback((k: number) => {
     if (!slide) return "";
     const slot = (SLIDE_GRAF_SLOTS[slide.tipo] ?? [])[k - 1];

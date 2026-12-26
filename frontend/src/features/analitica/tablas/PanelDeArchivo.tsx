@@ -15,7 +15,7 @@ import { FolderOpen } from "../../../vendor/lucide-react";
 import { ArchivosPorBase } from "../PaneKit";
 import type { ReporteRunState } from "../useReporteRun";
 
-export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBase, generado = false }: {
+export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBase, generado = false, aviso }: {
   /** El entregable en palabras: "Frecuencias", "Cruces". */
   nombre: string;
   run: Pick<ReporteRunState, "generacion" | "perBase">;
@@ -27,6 +27,8 @@ export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBa
   etiquetaDeBase?: (base: string) => string;
   /** El motor marca el archivo de esta base como generado (`analitica_frecuencias_ok`, `analitica_cruces_ok`). */
   generado?: boolean;
+  /** Lo que conviene saber antes de generar. */
+  aviso?: string;
 }) {
   const { estado, cerrar } = run.generacion;
   const porBase = run.perBase.length > 1 ? run.perBase : [];
@@ -58,6 +60,7 @@ export function PanelDeArchivo({ nombre, run, bloqueo, idDelMotivo, etiquetaDeBa
             {motivo}
           </>
         )}
+        {aviso ? <p className="tablas-nota">{aviso}</p> : null}
       </div>
     </Panel>
   );

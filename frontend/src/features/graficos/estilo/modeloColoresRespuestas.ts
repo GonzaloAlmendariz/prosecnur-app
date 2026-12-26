@@ -12,7 +12,8 @@ import {
   type MapaPaletas,
   type VinculosPaletas,
 } from "../paletasResolver";
-import { ESTANDAR_NOMINAL, LIKERT_RECETARIO, PULSO_PUCP_COLORS, SUGERIDAS_PALETAS } from "../paletasSugeridas";
+import { esListaDeTramos } from "../../dashboard/tablero/modelo/listaDeTramos";
+import { ESTANDAR_NOMINAL, LIKERT_RECETARIO, PULSO_PUCP_COLORS, SUGERIDAS_PALETAS, paletaDeTramos } from "../paletasSugeridas";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
 export type ListaRespuestas = {
@@ -132,7 +133,9 @@ export function combinacionesPara(opciones: readonly string[]): Combinacion[] {
   // sustantiva ("Muy relevante" en gris, igual que SIN INF). Se usa la rampa de escala de n pasos, como el motor.
   const sinGrisFinal = (colors: readonly string[]): readonly string[] =>
     colors.length === n && colors[n - 1] === LIKERT_RECETARIO.sinInformacion ? rampaEscala(n) ?? colors : colors;
-  return sugeridas.map((s) => ({ nombre: s.label.replace(/^Pulso\s+/, "").replace(/^./, (c) => c.toUpperCase()), colores: conGris(sinGrisFinal(s.colors)) }));
+  // Unos tramos de edad o de tiempo no tienen un extremo desfavorable: su primera combinación es de un solo tono.
+  const tramos = esListaDeTramos(sustantivas.map((etiqueta) => ({ etiqueta }))) ? [{ nombre: "Un solo tono", colores: conGris(paletaDeTramos(n)) }] : [];
+  return [...tramos, ...sugeridas.map((s) => ({ nombre: s.label.replace(/^Pulso\s+/, "").replace(/^./, (c) => c.toUpperCase()), colores: conGris(sinGrisFinal(s.colors)) }))];
 }
 
 /** La rampa de una escala de `n` pasos sin neutro marcado (`.paleta_rampa_escala` de graficador_paleta.R). */

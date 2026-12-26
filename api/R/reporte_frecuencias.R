@@ -1538,6 +1538,10 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
   total_row  <- if (any(is_total)) tab[ is_total, , drop = FALSE] else NULL
 
   if (nrow(body_rows)) {
+    lectura <- .freq_lectura_archivo(data, var, body_rows, survey = survey, sm_vars_force = sm_vars_force, orders_list = orders_list,
+                                     mostrar_todo = mostrar_todo, codigos_solo_si_presentes = codigos_solo_si_presentes, dic_vars = dic_vars,
+                                     con_base = !nzchar(.notas_pie_texto(base_texto)))
+    body_rows$Opciones <- .freq_marcar_fuera_de_lista(body_rows$Opciones, data, var, orders_list, codigos_solo_si_presentes)
     openxlsx::writeData(wb, sheet, body_rows, startRow = fila, startCol = start_col, colNames = FALSE)
     r_ini <- fila
     r_fin <- fila + nrow(body_rows) - 1
@@ -1582,8 +1586,8 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
   # cuadro completo de la tabla (marco exterior)
   pulso_xlsx_box(wb, sheet, r1 = hdr_row, r2 = last_row, c1 = start_col, c2 = end_col)
 
-  # Líneas del pie: "Fuente: ..." y, solo si la pregunta tiene base, "Base: ..." (config notas).
-  notas_lineas <- .freq_notas_archivo(fuente, base_texto)
+  # Líneas del pie: la base de la tabla (reporte_frecuencias_lectura.R) o la que escribió el analista, y "Fuente: ...".
+  notas_lineas <- c(if (nrow(body_rows)) lectura, .freq_notas_archivo(fuente, base_texto))
   if (!length(notas_lineas)) fila <- fila - 1
   for (i in seq_along(notas_lineas)) {
     if (i > 1L) fila <- fila + 1
@@ -1605,7 +1609,8 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
                               fuente = "",
                               orders_list = NULL,
                               incluir_titulo = TRUE,
-                              base_texto = "") {
+                              base_texto = "",
+                              survey = NULL) {
 
   st <- mk_styles_spss()
   fila <- start_row
@@ -1671,7 +1676,11 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
 
   fila <- r_fin + 1
 
-  notas_lineas <- .freq_notas_archivo(fuente, base_texto)
+  lectura <- if (!nzchar(.notas_pie_texto(base_texto))) {
+    .freq_linea_lectura(.frecuencias_base_numerica(tabn), .frecuencias_base_con_peso(data),
+                        condicion = .freq_condicion_texto(var, survey, data, dic_vars, orders_list))
+  }
+  notas_lineas <- c(lectura, .freq_notas_archivo(fuente, base_texto))
   if (!length(notas_lineas)) fila <- fila - 1
   for (i in seq_along(notas_lineas)) {
     if (i > 1L) fila <- fila + 1
@@ -1695,6 +1704,7 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
 #'
 #' @param numericas Vector de variables numéricas (declaradas) para generar tabla
 #'   de resumen (media, sd, cuantiles, etc.) en lugar de n/%.
+#' @param identificacion Primera línea de la hoja (estudio, fecha y ponderación).
 #'
 #' @family reporte
 #' @export
@@ -1717,7 +1727,8 @@ exportar_frecuencias_spss <- function(
     incluir_porcentajes = TRUE,
     ordinal_lists = character(),
     ficha_tecnica = NULL,
-    notas = NULL
+    notas = NULL,
+    identificacion = NULL
 ){
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
     stop("El paquete 'openxlsx' es necesario para `exportar_frecuencias_spss()`. ",
@@ -1741,6 +1752,11 @@ exportar_frecuencias_spss <- function(
   st <- mk_styles_spss()
 
   fila <- 1L
+  if (length(identificacion) && nzchar(identificacion)) {
+    openxlsx::writeData(wb, sheet, identificacion, startRow = fila, startCol = 1)
+    openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = 1)
+    fila <- fila + 2L
+  }
 
   for (sec in plan$secciones) {
     if (isTRUE(incluir_secciones)) {
@@ -1775,7 +1791,8 @@ exportar_frecuencias_spss <- function(
           fuente = fuente,
           orders_list = orders_list,
           incluir_titulo = incluir_titulos,
-          base_texto = p$base_texto
+          base_texto = p$base_texto,
+          survey = survey
         )
         next
       }
@@ -1950,7 +1967,8 @@ reporte_frecuencias <- function(data,
                                 incluir_porcentajes = TRUE,
                                 ordinal_lists = character(),
                                 ficha_tecnica = NULL,
-                                notas = NULL) {
+                                notas = NULL,
+                                identificacion = NULL) {
 
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
     stop("El paquete 'openxlsx' es necesario para `reporte_frecuencias()`. ",
@@ -1983,7 +2001,8 @@ reporte_frecuencias <- function(data,
     incluir_porcentajes = incluir_porcentajes,
     ordinal_lists   = ordinal_lists,
     ficha_tecnica = ficha_tecnica,
-    notas         = notas
+    notas         = notas,
+    identificacion = identificacion
   )
 
   invisible(normalizePath(path_xlsx, winslash = "/"))

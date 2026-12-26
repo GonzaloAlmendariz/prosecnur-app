@@ -1,5 +1,5 @@
 import { nombrePublico } from "./multiapiladas/temasPublicos";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Database, Plus, Search, X } from "lucide-react";
@@ -21,6 +21,7 @@ import { GrupoIndicadores } from "./GrupoIndicadores";
 import { NOMBRE_DE_TIPO } from "../analitica/indicadores/modeloDeIndicadores";
 import { usePlanStore } from "./store";
 import { laminasDePregunta, laminasPorPregunta, rotuloUso } from "./usoDePreguntas";
+import { useListaConTeclado } from "./useListaConTeclado";
 import "./variablePicker.css";
 
 type Props = {
@@ -102,6 +103,7 @@ export default function VariablePicker({
   const [draftSource, setDraftSource] = useState<string | null>(null);
   const [popoverSide, setPopoverSide] = useState<"top" | "bottom">("bottom");
   const [popoverStyle, setPopoverStyle] = useState<CSSProperties>({});
+  const idLista = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -170,6 +172,8 @@ export default function VariablePicker({
     if (open) requestAnimationFrame(() => searchRef.current?.focus());
   }, [open]);
 
+  const alTeclear = useListaConTeclado({ lista: popoverRef, campo: searchRef, abierta: open, consulta: query.trim(), clave: pickerSource ?? "", idSenalada: `${idLista}-senalada` });
+
   // F3.2: un indicador se lee de la base de su ref o, sin ella, de la base abierta en el buscador.
   const idIndicador = admiteIndicadores ? idDeRefIndicador(value) : null;
   const baseIndicadores = baseDeRefIndicador(value) ?? (open ? pickerSource : null) ?? pickerSource ?? baseActiva ?? null;
@@ -211,7 +215,9 @@ export default function VariablePicker({
   const allVars = source ? variablesDeEncuesta(sources, relacionBases, source.name) : [];
   const elegibles = <V extends { name: string; tipo: string; fuente?: string | null }>(vars: readonly V[], fuente?: string): V[] => vars.filter((v) =>
     (!filter || filter(v.tipo)) && !excluir?.has(formatVarRef(v.fuente ?? fuente ?? null, safeText(v.name), conPrefijo)));
-  const eligible = elegibles(allVars);
+  // Lo que no se grafica (códigos de encuesta, contactos) va al final: encabezaba la lista por su orden en la base.
+  const enOrden = elegibles(allVars);
+  const eligible = [...enOrden.filter((v) => v.graphable !== false), ...enOrden.filter((v) => v.graphable === false)];
   let filtered = eligible;
   const q = query.trim().toLowerCase();
   if (q) {
@@ -222,11 +228,15 @@ export default function VariablePicker({
       safeText(v.list_name).toLowerCase().includes(q),
     );
   }
+  const cuenta = q
+    ? `${formatoConteo(filtered.length)} de ${formatoConteo(eligible.length)} preguntas`
+    : `${formatoConteo(eligible.length)} disponibles`;
   const visibleVars = soloIndicadores ? [] : filtered.slice(0, 120);
   // Con la ranura sólo de indicadores, cuántos ofrece la base con la búsqueda actual (el vacío lleva su texto).
   const indicadoresOfrecidos = indicadores.fase === "lista"
     ? indicadores.indicadores.filter((i) => !(excluirTiposIndicador ?? []).includes(i.tipo) && (!q || i.nombre.toLowerCase().includes(q))).length
     : null;
+  const cuentaDeIndicadores = indicadoresOfrecidos === null ? null : `${formatoConteo(indicadoresOfrecidos)} ${indicadoresOfrecidos === 1 ? "disponible" : "disponibles"}`;
   const baseResuelta = estadoBase.tipo === "base-activa" || estadoBase.tipo === "en-otra-base" ? estadoBase.base : null;
   const selectedSourceName = valueSource ?? baseResuelta ?? pickerSource;
   const selectedSource = todas.find((s) => s.name === selectedSourceName) ?? source;
@@ -384,8 +394,8 @@ export default function VariablePicker({
           <div className="pulso-gv2-variable-popover-head">
             <div>
               <strong>{tituloLista ?? (soloIndicadores ? "Elegir indicador" : "Elegir variable")}</strong>
-              {/* Con una sola base, su nombre interno ("default") no dice nada: solo la cuenta. */}
-              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 ? null : `${formatoConteo(eligible.length)} disponibles`}</small>
+              {/* El nombre interno de la base ("default") no dice nada: solo la cuenta. */}
+              <small>{soloIndicadores ? cuentaDeIndicadores : tabs.length > 1 && !q ? null : cuenta}</small>
             </div>
           </div>
 
@@ -399,7 +409,8 @@ export default function VariablePicker({
                   onClick={() => handleSourceChange(s.name)}
                 >
                   <span>{nombrePublico(s.name)}</span>
-                  <b>{formatoConteo(elegibles(s.variables, s.name).length)}</b>
+                  {/* La cuenta es de preguntas: con la ranura solo de indicadores no corresponde. */}
+                  {!soloIndicadores && <b>{formatoConteo(elegibles(s.variables, s.name).length)}</b>}
                 </button>
               ))}
             </div>
@@ -411,6 +422,11 @@ export default function VariablePicker({
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={alTeclear}
+              role="combobox"
+              aria-expanded
+              aria-autocomplete="list"
+              aria-controls={idLista}
               placeholder={soloIndicadores ? "Buscar indicador" : "Buscar por código, pregunta, sección o lista"}
               aria-label={soloIndicadores ? "Buscar indicador" : "Buscar variable"}
             />
@@ -421,7 +437,7 @@ export default function VariablePicker({
             )}
           </div>
 
-          <div className="pulso-gv2-variable-list" role="listbox" aria-label={soloIndicadores ? "Indicadores disponibles" : "Preguntas disponibles"}>
+          <div id={idLista} className="pulso-gv2-variable-list" role="listbox" aria-label={soloIndicadores ? "Indicadores disponibles" : "Preguntas disponibles"}>
             {allowEmpty && !soloIndicadores && (
               <button
                 type="button"
@@ -498,7 +514,7 @@ export default function VariablePicker({
               </div>
             )}
 
-            {filtered.length > visibleVars.length && (
+            {!soloIndicadores && filtered.length > visibleVars.length && (
               <div className="pulso-gv2-variable-more">
                 Mostrando {formatoConteo(visibleVars.length)} de {formatoConteo(filtered.length)}. Afina la búsqueda para ver resultados más precisos.
               </div>

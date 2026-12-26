@@ -31,6 +31,7 @@
  * Puro: sin React ni la app; el visor lo usa igual.
  */
 
+import { esListaDeTramos } from "./listaDeTramos";
 import type { Escalas, FuenteDelTablero, OpcionDeVariable, PaletasDeBase } from "./tipos";
 
 export type ColorDeDatos = { token: string; hex: string; nombre: string };
@@ -284,11 +285,11 @@ export function esListaDeNivelEducativo(opciones: readonly Pick<OpcionDeVariable
 }
 
 /**
- * ¿La lista parte de la secuencial? Un nivel educativo siempre (no tiene polos aunque se marque escala); una frecuencia
- * si no se pinta como escala. La usan el editor (`listasDeLaFuente`) y el visor publicado (`listasDelPaquete`).
+ * ¿La lista parte de la secuencial? Un nivel educativo y unos tramos de edad, tiempo o cantidad siempre (no tienen polos
+ * aunque se marquen escala); una frecuencia si no se pinta como escala. La usan el editor (`listasDeLaFuente`) y el visor publicado (`listasDelPaquete`).
  */
 export function esListaOrdinalSinPolos(opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[], escala: boolean): boolean {
-  return esListaDeNivelEducativo(opciones) || (!escala && esListaDeFrecuencia(opciones));
+  return esListaDeNivelEducativo(opciones) || esListaDeTramos(opciones) || (!escala && esListaDeFrecuencia(opciones));
 }
 
 /** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */

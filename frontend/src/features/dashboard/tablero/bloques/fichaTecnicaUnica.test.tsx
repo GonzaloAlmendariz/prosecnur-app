@@ -85,8 +85,8 @@ describe("ficha técnica única del estudio", () => {
       ["Trabajo de campo", "Del 13 de junio de 2026 al 3 de julio de 2026"],
       ["Encuestas programadas", "1,200"],
       ["Nivel de confianza", "95 %"],
-      ["Margen de diseño", "2.5 % (Muestra con representatividad a nivel universidad)5 % (Muestra con representatividad a nivel facultad)"],
-      ["Margen con la muestra lograda", "2.7 %"],
+      ["Margen de diseño", "±2.5 puntos porcentuales (Muestra con representatividad a nivel universidad)±5.0 puntos porcentuales (Muestra con representatividad a nivel facultad)"],
+      ["Margen con la muestra lograda", "±2.7 puntos porcentuales"],
       ["Ponderación", "Sin ponderar"],
     ]);
     // Cada componente del margen de diseño en su línea.
@@ -116,7 +116,9 @@ describe("ficha técnica única del estudio", () => {
 
   it("un margen de diseño de un solo componente es solo el valor; sin margen no hay fila", () => {
     const uno = filasDeLaFicha(fichaDe({ ...ACNUR, margen_diseno: [{ componente: "Muestra", valor: 0.05 }] }));
-    expect(uno.find(([k]) => k === "Margen de diseño")?.[1]).toMatch(/^5\s%$/);
+    expect(uno.find(([k]) => k === "Margen de diseño")?.[1]).toBe("±5.0 puntos porcentuales");
+    const media = filasDeLaFicha(fichaDe({ ...ACNUR, margen_diseno: [{ componente: "Muestra", valor: 0.05, media: true }] }));
+    expect(media.find(([k]) => k === "Margen de diseño")?.[1]).toMatch(/^±5\.0\s% de la media$/);
     const sin = filasDeLaFicha(fichaDe({ ...ACNUR, margen_diseno: null, margen_logrado: null, confianza: null, n_programado: null }));
     expect(sin.map(([k]) => k)).not.toEqual(expect.arrayContaining(["Margen de diseño"]));
     expect(sin.some(([k]) => /Margen|confianza|programadas/.test(k))).toBe(false);

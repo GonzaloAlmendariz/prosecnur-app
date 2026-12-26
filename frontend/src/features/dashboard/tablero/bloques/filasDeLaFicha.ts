@@ -115,6 +115,12 @@ export function porcentajeDeFicha(proporcion: number): string {
   return formatoPorcentaje(proporcion, 1).replace(/\.0(?=\s)/, "");
 }
 
+/** Un margen, siempre con un decimal: 0.0274 da "±2.7 puntos porcentuales"; el de una media, "±2.7 % de la media". */
+export function margenDeFicha(proporcion: number, media = false): string {
+  const cifra = formatoPorcentaje(proporcion, 1);
+  return media ? `±${cifra} de la media` : `±${cifra.replace(/\s%$/, "")} puntos porcentuales`;
+}
+
 function textoDeCampo(c: NonNullable<FichaDelEstudio["campo"]>): string | null {
   if (c.inicio && c.fin) return `Del ${fechaLarga(c.inicio)} al ${fechaLarga(c.fin)}`;
   if (c.inicio) return `Desde el ${fechaLarga(c.inicio)}`;
@@ -159,11 +165,11 @@ function textosDePieza(f: FichaDelEstudio, pieza: PiezaDeFicha): (string | Linea
     case "margen_diseno": {
       const ms = f.margen_diseno ?? [];
       // Con un solo componente basta el valor; con varios, cada uno con su nombre.
-      if (ms.length === 1) return [porcentajeDeFicha(ms[0].valor)];
-      return ms.map((m) => linea(porcentajeDeFicha(m.valor), m.componente));
+      if (ms.length === 1) return [margenDeFicha(ms[0].valor, ms[0].media)];
+      return ms.map((m) => linea(margenDeFicha(m.valor, m.media), m.componente));
     }
     case "margen_logrado":
-      return f.margen_logrado !== null ? [porcentajeDeFicha(f.margen_logrado)] : [];
+      return f.margen_logrado !== null ? [margenDeFicha(f.margen_logrado)] : [];
     case "ponderacion":
       return [pondAplicada(f) ? "Ponderada" : "Sin ponderar"];
     case "deff":

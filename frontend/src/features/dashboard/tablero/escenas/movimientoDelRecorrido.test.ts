@@ -75,6 +75,18 @@ describe("una sola curva y una sola duración en Presentar", () => {
     expect(hoja("foco.css")).not.toMatch(/translate 520ms/);
   });
 
+  it("en un fundido, los textos de la escena que sale se van antes de que la nueva se descubra", () => {
+    const css = hoja("escenario.css");
+    const fondo = /\.is-saliendo\[data-llegada="fundido"\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const textos = /\.is-saliendo\[data-llegada="fundido"\] \.tb-lam > [^{]*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const salida = Number(/tb-esc-sale (\d+)ms linear/.exec(textos)?.[1]);
+    const espera = Number(/animation-delay:\s*(\d+)ms/.exec(fondo)?.[1]);
+    expect(salida).toBeLessThanOrEqual(120);
+    // Cuando el fondo empieza a irse, de lo anterior queda menos de un tercio; y la tarjeta no espera en blanco.
+    expect(1 - espera / salida).toBeLessThan(0.3);
+    expect(espera).toBeLessThan(salida);
+  });
+
   it("al viajar, el titular anterior sigue a la vista, atenuado, hasta que el nuevo empieza; nunca se ven los dos", () => {
     const css = hoja("escenario.css");
     const regla = /\.tb-esc-capa\.is-saliendo:not\(\[data-llegada="fundido"\]\) \.tb-esc-cab\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";

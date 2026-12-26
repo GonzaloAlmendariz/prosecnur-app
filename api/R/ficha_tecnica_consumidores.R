@@ -98,14 +98,29 @@
   unique(v)
 }
 
+#' Un margen en palabras: "±4.5 puntos porcentuales"
+#'
+#' Con un decimal siempre: redondeado al entero, 4.5 se leía igual que el 5 del diseño. Es una distancia entre dos
+#' porcentajes, así que va en puntos porcentuales; el de una media se declaró en Cálculo como parte de la media.
+#' @param x Margen como proporción (0.045).
+#' @param corto `TRUE` en tablas e indicadores: "±4.5 pp".
+#' @param media `TRUE` si el componente estima una media.
+#' @return Texto, o "" sin cifra.
+#' @keywords internal
+.ficha_tecnica_fmt_margen <- function(x, corto = FALSE, media = FALSE) {
+  x <- suppressWarnings(as.numeric(x))
+  if (length(x) != 1L || !is.finite(x)) return("")
+  paste0("±", .pulso_fmt_pct_half_up(x, 1, sufijo = if (media) " % de la media" else if (corto) " pp" else " puntos porcentuales"))
+}
+
 #' Frase del margen con la muestra lograda, o "" sin la pieza
 #' @keywords internal
 .ficha_consumidor_frase_margen_logrado <- function(piezas) {
   ml <- piezas$margen_logrado$valor
   if (is.null(ml$valor)) return("")
   conf <- piezas$confianza$valor$nivel
-  sprintf("El margen con la muestra lograda, de %s casos, es de ±%s%s.",
-          .ficha_tecnica_fmt_int(ml$n), .ficha_tecnica_fmt_pct(ml$valor),
+  sprintf("El margen con la muestra lograda, de %s casos, es de %s%s.",
+          .ficha_tecnica_fmt_int(ml$n), .ficha_tecnica_fmt_margen(ml$valor),
           if (is.null(conf)) "" else sprintf(", con un nivel de confianza de %s", .ficha_tecnica_fmt_pct(conf)))
 }
 
@@ -147,7 +162,7 @@
   pp <- piezas$precision_prevista$valor
   if (!is.null(pp$valor)) {
     add(sprintf("Precisión prevista con %s encuestas programadas", .analitica_ficha_fmt_int(pp$n_programado)),
-        .analitica_ficha_fmt_pct(pp$valor), "Hojas de ruta", "Precisión esperada del diseño")
+        .ficha_tecnica_fmt_margen(pp$valor, corto = TRUE), "Hojas de ruta", "Precisión esperada del diseño")
   }
   if (!is.null(calc)) {
     add("Componentes muestrales", .analitica_ficha_fmt_int(calc$n_componentes), "Cálculo de muestra", "Componentes definidos en el cálculo")
@@ -158,11 +173,11 @@
   md <- piezas$margen_diseno$valor %||% list()
   for (m in md) {
     add(if (length(md) == 1L) "Margen de diseño" else sprintf("Margen de diseño, %s", m$componente),
-        .analitica_ficha_fmt_pct(m$valor), "Cálculo de muestra", "Margen de error supuesto en el cálculo")
+        .ficha_tecnica_fmt_margen(m$valor, corto = TRUE, media = isTRUE(m$media)), "Cálculo de muestra", "Margen de error supuesto en el cálculo")
   }
   ml <- piezas$margen_logrado$valor
   if (!is.null(ml$valor)) {
-    add("Margen con la muestra lograda", .analitica_ficha_fmt_pct(ml$valor), "Base analítica",
+    add("Margen con la muestra lograda", .ficha_tecnica_fmt_margen(ml$valor, corto = TRUE), "Base analítica",
         sprintf("Con %s casos", .analitica_ficha_fmt_int(ml$n)))
   }
   if (!is.null(panel)) {

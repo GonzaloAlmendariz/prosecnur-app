@@ -409,6 +409,10 @@
   defecto <- getOption("prosecnur.paleta_defecto")
   if (is.list(defecto) && length(defecto$secuencia)) return(.lam_paleta_defecto_colores(levels, defecto))
 
+  # Unos tramos de edad o de tiempo tienen orden, pero no un extremo favorable: van en un solo tono.
+  tramos <- .paleta_de_tramos(levels)
+  if (!is.null(tramos)) return(tramos)
+
   low_high_words <- paste(
     "nada", "poco", "bajo", "desacuerdo", "insatis", "malo",
     "alto", "acuerdo", "satis", "bueno", "mucho", "muy",
