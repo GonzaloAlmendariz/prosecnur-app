@@ -91,6 +91,20 @@ const numero = (s: string | undefined) => {
   return (s ?? "").trim() !== "" && Number.isFinite(n) ? n : null;
 };
 
+/** `current()` dentro de un filtro es la respuesta que se valida, no un dato de la vuelta que se mira. */
+function conRespuestaActual(e: Expr, actual: string | null): Expr {
+  if (actual === null) return e;
+  switch (e.kind) {
+    case "call":
+      if (e.name === "current" && !e.args.length) return { kind: "literal", value: actual };
+      return { ...e, args: e.args.map((a) => conRespuestaActual(a, actual)) };
+    case "compare": return { ...e, left: conRespuestaActual(e.left, actual), right: conRespuestaActual(e.right, actual) };
+    case "logical": return { ...e, operands: e.operands.map((o) => conRespuestaActual(o, actual)) };
+    case "not": return { ...e, operand: conRespuestaActual(e.operand, actual) };
+    default: return e;
+  }
+}
+
 /** La expresión con cada parte de repetición filtrada cambiada por su valor sobre las vueltas dadas. */
 function sustituir(e: Expr, vueltas: readonly Vuelta[]): Expr {
   if (e.kind === "call") {
@@ -125,7 +139,8 @@ export function evaluarConVueltas(expresion: string, respuestas: SimAnswers, vue
   const e = arbol(expresion);
   if (!e) return null;
   try {
-    return evaluateExpr(sustituir(e, vueltas), respuestas);
+    const actual = respuestas[RESPUESTA_ACTUAL];
+    return evaluateExpr(sustituir(conRespuestaActual(e, typeof actual === "string" ? actual : null), vueltas), respuestas);
   } catch (x) {
     if (x instanceof UnsupportedExpressionError) return null;
     throw x;

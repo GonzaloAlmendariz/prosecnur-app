@@ -174,6 +174,8 @@ xlsform_libro_codigos_xlsx <- function(modelo, path) {
   escribir("Variables", modelo$variables, c(22, 20, 48, 18, 14, 48, 11, 30, 30, 30, 30))
   escribir("Opciones", modelo$opciones, c(20, 12, 48))
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  # openxlsx declara dibujos que no escribe: sin esto openpyxl no abre el archivo.
+  xlsx_quitar_relaciones_huerfanas(path)
   invisible(path)
 }
 

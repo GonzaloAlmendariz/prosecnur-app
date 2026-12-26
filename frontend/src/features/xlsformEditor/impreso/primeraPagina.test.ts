@@ -71,8 +71,11 @@ describe('primera página real de "Así queda" (L36)', () => {
     expect(pagina.preguntas[0]!.codigos).toEqual(["1", "2"]);
     expect(pagina.preguntas[0]!.seccion).toBe("Datos");
     expect(pagina.preguntas[1]!.seccion).toBeUndefined();
-    expect(pagina.preguntas[2]!.opciones).toHaveLength(6);
-    expect(pagina.preguntas[2]!.restantes).toBe(1);
+    expect(pagina.preguntas[2]!.opciones).toHaveLength(7);
+    expect(pagina.preguntas[2]!.restantes).toBe(0);
+    // Con un máximo menor que la lista, el PDF imprime un recuadro para el código: la vista previa también.
+    const corta = primeraPagina(workbook, structure, 6).preguntas[2]!;
+    expect([corta.opciones.length, corta.restantes]).toEqual([0, 0]);
   });
 
   it("sin estructura no inventa preguntas", () => {
@@ -118,7 +121,7 @@ describe("decisiones del motor que la miniatura copia", () => {
     expect(etiquetaDerivada("edad_m")).toBe("");
   });
 
-  it("Layout impreso decide la escala por pregunta", () => {
+  it("Disposición impresa decide la escala por pregunta", () => {
     const acuerdo = ["Muy en desacuerdo", "En desacuerdo", "De acuerdo", "Muy de acuerdo"];
     expect(escalaSegunLayout("", acuerdo)).toBe(true);
     expect(escalaSegunLayout("vertical", acuerdo)).toBe(false);

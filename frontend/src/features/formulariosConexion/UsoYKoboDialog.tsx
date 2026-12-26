@@ -240,7 +240,7 @@ export function UsoYKoboDialog({ formId, abierto, onCerrar, onCambio, onCorregir
                     <ul>{control.opcionales.map((campo) => <Campo key={campo.nombre} campo={campo} />)}</ul>
                   </details>
                 ) : null}
-                <p className="fcx-ayuda">Se reconoce por el nombre de la pregunta (columna name), no por su texto. Puede llevar más preguntas.</p>
+                <p className="fcx-ayuda">Cada campo se reconoce por el código de la pregunta, no por su texto. El formulario puede llevar más preguntas.</p>
               </div>
               {esControl ? <div className="fcx-campanas">
                 <h4>Campañas de Material de campo</h4>

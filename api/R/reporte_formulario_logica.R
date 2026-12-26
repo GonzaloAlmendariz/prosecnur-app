@@ -742,7 +742,7 @@
     "Condiciones técnicas que el papel asume cumplidas (metadatos o variables que no existen): %s.",
     paste(avisos$tecnicas, collapse = ", ")))
   if (length(avisos$calculados)) av <- c(av, sprintf(
-    "AVISO BLOQUEANTE: condiciones que dependen de cálculos sin rótulo (%s); el papel las nombra por su variable. Agregue un rótulo al cálculo.",
+    "Cálculos sin rótulo que el papel nombra por su variable: %s. Con un rótulo en el cálculo, la condición impresa se lee completa.",
     paste(avisos$calculados, collapse = ", ")))
   if (length(avisos$notas)) av <- c(av, sprintf(
     "Condiciones que apuntan a una nota o a un grupo, que no tienen respuesta (dato del instrumento): %s.",

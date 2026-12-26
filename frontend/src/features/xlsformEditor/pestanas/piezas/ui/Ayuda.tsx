@@ -96,7 +96,7 @@ export function Ayuda({ modelo, ctx, k }: Props) {
     <>
       <div className="ayuda__cab">
         <h4>{nombre}</h4>
-        <span className={`ayuda__forma ayuda__forma--${sp.forma}`}>Encaja en un hueco de {sp.forma === "condicion" ? "condición" : "valor"}</span>
+        <span className={`ayuda__forma ayuda__forma--${sp.forma}`}>Encaja en un espacio de {sp.forma === "condicion" ? "condición" : "valor"}</span>
       </div>
       <p className="ayuda__txt">{a.descripcion}</p>
       <div className="ayuda__escena">
