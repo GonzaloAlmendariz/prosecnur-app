@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { memo, type ReactNode } from "react";
 import { Info, Target } from "lucide-react";
@@ -76,12 +77,12 @@ function MetasAulasImpl({ dashboard, cargando, vacioSinTablero }: {
               <thead>
                 <tr>
                   <th scope="col">{modelo.variables[0]}</th>
-                  <th scope="col" className="is-num">Cuota</th>
+                  <th scope="col" className="is-num"><Termino>Cuota</Termino></th>
                   {modelo.columnas.map((c) => <th key={c.valor} scope="col" className="is-num">{c.etiqueta}</th>)}
                   <th scope="col" className="is-num">Tasa prevista</th>
                   {delAula ? (
                     <>
-                      <th scope="col" className="is-num">Titulares</th>
+                      <th scope="col" className="is-num"><Termino>Titulares</Termino></th>
                       <th scope="col" className="is-num">Elegibles</th>
                       <th scope="col" className="is-num" title="Elegibles por la tasa prevista de cada titular">Esperadas</th>
                     </>

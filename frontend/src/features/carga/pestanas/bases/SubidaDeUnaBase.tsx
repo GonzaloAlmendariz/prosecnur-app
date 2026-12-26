@@ -9,6 +9,8 @@ import type { CambiosDeRespuestas } from "../../../../api/estudio";
 import { apiCargaExportNormalized } from "../../../../api/xlsformEditor";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { useArchivoEnTraslado } from "../../../../lib/archivoEnTraslado";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { Database, FileSpreadsheet } from "../../../../vendor/lucide-react";
 import { RespuestasResumen, type DataPreview } from "../../RespuestasResumen";
 import { baseLeidaConFormulario } from "../../respuestasResumenModel";
@@ -67,6 +69,7 @@ export function SubidaDeUnaBase({
   onQuitar,
   onUsarDelEditor,
 }: SubidaDeUnaBaseProps) {
+  const enTraslado = useArchivoEnTraslado((s) => s.archivo);
   const delEditor = useFormulariosDelEditor();
   // Qué paso lanzó la operación en curso: la promesa dice cuándo termina y si el archivo quedó cargado.
   const [lanzada, setLanzada] = useState<"xlsform" | "data" | null>(null);
@@ -158,6 +161,21 @@ export function SubidaDeUnaBase({
         />
       ) : cifrasRegistradas.length > 0 ? (
         <CifrasEnTarjeta cifras={cifrasRegistradas} grupo="carga/subida-cifras-registradas" />
+      ) : null}
+      alternativa={enTraslado && tieneFormulario ? (
+        <span>
+          <PulsoButton
+            variant="primary"
+            size="md"
+            disabled={ocupado}
+            onClick={() => {
+              useArchivoEnTraslado.getState().retirar();
+              void seguir("data", enTraslado.name, () => onSubir("data", enTraslado));
+            }}
+          >
+            Usar "{enTraslado.name}"
+          </PulsoButton>
+        </span>
       ) : null}
       onPick={(file) => { if (file) void seguir("data", file.name, () => onSubir("data", file)); }}
       onRemove={() => onQuitar("data")}

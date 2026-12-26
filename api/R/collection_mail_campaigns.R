@@ -170,7 +170,7 @@ COLLECTION_MAIL_CAMPAIGNS_SCHEMA <- "collection_mail_campaigns/v1"
   if (length(camps) == 1L) return(out(camps[[1]]))
   if (!length(camps)) return(out(.cmail_campaign_virtual(), TRUE))
   stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED",
-           "El proyecto tiene varias campañas de correo: indica campaign_id.",
+           "El proyecto tiene varias campañas de correo. Elige una.",
            details = list(campaigns = as.list(vapply(camps, function(c) as.character(c$campaign_id), ""))))
 }
 
@@ -354,7 +354,7 @@ collection_mail_campaign_duplicate <- function(sid, expected_revision, campaign_
   .collection_assert_revision(current, expected_revision)
   registro <- .cmail_registro_arg(registro)
   if (is.null(.cmail_campaign_arg(campaign_id))) {
-    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Indica la campaña a duplicar (campaign_id).")
+    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Elige la campaña que quieres duplicar.")
   }
   pick <- .cmail_campaign_pick(current, campaign_id)
   if (isTRUE(pick$virtual)) {
@@ -393,7 +393,7 @@ collection_mail_campaign_meta_put <- function(sid, expected_revision, campaign_i
   current <- .collection_current(session)
   .collection_assert_revision(current, expected_revision)
   if (is.null(.cmail_campaign_arg(campaign_id))) {
-    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Indica la campaña (campaign_id).")
+    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Elige una campaña.")
   }
   pick <- .cmail_campaign_pick(current, campaign_id)
   if (isTRUE(pick$virtual)) {
@@ -430,7 +430,7 @@ collection_mail_campaign_delete <- function(sid, expected_revision, campaign_id,
   current <- .collection_current(session)
   .collection_assert_revision(current, expected_revision)
   if (is.null(.cmail_campaign_arg(campaign_id))) {
-    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Indica la campaña a borrar (campaign_id).")
+    stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Elige la campaña que quieres borrar.")
   }
   pick <- .cmail_campaign_pick(current, campaign_id)
   if (isTRUE(pick$virtual)) {
@@ -440,7 +440,7 @@ collection_mail_campaign_delete <- function(sid, expected_revision, campaign_id,
   confirm <- .cmail_one(as.list(confirm_name %||% list(NA_character_)))
   if (is.null(confirm) || !identical(confirm, campaign$name)) {
     stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_CONFIRM",
-             "Para borrar la campaña escribe su nombre exacto en confirm_name.")
+             "Para borrar la campaña, escribe su nombre exacto.")
   }
   keep <- Filter(function(c) !identical(c$campaign_id, campaign$campaign_id), pick$set$campaigns)
   next_state <- .cmail_campaigns_commit(sid, current, keep)

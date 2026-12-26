@@ -28,6 +28,7 @@ import "./noBarridos.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { copiarTexto as copiarAlPortapapeles } from "../../../../../lib/portapapeles";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../components/Fecha";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
@@ -97,7 +98,7 @@ function FichaDelOperador({ operador, corte, segmento }: { operador: OperadorNoB
       <dl className="mon-nb-ficha-cifras">
         <div><dt>Sin barrer</dt><dd className="is-num">{n(operador.casos.length)}</dd></div>
         <div><dt>Más antiguo</dt><dd className="is-num">{diasLegibles(operador.maxDias)}</dd></div>
-        <div><dt>Última llamada</dt><dd className="is-num">{fechaCorta(operador.ultimaLlamada)}</dd></div>
+        <div><dt>Última llamada</dt><dd className="is-num"><Fecha valor={operador.ultimaLlamada}>{fechaCorta(operador.ultimaLlamada)}</Fecha></dd></div>
       </dl>
       <div className="mon-nb-ficha-acciones">
         <button
@@ -257,7 +258,7 @@ export function NoBarridos({
                       <td className="is-num">{n(op.graves)}</td>
                       <td className="is-num">{n(op.avisos)}</td>
                       <td className="is-num">{diasLegibles(op.maxDias)}</td>
-                      <td className="is-num">{fechaCorta(op.ultimaLlamada)}</td>
+                      <td className="is-num"><Fecha valor={op.ultimaLlamada}>{fechaCorta(op.ultimaLlamada)}</Fecha></td>
                       <td><ChipDeSeveridad severidad={op.severidad} /></td>
                     </tr>
                   );

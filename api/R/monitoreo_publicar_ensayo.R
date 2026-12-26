@@ -40,7 +40,7 @@ monitoreo_publicar_destino_interno <- function(sid, s, parsed = list()) {
   }
   cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data)
   spreadsheet_id <- .monitoreo_resolve_publication_spreadsheet_id(parsed, s, "internal")
-  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Falta spreadsheet_id destino.")
+  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Elige el libro de Google Sheets de destino.")
   monitoreo_guarda_destino_no_barrido(s, spreadsheet_id, "la base de control")
   tabs <- .monitoreo_sheets_publish_payload(snapshot, cfg)
   list(
@@ -59,7 +59,7 @@ monitoreo_publicar_destino_cliente <- function(sid, s, parsed = list()) {
   model <- .monitoreo_client_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets,
                                                       padron = s[["monitoreo_aulas_padron"]])
   spreadsheet_id <- .monitoreo_resolve_publication_spreadsheet_id(parsed, s, "client")
-  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Falta spreadsheet_id destino para el reporte a cliente.")
+  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Elige el libro de Google Sheets del reporte al cliente.")
   monitoreo_guarda_destino_no_barrido(s, spreadsheet_id, "el reporte a cliente")
   tabs <- .monitoreo_client_report_tabs_payload(model)
   list(
@@ -80,7 +80,7 @@ monitoreo_publicar_destino_publicacion <- function(sid, s, parsed = list()) {
   }
   audience <- .monitoreo_public_audience(parsed$audience %||% parsed$public_audience %||% parsed$publicAudience)
   spreadsheet_id <- .monitoreo_resolve_publication_spreadsheet_id(parsed, s, audience)
-  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Falta spreadsheet_id destino para publicar el ejecutivo en Sheets.")
+  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Elige el libro de Google Sheets del reporte ejecutivo.")
   monitoreo_guarda_destino_no_barrido(s, spreadsheet_id, "el ejecutivo")
   bundle <- .monitoreo_publication_preflight_bundle(sid, s, snapshot, parsed,
                                                     audience = audience, spreadsheet_id = spreadsheet_id)
@@ -292,7 +292,7 @@ monitoreo_publicar_ensayo_comparar <- function(actual, nuevo, limite_detalle = 5
 # escribe nada. `firma` identifica el contenido revisado (hash del payload).
 monitoreo_publicar_ensayo <- function(spreadsheet_id, tabs, limite_detalle = 50L) {
   spreadsheet_id <- .monitoreo_extract_spreadsheet_id(spreadsheet_id)
-  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Falta spreadsheet_id destino.")
+  if (!nzchar(spreadsheet_id)) stop_api(400, "E_SHEETS_SPREADSHEET", "Elige el libro de Google Sheets de destino.")
   tab_names <- names(tabs) %||% character(0)
   tryCatch(.monitoreo_sheets_validate_controlled_tabs(tab_names),
            error = function(e) stop_api(400, "E_GOOGLE_SHEETS", conditionMessage(e)))

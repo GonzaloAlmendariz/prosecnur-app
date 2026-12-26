@@ -36,12 +36,12 @@
       intake$revision < 1L || is.null(intake$family_id) || !nzchar(intake$family_id) ||
       !length(intake$entries)) {
     .acsav_error(409, "E_ACREDITACION_SAV_INTAKE",
-                 "Primero guarda un processing_intake/v1 aprobado para los públicos del estudio.")
+                 "Confirma primero el ingreso a Procesamiento de los públicos del estudio.")
   }
   validation <- .processing_intake_validate_state(s, intake$entries, family_id = intake$family_id)
   if (!isTRUE(validation$valid)) {
     .acsav_error(422, "E_ACREDITACION_SAV_INTAKE_INVALID",
-                 "El processing_intake contiene entradas bloqueadas.",
+                 "El ingreso a Procesamiento tiene públicos bloqueados. Resuélvelos y vuelve a confirmarlo.",
                  details = list(blockers = validation$blockers))
   }
   by_base <- list()
@@ -85,7 +85,7 @@
     }
     if (is.null(entry)) {
       .acsav_error(422, "E_ACREDITACION_SAV_TARGET_UNKNOWN",
-                   sprintf("El público destino '%s' no existe en el processing_intake aprobado.",
+                   sprintf("El público \"%s\" no está en el ingreso confirmado a Procesamiento.",
                            if (nzchar(base_ref)) base_ref else actor_ref))
     }
     status <- .acb_scalar(entry$status)

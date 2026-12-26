@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { formatoDecimal } from "../../../../../lib/formatoNumero";
 import { memo, useMemo, type CSSProperties } from "react";
 import { ClipboardList } from "lucide-react";
@@ -65,7 +66,7 @@ function Banda({ modelo }: { modelo: ModeloOcurrencias }) {
         <div><dt>Intentos</dt><dd><CifraQueCuenta valor={modelo.intentos} formato={fmt} /></dd></div>
         <div><dt>Logradas según campo</dt><dd><CifraQueCuenta valor={modelo.efectivas} formato={fmt} /></dd></div>
         <div><dt>Tasa</dt><dd><CifraQueCuenta valor={modelo.tasa} /></dd></div>
-        <div><dt>No efectivas</dt><dd><CifraQueCuenta valor={modelo.noEfectivas} formato={fmt} /></dd></div>
+        <div><dt><Termino>No efectivas</Termino></dt><dd><CifraQueCuenta valor={modelo.noEfectivas} formato={fmt} /></dd></div>
       </dl>
       <div className="mon-ocu-motivos">
         {/* Un solo gráfico, no una colección: cada tramo lleva su propio color. */}
@@ -80,7 +81,7 @@ function Banda({ modelo }: { modelo: ModeloOcurrencias }) {
           ))}
         </span>
       </div>
-      <p className="mon-ocu-base" title="Las efectivas son las que declara el parte, no las que cuentan para la meta">{fmt(modelo.partes)} {modelo.partes === 1 ? "parte" : "partes"} en {fmt(modelo.umpsConParte)} UMP</p>
+      <p className="mon-ocu-base" title="Efectivas que declara el parte, no las de la plataforma">{fmt(modelo.partes)} {modelo.partes === 1 ? "parte" : "partes"} en {fmt(modelo.umpsConParte)} UMP</p>
     </section>
   );
 }

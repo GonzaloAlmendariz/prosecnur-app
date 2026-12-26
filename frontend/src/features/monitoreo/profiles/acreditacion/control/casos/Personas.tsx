@@ -1,5 +1,7 @@
+import { SIN_CIFRA } from "../../../../../../lib/formatoNumero";
 import { useMemo, useState } from "react";
 import { Download, Search, SearchX, Users } from "lucide-react";
+import { Termino } from "../../../../../../components/Termino";
 import type { MonitoreoInternalQueries } from "../../../../../../api/client";
 import { useFocoMonitoreo } from "../../../../useMonitoreoDireccion";
 import { fmt } from "../../formato";
@@ -27,6 +29,7 @@ import { MarcoDesplazable } from "../../piezas/MarcoDesplazable";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import "../../paletaPublicos.css";
 import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../../components/Fecha";
 
 /** Estados que van como columna en «Estado por público»; los demás aparecen si hay. */
 const COLUMNAS_FIJAS: readonly EstadoDePersona[] = ["efectiva", "sin-respuesta", "parcial", "rechazo"];
@@ -97,7 +100,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
           <table className="acr-pub-tabla acr-ps-estados">
             <thead>
               <tr>
-                <th scope="col">Público</th>
+                <th scope="col"><Termino>Público</Termino></th>
                 {columnas.map((clave) => <th key={clave} scope="col" className="is-num">{ROTULO_DE_ESTADO[clave]}</th>)}
               </tr>
             </thead>
@@ -158,7 +161,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
               <thead>
                 <tr>
                   <th scope="col">Código personal</th>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   <th scope="col">Estado</th>
                   {canalVaria ? <th scope="col">Canal y cruce</th> : null}
                   <th scope="col" className="is-num">Fecha</th>
@@ -178,7 +181,7 @@ export function Personas({ consultas }: { consultas: MonitoreoInternalQueries })
                         </span>
                       </td>
                     ) : null}
-                    <td className="is-num">{persona.fecha ? fechaCorta(persona.fecha) : "—"}</td>
+                    <td className="is-num"><Fecha valor={persona.fecha}>{persona.fecha ? fechaCorta(persona.fecha) : SIN_CIFRA}</Fecha></td>
                   </tr>
                 ))}
               </tbody>

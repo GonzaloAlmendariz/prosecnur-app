@@ -11,7 +11,7 @@
 .base_variables_base <- function(s, base) {
   base <- .origen_externo_chr(base)
   if (!nzchar(base)) {
-    stop_api(400, "E_BASE_REQUIRED", "Indica la base ('base'): las variables propias se declaran por base.")
+    stop_api(400, "E_BASE_REQUIRED", "Indica la base: las variables propias se declaran por base.")
   }
   bases <- ((s %||% list())$estudio %||% list())$bases %||% list()
   if (is.null(bases[[base]])) {

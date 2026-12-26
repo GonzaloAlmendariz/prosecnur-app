@@ -86,3 +86,12 @@
 .xfe-alta .pulso-add-element-menu-item.xfe-alta__item[data-enter] { background: var(--pulso-primary-soft); }
 /* Con las flechas manda la pieza enfocada: la sugerida deja de marcarse para no ver dos a la vez. */
 .xfe-alta .xfe-alta__columnas:has(.xfe-alta__item:focus) .xfe-alta__item[data-enter]:not(:focus) { background: transparent; }
+
+/* Propuesta leída del enunciado: una fila a todo el ancho sobre los demás tipos. */
+.xfe-alta__propuesta { display: grid; gap: 2px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--pulso-border); }
+.xfe-alta__propuesta .xfe-alta__item { width: 100%; }
+.xfe-alta__propuesta mark { padding: 0 3px; border-radius: 4px; background: var(--pulso-surface); color: var(--pulso-text); }
+.xfe-alta__propuesta code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--pulso-text); }
+.xfe-alta__propuesta:has(~ .xfe-alta__columnas .xfe-alta__item:focus) .xfe-alta__item[data-enter] { background: transparent; }
+
+.xfe-alta .xfe-alta__pegar { margin-right: auto; }

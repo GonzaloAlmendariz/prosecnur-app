@@ -21,6 +21,7 @@ import type {
 import { normalizeCalendarReportWeekday } from "../avance/ritmoDiario";
 import { cuandoFueElPico, fechaCorta, resumenDeRitmo, serieDiariaDelCorte, serieHoja } from "../avance/ritmoModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 export type AcreditacionFieldScheduleDraft = {
   startWeek: number;
@@ -128,7 +129,7 @@ export function lecturaDelCronograma(draft: AcreditacionFieldScheduleDraft) {
 }
 
 function fechaLegible(iso: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : iso;
+  return formatoFecha.fechaCorta(iso) || iso;
 }
 
 export type DiaDeCampo = {

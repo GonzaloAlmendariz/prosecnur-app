@@ -11,6 +11,7 @@
  */
 
 import { formatoConteo } from "../../../lib/formatoNumero";
+import * as formatoFecha from "../../../lib/formatoFecha";
 import { notaEnLinea, type NotaDeBaja } from "./bajasDelCorreo";
 
 export type CasoDeCola = {
@@ -276,8 +277,7 @@ export function diasDesde(dias: number | null): string {
 
 /** «2026-07-02» a «02/07». */
 export function fechaDeCola(fecha: string | null): string {
-  const partes = fecha?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return partes ? `${partes[3]}/${partes[2]}` : fecha ?? "";
+  return fecha ? formatoFecha.fechaCorta(fecha.slice(0, 10)) || fecha : "";
 }
 
 /** Distribución de los casos de la cola por cuántos teléfonos tiene el caso. */

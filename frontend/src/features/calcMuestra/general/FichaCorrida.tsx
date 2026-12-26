@@ -1,5 +1,6 @@
 import { Download, Shuffle } from "lucide-react";
 
+import { Termino } from "../../../components/Termino";
 import type { CalcMuestraComponente } from "../../../api/calcMuestra";
 import { apiCalcMuestraGeneralExportar, type CalcMuestraGeneralCorrida } from "../../../api/calcMuestraGeneral";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -161,10 +162,10 @@ export function FichaCorrida({
               <caption className="cmg-sr-only">Reparto por estrato de la selección</caption>
               <thead>
                 <tr>
-                  <th scope="col">Estrato</th>
+                  <th scope="col"><Termino>Estrato</Termino></th>
                   <th scope="col" className="cmg-num cmg-simbolo">N<sub>h</sub></th>
                   <th scope="col" className="cmg-num cmg-simbolo">n<sub>h</sub> a contactar</th>
-                  <th scope="col" className="cmg-num">Reemplazos</th>
+                  <th scope="col" className="cmg-num"><Termino>Reemplazos</Termino></th>
                   <th scope="col" className="cmg-num cmg-simbolo">π</th>
                   <th scope="col" className="cmg-num">Peso base</th>
                 </tr>

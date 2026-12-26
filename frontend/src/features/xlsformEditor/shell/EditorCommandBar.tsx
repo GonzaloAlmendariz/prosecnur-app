@@ -31,7 +31,7 @@ import type { BuilderDiagnostic, BuilderSelection } from "../types";
 import { formatSource, formatSourceLong } from "../parsing/parseType";
 import { DiagnosticsBadge, type DiagnosticsBadgeProps, type LogicaExternaCabecera } from "./DiagnosticsPopover";
 import { deriveEditorHeaderStatus } from "./editorHeaderStatus";
-import { etiquetaGuardado, formatSaveStatus, plural } from "./editorMetrics";
+import { plural } from "./editorMetrics";
 import { ExportMenu, type ExportMenuProps } from "./ExportMenu";
 import { LeyendaIconos } from "./LeyendaIconos";
 import { FormSwitcher, type FormSwitcherProps } from "./FormSwitcher";
@@ -47,6 +47,8 @@ export type EditorCommandBarProps = {
   dirty: boolean;
   lastSavedAt: number | null;
   canUndo: boolean;
+  /** El cuestionario cambió por otra vía y lo anterior ya no se puede deshacer: el botón lo dice. */
+  historialDescartado?: boolean;
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
@@ -54,6 +56,7 @@ export type EditorCommandBarProps = {
   diagnostics: BuilderDiagnostic[];
   onArreglar?: DiagnosticsBadgeProps["onArreglar"];
   nombreDeFila?: DiagnosticsBadgeProps["nombreDeFila"];
+  contenido?: DiagnosticsBadgeProps["contenido"];
   publication: XlsformFormPublication | null;
   /** La publicación describe el libro abierto (ver usePublicacionAlDia). */
   revisionAlDia?: boolean;
@@ -87,8 +90,6 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
     metrics, source, dirty, lastSavedAt, canUndo, canRedo, busy,
   } = props;
   const status = deriveEditorHeaderStatus(props.diagnostics, props.publication, source, { vacio: metrics.fields === 0, revisionAlDia: props.revisionAlDia });
-  const saveLabel = formatSaveStatus(dirty, lastSavedAt);
-  const saveTone = dirty ? "warn" : lastSavedAt != null ? "info" : "success";
   // Se cuentan las listas definidas en choices, igual que el Resumen; las referidas sin opciones van aparte (S14).
   const listsLabel = plural(metrics.readyCatalogs, "lista", "listas");
   const listasSinOpciones = metrics.catalogs - metrics.readyCatalogs;
@@ -127,17 +128,15 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
               <span className="pulso-xf-status-dot" aria-hidden="true" />
               <span className="pulso-xf-cmd-label pulso-xf-cmd-label--low">{formatSource(source?.kind ?? null)}</span>
             </span>
-            <span className={`pulso-xf-status is-${saveTone}`} title={saveLabel}>
-              <span className="pulso-xf-status-dot" aria-hidden="true" />
-              <span className={dirty ? undefined : "pulso-xf-cmd-label"}>{etiquetaGuardado(dirty)}</span>
-            </span>
-            {(canUndo || canRedo) && (
+            {(canUndo || canRedo || props.historialDescartado) && (
               <span className="pulso-xlsform-history-controls">
                 <button
                   type="button"
                   onClick={props.onUndo}
                   disabled={!canUndo}
-                  title="Deshacer (Cmd/Ctrl+Z)"
+                  title={!canUndo && props.historialDescartado
+                    ? "El cuestionario cambió fuera de esta vista. Los cambios anteriores ya no se pueden deshacer."
+                    : "Deshacer (Cmd/Ctrl+Z)"}
                   className="pulso-xlsform-history-button"
                   aria-label="Deshacer último cambio"
                 >
@@ -184,6 +183,7 @@ export function EditorCommandBar(props: EditorCommandBarProps) {
             logicaExterna={props.logicaExterna}
             onArreglar={props.onArreglar}
             nombreDeFila={props.nombreDeFila}
+            contenido={props.contenido}
           />
           <LeyendaIconos />
           <ExportMenu

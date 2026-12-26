@@ -373,7 +373,7 @@ job_progress_writer <- function(progress_path) {
 
 job_get <- function(job_id) {
   j <- .jobs[[job_id]]
-  if (is.null(j)) stop_api(404, "E_JOB_NOT_FOUND", sprintf("Job %s not found", job_id))
+  if (is.null(j)) stop_api(404, "E_JOB_NOT_FOUND", "Ese proceso ya no está en curso. Vuelve a iniciarlo.")
   j
 }
 

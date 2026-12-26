@@ -21,6 +21,7 @@
 //   - El usuario puede descartarlo explícitamente desde el home.
 // =============================================================================
 
+import { ESPERA_DE_GUARDADO_MS, type AvanceDeGuardado } from "../../../lib/guardadoDeModulos";
 import {
   PAPER_COLUMNS,
 } from "../types";
@@ -974,12 +975,14 @@ export type PersistenceScheduler = {
   flushAndSync: () => Promise<void>;
   /** El último envío al motor falló y el cambio solo está en este equipo. */
   sinEnviar: () => boolean;
+  /** Fuera del editor: el cambio sin enviar se conserva y solo sale si se pide reintentar. */
+  dejarDeRepetir: () => void;
   /** Cancela el guardado pendiente sin escribir. */
   cancel: () => void;
 };
 
 /**
- * Crea un scheduler que debounceará llamadas a `saveSnapshot`. Default 2s
+ * Crea un scheduler que debounceará llamadas a `saveSnapshot`: escribe tras la espera común
  * después de la última solicitud → escribe.
  *
  * `onSaved(savedAt)` se invoca cuando el motor confirmó el envío: antes se
@@ -990,8 +993,9 @@ const REINTENTO_MS = 5000;
 
 export function createPersistenceScheduler(
   onSaved?: (savedAt: number) => void,
-  delayMs = 2000,
+  delayMs = ESPERA_DE_GUARDADO_MS,
   onError?: (error: unknown) => void,
+  onEstado?: (avance: AvanceDeGuardado | null, causa?: string) => void,
 ): PersistenceScheduler {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pending: {
@@ -1027,12 +1031,14 @@ export function createPersistenceScheduler(
     const sync = guardarFormularioEnServidor(envio.formId, envio.workbook, envio.meta).then(
       () => {
         fallido = false;
+        if (!pending) onEstado?.(null);
         // Con otra edición en espera todavía no está todo guardado.
         if (!pending && onSaved) onSaved(ts ?? Date.now());
       },
       (error: unknown) => {
         if (!fallido && onError) onError(error);
         fallido = true;
+        onEstado?.("error", error instanceof Error ? error.message : "");
         // Un cambio posterior ya trae este contenido: solo se repite si no lo hay.
         if (pending || cancelado) return;
         pending = envio;
@@ -1053,21 +1059,25 @@ export function createPersistenceScheduler(
   const schedule: PersistenceScheduler["schedule"] = (formId, workbook, meta, scope = null) => {
     pending = { formId, workbook, meta, scope, sid: getSession() };
     cancelado = false;
+    if (!fallido) onEstado?.("guardando");
     if (timer) clearTimeout(timer);
     timer = setTimeout(flush, delayMs);
   };
 
+  const dejarDeRepetir = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+
   const cancel = () => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
+    dejarDeRepetir();
+    onEstado?.(null);
     pending = null;
     fallido = false;
     cancelado = true;
   };
 
-  return { schedule, flush, flushAndSync, sinEnviar: () => fallido, cancel };
+  return { schedule, flush, flushAndSync, sinEnviar: () => fallido, dejarDeRepetir, cancel };
 }
 
 // -----------------------------------------------------------------------------

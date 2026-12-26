@@ -75,7 +75,7 @@ describe("Control › Barrido › No barridos", () => {
     expect(modelo.operadores[1]).toMatchObject({ graves: 1, avisos: 0, recientes: 1, maxDias: 5, severidad: "grave", asignados: 70 });
     expect(modelo.totales).toEqual({ casos: 5, graves: 2, avisos: 1, atrasados: 3, operadoresAtrasados: 3 });
     expect(modelo.sinAsignar).toBe(370);
-    expect(modelo.corte).toBe("23/10");
+    expect(modelo.corte).toBe("23 oct");
   });
 
   it("declara la referencia que usa, en orden de prioridad", () => {
@@ -104,8 +104,8 @@ describe("Control › Barrido › No barridos", () => {
     if (modelo.clave !== "lista") throw new Error(modelo.clave);
     const op01 = modelo.operadores.find((op) => op.nombre === "Op-01");
     if (!op01) throw new Error("Op-01");
-    expect(mensajeParaElOperador(op01, "23/10")).toBe(
-      "Op-01: 1 caso asignado sigue sin barrer al 23/10 (el más antiguo, 5 días).\n- NB-001 (Pre visa humanitaria): 5 días",
+    expect(mensajeParaElOperador(op01, "23 oct")).toBe(
+      "Op-01: 1 caso asignado sigue sin barrer al 23 oct (el más antiguo, 5 días).\n- NB-001 (Pre visa humanitaria): 5 días",
     );
     const equipo = mensajeParaElEquipo(modelo.operadores, "23/10");
     expect(equipo).toContain("Op-04:");

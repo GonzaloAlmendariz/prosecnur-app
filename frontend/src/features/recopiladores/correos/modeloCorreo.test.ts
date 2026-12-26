@@ -268,7 +268,7 @@ describe("revisión", () => {
     // La razón de contraste sólo va en el `title`, con coma decimal.
     expect(cifraDeChequeo(chk("accent_contrast", "warning", 3.94))).toBe("cuesta leerlo");
     expect(cifraDeChequeo(chk("accent_contrast", "ok", 15.66))).toBe("se lee bien");
-    expect(tituloDeChequeo(chk("accent_contrast", "ok", 15.66))).toBe("Contraste 15,7:1");
+    expect(tituloDeChequeo(chk("accent_contrast", "ok", 15.66))).toBe("Contraste 15.7:1");
     expect(cifraDeChequeo(chk("tags_have_columns", "ok", 0, [{ tag: "A" }, { tag: "B" }, { tag: "C" }]))).toBe("3 de 3");
     expect(cifraDeChequeo(chk("tags_have_columns", "error", 1, [{ tag: "A" }, { tag: "B" }]))).toBe("1 de 2");
     expect(cifraDeChequeo(chk("recipients", "error", 0))).toBe("sin importar");

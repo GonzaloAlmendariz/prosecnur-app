@@ -1,4 +1,5 @@
 import type { MonitoreoAulasConfig } from "../../../../api/monitoreo";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * **Los dos Sheets del operativo, dichos juntos.**
@@ -21,12 +22,7 @@ export type AulasDosSheetsProps = {
 
 function cuando(iso?: string | null): string {
   const v = (iso ?? "").trim();
-  if (!v) return "";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return v;
-  return d.toLocaleString("es-PE", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-  });
+  return formatoFecha.fechaYHora(v) || v;
 }
 
 export function AulasDosSheets({ config }: AulasDosSheetsProps) {

@@ -1,16 +1,14 @@
 // Los textos de las hojas de conteo pendientes y la comparación del corte con el día de hoy.
 
 import type { ConteoPendiente } from "../../../api/materialTerritorialPendientes";
-import { fechaConHora } from "../../../lib/formatoFecha";
+import { enLima, fechaConHora } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 
-const ZONA = "America/Lima";
-const dia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(d);
 
 /** El corte es de un día anterior: puede faltar trabajo de campo. */
 export function corteAnterior(corte: string, hoy: Date = new Date()): boolean {
-  const d = new Date(corte);
-  return !Number.isNaN(d.getTime()) && dia(d) < dia(hoy);
+  const dia = enLima(corte)?.slice(0, 10);
+  return dia !== undefined && dia < (enLima(hoy.toISOString()) ?? "").slice(0, 10);
 }
 
 export const rotuloDePendientes = (a: ConteoPendiente) => `Pendientes (${formatoConteo(a.pendientes.length)})`;

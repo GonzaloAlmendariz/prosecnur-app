@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Termino } from "../../../components/Termino";
 import { AlertTriangle, ArrowRight, CheckCircle2 } from "../../../vendor/lucide-react";
 import {
   etiquetaEstado,
@@ -90,7 +91,7 @@ export function MonitoreoOutputsReadiness({
             <small>{corte.procesableEtiqueta}</small>
           </div>
           <div className="is-oficial">
-            <dt>Válidas</dt>
+            <dt><Termino>Efectivas</Termino></dt>
             <dd>{fmt(corte.oficial, "sin determinar")}</dd>
             <small>{corte.meta != null ? `${corte.metaEtiqueta} ${fmt(corte.meta)}` : `sin ${corte.metaEtiqueta} declarada`}</small>
             {notaDeValidas ? <small className="mon-outputs-readiness__nota">{notaDeValidas}</small> : null}

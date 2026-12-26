@@ -79,9 +79,9 @@ describe("Revisión › lo que falla arriba, lo que está bien plegado (H8)", ()
     expect(html).toContain('aria-expanded="false"');
   });
 
-  it("la razón de contraste sólo va en el title, con coma decimal", () => {
+  it("la razón de contraste sólo va en el title, con punto decimal", () => {
     const html = renderToStaticMarkup(<PanelRevision revision={TODO_BIEN} cargando={false} />);
-    expect(html).toContain('title="Contraste 15,7:1"');
+    expect(html).toContain('title="Contraste 15.7:1"');
     expect(html).not.toMatch(/>[^<]*15[.,]7:1/);
   });
 });

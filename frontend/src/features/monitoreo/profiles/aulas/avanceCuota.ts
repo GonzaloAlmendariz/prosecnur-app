@@ -405,7 +405,7 @@ export function avanceCuota(bloque?: MonitoreoAulasAvanceCuota | null): VistaDeA
   // una segunda verdad sobre la misma suma.
   const inv = bloque.total?.invariante;
   const descuadre = inv && inv.ok === false
-    ? `Las partes no suman las válidas: ${fmt(numero(inv.suma))} contra ${fmt(numero(inv.total))}` +
+    ? `Las partes no suman las efectivas: ${fmt(numero(inv.suma))} contra ${fmt(numero(inv.total))}` +
       (numero(inv.solapadas) > 0 ? `, y ${fmt(numero(inv.solapadas))} en dos bolsas a la vez` : "")
     : null;
   /**

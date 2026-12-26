@@ -1,3 +1,4 @@
+import { Termino } from "../../../components/Termino";
 import type { CalcMuestraGeneralMarco } from "../../../api/calcMuestraGeneral";
 import { fmtInt } from "../sharedCore";
 import { CifraFila, CifraMotor } from "../universidad/ui";
@@ -39,7 +40,7 @@ export function ResumenMarcoDeclarado({ marco }: { marco: CalcMuestraGeneralMarc
           <table className="cmg-tabla cmg-tabla--compacta">
             <caption className="cmg-sr-only">N por estrato del marco</caption>
             <thead>
-              <tr><th scope="col">Estrato</th><th scope="col" className="cmg-num cmg-simbolo">N<sub>h</sub></th></tr>
+              <tr><th scope="col"><Termino>Estrato</Termino></th><th scope="col" className="cmg-num cmg-simbolo">N<sub>h</sub></th></tr>
             </thead>
             <tbody>
               {visibles.map((e) => (

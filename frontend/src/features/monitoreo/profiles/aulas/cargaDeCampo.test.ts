@@ -329,7 +329,7 @@ describe("eje calendario", () => {
 
   it("las filas se rotulan con la fecha, no con el dia suelto", () => {
     const cal = calcularCarga(dosSemanas, { duracionMin: 30, eje: "calendario" });
-    expect(cal.filas[0].etiqueta).toBe("Lunes 14/09");
+    expect(cal.filas[0].etiqueta).toBe("Lunes 14 set");
     expect(cal.eje).toBe("calendario");
   });
 

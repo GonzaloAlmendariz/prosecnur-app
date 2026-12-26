@@ -33,6 +33,7 @@ import "../control/controlTelefonico.css";
 import "../insumos/insumosTelefonico.css";
 import "./ritmoTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 const ETIQUETA_DE_FAMILIA: Record<FamiliaDeLlamada, string> = {
   efectiva: "Efectiva",
@@ -246,7 +247,7 @@ export function Ritmo({
               <thead>
                 <tr>
                   <th scope="col">{rotulo || "Categoría"}</th>
-                  {kobo.fechas.map((iso) => <th key={iso} scope="col" className="is-num">{fechaCorta(iso)}</th>)}
+                  {kobo.fechas.map((iso) => <th key={iso} scope="col" className="is-num"><Fecha valor={iso}>{fechaCorta(iso)}</Fecha></th>)}
                   <th scope="col" className="is-num">Total</th>
                 </tr>
               </thead>
@@ -304,7 +305,7 @@ export function Ritmo({
                 {/* Sólo los días con datos: los que faltan hasta el cierre no tienen cifras que leer. */}
                 {fechasConDatos.map((iso) => (
                   <tr key={iso} className={resumen.pico?.fecha === iso ? "is-pico" : undefined}>
-                    <th scope="row">{fechaCorta(iso)}</th>
+                    <th scope="row"><Fecha valor={iso}>{fechaCorta(iso)}</Fecha></th>
                     <td className="is-num">{n(efectivasDelDia(iso))}</td>
                     <td className="is-num">{acumuladoAl(iso) != null ? n(acumuladoAl(iso) ?? 0) : "—"}</td>
                     {/* Sin registro de la hoja ese día, la raya (como en Calendario), no un cero. */}

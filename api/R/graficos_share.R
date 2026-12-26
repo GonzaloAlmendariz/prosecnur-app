@@ -367,7 +367,7 @@
   config_path <- file.path(stage, "config.json")
   if (!file.exists(manifest_path) || !file.exists(config_path)) {
     stop_api(400, "E_GRAFICOS_SHARE_BAD_PACKAGE",
-             "El paquete debe contener manifest.json y config.json.")
+             "El archivo no es un informe exportado desde Gráficos.")
   }
   manifest <- tryCatch(
     jsonlite::fromJSON(manifest_path, simplifyVector = FALSE),

@@ -14,6 +14,7 @@
 
 import type { ProjectOverview } from "../../api/client";
 import { casosPorRevisar } from "./lecturaDeMonitoreo";
+import * as formatoFecha from "../../lib/formatoFecha";
 
 /** `singular` es la etiqueta cuando la diferencia es de uno: «+1 fase lista», no «+1 fases listas». */
 export type Cifra = { clave: string; etiqueta: string; singular: string; valor: number };
@@ -98,7 +99,7 @@ export function haceCuanto(desde: string, ahora: Date): string {
   if (horas < 24) return `hace ${horas} ${horas === 1 ? "hora" : "horas"}`;
   const dias = Math.floor(horas / 24);
   if (dias < 30) return `hace ${dias} ${dias === 1 ? "día" : "días"}`;
-  return `el ${new Date(desde).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" })}`;
+  return `el ${formatoFecha.fechaCorta(desde, ahora)}`;
 }
 
 function esApertura(valor: unknown): valor is Apertura {

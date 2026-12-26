@@ -15,7 +15,7 @@ import type {
 } from "../../api/recopiladores";
 import { fechaDeCorrida } from "./fechaDeCorrida";
 import { enumerar } from "../../lib/enumerar";
-import { fechaConAnio, fechaCorta } from "../../lib/formatoFecha";
+import { fechaCorta } from "../../lib/formatoFecha";
 
 export const DIRECCION_ORIGEN = "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente";
 export const DIRECCION_LISTA = "/material-campo?modo=aulas&seccion=preparacion&pestana=cursos";
@@ -50,7 +50,7 @@ export function fechaDelSorteo(runId: string | null | undefined, conAnio = true)
   const di = Number(dia);
   if (mi < 1 || mi > 12 || di < 1 || di > 31) return "";
   const iso = `${anio}-${mes}-${dia}`;
-  return conAnio ? fechaConAnio(iso) : fechaCorta(iso, new Date(Number(anio), 0, 1));
+  return conAnio ? fechaCorta(iso) : fechaCorta(iso, new Date(Number(anio), 0, 1));
 }
 
 /** `sha256:a3f2…19ce` → «a3f2…ce». Lo justo para comparar dos a ojo. */

@@ -20,7 +20,7 @@ describe("opcionesDeFase: cifras de la tarjeta de fase", () => {
     expect(campo?.cifras).toEqual([
       { clave: "corte", rotulo: "Respuestas", valor: "1,594", ayuda: "Respuestas de la fase en el corte" },
       { clave: "meta", rotulo: "Meta", valor: "1,200" },
-      { clave: "desde", rotulo: "Desde", valor: "12/06" },
+      { clave: "desde", rotulo: "Desde", valor: "12 jun" },
     ]);
     for (const cifra of campo?.cifras ?? []) expect(cifra.valor).not.toMatch(/[;:·(,]\s/);
   });

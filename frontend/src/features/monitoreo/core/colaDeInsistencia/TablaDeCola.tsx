@@ -5,6 +5,7 @@ import { faltaEnLaCuota, type AgendaDeRellamadas, type FaltantePorCuota } from "
 import { ETIQUETA_DE_FRANJA } from "../rellamadas/momentoDeRellamada";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { alClicDeFilaQueReenvia } from "../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../components/Fecha";
 
 export type ColumnasDeCola = {
   /** Rótulo de la columna de cuota que declara el estudio (Sede, Actor…). */
@@ -118,7 +119,7 @@ export function TablaDeCola({
                 </td>
                 {/* N46: la fecha en una línea ("09/11, hace 7 días") y la plataforma solo marca la excepción. */}
                 <td className="mon-cola-fecha">
-                  <span>{fechaDeCola(caso.fecha) || "Sin fecha"}</span>
+                  <span><Fecha valor={caso.fecha}>{fechaDeCola(caso.fecha) || "Sin fecha"}</Fecha></span>
                   {diasDesde(caso.diasSinRegistro) ? <small>{`, ${diasDesde(caso.diasSinRegistro)}`}</small> : null}
                 </td>
                 <td>

@@ -1,0 +1,9 @@
+/* Rótulo con definición en el vocabulario (Termino.tsx). */
+.pulso-termino {
+  overflow-wrap: normal;
+  word-break: normal;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: help;
+}

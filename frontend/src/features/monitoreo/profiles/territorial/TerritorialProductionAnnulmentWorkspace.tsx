@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { Eye, Hash, Loader2, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import {
   apiMonitoreoTerritorialProductionAnnulmentApply,
   apiMonitoreoTerritorialProductionAnnulmentPreview,
@@ -13,6 +14,7 @@ import {
 } from "../../../../api/client";
 import { EmptyState } from "../../../../components/States";
 import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 type TerritorialProductionAnnulmentRequest = {
   phase?: MonitoreoTerritorialPhase;
@@ -263,7 +265,7 @@ function TerritorialProductionAnnulmentWorkspaceImpl({
                 <div className="mon-production-annulments__responsible">
                   <strong>{selectedResponsible.label}</strong>
                   <span>
-                    {formatMetric(selectedResponsible.responses ?? 0)} respuestas, {formatMetric(selectedResponsible.valid_responses ?? 0)} válidas, {formatMetric(selectedResponsible.umps ?? 0)} UMP, {selectedResponsible.districts || "sin distrito"}
+                    {formatMetric(selectedResponsible.responses ?? 0)} respuestas, {formatMetric(selectedResponsible.valid_responses ?? 0)} efectivas, {formatMetric(selectedResponsible.umps ?? 0)} UMP, {selectedResponsible.districts || "sin distrito"}
                   </span>
                   {alreadyAnnulled ? <em>Ya tiene una anulación activa.</em> : null}
                 </div>
@@ -323,16 +325,16 @@ function TerritorialProductionAnnulmentWorkspaceImpl({
             <strong>{preview ? `${formatMetric(preview.responses_excluded ?? 0)} respuestas saldrían del avance` : "Previsualización pendiente"}</strong>
           </header>
           <div className="mon-production-annulments__metrics">
-            <span><strong>{formatMetric(preview?.valid_responses_excluded ?? 0)}</strong><em>válidas excluidas</em></span>
+            <span><strong>{formatMetric(preview?.valid_responses_excluded ?? 0)}</strong><em>efectivas excluidas</em></span>
             <span><strong>{formatMetric(preview?.umps_affected ?? 0)}</strong><em>UMP afectadas</em></span>
             <span><strong>{formatMetric(preview?.blocks_affected ?? 0)}</strong><em>manzanas afectadas</em></span>
-            <span><strong>{formatMetric(preview?.after?.valid_responses ?? reports.kpis.validas)}</strong><em>válidas después</em></span>
+            <span><strong>{formatMetric(preview?.after?.valid_responses ?? reports.kpis.validas)}</strong><em>efectivas después</em></span>
           </div>
           <div className="mon-production-annulments__tablewrap">
             <table>
               <thead>
                 <tr>
-                  <th>UMP</th>
+                  <th><Termino>UMP</Termino></th>
                   <th>Manzana</th>
                   <th>Antes</th>
                   <th>Después</th>
@@ -558,9 +560,7 @@ function territorialAnnulmentStatusLabel(value: string | undefined | null) {
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 function formatMetric(value: unknown, fallback = "0") {

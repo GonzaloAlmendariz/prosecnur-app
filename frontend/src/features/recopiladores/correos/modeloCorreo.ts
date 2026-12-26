@@ -1067,7 +1067,7 @@ const CONTRASTE: ReadonlySet<string> = new Set(["accent_contrast", "campana_text
 
 /** Una razón de contraste con coma decimal, como se escribe en el informe: `15,7:1`. */
 export function razonDeContraste(v: number): string {
-  return `${String(Math.round(v * 10) / 10).replace(".", ",")}:1`;
+  return `${String(Math.round(v * 10) / 10)}:1`;
 }
 
 /** El `title` de un chequeo: la cifra técnica que la vista no muestra (la razón de contraste). */

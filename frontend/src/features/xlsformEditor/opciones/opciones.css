@@ -143,3 +143,14 @@
   grid-column: 2; grid-row: 2; overflow: hidden; line-height: 1.35;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
+
+/* Pregunta desde la que se llegó y escala del banco que se parece a lo escrito. */
+.xfo-origen, .xfo-escala {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; flex: 0 0 auto;
+  padding: 8px 12px; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius); background: var(--pulso-surface);
+}
+.xfo-origen .xfk-tok { flex: 1 1 240px; min-width: 0; }
+.xfo-origen__acciones { display: flex; gap: 8px; }
+.xfo-escala { background: var(--pulso-surface-2); }
+.xfo-escala__txt { display: flex; flex: 1 1 240px; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--pulso-type-body-size); }
+.xfo-escala__txt span { color: var(--pulso-text-muted); }

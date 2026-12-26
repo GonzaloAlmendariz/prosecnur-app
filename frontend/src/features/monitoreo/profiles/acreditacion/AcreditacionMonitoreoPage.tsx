@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { CampoFecha } from "../../../../components/CampoFecha";
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -286,6 +287,8 @@ import { formatCaseLabel, isTelefonicoMonitoreoState, pctFrom, unknownArray } fr
 import { AcreditacionCumplimientoBadge } from "../../core/CumplimientoChip";
 import { avisarDecisionDeCaso } from "../../core/avisarDecisionDeCaso";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { Fecha } from "../../../../components/Fecha";
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 
 const ACREDITACION_ROUTE = MONITOREO_MODOS.find((route) => route.family === "acreditacion") ?? MONITOREO_MODOS[0];
@@ -1852,10 +1855,6 @@ type AcreditacionCalendarReportRow = {
   isException: boolean;
 };
 
-const CALENDAR_DATE_FORMATTER = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short" });
-const CALENDAR_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("es-PE", { weekday: "short" });
-const ACREDITACION_FIELD_PHASE_ID = "acreditacion-campo";
-
 export type AcreditacionFieldScheduleDraft = {
   startWeek: number;
   durationWeeks: number;
@@ -1916,14 +1915,14 @@ export function upsertAcreditacionFieldSchedulePhase(
   return phases.map((phase, index) => index === targetIndex ? nextPhase : phase);
 }
 
+const ACREDITACION_FIELD_PHASE_ID = "acreditacion-campo";
+
 function formatCalendarDateLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_DATE_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.fechaCorta(parseCalendarIsoDate(value));
 }
 
 function formatCalendarWeekdayLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_WEEKDAY_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.diaDeLaSemana(parseCalendarIsoDate(value));
 }
 
 function calendarReportScheduleRows(phase: MonitoreoStrategyPhase): AcreditacionCalendarReportRow[] {
@@ -4550,9 +4549,7 @@ type AcreditacionPhoneNoAnswerCase = {
 function phoneCaseDateLabel(row: Record<string, unknown>) {
   const raw = phoneRowValue(row, ["Fecha"], "");
   if (!raw || normalizeSourceMatch(raw).includes("sin fecha")) return "";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(raw) || raw;
 }
 
 function phoneNoAnswerCaseFromRow(row: Record<string, unknown>, index: number, ownerKey: string): AcreditacionPhoneNoAnswerCase {
@@ -4787,7 +4784,7 @@ function AcreditacionPhoneQualityAlertsPanel({
           <strong><ShieldAlert size={16} /> Observaciones de llamadas y asignación</strong>
         </div>
         <div className="mon-quality-alert-meta">
-          <span>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</span>
+          <span><Fecha valor={generatedAt}>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</Fecha></span>
           <span>{formatMetric(observationCount)} activa{observationCount === 1 ? "" : "s"}</span>
         </div>
       </header>
@@ -5231,7 +5228,7 @@ function AcreditacionPhoneComparisonCaseCard({
       </div>
       <footer>
         {responsible ? <span>{responsible}</span> : null}
-        {date ? <span>{formatDate(date)}</span> : null}
+        {date ? <span><Fecha valor={date}>{formatDate(date)}</Fecha></span> : null}
         <span>{tone === "ok" ? "Efectivas coinciden" : tone === "warning" ? "Cruce pendiente" : "Sin efectiva"}</span>
       </footer>
     </section>
@@ -7366,7 +7363,7 @@ function AcreditacionSourcesWorkbench({
 function StatTile({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "good" | "warn" }) {
   return (
     <div className={`mon-profile-stat mon-profile-stat--${tone}`}>
-      <span>{label}</span>
+      <span><Termino>{label}</Termino></span>
       <strong>{value}</strong>
     </div>
   );
@@ -8830,7 +8827,7 @@ function AcreditacionCaseDetail({
         <div><dt>Cuenta avance</dt><dd>{caseCountsLabel(item)}</dd></div>
         <div><dt>Responsable/recopilador</dt><dd>{internalQueryCollectorDisplayLabel(item)}</dd></div>
         <div><dt>Response ID</dt><dd>{item.response_id || "Sin response_id"}</dd></div>
-        <div><dt>Fecha y hora</dt><dd>{caseResponseDateTimeLabel(item)}</dd></div>
+        <div><dt>Fecha y hora</dt><dd><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></dd></div>
         <div><dt>Hora respuesta</dt><dd>{caseResponseTimeDetailLabel(item)}</dd></div>
         <div><dt>Duplicados</dt><dd>{Number(item.duplicate_count ?? item.duplicate_group_size ?? 0) > 1 ? fmt(item.duplicate_count ?? item.duplicate_group_size) : "No"}</dd></div>
       </dl>
@@ -9021,7 +9018,7 @@ function AcreditacionEffectivesView({
   return (
     <div className="mon-query-grid mon-query-grid--effectives">
       <section className="mon-query-kpi-strip" aria-label="Indicadores de efectivas">
-        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas válidas</small></span>
+        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas y dentro de los filtros</small></span>
         <span className="is-partial"><em>Parciales</em><strong>{fmt(summary.partial)}</strong><small>no inflan avance</small></span>
         <span className="is-refusal"><em>Rechazos</em><strong>{fmt(summary.refusal)}</strong><small>consentimiento u otro filtro</small></span>
         <span className="is-warning"><em>Sin respuesta</em><strong>{fmt(summary.pending)}</strong><small>en base</small></span>
@@ -9209,7 +9206,7 @@ function AcreditacionPlatformRecordsView({
                         <DetalleDeCelda referencia={caseDisplayName(item)} detalle={item.response_id} />
                       </td>
 	                      <td>
-	                        <span>{caseResponseDateTimeLabel(item)}</span>
+	                        <span><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></span>
 	                        <DetalleDeCelda referencia={caseResponseDateTimeLabel(item)} detalle={caseResponseTimeDetailLabel(item)} />
 	                      </td>
                       <td>
@@ -13622,6 +13619,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: nav.indicadores,
             corte: corteCorto(state?.synced_at),
+            corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
             estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
             lectura: state,
             actualizar: actualizarDelModo.actualizar,

@@ -95,7 +95,7 @@ describe("Avance › Resumen › Ritmo diario", () => {
 
   it("habla con las fechas y palabras del módulo", () => {
     const visibles = textos(html);
-    for (const rotulo of ["13/06", "14/06", "16/06", "Acumulado para la meta", "Encuestas del día", "Faltan para la meta"]) {
+    for (const rotulo of ["13 jun", "14 jun", "16 jun", "Acumulado para la meta", "Encuestas del día", "Faltan para la meta"]) {
       expect(visibles).toContain(rotulo);
     }
     for (const vetado of VETADOS) expect(visibles.filter((texto) => texto.includes(vetado))).toEqual([]);

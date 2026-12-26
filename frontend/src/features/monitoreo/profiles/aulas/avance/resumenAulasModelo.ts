@@ -5,6 +5,7 @@ import { MES_CORTO } from "../../../mesesEnPalabras";
 import { avanceCuota, dentroDeLaCuota, numeroONulo } from "../avanceCuota";
 import { fmt, pctPerfil } from "../kpisDeAulas";
 import { readinessDeAulas } from "../navegacion/readinessDeAulas";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Avance › Resumen de Cursos-horario (ficha A1 de
@@ -166,10 +167,7 @@ function grupoEnFrase(nombre: string, eje: EjeDelResumen): string {
 
 /** «7 set» desde un `YYYY-MM-DD`, sin pasar por `Date` (el huso lo movería). */
 export function fechaCorta(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
-  if (!m) return iso;
-  const mes = MES_CORTO[Number(m[2]) - 1];
-  return mes ? `${fmt(Number(m[3]))} ${mes}` : iso;
+  return formatoFecha.fechaCorta(iso.trim().slice(0, 10)) || iso;
 }
 
 /**

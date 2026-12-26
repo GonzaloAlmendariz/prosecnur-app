@@ -48,14 +48,12 @@
   --cmv2-space-4: 16px;
   --cmv2-space-5: 20px;
   --cmv2-space-6: 24px;
-  gap: var(--cmv2-space-2);
 }
 
 .cmv2-frame .pulso-page-frame-chrome {
   width: 100%;
   justify-content: center;
   min-width: 0;
-  padding-block: 3px 5px;
 }
 
 .cmv2-frame .pulso-page-frame-body--fill {
@@ -1736,7 +1734,8 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 12px;
+  /* El título de la vista queda a la sangría común de los módulos. */
+  padding: var(--marco-aire-titulo) 21px 12px 12px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.6), transparent 30%),
     var(--pulso-surface-2);
@@ -2778,6 +2777,7 @@
 }
 
 .cmv2-form-grid label span,
+.cmv2-param > label,
 .cmv2-param span {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-micro-size);
@@ -3349,7 +3349,7 @@
 }
 
 .cmv2-workbench {
-  gap: 12px;
+  gap: 2px;
 }
 
 .cmv2-rail,
@@ -3681,10 +3681,6 @@
 @media (max-height: 720px) {
   .cmv2-module-chrome {
     gap: 3px;
-  }
-
-  .cmv2-frame .pulso-page-frame-chrome {
-    padding-block: 2px 3px;
   }
 
   /* Pantalla corta: la banda se aprieta pero conserva su material. */

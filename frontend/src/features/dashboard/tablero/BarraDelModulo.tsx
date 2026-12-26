@@ -5,15 +5,13 @@ import type { ModuleCommandBarElement } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { IconDashboard } from "../../../lib/icons";
 import { nombreDeAtajo } from "../../../lib/teclado";
-import { Check, CircleAlert, LayoutGrid, PencilLine, Presentation, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
+import { CircleAlert, LayoutGrid, Presentation, Redo2, RefreshCw, TriangleAlert, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import type { ClaveDelEstado, EstadoEnLaBarra } from "./navegacion/estadoDeGuardado";
 import { SeccionesDelTablero } from "./navegacion/SeccionesDelTablero";
 import { TituloDelTablero } from "./navegacion/TituloDelTablero";
 import "./navegacion/barra.css";
 
 const ICONO_DEL_ESTADO: Readonly<Record<ClaveDelEstado, LucideIcon>> = {
-  guardado: Check,
-  "sin-guardar": PencilLine,
   conflicto: TriangleAlert,
   error: CircleAlert,
 };
@@ -24,8 +22,8 @@ export type BarraDelModuloProps = {
    * no hay tablero. `""`: sin título; la barra dice "Tablero sin título" y deja escribirlo.
    */
   titulo: string | null;
-  /** El único estado de guardado (`navegacion/estadoDeGuardado.ts`): el mismo que la ficha del proyecto. */
-  estado: EstadoEnLaBarra;
+  /** Solo lo que pide algo aquí. Lo demás lo dice el indicador del proyecto. */
+  estado: EstadoEnLaBarra | null;
   /** El título se escribe en sitio (Diseño con páginas). */
   tituloEditable: boolean;
   /** Deshacer y rehacer a la vista (Diseño, Datos y Recorridos, que editan el documento). */
@@ -60,8 +58,8 @@ export type BarraDelModuloProps = {
  * `chrome`.
  */
 export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElement {
-  const Icono = ICONO_DEL_ESTADO[props.estado.clave];
-  const acciones: ChromeAction[] = props.estado.clave === "error"
+  const Icono = props.estado ? ICONO_DEL_ESTADO[props.estado.clave] : null;
+  const acciones: ChromeAction[] = props.estado?.clave === "error"
     ? [{ id: "guardar-de-nuevo", label: "Reintentar", icon: RefreshCw, rank: 1, kind: "secondary", onSelect: props.onReintentar }]
     : [];
   const conAmbos = Boolean(props.herramientas) && Boolean(props.modo);
@@ -96,7 +94,7 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
             ) : (
               <TituloDelTablero titulo={props.titulo} editable={props.tituloEditable} alGuardar={props.onTitulo} />
             )}
-            {props.titulo !== null ? (
+            {props.titulo !== null && props.estado && Icono ? (
               <span className="tablero-barra-guardado" data-estado={props.estado.clave} role="status" aria-live="polite">
                 <Icono size={13} aria-hidden="true" />
                 {props.estado.texto}

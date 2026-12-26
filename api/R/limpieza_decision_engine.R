@@ -886,7 +886,7 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
       stop_api(
         400,
         "E_LIMPIEZA_HIERARCHY_MAP",
-        "La transformación select_multiple requiere un mapa manual no vacío."
+        "La transformación necesita al menos una opción asignada."
       )
     }
   }
@@ -900,7 +900,7 @@ limpieza_revertir_promocion <- function(sid, base_nombre = NULL, retirar_codific
     add <- unlist(action_params$add_codes %||% list())
     rem <- unlist(action_params$remove_codes %||% list())
     if (!length(add) && !length(rem)) {
-      stop_api(400, "E_LIMPIEZA_SM_ADJUST", "El ajuste select_multiple requiere códigos para agregar o quitar.")
+      stop_api(400, "E_LIMPIEZA_SM_ADJUST", "Indica qué opciones se agregan o se quitan.")
     }
   }
 

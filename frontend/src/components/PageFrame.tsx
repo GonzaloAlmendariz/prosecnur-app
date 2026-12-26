@@ -146,6 +146,14 @@ export function PageFrame({
     };
   }, [resetScrollKey]);
 
+  // Con barras clásicas (Windows) el canal del desplazamiento mide unos 11 px; en Mac, cero.
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body || bodyMode !== "scroll") return;
+    const canal = body.offsetWidth - body.clientWidth;
+    if (canal > 0) body.style.setProperty("--marco-canal", `${canal}px`);
+  }, [bodyMode]);
+
   // Después del efecto de arriba: guarda el cambio de vista de este commit para comparar en el siguiente.
   useLayoutEffect(() => {
     cambioDeVistaPrevioRef.current = cambioDeVista;

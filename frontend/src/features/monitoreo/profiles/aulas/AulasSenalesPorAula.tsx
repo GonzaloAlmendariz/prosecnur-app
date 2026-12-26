@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Termino } from "../../../../components/Termino";
 import { Search, XCircle } from "../../../../vendor/lucide-react";
 
 import type { MonitoreoAulasDosTasas } from "../../../../api/monitoreo";
@@ -239,7 +240,7 @@ export function AulasSenalesPorAula({
             </caption>
             <thead>
               <tr>
-                <th scope="col">Curso-horario</th>
+                <th scope="col"><Termino>Curso-horario</Termino></th>
                 <th scope="col">Señal</th>
                 {/* Mismos rótulos que la tabla de facultad de arriba a propósito:
                     son la misma pregunta en otro grano, y dos palabras distintas

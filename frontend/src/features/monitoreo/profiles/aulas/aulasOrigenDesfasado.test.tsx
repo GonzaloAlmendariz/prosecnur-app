@@ -16,8 +16,8 @@ describe("AulasOrigenDesfasado", () => {
       desfasado: true,
     });
     expect(html).toContain("otra selección");
-    expect(html).toContain("1 de agosto");
-    expect(html).toContain("21 de agosto");
+    expect(html).toContain("1 ago");
+    expect(html).toContain("21 ago");
     // Dice qué hacer, no sólo que algo pasa.
     expect(html).toContain("vuelve a importar el plan");
   });
@@ -38,7 +38,7 @@ describe("AulasOrigenDesfasado", () => {
 
 describe("fechaDeCorrida", () => {
   it("saca la fecha del id de corrida", () => {
-    expect(fechaDeCorrida("sel_aulas_20260821160928_bf10d14c")).toContain("21 de agosto");
+    expect(fechaDeCorrida("sel_aulas_20260821160928_bf10d14c")).toContain("21 ago");
   });
 
   it("un id que no tiene esa forma devuelve vacío", () => {

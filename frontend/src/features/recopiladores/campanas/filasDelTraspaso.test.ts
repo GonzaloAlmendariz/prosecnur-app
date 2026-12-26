@@ -153,7 +153,7 @@ describe("traspaso territorial", () => {
   it("la muestra viene de Hojas de ruta, con la fecha del envío; una nueva selección aleatoria la desactualiza", () => {
     const muestra = fila(filasDelTraspasoTerritorial(envio(), null, coberturaDeAsignacion(envio(), null)), "muestra");
     expect(muestra).toMatchObject({ como: "toma", estado: "al-dia" });
-    expect(muestra.detalle).toMatch(/^Envío de Hojas de ruta del \d{1,2} nov 2026$/);
+    expect(muestra.detalle).toMatch(/^Envío de Hojas de ruta del \d{1,2} nov$/);
     const nueva = fila(filasDelTraspasoTerritorial(envio({ stale: true }), null, coberturaDeAsignacion(envio(), null)), "muestra");
     expect(nueva.estado).toBe("desactualizado");
     expect(nueva.causa).toBe("Hojas de ruta volvió a hacer la selección aleatoria después de este envío.");

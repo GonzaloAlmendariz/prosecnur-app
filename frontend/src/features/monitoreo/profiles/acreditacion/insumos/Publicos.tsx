@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Alert } from "../../../../../components/Alert";
@@ -171,8 +172,8 @@ export function Publicos({
             <table className="acr-pub-tabla">
               <thead>
                 <tr>
-                  <th scope="col">Público</th>
-                  <th scope="col">Padrón</th>
+                  <th scope="col"><Termino>Público</Termino></th>
+                  <th scope="col"><Termino>Padrón</Termino></th>
                   <th scope="col" className="is-num">Personas</th>
                   <th scope="col">Encuestas y canal</th>
                   <th scope="col">Canales por ronda</th>

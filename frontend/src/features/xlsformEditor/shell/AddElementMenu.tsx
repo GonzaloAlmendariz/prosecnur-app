@@ -8,6 +8,10 @@ import type { AddMenuItem } from "../types";
 import { Sello } from "../kit";
 import { agruparAlta, baseDeClave } from "./familiasAlta";
 import "./addElementMenu.css";
+import { conTipoDeClave, leerBusqueda, pareceEnunciado, type Lectura } from "../state/lecturaEnunciado";
+import { entradaBanco } from "../banco/modeloBanco";
+import { typeLabel } from "../parsing/parseType";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 
 // 2026-10-20: cada tipo con su sello solo (sin recuadro), agrupado por familia con un rótulo chico (familiasAlta.ts).
@@ -17,17 +21,28 @@ export function AddElementMenu({
   anchorElement,
   onClose,
   destino,
+  onEnunciado,
+  onPegar,
 }: {
   items: AddMenuItem[];
   anchorElement: HTMLElement | null;
   onClose: () => void;
   /** Dónde cae la pieza («Se agrega debajo de «…»»). Opcional: sin él, el menú se ve como siempre. */
   destino?: string;
+  /** Agrega la pregunta leída de un enunciado escrito en el buscador. Sin él, el buscador solo reconoce tipos. */
+  onEnunciado?: (lectura: Lectura) => void;
+  /** Abre "Pegar preguntas" con el texto, o vacío. También al pegar varias líneas en el buscador. */
+  onPegar?: (texto: string) => void;
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
   const normalizedQuery = normalizeAddMenuSearch(query);
+  // Un enunciado, o una palabra que ningún tipo lleva en el nombre ("celular"), se lee como pregunta.
+  const lectura = onEnunciado && pareceEnunciado(query)
+    && !items.some((item) => normalizeAddMenuSearch(item.label).includes(normalizedQuery))
+    ? leerBusqueda(query) : null;
   const visibleItems = items.filter((item) => {
+    if (lectura) return conTipoDeClave(lectura, item.key) !== null;
     if (!normalizedQuery) return true;
     const descriptor = describeAddMenuItem(item);
     return normalizeAddMenuSearch([
@@ -40,7 +55,7 @@ export function AddElementMenu({
   });
   // Lo que añade Enter sin una opción enfocada: la pieza cuyo nombre calza mejor con lo escrito, no la primera
   // del orden por familias ("Sección" añadía un bloque listo que solo la nombra en su descripción).
-  const claveEnter = normalizedQuery ? mejorCoincidenciaAlta(agruparAlta(visibleItems).flatMap((g) => g.items), normalizedQuery) : null;
+  const claveEnter = lectura ? CLAVE_PROPUESTA : normalizedQuery ? mejorCoincidenciaAlta(agruparAlta(visibleItems).flatMap((g) => g.items), normalizedQuery) : null;
 
   useLayoutEffect(() => {
     menuRef.current?.querySelector<HTMLInputElement>(".pulso-add-element-menu-search")?.focus();
@@ -129,7 +144,7 @@ export function AddElementMenu({
           {destino ? (
             <small id="pulso-add-element-menu-destino" className="pulso-add-element-menu-destino" data-destino="">{destino}</small>
           ) : (
-            <small>Busca por tipo, evidencia, lógica o lista; Enter aplica la opción enfocada.</small>
+            <small>Busca un tipo o escribe el enunciado</small>
           )}
         </span>
         <button
@@ -153,14 +168,43 @@ export function AddElementMenu({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Buscar: selección, GPS, cálculo, sección..."
-            aria-label="Buscar tipo de pieza"
+            onPaste={(event) => {
+              const pegado = event.clipboardData.getData("text/plain");
+              if (!onPegar || pegado.split(/[\r\n]+/).filter((l) => l.trim()).length < 2) return;
+              event.preventDefault();
+              onPegar(pegado);
+              onClose();
+            }}
+            placeholder="Selección única, GPS o ¿Cuántos años tiene?"
+            aria-label="Tipo de pieza o enunciado de la pregunta"
           />
         </label>
       </div>
       <div className="pulso-add-element-menu-body xfe-alta__cuerpo">
         {/* Las columnas van en un bloque sin alto fijo: con el alto del cuerpo, el navegador abría columnas hacia la
             derecha, fuera de la vista, en vez de bajar con el scroll. */}
+        {lectura ? (
+          <section className="xfe-alta__propuesta" aria-labelledby="xfe-alta-propuesta">
+            <h4 id="xfe-alta-propuesta" className="xfe-alta__rotulo">Tipo propuesto</h4>
+            <button
+              type="button"
+              className="pulso-add-element-menu-item xfe-alta__item"
+              data-clave={CLAVE_PROPUESTA}
+              data-enter=""
+              onClick={() => { onEnunciado?.(lectura); onClose(); }}
+            >
+              <Sello baseType={lectura.tipo} size={24} />
+              <span className="xfe-alta__texto">
+                <strong>{[typeLabel(lectura.tipo), lectura.regla].filter(Boolean).join(", ")}</strong>
+                <span>
+                  {lectura.motivo ? <>Por la expresión <mark>{lectura.motivo}</mark>. </> : null}
+                  {lectura.banco ? `Opciones: ${entradaBanco(lectura.banco).titulo.toLowerCase()}. ` : null}
+                  {lectura.codigo ? <>Código en la base: <code>{lectura.codigo}</code></> : null}
+                </span>
+              </span>
+            </button>
+          </section>
+        ) : null}
         <div className="xfe-alta__columnas">
         {agruparAlta(visibleItems).map((grupo) => (
           <section key={grupo.id} className="xfe-alta__grupo" aria-labelledby={`xfe-alta-${grupo.id}`}>
@@ -171,7 +215,9 @@ export function AddElementMenu({
                   key={item.key}
                   type="button"
                   onClick={() => {
-                    item.action();
+                    const otra = lectura ? conTipoDeClave(lectura, item.key) : null;
+                    if (otra) onEnunciado?.(otra);
+                    else item.action();
                     onClose();
                   }}
                   className="pulso-add-element-menu-item xfe-alta__item"
@@ -199,6 +245,9 @@ export function AddElementMenu({
         )}
       </div>
       <div className="pulso-add-element-menu-footer" aria-label="Atajos del selector">
+        {onPegar ? (
+          <PulsoButton variant="secondary" size="sm" className="xfe-alta__pegar" onClick={() => { onPegar(""); onClose(); }}>Pegar varias preguntas</PulsoButton>
+        ) : null}
         <span>↑↓ recorre</span>
         <span>Enter añade</span>
         <span>Esc cierra</span>
@@ -207,6 +256,8 @@ export function AddElementMenu({
     </>
   ), document.body);
 }
+
+const CLAVE_PROPUESTA = "propuesta";
 
 /** Pieza que añade Enter: nombre igual a lo escrito, luego nombre que empieza así, luego nombre que lo contiene;
  * si ninguna lo tiene en el nombre, la primera de la lista. */

@@ -124,8 +124,8 @@ kobo_api_default_base_url <- function() {
     jsonlite::fromJSON(body, simplifyVector = FALSE),
     error = function(e) {
       stop_api(502, "E_KOBO_RESPUESTA_ILEGIBLE",
-               paste0("KoboToolbox contesto correctamente pero su respuesta no es JSON. ",
-                      "Suele ser un proxy o un portal de red interponiendose. ",
+               paste0("KoboToolbox respondió algo que la app no pudo leer. ",
+                      "Suele deberse a la red: un portal de acceso o un filtro de la institución. ",
                       "Detalle: ", conditionMessage(e)))
     }
   )
@@ -183,8 +183,8 @@ kobo_api_default_base_url <- function() {
   ok <- res$status_code < 400L
   if (ok && nzchar(ilegible) && isTRUE(fail)) {
     stop_api(502, "E_KOBO_RESPUESTA_ILEGIBLE",
-             paste0("KoboToolbox contesto correctamente pero su respuesta no es JSON. ",
-                    "Suele ser un proxy o un portal de red interponiendose. ",
+             paste0("KoboToolbox respondió algo que la app no pudo leer. ",
+                    "Suele deberse a la red: un portal de acceso o un filtro de la institución. ",
                     "Detalle: ", ilegible))
   }
   if (!ok && isTRUE(fail)) {
@@ -194,7 +194,7 @@ kobo_api_default_base_url <- function() {
       stop_api(401, "E_KOBO_TOKEN_REJECTED", "Token rechazado por KoboToolbox. Verifica permisos y servidor.")
     }
     if (res$status_code == 404L) {
-      stop_api(404, "E_KOBO_NOT_FOUND", "Proyecto o endpoint Kobo no encontrado.")
+      stop_api(404, "E_KOBO_NOT_FOUND", "El formulario no existe en KoboToolbox o tu cuenta no tiene acceso. Revisa el servidor y la cuenta en Ajustes.")
     }
     stop(sprintf("KoboToolbox devolvió HTTP %d: %s", res$status_code, body), call. = FALSE)
   }

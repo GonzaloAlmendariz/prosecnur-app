@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { ArrowRightLeft } from "../../../../../vendor/lucide-react";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -149,7 +150,7 @@ export function FichaDelRecorrido({
         <p className="mon-rgps-base">{[ficha.llegaron, ficha.origen].filter(Boolean).join(". ")}</p>
       ) : null}
       <dl className="mon-rgps-cifras" data-qa-geometry-group="territorial-recorrido-cifras" data-qa-geometry-contract="equal">
-        <div><dt>Cuentan</dt><dd><b>{fmt(ficha.cuentan)}</b> de {fmt(ficha.meta)}</dd></div>
+        <div><dt><Termino>Efectivas</Termino></dt><dd><b>{fmt(ficha.cuentan)}</b> de {fmt(ficha.meta)}</dd></div>
         <div><dt>En el corte</dt><dd><b>{ficha.enCorte == null ? "Sin dato" : fmt(ficha.enCorte)}</b>{ficha.noCuentan ? ` (${plural(ficha.noCuentan, "no cuenta", "no cuentan")})` : ""}</dd></div>
       </dl>
       <p className="mon-rgps-base">{fraseDeLevantados(ficha, fila)}</p>

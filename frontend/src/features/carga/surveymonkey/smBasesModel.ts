@@ -9,6 +9,7 @@ import type { EstudioBase, EstudioMultiIntegrated, EstudioPayload, EstudioProces
 import { smRefreshAction } from "../smEstructuraFuente";
 import type { SmImportScopeDraft, SmImportScopeFields } from "../store";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export function smNormalizeSearch(value: string) {
   return value
@@ -1405,10 +1406,7 @@ export function smDecisionCompareTone(value: string) {
 
 export function smDecisionShortDate(value: string) {
   const raw = value.trim();
-  if (!raw) return "";
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw.slice(0, 10);
-  return date.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(raw) || raw.slice(0, 10);
 }
 
 export function smDecisionPercentLabel(value: number | null) {
@@ -1527,10 +1525,7 @@ export function smHasScopeFilters(_scope: SmImportScopeFields) {
 
 export function smDateLabel(value?: string | null) {
   const raw = String(value ?? "").trim();
-  if (!raw) return "Sin fecha";
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw.slice(0, 10);
-  return date.toLocaleDateString("es-PE", { year: "numeric", month: "short", day: "2-digit" });
+  return raw ? formatoFecha.fechaCorta(raw) || raw.slice(0, 10) : "Sin fecha";
 }
 
 export function smSurveyResponseCount(item: Pick<SurveyMonkeyMultibaseListItem, "response_count">) {
@@ -1547,15 +1542,7 @@ export function smSurveyResponseLabel(item: Pick<SurveyMonkeyMultibaseListItem, 
 
 export function smCatalogDateLabel(value?: string | null) {
   const raw = String(value ?? "").trim();
-  if (!raw) return "sin refresco registrado";
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw;
-  return date.toLocaleString("es-PE", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return raw ? formatoFecha.fechaYHora(raw) || raw : "sin refresco registrado";
 }
 
 export function smScopeSummary(scope: SmImportScopeFields, nSources: number) {
@@ -1837,16 +1824,7 @@ export function fileLabel(fileId?: string, fileName?: string) {
 
 export function importedAtLabel(value?: string) {
   const raw = String(value ?? "").trim();
-  if (!raw || raw === "NA") return "Fecha no registrada";
-  const dt = new Date(raw);
-  if (Number.isNaN(dt.getTime())) return raw;
-  return dt.toLocaleString("es-PE", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return !raw || raw === "NA" ? "Fecha no registrada" : formatoFecha.fechaYHora(raw) || raw;
 }
 
 export function responseFilterLabel(filter?: Record<string, unknown> | null) {
@@ -1867,7 +1845,7 @@ export function responseFilterLabel(filter?: Record<string, unknown> | null) {
   const collectors = Array.isArray(filter.collector_ids) ? filter.collector_ids.map(String).filter(Boolean) : [];
   if (collectors.length) parts.push(`recopilador ${collectors.join(", ")}`);
   const until = String(filter.date_modified_lte ?? "").trim();
-  if (until && until !== "NA") parts.push(`hasta ${until.slice(0, 16).replace("T", " ")}`);
+  if (until && until !== "NA") parts.push(`hasta ${(formatoFecha.fechaYHora(until) || until)}`);
   return parts.join(", ");
 }
 

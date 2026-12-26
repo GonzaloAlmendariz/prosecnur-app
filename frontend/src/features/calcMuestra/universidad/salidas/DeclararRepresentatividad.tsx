@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 
+import { Termino } from "../../../../components/Termino";
 import {
   apiCalcMuestraDeclararRepresentatividad,
   apiCalcMuestraRepresentatividad,
@@ -75,7 +76,7 @@ export function DeclararRepresentatividad({ inicial }: {
       ) : (
         <>
           <dl className="cmv2-sal-rep-datos">
-            <div><dt>Universo</dt><dd>{modelo.universo}</dd></div>
+            <div><dt><Termino>Universo</Termino></dt><dd>{modelo.universo}</dd></div>
             <div><dt>Variables de cuota</dt><dd>{modelo.variables.join(" × ")}</dd></div>
           </dl>
           <p className="cmv2-sal-nota">

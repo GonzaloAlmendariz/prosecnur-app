@@ -61,7 +61,7 @@ export function decisionesSinFijados(
   return out;
 }
 
-const NUMERO = new Intl.NumberFormat("es", { maximumFractionDigits: 3 });
+const NUMERO = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 
 function etiquetaDeChoice(meta: ArgMetadata | undefined, valor: string): string | undefined {
   const choice = (meta?.choices ?? []).find((c) => String(c.value) === valor);

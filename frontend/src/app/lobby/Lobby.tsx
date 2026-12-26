@@ -72,6 +72,11 @@ export function Lobby({
     if (firmaAbiertos) onRecientesCambian();
   }, [firmaAbiertos, onRecientesCambian]);
 
+  const entrar = useCallback((id: string) => {
+    void api.enter(id).catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+  }, [api]);
+  useEffect(() => window.prosecnurApi?.avisos?.alEntrar(entrar), [entrar]);
+
   return (
     <div className="lobby" data-boot-gate="sin-proyecto" data-lobby-abiertos={lista.length}>
       <EscaparateLobby />
@@ -88,9 +93,7 @@ export function Lobby({
         onCrear={crear}
         onAbrirReciente={(path) => abrir(path)}
         onQuitarReciente={onQuitarReciente}
-        onEntrar={(id) => {
-          void api.enter(id).catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
-        }}
+        onEntrar={entrar}
         onGuardar={api.save ? (id) => {
           void api.save?.(id)
             .then((r) => setError(r.ok ? "" : r.message ?? "No se pudo guardar el proyecto."))

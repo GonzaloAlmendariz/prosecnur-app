@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { fmt } from "../rotulos";
 import type { FilaDeRegion } from "./coordinacionModelo";
 
@@ -15,7 +16,7 @@ export function ReportePorRegion({ filas }: { filas: FilaDeRegion[] }) {
           <thead>
             <tr>
               <th scope="col">Región</th>
-              <th scope="col" className="is-num">UMP</th>
+              <th scope="col" className="is-num"><Termino>UMP</Termino></th>
               <th scope="col" className="is-num">Plataforma</th>
               <th scope="col" className="is-num">Coordinación</th>
               <th scope="col" className="is-num">No cuadran</th>

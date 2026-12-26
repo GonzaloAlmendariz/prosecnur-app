@@ -1,5 +1,6 @@
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { Panel } from "../../../components/Panel";
+import { AvisosDelSistema } from "./AvisosDelSistema";
 import { OPCIONES_DE_TAMANO, useTamanoInterfaz } from "./tamanoInterfaz";
 
 /** Ajustes, Pantalla: el tamaño de toda la interfaz, con una muestra que cambia al elegir. */
@@ -36,6 +37,7 @@ export function SeccionPantalla() {
             : "Rige solo en este navegador."}
         </p>
       </Panel>
+      <AvisosDelSistema />
     </div>
   );
 }

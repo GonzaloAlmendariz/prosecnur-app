@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useFocoMonitoreo } from "../../../../useMonitoreoDireccion";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
 import { Download, Inbox, Search, SearchX } from "lucide-react";
 import type { MonitoreoInternalQueries } from "../../../../../../api/client";
@@ -26,7 +27,10 @@ import "../../paletaPublicos.css";
 export function Respuestas({ consultas }: { consultas: MonitoreoInternalQueries }) {
   const respuestas = useMemo(() => respuestasDe(consultas.cases), [consultas.cases]);
   const [seleccion, setSeleccion] = useState<Seleccion>({});
-  const [busqueda, setBusqueda] = useState("");
+  // `foco` trae la respuesta que se buscó en el buscador general.
+  const [foco] = useFocoMonitoreo();
+  const [busqueda, setBusqueda] = useState(foco ?? "");
+  useEffect(() => { if (foco) setBusqueda(foco); }, [foco]);
   const [numero, setNumero] = useState(1);
   const csv = useEntrega("Respuestas recibidas", { formato: "csv", articulo: "las" });
   const filtradas = useMemo(() => filtrarRespuestas(respuestas, seleccion, busqueda), [respuestas, seleccion, busqueda]);

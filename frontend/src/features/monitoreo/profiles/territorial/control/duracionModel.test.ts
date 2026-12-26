@@ -66,8 +66,8 @@ describe("Control › Señales › Duración", () => {
 
   it("el ritmo cubre todo el campo, no los últimos 14 días, y declara su ventana", () => {
     expect(modelo.dias).toHaveLength(16);
-    expect(modelo.dias[0].rotulo).toBe("13/06");
-    expect(modelo.ventana).toEqual({ desde: "13/06", hasta: "28/06", dias: 16 });
+    expect(modelo.dias[0].rotulo).toBe("13 jun");
+    expect(modelo.ventana).toEqual({ desde: "13 jun", hasta: "28 jun", dias: 16 });
     const dia20 = modelo.dias.find((dia) => dia.fecha === "2026-06-20");
     expect(dia20).toMatchObject({ total: 3, normal: 1, corta: 1, muyCorta: 1, detalle: "1 corta y 1 muy corta" });
     expect(modelo.dias.reduce((suma, dia) => suma + dia.total, 0) + modelo.sinFecha).toBe(modelo.conDuracion);
@@ -89,8 +89,8 @@ describe("Control › Señales › Duración", () => {
 
   it("por encuestador: una fila por código, las de más cortas arriba, y cuadra con el total", () => {
     expect(modelo.encuestadores.map((e) => [e.aplicador, e.conDuracion, e.normal, e.corta, e.muyCorta, e.ultimo])).toEqual([
-      ["P824, Revilla Ciriaco Marco", 2, 0, 0, 2, "21/06"],
-      ["P597, Vargas Quispe Ana", 17, 16, 1, 0, "28/06"],
+      ["P824, Revilla Ciriaco Marco", 2, 0, 0, 2, "21 jun"],
+      ["P597, Vargas Quispe Ana", 17, 16, 1, 0, "28 jun"],
     ]);
     expect(modelo.encuestadores[0].mediana).toBe(1.25);
     expect(modelo.encuestadores.reduce((suma, e) => suma + e.conDuracion, 0)).toBe(modelo.conDuracion);

@@ -178,6 +178,7 @@ test_that("revisión: contraste del texto, del botón y del pie, con targets a l
   expect_identical(gris$campana_text_contrast$value, 3.69)
   expect_identical(gris$campana_text_contrast$targets, list(list(block_id = "__identidad", prop = "page_bg")))
   expect_match(gris$campana_text_contrast$detail, "Identidad", fixed = TRUE)
+  expect_match(gris$campana_text_contrast$detail, "3.69:1 (mínimo 4.5:1)", fixed = TRUE)
   expect_identical(gris$campana_footer_contrast$status, "error")
   expect_identical(gris$campana_footer_contrast$value, 4.48)
   expect_identical(gris$campana_footer_contrast$targets, list(list(block_id = "__identidad", prop = "page_bg")))

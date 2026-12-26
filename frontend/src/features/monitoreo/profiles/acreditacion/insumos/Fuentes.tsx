@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { Check, ChevronDown, ClipboardCheck, ClipboardList, Database, ExternalLink, ListChecks, Loader2, Plus, RefreshCw, UsersRound, type LucideIcon } from "../../../../../vendor/lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
@@ -95,7 +96,7 @@ function TablaDeRecopiladores({ recopiladores, onIncluir, onAlias, guardando }: 
             <th scope="col">Alias</th>
             <th scope="col">Tipo</th>
             <th scope="col" className="is-num">Respuestas</th>
-            <th scope="col" className="is-num">Efectivas</th>
+            <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
             <th scope="col">Canal</th>
             <th scope="col">Incluir</th>
           </tr>

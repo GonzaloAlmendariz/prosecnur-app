@@ -6,13 +6,12 @@ import { Alert } from "../../../components/Alert";
 import { pedirConfirmacion } from "../../../components/ConfirmarAccion";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { enumerar } from "../../../lib/enumerar";
+import { fechaCorta } from "../../../lib/formatoFecha";
 import { textoPlano } from "../../../lib/textoPlano";
 
-const DIA = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short" });
-
 function diaDe(iso: string | null): string {
-  const fecha = iso ? new Date(iso) : null;
-  return fecha && !Number.isNaN(fecha.getTime()) ? ` del ${DIA.format(fecha).replace(".", "")}` : "";
+  const dia = fechaCorta(iso);
+  return dia ? ` del ${dia}` : "";
 }
 
 export function AvisoCodigosCambiados({ cambios, enLaLista, onRestaurados }: {

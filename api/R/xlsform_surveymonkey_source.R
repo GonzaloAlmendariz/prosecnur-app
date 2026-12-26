@@ -63,7 +63,7 @@
   survey_id <- trimws(as.character(survey_id %||% "")[1])
   translation_profile <- trimws(as.character(translation_profile %||% "")[1])
   if (!nzchar(survey_id)) {
-    stop_api(400, "E_MISSING_SURVEY_ID", "Falta 'survey_id' del survey en SurveyMonkey.")
+    stop_api(400, "E_MISSING_SURVEY_ID", "Elige una encuesta de SurveyMonkey.")
   }
   if (!nzchar(translation_profile)) {
     stop_api(

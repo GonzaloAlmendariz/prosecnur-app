@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { useMemo } from "react";
 
@@ -293,7 +294,7 @@ export function AulasAvanceParaCliente({
             </tr>
             {techo ? (
               <tr className="aulas-cliente-total es-sobremuestra">
-                <th scope="row">Sobremuestra</th>
+                <th scope="row"><Termino>Sobremuestra</Termino></th>
                 <td className="aulas-cliente-cifra">{personas(techo)}</td>
                 <td className="aulas-cliente-cifra es-debil">—</td>
                 <td className="aulas-cliente-cifra es-debil">—</td>

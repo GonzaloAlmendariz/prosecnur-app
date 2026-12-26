@@ -878,7 +878,7 @@ describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
     expect(card.statusLabel).toBe("En diseño");
     expect(card.sub).toBe("Falta publicar el tablero");
     expect(card.facts.map((f) => `${f.value} ${f.label}`)).toEqual(["4 páginas", "19 bloques", "1 recorrido"]);
-    expect(card.action).toMatchObject({ label: "Publicar el Dashboard", route: "/tablero?seccion=publicacion" });
+    expect(card.action).toMatchObject({ label: "Publicar el tablero", route: "/tablero?seccion=publicacion" });
   });
 
   it("publicado con una revisión más nueva avisa los cambios sin publicar", () => {
@@ -889,7 +889,7 @@ describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
     // Publicación vuelve a pendiente: el enlace muestra una revisión anterior.
     expect(cambiado.viz).toMatchObject({ current: 2, display: "2/3" });
     expect(cambiado.sub).toMatch(/^Cambios sin publicar desde el /);
-    expect(cambiado.action).toMatchObject({ label: "Publicar el Dashboard", route: "/tablero?seccion=publicacion" });
+    expect(cambiado.action).toMatchObject({ label: "Publicar el tablero", route: "/tablero?seccion=publicacion" });
   });
 });
 

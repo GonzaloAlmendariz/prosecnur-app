@@ -20,7 +20,7 @@ const planDe = (d: MonitoreoAulasDashboard) =>
 describe("el KPI del plan declara de qué sorteo sale", () => {
   it("pega la fecha de la corrida a la cifra", () => {
     const kpi = planDe(tablero({ selection_run_id: "sel_aulas_20260822204345_bf10d14c" }));
-    expect(kpi?.pista).toContain("22 de agosto");
+    expect(kpi?.pista).toContain("22 ago");
   });
 
   it("la cifra son las VISITAS y las reservas van en la pista", () => {
@@ -58,6 +58,6 @@ describe("el KPI del plan declara de qué sorteo sale", () => {
   it("la fecha sale del id, no del reloj", () => {
     // Si leyera `new Date()`, este aserto cambiaría de resultado cada día.
     const kpi = planDe(tablero({ selection_run_id: "sel_aulas_20260305120000_aaaa1111" }));
-    expect(kpi?.pista).toContain("5 de marzo");
+    expect(kpi?.pista).toContain("5 mar");
   });
 });

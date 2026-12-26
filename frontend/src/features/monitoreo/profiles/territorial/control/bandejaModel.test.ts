@@ -37,7 +37,7 @@ describe("Control › Bandeja", () => {
     expect(modelo.casos.map((item) => [item.id, item.motivo])).toEqual([
       ["g1", "gps-lejos"], ["g2", "gps-revision"], ["s1", "sin-gps"], ["d1", "muy-corta"], ["d2", "corta"],
     ]);
-    expect(modelo.casos[0]).toMatchObject({ dia: "16/06", hora: "11:30", distrito: "San Martín de Porres", ump: "145", distancia: "640 m", distanciaM: 640, duracion: "14:55\u00a0min" });
+    expect(modelo.casos[0]).toMatchObject({ dia: "16 jun", hora: "11:30", distrito: "San Martín de Porres", ump: "145", distancia: "640 m", distanciaM: 640, duracion: "14:55\u00a0min" });
     expect(modelo.casos[2]).toMatchObject({ distancia: "Sin GPS", distanciaM: null });
   });
 
@@ -90,7 +90,7 @@ describe("Control › Bandeja", () => {
   });
 
   it("los anulados son los casos anulados uno a uno que siguen activos", () => {
-    expect(modelo.anulados).toEqual([{ id: "a1", responseId: "zz1", rotulo: "Caso zz1", motivo: "GPS fuera", dia: "26/06" }]);
+    expect(modelo.anulados).toEqual([{ id: "a1", responseId: "zz1", rotulo: "Caso zz1", motivo: "GPS fuera", dia: "26 jun" }]);
   });
 
   it("una encuesta larga no es un problema: no entra a la bandeja ni a sus conteos", () => {
@@ -194,7 +194,7 @@ describe("Control › Bandeja: anulados por alcance", () => {
       },
     } as unknown as MonitoreoTerritorialDashboard);
     expect(modelo.anulaciones).toMatchObject({ respuestas: 5, casosPorProduccion: 5, casosUnoAUno: 0 });
-    expect(modelo.anulaciones.produccion).toEqual([{ id: "a3", aplicador: expect.any(String), casos: 5, motivo: "Producción no defendible", dia: "20/06" }]);
+    expect(modelo.anulaciones.produccion).toEqual([{ id: "a3", aplicador: expect.any(String), casos: 5, motivo: "Producción no defendible", dia: "20 jun" }]);
     expect(modelo.anulaciones.casos).toEqual([]);
   });
 

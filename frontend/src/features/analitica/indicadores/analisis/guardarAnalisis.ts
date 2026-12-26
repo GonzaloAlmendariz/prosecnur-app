@@ -12,10 +12,12 @@ import {
   mensajeDeError,
   type DocumentoDeIndicadores,
 } from "../../../../api/indicadores";
-import { toast } from "../../../../components/toasterStore";
+import { reportarGuardado } from "../../../../lib/guardadoDeModulos";
 import { contenidoConAnalisis } from "../borradorAlDocumento";
 import { useIndicadoresStore } from "../store";
 import { normalizarAnalisis, type Analisis } from "./modeloDeAnalisis";
+
+const AREA = "Análisis de indicadores";
 
 /** Los análisis para el documento: los de la pantalla y, al final, los guardados que la pantalla no lee. */
 export function analisisParaGuardar(doc: DocumentoDeIndicadores, lista: readonly Analisis[]): Record<string, unknown>[] {
@@ -34,23 +36,28 @@ async function escribir(base: string, doc: DocumentoDeIndicadores, lista: readon
 
 /** Guarda la lista de análisis de la base; devuelve si quedó guardada. */
 export async function guardarAnalisis(base: string, lista: readonly Analisis[]): Promise<boolean> {
+  // El fallo queda en el indicador del proyecto, con Reintentar.
+  const anotarFallo = (e: unknown) => {
+    reportarGuardado(AREA, "error", () => guardarAnalisis(base, lista), mensajeDeError(e));
+    return false;
+  };
   const { base: abierta, lectura } = useIndicadoresStore.getState();
   if (abierta !== base || lectura.fase !== "lista" || !analisisCambiaron(lectura.doc, lista)) return false;
   try {
     useIndicadoresStore.getState().analisisGuardados(base, await escribir(base, lectura.doc, lista));
+    reportarGuardado(AREA, null, () => undefined);
     return true;
   } catch (e) {
     if (esRevisionVieja(e)) {
       try {
         const fresco = await apiIndicadoresLeer(base);
         useIndicadoresStore.getState().analisisGuardados(base, await escribir(base, fresco, lista));
+        reportarGuardado(AREA, null, () => undefined);
         return true;
       } catch (e2) {
-        toast.error("No se pudieron guardar los análisis", { detalle: mensajeDeError(e2) });
-        return false;
+        return anotarFallo(e2);
       }
     }
-    toast.error("No se pudieron guardar los análisis", { detalle: mensajeDeError(e) });
-    return false;
+    return anotarFallo(e);
   }
 }

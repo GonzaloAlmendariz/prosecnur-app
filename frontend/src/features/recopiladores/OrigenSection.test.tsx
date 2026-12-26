@@ -66,7 +66,7 @@ describe("Origen con la fuente cambiada", () => {
     expect(html).toContain("Datos que entrega");
     expect(html).toContain("Selección de la lista");
     expect(html).toContain("a3f2…19");
-    expect(html).toContain("selección aleatoria del 1 ago 2026");
+    expect(html).toContain("selección aleatoria del 1 ago");
     expect(html).toContain("Si la fuente cambia");
     expect(html).toContain("Estado en Cálculo de muestra");
   });

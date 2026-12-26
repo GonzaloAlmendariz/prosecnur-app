@@ -422,11 +422,11 @@ codif_config_export <- function(sid) {
   schema <- .codif_config_scalar(bundle$schema_version, "")
   if (!identical(schema, CODIF_CONFIG_SCHEMA_VERSION)) {
     stop_api(400, "E_CODIF_CONFIG_SCHEMA",
-             sprintf("Schema inválido: '%s'. Se espera '%s'.", schema, CODIF_CONFIG_SCHEMA_VERSION))
+             "El archivo no es una configuración exportada desde Codificación.")
   }
   vars <- bundle$variables
   if (is.null(vars) || !is.list(vars)) {
-    stop_api(400, "E_CODIF_CONFIG_VARIABLES", "El JSON debe incluir 'variables' como lista.")
+    stop_api(400, "E_CODIF_CONFIG_VARIABLES", "El archivo no es una configuración exportada desde Codificación.")
   }
   invisible(TRUE)
 }

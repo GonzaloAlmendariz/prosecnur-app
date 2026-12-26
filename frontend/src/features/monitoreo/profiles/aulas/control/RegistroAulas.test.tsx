@@ -57,8 +57,8 @@ describe("RegistroAulas", () => {
     expect(html).toContain("se corrige allí");
   });
   it("la fecha del parte se dice como el resto de la app", () => {
-    expect(fechaDelParte("2026-09-10 10:58")).toBe("10/09 10:58");
-    expect(fechaDelParte("2026-09-10")).toBe("10/09/26");
+    expect(fechaDelParte("2026-09-10 10:58")).toBe("10 set, 10:58");
+    expect(fechaDelParte("2026-09-10")).toBe("10 set");
     expect(fechaDelParte("sin fecha")).toBe("sin fecha");
   });
 });

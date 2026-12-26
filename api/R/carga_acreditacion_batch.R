@@ -192,18 +192,18 @@
       intake$revision < 1L || is.null(intake$family_id) || !nzchar(intake$family_id) ||
       !length(intake$entries)) {
     .acb_error(409, "E_ACREDITACION_BATCH_INTAKE",
-               "Primero guarda un processing_intake/v1 aprobado para los actores del corte.")
+               "Confirma primero el ingreso a Procesamiento de los públicos del corte.")
   }
   validation <- .processing_intake_validate_state(s, intake$entries, family_id = intake$family_id)
   if (!isTRUE(validation$valid)) {
     .acb_error(422, "E_ACREDITACION_BATCH_INTAKE_INVALID",
-               "El processing_intake contiene entradas bloqueadas.",
+               "El ingreso a Procesamiento tiene públicos bloqueados. Resuélvelos y vuelve a confirmarlo.",
                details = list(blockers = validation$blockers))
   }
   statuses <- vapply(validation$entries, function(entry) .acb_scalar(entry$status), character(1))
   if (any(statuses == "stale") || any(!statuses %in% c("instrument_ready", "materialized"))) {
     .acb_error(409, "E_ACREDITACION_BATCH_INTAKE_STALE",
-               "El processing_intake cambió o referencia una revisión de instrumento no vigente.")
+               "El ingreso a Procesamiento o su formulario cambiaron. Vuelve a confirmar el ingreso.")
   }
   intake_keys <- vapply(validation$entries, function(entry) .acb_scalar(entry$actor_key), character(1))
   # Un público todavía sin formulario no detiene a los demás: queda fuera del lote hasta que se le asigne uno.

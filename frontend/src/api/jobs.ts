@@ -178,10 +178,20 @@ export type JobSnapshot<T = unknown> = {
   error: string | Record<string, never>;
 };
 
+const oyentesDeJobs = new Set<(snap: JobSnapshot) => void>();
+
+/** Cada lectura de un job, venga del seguimiento que venga. Devuelve la desuscripción. */
+export function alLeerUnJob(oyente: (snap: JobSnapshot) => void): () => void {
+  oyentesDeJobs.add(oyente);
+  return () => { oyentesDeJobs.delete(oyente); };
+}
+
 export async function apiJobStatus<T = unknown>(id: string) {
-  return handle<JobSnapshot<T>>(
+  const snap = await handle<JobSnapshot<T>>(
     await apiFetch(`/api/jobs/${encodeURIComponent(id)}`, { headers: headers() })
   );
+  oyentesDeJobs.forEach((oyente) => oyente(snap as JobSnapshot));
+  return snap;
 }
 
 export async function apiJobCancel(id: string) {

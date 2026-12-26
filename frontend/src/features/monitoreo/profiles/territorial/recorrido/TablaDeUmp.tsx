@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { Download, Map as MapaIcono, Search } from "../../../../../vendor/lucide-react";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { PulsoInput } from "../../../../../components/PulsoInput";
@@ -110,18 +111,18 @@ export function TablaDeUmp({
         <table className="mon-umps-tabla">
           <thead>
             <tr>
-              <th scope="col">UMP</th>
+              <th scope="col"><Termino>UMP</Termino></th>
               <th scope="col">Distrito</th>
               <th scope="col">Manzana</th>
               <th scope="col" className="is-tipo">Tipo</th>
               <th scope="col" className="is-encuestador">Encuestador</th>
               {conPlanificado ? <th scope="col">Planificado</th> : null}
               {conDeclarado ? <th scope="col" title="Lo que declara campo en el Excel de asignación; no entra al avance">Declarado por campo</th> : null}
-              <th scope="col">Cuentan</th>
-              <th scope="col" className="is-num">En observación</th>
-              <th scope="col" className="is-cuota">Cuota</th>
-              {modelo.conOcurrencias ? <th scope="col" className="is-num">Efectivas / intentos</th> : null}
-              {modelo.conOcurrencias ? <th scope="col" className="is-num">Tasa efectiva</th> : null}
+              <th scope="col"><Termino>Efectivas</Termino></th>
+              <th scope="col" className="is-num"><Termino>En observación</Termino></th>
+              <th scope="col" className="is-cuota"><Termino>Cuota</Termino></th>
+              {modelo.conOcurrencias ? <th scope="col" className="is-num" title="Lo que declara el parte de campo">Efectivas del parte / intentos</th> : null}
+              {modelo.conOcurrencias ? <th scope="col" className="is-num">Tasa del parte</th> : null}
               {conCoordinacion ? <th scope="col" className="is-coordinacion">Coordinación</th> : null}
             </tr>
           </thead>
@@ -265,12 +266,12 @@ function CeldaDeclarada({ celda }: { celda: CeldaPlanificada | undefined }) {
     <td className="mon-umps-planificado" title={[d.fechas, d.contraste].filter(Boolean).join(". ") || undefined}>
       {d.estado ? <EstadoChip label={d.estado} tone={d.contraste ? "warn" : "info"} /> : null}
       {d.conteo ? (
-        <span className={`mon-umps-conteo${d.conteo.distinto ? " is-distinto" : ""}`} title="Efectivas que campo transcribe del consolidado, contra las válidas reportadas en la plataforma">
+        <span className={`mon-umps-conteo${d.conteo.distinto ? " is-distinto" : ""}`} title="Efectivas que campo transcribe del consolidado, contra las de la plataforma">
           {d.conteo.texto}
         </span>
       ) : null}
       {d.coordinacion ? (
-        <span className={`mon-umps-conteo${d.coordinacion.distinto ? " is-distinto" : ""}`} title="Efectivas que declara coordinación en su registro, contra las válidas de la plataforma. No se suman.">
+        <span className={`mon-umps-conteo${d.coordinacion.distinto ? " is-distinto" : ""}`} title="Efectivas que declara coordinación en su registro, contra las de la plataforma. No se suman.">
           {d.coordinacion.texto}
         </span>
       ) : null}

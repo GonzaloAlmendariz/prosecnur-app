@@ -89,7 +89,7 @@ test_that("kobo: un 200 con cuerpo ILEGIBLE no se lee como cero respuestas", {
   expect_equal(err$code, "E_KOBO_RESPUESTA_ILEGIBLE")
   expect_equal(err$status, 502)
   # Y dice la causa mas probable, que es lo que evita ir a mirar a Kobo.
-  expect_match(conditionMessage(err), "proxy o un portal", fixed = TRUE)
+  expect_match(conditionMessage(err), "un portal de acceso o un filtro", fixed = TRUE)
 })
 
 test_that("kobo: un cuerpo VACIO sigue siendo legitimo y no levanta nada", {

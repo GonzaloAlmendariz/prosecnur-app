@@ -4,6 +4,7 @@ import { ChevronDown, Database, Plus } from "lucide-react";
 import * as Select from "@radix-ui/react-select";
 import { useSession } from "../lib/SessionContext";
 import { apiEstudioActiveBaseSet, apiEstudioGet, type EstudioBase, type EstudioPayload } from "../api/client";
+import { AvisosDeTareas } from "../features/avisos/AvisosDeTareas";
 import ProjectIndicator from "../features/project/ProjectIndicator";
 import { useOptionalProjectShell } from "../features/project/ProjectShell";
 import { useProjectModules } from "../features/project/ProjectModulesContext";
@@ -715,6 +716,7 @@ export default function Layout() {
       {/* Correo > Seguimiento: "Quién respondió" antes de cada envío programado, desde cualquier módulo. */}
       <AntesDeCadaEnvioHost />
       <PaletaDeComandosHost />
+      <AvisosDeTareas />
       {/* Los portales (diálogos, sideovers, popovers) viven fuera del frame del
           módulo: heredan su acento desde lo que esto publica en <body>. */}
       <TonoDePortales modulo={activeModule} />

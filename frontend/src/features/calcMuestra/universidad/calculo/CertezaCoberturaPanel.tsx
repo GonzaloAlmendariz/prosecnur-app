@@ -8,6 +8,7 @@
  */
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { Termino } from "../../../../components/Termino";
 import { Info, Shuffle } from "../../../../vendor/lucide-react";
 import type { CalcMuestraAulasEstrato } from "../../../../api/client";
 import { fmtDec, fmtInt } from "../../sharedCore";
@@ -397,7 +398,7 @@ export function CertezaCoberturaPanel({
               <thead>
                 <tr>
                   <th>Facultad</th>
-                  <th>Cuota</th>
+                  <th><Termino>Cuota</Termino></th>
                   <th title="Cursos-horario elegibles del marco en esa facultad">Aulas del marco</th>
                   <th>Titulares (fórmula)</th>
                   <th title="Proporción de selecciones simuladas en las que ese número alcanza la cuota">

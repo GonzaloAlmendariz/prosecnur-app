@@ -45,10 +45,10 @@ describe("historia de una UMP", () => {
 
   it("cuatro capítulos en orden, cada uno con lo que cuenta al cerrarse", () => {
     expect(historia?.capitulos.map((capitulo) => [capitulo.numero, capitulo.tipo, capitulo.fecha, capitulo.cuentan])).toEqual([
-      [1, "jornada", "17/06", 2],
-      [2, "anulacion", "26/06", 0],
-      [3, "jornada", "28/06", 7],
-      [4, "subsanacion", "03/07", 8],
+      [1, "jornada", "17 jun", 2],
+      [2, "anulacion", "26 jun", 0],
+      [3, "jornada", "28 jun", 7],
+      [4, "subsanacion", "3 jul", 8],
     ]);
   });
 
@@ -63,9 +63,9 @@ describe("historia de una UMP", () => {
 
   it("la curva va día por día a la misma distancia y cuadra con lo que cuenta hoy", () => {
     expect(historia?.dias).toHaveLength(17);
-    expect(historia?.dias[0]).toEqual({ dia: "2026-06-17", rotulo: "17/06", cuentan: 2, capitulo: 1 });
-    expect(historia?.dias[1]).toMatchObject({ rotulo: "18/06", cuentan: 2, capitulo: null });
-    expect(historia?.dias.at(-1)).toMatchObject({ rotulo: "03/07", cuentan: 8, capitulo: 4 });
+    expect(historia?.dias[0]).toEqual({ dia: "2026-06-17", rotulo: "17 jun", cuentan: 2, capitulo: 1 });
+    expect(historia?.dias[1]).toMatchObject({ rotulo: "18 jun", cuentan: 2, capitulo: null });
+    expect(historia?.dias.at(-1)).toMatchObject({ rotulo: "3 jul", cuentan: 8, capitulo: 4 });
     expect(historia).toMatchObject({ meta: 8, cuentanHoy: 8, cuadra: true });
   });
 

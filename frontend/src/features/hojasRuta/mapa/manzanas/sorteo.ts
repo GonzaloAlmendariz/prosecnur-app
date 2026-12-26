@@ -1,4 +1,5 @@
 import type { HojasRutaIntegratedConfig, HojasRutaRouteSnapshot, HojasRutaSamplePreview } from "../../../../api/hojasRuta";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * Manzanas (sorteo) en la página del lienzo (U8). El borrador es un parche
@@ -77,7 +78,7 @@ export function firmasDeMuestra(sample: HojasRutaSamplePreview) {
 
 /** Lo mismo que guarda la página clásica en `ui_state.route_history` (buildRouteSnapshot). */
 export function instantaneaDeSorteo(sample: HojasRutaSamplePreview, config: HojasRutaIntegratedConfig, ahora: Date, id: string): HojasRutaRouteSnapshot {
-  const etiqueta = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(ahora);
+  const etiqueta = formatoFecha.fechaYHora(ahora);
   const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(n);
   const porDistrito = new Map<string, { ubigeo: string; distrito: string; n: number; manzanas: number; reemplazos: number }>();
   const fila = (ubigeo: string, distrito: string) => {

@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Info, X } from "lucide-react";
 
+import { Termino } from "../../../../../components/Termino";
 import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { focoDesdeTexto } from "../AulasCuotasResumen";
@@ -183,7 +184,7 @@ function TablaDeLaPestana({ tabla, enFoco, onQuitarFoco }: {
               <th scope="col">Código</th>
               <th scope="col">Facultad</th>
               <th scope="col" className="is-num">Elegibles</th>
-              <th scope="col" className="is-num">Efectivas</th>
+              <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
               <th scope="col" className="is-num">Prevista</th>
               <th scope="col" className="is-num">Observada</th>
               <th scope="col">Tasa</th>

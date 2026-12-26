@@ -1,6 +1,7 @@
 import { useMemo, useState, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 
+import { Termino } from "../../components/Termino";
 import { apiRecopiladoresSeed, type CollectionStatePayload, type CollectionUnit } from "../../api/recopiladores";
 import { agruparEnCadenas, ordenarPorCadenaOperativa } from "../../lib/cadenaOperativa";
 import { mensajeDeError } from "../../components/errorPresentation";
@@ -364,11 +365,11 @@ export function PlanSection({ payload, onState, origen, onIr, onCargando }: Prop
             <TableScroll data-qa-geometry-capacity="owned">
               <table className={`rec-plan-tabla${conDocente ? "" : " rec-plan-tabla--sin-docente"}`}>
                 <thead><tr>
-                  <th>Curso-horario</th>
+                  <th><Termino>Curso-horario</Termino></th>
                   <th>Curso</th>
                   {conDocente ? <th>Docente</th> : null}
                   <th className="rec-plan-num">Elegibles</th>
-                  <th>Reemplazos</th>
+                  <th><Termino>Reemplazos</Termino></th>
                 </tr></thead>
                 <tbody>
                   {pagination.items.flatMap((cadena) => {

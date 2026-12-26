@@ -684,7 +684,7 @@
   /* 6 nov 2026: sin restas fijas sobre 100vh (no conocían el alto real de la cabecera ni del pie y a ~823 px
      de alto la grilla se pasaba y aparecía scroll). La grilla toma el espacio que queda (flex) y reparte sus
      filas en partes iguales (1fr), con techo por fila para que en pantallas altas no queden tarjetas vacías. */
-  --home-fila-techo: 330px;
+  --home-fila-techo: 236px;
   --home-gap: 14px;
 }
 
@@ -728,13 +728,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   /* Piso = el de la tarjeta (densidad): si de verdad no cabe, la suite hace scroll; nunca se pisan. */
-  grid-auto-rows: minmax(222px, 1fr);
+  grid-auto-rows: minmax(182px, 1fr);
   align-content: start;
   gap: var(--home-gap);
   width: 100%;
   /* Toma el alto antes que los separadores del centrado: primero llenar filas hasta su techo. */
   flex: 10000 1 auto;
-  /* Piso = la suma de las filas (cada una minmax(222px, 1fr)). Con 0 la rejilla se encogía a 459 px en
+  /* Piso = la suma de las filas (cada una minmax(182px, 1fr)). Con 0 la rejilla se encogía a 459 px en
      1024x768 con siete módulos y las filas 3 y 4 quedaban debajo del pie; ahora la suite hace scroll. */
   min-height: min-content;
   max-height: calc(var(--home-filas, 2) * var(--home-fila-techo, 330px) + (var(--home-filas, 2) - 1) * var(--home-gap));
@@ -799,10 +799,10 @@
 /* Piso de legibilidad, no altura de diseño: el alto real lo reparte
    grid-auto-rows. Con 8 módulos en 2 filas el piso debe caber en la mitad del
    área visible (544px a 1280x720), por eso `dense` baja a 232px. */
-.home-mission-grid[data-density="spacious"] .home-mc-card { min-height: 238px; }
-.home-mission-grid[data-density="balanced"] .home-mc-card { min-height: 230px; }
+.home-mission-grid[data-density="spacious"] .home-mc-card { min-height: 182px; }
+.home-mission-grid[data-density="balanced"] .home-mc-card { min-height: 182px; }
 /* +22 px desde L31: el renglón de la siguiente acción, reservado en todas. */
-.home-mission-grid[data-density="dense"] .home-mc-card { min-height: 222px; }
+.home-mission-grid[data-density="dense"] .home-mc-card { min-height: 182px; }
 
 .home-mc-card:active { transform: scale(var(--mov-press-tarjeta, 0.985)); }
 
@@ -818,11 +818,11 @@
   flex: 1;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-height: inherit;
   border: 0;
-  padding: 15px 17px 14px;
+  padding: 13px 17px 11px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1191,11 +1191,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  /* Las filas crecen con la ventana (decisión del 5 nov) y la cifra no queda pegada a la cabecera (auditoría T13),
+  /* Las filas crecen con la ventana (decisión del 5 nov) con un respiro sobre la cifra (auditoría T13),
      pero arranca a la misma distancia de ella en todas las tarjetas: centrada, subía o bajaba según la tarjeta
      tuviera acción siguiente o una línea más de texto, y las cifras de una fila no quedaban a la misma altura. */
   justify-content: flex-start;
-  padding-block-start: clamp(4px, 4.5vh, 44px);
+  padding-block-start: clamp(0px, 1vh, 12px);
   gap: 5px;
   flex: 1;
   width: 100%;
@@ -2055,7 +2055,6 @@
   gap: 4px;
   align-items: center;
   min-height: 18px;
-  margin-top: var(--pulso-space-2);
   color: var(--home-mod-accent, var(--pulso-primary));
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
@@ -2184,19 +2183,18 @@
 
 /* Ventanas muy bajas (≤ 640 px, 6 nov 2026): a 1024×600 quedaban 432 px útiles y dos filas pedían 458 (la
    tarjeta medía 230 con 157 de contenido). La tarjeta se compacta —menos relleno y separación, sin la línea
-   descriptiva bajo el nombre del módulo, que ya lo identifica— y la fila baja su piso a 180 px: las dos filas
-   entran sin scroll. */
+   descriptiva bajo el nombre del módulo, que ya lo identifica— y la fila baja su piso. */
 @media (max-height: 640px) {
   .home-mission { --home-gap: 10px; }
   /* El piso de la fila es lo que pide su tarjeta más alta, no 180 fijos: con 180 la tarjeta de Formularios
      (descripción de dos renglones) y la de Monitoreo cortaban su pie por la mitad (8 dic). Si las dos filas
      no caben, desplaza .home-suite, que es el dueño del scroll. */
   .home-mission-grid { grid-auto-rows: minmax(min-content, 1fr); min-height: min-content; }
-  .home-mission-grid[data-density] .home-mc-card { min-height: 180px; }
+  .home-mission-grid[data-density] .home-mc-card { min-height: 158px; }
   .home-mission-grid .home-mc-enter { gap: 6px; padding: 10px 14px 9px; }
   .home-mission-grid .home-mc-tagline { display: none; }
   .home-mission-grid[data-density] .home-mc-head { min-height: max(28px, calc(var(--pulso-type-subtitle-size) * 1.25 + 23px)); }
   /* Una sola fila: la fila mide lo que pide su contenido más un respiro, no todo el alto; el sobrante va a los
      separadores del centro óptico. En ventanas altas las filas siguen creciendo (decisión del 5 nov). */
-  .home-mission-grid[data-filas="1"] { flex: 0 1 auto; grid-auto-rows: minmax(200px, auto); }
+  .home-mission-grid[data-filas="1"] { flex: 0 1 auto; grid-auto-rows: minmax(182px, auto); }
 }

@@ -528,7 +528,7 @@ test_that("GET matrix separa scope efectivo, identidad y precedencia de query", 
   expect_identical(snake_wins$template$identity_source, "template_id")
   invalid_scope <- request(list(scope = "legacy"))
   expect_identical(invalid_scope$error$code, "E_BAD_SLIDE_LAYOUT_SCOPE")
-  expect_match(invalid_scope$error$message, "scope debe ser")
+  expect_match(invalid_scope$error$tecnico, "scope debe ser")
 })
 
 .l7_sentinel_plan <- function() {

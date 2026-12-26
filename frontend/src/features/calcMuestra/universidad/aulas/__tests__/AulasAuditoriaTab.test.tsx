@@ -134,7 +134,7 @@ describe("AulasAuditoriaTab — vigencia de la selección", () => {
       'data-cifra-label="Firma del marco actual" data-cifra-value="marco-actu"',
     );
     expect(html).toContain(
-      'data-cifra-label="Marco actual generado" data-cifra-value="2026-08-01 14:35"',
+      'data-cifra-label="Marco actual generado" data-cifra-value="1 ago, 14:35"',
     );
   });
 
@@ -188,7 +188,7 @@ describe("AulasAuditoriaTab — vigencia de la selección", () => {
       'data-cifra-label="Firma usada por la selección" data-cifra-value="seleccion1"',
     );
     expect(html).toContain(
-      'data-cifra-label="Marco actual generado" data-cifra-value="2026-08-01 09:20"',
+      'data-cifra-label="Marco actual generado" data-cifra-value="1 ago, 09:20"',
     );
     expect(html).not.toContain('data-cifra-label="Firma del marco"');
     expect(html).not.toContain('data-cifra-label="Generado"');

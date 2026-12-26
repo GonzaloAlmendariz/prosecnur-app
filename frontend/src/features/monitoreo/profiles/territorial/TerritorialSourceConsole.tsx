@@ -59,6 +59,8 @@ import { useWaitForSourceSyncJob } from "./sync/pollSourceSync";
 import { EntregaEnBloque } from "../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../entregas/useEntrega";
 import "./buscadoresDeConciliacion.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { Fecha } from "../../../../components/Fecha";
 
 type TerritorialSourceTab = "form" | "filter" | "roster" | "reconciliation" | "history";
 type TerritorialSourceDeclaredUmpRow = NonNullable<MonitoreoTerritorialDashboard["ump_declared_summary"]>["rows"][number];
@@ -110,10 +112,7 @@ function normalizeSearch(value: unknown) {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return "Sin fecha";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
+  return value ? formatoFecha.fechaYHora(value) || value : "Sin fecha";
 }
 
 function phaseLabel(phase: MonitoreoTerritorialPhase) {
@@ -1080,7 +1079,7 @@ function TerritorialSourceConsoleImpl({
               <div><dt>Asset Kobo</dt><dd>{activeAssetUid ? shortenMiddle(activeAssetUid, 42) : "Sin asset definido"}</dd></div>
               <div><dt>Nombre</dt><dd>{activeAssetName || "Sin nombre"}</dd></div>
               <div><dt>Versión</dt><dd>{activeVersion || "Sin versión"}</dd></div>
-              <div><dt>Modificación</dt><dd>{formatDate(sourceCoherence?.date_modified)}</dd></div>
+              <div><dt>Modificación</dt><dd><Fecha valor={sourceCoherence?.date_modified}>{formatDate(sourceCoherence?.date_modified)}</Fecha></dd></div>
               <div><dt>Source ID</dt><dd>{phaseSource?.source_id || koboSource?.id || "Sin source_id"}</dd></div>
             </dl>
             <div className="mon-territorial-source-search">

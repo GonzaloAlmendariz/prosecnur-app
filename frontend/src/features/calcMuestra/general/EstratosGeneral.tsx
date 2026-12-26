@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
+import { Termino } from "../../../components/Termino";
 import type { CalcMuestraComponente, CalcMuestraEstrato } from "../../../api/calcMuestra";
 import { fmtInt, type ComponentePatch } from "../sharedCore";
 import { Panel } from "../../../components/Panel";
+import { CampoConUnidad } from "../campos/CampoConUnidad";
 import { NumberCell } from "../universidad/aulas";
 import {
   esProporcionValida,
   filasDelRepartoEnEstratos,
   filasDeEstratos,
-  leerProporcion,
   patchAgregar,
   patchProporcion,
   patchQuitar,
@@ -55,9 +55,7 @@ export function EstratosGeneralVista({
   const filas = filasDeEstratos(comp);
   const formulaN = comp.resultado?.formula_n;
   const pGlobal = comp.parametros.p;
-  const editar = (patch: ComponentePatch | null) => {
-    if (patch) onComponente(comp.id, patch);
-  };
+  const editar = (patch: ComponentePatch) => onComponente(comp.id, patch);
   const reparto = filasDelRepartoEnEstratos(comp);
 
   return (
@@ -88,7 +86,7 @@ export function EstratosGeneralVista({
             </caption>
             <thead>
               <tr>
-                <th scope="col">Estrato</th>
+                <th scope="col"><Termino>Estrato</Termino></th>
                 <th scope="col" className="cmg-num">N<sub>h</sub></th>
                 {conP && <th scope="col" className="cmg-num">p esperada</th>}
                 <th scope="col" className="cmg-num">Casos completos</th>
@@ -132,10 +130,16 @@ export function EstratosGeneralVista({
                   </td>
                   {conP && (
                     <td className="cmg-num">
-                      <CeldaProporcion
-                        estrato={e}
-                        pGlobal={pGlobal}
-                        onTexto={(texto) => editar(patchProporcion(comp, i, texto))}
+                      <CampoConUnidad
+                        clave="p"
+                        className="cmg-celda-p"
+                        etiqueta={`Proporción esperada de ${e.label}`}
+                        describedBy="cmg-estratos-ayuda"
+                        valor={esProporcionValida(e.p_facultad) ? e.p_facultad : null}
+                        sugerido={pGlobal}
+                        vaciable
+                        onNumero={(p) => editar(patchProporcion(comp, i, p))}
+                        onVacio={() => editar(patchProporcion(comp, i, null))}
                       />
                     </td>
                   )}
@@ -174,53 +178,5 @@ export function EstratosGeneralVista({
         </Panel>
       )}
     </>
-  );
-}
-
-/**
- * La p de un estrato. Guarda el borrador mientras se teclea («0.» no es aún
- * una proporción) y sólo escribe lo que el motor puede usar; vacío vuelve a
- * la p global, que es la que se ve como placeholder.
- */
-function CeldaProporcion({
-  estrato,
-  pGlobal,
-  onTexto,
-}: {
-  estrato: CalcMuestraEstrato;
-  pGlobal: number;
-  onTexto: (texto: string) => void;
-}) {
-  const guardada = esProporcionValida(estrato.p_facultad) ? String(estrato.p_facultad) : "";
-  const [borrador, setBorrador] = useState(guardada);
-  // «0.» o «0» son pasos hacia «0.3»: el error se dice al salir del campo.
-  const [editando, setEditando] = useState(false);
-  useEffect(() => {
-    setBorrador((actual) => (leerProporcion(actual).tipo === "invalida" ? actual : guardada));
-  }, [guardada]);
-  const invalida = !editando && leerProporcion(borrador).tipo === "invalida";
-  const id = `cmg-p-${estrato.id}`;
-  return (
-    <div className="cmg-celda-p">
-      <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        className="cmv2-table-input"
-        aria-label={`Proporción esperada de ${estrato.label}`}
-        aria-describedby={invalida ? `${id}-error` : "cmg-estratos-ayuda"}
-        aria-invalid={invalida ? true : undefined}
-        placeholder={Number.isFinite(pGlobal) ? String(pGlobal) : undefined}
-        value={borrador}
-        onFocus={() => setEditando(true)}
-        onBlur={() => setEditando(false)}
-        onChange={(ev) => {
-          const texto = ev.currentTarget.value;
-          setBorrador(texto);
-          onTexto(texto);
-        }}
-      />
-      {invalida && <small id={`${id}-error`} className="cmg-error-p">Entre 0 y 1, sin incluirlos.</small>}
-    </div>
   );
 }

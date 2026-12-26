@@ -49,16 +49,16 @@ const NADA: CollectionReseedDescartado = {
 describe("texto del diálogo", () => {
   it("dice qué entra y qué sale con su cifra y su sorteo", () => {
     const t = textoDelResembrado(HSVG, { plan_run_id: "sel_aulas_20260821160928_bf10d14c", unidades: 2400 });
-    expect(t.entra).toBe(`Entra el plan de la selección aleatoria del 21 ago 2026, 16:09: ${(2400).toLocaleString("es-PE")} unidades.`);
-    expect(t.sale).toContain("1 ago 2026");
+    expect(t.entra).toBe(`Entra el plan de la selección aleatoria del 21 ago, 16:09: ${(2400).toLocaleString("es-PE")} unidades.`);
+    expect(t.sale).toContain("1 ago");
     expect(t.sale).toContain((2373).toLocaleString("es-PE"));
   });
 
   it("pone el plan que entra y el que sale en filas para la tabla (M54)", () => {
     const t = textoDelResembrado(HSVG, { plan_run_id: "sel_aulas_20260821160928_bf10d14c", unidades: 2400 });
     expect(t.planes.map((f) => f.rotulo)).toEqual(["Entra", "Sale"]);
-    expect(t.planes[0]).toEqual({ rotulo: "Entra", seleccion: "21 ago 2026, 16:09", unidades: `${(2400).toLocaleString("es-PE")} unidades` });
-    expect(t.planes[1]?.seleccion).toContain("1 ago 2026");
+    expect(t.planes[0]).toEqual({ rotulo: "Entra", seleccion: "21 ago, 16:09", unidades: `${(2400).toLocaleString("es-PE")} unidades` });
+    expect(t.planes[1]?.seleccion).toContain("1 ago");
     expect(textoDelResembrado(null, null).planes).toEqual([{ rotulo: "Entra", seleccion: "La vigente", unidades: "" }]);
   });
 

@@ -1,6 +1,7 @@
 import { AlertCircle, RefreshCw } from "lucide-react";
 
 import "./estados.css";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * S3 · Falló (aulas.md, G6). Un error se dice con su código `E_*` y su
@@ -17,11 +18,8 @@ export function leerError(error: string): ErrorLeido {
   return { mensaje, codigo, errorId };
 }
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 function corteLegible(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(iso.trim());
-  if (!m) return iso.trim();
-  return `${Number(m[3])} ${MESES[Number(m[2]) - 1]}${m[4] ? ` a las ${Number(m[4])}:${m[5]}` : ""}`;
+  return formatoFecha.fechaYHora(formatoFecha.enLima(iso)) || iso.trim();
 }
 
 export function AvisoDeLecturaFallida({ error, corte, onReintentar }: {

@@ -19,6 +19,7 @@ import { CalendarRange } from "../../../vendor/lucide-react";
 import { lunesDelRango, modeloDelPlan, posicionEn, type FilaDelPublico, type TonoDeHito } from "./modeloPlanDelEstudio";
 import type { LecturaDelPlan } from "./usePlanDelEstudio";
 import "./planDelEstudio.css";
+import { Fecha } from "../../../components/Fecha";
 
 /** Un corte generado se pinta como un envío hecho, y uno por generar como una fecha pasada. */
 const LEYENDA: { tono: TonoDeHito; texto: string; conCortes?: string; soloCortes?: string }[] = [
@@ -91,7 +92,7 @@ export function PlanDelEstudio({ lectura, cortes, hoy: hoyDelMotor, publicos, hr
                 <span className="rec-plan-eje-vacio" />
                 <div className="rec-plan-pista">
                   {lunesDelRango(modelo.rango).map((d) => (
-                    <span key={d} className="rec-plan-semana" style={{ left: `${posicionEn(modelo.rango!, d) - 50 / modelo.rango!.dias}%` }}>{fechaCorta(d)}</span>
+                    <span key={d} className="rec-plan-semana" style={{ left: `${posicionEn(modelo.rango!, d) - 50 / modelo.rango!.dias}%` }}><Fecha valor={d}>{fechaCorta(d)}</Fecha></span>
                   ))}
                 </div>
               </div>

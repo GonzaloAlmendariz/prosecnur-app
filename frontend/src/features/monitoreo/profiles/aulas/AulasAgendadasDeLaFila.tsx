@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { Popover } from "../../../../components/Popover";
 import { fmt } from "./kpisDeAulas";
 import type { MonitoreoAulasAgendadaDeLaFila } from "../../../../api/monitoreo";
 import "./aulasAgendadasDeLaFila.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * «N agendados», con el detalle al hacer clic.
@@ -21,10 +23,7 @@ const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
 /** «2026-09-14» → «lun 14/09». Sin fecha legible, lo que venga. */
 function diaCorto(fecha: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
-  if (!m) return fecha || "sin fecha";
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return `${DIAS[d.getDay()]} ${m[3]}/${m[2]}`;
+  return formatoFecha.fechaDia(fecha) || fecha || "sin fecha";
 }
 
 function hoyIso(): string {
@@ -130,7 +129,7 @@ export function DetalleDeAgendadas({ total, agendadas, nivel }: {
         <thead>
           <tr>
             <th>Cuándo</th>
-            <th>Curso-horario</th>
+            <th><Termino>Curso-horario</Termino></th>
             {modoNivel ? niveles.map((k) => (
               <th key={k} className="es-num" data-foco={k === String(nivel) ? "" : undefined}>Niv. {k}</th>
             )) : (

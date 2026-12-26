@@ -175,6 +175,6 @@ describe("chequeos de Campaña en la revisión", () => {
   it("tienen rótulo y muestran su razón", () => {
     expect(rotuloDeChequeo(chk("campana_footer_contrast", "page_bg"))).toBe("El pie se lee sobre el fondo");
     expect(cifraDeChequeo(chk("campana_text_contrast", "page_bg"))).toBe("cuesta leerlo");
-    expect(tituloDeChequeo(chk("campana_text_contrast", "page_bg"))).toBe("Contraste 3,1:1");
+    expect(tituloDeChequeo(chk("campana_text_contrast", "page_bg"))).toBe("Contraste 3.1:1");
   });
 });

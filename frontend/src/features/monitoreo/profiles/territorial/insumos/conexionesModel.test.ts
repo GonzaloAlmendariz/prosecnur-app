@@ -44,9 +44,9 @@ describe("Insumos › Conexiones", () => {
       { id: "respuestas", rotulo: "Respuestas", valor: "1,697" },
       { id: "preguntas", rotulo: "Preguntas", valor: "79" },
       { id: "opciones", rotulo: "Opciones", valor: "61" },
-      { id: "ultima-lectura", rotulo: "Última lectura", valor: "09/07 07:24" },
-      { id: "ficha-leida", rotulo: "Ficha leída", valor: "18/06 15:53" },
-      { id: "fase-desde", rotulo: "Fase desde", valor: "12/06 05:00" },
+      { id: "ultima-lectura", rotulo: "Última lectura", valor: "9 jul, 07:24" },
+      { id: "ficha-leida", rotulo: "Ficha leída", valor: "18 jun, 15:53" },
+      { id: "fase-desde", rotulo: "Fase desde", valor: "12 jun, 05:00" },
     ]);
   });
 

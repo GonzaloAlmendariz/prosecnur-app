@@ -659,7 +659,7 @@
 
 .monitoreo_kobo_asset_detail <- function(asset_uid, token, base_url) {
   uid <- trimws(as.character(asset_uid %||% "")[1])
-  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Falta asset_uid de Kobo.")
+  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Elige un formulario de KoboToolbox.")
   url <- sprintf(
     "%s/api/v2/assets/%s/?format=json",
     .kobo_api_trim_base_url(base_url),
@@ -670,7 +670,7 @@
 
 .monitoreo_kobo_deployment_detail <- function(asset_uid, token, base_url) {
   uid <- trimws(as.character(asset_uid %||% "")[1])
-  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Falta asset_uid de Kobo.")
+  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Elige un formulario de KoboToolbox.")
   url <- sprintf(
     "%s/api/v2/assets/%s/deployment/?format=json",
     .kobo_api_trim_base_url(base_url),
@@ -1427,7 +1427,7 @@
   }
   if (identical(scope, "code_legacy")) response_id <- ""
   if (identical(scope, "response") && !nzchar(response_id)) {
-    stop_api(400, "E_ENUMERATOR_RECONCILE_RESPONSE_ID", "Falta response_id para conciliar solo esta respuesta.")
+    stop_api(400, "E_ENUMERATOR_RECONCILE_RESPONSE_ID", "Elige la respuesta que quieres conciliar.")
   }
 
   current <- .monitoreo_territorial_normalize_code_reconciliation(
@@ -1515,7 +1515,7 @@
   }
   if (identical(scope, "ump_value")) response_id <- ""
   if (identical(scope, "response") && !nzchar(response_id)) {
-    stop_api(400, "E_TERRITORIAL_UMP_RECONCILE_RESPONSE_ID", "Falta response_id para conciliar solo esta respuesta.")
+    stop_api(400, "E_TERRITORIAL_UMP_RECONCILE_RESPONSE_ID", "Elige la respuesta que quieres conciliar.")
   }
 
   current <- .monitoreo_territorial_normalize_ump_reconciliation(
@@ -2212,7 +2212,7 @@
   kind <- source$kind
   if (identical(kind, "surveymonkey")) {
     token <- .connections_token_require("surveymonkey", sid)
-    if (!nzchar(source$survey_id)) stop_api(400, "E_SM_SURVEY", "Falta survey_id de SurveyMonkey.")
+    if (!nzchar(source$survey_id)) stop_api(400, "E_SM_SURVEY", "Elige una encuesta de SurveyMonkey.")
     details <- tryCatch(
       sm_api_fetch_survey_details(source$survey_id, token, base_url = source$base_url %||% "https://api.surveymonkey.com/v3"),
       error = function(e) stop_api(400, "E_SM_API_FAILED", conditionMessage(e))
@@ -2225,7 +2225,7 @@
     )
   } else if (identical(kind, "kobo")) {
     profile_id <- .monitoreo_scalar(source$connection_profile_id %||% source$profile_id, "")
-    if (!nzchar(source$asset_uid)) stop_api(400, "E_KOBO_ASSET", "Falta asset_uid de Kobo.")
+    if (!nzchar(source$asset_uid)) stop_api(400, "E_KOBO_ASSET", "Elige un formulario de KoboToolbox.")
     base_url <- .monitoreo_scalar(source$base_url, "")
     if (!nzchar(base_url)) base_url <- .connections_profile_base_url("kobo", profile_id)
     if (!nzchar(base_url)) base_url <- kobo_api_default_base_url()
@@ -2238,10 +2238,10 @@
   } else if (identical(kind, "google_sheets")) {
     binding <- source$sheet_binding %||% list()
     if (!nzchar(.monitoreo_scalar(binding$spreadsheet_id, ""))) {
-      stop_api(400, "E_SHEETS_SPREADSHEET", "Falta spreadsheet_id de Google Sheets.")
+      stop_api(400, "E_SHEETS_SPREADSHEET", "Elige un libro de Google Sheets.")
     }
     if (!nzchar(.monitoreo_scalar(binding$sheet_name, ""))) {
-      stop_api(400, "E_SHEETS_TAB", "Falta sheet_name de Google Sheets.")
+      stop_api(400, "E_SHEETS_TAB", "Elige una hoja del libro de Google Sheets.")
     }
     list(
       ok = TRUE,
@@ -2988,10 +2988,10 @@ mount_monitoreo <- function(pr) {
       monitoreo_sheets_oauth_status()
     })) |>
     plumber::pr_post("/api/monitoreo/sheets/connect", wrap_endpoint(function(req, res, ...) {
-      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas. Usa /api/connections/google_sheets/oauth.")
+      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas.")
     })) |>
     plumber::pr_post("/api/monitoreo/sheets/oauth/exchange", wrap_endpoint(function(req, res, ...) {
-      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas. Usa /api/connections/google_sheets/oauth.")
+      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas.")
     })) |>
     plumber::pr_get("/api/monitoreo/sheets/oauth/callback", function(req, res, code = NULL, state = NULL, error = NULL, ...) {
       "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Autorización movida a Ajustes</h1><p>Vuelve a Prosecnur, abre Ajustes, Cuentas conectadas y autoriza Google Sheets desde ahí.</p></body>"
@@ -3603,7 +3603,7 @@ mount_monitoreo <- function(pr) {
 	    })) |>
     plumber::pr_post("/api/monitoreo/territorial/enumerators/upload", wrap_endpoint(function(req, res, file = NULL, code_var = NULL, ump_var = NULL, code_format = NULL, ...) {
       sid <- .monitoreo_session(req, res)
-      if (is.null(file)) stop_api(400, "E_NO_FILE_FIELD", "Falta el campo 'file' con el Excel de encuestadores.")
+      if (is.null(file)) stop_api(400, "E_NO_FILE_FIELD", "Elige el Excel de encuestadores.")
       extracted <- if (is.raw(file)) {
         list(bytes = file, original = "encuestadores.xlsx")
       } else if (is.list(file) && length(file) >= 1 && is.raw(file[[1]])) {
@@ -4841,7 +4841,7 @@ mount_monitoreo <- function(pr) {
       payload <- parsed$decision %||% parsed
       response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
       action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
-      if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decisión.")
+      if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Elige el caso sobre el que decides.")
       if (!action %in% .monitoreo_acreditacion_acciones_de_caso) {
         stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded, include_with_caveat o undo.")
       }
@@ -5187,7 +5187,7 @@ mount_monitoreo <- function(pr) {
       if (nzchar(fid)) {
         meta <- (s$files %||% list())[[fid]]
         if (is.null(meta) || !nzchar(as.character(meta$path %||% ""))) {
-          stop_api(404, "E_AULAS_LIBRO_FILE_ID", "El file_id no corresponde a un archivo de la sesión.")
+          stop_api(404, "E_AULAS_LIBRO_FILE_ID", "El archivo subido ya no está disponible. Vuelve a elegirlo.")
         }
         ruta <- as.character(meta$path)
       } else {
@@ -5195,7 +5195,7 @@ mount_monitoreo <- function(pr) {
         ruta <- .monitoreo_scalar(parsed$path, "")
       }
       if (!nzchar(ruta)) {
-        stop_api(400, "E_AULAS_LIBRO_SIN_ORIGEN", "Indica el file_id del libro a importar.")
+        stop_api(400, "E_AULAS_LIBRO_SIN_ORIGEN", "Elige el libro de Excel que quieres importar.")
       }
       out <- aulas_libro_importar_en_sesion(sid, ruta)
       saved_project <- .monitoreo_mark_project_dirty_if_open(sid)
@@ -5251,7 +5251,7 @@ mount_monitoreo <- function(pr) {
         meta <- (s$files %||% list())[[fid]]
         if (is.null(meta) || !nzchar(as.character(meta$path %||% ""))) {
           stop_api(404, "E_AULAS_PADRON_FILE_ID",
-                   "El file_id no corresponde a un archivo de la sesión.")
+                   "El archivo subido ya no está disponible. Vuelve a elegirlo.")
         }
         ruta <- as.character(meta$path)
       } else {
@@ -5259,7 +5259,7 @@ mount_monitoreo <- function(pr) {
       }
       if (!nzchar(ruta)) {
         stop_api(400, "E_AULAS_PADRON_SIN_ORIGEN",
-                 "Indica el file_id del excel de matriculados del que sale el padrón.")
+                 "Elige el Excel de matriculados del que sale el padrón.")
       }
       # Todo con `[[`: el `$` parcial-matchea y este body viene del cliente.
       filtro <- list(
@@ -5363,7 +5363,7 @@ mount_monitoreo <- function(pr) {
         meta <- (s$files %||% list())[[fid]]
         if (is.null(meta) || !nzchar(as.character(meta$path %||% ""))) {
           stop_api(404, "E_AULAS_DISPONIBILIDAD_FILE_ID",
-                   "El file_id no corresponde a un archivo de la sesión.")
+                   "El archivo subido ya no está disponible. Vuelve a elegirlo.")
         }
         ruta <- as.character(meta$path)
       } else {
@@ -5372,7 +5372,7 @@ mount_monitoreo <- function(pr) {
       }
       if (!nzchar(ruta)) {
         stop_api(400, "E_AULAS_DISPONIBILIDAD_SIN_ORIGEN",
-                 "Indica el file_id del excel de disponibilidad a importar.")
+                 "Elige el Excel de disponibilidad que quieres importar.")
       }
       disp <- carga_disponibilidad_aplicadores(ruta)
       session_set(sid, "monitoreo_aulas_disponibilidad", disp)

@@ -23,6 +23,7 @@
  */
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Termino } from "../../../../../../components/Termino";
 import { fmtInt } from "../../../../sharedCore";
 import { discountModeDetalle, discountModeLabel } from "../../descuentoRepetidosModel";
 import { RELATO_BOLAS_MAX, type RelatoEscenaSorteo, type RelatoPasoSorteo } from "../relatoModel";
@@ -436,7 +437,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
           <table className="cmv2-relato-tabla">
             <thead>
               <tr>
-                <th scope="col">Estrato</th>
+                <th scope="col"><Termino>Estrato</Termino></th>
                 <th scope="col" className="is-num">Elegibles</th>
                 <th scope="col" className="is-num">Seleccionados</th>
               </tr>

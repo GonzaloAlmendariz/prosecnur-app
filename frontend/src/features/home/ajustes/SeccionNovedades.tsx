@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ORDEN_DE_AREAS, type AreaDeNota, type CambioDeVersion, type ReleaseNote } from "../releaseNotes";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 /** Versiones que se muestran abiertas; las anteriores quedan detrás de "Ver versiones anteriores". */
 const VISIBLES = 3;
@@ -19,9 +20,7 @@ const TONO_DE_AREA: Record<AreaDeNota, string> = {
 };
 
 export function fechaLarga(iso: string): string {
-  const fecha = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(fecha.getTime())) return iso;
-  return fecha.toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" });
+  return formatoFecha.fechaCompleta(iso) || iso;
 }
 
 /** Los cambios de una versión agrupados por área, en el orden del recorrido de un estudio. */

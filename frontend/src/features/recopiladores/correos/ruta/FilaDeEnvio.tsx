@@ -13,6 +13,7 @@ import { Alert } from "../../../../components/Alert";
 import { pedirConfirmacion } from "../../../../components/ConfirmarAccion";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { PulsoButton, PulsoButtonEnlace } from "../../../../components/PulsoButton";
+import { Fecha } from "../../../../components/Fecha";
 import { fechaConHora, fechaCorta } from "../../../../lib/formatoFecha";
 import { ExternalLink, FilePen, Trash2 } from "../../../../vendor/lucide-react";
 import { paraActualizar, useQuienRespondioAlDia } from "../useQuienRespondioAlDia";
@@ -100,7 +101,7 @@ export function FilaDeEnvio({ envio, estado, bloqueado, onCambio, children }: Pr
     <li className="rec-ruta-envio">
       <div className="rec-ruta-envio-cabeza">
         <span className="rec-ruta-envio-nombre">{envio.label}</span>
-        {envio.date ? <span className="rec-ruta-envio-fecha">{fechaCorta(envio.date)}</span> : null}
+        {envio.date ? <span className="rec-ruta-envio-fecha"><Fecha valor={envio.date}>{fechaCorta(envio.date)}</Fecha></span> : null}
         <EstadoChip {...chipDelBorrador(envio)} />
       </div>
       {situacion === "salio" ? null : <p className="rec-ruta-nota">{destinatarios.texto}</p>}

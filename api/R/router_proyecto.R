@@ -33,7 +33,7 @@ mount_proyecto <- function(pr) {
         # Sin path en el body: usar el project_path actual (save = save in place).
         if (is.null(s$project_path) || !nzchar(s$project_path)) {
           stop_api(400, "E_NO_PATH",
-                   "Pasa 'path' en el body o abre un proyecto antes de guardar.")
+                   "No hay un proyecto abierto. Elige dónde guardarlo.")
         }
         requested_path <- s$project_path
       }
@@ -64,7 +64,7 @@ mount_proyecto <- function(pr) {
 
       requested_target <- as.character(target_path %||% body$target_path %||% body$targetPath %||% body$path %||% NA_character_)
       if (is.na(requested_target) || !nzchar(requested_target)) {
-        stop_api(400, "E_NO_TARGET_PATH", "Pasa 'target_path' en el body con la ruta de la copia .pulso.")
+        stop_api(400, "E_NO_TARGET_PATH", "Elige dónde guardar la copia del proyecto.")
       }
       if (!grepl("\\.pulso$", requested_target, ignore.case = TRUE)) {
         requested_target <- paste0(requested_target, ".pulso")
@@ -151,7 +151,7 @@ mount_proyecto <- function(pr) {
       } else list()
       src_path <- as.character(path %||% body$path %||% NA_character_)
       if (is.na(src_path) || !nzchar(src_path)) {
-        stop_api(400, "E_NO_PATH", "Pasa 'path' en el body con la ruta al .pulso a abrir.")
+        stop_api(400, "E_NO_PATH", "Elige el proyecto que quieres abrir.")
       }
       # La preparación del proyecto anterior no compite con la apertura del nuevo ni escribe después en su sesión.
       if (file.exists(src_path)) .project_warmup_cancelar(session_header(req))
@@ -262,12 +262,12 @@ mount_proyecto <- function(pr) {
       s <- session_get(sid)
       if (is.null(s$project_path) || !nzchar(s$project_path)) {
         stop_api(409, "E_NO_PROJECT",
-                 "No hay un proyecto .pulso abierto. Usa /api/project/open primero, o descarga el archivo en modo efímero.")
+                 "No hay un proyecto abierto. Ábrelo o guárdalo primero.")
       }
       meta <- s$files[[file_id]]
       if (is.null(meta) || is.null(meta$path) || !file.exists(meta$path)) {
         stop_api(404, "E_FILE_NOT_FOUND",
-                 sprintf("El file_id %s no está disponible en disco.", file_id))
+                 "El archivo subido ya no está disponible. Vuelve a elegirlo.")
       }
       final_name <- .entregable_archivo_limpio(filename, meta$ext %||% tools::file_ext(meta$path))
       if (!nzchar(final_name)) {
@@ -317,7 +317,7 @@ mount_proyecto <- function(pr) {
       meta <- s$files[[file_id]]
       if (is.null(meta) || is.null(meta$path) || !file.exists(meta$path)) {
         stop_api(404, "E_FILE_NOT_FOUND",
-                 sprintf("El file_id %s no está disponible en disco.", file_id))
+                 "El archivo subido ya no está disponible. Vuelve a elegirlo.")
       }
       if (!nzchar(tools::file_ext(target_path)) && !is.null(meta$ext) && nzchar(meta$ext)) {
         target_path <- paste0(target_path, ".", meta$ext)

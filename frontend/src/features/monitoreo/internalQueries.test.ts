@@ -459,7 +459,7 @@ describe("internalQueries", () => {
     });
     const options = internalQueryOptions(normalized.cases);
 
-    expect(formatInternalQueryDateLabel("2026-06-05")).toBe("5 junio");
+    expect(formatInternalQueryDateLabel("2026-06-05")).toBe("5 jun");
     expect(formatInternalQueryDateAxisLabel("05/06/2026")).toBe("5 jun");
     expect(formatInternalQueryDateLabel("")).toBe("Sin fecha");
     expect(options.dates).toEqual(["2026-06-05", "2026-06-08", "Sin fecha"]);

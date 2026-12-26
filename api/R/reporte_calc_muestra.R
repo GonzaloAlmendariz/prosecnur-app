@@ -27,11 +27,11 @@ reporte_calc_muestra <- function(estudio, output_file,
 
   if (!requireNamespace("quarto", quietly = TRUE)) {
     stop_api(500, "E_NO_QUARTO_PKG",
-             "El paquete `quarto` es necesario para generar el reporte.")
+             "El reporte necesita Quarto y esta instalación no lo trae. Reinstala la app.")
   }
   if (!nzchar(Sys.which("quarto"))) {
     stop_api(500, "E_NO_QUARTO_CLI",
-             "No se encontró el ejecutable `quarto` en el sistema.")
+             "El reporte necesita Quarto y no está instalado en esta computadora. Se descarga en quarto.org.")
   }
 
   modo <- estudio$modo_trabajo %||% "estimacion_preliminar"
@@ -118,7 +118,7 @@ reporte_calc_muestra <- function(estudio, output_file,
     )
   } else {
     stop_api(500, "E_QUARTO_OLD",
-             "Versión de `quarto` muy antigua: falta `execute_params`.")
+             "La versión de Quarto de esta computadora es antigua. Actualízala desde quarto.org.")
   }
   if ("quiet" %in% qr_formals) render_args$quiet <- isTRUE(quiet)
   if ("output_dir" %in% qr_formals) render_args$output_dir <- tmp_root
@@ -132,7 +132,7 @@ reporte_calc_muestra <- function(estudio, output_file,
   }
   if (!isTRUE(file.copy(rendered_file, output_file, overwrite = TRUE))) {
     stop_api(500, "E_COPY_FAIL",
-             "No se pudo copiar el reporte renderizado a output_file.")
+             "El reporte se generó, pero no se pudo guardar. Revisa que la carpeta exista y que el archivo no esté abierto.")
   }
 
   if (!is.null(progress_path)) {

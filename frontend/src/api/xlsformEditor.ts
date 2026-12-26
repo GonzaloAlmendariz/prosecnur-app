@@ -72,6 +72,10 @@ export type XlsformFormPublication = {
    * acto sin efecto visible para el usuario.
    */
   bound_bases: XlsformPublicationBoundBase[];
+  /** Hay respuestas de este formulario, o pudo haberlas en la plataforma: sus códigos ya no se cambian sin costo. */
+  con_respuestas?: boolean;
+  /** Versión guardada al actualizar el cuestionario con otro archivo. */
+  version_anterior?: { archivo: string; guardada_en: string } | null;
   can_publish: boolean;
   can_delete: boolean;
 };
@@ -315,9 +319,31 @@ export function normalizeXlsformFormPublication(value: unknown): XlsformFormPubl
     blockers,
     warnings,
     bound_bases: boundBases,
+    con_respuestas: v.con_respuestas !== false,
+    version_anterior: versionAnterior(v.version_anterior),
     can_publish: typeof v.can_publish === "boolean" ? v.can_publish : canPublishDefault,
     can_delete: typeof v.can_delete === "boolean" ? v.can_delete : latestRevision == null,
   };
+}
+
+function versionAnterior(value: unknown): { archivo: string; guardada_en: string } | null {
+  const v = (value ?? null) as Record<string, unknown> | null;
+  return typeof v?.guardada_en === "string" && v.guardada_en ? { archivo: typeof v.archivo === "string" ? v.archivo : "", guardada_en: v.guardada_en } : null;
+}
+
+export async function apiGuardarVersionAnterior(id: string, workbook: XlsformEditorWorkbook, archivo: string): Promise<void> {
+  await handle(await apiFetch(`/api/xlsform-editor/forms/${encodeURIComponent(id)}/version-anterior`, {
+    method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify({ workbook, archivo }),
+  }));
+}
+
+export async function apiVersionAnterior(id: string): Promise<{ workbook: XlsformEditorWorkbook; archivo: string }> {
+  const r = await handle<{ workbook?: unknown; archivo?: unknown }>(
+    await apiFetch(`/api/xlsform-editor/forms/${encodeURIComponent(id)}/version-anterior`, { method: "GET", headers: headers() }),
+  );
+  const workbook = normalizePersistedXlsformWorkbook(r.workbook);
+  if (!workbook) throw new Error("La versión anterior no se pudo leer.");
+  return { workbook, archivo: typeof r.archivo === "string" ? r.archivo : "" };
 }
 
 /** `saved_at` del backend a milisegundos. Llega como número (lo que sella el

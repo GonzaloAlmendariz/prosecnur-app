@@ -16,7 +16,7 @@ mount_hojas_ruta_vista_previa <- function(pr) {
       sid <- session_header(req)
       parsed <- .hojas_ruta_parse_body(req)
       id <- trimws(as.character(parsed$id_manzana %||% "")[1])
-      if (is.na(id) || !nzchar(id)) stop_api(400, "E_BAD_REQUEST", "Falta el id_manzana de la UMP.")
+      if (is.na(id) || !nzchar(id)) stop_api(400, "E_BAD_REQUEST", "Elige una UMP.")
       formato <- tolower(trimws(as.character(parsed$formato %||% "png")[1]))
       if (!formato %in% c("png", "pdf")) stop_api(400, "E_BAD_REQUEST", "El formato debe ser \"png\" o \"pdf\".")
       guardada <- .hojas_ruta_vp_requiere_muestra(sid)

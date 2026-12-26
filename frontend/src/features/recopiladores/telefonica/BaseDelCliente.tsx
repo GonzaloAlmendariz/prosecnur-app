@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
+import { Termino } from "../../../components/Termino";
 import {
   apiMaterialTelefonicaBaseCliente,
   apiMaterialTelefonicaColumnasBaseCliente,
@@ -376,7 +377,7 @@ function ColumnasLeidas({ base }: { base: Base }) {
       <dt>Nombre</dt><dd><Columnas nombres={delNombre} /></dd>
       <dt>Teléfonos</dt><dd><Columnas nombres={[...new Set(telefonos)]} /></dd>
       {base.origen_supuesto ? null : <><dt>Muestra o respaldo</dt><dd><Columnas nombres={[nombre("Origen")]} /></dd></>}
-      <dt>Estratos</dt><dd><Columnas nombres={base.estratos.map(nombre)} /></dd>
+      <dt><Termino>Estratos</Termino></dt><dd><Columnas nombres={base.estratos.map(nombre)} /></dd>
       <dt>Sin uso</dt><dd><Columnas nombres={base.otras_columnas.filter((c) => !delNombre.includes(c))} /></dd>
     </dl>
   );

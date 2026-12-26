@@ -1,3 +1,5 @@
+import * as formatoFecha from "../../../../lib/formatoFecha";
+
 /**
  * El eje de días que comparten los dos gráficos temporales de Resumen.
  *
@@ -34,7 +36,7 @@ export type DiaDelEje = {
   pasado: boolean;
 };
 
-const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const diaMes = (iso: string) => formatoFecha.fechaCorta(iso.slice(0, 10)) || iso;
 
 /** En UTC como el resto del perfil: con hora local, un cambio de día se corre. */
 function siguiente(iso: string): string {

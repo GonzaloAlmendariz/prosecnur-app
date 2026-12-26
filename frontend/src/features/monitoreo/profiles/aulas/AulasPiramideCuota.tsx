@@ -4,6 +4,7 @@ import type { MonitoreoRow } from "../../../../api/monitoreo";
 import { piramideDeCuota, type LadoDeCuota } from "./piramideDeCuota";
 import type { FocoDeCuota } from "./AulasCuotasResumen";
 import { fmt } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * La cuota de sexo por facultad, enfrentada como una pirámide.
@@ -17,11 +18,8 @@ import { fmt } from "./kpisDeAulas";
  * Barras en CSS, sin Plotly: son doce barras y esta pestaña ya carga bastante.
  */
 
-/** `2026-08-24` → `24/08`. */
-const dm = (iso: string) => {
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? `${m[3]}/${m[2]}` : iso;
-};
+/** "2026-08-24" a "24 ago". */
+const dm = (iso: string) => formatoFecha.fechaCorta(iso) || iso;
 
 /**
  * Lo que hay que leer de esta celda, en tres palabras.

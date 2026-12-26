@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { CampoFecha } from "../../../../components/CampoFecha";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -104,6 +105,7 @@ import { Calendario } from "./modelo/Calendario";
 import { Salvedades, type FilaDeSalvedad } from "./control/Salvedades";
 import { Ritmo } from "./avance/Ritmo";
 import { SalidasTelefonicas } from "./avance/SalidasTelefonicas";
+import { corteDeLaHoja } from "../../core/barraComun";
 import { chipsDeCabecera, pestanaConLienzo, rotuloEnLaPestana, corteCorto, estadoDelModo, indicadoresDelModo, insigniasDelModo, useResumenDelModo } from "./navegacion/barraTelefonica";
 import { useRegistrarPestanasMonitoreo } from "../../useRegistrarPestanas";
 import { buildCaseCrossingExplanation } from "../../core/acreditacionActorCases";
@@ -306,6 +308,8 @@ import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptV
 import { useSubvistaEnFoco } from "../../core/subvistaEnFoco";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
 import { FiltroDeEfectiva } from "./insumos/FiltroDeEfectiva";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { Fecha } from "../../../../components/Fecha";
 const VISTAS_DE_SUPERVISION = ["tiempo", "muestra", "prioridad"] as const;
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 export { TELEFONICO_VISIBLE_PHONE_TABS, TELEFONICO_VISIBLE_ADVANCE_TABS } from "./telefonicoBase";
@@ -1702,17 +1706,12 @@ type AcreditacionCalendarReportRow = {
   isException: boolean;
 };
 
-const CALENDAR_DATE_FORMATTER = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short" });
-const CALENDAR_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("es-PE", { weekday: "short" });
-
 function formatCalendarDateLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_DATE_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.fechaCorta(parseCalendarIsoDate(value));
 }
 
 function formatCalendarWeekdayLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_WEEKDAY_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.diaDeLaSemana(parseCalendarIsoDate(value));
 }
 
 function calendarReportScheduleRows(phase: MonitoreoStrategyPhase): AcreditacionCalendarReportRow[] {
@@ -3634,16 +3633,7 @@ function phoneTimeCategoryLabel(status: AcreditacionPhoneTimeCase["status"]) {
 
 function phoneTimeDateLabel(value: string) {
   const raw = String(value || "").trim();
-  const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const date = dateOnly
-    ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
-    : new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw || "Sin fecha";
-  return new Intl.DateTimeFormat("es-PE", {
-    day: "2-digit",
-    month: "short",
-    timeZone: dateOnly ? "UTC" : undefined,
-  }).format(date).replace(".", "");
+  return formatoFecha.fechaCorta(raw) || raw || "Sin fecha";
 }
 
 function phoneTimeCaseContextLabel(item: AcreditacionPhoneTimeCase) {
@@ -4455,9 +4445,7 @@ type AcreditacionPhoneNoAnswerCase = {
 function phoneCaseDateLabel(row: Record<string, unknown>) {
   const raw = phoneRowValue(row, ["Fecha"], "");
   if (!raw || normalizeSourceMatch(raw).includes("sin fecha")) return "";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(raw) || raw;
 }
 
 function phoneNoAnswerCaseFromRow(row: Record<string, unknown>, index: number, ownerKey: string): AcreditacionPhoneNoAnswerCase {
@@ -4519,8 +4507,8 @@ function AcreditacionPhoneTimeWorkbench({
           </strong>
           <p>
             {pendingReview
-              ? `De ${formatMetric(model.totalEffective)} entrevistas completas, estas duraron menos de lo esperado.`
-              : `Las ${formatMetric(model.totalEffective)} entrevistas completas duraron lo esperado.`}
+              ? `De ${formatMetric(model.totalEffective)} efectivas, estas duraron menos de lo esperado.`
+              : `Las ${formatMetric(model.totalEffective)} efectivas duraron lo esperado.`}
             {model.missing ? ` ${formatMetric(model.missing)} no tienen duración registrada.` : ""}
           </p>
         </div>
@@ -4663,7 +4651,7 @@ function AcreditacionPhoneSupervisionTimeControl({ model }: { model: Acreditacio
       <header className="mon-phone-ops-head mon-phone-time-control-head">
         <div>
           <span><Table2 size={13} /> Duración de las entrevistas</span>
-          <strong>Cuánto duró cada entrevista completa</strong>
+          <strong>Duración de cada efectiva</strong>
           <small>Una entrevista muy corta puede indicar que se saltaron preguntas. No cambia el estado de la llamada.</small>
         </div>
         {/* Cuántas hay que mirar, no cuántas filas se pintaron. */}
@@ -4867,7 +4855,7 @@ function AcreditacionPhoneQualityAlertsPanel({
           <strong><ShieldAlert size={16} /> Observaciones de llamadas y asignación</strong>
         </div>
         <div className="mon-quality-alert-meta">
-          <span>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</span>
+          <span><Fecha valor={generatedAt}>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</Fecha></span>
           <span>{formatMetric(observationCount)} activa{observationCount === 1 ? "" : "s"}</span>
         </div>
       </header>
@@ -5527,7 +5515,7 @@ function AcreditacionPhoneComparisonCaseCard({
       </div>
       <footer>
         {responsible ? <span>{responsible}</span> : null}
-        {date ? <span>{formatDate(date)}</span> : null}
+        {date ? <span><Fecha valor={date}>{formatDate(date)}</Fecha></span> : null}
         <span>{tone === "ok" ? "Efectivas alineadas" : tone === "warning" ? "Estado tel. pendiente" : "Sin efectiva"}</span>
       </footer>
     </section>
@@ -7672,7 +7660,7 @@ function AcreditacionSourcesWorkbench({
 function StatTile({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "good" | "warn" }) {
   return (
     <div className={`mon-profile-stat mon-profile-stat--${tone}`}>
-      <span>{label}</span>
+      <span><Termino>{label}</Termino></span>
       <strong>{value}</strong>
     </div>
   );
@@ -9594,7 +9582,7 @@ function AcreditacionCaseDetail({
         <div><dt>Cuenta avance</dt><dd>{caseCountsLabel(item)}</dd></div>
         <div><dt>Responsable/recopilador</dt><dd>{internalQueryCollectorDisplayLabel(item)}</dd></div>
         <div><dt>Response ID</dt><dd>{item.response_id || "Sin response_id"}</dd></div>
-        <div><dt>Fecha y hora</dt><dd>{caseResponseDateTimeLabel(item)}</dd></div>
+        <div><dt>Fecha y hora</dt><dd><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></dd></div>
         <div><dt>Hora respuesta</dt><dd>{caseResponseTimeDetailLabel(item)}</dd></div>
         <div><dt>Duplicados</dt><dd>{Number(item.duplicate_count ?? item.duplicate_group_size ?? 0) > 1 ? fmt(item.duplicate_count ?? item.duplicate_group_size) : "No"}</dd></div>
       </dl>
@@ -9785,7 +9773,7 @@ function AcreditacionEffectivesView({
   return (
     <div className="mon-query-grid mon-query-grid--effectives">
       <section className="mon-query-kpi-strip" aria-label="Indicadores de efectivas">
-        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas válidas</small></span>
+        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas y dentro de los filtros</small></span>
         <span className="is-partial"><em>Parciales</em><strong>{fmt(summary.partial)}</strong><small>no inflan avance</small></span>
         <span className="is-refusal"><em>Rechazos</em><strong>{fmt(summary.refusal)}</strong><small>consentimiento u otro filtro</small></span>
         <span className="is-warning"><em>Sin respuesta</em><strong>{fmt(summary.pending)}</strong><small>en base</small></span>
@@ -9989,7 +9977,7 @@ function AcreditacionPlatformRecordsView({
                         <DetalleDeCelda referencia={caseDisplayName(item)} detalle={item.response_id} />
                       </td>
 	                      <td>
-	                        <span>{caseResponseDateTimeLabel(item)}</span>
+	                        <span><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></span>
 	                        <DetalleDeCelda referencia={caseResponseDateTimeLabel(item)} detalle={caseResponseTimeDetailLabel(item)} />
 	                      </td>
                       <td>
@@ -10650,7 +10638,7 @@ function TelefonicoEffectiveConsultedView({
                       </td>
                       <td>
                         <CaseStatusPill value={internalCaseResponseStateValue(item)} />
-                        <small>{caseResponseDateTimeLabel(item)}</small>
+                        <small><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></small>
                       </td>
                       <td>
                         <span className={`mon-phone-base-pill is-${baseTrace.tone}`}>
@@ -14231,7 +14219,7 @@ function AcreditacionGsReportsPanel({ reports }: { reports: MonitoreoAcreditacio
         <div className="pulso-panel-actions mon-gs-report-meta">
           <span>Corte del estudio</span>
           <span>{fmt(totalRows)} filas</span>
-          <span>{formatDate(reports.generated_at)}</span>
+          <span><Fecha valor={reports.generated_at}>{formatDate(reports.generated_at)}</Fecha></span>
         </div>
       </header>
       <div className={`mon-gs-report-brief is-${reportSheetTone(activeSheet.id)}`}>
@@ -14658,7 +14646,7 @@ function renderAcreditacionView(
       <SalidasTelefonicas
         motor={motor}
         modelo={reports ? entradaDeCuotasFaltante(reports, outputState, phoneQuotaCardsForDashboard(reports)).modelo : null}
-        corte={outputState?.synced_at ? formatDate(outputState.synced_at) : ""}
+        corte={outputState?.synced_at ? corteDeLaHoja(outputState.synced_at) : ""}
         dias={efectivasPorDia(reports)}
         nota={notaDeLaSerie(reports)}
       />
@@ -15724,6 +15712,7 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: resumenModo ? indicadoresDelModo(resumenModo) : [],
             corte: corteCorto(state?.synced_at),
+            corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
             estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
             lectura: state,
             actualizar: actualizarDelModo.actualizar,

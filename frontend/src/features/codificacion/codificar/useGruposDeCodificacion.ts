@@ -1,10 +1,11 @@
 // El estado de una pregunta en Codificar: sus respuestas, sus códigos, el autoguardado y la pila de deshacer.
 //
-// La carga y el guardado son los de siempre (GET /respuestas, POST /grupos dos segundos después del
+// La carga y el guardado son los de siempre (GET /respuestas, POST /grupos tras la espera común desde el
 // último cambio); aquí solo se juntan en un lugar para que `RespuestasCodificador` componga la vista.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiCodifGrupos, apiCodifRespuestas, apiCodifVariosCodigos, type Grupo, type RespuestaUnica } from "../../../api/client";
+import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../../lib/guardadoDeModulos";
 import { cleanCodificacionLabel } from "../codificacionLabels";
 import { podarCasosSugeridos } from "../sugerenciasModulo";
 import { alinearClavesConRespuestas, idsUnicos } from "./clavesDeGrupo";
@@ -130,7 +131,10 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     [guardarAhora],
   );
 
-  // Autoguardado: dos segundos después del último cambio.
+  useReporteDeGuardado("Codificación", guardado === "error" ? "error" : guardado === "dirty" || guardado === "saving" ? "guardando" : null,
+    () => guardar(actuales.current), errorDeGuardado);
+
+  // Guardado automático.
   useEffect(() => {
     if (!carga) return undefined;
     if (saltarGuardado.current) {
@@ -142,7 +146,7 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
     reloj.current = window.setTimeout(() => {
       reloj.current = null;
       void guardar(grupos);
-    }, 2000);
+    }, ESPERA_DE_GUARDADO_MS);
     return () => {
       if (reloj.current) window.clearTimeout(reloj.current);
     };

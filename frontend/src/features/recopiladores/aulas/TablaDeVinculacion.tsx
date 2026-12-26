@@ -8,6 +8,7 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 
+import { Termino } from "../../../components/Termino";
 import { ArchivoLocal } from "../../../components/entregables/archivoLocal";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -103,7 +104,7 @@ export function CuerpoDeVinculacion({ filas, rotuloDeEstado, onQr }: {
   return (
     <>
       {comun ? <caption className="rec-aul-vinculacion-aviso">{comun} Ningún aula tiene enlace todavía.</caption> : null}
-      <thead><tr><th>Curso-horario</th><th>Muestra</th><th>Código</th><th>Enlace</th><th>QR</th><th>Estado</th></tr></thead>
+      <thead><tr><th><Termino>Curso-horario</Termino></th><th>Muestra</th><th>Código</th><th>Enlace</th><th>QR</th><th>Estado</th></tr></thead>
       <tbody>
         {filas.map((f) => (
           <tr key={f.accessId}>

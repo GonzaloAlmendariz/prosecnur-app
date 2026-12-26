@@ -70,7 +70,7 @@
   }, error = function(e) {
     error_id <- .api_error_id()
     message(sprintf("[prosecnur-app] E_INTERNAL %s: %s", error_id, conditionMessage(e)))
-    .cifras_lote_error("E_INTERNAL", sprintf("Error interno del servidor (ref. %s).", error_id), detalle)
+    .cifras_lote_error("E_INTERNAL", mensaje_error_interno(error_id), detalle)
   })
 }
 

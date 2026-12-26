@@ -4,7 +4,7 @@ import {
   apiAnaliticaConfigPut,
 } from "../../api/client";
 import { useSession } from "../../lib/SessionContext";
-import { toast } from "../../components/toasterStore";
+import { ESPERA_DE_GUARDADO_MS, reportarGuardado } from "../../lib/guardadoDeModulos";
 import { registerPendingFlush } from "../../lib/pendingFlushRegistry";
 import { useAnaliticaStore, AnaliticaConfig, DEFAULT_CONFIG, normalizeCrucesVars, coerceOrdenCategorias, coerceListasOrdinales, coerceOrdenTablas } from "./store";
 
@@ -13,13 +13,12 @@ import { useAnaliticaStore, AnaliticaConfig, DEFAULT_CONFIG, normalizeCrucesVars
 //   el schema creció y el backend tiene una versión vieja, los defaults
 //   nuevos aparecen y no se crashea nada).
 // - Cualquier cambio en `config` (marcado con `dirty:true` por los setters)
-//   agenda un POST /api/analitica/config con debounce de 2s.
+//   agenda un POST /api/analitica/config con la espera común de la app.
 // - Tras guardar exitosamente, markClean para que el UI pueda reflejar
 //   "Guardado ✓".
 // - Si hay un `.pulso` abierto, el backend marca el proyecto como pendiente;
 //   el archivo se escribe solo cuando el usuario guarda explícitamente.
 
-const DEBOUNCE_MS = 2000;
 // Esperas entre reintentos de la lectura, como en Gráficos.
 const REINTENTOS_DE_LECTURA_MS = [2000, 5000, 10000, 15000];
 
@@ -27,7 +26,7 @@ const REINTENTOS_DE_LECTURA_MS = [2000, 5000, 10000, 15000];
 let enVuelo: Promise<void> | null = null;
 
 /**
- * Guarda la configuración si hay un cambio pendiente. La usan la espera de 2 s, la salida del módulo y el guardado
+ * Guarda la configuración si hay un cambio pendiente. La usan la espera, la salida del módulo y el guardado
  * del proyecto. Rechaza si el motor no la recibió; la causa queda en el store.
  */
 export async function guardarAnaliticaPendiente(): Promise<void> {
@@ -54,6 +53,10 @@ export async function guardarAnaliticaPendiente(): Promise<void> {
     if (enVuelo === envio) enVuelo = null;
   }
 }
+
+useAnaliticaStore.subscribe(({ hydrated, dirty, errorGuardado }) => {
+  reportarGuardado("Analítica", !hydrated ? null : errorGuardado ? "error" : dirty ? "guardando" : null, guardarAnaliticaPendiente, errorGuardado ?? "");
+});
 
 function mergeWithDefaults(remote: unknown): AnaliticaConfig {
   if (!remote || typeof remote !== "object") return DEFAULT_CONFIG;
@@ -213,22 +216,21 @@ export function useAnaliticaAutosave() {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       guardarAnaliticaPendiente().catch(() => undefined);
-    }, DEBOUNCE_MS);
+    }, ESPERA_DE_GUARDADO_MS);
     return () => {
       if (timer.current) window.clearTimeout(timer.current);
     };
   }, [config, dirty, hydrated, reintentos, sessionId]);
 
-  // Guardar el proyecto adelanta el cambio pendiente, y salir de Analítica lo guarda sin esperar los 2 s. Se
+  // Guardar el proyecto adelanta el cambio pendiente, y salir de Analítica lo guarda sin esperar. Se
   // desregistra al terminar: un guardado del proyecto inmediato todavía lo espera.
   useEffect(() => {
     if (!sessionId) return;
     const soltar = registerPendingFlush(guardarAnaliticaPendiente, "Analítica");
     return () => {
       guardarAnaliticaPendiente()
-        .catch((e: unknown) => {
-          toast.error("El último cambio de Analítica no se guardó", { detalle: e instanceof Error ? e.message : String(e) });
-        })
+        // El fallo queda en el indicador del proyecto, con Reintentar.
+        .catch(() => undefined)
         .finally(soltar);
     };
   }, [sessionId]);

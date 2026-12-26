@@ -6,7 +6,7 @@ import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/n
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { avanceContraMetas } from "../../../core/avanceContraMetas";
-import { corteCorto } from "../../../core/barraComun";
+import { corteCorto, corteDeLaHoja } from "../../../core/barraComun";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { HojaDelCliente, type TablaDelCliente } from "../../../salidas/estandar/HojaDelCliente";
 import { SalidasDeMonitoreo } from "../../../salidas/estandar/SalidasDeMonitoreo";
@@ -159,7 +159,7 @@ export function Salidas({
         vistaPrevia={(
           <HojaDelCliente
             encabezado={encabezado}
-            corte={corte ? corteCorto(corte) : ""}
+            corte={corte ? corteDeLaHoja(corte) : ""}
             titulo="Avance por público"
             tabla={tablaDeAcreditacionDelCliente(avance?.tarjetas ?? [])}
             vacio="El corte todavía no trae el avance por público."

@@ -16,7 +16,7 @@ describe("Bloque fuera de la muestra en Monitoreo", () => {
       }} />,
     );
     expect(html).toContain("Fuera de la muestra");
-    expect(html).toContain("2 agregadas en Material, 4 respuestas válidas");
+    expect(html).toContain("2 agregadas en Material, 4 efectivas");
     expect(html).toContain("ACR 1");
     expect(html).toContain("No suman al avance");
   });

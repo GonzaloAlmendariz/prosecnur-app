@@ -95,7 +95,7 @@ function cuandoDe(fecha: unknown): { cuando: string; orden: string } {
   const texto = String(fecha ?? "").trim();
   if (!texto) return { cuando: "Sin fecha", orden: "" };
   const hora = texto.match(/T(\d{2}:\d{2})/)?.[1] ?? "";
-  return { cuando: `${diaYMes(texto)}${hora ? ` ${hora}` : ""}`, orden: texto };
+  return { cuando: `${diaYMes(texto)}${hora ? `, ${hora}` : ""}`, orden: texto };
 }
 
 export function construirSubsanaciones(

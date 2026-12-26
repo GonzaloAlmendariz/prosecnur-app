@@ -15,6 +15,7 @@ import type {
 } from "../../../api/mailSeguimiento";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { salioCorto, type EstadoDePaso, type IdDePaso } from "./modeloSeguimiento";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 const n = (v: number) => formatoConteo(v);
 const plural = (v: number, a: string, b: string) => (v === 1 ? a : b);
@@ -101,11 +102,7 @@ export function pasoAbierto(
   return pedidos[id] === true;
 }
 
-const fechaCorta = (iso: string) => {
-  const t = new Date(iso);
-  if (Number.isNaN(t.getTime())) return iso;
-  return `${String(t.getDate()).padStart(2, "0")}/${String(t.getMonth() + 1).padStart(2, "0")}`;
-};
+const fechaCorta = (iso: string) => formatoFecha.fechaCorta(iso) || iso;
 
 /** La línea de un paso hecho, plegado. */
 export function resumenDelPaso(id: IdDePaso, estado: EstadoSeguimiento): string {
@@ -186,11 +183,11 @@ export function estadoDeCelda(f: FilaDelPlan | null): EstadoDeCelda {
   return { texto: "Sin borrador", tono: "neutro" };
 }
 
-/** La fecha de un recordatorio en el plan ("12/11") y si ya salió algún grupo. */
+/** La fecha de un recordatorio en el plan ("12 nov") y si ya salió algún grupo. */
 export function cabeceraDeRonda(plan: readonly FilaDelPlan[], ronda: number): { fecha: string; salio: boolean } {
   const filas = plan.filter((f) => f.ronda === ronda && f.programado);
   const fechas = [...new Set(filas.map((f) => f.programado.slice(0, 10)))].sort();
-  const fecha = fechas.map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`).join(" y ");
+  const fecha = fechas.map(fechaCorta).join(" y ");
   return { fecha, salio: filas.some((f) => f.enviado) };
 }
 

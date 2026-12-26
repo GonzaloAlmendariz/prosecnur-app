@@ -28,8 +28,9 @@ import { Alert } from "../../components/Alert";
 import { LoadingBlock } from "../../components/States";
 import { ContextTabRail } from "../../components/ContextTabRail";
 import { GlidingTabList } from "../../components/GlidingTabList";
-import { IndicadorGuardadoCalcMuestra, useCalcMuestraAutosave } from "./hooks/useCalcMuestraAutosave";
+import { useCalcMuestraAutosave } from "./hooks/useCalcMuestraAutosave";
 import { useCalcMuestraStore, useMotorStore } from "./store";
+import { conResultadoAnterior, type MemoriaDeResultados } from "./campos/resultadoAnterior";
 import { useMotorPersistencia } from "./motor/useMotorPersistencia";
 import { useAvisoCaducidadResuelta } from "./avisoCaducidadResuelta";
 import { ResumenDiseno } from "./motor/ResumenDiseno";
@@ -722,6 +723,7 @@ export default function CalcMuestraPage() {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [cancellingJob, setCancellingJob] = useState(false);
   const cancelRequestedRef = useRef(false);
+  const resultadosAnteriores = useRef<MemoriaDeResultados>(new Map());
   // Fix ADR 0035: file_ids de source bindings ya re-inspeccionados en esta sesión.
   // El sample de columnas guardado en el workspace puede estar stale (18/19: falta
   // la última columna, p.ej. "Tipo de docente"), así que al entrar a Definición
@@ -1167,25 +1169,29 @@ export default function CalcMuestraPage() {
     direccion.irASeccionYPestana(section, tab ?? null);
   }
 
+  // En aulas el resultado depende también del otro escenario y de la selección.
+  const recuperar = (antes: CalcMuestraComponente, despues: CalcMuestraComponente) =>
+    desk === "opinion_universitaria" ? despues : conResultadoAnterior(resultadosAnteriores.current, antes, despues);
+
   function updateComponente(id: string, patch: ComponentePatch) {
     setComponentes(
       estudio.componentes.map((c) =>
         c.id === id
-          ? {
+          ? recuperar(c, {
               ...c,
               ...patch,
               marco: patch.marco ? { ...c.marco, ...patch.marco } : c.marco,
               parametros: patch.parametros ? { ...c.parametros, ...patch.parametros } : c.parametros,
               meta: patch.meta ? { ...c.meta, ...patch.meta } : c.meta,
               resultado: patch.resultado === undefined ? null : patch.resultado,
-            }
+            })
           : c,
       ),
     );
   }
 
   function replaceComponente(next: CalcMuestraComponente) {
-    setComponentes(estudio.componentes.map((c) => (c.id === next.id ? next : c)));
+    setComponentes(estudio.componentes.map((c) => (c.id === next.id ? recuperar(c, next) : c)));
   }
 
   function ensureOcasionalComponent(kind: MarcoOcasional) {
@@ -1246,7 +1252,8 @@ export default function CalcMuestraPage() {
     setMsg(null);
     setCalculando(true);
     try {
-      const base = estudioOverride ?? estudio;
+      // El estado al momento de calcular: quien llama pudo cambiar un parámetro en el mismo clic.
+      const base = estudioOverride ?? useCalcMuestraStore.getState().estudio;
       const workingWorkspace = normalizeWorkspace(base);
       const prepared = inferDesk(base, workingWorkspace) === "opinion_universitaria"
         ? prepareUniversityStudyForCalculation(base, workingWorkspace, useMotorStore.getState().perfil.resumenEstAula)
@@ -2159,7 +2166,6 @@ export default function CalcMuestraPage() {
                 detail: chromeStatus.detail,
               },
             ]}
-            herramientas={desk === "sin_definir" ? undefined : <IndicadorGuardadoCalcMuestra />}
             acciones={
               // Sin atajos: cada sección tiene su acción, como en aulas (B1). El
               // cambio de tipo lo abre el propio indicador «Tipo», en todo modo.

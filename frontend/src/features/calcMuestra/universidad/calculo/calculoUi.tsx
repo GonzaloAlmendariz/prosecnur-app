@@ -4,7 +4,10 @@
  * escapado como {,}), el campo numérico compacto de los supuestos/objetivos y
  * el contenedor SwapValor que funde bloques enteros cuando cambian sus cifras.
  */
-import { fmtInt, safeNumber } from "../../sharedCore";
+import { useId } from "react";
+
+import { CampoConUnidad } from "../../campos/CampoConUnidad";
+import { fmtInt } from "../../sharedCore";
 import { useValorSwap } from "../ui/useValorSwap";
 
 /**
@@ -50,35 +53,19 @@ export function fmtNum(value: number | null | undefined, digits = 3) {
   return ltxNum(value, digits);
 }
 
-/** Campo numérico etiquetado (reutiliza las clases cmv2-param/cmv2-number-cell). */
-export function CampoNumero({
-  label,
-  value,
-  onChange,
-  min = 0,
-  step = 1,
-  suffix,
-}: {
+/** Un parámetro del diseño, con su rótulo, su unidad y sus límites. */
+export function CampoNumero({ label, clave, value, onChange, onImposible }: {
   label: string;
+  clave: string;
   value: number | null | undefined;
   onChange: (value: number) => void;
-  min?: number;
-  step?: number;
-  suffix?: string;
+  onImposible?: (rotulo: string, imposible: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <label className="cmv2-param">
-      <span>{label}</span>
-      <span className="cmv2-number-cell">
-        <input
-          type="number"
-          min={min}
-          step={step}
-          value={value == null || !Number.isFinite(value) ? "" : value}
-          onChange={(e) => onChange(safeNumber(e.currentTarget.value, 0))}
-        />
-        {suffix && <span>{suffix}</span>}
-      </span>
-    </label>
+    <div className="cmv2-param">
+      <label htmlFor={id}>{label}</label>
+      <CampoConUnidad id={id} clave={clave} valor={value} onNumero={onChange} onImposible={(v) => onImposible?.(label, v)} />
+    </div>
   );
 }

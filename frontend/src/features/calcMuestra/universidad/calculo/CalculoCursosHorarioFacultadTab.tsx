@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Termino } from "../../../../components/Termino";
 import { Check, Grid3X3, RotateCcw } from "../../../../vendor/lucide-react";
 import type { CalcMuestraAulasCerteza, CalcMuestraComponente } from "../../../../api/client";
 import { Panel } from "../../../../components/Panel";
@@ -202,7 +203,7 @@ export function CalculoCursosHorarioFacultadTab({
 
         <div className="cmv2-table-wrap cmv2-ch-tabla-wrap" tabIndex={0} aria-label="Cursos-horario requeridos por facultad" data-qa-geometry-capacity="owned">
           <table className="cmv2-table cmv2-table--university cmv2-ch-tabla">
-            <thead><tr><th>Facultad</th><th>Cuota</th><th>Estadístico</th><th>Alumnos por CH</th><th>Tasa de la facultad</th><th>Titulares</th><th>Reemplazos</th><th>Total</th></tr></thead>
+            <thead><tr><th>Facultad</th><th><Termino>Cuota</Termino></th><th>Estadístico</th><th>Alumnos por CH</th><th>Tasa de la facultad</th><th><Termino>Titulares</Termino></th><th><Termino>Reemplazos</Termino></th><th>Total</th></tr></thead>
             <tbody>
               {model.filas.map((fila) => (
                 <tr key={fila.estrato}>

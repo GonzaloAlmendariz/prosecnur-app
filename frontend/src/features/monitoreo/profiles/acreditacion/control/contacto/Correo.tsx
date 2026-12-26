@@ -1,4 +1,6 @@
+import { SIN_CIFRA } from "../../../../../../lib/formatoNumero";
 import { useMemo } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
 import { Download, Loader2, Mail, RefreshCw } from "lucide-react";
 import type { MonitoreoMailchimpAudiencia, MonitoreoMailchimpEstado } from "../../../../../../api/monitoreoMailchimp";
@@ -24,6 +26,7 @@ import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { AvisosDeTarjeta, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../../components/Fecha";
 
 type PropsDeVista = {
   estado: MonitoreoMailchimpEstado;
@@ -73,7 +76,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
             <table className="acr-pub-tabla acr-co-matriz">
               <thead>
                 <tr>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   <th scope="col" className="is-num" title="Personas del universo con un correo válido en la audiencia">Alcanzable</th>
                   {Array.from({ length: secuencia.columnas }, (_, indice) => <th key={indice} scope="col" className="acr-co-col">{rotuloDeColumna(indice + 1)}</th>)}
                   <th scope="col">Ritmo</th>
@@ -161,7 +164,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
                           </ul>
                         ) : null}
                       </th>
-                      <td>{campana.fecha ? fechaCorta(campana.fecha) : "—"}</td>
+                      <td><Fecha valor={campana.fecha}>{campana.fecha ? fechaCorta(campana.fecha) : SIN_CIFRA}</Fecha></td>
                       <td className="is-num">{cifra(campana.entregados)}</td>
                       <td className="is-num">{cifra(campana.respuestas)}</td>
                       <td className="is-num">{campana.entregados && campana.respuestas != null ? pctConEspacio((campana.respuestas / campana.entregados) * 100) : "—"}</td>

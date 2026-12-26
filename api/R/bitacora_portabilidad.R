@@ -79,7 +79,7 @@ BITACORA_PORT_MAX_ITEMS <- 2000L
 #' @return lista con `crea`, `actualiza`, `errores`, `aplicable` y `token`.
 .bit_port_revisar <- function(s, doc) {
   if (!is.list(doc)) {
-    stop_api(400, "E_BITACORA_IMPORT_FORMATO", "El archivo no contiene un documento JSON.")
+    stop_api(400, "E_BITACORA_IMPORT_FORMATO", "El archivo no es una copia de la bitácora exportada desde la app.")
   }
   esquema <- .bit_port_chr(doc$schema)
   if (!identical(esquema, BITACORA_PORT_ESQUEMA)) {

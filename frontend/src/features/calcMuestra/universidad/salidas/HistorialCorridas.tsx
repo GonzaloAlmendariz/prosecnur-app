@@ -15,6 +15,7 @@ import { fmtDec, fmtInt, fmtPct } from "../../sharedCore";
 import { classroomMethodLabel } from "../aulas/aulasParts";
 import { PanelAvanzado } from "../ui";
 import "./salidas.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 const TECNICA_LABEL: Record<string, string> = {
   prob_aleatorio_simple: "Probabilístico clásico",
@@ -34,16 +35,8 @@ function metodoCorrida(corrida: CalcMuestraCorrida): string {
   return TECNICA_LABEL[corrida.metodo] ?? corrida.metodo;
 }
 
-const FECHA_CORRIDA = new Intl.DateTimeFormat("es-PE", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 function fechaCorrida(timestamp: string): string {
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? timestamp : FECHA_CORRIDA.format(date);
+  return formatoFecha.fechaYHora(timestamp) || timestamp;
 }
 
 function cifraCorrida(corrida: CalcMuestraCorrida): string {

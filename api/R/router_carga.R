@@ -508,7 +508,10 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
 # es no-op (esperar a que ambos estén listos).
 .read_data_any_path <- function(path, ext) {
   ext <- tolower(ext %||% tools::file_ext(path))
-  if (ext %in% c("xlsx", "xls")) return(.carga_leer_o_avisar(ext, suppressWarnings(.read_excel_data(path))))
+  if (ext %in% c("xlsx", "xls")) {
+    archivo_respuestas_no_es_cuestionario(path)
+    return(.carga_leer_o_avisar(ext, suppressWarnings(.read_excel_data(path))))
+  }
   if (ext == "csv") return(.read_csv_data(path))
   if (ext == "sav") {
     if (!requireNamespace("haven", quietly = TRUE)) {
@@ -1150,7 +1153,7 @@ estudio_init_default_base <- function(sid, choice_code_maps, llega = c("ambos", 
   out <- lapply(assets, function(asset) {
     if (!is.list(asset)) asset <- list(asset_uid = asset)
     asset_uid <- .carga_chr1(asset$asset_uid %||% asset$assetUid %||% asset$uid, "")
-    if (!nzchar(asset_uid)) stop_api(400, "E_KOBO_ASSET_REQUIRED", "Todas las fuentes Kobo necesitan asset_uid.")
+    if (!nzchar(asset_uid)) stop_api(400, "E_KOBO_ASSET_REQUIRED", "Todas las fuentes de KoboToolbox necesitan un formulario elegido.")
     list(
       asset_uid = asset_uid,
       title = .carga_chr1(asset$title %||% asset$name %||% asset$source_title %||% asset$label, ""),
@@ -1645,7 +1648,7 @@ estudio_init_default_base <- function(sid, choice_code_maps, llega = c("ambos", 
     asset_uid <- .carga_chr1(spec$asset_uid %||% base$survey_id, "")
     if (!nzchar(asset_uid)) {
       stop_api(400, "E_KOBO_ASSET_UID",
-               sprintf("La base '%s' no tiene asset_uid Kobo guardado.", base_name))
+               sprintf("La base \"%s\" no tiene un formulario de KoboToolbox elegido. Elígelo en Carga.", base_name))
     }
     profile_id <- .carga_chr1(spec$connection_profile_id, "")
     base_url <- .carga_chr1(spec$base_url, "")

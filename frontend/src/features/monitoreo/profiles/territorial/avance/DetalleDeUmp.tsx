@@ -1,4 +1,5 @@
 import { Users } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import type { ChromeStatusTone } from "../../../../../components/ModuleCommandBar";
@@ -55,7 +56,7 @@ export function DetalleDeUmp({ fila, coordinacion = null }: {
       <dl className="mon-falt-detalle-meta">
         <div><dt>Responsable</dt><dd title={fila.aplicadorCompleto || undefined}>{fila.aplicador || "Sin responsable"}</dd></div>
         <div><dt>Actividad</dt><dd>{fila.ultimoCaso ? `Último caso el ${fila.ultimoCaso}` : "Sin casos en Kobo"}</dd></div>
-        <div><dt>Cuentan</dt><dd><b>{fmt(fila.logrado)}</b> de {fmt(fila.meta)}</dd></div>
+        <div><dt><Termino>Efectivas</Termino></dt><dd><b>{fmt(fila.logrado)}</b> de {fmt(fila.meta)}</dd></div>
       </dl>
       <i className="mon-falt-detalle-barra" aria-hidden="true"><b style={{ width: `${avance}%` }} /></i>
 

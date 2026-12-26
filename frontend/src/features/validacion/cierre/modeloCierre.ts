@@ -29,21 +29,15 @@ import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { LimpiezaArtifactsBundle, LimpiezaDecision, LimpiezaSummary } from "../types";
 import { ROTULO_FICHA_FISICA, esFichaFisica } from "../hallazgos/fichaFisica";
 import { conteo, elementosDeCola, fechaCorta, hallazgosPorRegla, type ElementoDeCola } from "../hallazgos/modeloHallazgos";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 // ---------------------------------------------------------------------------
 // Palabras
 // ---------------------------------------------------------------------------
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
-
 /** "6 nov 11:20" de una fecha ISO, en la hora local; `null` si no se puede leer. */
 export function fechaYHora(valor: string | null | undefined): string | null {
-  if (!valor) return null;
-  const f = new Date(valor);
-  if (Number.isNaN(f.getTime())) return null;
-  const hh = String(f.getHours()).padStart(2, "0");
-  const mm = String(f.getMinutes()).padStart(2, "0");
-  return `${f.getDate()} ${MESES[f.getMonth()]} ${hh}:${mm}`;
+  return formatoFecha.fechaYHora(valor) || null;
 }
 
 /** "97.2 %" de una proporción de 0 a 1. */

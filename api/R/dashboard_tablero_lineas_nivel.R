@@ -65,7 +65,7 @@ TABLERO_LINEAS_NIVEL_DECIMALES <- 1L
   .tablero_exigir_claves(x, TABLERO_LINEAS_NIVEL_CAMPOS, "La línea por nivel de la consulta", ctx, code = "E_TABLERO_CONSULTA")
   if (!identical(consulta$medida, "cruce") || is.null(consulta$cruce)) {
     .tablero_falla("E_TABLERO_CONSULTA",
-      "La línea por nivel necesita la pregunta de niveles ('cruce') y la medida cruce.", ctx, campo = "lineas_nivel",
+      "La línea por nivel necesita la pregunta de niveles.", ctx, campo = "lineas_nivel",
       medida = consulta$medida)
   }
   vars <- unlist(consulta$variables)

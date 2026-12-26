@@ -1,6 +1,7 @@
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
 import { COLOR_RESULTADO } from "../../coloresDeResultado";
 import { TRAMOS_DE_APLICACION, clavesDelTramo } from "./estadoDeAplicacion";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * La agenda leída como agenda: qué día se aplica cada curso-horario.
@@ -87,9 +88,8 @@ export function etiquetaDeFecha(fecha: string) {
   // la disfrazaba de fecha buena; cruda se ve que el libro trae un problema.
   if (!partes) return fecha;
   const nombre = DIAS[partes.fecha.getUTCDay()] ?? "";
-  const dia = String(partes.dia).padStart(2, "0");
-  const mes = String(partes.mes).padStart(2, "0");
-  return nombre ? `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${dia}/${mes}` : `${dia}/${mes}`;
+  const dia = formatoFecha.fechaCorta(fecha);
+  return nombre ? `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${dia}` : dia;
 }
 
 /**

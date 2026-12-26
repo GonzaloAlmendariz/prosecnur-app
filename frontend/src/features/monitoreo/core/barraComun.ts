@@ -1,5 +1,6 @@
 import type { MonitoreoState } from "../../../api/monitoreo";
 import type { EstadoDelModo } from "../shell/BarraDelModo";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 /**
  * Piezas de la barra del modo que no dependen del modo: el corte corto y la
@@ -39,19 +40,22 @@ export function partesDeLima(valor: string | null | undefined): PartesDeLima | n
   };
 }
 
-/** "27/07/26 09:04" en hora de Lima, sin la coma que pone el locale. Un valor que no es fecha vuelve tal cual. */
-export function corteCorto(valor: string | null | undefined): string {
+/** "27/07/26 09:04": el corte como sale en la hoja que recibe el cliente. En la app se usa `corteCorto`. */
+export function corteDeLaHoja(valor: string | null | undefined): string {
   const texto = String(valor ?? "").trim();
-  if (!texto) return "";
   const p = partesDeLima(texto);
-  if (!p) return texto;
-  return `${p.dia}/${p.mes}/${p.anio} ${p.hora}:${p.minuto}`;
+  return p ? `${p.dia}/${p.mes}/${p.anio} ${p.hora}:${p.minuto}` : texto;
 }
 
-/** "02/07": día y mes de Lima con dos cifras; vacío si no es fecha. */
+/** "27 jul, 09:04" en hora de Lima. Un valor que no es fecha vuelve tal cual. */
+export function corteCorto(valor: string | null | undefined): string {
+  const texto = String(valor ?? "").trim();
+  return formatoFecha.fechaYHora(formatoFecha.enLima(texto)) || texto;
+}
+
+/** "2 jul": día y mes de Lima. Vacío si no es fecha. */
 export function diaYMesDeLima(valor: string | null | undefined): string {
-  const p = partesDeLima(valor);
-  return p ? `${p.dia}/${p.mes}` : "";
+  return formatoFecha.fechaCorta(formatoFecha.enLima(valor));
 }
 
 /** Lo que la píldora necesita saber del corte vigente. */

@@ -1551,7 +1551,7 @@ aulas_libro_generar <- function(unidades, path, partes = list(), control = list(
       409, "E_AULAS_LIBRO_SIN_CADENAS",
       paste0(
         if (n_sin == 1L) "1 fila del plan entraría" else sprintf("%d filas del plan entrarían", n_sin),
-        " al libro sin su código de cadena (titular_operational_code): ",
+        " al libro sin su código de cadena: ",
         paste(codigos, collapse = ", "), ". Sin él, ",
         if (n_sin == 1L) "saldría" else "cada una saldría",
         " como una fila fantasma agrupada bajo un titular que no es el suyo. ",

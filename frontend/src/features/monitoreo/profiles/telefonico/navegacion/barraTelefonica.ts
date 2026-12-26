@@ -19,6 +19,7 @@ import { contarDesvios } from "../control/equipoModel";
 import { construirRespuestas, cortasPorOperador, duenoDeLasCortas } from "../control/respuestasModel";
 import { construirAvisos } from "../control/avisosModel";
 import { buildTelefonicoStatusMatrix } from "../telefonicoTeamModel";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Lo que la barra del modo telefónico dice en todas las pestañas: el eje de
@@ -213,8 +214,8 @@ function chipsDeBarrido(reports: MonitoreoAcreditacionReports | null, state?: Mo
   if (llamados != null && total != null) chips.push(`${fmt(llamados)} de ${fmt(total)} casos llamados`);
   const hoja = (state?.sources ?? []).find((fuente) => fuente.enabled && fuente.role === "barrido" && fuente.last_sync_at);
   // En hora de Lima, como el Corte de la barra: con el huso del equipo la misma lectura daba dos horas distintas.
-  const fecha = hoja?.last_sync_at ? partesDeLima(hoja.last_sync_at) : null;
-  if (fecha) chips.push(`Hoja leída el ${fecha.dia}/${fecha.mes} a las ${fecha.hora}:${fecha.minuto}`);
+  const fecha = hoja?.last_sync_at ? formatoFecha.enLima(hoja.last_sync_at) : null;
+  if (fecha) chips.push(`Hoja leída el ${formatoFecha.fechaYHora(fecha)}`);
   return chips;
 }
 

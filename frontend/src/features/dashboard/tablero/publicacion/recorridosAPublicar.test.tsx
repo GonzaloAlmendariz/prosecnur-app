@@ -84,7 +84,7 @@ describe("Publicación, sección Recorridos", () => {
     sembrar(documento([recorrido("r1", "Resumen ejecutivo", true), recorrido("r2", "Equipo interno", false, 0)]));
     act(() => root.render(<Seccion />));
     expect(interruptores()).toHaveLength(0);
-    expect(host.textContent).toContain("El dashboard publicado no los lleva");
+    expect(host.textContent).toContain("El tablero publicado no los lleva");
     const botones = [...host.querySelectorAll<HTMLButtonElement>(".tablero-publicacion-recorrido-acciones button")];
     expect(botones.map((b) => b.textContent?.trim())).toEqual(["Carpeta o zip", "Archivo HTML", "Carpeta o zip", "Archivo HTML"]);
     // Sin escenas no hay nada que publicar (discriminante: el primero sí se puede).

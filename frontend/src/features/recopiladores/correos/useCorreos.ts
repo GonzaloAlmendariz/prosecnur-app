@@ -23,6 +23,7 @@ import {
 import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
 import { mensajeDeError } from "../../../components/errorPresentation";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
+import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../../lib/guardadoDeModulos";
 import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
@@ -31,17 +32,16 @@ import { useListaDelCorreo } from "./listaDelCorreo";
 import { conDestinatarios, conPlantillaGuardada } from "./modeloCampanas";
 import { huellaDeEdicion, mensajeDeCambioDeLista } from "./modeloCorreo";
 import { enviosParaGuardar, huellaDeEnvios, rotuloDeEnvio } from "./modeloEnvios";
-import { NOTA_DEL_PROYECTO, envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
+import { envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
 
 const GUARDADA_INVALIDA = "E_COLLECTION_MAIL_TEMPLATE_STORED_INVALID";
 
 /** Espera sin cambios antes del guardado automático: la misma que el editor de PPT (`useGraficosAutosave`). */
-export const ESPERA_AUTOGUARDADO_MS = 2000;
 
 /** ¿El aviso es de un guardado anterior (su error o su nota)? El guardado automático solo reemplaza esos. */
 function esAvisoDeGuardado(aviso: EstadoCorreos["aviso"]): boolean {
   if (!aviso) return false;
-  return aviso.texto === NOTA_DEL_PROYECTO || (aviso.tono === "error" && /guardar|guardó/.test(aviso.texto));
+  return aviso.tono === "error" && /guardar|guardó/.test(aviso.texto);
 }
 
 /** Lo que identifica un borrador para el guardado automático: si falló, no se reintenta hasta que cambie. */
@@ -115,20 +115,6 @@ function mensajeDe(cause: unknown, fallback: string): string {
  * etiquetas reales del dialecto de la campaña), sobre el borrador y con el
  * envío que se mira. Nunca la vista previa, que resuelve los campos.
  */
-const CLAVE_NOTA_DEL_PROYECTO = "pulso.correos.nota-del-proyecto";
-
-/** La nota del .pulso se dice una vez por sesión del navegador, no en cada guardado. */
-function primeraVezQueSeGuarda(): boolean {
-  try {
-    if (typeof sessionStorage === "undefined") return true;
-    if (sessionStorage.getItem(CLAVE_NOTA_DEL_PROYECTO)) return false;
-    sessionStorage.setItem(CLAVE_NOTA_DEL_PROYECTO, "1");
-    return true;
-  } catch {
-    return true;
-  }
-}
-
 export function pedidoDelHtmlDeLaPlataforma(
   st: Pick<EstadoCorreos, "borrador" | "campana" | "envios" | "envio">,
 ): Parameters<typeof apiMailPreview>[0] | null {
@@ -331,8 +317,6 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
       const avisoActual = s.getState().aviso;
       s.getState().setAviso(fechas
         ? { tono: "info", texto: fechas }
-        : !payload.noop && primeraVezQueSeGuarda()
-          ? { tono: "info", texto: NOTA_DEL_PROYECTO }
           : automatico && avisoActual && !esAvisoDeGuardado(avisoActual) ? avisoActual
           : null);
       return true;
@@ -355,7 +339,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }
 
-  // Guardado automático, como el editor de PPT: tras dos segundos sin cambios. Lo definitivo (el archivo .pulso)
+  // Guardado automático, como el editor de PPT: tras la espera común. Lo definitivo (el archivo .pulso)
   // es Ctrl+S o Cmd+S, que guarda el proyecto y antes vacía este guardado pendiente.
   useEffect(() => {
     if (!campana || carga !== "lista" || !conCambios || ocupado || !conRevision) return;
@@ -365,14 +349,15 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
       void guardar({ automatico: true }).then((ok) => {
         if (vivo.current) setFalloAutomatico(ok ? null : intento);
       });
-    }, ESPERA_AUTOGUARDADO_MS);
+    }, ESPERA_DE_GUARDADO_MS);
     return () => window.clearTimeout(timer);
   }, [campana, carga, clave, conCambios, conRevision, falloAutomatico, guardar, ocupado, s]);
 
-  // Guardar el proyecto (Ctrl+S o Cmd+S, o desde su nombre) no espera los dos segundos: guarda el correo antes.
+  // Guardar el proyecto (Ctrl+S o Cmd+S, o desde su nombre) no espera: guarda el correo antes.
   useEffect(() => registerPendingFlush(async () => {
-    if (hayCambios(s.getState())) await guardar();
-  }), [guardar, s]);
+    if (hayCambios(s.getState()) && !(await guardar())) throw new Error("No se pudo guardar el correo.");
+  }, "Correos"), [guardar, s]);
+  useReporteDeGuardado("Correos", !conCambios ? null : falloAutomatico !== null ? "error" : "guardando", () => guardar());
 
   /**
    * Exporta el envío que se mira (lo GUARDADO: si hay cambios, se guardan antes) y devuelve el paquete. Si no
@@ -390,7 +375,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     if (revision === null) throw new Error(AVISO_SIN_REVISION);
     st.setOcupado(scope === "plantilla" ? "exportando-plantilla" : "exportando");
     // La nota del .pulso que dejó el guardado previo se queda (F6); el resto se limpia.
-    if (st.aviso?.texto !== NOTA_DEL_PROYECTO) st.setAviso(null);
+    st.setAviso(null);
     st.setExportacion(null);
     try {
       // Tras guardar, el envío elegido ya tiene su id del servidor.

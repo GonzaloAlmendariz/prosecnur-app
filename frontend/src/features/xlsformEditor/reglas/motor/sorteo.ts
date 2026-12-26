@@ -72,7 +72,7 @@ function cadena(e: Expr): { tramos: Tramo[]; ref: string; forma: "igual" | "peso
   return { tramos, ref, forma };
 }
 
-const porcentaje = (p: number) => `${Math.round(p * 1000) / 10} %`.replace(".", ",");
+const porcentaje = (p: number) => `${Math.round(p * 1000) / 10} %`;
 
 function frasear(c: NonNullable<ReturnType<typeof cadena>>, ctx: Contexto): Frase {
   const valores = c.tramos.map((tr, i) => {

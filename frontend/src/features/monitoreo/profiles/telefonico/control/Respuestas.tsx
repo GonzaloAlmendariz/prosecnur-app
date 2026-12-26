@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import type { CSSProperties } from "react";
 import { Search } from "../../../../../vendor/lucide-react";
@@ -24,14 +25,16 @@ import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { ChipSeleccion } from "../../../../../components/ChipSeleccion";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
 }
 
 function fechaCorta(fecha: string | null) {
-  const partes = fecha?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return partes ? `${partes[3]}/${partes[2]}` : fecha ?? "—";
+  return fecha ? formatoFecha.fechaCorta(fecha.slice(0, 10)) || fecha : SIN_CIFRA;
 }
 
 export type PasoDeLaCadena = { nombre: string; valor: number; detalle: string; merma?: string };
@@ -68,8 +71,11 @@ export function Respuestas({
   reglas: readonly ReglaQueCuenta[];
   segmento: string;
 }) {
-  const [filtro, setFiltro] = useState<FiltroDeRespuestas>(modelo.porRevisar ? "por-revisar" : "todas");
-  const [busqueda, setBusqueda] = useState("");
+  // `foco` trae el código del caso que se buscó en el buscador general.
+  const [foco] = useFocoMonitoreo();
+  const [filtro, setFiltro] = useState<FiltroDeRespuestas>(modelo.porRevisar && !foco ? "por-revisar" : "todas");
+  const [busqueda, setBusqueda] = useState(foco ?? "");
+  useEffect(() => { if (foco) { setFiltro("todas"); setBusqueda(foco); } }, [foco]);
   const visibles = useMemo(() => filtrarEnvios(modelo.envios, filtro, busqueda), [modelo.envios, filtro, busqueda]);
   const maximoTramo = Math.max(1, ...modelo.tramos.map((tramo) => tramo.casos));
   const maximoDuracion = Math.max(1, ...modelo.envios.map((envio) => Math.min(envio.segundos ?? 0, DOS_HORAS)));
@@ -180,7 +186,7 @@ export function Respuestas({
                   </td>
                   <th scope="row">{envio.codigo}</th>
                   <td>{envio.categoria || "—"}</td>
-                  <td className="is-num">{fechaCorta(envio.fecha)}</td>
+                  <td className="is-num"><Fecha valor={envio.fecha}>{fechaCorta(envio.fecha)}</Fecha></td>
                   <td className="mon-respuestas-barra">
                     <i aria-hidden="true">
                       <b

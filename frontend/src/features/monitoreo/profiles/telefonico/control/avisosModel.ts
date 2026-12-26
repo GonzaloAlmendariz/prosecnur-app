@@ -20,6 +20,7 @@ import { llamadosPorFecha } from "./barridoModel";
 import { construirRespuestas, duracionLegible } from "./respuestasModel";
 import { atrasadosDe, construirNoBarridos, diasLegibles, UMBRALES_NO_BARRIDO } from "./noBarridosModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 type Fila = Record<string, unknown>;
 
@@ -540,11 +541,8 @@ export function mensajeDelAviso(aviso: Pick<Aviso, "titulo" | "afectados">, cort
 
 /** "23/10", venga la fecha como 2026-10-23 o como 23/10/2026. */
 export function fechaDiaMes(fecha: string): string {
-  if (!fecha) return "";
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
-  if (iso) return `${iso[3]}/${iso[2]}`;
-  const dma = /^(\d{1,2})\/(\d{1,2})\/\d{2,4}/.exec(fecha);
-  if (dma) return `${dma[1].padStart(2, "0")}/${dma[2].padStart(2, "0")}`;
-  return fecha;
+  const dma = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(fecha);
+  const iso = dma ? `${dma[3]}-${dma[2].padStart(2, "0")}-${dma[1].padStart(2, "0")}` : fecha.slice(0, 10);
+  return formatoFecha.fechaCorta(iso) || fecha;
 }
 

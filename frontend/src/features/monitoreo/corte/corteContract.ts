@@ -270,7 +270,7 @@ export function readinessDeSalidas(corte: MonitoreoCorte): MonitoreoSalidaReadin
     } else if (corte.oficial === 0) {
       bloqueos.push({
         codigo: "SIN_VALIDAS",
-        mensaje: "El corte no tiene respuestas válidas.",
+        mensaje: "El corte no tiene efectivas.",
         accion: "Revisa por qué ninguna respuesta cuenta",
         direccion: corte.saltos.find((salto) => salto.a === "oficial")?.direccion ?? "seccion=avance&pestana=resumen",
       });

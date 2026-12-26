@@ -1,6 +1,7 @@
 import { AvanceDeMapas } from "../../../../hojasRuta/mapa/AvanceDeMapas";
 import { useMemo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
@@ -22,7 +23,7 @@ const ALTO = 600;
 const VISTA_FIJA = { x: 0, y: 0, ancho: ANCHO, alto: ALTO };
 const RECORTE_DE_CALLES: [number, number, number, number] = [-200, -200, ANCHO + 200, ALTO + 200];
 const SIN_PROYECCION = { project: () => ({ x: 0, y: 0 }), hasGeometry: false };
-const ROTULO: Record<EstadoDeCaso, string> = { cuenta: "Cuentan", observacion: "En observación", "no-cuenta": "Sin zona del envío" };
+const ROTULO: Record<EstadoDeCaso, string> = { cuenta: "Sin observación", observacion: "En observación", "no-cuenta": "Sin zona del envío" };
 
 /**
  * Avance › Mapa con un envío por cuotas (ADR 0125 A1). No hay manzanas
@@ -149,8 +150,8 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
       <div className="mon-mapa-lateral" data-qa-geometry-member="lateral">
         <aside className="mon-mapa-resumen" aria-label="Casos del corte">
           <dl className="mon-mapa-conteos" data-qa-geometry-group="territorial-mapa-conteos" data-qa-geometry-contract="equal">
-            <div><dt>Cuentan</dt><dd>{fmt(datos.total.cuentan - datos.total.observacion)}</dd></div>
-            <div className="is-pendiente"><dt>En observación</dt><dd>{fmt(datos.total.observacion)}</dd></div>
+            <div><dt>Sin observación</dt><dd>{fmt(datos.total.cuentan - datos.total.observacion)}</dd></div>
+            <div className="is-pendiente"><dt><Termino>En observación</Termino></dt><dd>{fmt(datos.total.observacion)}</dd></div>
             <div><dt>No cuentan</dt><dd>{fmt(datos.total.noCuentan)}</dd></div>
           </dl>
           <div className="mon-mc-gps">

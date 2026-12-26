@@ -58,7 +58,7 @@ hojas_ruta_decision_cobertura_estado <- function(por_distrito, me, bitacora) {
 }
 
 .hojas_ruta_cobertura_frase <- function(exigida) {
-  pct <- function(x) paste(formatC(100 * x, format = "f", digits = 1, decimal.mark = ","), "%")
+  pct <- function(x) paste(formatC(100 * x, format = "f", digits = 1, decimal.mark = "."), "%")
   nombre <- function(d) if (nzchar(d$distrito)) d$distrito else d$ubigeo
   if (length(exigida) <= 2L) {
     return(paste(vapply(exigida, function(d) sprintf("%s pierde el %s de su población", nombre(d), pct(d$excluida)), character(1)), collapse = "; "))

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
 import { CheckCircle2, Clock } from "lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../../api/client";
@@ -63,7 +64,7 @@ export function CalidadVista({ duraciones, minimo, maximo, senales, union = "uni
               <thead>
                 <tr>
                   <th scope="col">Respuesta</th>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   <th scope="col">Estado</th>
                   <th scope="col" className="is-num">Duración</th>
                   <th scope="col">Lectura</th>

@@ -195,8 +195,8 @@ function celdaCsv(valor: string | number): string {
 
 /** CSV de lo que se ve, con las mismas columnas y rótulos que la tabla. */
 export function csvDeUmps(filas: readonly FilaDeUmpAvance[], conOcurrencias: boolean): string {
-  const cabecera = ["UMP", "Distrito", "Manzana", "Tipo", "Aplicador", "Cuentan", "Meta", "En observación", "Cuota"];
-  if (conOcurrencias) cabecera.push("Efectivas", "Intentos", "Tasa efectiva");
+  const cabecera = ["UMP", "Distrito", "Manzana", "Tipo", "Aplicador", "Efectivas", "Meta", "En observación", "Cuota"];
+  if (conOcurrencias) cabecera.push("Efectivas del parte", "Intentos del parte", "Tasa del parte");
   const lineas = filas.map((fila) => {
     const valores: Array<string | number> = [fila.ump, fila.distrito, fila.manzana, fila.tipo, fila.aplicador, fila.cuentan, fila.meta, fila.observacion, fila.cuota];
     if (conOcurrencias) valores.push(fila.parte?.efectivas ?? "", fila.parte?.intentos ?? "", fila.parte?.tasa ?? "Sin parte");

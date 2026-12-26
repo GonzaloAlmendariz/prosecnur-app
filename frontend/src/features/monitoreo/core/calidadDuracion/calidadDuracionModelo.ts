@@ -11,6 +11,7 @@
  * el tiempo por sección y las efectivas que salen de apartadas (`api/R/monitoreo_duracion_auditoria.R`).
  */
 import type { MonitoreoReportBlock } from "../../../../api/monitoreo";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 export type ClaseDeDuracion = "muy_corta" | "corta" | "normal" | "apartada";
 
@@ -194,15 +195,12 @@ function puntosDe(valor: unknown): { minutos: number[]; clasesDePunto: Array<"al
 }
 
 /**
- * La fecha del envío como la escribe el resto de Monitoreo: "09/11" en la
- * tabla y "09/11/2026" en la ficha (la base la trae en ISO, "2026-11-09", que
+ * La fecha del envío como la escribe el resto de Monitoreo: "9 nov", o
+ * "9 nov, 14:05" si trae la hora (la base la trae en ISO, "2026-11-09", que
  * se sigue usando para ordenar). Lo que no es una fecha ISO se deja tal cual.
  */
-export function fechaDelEnvio(fecha: string, conAnio = false): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(fecha.trim());
-  if (!m) return fecha;
-  const dia = conAnio ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}/${m[2]}`;
-  return m[4] ? `${dia} ${m[4]}:${m[5]}` : dia;
+export function fechaDelEnvio(fecha: string): string {
+  return formatoFecha.fechaYHora(fecha) || fecha;
 }
 
 function caso(fila: Fila): CasoDeDuracion {

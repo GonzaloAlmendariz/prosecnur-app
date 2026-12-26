@@ -310,37 +310,7 @@
   sheets <- tryCatch(readxl::excel_sheets(path), error = function(e) character(0))
   sheets_lower <- tolower(sheets)
 
-  # ¿Tiene `survey`?
-  if (!("survey" %in% sheets_lower)) {
-    detected <- if (length(sheets)) {
-      sprintf(" Hojas detectadas: %s.", paste(sheets, collapse = ", "))
-    } else {
-      ""
-    }
-    # Heurística: si tiene "Plan"/"Diccionario"/"Resumen" etc. es muy
-    # probable que sea un Plan Pulso, no un XLSForm — mensaje específico.
-    pulso_hints <- c("plan", "diccionario", "resumen", "secciones", "leyenda")
-    looks_like_pulso <- any(pulso_hints %in% sheets_lower)
-    if (looks_like_pulso) {
-      stop_api(
-        400, "E_NOT_AN_XLSFORM",
-        paste0(
-          "Este archivo parece un Plan/Diccionario de Pulso, no un XLSForm. ",
-          "El editor abre archivos en formato ODK / KoBoToolbox con hojas ",
-          "`survey` y `choices` (en minúsculas).",
-          detected
-        )
-      )
-    }
-    stop_api(
-      400, "E_NOT_AN_XLSFORM",
-      paste0(
-        "El archivo no tiene la hoja `survey` que el formato XLSForm requiere. ",
-        "Asegúrate de que el .xlsx siga el estándar ODK / KoBoToolbox.",
-        detected
-      )
-    )
-  }
+  if (!("survey" %in% sheets_lower)) archivo_no_es_cuestionario(path)
 
   # Verifico que survey tenga al menos `type` y `name`. Leo con .name_repair
   # para aceptar nombres con espacios pero verifico la presencia case-insensitive.
@@ -358,7 +328,7 @@
   if (is.null(survey_df)) {
     stop_api(
       400, "E_NOT_AN_XLSFORM",
-      "No pude leer la hoja `survey`. ¿El archivo está corrupto o protegido?"
+      "No se pudo leer la hoja \"survey\". El archivo puede estar dañado o protegido con contraseña."
     )
   }
   survey_cols <- tolower(as.character(names(survey_df)))
@@ -368,7 +338,7 @@
     stop_api(
       400, "E_NOT_AN_XLSFORM",
       sprintf(
-        "La hoja `survey` no tiene las columnas mínimas (%s). XLSForm requiere al menos `type` y `name`.",
+        "A la hoja \"survey\" le faltan columnas: %s. Un cuestionario necesita al menos \"type\" y \"name\".",
         paste(missing, collapse = ", ")
       )
     )
@@ -395,7 +365,7 @@
         stop_api(
           400, "E_NOT_AN_XLSFORM",
           sprintf(
-            "La hoja `choices` no tiene las columnas mínimas (%s). XLSForm requiere `list_name` y `name`.",
+            "A la hoja \"choices\" le faltan columnas: %s. Un cuestionario necesita \"list_name\" y \"name\".",
             paste(missing_ch, collapse = ", ")
           )
         )
@@ -1101,7 +1071,7 @@ mount_xlsform_editor <- function(pr) {
       file_id <- as.character(parsed$file_id %||% "")
       survey_id <- as.character(parsed$survey_id %||% "")
 
-      if (!nzchar(survey_id)) stop_api(400, "E_MISSING_SURVEY_ID", "Falta 'survey_id' del survey en SurveyMonkey.")
+      if (!nzchar(survey_id)) stop_api(400, "E_MISSING_SURVEY_ID", "Elige una encuesta de SurveyMonkey.")
       token <- .xlsform_editor_sm_token_require(sid)
 
       # Si viene un .sav legacy, detectamos su convención. En el flujo nuevo
@@ -1499,7 +1469,7 @@ mount_xlsform_editor <- function(pr) {
       )
 
       if (!nzchar(survey_id)) {
-        stop_api(400, "E_MISSING_SURVEY_ID", "Falta 'survey_id' del survey en SurveyMonkey.")
+        stop_api(400, "E_MISSING_SURVEY_ID", "Elige una encuesta de SurveyMonkey.")
       }
       token <- .xlsform_editor_sm_token_require(session_header(req))
 

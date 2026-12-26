@@ -26,7 +26,7 @@ test_that("un kind en forma inesperada da 400 con instrucciones, nunca 500", {
   expect_identical(r$status, 400L)
   expect_identical(r$json$error$code, "E_NO_KIND_FIELD")
   # El mensaje tiene que decir COMO arreglarlo, no solo que falta.
-  expect_true(grepl("query param", r$json$error$message, fixed = TRUE))
+  expect_true(grepl("query param", r$json$error$tecnico, fixed = TRUE))
 })
 
 test_that("sin kind sigue dando el mismo 400, y con kind valido sube", {

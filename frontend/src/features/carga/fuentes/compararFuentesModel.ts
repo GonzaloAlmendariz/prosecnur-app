@@ -24,6 +24,7 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import type { PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { formatoConteo, formatoConteoDe, formatoDecimal } from "../../../lib/formatoNumero";
 import { rotuloRevision } from "./formularioPublicadoModel";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 // ---------------------------------------------------------------------------
 // Paneles
@@ -258,10 +259,7 @@ export const ROTULO_ESTADO: Record<VariableComparada["estado"], string> = {
 
 /** Fecha y hora de importación en es-PE; el texto crudo si no es una fecha. */
 export function fechaImportacion(iso: string): string {
-  if (!iso) return "";
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return iso;
-  return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(t));
+  return formatoFecha.fechaYHora(iso) || iso;
 }
 
 export type DatoCabecera = { clave: string; rotulo: string; valor: string };

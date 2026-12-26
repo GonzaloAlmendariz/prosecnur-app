@@ -5,7 +5,7 @@
    dos a 1024. Pisa el ancho máximo y el margen de `.rec-campanas` (campanas.css). */
 /* Sin margen lateral propio: la lista llega a los mismos bordes que la barra de una campaña abierta (M46). */
 .rec-campanas.rec-lista {
-  padding: var(--pulso-space-4) 0 var(--pulso-space-7);
+  padding: 0 0 var(--pulso-space-7);
   width: 100%;
 }
 

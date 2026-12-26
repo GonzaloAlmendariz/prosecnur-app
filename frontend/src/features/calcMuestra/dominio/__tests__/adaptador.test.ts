@@ -91,7 +91,7 @@ describe("perfilDesdeFrame — mapeo completo del contrato", () => {
     expect(perfil.nombre).toBe("Estudio UNSA 2026");
     expect(perfil.anio).toBe(2026);
     expect(perfil.etapa).toBe("propuesta");
-    expect(perfil.fuenteData).toBe("marco construido 11/07/2026");
+    expect(perfil.fuenteData).toBe("marco construido 11 jul");
   });
 
   it("toma las etiquetas de sexo medidas, capitalizadas y en orden de frecuencia", () => {

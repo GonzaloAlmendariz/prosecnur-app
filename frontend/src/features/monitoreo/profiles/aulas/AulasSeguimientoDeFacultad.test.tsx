@@ -25,7 +25,7 @@ describe("el seguimiento de una facultad", () => {
     const html = renderToStaticMarkup(<AulasSeguimientoDeFacultad seguimiento={base} />);
     expect(html).toContain("<strong>6</strong> cursos-horario agendados");
     expect(html).toContain("<strong>5</strong> sin fecha todavía");
-    expect(html).toContain("22/09");
+    expect(html).toContain("22 set");
   });
 
   it("enseña las TRES metas, no sólo el total", () => {

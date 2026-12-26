@@ -11,7 +11,8 @@ import { construirResumen } from "./avance/resumenModel";
 import { partesDelAplicador } from "./control/bandejaModel";
 import { construirEquipo } from "./control/equipoModel";
 import { RotuloDePestana } from "./navegacion/RotuloDePestana";
-import { fechaYHoraDeLima } from "./rotulos";
+import { corteDeLaHoja } from "../../core/barraComun";
+import { fechaYHoraDeLima, pctEntero } from "./rotulos";
 
 export type TerritorialOutputsPanelProps = {
   config?: Partial<MonitoreoConfig>;
@@ -63,7 +64,7 @@ export function tablaTerritorialDeProduccion(reports: MonitoreoTerritorialDashbo
   const { filas } = construirEquipo(reports, reports);
   if (!filas.length) return null;
   return {
-    cabecera: ["Código", "Encuestador", "Recibidas", "Cuentan", "UMP asignadas", "UMP con entrevistas"],
+    cabecera: ["Código", "Encuestador", "Recibidas", "Efectivas", "UMP asignadas", "UMP con entrevistas"],
     numericas: [false, false, true, true, true, true],
     filas: filas.map((fila) => {
       const { codigo, nombre } = partesDelAplicador(fila.aplicador);
@@ -98,7 +99,7 @@ export function TerritorialOutputsPanel({
   reports,
   onPublished,
 }: TerritorialOutputsPanelProps) {
-  const fechaDelCorte = fechaYHoraDeLima(syncedAt);
+  const fechaDelCorte = corteDeLaHoja(syncedAt);
   const hojaDelCliente = (
     <HojaDelCliente
       encabezado="Monitoreo territorial"

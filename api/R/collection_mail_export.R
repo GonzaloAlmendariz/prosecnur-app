@@ -46,7 +46,7 @@
   }
   if (sm && identical(value, "completo") && !isTRUE(has_list)) {
     stop_api(422, "E_COLLECTION_MAIL_PLATFORM",
-             "Con SurveyMonkey el paquete completo trae contactos_surveymonkey.csv y necesita la lista importada; sin ella se exporta solo la plantilla (scope plantilla).",
+             "Con SurveyMonkey el paquete completo trae la lista de contactos y necesita haberla importado. Sin ella se exporta solo la plantilla.",
              details = list(platform = "surveymonkey"))
   }
   value

@@ -5,6 +5,7 @@ import { corteCorto, estadoDelModo, type CorteDelEstado } from "../../core/barra
 import type { MetricaDeSeccion } from "../../shell/metricaDeSeccion";
 import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
 import { avanceCuota } from "./avanceCuota";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * L38 · Cursos-horario entra a la barra común con un solo «Actualizar ▾», como
@@ -58,6 +59,7 @@ export function construirBarraDeAulas({
   return {
     indicadores: indicadoresDeAulas(dashboard, registros),
     corte: corteCorto(syncedAt),
+    corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(syncedAt)),
     estado: estadoDelModo({ actualizando, cargando, hayEstado, generationStatus, pendienteDeRecalcular, error, corte: lectura }),
     lectura,
     actualizar: {

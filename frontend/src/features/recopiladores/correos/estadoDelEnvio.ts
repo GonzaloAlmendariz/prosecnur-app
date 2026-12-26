@@ -11,6 +11,7 @@
 // Medido es un envío que salió y cuya lectura de quién respondió es posterior a su salida: la cifra de respuestas
 // ya incluye lo que trajo. La app no envía ni programa (ADR 0110 §2): "Programado" y "Enviado" los lee de Mailchimp.
 
+import { enLima } from "../../../lib/formatoFecha";
 import type { EnvioDeLaRuta, EstadoDeLaRuta } from "../../../api/mailchimpRuta";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { fechaCorta } from "./modeloEnvios";
@@ -79,8 +80,7 @@ function salioEn(s: EnvioDeLaRuta): number | null {
 /** El día en que saldrá: el programado en Mailchimp y, sin programar, el del plan. */
 function diaDeSalida(s: EnvioDeLaRuta): string {
   const mc = s.borrador?.mailchimp;
-  const t = mc?.estado === "schedule" ? Date.parse(mc.send_time) : NaN;
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Lima" }) : s.date;
+  return (mc?.estado === "schedule" ? enLima(mc.send_time)?.slice(0, 10) : undefined) ?? s.date;
 }
 
 /** Saldría después del último día del campo: quien lo reciba encuentra la encuesta cerrada. */

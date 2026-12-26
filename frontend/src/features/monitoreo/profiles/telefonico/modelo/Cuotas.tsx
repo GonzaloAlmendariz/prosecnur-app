@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { AlertTriangle, CalendarClock, CheckCircle2, Plus, XCircle } from "../../../../../vendor/lucide-react";
@@ -20,6 +21,7 @@ import "./modeloTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { rotuloEnFrase } from "../segmentoDeCuotas";
 import { pedirConfirmacion } from "../../../../../components/ConfirmarAccion";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /** La sub-vista Calendario de Modelo › Cuotas y calendario (`panel=calendario`, ver direccionTelefonica.ts). */
 export const PANEL_CALENDARIO: PanelDeclarado = { id: "calendario", label: "Calendario", clase: "inspector" };
@@ -299,7 +301,7 @@ export function Cuotas({
               <thead>
                 <tr>
                   <th scope="col">{etiquetaDeVariable}</th>
-                  <th scope="col" className="is-num">Universo</th>
+                  <th scope="col" className="is-num"><Termino>Universo</Termino></th>
                   <th scope="col" className="is-num">Meta</th>
                   <th scope="col" className="is-num">Sobre el universo</th>
                   <th scope="col">Meta frente al reparto proporcional</th>
@@ -373,7 +375,7 @@ export function Cuotas({
           )}
           <footer className="mon-metas-pie">
             <dl className="mon-metas-total">
-              <div><dt>Universo</dt><dd className="is-num">{n(totalUniverso)}</dd></div>
+              <div><dt><Termino>Universo</Termino></dt><dd className="is-num">{n(totalUniverso)}</dd></div>
               <div><dt>Metas</dt><dd className="is-num">{n(totalMeta)}</dd></div>
               <div><dt>Sobre el universo</dt><dd className="is-num">{pct(totalUniverso ? totalMeta / totalUniverso : null)}</dd></div>
             </dl>
@@ -427,12 +429,12 @@ export function Cuotas({
               <span className="mon-ctl-antetitulo">Días de campo con efectivas</span>
               <ul className="mon-metas-dias">
                 {calendario.dias.map((dia) => (
-                  <li key={dia.fecha} title={`${dia.fecha.slice(8, 10)}/${dia.fecha.slice(5, 7)}: ${n(dia.casos)} efectivas`}>
+                  <li key={dia.fecha} title={`${formatoFecha.fechaCorta(dia.fecha)}: ${n(dia.casos)} efectivas`}>
                     <div className="mon-metas-dia-columna">
                       <strong className="is-num">{n(dia.casos)}</strong>
                       <i aria-hidden="true" style={{ height: `${(dia.casos / maximoDia) * 85}%` }} />
                     </div>
-                    <span>{`${dia.fecha.slice(8, 10)}/${dia.fecha.slice(5, 7)}`}</span>
+                    <span>{formatoFecha.fechaCorta(dia.fecha)}</span>
                   </li>
                 ))}
               </ul>

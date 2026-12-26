@@ -17,9 +17,10 @@
  * Sin React ni stores: lo prueba `guardadoPorLotes.test.ts` con temporizadores falsos.
  */
 
+import { ESPERA_DE_GUARDADO_MS } from "../../../../lib/guardadoDeModulos";
 import type { Tablero } from "../modelo/tipos";
 
-export const PAUSA_DE_GUARDADO_MS = 800;
+export const PAUSA_DE_GUARDADO_MS = ESPERA_DE_GUARDADO_MS;
 
 export type GuardarTablero = (documento: Tablero, expectedRevision: number) => Promise<Tablero>;
 

@@ -35,6 +35,8 @@ export type FilaDeEquipo = {
   /** Cuentan por día, sobre el eje común `dias`. */
   porDia: number[] | null;
   ultimo: string;
+  /** La misma fecha como la trae el motor, para su forma completa. */
+  ultimoIso?: string;
   /** Casos en observación del código, con la regla de la bandeja. */
   enObservacion: number | null;
   /** Sus casos por motivo principal. */
@@ -113,6 +115,7 @@ export function construirEquipo(
       cortas: conAuditoria ? cortas : null,
       porDia: conAuditoria ? porDia : null,
       ultimo: diaYMes(responsable.latest_activity),
+      ultimoIso: String(responsable.latest_activity ?? ""),
       enObservacion: conBandeja ? enObservacion.length : null,
       senales: [...porMotivo.entries()]
         .map(([tipo, cantidad]) => ({ tipo, rotulo: ROTULO_DE_MOTIVO[tipo as keyof typeof ROTULO_DE_MOTIVO] ?? ROTULO_DE_MOTIVO.registro, casos: cantidad }))

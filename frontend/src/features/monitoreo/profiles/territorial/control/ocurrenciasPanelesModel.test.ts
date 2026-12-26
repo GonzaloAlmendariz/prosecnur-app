@@ -51,7 +51,7 @@ describe("Control › Ocurrencias › Distritos", () => {
   it("cada cifra en su campo: cobertura de partes, UMP trabajadas sin parte y no efectividad", () => {
     expect(modelo.distritos[1]).toMatchObject({
       intentos: 150, efectivas: 20, noEfectivas: 130, noEfectividad: "87 %",
-      umpConParte: 19, umpTotal: 25, completasSinParte: 4, incompletasSinParte: 2, validasSinParte: 52, ultimoSinParte: "24/06",
+      umpConParte: 19, umpTotal: 25, completasSinParte: 4, incompletasSinParte: 2, validasSinParte: 52, ultimoSinParte: "24 jun",
     });
     expect(modelo).toMatchObject({ umpConParte: 23, umpTotal: 29 });
   });
@@ -77,15 +77,15 @@ describe("Control › Ocurrencias › Ritmo", () => {
   const modelo = construirRitmoDePartes(CORTE);
 
   it("los días van por fecha, con la efectividad declarada de cada uno", () => {
-    expect(modelo.dias.map((dia) => [dia.rotulo, dia.intentos, dia.efectividad])).toEqual([["13/06", 120, "17 %"], ["14/06", 80, "13 %"]]);
-    expect(modelo).toMatchObject({ intentos: 200, pico: { intentos: 120, rotulo: "13/06" }, ultimoDia: "14/06" });
+    expect(modelo.dias.map((dia) => [dia.rotulo, dia.intentos, dia.efectividad])).toEqual([["13 jun", 120, "17 %"], ["14 jun", 80, "13 %"]]);
+    expect(modelo).toMatchObject({ intentos: 200, pico: { intentos: 120, rotulo: "13 jun" }, ultimoDia: "14 jun" });
   });
 
   it("las lecturas del formulario, la más reciente primero, con tipo y estado legibles", () => {
     expect(modelo.lecturas.map((lectura) => [lectura.tipo, lectura.estado, lectura.tono, lectura.cuando])).toEqual([
-      ["Revisión del formulario", "Con avisos", "aviso", "21/06 10:00"],
-      ["Lectura de partes", "Correcta", "ok", "20/06 15:40"],
-      ["Formulario generado", "Correcta", "ok", "12/06 18:11"],
+      ["Revisión del formulario", "Con avisos", "aviso", "21 jun, 10:00"],
+      ["Lectura de partes", "Correcta", "ok", "20 jun, 15:40"],
+      ["Formulario generado", "Correcta", "ok", "12 jun, 18:11"],
     ]);
   });
 });

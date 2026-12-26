@@ -72,7 +72,7 @@
   entry <- if (!is.null(id)) cur[[id]] else NULL
   if (is.null(entry)) {
     stop_api(422, "E_COLLECTION_MAIL_IMPORT_HTML_INVALID",
-             "import_id no corresponde a una importación reciente de esta sesión; vuelve a importar el HTML.")
+             "La importación del HTML ya no está disponible. Vuelve a importar el archivo.")
   }
   list(sha256 = entry$sha256, imported_at = entry$imported_at, platform_detected = entry$platform_detected,
        report = entry$report)

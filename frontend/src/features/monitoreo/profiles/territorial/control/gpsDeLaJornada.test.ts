@@ -134,8 +134,8 @@ describe("panel de la jornada", () => {
   it("frase, UMP, los que están a más de 150 m y la mediana, solo con GPS", () => {
     const resumen = resumenDeLaJornada(jornada);
     expect(resumen).toMatchObject({ formularios: 4, conGps: 3, umps: ["66", "75"], lejos: 2, medianaM: 210, desde: "10:14", hasta: "17:50" });
-    expect(fraseDeLaJornada("23/06", resumen)).toBe("23/06, de 10:14 a 17:50, en las UMP 66 y 75");
-    expect(fraseDeLaJornada("23/06", { desde: "09:00", hasta: "09:00", umps: ["75"] })).toBe("23/06, a las 09:00, en la UMP 75");
+    expect(fraseDeLaJornada("23 jun", resumen)).toBe("23 jun, de 10:14 a 17:50, en las UMP 66 y 75");
+    expect(fraseDeLaJornada("23 jun", { desde: "09:00", hasta: "09:00", umps: ["75"] })).toBe("23 jun, a las 09:00, en la UMP 75");
   });
 
   it("agrupa por la manzana que trabajó, con su rótulo corto", () => {
@@ -233,7 +233,7 @@ describe("hora de envío en Lima", () => {
     const caso = { id: "c1", type: "gps", reason: "", action: "map", district: "LOS OLIVOS", responsible: "P316", response_id: "55d44a44", ump: "12", motivo: "gps_lejos", submission_date_iso: "2026-06-15", submission_hour: "03:01pm", submission_datetime: "2026-06-15T20:01:00Z", distance_m: 20 };
     const sinPropia = construirBandeja({ internal_queries: { review_cases: [caso] } } as unknown as MonitoreoTerritorialDashboard);
     expect(sinPropia.distanciaPropia).toBe(false);
-    expect(sinPropia.casos.map((fila) => [fila.dia, fila.hora, fila.distanciaM, fila.distancia])).toEqual([["15/06", "15:01", null, "Sin medir"]]);
+    expect(sinPropia.casos.map((fila) => [fila.dia, fila.hora, fila.distanciaM, fila.distancia])).toEqual([["15 jun", "15:01", null, "Sin medir"]]);
     const conPropia = construirBandeja({ internal_queries: { review_cases: [{ ...caso, own_block_distance_m: [8130] }] } } as unknown as MonitoreoTerritorialDashboard);
     expect(conPropia.distanciaPropia).toBe(true);
     expect(conPropia.casos.map((fila) => fila.distanciaM)).toEqual([8130]);
@@ -281,7 +281,7 @@ describe("encuestador y día en la dirección", () => {
     const foco = leerFocoDeJornada("P999:2026-06-23");
     expect(aplicadorPedido(modelo.aplicadores, foco?.aplicador)).toBeNull();
     expect(avisoDelFocoDeJornada(modelo.aplicadores, foco)).toBe("El encuestador P999 no tiene formularios en este corte");
-    expect(avisoDelFocoDeJornada(modelo.aplicadores, leerFocoDeJornada("P316:2026-06-30"))).toBe("P316 no tiene formularios el 30/06");
+    expect(avisoDelFocoDeJornada(modelo.aplicadores, leerFocoDeJornada("P316:2026-06-30"))).toBe("P316 no tiene formularios el 30 jun");
     expect(avisoDelFocoDeJornada(modelo.aplicadores, null)).toBeNull();
   });
 

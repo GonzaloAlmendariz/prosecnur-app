@@ -56,7 +56,7 @@ describe("construirFuentes", () => {
     const m = construirFuentes(tablero(), config, fuentes);
     expect(m.filas.map((f) => f.clave)).toEqual(["plan", "fuente-kobo", "libro"]);
     expect(m.filas[0]).toMatchObject({ fuente: "Plan de la selección", volumen: "174 + 1,173 + 45", estado: { texto: "Importado", tono: "ok" } });
-    expect(m.filas[1]).toMatchObject({ volumen: "3,610 respuestas", lectura: "18 set, 16:42", estado: { texto: "Leída (incremental)" } });
+    expect(m.filas[1]).toMatchObject({ volumen: "3,610 respuestas", lectura: "18 set, 11:42", estado: { texto: "Leída (incremental)" } });
     expect(m.filas[2]).toMatchObject({ volumen: "1,392 cursos-horario", estado: { texto: "Falta 1 hoja", tono: "riesgo" } });
     expect(m.cursosDelPlan).toBe(174 + 1173 + 45);
   });
@@ -102,7 +102,7 @@ describe("construirFuentes", () => {
   });
 
   it("fechas cortas en el formato del operativo", () => {
-    expect(fechaCorta("2026-09-18T16:42:00Z")).toBe("18 set, 16:42");
+    expect(fechaCorta("2026-09-18T16:42:00Z")).toBe("18 set, 11:42");
     expect(fechaCorta("2026-09-02")).toBe("2 set");
     expect(fechaCorta("")).toBe("");
   });

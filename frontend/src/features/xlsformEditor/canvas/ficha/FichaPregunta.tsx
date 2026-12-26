@@ -34,6 +34,7 @@ import { contraerRanking, motivoParaNoEditar } from "../../ordenTabla/contraerRa
 import { leerRankingsExpandidos } from "../../ordenTabla/rankingExpandido";
 import { LugarFicha } from "../../lugares/LugarFicha";
 import { COLUMNA_LUGAR } from "../../lugares/modeloLugar";
+import { PreguntaCompartida } from "../../compartidas/Compartidas";
 import { rowToRecord } from "../../parsing/sheetUtils";
 
 export function FichaPregunta({ datos }: { datos: DatosFicha }) {
@@ -68,6 +69,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             <CampoTextoFormato etiqueta="Ayuda para quien responde" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto citas={citas} />
             <CampoCodigo valor={node.name} survey={survey} onCambio={(v) => acciones.campo("name", v)} />
           </div>
+          <PreguntaCompartida codigo={node.name} />
         </BloqueFicha>
         <BloqueFicha titulo="Respuesta">
           <RespuestaFicha

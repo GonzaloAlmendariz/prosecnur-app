@@ -190,21 +190,6 @@
   color: var(--pulso-warn-accent);
 }
 
-/* "Aplicado" (H10, G11): una marca quieta junto al conteo, en castellano normal; el ícono y su color son del kit. */
-.pulso-f6-barra-guardado {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  color: var(--pulso-text-faint);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-  white-space: nowrap;
-}
-
-.pulso-f6-barra-guardado[data-estado="dirty"] {
-  color: var(--pulso-warn-fg);
-}
-
 .pulso-f6-mas {
   position: relative;
 }

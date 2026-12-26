@@ -5,6 +5,7 @@ import {
   type CalcMuestraEstudio,
   type CalcMuestraState,
 } from "../../../api/client";
+import { ESPERA_DE_GUARDADO_MS, reportarGuardado } from "../../../lib/guardadoDeModulos";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { useCalcMuestraStore } from "../store";
 
@@ -48,9 +49,12 @@ async function guardarEstudioPendiente(): Promise<void> {
   if (useCalcMuestraStore.getState().errorGuardado) throw new Error("El último cambio de Cálculo de muestra no se guardó.");
 }
 
-export { IndicadorGuardadoCalcMuestra } from "./IndicadorGuardadoCalcMuestra";
+useCalcMuestraStore.subscribe(({ hydrated, dirty, guardando, errorGuardado }) => {
+  const avance = !hydrated ? null : errorGuardado && !guardando ? "error" : dirty ? "guardando" : null;
+  reportarGuardado("Cálculo de muestra", avance, guardarEstudioPendiente);
+});
 
-// Hidrata el estudio desde el backend al montar y autosave con debounce 2s.
+// Hidrata el estudio desde el backend al montar y guardado automático tras la espera común.
 // Patrón espejo de `useMuestraAulasAutosave.ts`.
 export function useCalcMuestraAutosave(onState?: (state: CalcMuestraState) => void) {
   const { estudio, dirty, hydrated, hydrate } = useCalcMuestraStore();
@@ -81,7 +85,7 @@ export function useCalcMuestraAutosave(onState?: (state: CalcMuestraState) => vo
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       void autosaveEstudioActual();
-    }, 2000);
+    }, ESPERA_DE_GUARDADO_MS);
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };

@@ -65,7 +65,7 @@ describe("el resultado de la última lectura", () => {
 
   it("el panel dice por qué falló cada fuente, qué cambió y su efecto", () => {
     const html = renderToStaticMarkup(<ContenidoDeLaLectura lectura={lectura} />);
-    for (const texto of ["Token rechazado.", "El corte anterior no cambió.", "16/11/26 18:10", "Pasaron a No aprobada", "-25", "Efectivas: de 618 a 593"]) expect(html).toContain(texto);
+    for (const texto of ["Token rechazado.", "El corte anterior no cambió.", "16 nov, 18:10", "Pasaron a No aprobada", "-25", "Efectivas: de 618 a 593"]) expect(html).toContain(texto);
   });
 });
 

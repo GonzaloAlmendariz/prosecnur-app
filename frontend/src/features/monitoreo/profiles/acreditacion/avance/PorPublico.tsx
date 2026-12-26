@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { pctConEspacio } from "../../../core/formatoComun";
@@ -103,10 +104,10 @@ export function PorPublicoVista({
             <table className={`acr-pub-tabla${filas.length <= FILAS_SIN_CABECERA_FIJA ? " is-corta" : ""}`}>
               <thead>
                 <tr>
-                  <th scope="col">Público</th>
-                  <th scope="col" className="is-num">Universo</th>
+                  <th scope="col"><Termino>Público</Termino></th>
+                  <th scope="col" className="is-num"><Termino>Universo</Termino></th>
                   <th scope="col" className="is-num">Meta</th>
-                  <th scope="col" className="is-num">Efectivas</th>
+                  <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
                   <th scope="col">Avance contra la meta</th>
                   <th scope="col" className="is-num">Del universo</th>
                   <th scope="col" className="is-num">Sin respuesta</th>

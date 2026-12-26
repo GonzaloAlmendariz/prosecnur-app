@@ -1,4 +1,4 @@
-import { Calculator, Loader2 } from "lucide-react";
+import { Calculator, Loader2, RotateCcw } from "lucide-react";
 
 import "./mesa.css";
 
@@ -14,6 +14,7 @@ export function AccionCalcular({
   onCalcular,
   nota,
   motivo = null,
+  onDeshacer,
 }: {
   calculado: boolean;
   calculando: boolean;
@@ -22,6 +23,8 @@ export function AccionCalcular({
   nota: string;
   /** Por qué todavía no se puede calcular; deshabilita el botón y se lee a su lado. */
   motivo?: string | null;
+  /** Hay cambios sin calcular: vuelve a los datos del último cálculo. */
+  onDeshacer?: () => void;
 }) {
   return (
     <div className="cmv2-inline-actions cmg-accion-calcular" data-qa-geometry-member>
@@ -31,14 +34,21 @@ export function AccionCalcular({
         onClick={() => onCalcular()}
         disabled={calculando || Boolean(motivo)}
         aria-busy={calculando || undefined}
-        aria-describedby="cmg-accion-calcular-nota"
+        aria-describedby={motivo || nota ? "cmg-accion-calcular-nota" : undefined}
       >
         {calculando
           ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" />
           : <Calculator size={14} aria-hidden="true" />}
         {calculando ? "Calculando…" : calculado ? "Recalcular" : "Calcular"}
       </button>
-      <span id="cmg-accion-calcular-nota" className={motivo ? "cmg-motivo" : "cmg-nota"}>{motivo ?? nota}</span>
+      {onDeshacer && (
+        <button type="button" className="cmv2-ghost" onClick={onDeshacer} disabled={calculando}>
+          <RotateCcw size={14} aria-hidden="true" /> Deshacer cambios
+        </button>
+      )}
+      {(motivo || nota) && (
+        <span id="cmg-accion-calcular-nota" className={motivo ? "cmg-motivo" : "cmg-nota"}>{motivo ?? nota}</span>
+      )}
     </div>
   );
 }

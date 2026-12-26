@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
 import { CheckCircle2, Users } from "lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../../api/client";
@@ -105,7 +106,7 @@ export function EquipoVista({ modelo }: { modelo: ModeloDeEquipo }) {
                 <th scope="col">Estado de sus casos</th>
                 <th scope="col" className="is-num">Asignados</th>
                 <th scope="col" className="is-num">Barridos</th>
-                <th scope="col" className="is-num">Efectivas</th>
+                <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
                 <th scope="col" className="is-num">Conciliadas</th>
                 <th scope="col" className="is-num">Sin barrer</th>
                 <th scope="col" className="is-num">Sin efectiva</th>
