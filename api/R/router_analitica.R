@@ -3003,6 +3003,8 @@
         count = count
       )
     })
+    por_opciones <- if (is_select_multiple && is.null(col)) .analitica_multiple_por_opciones(data, nm, dummy_lookup) else NULL
+    if (!is.null(por_opciones)) opts <- por_opciones$opciones
     if (length(opts) > 80L) {
       opts_present <- Filter(function(opt) isTRUE(as.integer(opt$count %||% 0L) > 0L), opts)
       opts <- if (length(opts_present) > 0L) opts_present else utils::head(opts, 80L)
@@ -3020,8 +3022,8 @@
       included = !nm %in% cfg_excluidas,
       label_actual = as.character(attr(col, "label", exact = TRUE) %||% original_label),
       label_original = as.character(original_label),
-      n_non_missing = if (!is.null(col)) as.integer(sum(!is.na(col) & nzchar(as.character(col)))) else 0L,
-      n_missing = if (!is.null(col)) as.integer(sum(is.na(col) | !nzchar(as.character(col)))) else 0L,
+      n_non_missing = if (!is.null(col)) as.integer(sum(!is.na(col) & nzchar(as.character(col)))) else por_opciones$n_non_missing %||% 0L,
+      n_missing = if (!is.null(col)) as.integer(sum(is.na(col) | !nzchar(as.character(col)))) else por_opciones$n_missing %||% 0L,
       opciones = opts,
       dummy_parent = if (!is.null(dummy_meta)) as.character(dummy_meta$dummy_parent %||% "") else NA_character_,
       dummy_parent_label = if (!is.null(dummy_meta)) as.character(dummy_meta$dummy_parent_label %||% "") else NA_character_,
