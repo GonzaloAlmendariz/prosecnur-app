@@ -5,7 +5,7 @@
 // una vez, en el lugar elegido, con nombres y textos que se pueden cambiar después.
 // Funciones puras sobre el borrador del libro; la página solo las cablea (y trae el catálogo para las cascadas).
 
-import { usarEnPregunta, type DatosBanco, type IdBanco } from "../banco/modeloBanco";
+import { CASCADAS, usarEnPregunta, type DatosBanco, type IdBanco } from "../banco/modeloBanco";
 import { crearDatoDeVuelta, escribirListado } from "../canvas/ficha/modeloListado";
 import { columnaDeEscritura, getCell, insertRecord, rowToRecord, setCell } from "../parsing/sheetUtils";
 import { parseType } from "../parsing/parseType";
@@ -67,7 +67,8 @@ export type ResultadoBloque = { rowIndex: number } | { error: string };
 
 /**
  * Cascada del banco en la fila `indice`: inserta la pregunta madre y deja que el banco agregue las hijas con su filtro.
- * Devuelve el libro nuevo (el banco no edita en el lugar).
+ * Devuelve el libro nuevo (el banco no edita en el lugar) y la fila de la última hija: lo siguiente se agrega
+ * después de la cascada y no entre sus preguntas.
  */
 export function insertarCascada(wb: XlsformEditorWorkbook, indice: number, id: Extract<IdBloque, `cascada_${string}`>, datos: DatosBanco): { libro: XlsformEditorWorkbook; rowIndex: number } | null {
   const madre = MADRE_CASCADA[id];
@@ -75,7 +76,7 @@ export function insertarCascada(wb: XlsformEditorWorkbook, indice: number, id: E
   const nombre = libre(madre.nombre, nombresUsados(copia));
   insertRecord(copia.survey, indice, { type: "select_one", name: nombre, [etiqueta(copia)]: madre.texto, required: "yes" });
   const r = usarEnPregunta(copia, indice, id as IdBanco, datos);
-  return r ? { libro: r.workbook, rowIndex: indice } : null;
+  return r ? { libro: r.workbook, rowIndex: indice + (CASCADAS[id as IdBanco]?.hijas.length ?? 0) } : null;
 }
 
 /** Listado de personas: una repetición con nombre, sexo y edad, y el total de personas después. */
