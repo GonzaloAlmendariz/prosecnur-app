@@ -57,9 +57,8 @@ test_that("quien cuenta en Monitoreo por teléfono queda excluido del correo sig
   local_mocked_bindings(
     .monitoreo_apply_source_metadata_to_data = function(data, sources) data,
     .monitoreo_acreditacion_case_rollup_df = function(data, profile) data.frame(
-      case_key = c("E002", "E003", "D001"), actor = c("Egresados", "Egresados", "Docentes"),
-      counts_in_advance = c(TRUE, FALSE, TRUE), stringsAsFactors = FALSE),
-    monitoreo_acreditacion_case_keys = function(row, perfil, rol) as.character(row$codigo)
+      case_key = c("codigo:E002", "codigo:E003", "codigo:D001"), actor = c("Egresados", "Egresados", "Docentes"),
+      counts_in_advance = c(TRUE, FALSE, TRUE), stringsAsFactors = FALSE)
   )
   # E002 cuenta (respondió por teléfono); E003 no cuenta; D001 es de otro público.
   expect_identical(.cmail_respondieron_segun_monitoreo(s, "Egresados", filas, correos), "b@x.pe")

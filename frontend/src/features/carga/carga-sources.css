@@ -2,10 +2,7 @@
 
 .pulso-carga-sources-plan-strategy,
 .pulso-carga-sources-plan-result,
-.pulso-carga-platform-shell-context,
-.pulso-carga-monitoring-summary-head,
-.pulso-carga-monitoring-actors li,
-.pulso-carga-monitoring-source-list > span {
+.pulso-carga-platform-shell-context {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -14,8 +11,7 @@
 
 .pulso-carga-sources-plan-strategy > span:last-child,
 .pulso-carga-sources-plan-result > span,
-.pulso-carga-platform-shell-context > span,
-.pulso-carga-monitoring-actors li > span {
+.pulso-carga-platform-shell-context > span {
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -23,10 +19,7 @@
 
 .pulso-carga-sources-plan small,
 .pulso-carga-sources-plan em,
-.pulso-carga-platform-shell-context small,
-.pulso-carga-monitoring-summary small,
-.pulso-carga-monitoring-actors small,
-.pulso-carga-monitoring-source-list small {
+.pulso-carga-platform-shell-context small {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
@@ -194,13 +187,11 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-.pulso-carga-monitoring-discovery,
 .pulso-carga-platform-shell {
   display: grid;
   gap: 9px;
 }
 
-.pulso-carga-monitoring-consent,
 .pulso-carga-platform-context,
 .pulso-carga-platform-shell-context {
   display: grid;
@@ -213,59 +204,10 @@
   background: var(--pulso-info-bg);
 }
 
-.pulso-carga-monitoring-consent p,
 .pulso-carga-platform-context p {
   margin: 2px 0 0;
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
-}
-
-.pulso-carga-monitoring-summary {
-  display: grid;
-  gap: 9px;
-  padding: 10px;
-  border: 1px solid var(--pulso-success-border);
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-success-bg);
-}
-
-.pulso-carga-monitoring-summary-head > div {
-  display: grid;
-  flex: 1;
-}
-
-.pulso-carga-monitoring-actors,
-.pulso-carga-monitoring-sources {
-  display: grid;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pulso-carga-monitoring-actors li,
-.pulso-carga-monitoring-source {
-  padding: 7px 8px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-control-radius);
-  background: var(--pulso-surface);
-}
-
-.pulso-carga-monitoring-source {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.pulso-carga-monitoring-source.is-selected {
-  border-color: var(--module-accent-border, var(--pulso-primary-border));
-  background: var(--module-accent-soft, var(--pulso-surface-2));
-}
-
-.pulso-carga-monitoring-source > span {
-  display: grid;
-  min-width: 0;
 }
 
 .pulso-carga-plan-progress {
@@ -290,45 +232,6 @@
   color: var(--pulso-warn-fg);
 }
 
-.pulso-carga-monitoring-counts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-  margin: 0;
-}
-
-.pulso-carga-monitoring-counts div {
-  padding: 7px;
-  border-radius: var(--pulso-control-radius);
-  background: var(--pulso-surface);
-}
-
-.pulso-carga-monitoring-counts dt {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-micro-size);
-}
-
-.pulso-carga-monitoring-counts dd {
-  margin: 2px 0 0;
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.pulso-carga-monitoring-counts .is-excluded dd,
-.pulso-carga-monitoring-error {
-  color: var(--pulso-danger-fg);
-}
-
-.pulso-carga-monitoring-error {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 9px;
-  border: 1px solid var(--pulso-danger-border);
-  border-radius: var(--pulso-control-radius);
-  background: var(--pulso-danger-bg);
-  font-size: var(--pulso-type-body-size);
-}
-
 @media (max-width: 1180px), (max-height: 720px) {
   .pulso-carga-sources-plan {
     grid-template-columns: minmax(210px, 1fr) minmax(150px, auto);
@@ -351,14 +254,12 @@
 @media (max-width: 900px) {
   .pulso-carga-sources-plan,
   .pulso-carga-manual-lane-pending,
-  .pulso-carga-monitoring-consent,
   .pulso-carga-platform-context,
   .pulso-carga-platform-shell-context {
     grid-template-columns: 1fr;
   }
 
-  .pulso-carga-manual-lane-files,
-  .pulso-carga-monitoring-counts {
+  .pulso-carga-manual-lane-files {
     grid-template-columns: 1fr;
   }
 }

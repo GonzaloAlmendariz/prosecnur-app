@@ -1,7 +1,7 @@
 // navegacionCorreo.ts: las etapas y pestañas de la campaña de correo (ADR 0161), leídas del manifiesto
 // `lib/modules.ts`, y la forma canónica de una dirección que llega incompleta o con los nombres de antes.
-// Seguimiento obra sobre todas las campañas del estudio: con `campana` es una etapa más de la campaña; sin ella,
-// la vista del estudio que resuelve `seguimiento/navegacionSeguimiento.ts`.
+// Con `campana`, Seguimiento es la etapa de esa campaña (Quién respondió); sin ella, el de todas las del estudio, con
+// Flujo de respuesta, Prueba de horarios y Correo personal (ADR 0168): la vista del estudio que resuelve `seguimiento/navegacionSeguimiento.ts`.
 
 import { PROSECNUR_MODULES } from "../../../lib/modules";
 import { resolverEtapa, type DestinoDeEtapa, type Etapa, type ReglasDeEtapas } from "../campanas/etapas";
@@ -17,7 +17,7 @@ export const PESTANAS_DEL_CORREO_POR_SECCION: Readonly<Record<SeccionCorreo, rea
   preparacion: ["contactos", "reglas", "editor", "calendario"],
   revision: ["prueba", "aprobacion"],
   salida: ["mailchimp"],
-  seguimiento: ["respondieron", "flujo", "horarios", "correo-personal"],
+  seguimiento: ["respondieron"],
   cierre: ["traspaso"],
 };
 

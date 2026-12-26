@@ -21,6 +21,8 @@ import { Archive, Eye, FileText, Printer } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { fichasDeUnidad } from "./modeloMatrizDeCuota";
 import { nombreDeUnidad } from "./modeloCuotas";
+import { rotuloDeTodas } from "./modeloConteoPendiente";
+import { useHojasDeConteo } from "./useHojasDeConteo";
 import { VistaImpresa } from "./VistaImpresa";
 import "./revisionTerritorial.css";
 import { AvisoDesactualizada } from "./UnidadesTerritoriales";
@@ -41,9 +43,15 @@ type Props = {
 };
 
 export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, asignacion = null }: Props) {
-  const conteo = useGeneracion({ titulo: "Hojas de conteo de todas las unidades", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
   const leeme = useGeneracion({ titulo: "LEEME de impresión", modulo: MODULO_MATERIAL, formato: "md", articulo: "el" });
-  const generando = conteo.estado.fase === "en_curso" || leeme.estado.fase === "en_curso";
+  const hojas = useHojasDeConteo({
+    campaignId,
+    bloqueada: !unidades.unidades_cuota.length || unidades.stale,
+    rotuloTodas: "Generar todas",
+    rotuloTodasCorto: rotuloDeTodas(unidades),
+    varianteTodas: "primary",
+  });
+  const generando = hojas.generando || leeme.estado.fase === "en_curso";
   const filas = unidades.unidades_cuota;
   const sedes = filas.filter((u) => u.tipo_unidad === "sede").length;
   const zonas = filas.length - sedes;
@@ -98,16 +106,9 @@ export function PaquetesDeCuotas({ campaignId, unidades, hrefZonas, hrefHoja, as
                 </small>
               </span>
               <span className="rec-terr-pieza-formato">PDF</span>
-              <PulsoButton
-                variant="primary"
-                size="sm"
-                disabled={!filas.length || generando || unidades.stale}
-                onClick={() => { void conteo.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "conteo", { alcance: "todas" })); }}
-              >
-                Generar todas
-              </PulsoButton>
+              {hojas.botones}
               <div className="rec-terr-pieza-extra">
-                <ContenedorEntregable estado={conteo.estado} forma="bloque" onCerrar={conteo.cerrar} />
+                {hojas.detalle}
               </div>
             </li>
             {/* Etapa 10: el LEEME de impresión, el mismo que en UMP (`pieza = "leeme"`), con la hoja de conteo. */}

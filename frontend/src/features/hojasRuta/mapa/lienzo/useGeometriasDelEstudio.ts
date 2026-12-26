@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiHojasRutaGeometria, apiHojasRutaPuntos, type HojasRutaPuntoDeManzana } from "../../../../api/hojasRuta";
+import { esperarMapa } from "../preparacionDeMapas";
 import { piezasDeGeometria, type PiezaManzana, type PiezasDistrito } from "./piezas";
 
 /** El siguiente distrito por pedir: el que se mira, si falta; si no, el primero que falte. */
@@ -59,6 +60,9 @@ export function useGeometriasDelEstudio(confirmados: readonly string[], primero:
         const ubigeo = u;
         let piezas: PiezasDistrito | null = null;
         try {
+          // El motor prepara los mapas en segundo plano: pedirlo antes de que esté listo lo construiría en el momento.
+          await esperarMapa(ubigeo, true);
+          if (!vivo) return;
           const geo = await apiHojasRutaGeometria(ubigeo);
           if (geo.ok) piezas = piezasDeGeometria(geo);
         } catch {

@@ -42,7 +42,11 @@ export type UnidadTerritorial = {
   rango_inicio: number | null;
   rango_fin: number | null;
   viviendas: number | null;
+  /** Se revisó y se decidió conservarla: por qué avisaba, la nota y cuándo. Sin constancia, `null` o ausente. */
+  conservada?: ManzanaConservada | null;
 };
+
+export type ManzanaConservada = { motivo: string; nota: string; en: string };
 
 export type TipoDeEnvio = "ump" | "cuotas";
 
@@ -230,6 +234,9 @@ export function normalizarUnidadTerritorial(valor: unknown): UnidadTerritorial |
     rango_inicio: enteroONulo(valor.rango_inicio),
     rango_fin: enteroONulo(valor.rango_fin),
     viviendas: enteroONulo(valor.viviendas),
+    conservada: esRegistro(valor.conservada) && texto(valor.conservada.nota)
+      ? { motivo: texto(valor.conservada.motivo), nota: texto(valor.conservada.nota), en: texto(valor.conservada.en) }
+      : null,
   };
 }
 
@@ -737,6 +744,26 @@ export async function apiMaterialTerritorialGuardarSupervisores(
   );
 }
 
+// ---- manzanas observadas que se conservan (collection_territorial_conservadas.R) ----
+
+async function pedirConservadas(ruta: string, cuerpo: Record<string, unknown>): Promise<UnidadesTerritoriales> {
+  return normalizarUnidadesTerritoriales(await handle<unknown>(await apiFetch(`/api/recopiladores/campaigns/territorial/conservadas${ruta}`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(cuerpo),
+  })));
+}
+
+/** Conserva una manzana observada con una nota: deja de avisar por ese motivo. Devuelve las unidades. */
+export function apiMaterialTerritorialConservar(campaignId: string, unitId: string, motivo: string, nota: string): Promise<UnidadesTerritoriales> {
+  return pedirConservadas("", { id: campaignId, unit_id: unitId, motivo, nota });
+}
+
+/** Quita la constancia: la manzana vuelve a "Por revisar". */
+export function apiMaterialTerritorialConservarQuitar(campaignId: string, unitId: string): Promise<UnidadesTerritoriales> {
+  return pedirConservadas("/quitar", { id: campaignId, unit_id: unitId });
+}
+
 // ---- el Excel con el que campo asigna (checklist-formatos-campo C1/C3) ------------
 //
 //   POST campaigns/territorial/asignacion/excel     {id}  → {file_id, filename, umps}
@@ -756,10 +783,23 @@ export type EstadoDeclarado = {
   fecha_entrega: string;
   /** P2: totales de la hoja de consolidados transcritos por campo, por código de resultado. */
   conteos: Record<string, number>;
+  /** Lo que escribió campo en Observaciones, en la hoja Asignación y en el Registro del coordinador. */
+  observaciones?: string;
+  observaciones_registro?: string;
+  /** Registro del coordinador: vuelve al guardar tal como lo leyó el motor, que es quien lo valida. */
+  efectivas?: { sexo: Record<string, number>; edad: Record<string, number> };
+  fecha_visita?: string;
+  se_reemplaza?: string;
+  supervision?: Record<string, number>;
+  total_reportado?: number | null;
 };
 
+const conteosDe = (valor: unknown): Record<string, number> => (esRegistro(valor)
+  ? Object.fromEntries(Object.entries(valor).flatMap(([k, v]) => { const n = enteroONulo(v); return n === null || n < 0 ? [] : [[k, n]]; }))
+  : {});
+
 export type ImportacionAsignacion = {
-  propuesta: { id_manzana: string; codigo: string }[];
+  propuesta: { id_manzana: string; codigo: string; parte?: number }[];
   estados: EstadoDeclarado[];
   /** UMP con un Estado distinto de «Pendiente». */
   estados_declarados: number;
@@ -782,7 +822,11 @@ export function normalizarImportacionAsignacion(valor: unknown): ImportacionAsig
   const resumen = esRegistro(valor.resumen) ? valor.resumen : {};
   const propuesta = lista(valor.propuesta)
     .filter(esRegistro)
-    .map((p) => ({ id_manzana: texto(p.id_manzana), codigo: texto(p.codigo) }))
+    .map((p) => {
+      // En cuotas, la parte de la zona que lleva cada persona.
+      const parte = enteroONulo(p.parte);
+      return { id_manzana: texto(p.id_manzana), codigo: texto(p.codigo), ...(parte === null ? {} : { parte }) };
+    })
     .filter((p) => p.id_manzana && p.codigo);
   const problemas = lista(valor.problemas)
     .filter(esRegistro)
@@ -798,9 +842,17 @@ export function normalizarImportacionAsignacion(valor: unknown): ImportacionAsig
       estado_declarado: texto(e.estado_declarado),
       fecha_salida: texto(e.fecha_salida),
       fecha_entrega: texto(e.fecha_entrega),
-      conteos: esRegistro(e.conteos)
-        ? Object.fromEntries(Object.entries(e.conteos).flatMap(([k, v]) => { const n = enteroONulo(v); return n === null || n < 0 ? [] : [[k, n]]; }))
-        : {},
+      conteos: conteosDe(e.conteos),
+      observaciones: texto(e.observaciones),
+      observaciones_registro: texto(e.observaciones_registro),
+      efectivas: {
+        sexo: conteosDe(esRegistro(e.efectivas) ? e.efectivas.sexo : null),
+        edad: conteosDe(esRegistro(e.efectivas) ? e.efectivas.edad : null),
+      },
+      fecha_visita: texto(e.fecha_visita),
+      se_reemplaza: texto(e.se_reemplaza),
+      supervision: conteosDe(e.supervision),
+      total_reportado: enteroONulo(e.total_reportado),
     }))
     .filter((e) => e.id_manzana);
   return {
@@ -986,7 +1038,7 @@ export async function apiMaterialTerritorialPapel(
   campaignId: string,
   pieza: PiezaDePapel,
   /** `dim_columnas` (sólo conteo): la clave de la dimensión de la cuota que va en columnas; sin ella, la primera. */
-  opciones: { unidad?: string; alcance?: "titulares" | "todas"; dim_columnas?: string } = {},
+  opciones: { unidad?: string; alcance?: "titulares" | "todas" | "pendientes"; dim_columnas?: string } = {},
 ): Promise<HojaDePapel> {
   const r = await handle<unknown>(
     await apiFetch("/api/recopiladores/campaigns/territorial/papel", {

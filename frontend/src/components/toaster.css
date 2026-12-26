@@ -21,6 +21,12 @@
   max-width: min(380px, calc(100vw - 40px));
 }
 
+/* El aviso con "Deshacer" dura 10 s: sobre el pie de un panel taparía el botón
+ * que sigue ("Guardar y seguir", "Desactivar"). Mientras haya pie, sube. */
+body:has(:is(.pulso-panel-de-mesa-pie, .pulso-pie-efecto)) .pulso-toaster {
+  inset-block-end: calc(var(--pulso-control-height-md) + var(--pulso-space-4) * 2 + var(--pulso-space-9));
+}
+
 .pulso-toaster-deck {
   display: flex;
   flex-direction: column;

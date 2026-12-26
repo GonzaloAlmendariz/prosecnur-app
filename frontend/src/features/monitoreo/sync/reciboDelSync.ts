@@ -13,7 +13,7 @@ import type { TonoToast } from "../../../components/toasterStore";
 export type ReciboDelSync = { tono: TonoToast; mensaje: string; detalle?: string };
 
 type FilaDelResumen = { etiqueta: string; filas: number | null; incremental: boolean };
-type ErrorDeFuente = { etiqueta: string };
+type ErrorDeFuente = { etiqueta: string; motivo: string };
 
 function miles(n: number) {
   // Agrupación es-PE a mano («1,009»): el locale sin ICU de Node la cambia.
@@ -44,7 +44,7 @@ function erroresDelResultado(crudo: unknown): ErrorDeFuente[] {
   return crudo.flatMap((entrada) => {
     if (!entrada || typeof entrada !== "object") return [];
     const raw = entrada as Record<string, unknown>;
-    return [{ etiqueta: texto(raw.source_label) || texto(raw.source_id) || "Una fuente" }];
+    return [{ etiqueta: texto(raw.source_label) || texto(raw.source_id) || "Una fuente", motivo: texto(raw.message) }];
   });
 }
 
@@ -57,6 +57,12 @@ function lineaDeFila(fila: FilaDelResumen) {
   return `${fila.etiqueta}: ${miles(fila.filas)} ${fila.filas === 1 ? "leída" : "leídas"}`;
 }
 
+/** Nada se leyó: el corte es el anterior y se dice por qué falló cada fuente. */
+function reciboSinLectura(errores: ErrorDeFuente[]): ReciboDelSync {
+  const causas = errores.map(({ etiqueta, motivo }) => (motivo ? `${etiqueta}: ${motivo.replace(/[.\s]+$/, "")}` : `${etiqueta}: falló`));
+  return { tono: "error", mensaje: "No se pudo actualizar", detalle: `${causas.join(". ")}. El corte anterior no cambió` };
+}
+
 /** Recibo de `/api/monitoreo/sync`. `recalculo` dice si la relectura del estado funcionó. */
 export function reciboDeSync(resultado: unknown, recalculo: { ok: true } | { ok: false; mensaje: string }): ReciboDelSync {
   const raw = resultado && typeof resultado === "object" ? resultado as Record<string, unknown> : {};
@@ -66,9 +72,7 @@ export function reciboDeSync(resultado: unknown, recalculo: { ok: true } | { ok:
     ...filas.map(lineaDeFila),
     ...errores.map((error) => `${error.etiqueta}: falló`),
   ];
-  if (!filas.length && errores.length) {
-    return { tono: "error", mensaje: "No se pudo actualizar", detalle: partes.join(", ") };
-  }
+  if (!filas.length && errores.length) return reciboSinLectura(errores);
   if (!recalculo.ok) {
     return { tono: "error", mensaje: "Se trajo, pero falló el recálculo", detalle: [partes.join(", "), recalculo.mensaje].filter(Boolean).join(". ") };
   }
@@ -82,6 +86,10 @@ export function reciboDeSync(resultado: unknown, recalculo: { ok: true } | { ok:
 /** Recibo del job de hojas (`/api/monitoreo/sheets/sync`), que sólo devuelve el total. */
 export function reciboDeHojas(resultado: unknown, cuantas: number, recalculo: { ok: true } | { ok: false; mensaje: string }): ReciboDelSync {
   const raw = resultado && typeof resultado === "object" ? resultado as Record<string, unknown> : {};
+  const ultima = (raw.state as { ultima_actualizacion?: { leyo?: boolean; fuentes?: { nombre?: string; motivo?: string }[] } | null } | undefined)?.ultima_actualizacion;
+  if (ultima?.leyo === false) {
+    return reciboSinLectura((ultima.fuentes ?? []).map((fuente) => ({ etiqueta: texto(fuente.nombre) || "Una fuente", motivo: texto(fuente.motivo) })));
+  }
   const filas = Number(raw.n_rows);
   const hojas = cuantas === 1 ? "1 hoja de Sheets" : `${cuantas} hojas de Sheets`;
   const leidas = Number.isFinite(filas) ? `${hojas}: ${miles(filas)} registros` : hojas;

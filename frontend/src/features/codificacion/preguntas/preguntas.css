@@ -937,34 +937,12 @@
   outline-offset: -2px;
 }
 
-/* Cuál de las dos recibe los códigos: dos opciones separadas por una línea. */
+/* Cuál de las dos recibe los códigos: dos tarjetas; la elegida lleva el fondo y el borde del módulo. */
 .pulso-preg-sentidos {
   display: flex;
   flex-direction: column;
-  padding: var(--pulso-space-2) var(--pulso-space-4);
-}
-
-.pulso-preg-sentido {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-2);
-  border-top: 1px solid var(--pulso-border);
-  cursor: pointer;
-}
-
-.pulso-preg-sentido:first-child {
-  border-top: 0;
-}
-
-.pulso-preg-sentido[data-elegido] {
-  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 6%, var(--pulso-surface));
-}
-
-.pulso-preg-sentido > input {
-  margin: var(--pulso-space-1) 0 0;
-  accent-color: var(--module-accent, var(--pulso-primary));
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
 }
 
 /* Dos renglones por opción: quién recibe los códigos y quién aporta las respuestas. */

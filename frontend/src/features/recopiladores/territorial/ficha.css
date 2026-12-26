@@ -88,6 +88,7 @@
 /* En el panel el campo no se estira: las acciones van pegadas al selector de UMP. */
 .rec-terr-ficha-panel .rec-terr-campo { flex: none; min-width: 0; }
 .rec-terr-ficha-prueba .rec-terr-opciones.pulso-gliding-tab-list { width: 100%; }
+.rec-terr-ficha-panel h2 + .rec-terr-nota { margin-top: var(--pulso-space-1); }
 .rec-terr-ficha-panel h2 svg { flex: none; color: var(--pulso-module-fieldkit); }
 
 /* Pastilla para pasar de UMP (anterior, posición, siguiente): un solo control, no dos flechas sueltas. */
@@ -219,3 +220,21 @@
 .rec-terr-ficha-panel {
   overflow-y: auto;
 }
+
+/* Credenciales y carta: el contacto de confirmación, tres campos en una fila sobre los documentos. */
+.rec-terr-contacto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+.rec-terr-contacto > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); }
+.rec-terr-contacto h2 { margin: 0; font-size: var(--pulso-type-title-size); }
+.rec-terr-contacto-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--pulso-space-3); }
+.rec-terr-contacto-fila > :first-child { flex: 1 1 520px; min-width: 0; }
+.rec-terr-contacto-acciones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }

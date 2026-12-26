@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../../api/graficos";
 import { RANURAS_ESTANDAR } from "../../iconos/ranurasEstandar.generated";
 import { ranurasDeMaqueta } from "../modeloMaqueta";
-import { coloresDeEscala, fichaDeRanura, gris, lecturaMulti, MAX_BARRAS, type FichaInfo } from "./fichaModelo";
+import { coloresDeEscala, fichaDeRanura, gris, lecturaMulti, MAX_BARRAS, type FichaInfo, TTB_SIN_RESPUESTAS } from "./fichaModelo";
 import { barrasDeForma, cajaDe, escenaFicha, type Pieza } from "./geometriaFicha";
 
 const ESCALAS: Record<string, [string, string | null][]> = {
@@ -72,7 +72,7 @@ describe("ficha de la maqueta: los casos de la galería", () => {
 
   it("6 · bloques con la misma escala: una sola leyenda, sin título, y «2 bloques»", () => {
     const f = ficha(multi({ modo: "multilista", bloques: [
-      { titulo: "Aulas", barra_extra: ["top2box"], vars: { t: tema("salud") } }, { titulo: "Biblioteca", barra_extra: ["top2box"], vars: { t: tema("bienestar") } },
+      { titulo: "Aulas", barra_extra: ["top2box"], top2box_labels: SATISF_TTB, vars: { t: tema("salud") } }, { titulo: "Biblioteca", barra_extra: ["top2box"], top2box_labels: SATISF_TTB, vars: { t: tema("bienestar") } },
     ] }));
     expect(f.leyendas).toHaveLength(1);
     expect(f.leyendas[0].titulo).toBeNull();
@@ -82,11 +82,19 @@ describe("ficha de la maqueta: los casos de la galería", () => {
 
   it("7 · bloques con escalas distintas: una leyenda por bloque con su título, Top Two Box en uno", () => {
     const f = ficha(multi({ modo: "multilista", bloques: [
-      { titulo: "Satisfacción", barra_extra: ["top2box"], vars: { t: tema("salud") } }, { titulo: "Frecuencia de uso", vars: { t: tema("uso") } },
+      { titulo: "Satisfacción", barra_extra: ["top2box"], top2box_labels: SATISF_TTB, vars: { t: tema("salud") } }, { titulo: "Frecuencia de uso", vars: { t: tema("uso") } },
     ] }));
     expect(f.leyendas.map((l) => l.titulo)).toEqual(["Satisfacción", "Frecuencia de uso"]);
     expect(f.ajustes).toEqual(["Top Two Box en un bloque", "2 bloques"]);
     expect(f.forma?.bloques.map((b) => b.ttb)).toEqual([true, false]);
+  });
+  it("un bloque con la columna encendida y sin respuestas elegidas no la promete: lo avisa", () => {
+    const f = ficha(multi({ modo: "multilista", bloques: [
+      { titulo: "Satisfacción", barra_extra: ["top2box"], vars: { t: tema("salud") } }, { titulo: "Frecuencia de uso", vars: { t: tema("uso") } },
+    ] }));
+    expect(f.ajustes).toEqual(["2 bloques"]);
+    expect(f.avisos).toContain(TTB_SIN_RESPUESTAS);
+    expect(f.forma?.bloques.map((b) => b.ttb)).toEqual([false, false]);
   });
 
   it("M10/N3b · «Respuestas por público» encendido (apagado por defecto) se ve como ajuste", () => {
@@ -155,7 +163,7 @@ describe("ficha de la maqueta: los casos de la galería", () => {
 
 describe("geometría de la ficha", () => {
   const pesada = ficha(multi({ modo: "multilista", bloques: [
-    { titulo: "Satisfacción con los servicios de la universidad", barra_extra: ["top2box"], vars: { a: tema("salud"), b: tema("bienestar"), c: tema("cultura") } },
+    { titulo: "Satisfacción con los servicios de la universidad", barra_extra: ["top2box"], top2box_labels: SATISF_TTB, vars: { a: tema("salud"), b: tema("bienestar"), c: tema("cultura") } },
     { titulo: "Frecuencia de uso", vars: { t: tema("uso") } },
   ] }));
   const dentro = (p: Pieza, w: number, h: number) => { const c = cajaDe(p); return c.x >= -1e-6 && c.y >= -1e-6 && c.x + c.w <= w + 1e-6 && c.y + c.h <= h + 1e-6; };

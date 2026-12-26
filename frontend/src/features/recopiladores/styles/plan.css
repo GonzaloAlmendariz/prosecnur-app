@@ -18,16 +18,14 @@
 }
 
 .rec-summary-card dl,
-.rec-handoff-card dl,
-.rec-package-card dl {
+.rec-handoff-card dl {
   display: grid;
   gap: 0;
   margin: 8px 0 0;
 }
 
 .rec-summary-card dl div,
-.rec-handoff-card dl div,
-.rec-package-card dl div {
+.rec-handoff-card dl div {
   border-top: 1px solid var(--pulso-border);
   display: grid;
   gap: 8px;
@@ -36,15 +34,13 @@
 }
 
 .rec-summary-card dt,
-.rec-handoff-card dt,
-.rec-package-card dt {
+.rec-handoff-card dt {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-body-size);
 }
 
 .rec-summary-card dd,
-.rec-handoff-card dd,
-.rec-package-card dd {
+.rec-handoff-card dd {
   font-size: var(--pulso-type-body-size);
   margin: 0;
   overflow-wrap: anywhere;

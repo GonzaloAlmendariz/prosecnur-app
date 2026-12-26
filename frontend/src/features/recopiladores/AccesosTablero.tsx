@@ -8,6 +8,8 @@ import { CifrasEnTarjeta } from "../../components/CifrasEnTarjeta";
 import { Panel } from "../../components/Panel";
 import { CheckCircle2, Link2, Loader2 } from "../../vendor/lucide-react";
 import { PulsoButton } from "../../components/PulsoButton";
+import { EstadoChip } from "../../components/EstadoChip";
+import type { HechosDelCanal } from "./aulas/modeloFormularioDeCaptura";
 import "./styles/accesosTablero.css";
 
 const miles = (n: number) => n.toLocaleString("es-PE");
@@ -37,8 +39,8 @@ const CHEQUEOS = [
   { id: "version", titulo: "Apto para un operativo real", detalle: "El canal se puede usar con encuestas reales, no solo de prueba." },
 ] as const;
 
-/** Antes de comprobar: lo que se va a mirar, con su estado y una sola acción. */
-export function ChequeosDelOrigen({ ocupado, onComprobar }: { ocupado: boolean; onComprobar: () => void }) {
+/** Antes de comprobar: lo que se va a mirar, con lo que ya consta de cada punto y una sola acción. */
+export function ChequeosDelOrigen({ ocupado, hechos, onComprobar }: { ocupado: boolean; hechos: HechosDelCanal; onComprobar: () => void }) {
   return (
     <div className="rec-acc-chequeos">
       <ol>
@@ -49,12 +51,14 @@ export function ChequeosDelOrigen({ ocupado, onComprobar }: { ocupado: boolean; 
               <strong>{c.titulo}</strong>
               <small>{c.detalle}</small>
             </span>
-            <span className="rec-acc-estado">Sin comprobar</span>
+            {hechos[c.id]
+              ? <EstadoChip label={hechos[c.id]!} tone="neutral" />
+              : <span className="rec-acc-estado">Sin comprobar</span>}
           </li>
         ))}
       </ol>
       <div className="rec-acc-chequeos-pie">
-        <PulsoButton variant="primary" size="sm" onClick={onComprobar} disabled={ocupado}>
+        <PulsoButton variant="secondary" size="sm" onClick={onComprobar} disabled={ocupado}>
           {ocupado ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <CheckCircle2 size={14} aria-hidden />} Comprobar ahora
         </PulsoButton>
       </div>

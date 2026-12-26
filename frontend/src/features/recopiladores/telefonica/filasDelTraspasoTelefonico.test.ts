@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { normalizarConfigTelefonica } from "../../../api/materialTelefonica";
 import { normalizarSupervisionTelefonica } from "../../../api/materialTelefonicaSupervision";
 import { rotuloDelEstado } from "../campanas/filasDelTraspaso";
-import { CAUSA_OTRO_DOCUMENTO, filasDelTraspasoTelefonico, rotuloDeCortesSubidos } from "./filasDelTraspasoTelefonico";
+import { CAUSA_OTRO_DOCUMENTO, filasDelTraspasoTelefonico, lecturaDelBarrido, rotuloDeCortesSubidos } from "./filasDelTraspasoTelefonico";
 
 const URL_LIBRO = "https://docs.google.com/spreadsheets/d/lib-1/edit";
 const config = (barrido: Record<string, unknown> = {}) => normalizarConfigTelefonica({ campaign_id: "telefonica.principal", llave: "Código", barrido });
@@ -16,6 +16,15 @@ const enSheets = (id: string) => ({ tipo: "sheets", spreadsheet_id: id, pestana:
 const resumen = (filas: ReturnType<typeof filasDelTraspasoTelefonico>) => filas.map((f) => [f.que, f.como, f.donde, rotuloDelEstado(f)]);
 
 describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
+  it("la cabecera dice conectado cuando Monitoreo toma el libro de Material, aunque nadie lo haya conectado a mano", () => {
+    const rotulo = (x: Record<string, unknown>) => lecturaDelBarrido(config({ construido: true, url: URL_LIBRO, pestana: "Barrido", ...x }).barrido).label;
+    expect(rotulo({ monitoreo_lo_toma: "material", conectado_en_monitoreo: false })).toBe("Conectado en Monitoreo");
+    expect(rotulo({ monitoreo_lo_toma: "otro_documento" })).toBe("Monitoreo lee otro documento");
+    expect(rotulo({ monitoreo_lo_toma: "otro_papel", conectado_en_monitoreo: true })).toBe("Conectado como otra fuente");
+    expect(rotulo({})).toBe("Sin conectar en Monitoreo");
+    expect(lecturaDelBarrido(config().barrido).label).toBe("Sheets del barrido sin crear");
+  });
+
   it("las tres filas del prototipo, en su orden, con Monitoreo tomando el libro de Material", () => {
     const filas = filasDelTraspasoTelefonico(
       config({ construido: true, url: URL_LIBRO, pestana: "Barrido", monitoreo_lo_toma: "material" }),
@@ -27,9 +36,9 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       ["Cortes de supervisión", "vuelve", "Control › Supervisión", "Al día"],
     ]);
     expect(filas.map((f) => f.detalle)).toEqual([
-      "Status, intentos y responsable de cada caso; subido al Drive del estudio",
+      "Status, intentos y responsable de cada caso. Está en el Drive del estudio",
       "Una por corte de supervisión, con el Status final del supervisor",
-      "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material",
+      "Casos de cada corte, elegidos en Monitoreo",
     ]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);
   });
@@ -39,12 +48,12 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
       config({ construido: true, url: URL_LIBRO, pestana: "BBDD", monitoreo_lo_toma: "material", conectado_en_monitoreo: true, del_cliente: true }),
       supervision([]),
     );
-    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Status, intentos y responsable de cada caso; el Sheets que ya leía Monitoreo"]);
+    expect([libro.estado, rotuloDelEstado(libro), libro.detalle]).toEqual(["al-dia", "Conectado", "Status, intentos y responsable de cada caso. Es el Sheets que ya leía Monitoreo"]);
   });
 
-  it("sin libro, Sin generar con dónde se genera", () => {
+  it("sin libro, Sin crear con dónde se crea", () => {
     const [libro] = filasDelTraspasoTelefonico(config(), supervision([]));
-    expect([libro.estado, rotuloDelEstado(libro), libro.causa]).toEqual(["sin-entregar", "Sin generar", "Se genera en Material › Preparación › Libro de barrido."]);
+    expect([libro.estado, rotuloDelEstado(libro), libro.causa]).toEqual(["sin-entregar", "Sin crear", "Se crea en Material › Salida a campo › Entrega al equipo."]);
     expect(libro.detalle).toBe("Status, intentos y responsable de cada caso");
   });
 
@@ -76,7 +85,7 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
     const [, sinSubir, esperando] = filasDelTraspasoTelefonico(config(), supervision([
       corte("Corte I", "2026-11-20", "2026-11-22", { estado: "esperando_monitoreo", casos: null }),
     ]));
-    expect([rotuloDelEstado(sinSubir), sinSubir.causa]).toEqual(["Sin subir", "La base de cada corte se sube en Material › Seguimiento › Cortes."]);
+    expect([rotuloDelEstado(sinSubir), sinSubir.causa]).toEqual(["Sin subir", "La base de cada corte se sube en Material › Seguimiento › Cortes de supervisión."]);
     expect([rotuloDelEstado(esperando), esperando.causa]).toEqual(["Esperando a Monitoreo", "Sin selección de casos: Corte I."]);
   });
 

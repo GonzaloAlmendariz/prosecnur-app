@@ -38,7 +38,7 @@ test_that("cruza tokens de respuestas completas con la campaña y etiqueta solo 
     .mc_http = function(method, url, key, body = NULL) {
       if (.mc_fx_es_activos(url)) return(.mc_fx_activos(c("ana@ejemplo.org", "carlos@ejemplo.org", "luz@ejemplo.org", "maria@ejemplo.org")))
       calls[[length(calls) + 1L]] <<- list(method = method, url = url, body = body)
-      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 77L, name = "Respondió")))))
+      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 77L, name = "Respondió / Recordatorio")))))
       if (grepl("/segments/77$", url)) return(list(status = 200L, body = list(total_added = length(body$members_to_add), errors = list())))
       stop("llamada inesperada: ", url)
     }
@@ -78,7 +78,7 @@ test_that("crea la etiqueta si la audiencia no la tiene", {
     }
   )
   out <- collection_mail_mailchimp_sync(sid, survey_id = "1", list_id = "abc", tag = "Respondió acreditación")
-  expect_identical(creada, "Respondió acreditación")
+  expect_identical(creada, "Respondió acreditación / Recordatorio")
   expect_equal(out$tagged, 2L)
 })
 
@@ -96,7 +96,7 @@ test_that("cuenta a quien no está en la audiencia y reparte en lotes de 500", {
       list(response_status = "completed", custom_variables = list(t = sprintf("tok%05d", i))))),
     .mc_http = function(method, url, key, body = NULL) {
       if (.mc_fx_es_activos(url)) return(.mc_fx_activos(sprintf("p%d@ejemplo.org", seq_len(n))))
-      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 1L, name = "Respondió")))))
+      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 1L, name = "Respondió / Recordatorio")))))
       lotes[[length(lotes) + 1L]] <<- length(body$members_to_add)
       list(status = 200L, body = list(total_added = length(body$members_to_add) - 1L,
                                       errors = list(list(email_address = "x", error = "no está en la audiencia"))))

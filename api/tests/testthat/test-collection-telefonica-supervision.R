@@ -535,3 +535,81 @@ test_that("un corte de Material cuyo lote tenía la base de una supervisión de 
   # Solo se lee: lo guardado del corte sigue sin base.
   expect_null(.mts_config(session_get(sid), .tsup_tel)$cortes[[1]]$generada)
 })
+
+test_that("los sospechosos se eligen por caso, la base sale sin los que quedan fuera y la selección aleatoria no se toca", {
+  sid <- .tsup_sesion(list(.tsup_ronda())); on.exit(session_delete(sid), add = TRUE)
+  .tsup_put(sid, .tsup_cuatro(), rev = 0L)
+  corte <- "corte-2026-11-23"
+  marca <- function(r) vapply(r$casos, `[[`, TRUE, "supervisar")
+  expect_identical(marca(collection_telefonica_supervision_casos(sid, .tsup_tel, corte)), c(TRUE, TRUE, TRUE))
+  r <- collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), FALSE)
+  expect_identical(marca(r), c(TRUE, FALSE, TRUE))
+  g <- collection_telefonica_supervision_get(sid, .tsup_tel, hoy = .tsup_hoy)
+  expect_identical(g$cortes[[1]]$casos, 3L)
+  expect_identical(g$cortes[[1]]$fuera, 1L)
+  # Guardar otra cosa de los cortes no borra la elección.
+  .tsup_put(sid, libro = "dentro"); .tsup_put(sid, libro = "aparte")
+  expect_identical(.mts_contexto_base(sid, .tsup_tel, corte)$lote$casos |> vapply(`[[`, "", "llave"), c("T001", "T003"))
+  expect_identical(collection_telefonica_supervision_excel(sid, .tsup_tel, corte)$casos, 2L)
+  # Ni la selección aleatoria, ni los marcados, ni un caso ajeno.
+  for (ll in c("T001", "T003", "T999")) {
+    expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list(ll), FALSE)),
+                     "E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA")
+  }
+  expect_identical(marca(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), TRUE)), c(TRUE, TRUE, TRUE))
+  expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, "corte-2026-11-26", list("T002"), FALSE)),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_SIN_SELECCION")
+  # Con la base ya en Sheets la elección no llegaría al supervisor.
+  .mts_marcar_generada(sid, .tsup_tel, corte, list(tipo = "sheets", spreadsheet_id = "SUP1"))
+  expect_identical(.tsup_code(collection_telefonica_supervision_elegir(sid, .tsup_tel, corte, list("T002"), FALSE)),
+                   "E_COLLECTION_TELEFONICA_SUPERVISION_CORTE_EN_USO")
+})
+
+test_that("la base en Excel sale con los datos del barrido, cruzados por código y no por posición", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  hoja <- list(df = data.frame(Nombre = c("", "Beto"), Status = c("Efectivo", ""), check.names = FALSE, stringsAsFactors = FALSE),
+               llave = c("T003", "T001"))
+  propios <- list(df = data.frame(Nombre = c("Dora", "Carla", "Otro"), `Teléfono 1` = c("900100002", "900100003", "900100001"),
+                                  Status = "No barrido", check.names = FALSE, stringsAsFactors = FALSE),
+                  llave = c("T002", "T003", "T001"))
+  testthat::local_mocked_bindings(.mtsv_hoja = function(...) hoja, .mtca_casos = function(...) propios)
+  r <- collection_telefonica_supervision_excel(sid, .tsup_tel, "corte-2026-11-23")
+  path <- session_get(sid)$files[[r$file_id]]$path
+  t <- openxlsx::read.xlsx(path, sheet = "Supervisión Corte I", check.names = FALSE, sep.names = " ")
+  # Lo que el operador corrigió en la hoja manda; lo que falta sale de la base de la campaña.
+  expect_identical(t$Nombre, c("Beto", "Dora", "Carla"))
+  expect_identical(t[["Teléfono 1"]], c("900100001", "900100002", "900100003"))
+  # El status lo pone el operador: sin lectura queda vacío, nunca el valor inicial de Material.
+  expect_identical(t$Status, c(NA, NA, "Efectivo"))
+  leeme <- openxlsx::read.xlsx(path, sheet = "Léeme", colNames = FALSE)[[1]]
+  expect_true(any(grepl("Nombre, Teléfono 1, Status van con los datos del barrido", leeme, fixed = TRUE)))
+  expect_false(any(grepl("en gris", leeme, fixed = TRUE)))
+})
+
+test_that("sin elección guardada, la base del corte lleva a quién se vuelve a llamar", {
+  sid <- .tsup_sesion(); on.exit(session_delete(sid), add = TRUE)
+  e <- unlist(collection_supervision_columnas_get(sid, .tsup_tel)$elegidas$barrido)
+  expect_true(all(c("Nombre", "Teléfono 1", "Status") %in% e))
+  expect_false("Responsable" %in% e)
+})
+
+test_that("si Monitoreo nombra los casos por el correlativo del libro, la base se encabeza y se busca por él", {
+  sid <- .tsup_con_seleccion(); on.exit(session_delete(sid), add = TRUE)
+  s <- session_get(sid)
+  s$monitoreo_supervision_rondas$rondas[[1]]$casos$CodPulso <- c("7", "8", "9")
+  .session_env[[sid]] <- s
+  hoja <- list(df = data.frame(`Cod pulso` = c(9, 8, 7), Nombre = c("Carla", "", "Ana"), check.names = FALSE), llave = c("U-9", "U-8", "U-7"))
+  propios <- list(df = data.frame(Nombre = "Beto"), llave = "U-8")
+  testthat::local_mocked_bindings(.mtsv_hoja = function(...) hoja, .mtca_casos = function(...) propios)
+  r <- collection_telefonica_supervision_excel(sid, .tsup_tel, "corte-2026-11-23")
+  t <- openxlsx::read.xlsx(session_get(sid)$files[[r$file_id]]$path, sheet = "Supervisión Corte I", check.names = FALSE, sep.names = " ")
+  expect_identical(names(t)[[1]], "Cod pulso")
+  expect_identical(t$Nombre, c("Ana", "Beto", "Carla"))
+  .tsup_put(sid, libro = "dentro")
+  e <- .tsup_doble()
+  collection_telefonica_supervision_sheets(sid, .tsup_tel, "corte-2026-11-23")
+  fila <- unlist(.tsup_valores(e, "Supervisión Corte I")$valores[[2]])
+  # Número, como en el libro, y buscado en la columna A del barrido.
+  expect_identical(fila[1], "7")
+  expect_identical(fila[4], "=IFERROR(XLOOKUP($A2;'Barrido'!A:A;'Barrido'!C:C;\"\");\"\")")
+})

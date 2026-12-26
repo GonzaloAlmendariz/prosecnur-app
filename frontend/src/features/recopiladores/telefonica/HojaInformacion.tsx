@@ -13,6 +13,7 @@ import { LIMITES_DEL_LIBRO, type CampoDeTextoDelLibro, type ConfigTelefonica } f
 import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
+import { formatoConteo } from "../../../lib/formatoNumero";
 import type { GuardarLibro } from "./LibroDeBarrido";
 import { avisoDeLargo, ROTULO_DE_CAMPO } from "./modeloLibro";
 
@@ -25,10 +26,15 @@ const CAMPOS: ReadonlyArray<{ campo: CampoDeTextoDelLibro; placeholder: string; 
   { campo: "speech_whatsapp", placeholder: "Mensaje para pedir un horario de llamada por WhatsApp", multilinea: true },
 ];
 
-export const SIN_DEFINICION = "Sin definición; se escribe en Status del barrido";
+/** Una vez sobre la tabla: repetido en cada fila no decía cuántos faltan. */
+export function avisoSinDefinicion(status: ConfigTelefonica["status"]): string | null {
+  const n = status.filter((s) => !s.definicion.trim()).length;
+  return n ? `${formatoConteo(n)} de ${formatoConteo(status.length)} status sin definición. Se escriben en Status del barrido.` : null;
+}
 
 export function HojaInformacion({ config, guardar }: Props) {
   const idTitulo = useId();
+  const faltan = avisoSinDefinicion(config.status);
   return (
     <div className="rec-tel-libro-hoja-cuerpo">
       <p className="rec-terr-nota rec-tel-libro-aviso">
@@ -50,6 +56,7 @@ export function HojaInformacion({ config, guardar }: Props) {
         </PulsoFieldRow>
         <section className="rec-tel-libro-status" aria-labelledby={idTitulo}>
           <h4 id={idTitulo}>Status y su definición</h4>
+          {faltan ? <p className="rec-terr-nota">{faltan}</p> : null}
           <div className="rec-tel-libro-tabla">
             <div className="rec-tel-libro-tabla-cabeza" aria-hidden>
               <span>Status</span>
@@ -59,7 +66,7 @@ export function HojaInformacion({ config, guardar }: Props) {
               <dl data-qa-geometry-exento="celdas de la tabla Status y Definición">
                 {config.status.flatMap((s) => [
                   <dt key={`${s.codigo}-n`}>{s.status}</dt>,
-                  <dd key={`${s.codigo}-d`} className={s.definicion ? undefined : "is-vacia"}>{s.definicion || SIN_DEFINICION}</dd>,
+                  <dd key={`${s.codigo}-d`} className={s.definicion ? undefined : "is-vacia"}>{s.definicion || <span className="pulso-sr-only">Sin definición</span>}</dd>,
                 ])}
               </dl>
             ) : (

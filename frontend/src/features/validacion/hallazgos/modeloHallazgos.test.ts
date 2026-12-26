@@ -438,8 +438,8 @@ describe("el caso completo y su dirección", () => {
     const base = { variable: "p10", etiqueta: null, tipo: null, valor: null, valor_etiqueta: null, opciones: [], origen: "respuesta" as const, especial: false, especial_etiqueta: null, fuera_de_opciones: null };
     expect(valorDeRespuesta({ ...base, estado: "vacia_por_salto" })).toBe("No le correspondía");
     expect(valorDeRespuesta({ ...base, estado: "vacia" })).toBe("Vacía");
-    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "99", especial: true, especial_etiqueta: "No responde" })).toBe("No responde (99)");
-    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "1", valor_etiqueta: "Lima" })).toBe("Lima (1)");
+    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "99", especial: true, especial_etiqueta: "No responde" })).toBe("No responde (código 99)");
+    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "1", valor_etiqueta: "Lima" })).toBe("Lima (código 1)");
   });
 
   it("abrir el caso usa el foco para el caso; cerrarlo lo devuelve al hallazgo", () => {

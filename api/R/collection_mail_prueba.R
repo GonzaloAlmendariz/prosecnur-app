@@ -16,6 +16,8 @@
 #    "Prueba de correo"; los demás campos van vacíos, así Mailchimp aplica el respaldo del correo. Luego crea el
 #    borrador del envío elegido para ese segmento con `collection_mail_mailchimp_campaign_draft`. La app no envía:
 #    el analista pulsa "Send" en Mailchimp.
+# 4. Quien está en la lista de prueba y también en la de una campaña del estudio conserva sus datos de esa campaña:
+#    Mailchimp guarda un solo contacto por correo y un enlace de prueba reemplazaría al suyo.
 
 COLLECTION_MAIL_PRUEBA_LISTA_SCHEMA <- "collection_mail_prueba_lista/v1"
 MATERIAL_CORREO_PRUEBA_SCHEMA <- "material_correo_prueba/v1"
@@ -76,15 +78,37 @@ MATERIAL_CORREO_PRUEBA_SCHEMA <- "material_correo_prueba/v1"
   list(schema = MATERIAL_CORREO_PRUEBA_SCHEMA, campanas = if (is.list(x) && is.list(x$campanas)) x$campanas else list())
 }
 
+# Etiqueta de la prueba: una por campaña, para que preparar una no cambie a quién llega la de otra.
+.cmail_prueba_etiqueta <- function(s, campaign) .metq_recortar(paste(.CMAIL_PRUEBA_TAG, .metq_publico(s, campaign), sep = .METQ_SEPARADOR))
+
+# Campañas de Mailchimp del estudio que tienen cada correo en su lista: list(correo = campaign_id), con la campaña de
+# la prueba primero. Quien tiene decidido qué público recibe (collection_mail_etiquetas.R) va con ese.
+.cmail_prueba_en_listas <- function(s, campaign, correos) {
+  out <- list()
+  if (!length(correos)) return(out)
+  camps <- .mseg_campanas_mc(s)
+  camps <- camps[order(!vapply(camps, function(c) identical(c$campaign_id, campaign$campaign_id), NA))]
+  for (c in camps) {
+    for (k in intersect(tolower(correos), .metq_claves(.cmail_recipients_load(s, c$campaign_id)))) {
+      elegido <- .metq_elegidos(.cmail_recipients_load(s, c$campaign_id))[k]
+      if (is.null(out[[k]]) || identical(unname(elegido), .mseg_publico(c))) out[[k]] <- c
+    }
+  }
+  out
+}
+
 .cmail_prueba_modelo <- function(s, campaign) {
   lista <- .cmail_prueba_lista_load(s)
   cfg <- .cmail_prueba_almacen(s)$campanas[[campaign$campaign_id]] %||% list()
   excluidos <- as.character(unlist(cfg$excluidos %||% list()))
-  personas <- lapply(lista$personas, function(p) c(p, list(incluida = !(p$id %in% excluidos))))
+  en_listas <- .cmail_prueba_en_listas(s, campaign, vapply(lista$personas, function(p) p$correo, ""))
+  personas <- lapply(lista$personas, function(p) c(p, list(
+    incluida = !(p$id %in% excluidos),
+    en_lista = if (is.null(en_listas[[p$correo]])) "" else .mseg_publico(en_listas[[p$correo]]))))
   ultima <- cfg$ultima
   list(
     campaign_id = campaign$campaign_id,
-    etiqueta = .CMAIL_PRUEBA_TAG,
+    etiqueta = .cmail_prueba_etiqueta(s, campaign),
     personas = personas,
     incluidas = sum(vapply(personas, function(p) isTRUE(p$incluida), NA)),
     ultima = ultima,
@@ -188,16 +212,36 @@ collection_mail_prueba_preparar <- function(sid, campaign_id, send_id = NULL, li
   store <- .cmail_recipients_load(s, campaign$campaign_id)
   if (is.null(store)) stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_RECIPIENTS", "Importa primero los contactos de la campaña: la prueba usa sus columnas.")
   aud <- .mc_audience_build(s, campaign)
-  merge <- .cmail_prueba_merge(aud, personas, .cmail_enlace_url_of(store), .cmail_enlace_variable_of(store))
   emails <- vapply(personas, function(p) p$correo, "")
+  en_listas <- .cmail_prueba_en_listas(s, campaign, emails)
+  de_prueba <- !(emails %in% names(en_listas))
 
   key <- .connections_token_require("mailchimp", sid)
-  .mc_merge_fields_ensure(key, list_id, names(merge), aud$merge_names)
-  subida <- .mc_members_upload(key, list_id, emails, merge)
-  tag_id <- .mc_tag_id(key, list_id, .CMAIL_PRUEBA_TAG, create = TRUE)
-  .mc_tag_emails(key, list_id, tag_id, emails)
+  .mc_merge_fields_ensure(key, list_id, names(aud$merge), aud$merge_names)
+  subida <- list(created = 0L, updated = 0L, failed = 0L)
+  subir <- function(correos, merge) {
+    if (!length(correos)) return(invisible(NULL))
+    r <- .mc_members_upload(key, list_id, correos, merge)
+    for (k in names(subida)) subida[[k]] <<- subida[[k]] + r[[k]]
+  }
+  if (any(de_prueba)) {
+    subir(emails[de_prueba], .cmail_prueba_merge(aud, personas[de_prueba], .cmail_enlace_url_of(store), .cmail_enlace_variable_of(store)))
+  }
+  # Quien también es de la población va con su nombre y su enlace de siempre.
+  for (cid in unique(vapply(en_listas, function(c) c$campaign_id, ""))) {
+    suyos <- names(en_listas)[vapply(en_listas, function(c) identical(c$campaign_id, cid), NA)]
+    otra <- if (identical(cid, campaign$campaign_id)) aud else {
+      x <- .mc_audience_build(s, en_listas[[suyos[[1]]]])
+      .mc_merge_fields_ensure(key, list_id, names(x$merge), x$merge_names)
+      x
+    }
+    fila <- match(suyos, tolower(otra$emails))
+    subir(suyos[!is.na(fila)], lapply(otra$merge, function(v) v[fila[!is.na(fila)]]))
+  }
+  etiqueta <- .cmail_prueba_etiqueta(s, campaign)
+  .metq_igualar(key, list_id, .mc_tag_id(key, list_id, etiqueta, create = TRUE), emails)
   borrador <- collection_mail_mailchimp_campaign_draft(sid, campaign$campaign_id, send_id, list_id, from_name, reply_to,
-                                                       tag = .CMAIL_PRUEBA_TAG, title_suffix = " (prueba)", uso = "prueba")
+                                                       tag = etiqueta, title_suffix = " (prueba)", uso = "prueba")
   pedido <- .mc_text_arg(send_id)
   envio <- .cmail_send_pick(campaign, .cmail_campaign_template_checked(campaign), if (nzchar(pedido)) pedido)$send
   alm <- .cmail_prueba_almacen(session_get(sid))

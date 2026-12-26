@@ -195,6 +195,7 @@ p.cmv2-histv-aviso {
 }
 
 .cmv2-histv-hoja[data-elegida] {
+  box-shadow: inset 0 0 0 1px var(--cmv2-accent);
   background: var(--cmv2-accent-soft);
 }
 

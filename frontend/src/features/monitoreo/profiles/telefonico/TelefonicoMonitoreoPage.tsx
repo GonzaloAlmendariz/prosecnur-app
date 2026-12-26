@@ -9,6 +9,7 @@ import { LoadingBlock } from "../../../../components/States";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { pctDecimal } from "../../core/formatoComun";
 import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
   apiConnectionCheck,
   apiConnectionTokenLoad,
@@ -298,6 +299,7 @@ import { compactSelectLabel, calendarWeekWindowLabel, calendarDateWindowLabel, p
 import { calendarAddDaysIso, calendarReportExceptions, calendarWeekRange, calendarReportDateForWeek, reportsFromState, normalizeAcreditacionReports, rowValue, rowsFromSheets, rowsForSheetBlock, phoneDisplayRowsWithBaseColumn, acreditacionPhoneControlSampleRows, caseDisplayName, caseWithoutCrossing, responseCounts, groupedCaseRows, caseDimensionRows, reportBlockForSheet, reportBlockColumns, reportStateTone, acreditacionReportRowValue, acreditacionReportColumn, acreditacionReportBlockDateColumns, reportPanelSheetTitle, reportBlockTone, reportBlockMetric } from "../../core/tablasComunes";
 import { caseIdentity, countCaseOptions, caseChannelValue, caseSourceValue, caseCollectorValue, caseToneClass, assistedReviewCandidateCountForCase, caseNeedsReconciliationReview, acreditacionSurveyStateTone, caseDailyTone } from "../../core/casosComunes";
 import { splitListInput, calendarPhaseDurationDays, calendarPhaseWeekDurationDays, calendarPhaseOverlapCount, calendarBasePhase, distributeCalendarDatesByWeek, inferCalendarModality, calendarGoalActor, calendarGoalForActor, calendarTargetRule, splitCalendarTokens, phoneQuotaGoalValue, statusValueOptions, phoneIsUnassignedResponsible, phoneQuotaStatusTone, phoneDailyBlockForPanel, uniqueDisplayValues, isPlatformResponseSource, isSurveyMonkeyResponseSource, isKoboResponseSource, shortenMiddle, sourceFlatField, presetSourceStatus, cleanSourceDimensions, sourceDimensionEntries, collectorDisplayName, countFromRecord, inferAcreditacionSurveyChannel, surveyMonkeyDisplayTitle, platformToneValue, crossingToneValue, acreditacionQueryDonutBackground, uniqueNormalizedKeys, addAcreditacionDailyValue, dailySeriesTotals, collectorDisplayLookupKey, sourceRoleForActor, surveySourceForAcreditacionId, surveySourceForAcreditacionTitle, sheetTitleIcon } from "../../core/helpersComunesTelAcr";
+import { avisarDecisionDeCaso } from "../../core/avisarDecisionDeCaso";
 import { BaseDeBarridoDeSupervision } from "../../core/BaseDeBarridoDeSupervision";
 import { caracterDeCuotas, phoneQuotaGoalHasActor, phoneQuotaGoalTotal, phoneQuotaRemoveGoal, phoneQuotaGoalVariables, phoneQuotaUpsertGoal } from "../../core/cuotasTelefonicasComunes";
 import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptValue, phoneDurationAlertThreshold, phoneDurationAlertDisplayDetail, phoneAlertCaseCount, phoneContractReadyCount, acreditacionPhoneAlertSignalRows } from "../../core/alertasTelefonicasComunes";
@@ -1561,15 +1563,13 @@ function AcreditacionModelWorkbench({
                     placeholder="Plan de refuerzo o justificación de cierre"
                   />
                 </div>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={aprobarBrechas}
-                    disabled={saving || acreditacion.modo_trabajo === "cierre_campo"}
-                    onChange={(event) => setAprobarBrechas(event.target.checked)}
-                  />
-                  Aprobación metodológica
-                </label>
+                <PulsoSwitch
+                  size="sm"
+                  label="Aprobación metodológica"
+                  checked={aprobarBrechas}
+                  disabled={saving || acreditacion.modo_trabajo === "cierre_campo"}
+                  onCheckedChange={setAprobarBrechas}
+                />
                 <button type="button" disabled={cierreDisabled || !onCerrar} onClick={() => void onCerrar?.(planRefuerzo, aprobarBrechas)}>
                   <FileCheck2 size={14} />
                   {acreditacion.modo_trabajo === "cierre_campo" ? "Cierre marcado" : "Marcar cierre"}
@@ -3013,7 +3013,7 @@ function AcreditacionEventsEditor({
               </select>
             </label>
             <label><span>Resultado</span><input value={event.outcome} onChange={(e) => update(index, { outcome: e.target.value })} /></label>
-            <label className="mon-switch-line"><input type="checkbox" checked={event.counts_complete} onChange={(e) => update(index, { counts_complete: e.target.checked })} /><span>Completa</span></label>
+            <PulsoSwitch size="sm" label="Completa" checked={event.counts_complete} onCheckedChange={(valor) => update(index, { counts_complete: valor })} />
           </article>
         ))}
         {!events.length ? <p className="mon-profile-muted">Sin eventos configurados.</p> : null}
@@ -6945,10 +6945,11 @@ function AcreditacionCollectorsSourceView({
                 </div>
                 <div className="mon-collector-controls mon-acr-collector-controls">
                   <label className="mon-switch-line">
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={row.enabled}
-                      onChange={(event) => updateCollector(row, { enabled: event.currentTarget.checked })}
+                      ariaLabel={`Incluir ${row.platformName}`}
+                      onCheckedChange={(valor) => updateCollector(row, { enabled: valor })}
                     />
                     <span>
                       <strong>{row.enabled ? "Incluido" : "Excluido"}</strong>
@@ -8624,10 +8625,11 @@ function AcreditacionAssistedReviewBlock({
       ) : null}
       {selectedCandidate ? (
         <label className="mon-assisted-confirm">
-          <input
-            type="checkbox"
+          <PulsoSwitch
+            size="sm"
             checked={assignmentConfirmed}
-            onChange={(event) => setAssignmentConfirmed(event.target.checked)}
+            ariaLabel="Confirmar esta asignación"
+            onCheckedChange={setAssignmentConfirmed}
           />
           <span>Confirmo esta asignación. La evidencia por correo/código solo orienta; no decide automáticamente.</span>
         </label>
@@ -14745,7 +14747,7 @@ function renderAcreditacionView(
     return <Equipo reports={reports} state={options.state} />; // Control › Equipo (T5).
   }
   if (view === "telefonico" && options.activePhoneTab === "incidencia" && isTelefonicoMonitoreoState(options.state)) {
-    return <Insistencia reports={reports} state={options.state} onActualizar={options.onActualizar} />; // Control › Insistencia (T4).
+    return <Insistencia reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} onActualizar={options.onActualizar} />; // Control › Insistencia (T4).
   }
   if (view === "telefonico") {
     return renderPhoneView(
@@ -15492,9 +15494,9 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       setSavingAcreditacion(false);
     }
   }, [clearScopeStateCache]);
-  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload) => {
+  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload, esVuelta = false): Promise<boolean> => {
     const responseId = payload.response_id.trim();
-    if (!responseId) return;
+    if (!responseId) return false;
     setCaseReconciliationBusyId(responseId);
     setCaseReconciliationStatus(null);
     setError("");
@@ -15515,16 +15517,19 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
         tone: "success",
         message: result.decision.action === "include_with_caveat"
           ? "Caso incluido con salvedad y reporte actualizado."
-          : "Caso mantenido fuera del avance y reporte actualizado.",
+          : result.decision.action === "undo" ? "Decisión deshecha y reporte actualizado." : "Caso mantenido fuera del avance y reporte actualizado.",
       });
+      if (!esVuelta) avisarDecisionDeCaso({ ...payload, response_id: responseId }, state, (d) => saveCaseReconciliationDecision(d, true));
+      return true;
     } catch (e) {
       const message = (e as Error).message;
       setError(message);
       setCaseReconciliationStatus({ tone: "error", message });
+      return false;
     } finally {
       setCaseReconciliationBusyId("");
     }
-  }, [clearScopeStateCache]);
+  }, [clearScopeStateCache, state]);
   // Releer el estado tras un sync o al pedir «Recalcular»: el backend rehace el
   // tablero en el primer GET de cada scope (build lazy, monitoreo_perf.R).
   const recargarEstado = useCallback(async () => {
@@ -15719,7 +15724,8 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: resumenModo ? indicadoresDelModo(resumenModo) : [],
             corte: corteCorto(state?.synced_at),
-            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+            lectura: state,
             actualizar: actualizarDelModo.actualizar,
             otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
           }}

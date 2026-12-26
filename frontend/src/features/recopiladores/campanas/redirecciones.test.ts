@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizarRegistroDeCampanas, type RegistroDeCampanas } from "../../../api/materialCampanas";
 import { REGISTRO_CRUDO, REGISTRO_VACIO_CRUDO } from "../../../api/materialCampanas.fixture";
+import { PANELES_POR_MODULO } from "../../../lib/navegacion/manifiesto";
 import { resolverVistaDeCampanas, type EntradaDeCampanas } from "./redirecciones";
 
 const CON_LAS_DOS = normalizarRegistroDeCampanas(REGISTRO_CRUDO);
@@ -41,9 +42,12 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     // Sin pestaña o con una que no existe: aterriza en Quién respondió.
     expect(ir({ modo: "correo", seccion: "seguimiento" }).reescribir).toEqual({ modo: "correo", seccion: "seguimiento", pestana: "respondieron" });
     expect(ir({ modo: "correo", seccion: "seguimiento", pestana: "otra" }).reescribir).toEqual({ modo: "correo", seccion: "seguimiento", pestana: "respondieron" });
-    // Dentro de un correo abierto es su etapa Seguimiento (ADR 0161): la campaña se queda.
-    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "horarios" })).toEqual({
+    // Dentro de un correo abierto queda solo Quién respondió; las del estudio sueltan la campaña (ADR 0168).
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "respondieron" })).toEqual({
       vista: "campana", campana: "correo.egresados", reescribir: null,
+    });
+    expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "flujo", panel: "ajustes-lectura" })).toEqual({
+      vista: "seguimiento", campana: null, reescribir: { modo: "correo", seccion: "seguimiento", pestana: "flujo", panel: "ajustes-lectura" },
     });
     expect(ir({ modo: "correo", campana: "correo.egresados", seccion: "seguimiento" }).reescribir).toEqual({
       modo: "correo", campana: "correo.egresados", seccion: "seguimiento", pestana: "respondieron",
@@ -84,6 +88,14 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     // Las etapas son canónicas y una pestaña ajena cae en la primera de su etapa.
     expect(ir({ ...base, seccion: "salida", pestana: "mailchimp" }).reescribir).toBeNull();
     expect(ir({ ...base, seccion: "revision", pestana: "otra" }).reescribir).toEqual({ ...base, seccion: "revision", pestana: "prueba" });
+  });
+
+  it("los diálogos del plan del estudio se abren por su dirección, sobre la lista", () => {
+    const r = ir({ panel: "envios-por-campana" });
+    expect(r.vista).toBe("lista");
+    expect(r.reescribir).toBeNull();
+    // El rendimiento por envío se ve en Monitoreo (ADR 0169): ya no es un diálogo de la portada.
+    expect(ir({ panel: "rendimiento-por-envio" }).reescribir).toEqual({});
   });
 
   it("si `campana` y `modo` discrepan, manda la campaña", () => {
@@ -205,5 +217,11 @@ describe("la dirección de Material de campo (ADR 0111 §Redirecciones)", () => 
     expect(ir({ panel: "correo-identidad" }).reescribir).toEqual({});
     expect(ir({ seccion: "campanas" }).reescribir).toEqual({});
     expect(ir({ modo: "territorial" }).vista).toBe("lista");
+  });
+
+  it("los paneles de toda la app se abren sobre la lista", () => {
+    for (const { id } of PANELES_POR_MODULO.global ?? []) {
+      expect(ir({ panel: id }), id).toEqual({ vista: "lista", campana: null, reescribir: null });
+    }
   });
 });

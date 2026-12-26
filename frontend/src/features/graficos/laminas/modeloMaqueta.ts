@@ -87,6 +87,7 @@ export type OpcionMaqueta = { rotulo: string; color: string | null; codigo?: str
 /** `ttb`: la columna Top Two Box de ESA pregunta (en multi-apiladas cada bloque decide la suya). */
 export type PreguntaMaqueta = {
   titulo: string; opciones: OpcionMaqueta[]; ttb: boolean;
+  /** El bloque pide la columna y no tiene elegidas sus respuestas: el motor la omite. */ ttbPendiente?: boolean;
   /** Bases (actores) de ESTA pregunta, legibles; vacío en un informe de una base. */ bases: string[];
   /** Bloque (0-based) al que pertenece. */ bloque: number;
   /** Cuántas barras dibuja: una por público (temas), una por grupo del cruce o una sola. */ filas: number;
@@ -350,9 +351,11 @@ export function ranurasDeMaqueta(slide: Pick<Slide, "tipo" | "payload">, variabl
         const cruceInfo = g.cruce ? buscar(g.cruce) : undefined;
         const filas = g.cruce ? Math.max(1, cruceInfo?.choices?.length ?? 2) : Math.max(1, g.refs.length);
         const opciones = escalaDe(iv, colores);
+        const ttb = twoBoxEnPregunta(g.ttb ?? twoBox.ttb, g.etiquetas ?? twoBox.etiquetas, opciones);
         return {
+          ...(ttb && g.ttb && opciones.length && !g.etiquetas?.length ? { ttbPendiente: true } : {}),
           // El bloque enciende su columna, pero la pregunta decide si sale: un Sí/No no tiene «dos mejores» (motor, `.box_decidir`).
-          titulo, opciones, ttb: twoBoxEnPregunta(g.ttb ?? twoBox.ttb, g.etiquetas ?? twoBox.etiquetas, opciones), bases: bases.length > 1 ? basesQ.map(nombreBase) : [],
+          titulo, opciones, ttb, bases: bases.length > 1 ? basesQ.map(nombreBase) : [],
           bloque: g.bloque, filas, cruce: g.cruce ? cleanInferredVariableTitle(cruceInfo?.label) ?? parseVarRef(g.cruce).name : null,
         };
       });

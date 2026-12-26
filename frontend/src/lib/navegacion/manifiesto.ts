@@ -45,7 +45,7 @@ import { PANEL_EDITOR_BLOQUE } from "../../features/recopiladores/editor/paneles
 import { PANELES_TERRITORIAL } from "../../features/recopiladores/territorial/panelesTerritorial";
 import { PANEL_SALIDAS_SELECCION } from "../../features/hojasRuta/seleccion/panelesSeleccion";
 import { PANEL_AJUSTES_DISENO } from "../../features/hojasRuta/mapa/ajustes/panelAjustes";
-import { PANEL_CONTACTOS_VARIABLES } from "../../features/recopiladores/correos/contactos/panelesContactos";
+import { PANEL_CONTACTO, PANEL_CONTACTOS_VARIABLES } from "../../features/recopiladores/correos/contactos/panelesContactos";
 import { PANEL_NUEVO_FILTRO } from "../../features/xlsformEditor/choiceFilters/panelesFiltros";
 import { PANEL_NUEVO_FORMULARIO } from "../../features/xlsformEditor/shell/AddFormCard";
 import { PANEL_CAMPANA_COMPLEMENTARIA } from "../../features/xlsformEditor/shell/campanaComplementariaModel";
@@ -271,6 +271,7 @@ export const PANELES_POR_MODULO: Readonly<
     ...PANELES_CAMPANAS,
     ...PANELES_CORREOS,
     PANEL_CONTACTOS_VARIABLES,
+    PANEL_CONTACTO,
     PANEL_REHACER_PLAN,
     // Aulas › Unidades › Cursos-horario: `?panel=agregar-aulas`, aulas fuera de la muestra.
     PANEL_AGREGAR_AULAS,

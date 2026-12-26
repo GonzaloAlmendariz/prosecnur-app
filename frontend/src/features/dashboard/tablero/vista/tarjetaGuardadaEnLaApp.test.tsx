@@ -52,11 +52,11 @@ vi.mock("../../../../api/dashboardTableroDiferencias", async (original) => {
   };
 });
 
-// El guardado por lotes no llega a un motor: queda en curso y cada prueba dice cómo termina. Con la llamada real, en una
-// máquina lenta el error de conexión llegaba antes de la comprobación de "Calculando".
+// El guardado automático queda en curso: sin motor, su petición fallaba al cabo de la pausa y, en una máquina lenta, la
+// tarjeta pasaba a "no se pudo guardar" antes de la comprobación. Cada prueba pone a mano el estado que necesita.
 vi.mock("../../../../api/dashboardTablero", async (original) => ({
   ...(await original<typeof import("../../../../api/dashboardTablero")>()),
-  apiTableroGuardar: () => new Promise(() => undefined),
+  apiTableroGuardar: () => new Promise<Tablero>(() => undefined),
 }));
 
 const BASE: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };

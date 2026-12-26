@@ -172,7 +172,9 @@ AULAS_AVANCE_CABECERAS <- list(
     # diario» ya usaban para esta misma cifra. La DEFINICIÓN no cambia: sigue
     # siendo lo que sus aulas ya aplicadas rindieron por debajo de lo esperado,
     # sin compensar entre aulas.
-    "Aulas asignadas", "Aulas aplicadas",
+    # Dos hojas del libro cuentan aulas por persona y no miden lo mismo: ésta
+    # sigue el reparto y «Producción de aplicadores», el parte.
+    "Aulas asignadas", "Aulas asignadas ya aplicadas",
     "Efectivas esperadas", "Efectivas en la base", "Efectivas faltantes",
     "Tasa de rendimiento esperada en facultad",
     "Tasa de rendimiento obtenida",

@@ -9,10 +9,7 @@
 // - C4: el scroll es del panel de la sección; la tabla no fija alto propio.
 
 import { apiMaterialTerritorialPapel, type AsignacionTerritorial, type UnidadesTerritoriales, type ZonaDeCuotas } from "../../../api/materialTerritorial";
-import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
-import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { ROTULO_DE_FASE } from "../campanas/modeloRegistro";
 import { MapPinned, Printer } from "../../../vendor/lucide-react";
@@ -20,7 +17,8 @@ import { AvisoDesactualizada } from "./UnidadesTerritoriales";
 import { UnidadesDeCuota } from "./UnidadesDeCuota";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { GenerarEnFila } from "../entregas/GenerarEnFila";
-import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
+import { rotuloDeTodas } from "./modeloConteoPendiente";
+import { useHojasDeConteo } from "./useHojasDeConteo";
 
 /** «Hombre 34, Mujer 38»: la cuota de la zona sumada por sexo, en el orden en que llega. */
 export function cuotaPorSexo(zona: Pick<ZonaDeCuotas, "cuotas">): string {
@@ -43,8 +41,12 @@ export function ZonasDeCuotas(props: Props) {
 }
 
 function ZonasHeredadas({ campaignId, unidades }: Props) {
-  const todas = useGeneracion({ titulo: "Hojas de conteo de todas las zonas", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
-  const generandoTodas = todas.estado.fase === "en_curso";
+  const hojas = useHojasDeConteo({
+    campaignId,
+    bloqueada: !unidades.zonas.length || unidades.stale,
+    rotuloTodas: "Hojas de conteo de todas",
+    rotuloTodasCorto: rotuloDeTodas(unidades),
+  });
   const columnas: PulsoTableColumna<ZonaDeCuotas>[] = [
     { id: "zona", encabezado: "Zona", ancho: 220, celda: (z) => <strong>{z.nombre}</strong>, valor: (z) => z.nombre },
     { id: "codigo", encabezado: "Código", ancho: 100, celda: (z) => z.id_zona, valor: (z) => z.id_zona },
@@ -78,16 +80,9 @@ function ZonasHeredadas({ campaignId, unidades }: Props) {
             {cuando ? `, enviada el ${cuando}` : ""}
           </p>
         </span>
-        <PulsoButton
-          variant="secondary"
-          size="sm"
-          disabled={!unidades.zonas.length || generandoTodas || unidades.stale}
-          onClick={() => { void todas.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "conteo", { alcance: "todas" })); }}
-        >
-          <Printer size={14} aria-hidden /> Hojas de conteo de todas
-        </PulsoButton>
+        {hojas.botones}
       </header>
-      <ContenedorEntregable estado={todas.estado} forma="bloque" onCerrar={todas.cerrar} />
+      {hojas.detalle}
       <div data-qa-geometry-group="material-campo/territorial/zonas" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">
         <PulsoTable
           columnas={columnas}

@@ -50,12 +50,12 @@ export const PANEL_CANALES_PUBLICOS: PanelDeclarado = {
  */
 export const PANEL_CALENDARIO_ENVIOS: PanelDeclarado = {
   id: "calendario-envios",
-  label: "Calendario de envíos",
+  label: "Cronograma de envíos",
   clase: "dialogo",
 };
 
 /**
- * Conciliar a mano las campañas de Mailchimp de un público con su plan (Plan del estudio).
+ * Conciliar a mano las campañas de Mailchimp de un público con su plan (Pendientes de la portada).
  * `?panel=conciliar-mailchimp&foco=<público>` sobre la lista de campañas.
  */
 export const PANEL_CONCILIAR_MAILCHIMP: PanelDeclarado = {
@@ -64,4 +64,21 @@ export const PANEL_CONCILIAR_MAILCHIMP: PanelDeclarado = {
   clase: "dialogo",
 };
 
-export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP] as const;
+/** Los sobres de cada campaña de correo, uno por envío. `?panel=envios-por-campana` sobre la lista de campañas. */
+export const PANEL_ENVIOS_POR_CAMPANA: PanelDeclarado = {
+  id: "envios-por-campana",
+  label: "Envíos por campaña",
+  clase: "dialogo",
+};
+
+/**
+ * Copiar de otro `.pulso` (o de otra campaña telefónica) guion, catálogos, códigos, fichas y correos (ADR 0167).
+ * `?panel=traer-de-otro-estudio`, con `&foco=<pieza>` desde la pestaña de esa pieza. Sobre la lista o una campaña.
+ */
+export const PANEL_TRAER_DE_OTRO_ESTUDIO: PanelDeclarado = {
+  id: "traer-de-otro-estudio",
+  label: "Importar de otro estudio",
+  clase: "dialogo",
+};
+
+export const PANELES_CAMPANAS = [PANEL_NUEVA_CAMPANA, PANEL_RENOMBRAR_CAMPANA, PANEL_FORMULARIOS_CONTROL, PANEL_CANALES_PUBLICOS, PANEL_CALENDARIO_ENVIOS, PANEL_CONCILIAR_MAILCHIMP, PANEL_ENVIOS_POR_CAMPANA, PANEL_TRAER_DE_OTRO_ESTUDIO] as const;

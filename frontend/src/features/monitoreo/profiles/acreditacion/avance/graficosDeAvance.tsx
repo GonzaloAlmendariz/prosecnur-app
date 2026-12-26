@@ -201,7 +201,8 @@ export function CurvaAcumulada({
   // cifra final bajo su punto y la proyección hacia donde haya lugar.
   const cercaDeLaMeta = meta > 0 && Math.abs(yAcum(final) - yAcum(meta)) < 22;
   const metaAbajoSiVaALaDerecha = cercaDeLaMeta && yAcum(meta) + 18 < arriba + h;
-  const finalAbajo = cercaDeLaMeta && yAcum(final) > yAcum(meta) + 2;
+  // Mientras falte para la meta, su cifra va bajo la línea: encima están "Meta" y la fecha de la proyección.
+  const finalAbajo = cercaDeLaMeta && final < meta;
   const textoProyeccion = tramo
     ? tramo.alcanzaLaMeta
       ? `≈ ${fechaCorta(sumarDias(serie[n - 1].fecha, tramo.dias))} al ritmo actual`

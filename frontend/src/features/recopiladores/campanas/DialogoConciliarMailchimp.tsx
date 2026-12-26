@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { apiConciliarConMailchimp, type PlanDelEstudio, type PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -46,7 +47,7 @@ export function DialogoConciliarMailchimp({ publico, onCerrar, onGuardado }: Pro
       const plan = await apiConciliarConMailchimp(filas.map((m) => aConciliacion(m, valores[m.mcId] ?? valorDe(m), publico)));
       onGuardado(plan);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar la conciliación.");
+      setError(mensajeDeError(e, "No se pudo guardar la conciliación."));
     } finally {
       setGuardando(false);
     }

@@ -87,6 +87,8 @@ describe("normalizadores de contactos", () => {
       email: "ana@example.org",
       nombre: "Ana",
       estado: "efectivo",
+      renglon: null,
+      no_contactar: null,
       tiene_enlace: true,
       codigo: "",
       respondio: null,

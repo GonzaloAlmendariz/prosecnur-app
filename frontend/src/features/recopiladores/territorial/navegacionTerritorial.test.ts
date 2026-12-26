@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial } from "./navegacionTerritorial";
+import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, entradasDelRail, pestanasDeLaSeccion, resolverSeccionTerritorial } from "./navegacionTerritorial";
 
 const rotulos = (envio: "ump" | "cuotas") => SECCIONES_TERRITORIALES.map((s) => ({
   id: s.id,
@@ -23,10 +23,17 @@ describe("Territorial: las cinco etapas (ADR 0161)", () => {
     expect(rotulos("cuotas")).toEqual([
       { id: "preparacion", label: "Preparación", tabs: [["zonas", "Zonas y cuotas"], ["conteo", "Hoja de conteo por zona"], ["codigos", "Códigos de resultado"], ["credenciales", "Credenciales y carta"]] },
       { id: "revision", label: "Revisión", tabs: [["hojas", "Hojas de conteo"]] },
-      { id: "salida", label: "Salida a campo", tabs: [["plan", "Encuestador por zona"]] },
+      { id: "salida", label: "Salida a campo", tabs: [["paquetes", "Paquetes"], ["plan", "Encuestador por zona"]] },
       { id: "seguimiento", label: "Seguimiento", tabs: [] },
       { id: "cierre", label: "Cierre", tabs: [["traspaso", "Traspaso a Monitoreo"]] },
     ]);
+  });
+
+  it("el rail reúne las cuatro hojas por UMP en una entrada y no repite íconos", () => {
+    const rail = entradasDelRail(pestanasDeLaSeccion("preparacion", "ump"));
+    expect(rail.map((e) => [e.label, e.pestanas.length])).toEqual([["Origen de la muestra", 1], ["Hojas de campo", 4], ["Códigos de resultado", 1], ["Credenciales y carta", 1]]);
+    expect(new Set(rail.map((e) => e.icon)).size).toBe(rail.length);
+    expect(entradasDelRail(pestanasDeLaSeccion("preparacion", "cuotas"))).toHaveLength(4);
   });
 
   it("la tabla del resolvedor y el manifiesto no divergen", () => {
@@ -78,7 +85,7 @@ describe("Territorial: las cinco etapas (ADR 0161)", () => {
   it("con el envío leído, una pestaña de la otra variante va a su equivalente", () => {
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "manzanas" }, "cuotas")).toEqual({ seccion: "preparacion", pestana: "zonas" });
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "ficha" }, "cuotas")).toEqual({ seccion: "preparacion", pestana: "conteo" });
-    expect(ajustarAlEnvio({ seccion: "salida", pestana: "paquetes" }, "cuotas")).toEqual({ seccion: "revision", pestana: "hojas" });
+    expect(ajustarAlEnvio({ seccion: "salida", pestana: "paquetes" }, "cuotas")).toEqual({ seccion: "salida", pestana: "paquetes" });
     expect(ajustarAlEnvio({ seccion: "seguimiento", pestana: "reemplazos" }, "cuotas")).toEqual({ seccion: "salida", pestana: "plan" });
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "zonas" }, "ump")).toEqual({ seccion: "preparacion", pestana: "manzanas" });
     expect(ajustarAlEnvio({ seccion: "preparacion", pestana: "conteo" }, "ump")).toEqual({ seccion: "preparacion", pestana: "ficha" });

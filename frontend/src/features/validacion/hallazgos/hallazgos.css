@@ -1738,13 +1738,6 @@ button.pulso-hz-sentido:hover {
   font-weight: var(--pulso-type-micro-weight);
 }
 
-.pulso-hz-confirmar {
-  margin: 0;
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-body-size);
-  line-height: 1.5;
-}
-
 /* ---------- El caso completo ---------- */
 
 .pulso-hz-caso-nav {
@@ -2740,4 +2733,37 @@ button.pulso-hz-sentido:hover {
   content: "";
   position: absolute;
   inset: -5px;
+}
+
+/* Ventana baja: el motivo va en el cuerpo, bajo los tratamientos, y el pie dice el tratamiento que se guarda. */
+.pulso-hz-decision > .pulso-hz-motivo-pie {
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+
+.pulso-hz-elegido {
+  display: block;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.pulso-hz-base-cerrada {
+  margin: 0;
+  padding-inline: var(--pulso-space-2);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* A 1024 la cabecera no alcanza para las tres cifras, la vista y el rótulo del botón: queda su icono, con el nombre en
+   el título y para el lector de pantalla. */
+@media (max-width: 1100px) {
+  .pulso-hz-auditar-rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

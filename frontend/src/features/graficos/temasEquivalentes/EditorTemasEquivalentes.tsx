@@ -4,17 +4,17 @@
 // estudio (radar), las de dos a cuatro bases elegidas en orden (brecha) o las mediciones en el orden de Carga (serie).
 
 import { useId, useState } from "react";
-import { PulsoSwitch } from "../../../components/PulsoSwitch";
-import { ordenEfectivo, resumenOrdenSerie } from "../../carga/armonizacionModel";
+import { RespuestasQueSuman } from "../preguntas/RespuestasQueSuman";
+import { ordenEfectivo } from "../../carga/armonizacionModel";
 import { nombrePublico, type TemaPublicos } from "../multiapiladas/temasPublicos";
 import { TemasPorPublico } from "../multiapiladas/TemasPorPublico";
 import { useVariables } from "../useVariables";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { AyudaGlobo } from "../laminas/AyudaGlobo";
-import { ExplicaTemas, type TipoTemas } from "./ExplicaTemas";
+import { LECTURA_TEMAS, type TipoTemas } from "./lecturaTemas";
 import {
   argsATemas, basesAGuardar, basesDeBrecha, basesDeclaradas, basesDelPar, casillasDePublicos, codigosComunes, conBases, conCodigo, elegirEnPar, corteGuardado, avisoCriteriosRadar, faltaEnBrechaBases, faltaEnRadarPublicos, REGLA_CRITERIOS_RADAR,
-  faltaEnSerie, esSelectOne, temasAArgs,
+  faltaEnSerie, esSelectOne, medicionesDeSerie, temasAArgs,
 } from "./temasEquivalentesModel";
 import { useEquivalenciasDeTemas } from "./useEquivalenciasDeTemas";
 import { SeparadorEntreFilas } from "../laminas/brecha/SeparadorEntreFilas";
@@ -26,6 +26,8 @@ type Props = {
   tipo: TipoTemas;
   args: Readonly<Record<string, unknown>>;
   onCambio: (patch: Record<string, unknown>) => void;
+  /** Cómo ordena la lámina los temas, si no es en el orden de la tabla. */
+  ordenLamina?: string | null;
 };
 
 const ORDINAL_PUBLICO: readonly string[] = ["Primero", "Segundo", "Tercero", "Cuarto"];
@@ -34,7 +36,7 @@ const SIN_PUBLICO = "__ninguno";
 
 const nuevoTema = (n: number): TemaPublicos => ({ key: `tema_${n}`, title: "", vars: [] });
 
-export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
+export function EditorTemasEquivalentes({ tipo, args, onCambio, ordenLamina }: Props) {
   const id = useId();
   const { variables, sources } = useVariables();
   const eq = useEquivalenciasDeTemas(true);
@@ -53,13 +55,14 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
   const casillas = casillasDePublicos(basesEstudio.length, basesBrecha.length);
   const elegidasBrecha = basesBrecha.filter(Boolean);
   const separadores = separadoresDe(args);
-  const periodos = ordenEfectivo(eq.periodos, eq.bases.length ? eq.bases : basesEstudio);
+  const disponibles = ordenEfectivo(eq.periodos, eq.bases.length ? eq.bases : basesEstudio);
+  const periodos = medicionesDeSerie(args, temas, disponibles);
 
-  const publicos = tipo === "radar" ? basesEstudio : tipo === "brecha" ? basesBrecha.filter(Boolean) : periodos;
+  const publicos = tipo === "radar" ? basesEstudio : tipo === "brecha" ? basesBrecha.filter(Boolean) : [...periodos, ...disponibles.filter((p) => !periodos.includes(p))];
 
   const conTemas = (next: readonly TemaPublicos[]) => {
     const extra: Record<string, unknown> =
-      tipo === "brecha" ? { cruce: null, grupos: null } : tipo === "serie" ? { orden_periodos: periodos } : {};
+      tipo === "brecha" ? { cruce: null, grupos: null } : tipo === "serie" ? { orden_periodos: medicionesDeSerie(args, next, disponibles) } : {};
     onCambio({ ...temasAArgs(next), ...extra });
   };
 
@@ -89,12 +92,11 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
     : p1 && p2
       ? `La brecha es ${nombrePublico(p1)} menos ${nombrePublico(p2)}: si ${nombrePublico(p1)} está arriba, sale con signo +.`
       : "Con dos públicos, la brecha es el primero menos el segundo; con tres o cuatro, el mayor menos el menor.";
-  const faltanBases = tipo === "radar" ? basesEstudio.length < 2 : tipo === "serie" ? periodos.length < 2 : false;
+  const faltanBases = tipo === "radar" ? basesEstudio.length < 2 : tipo === "serie" ? disponibles.length < 2 : false;
 
+  const avisoCriterios = tipo === "radar" ? avisoCriteriosRadar(temas.length) : null;
   return (
     <div className="pulso-teq" data-qa-geometry-group={`graficos/temas-equivalentes-${tipo}`} data-qa-geometry-contract="intrinsic">
-      <ExplicaTemas tipo={tipo} />
-
       {tipo === "brecha" && (
         <div className="pulso-f6-dato is-apilado">
           <span className="pulso-f6-dato-rotulo" id={`${id}-bases`}>
@@ -125,29 +127,27 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
 
       {tipo === "serie" && periodos.length > 0 && (
         <div className="pulso-f6-dato is-apilado">
-          <span className="pulso-f6-dato-rotulo">Mediciones</span>
-          <p className="pulso-teq-orden">{resumenOrdenSerie(periodos.map(nombrePublico))}</p>
-          <span className="pulso-f6-dato-ayuda">El orden se declara en Carga › Equivalencias.</span>
+          <span className="pulso-f6-dato-rotulo">Mediciones, en orden<AyudaGlobo rotulo="Mediciones" detalle="El orden se declara en Carga, sección Equivalencias." /></span>
+          <p className="pulso-teq-orden">{periodos.map(nombrePublico).join(", ")}</p>
         </div>
       )}
 
-      {tipo === "radar" && (
-        <p className="pulso-f6-dato-ayuda" role="status" data-testid="regla-criterios-radar">
-          {avisoCriteriosRadar(temas.length) ?? REGLA_CRITERIOS_RADAR}
-        </p>
-      )}
+      {avisoCriterios && <p className="pulso-f6-dato-ayuda" role="status" data-testid="regla-criterios-radar">{avisoCriterios}</p>}
 
       {faltanBases ? (
         <p className="pulso-teq-problemas" role="status">
           {tipo === "radar" ? "El radar entre públicos necesita bases separadas: una por público." : "La serie necesita una base por medición, al menos dos."}
         </p>
       ) : publicos.length > 0 ? (
-        <TemasPorPublico temas={temas} publicos={publicos} variables={variables} matriz={eq.matriz} filtroTipo={esSelectOne} nuevoTema={nuevoTema} onChange={conTemas}
+        <>
+        <span className="pulso-f6-dato-rotulo">Temas <AyudaGlobo rotulo="Temas" detalle={tipo === "radar" ? `${LECTURA_TEMAS.radar} ${REGLA_CRITERIOS_RADAR}` : LECTURA_TEMAS[tipo]} /></span>
+        <TemasPorPublico ordenLamina={ordenLamina} temas={temas} publicos={publicos} variables={variables} matriz={eq.matriz} filtroTipo={esSelectOne} nuevoTema={nuevoTema} onChange={conTemas}
           // D4: un separador entre dos temas con un clic (el motor nunca lo pone solo). Ronda 20: en todo dumbbell, también
           // la versión base, que lo dibuja desde d2fb002ab.
           entreTemas={tipo === "brecha" ? (i) => (
             <SeparadorEntreFilas posicion={i + 1} activo={separadores.includes(i + 1)} onCambiar={(on) => onCambio(conSeparador(args, i + 1, on))} />
           ) : undefined} />
+        </>
       ) : null}
 
       {tipo === "brecha" && separadores.length > 0 && temas.length > 1 && (
@@ -155,27 +155,14 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
       )}
 
       {escala.length > 0 && (
-        <fieldset className="pulso-teq-corte">
-          <legend className="pulso-f6-dato-rotulo">Indicador: respuestas que suman</legend>
-          {escala.map((o) => (
-            <div key={o.codigo} className="pulso-teq-opcion">
-              <PulsoSwitch
-                size="sm"
-                label={o.etiqueta}
-                checked={corte.includes(o.codigo)}
-                onCheckedChange={(on) => onCambio({ corte: conCodigo(corte, o.codigo, on, escala) })}
-              />
-            </div>
-          ))}
-        </fieldset>
+        <RespuestasQueSuman rotulo="Respuestas que suman el indicador" escala={escala} marcadas={new Set(corte)}
+          onAlternar={(codigo, on) => onCambio({ corte: conCodigo(corte, codigo, on, escala) })} />
       )}
 
-      {problemas.length > 0 ? (
+      {problemas.length > 0 && (
         <ul className="pulso-teq-problemas" role="status" aria-label="Requisitos del gráfico">
           {problemas.map((p) => <li key={p}>{p}</li>)}
         </ul>
-      ) : (
-        <p className="pulso-teq-listo" role="status">Listo para dibujar.</p>
       )}
     </div>
   );

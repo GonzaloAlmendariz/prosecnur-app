@@ -195,6 +195,8 @@
     args = args,
     target_base = target_base,
     data_fid_partida = data_fid_partida,
+    # Los códigos de los que parte: los que se cambien mientras corre el trabajo no están en el resultado.
+    codigos = .codif_codigos_de((session_get(sid)$codif_por_base %||% list())[[target_base]]),
     avisos = list(
       sin_recodificar = sin_recod,
       omitidas = omitidas,

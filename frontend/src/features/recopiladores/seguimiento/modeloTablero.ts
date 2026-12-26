@@ -139,7 +139,7 @@ export function resumenDelPaso(id: IdDePaso, estado: EstadoSeguimiento): string 
 export function faltaDelPaso(id: IdDePaso, estado: EstadoSeguimiento): string {
   const h = estado.horario;
   if (id === "publicos") return estado.campanas.length ? "Marca los públicos que entran a la prueba." : "El estudio no tiene campañas de correo en Mailchimp.";
-  if (id === "asignacion") return h.campanas.length ? "Falta asignar los grupos al azar." : "Primero, los públicos de la prueba.";
+  if (id === "asignacion") return h.campanas.length ? "Falta la asignación aleatoria de los grupos." : "Primero, los públicos de la prueba.";
   if (id === "etiquetas") return h.sorteado_en ? "Falta poner las etiquetas de los grupos en Mailchimp." : "Primero, la asignación de los grupos.";
   if (id === "plan") return h.rondas.length ? "Falta la hora de cada grupo en cada recordatorio." : "Las campañas de la prueba no tienen recordatorios.";
   if (id === "borradores") {

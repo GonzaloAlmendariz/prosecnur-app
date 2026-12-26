@@ -1768,46 +1768,7 @@ isTRUE_vec <- function(x) {
       paste0(if (nzchar(parent_col)) parent_col else parent, "/*_recod")
     } else ""
 
-    int_counts <- if (tipo == "integer" && parent %in% names(data_df)) {
-      vals <- suppressWarnings(as.numeric(data_df[[parent]]))
-      vals <- vals[is.finite(vals)]
-      vapply(grupos, function(g) {
-        regla <- g$regla; if (is.null(regla)) return(0L)
-        t <- as.character(regla$tipo %||% "")
-        if (t == "between") {
-          lo <- .as_num_scalar(regla$min)
-          hi <- .as_num_scalar(regla$max)
-          if (!is.finite(lo) || !is.finite(hi)) return(0L)
-          as.integer(sum(vals >= lo & vals <= hi))
-        } else if (t == "gte") {
-          lo <- .as_num_scalar(regla$value %||% regla$min)
-          if (!is.finite(lo)) return(0L)
-          as.integer(sum(vals >= lo))
-        } else if (t == "lte") {
-          hi <- .as_num_scalar(regla$value %||% regla$max)
-          if (!is.finite(hi)) return(0L)
-          as.integer(sum(vals <= hi))
-        } else 0L
-      }, integer(1))
-    } else integer(0)
-
-    text_src_col <- if (tipo == "select_one" && modo_so == "hijo") text_col
-                    else if (tipo == "select_one" && modo_so == "padre") text_col
-                    else if (tipo == "select_multiple") text_col
-                    else if (tipo == "text") (if (nzchar(text_col)) text_col else parent)
-                    else ""
-    text_counts <- if (nzchar(text_src_col) && text_src_col %in% names(data_df)) {
-      raw <- as.character(data_df[[text_src_col]])
-      normed <- .normalize_text(raw)
-      vapply(grupos, function(g) {
-        resps <- g$respuestas %||% list()
-        if (length(resps) == 0L) return(0L)
-        norms <- vapply(resps, function(t) .normalize_text(as.character(t))[1], character(1))
-        norms <- norms[nzchar(norms)]
-        if (length(norms) == 0L) return(0L)
-        as.integer(sum(normed %in% norms))
-      }, integer(1))
-    } else integer(0)
+    conteos <- .codif_conteo_de_grupos(r, grupos, data_df)
 
     n_nuevos <- 0L
     n_reuso <- 0L
@@ -1819,13 +1780,7 @@ isTRUE_vec <- function(x) {
       codigo <- as.character(g$codigo %||% "")
       etiqueta <- as.character(g$etiqueta %||% "")
       origen <- as.character(g$origen %||% "")
-      n_resps <- if (tipo == "integer" && length(int_counts) >= i_g) {
-        as.integer(int_counts[i_g])
-      } else if (length(text_counts) >= i_g) {
-        as.integer(text_counts[i_g])
-      } else {
-        as.integer(length(g$respuestas %||% list()))
-      }
+      n_resps <- if (length(conteos) >= i_g) conteos[[i_g]] else length(g$respuestas %||% list())
       if (!nzchar(codigo)) next
       if (identical(origen, "existente")) {
         if (n_resps > 0L) {
@@ -1988,7 +1943,7 @@ isTRUE_vec <- function(x) {
   invisible(s)
 }
 
-.codif_apply_complete <- function(sid, base_name, paths, data_fid_partida = NULL) {
+.codif_apply_complete <- function(sid, base_name, paths, data_fid_partida = NULL, codigos = NULL) {
   codificacion_verificar_respuestas_de_partida(sid, base_name, data_fid_partida)
   data_meta <- .register_output_file(sid, "data_adaptada", paths$data_out)
   inst_meta <- .register_output_file(sid, "instrumento_adaptado", paths$inst_out)
@@ -2030,6 +1985,7 @@ isTRUE_vec <- function(x) {
     codif_set(sid, "aplicado", TRUE, source = target_base)
     # Recién adaptada: ya no hay cambio de base pendiente (codificacion_readaptar.R).
     codif_set(sid, "readaptar_desde", NULL, source = target_base)
+    codificacion_fijar_codigos_aplicados(sid, target_base, codigos)  # codificacion_codigos_aplicados.R
   }
   # Migra proyectos creados antes del estado scoped: si una base ya conserva
   # un par adaptado válido, su estado por base se reconstruye desde los archivos.
@@ -2905,7 +2861,11 @@ mount_codificacion <- function(pr) {
         )
       })
       plan$respuestas_cambiaron <- codificacion_respuestas_cambiaron(sid)
+      plan$cambios_de_codigos <- codificacion_cambios_de_codigos(sid)
       plan
+    })) |>
+    plumber::pr_post("/api/codificacion/restaurar-codigos", wrap_endpoint(function(req, res) {
+      codificacion_restaurar_aplicados(session_header(req))
     })) |>
     plumber::pr_post("/api/codificacion/aplicar", wrap_endpoint(function(req, res) {
       sid <- session_header(req)

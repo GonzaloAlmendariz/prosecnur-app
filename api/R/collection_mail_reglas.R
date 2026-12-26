@@ -77,8 +77,8 @@
 
 # Etiqueta del grupo de control de una campaña: una por público, así una
 # persona que figura en dos públicos no queda de control en ambos.
-.mreg_etiqueta_control <- function(campaign) {
-  sprintf("%s, %s", .MREG_ETIQUETA_CONTROL, .mc_audience_tag(campaign))
+.mreg_etiqueta_control <- function(session, campaign) {
+  .metq_recortar(paste(.MREG_ETIQUETA_CONTROL, .metq_publico(session, campaign), sep = .METQ_SEPARADOR))
 }
 
 # ---- siempre reciben ----------------------------------------------------------------
@@ -152,7 +152,7 @@
 
 # ---- estado ----------------------------------------------------------------------
 
-.mreg_estado_de <- function(session, campaign, r) {
+.mreg_estado_de <- function(session, campaign, r, cuenta = NULL) {
   store <- .cmail_recipients_load(session, campaign$campaign_id)
   fr <- if (is.null(store)) NULL else .cmail_contact_frame(store)
   efectivos <- if (is.null(fr)) 0L else as.integer(sum(fr$efectivo))
@@ -163,6 +163,7 @@
   control <- if (is.null(store)) character(0) else .mreg_control_claves(store)
   en_sorteo <- if (is.null(store)) 0L else length(.mreg_personas_sorteo(store))
   n_control <- if (isTRUE(r$control_activo)) length(control) else 0L
+  cuenta <- cuenta %||% .cmail_cuenta_de(session, campaign, store, r)
   # Un control sorteado antes de cambiar la lista o "Siempre reciben" ya no calza.
   desfasado <- isTRUE(r$control_activo) && nzchar(r$sorteado_en) &&
     (length(setdiff(control, if (is.null(fr)) character(0) else fr$key[fr$efectivo])) > 0L || any(control %in% siempre))
@@ -185,13 +186,14 @@
       semilla = if (is.na(r$semilla)) NULL else as.integer(r$semilla),
       sorteado_en = .mseg_chr(r$sorteado_en),
       etiquetado_en = .mseg_chr(r$etiquetado_en),
-      etiqueta = .mreg_etiqueta_control(campaign),
+      etiqueta = .mreg_etiqueta_control(session, campaign),
       en_sorteo = as.integer(en_sorteo),
       previstas = .mreg_tamano_control(en_sorteo, r$porcentaje),
       personas = as.integer(n_control),
       desfasado = isTRUE(desfasado)
     ),
-    reciben_invitacion = as.integer(efectivos - n_control)
+    cuenta = cuenta,
+    reciben_invitacion = as.integer(cuenta$reciben %||% 0L)
   )
 }
 
@@ -311,19 +313,19 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
   if (!isTRUE(r$control_activo)) return(NULL)
   if (!nzchar(r$sorteado_en)) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_SORTEO",
-             "La campaña tiene el grupo de control activo pero sin sortear: sortéalo en Origen › Reglas o apágalo.")
+             "La campaña tiene el grupo de control activo pero sin seleccionar: selecciónalo en Preparación › Reglas o apágalo.")
   }
   # Un grupo que ya no calza (alguien pasó a "Siempre reciben" o salió de la
   # lista) excluiría a quien debe recibir: se vuelve a sortear antes del borrador.
   if (isTRUE(.mreg_estado_de(session_get(sid), campaign, r)$control$desfasado)) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_DESFASADO",
-             "El grupo de control se sorteó antes del último cambio de la lista o de \"Siempre reciben\": vuelve a sortearlo en Origen › Reglas y carga otra vez la audiencia.")
+             "El grupo de control se seleccionó al azar antes del último cambio de la lista o de \"Siempre reciben\": vuelve a seleccionarlo en Preparación › Reglas y carga otra vez la audiencia.")
   }
   if (!nzchar(r$etiquetado_en) || r$etiquetado_en < r$sorteado_en) {
     stop_api(409, "E_COLLECTION_MAIL_REGLAS_SIN_ETIQUETA",
              "El grupo de control se sorteó después de la última carga de la audiencia: vuelve a cargarla para marcarlo en Mailchimp.")
   }
-  .mreg_etiqueta_control(campaign)
+  .mreg_etiqueta_control(session_get(sid), campaign)
 }
 
 #' Insumo de la carga de audiencia: a quién poner y a quién quitar la etiqueta
@@ -334,7 +336,7 @@ collection_mail_reglas_sortear <- function(sid, campaign_id, semilla = NULL, reh
   control <- if (isTRUE(r$control_activo) && nzchar(r$sorteado_en)) .mreg_control_claves(store) else character(0)
   historico <- as.character(store$control_historico %||% character(0))
   if (!length(control) && !length(historico)) return(NULL)
-  list(etiqueta = .mreg_etiqueta_control(campaign), poner = control, quitar = setdiff(historico, control),
+  list(etiqueta = .mreg_etiqueta_control(session, campaign), poner = control, quitar = setdiff(historico, control),
        sorteado_en = .mseg_chr(r$sorteado_en))
 }
 

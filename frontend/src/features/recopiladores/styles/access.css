@@ -3,7 +3,6 @@
    midiera su contenido y dejaba el resto del alto en blanco fuera de toda
    superficie. Con él, el marco es el mismo con datos y sin datos. */
 .rec-access-layout,
-.rec-package-layout,
 .rec-delivery-layout {
   display: grid;
   gap: 12px;
@@ -106,18 +105,6 @@
   padding-top: 0;
 }
 
-.rec-target-panel .rec-check,
-.rec-inspector .rec-check {
-  align-items: center;
-  display: flex;
-  font-weight: var(--pulso-weight-medium);
-}
-
-.rec-target-panel .rec-check input,
-.rec-inspector .rec-check input {
-  min-height: auto;
-}
-
 .rec-target-actions,
 .rec-result-actions,
 .rec-render-actions {
@@ -127,13 +114,8 @@
   gap: 7px;
 }
 
-/* La ficha de ensayo va separada de los tres botones de formato por una
-   hairline: no es un formato más del paquete, es una hoja que NO se reparte. */
 .rec-prueba-campo {
-  border-top: 1px solid var(--pulso-border);
   display: block;
-  margin-top: 12px;
-  padding-top: 12px;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-type-subtitle-weight);
   color: var(--pulso-text);
@@ -229,7 +211,6 @@
 
 @media (max-width: 900px) {
   .rec-access-layout,
-  .rec-package-layout,
   .rec-delivery-layout {
     grid-template-columns: 1fr;
   }
@@ -352,3 +333,7 @@
   min-width: 500px;
 }
 
+
+/* Vinculación: solo la tabla de accesos, a todo el ancho. */
+.rec-access-layout[data-columnas="una"] { grid-template-columns: minmax(0, 1fr); }
+.rec-detalle-campos { display: grid; gap: 13px; margin-top: var(--pulso-space-3); }

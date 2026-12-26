@@ -3054,9 +3054,8 @@ reporte_ppt_plan <- function(
       src <- trimws(as.character(src %||% "")[1])
       if (!nzchar(src) || identical(src, "default") || .base_fuente_sin_nombre(src)) return(.base_pie_parte_default(n_txt, sufijo_auto))   # CCSS-15; tabla repetida: graficos_base_tabla_repetida.R
       # Una lámina filtrada a un solo público lo nombra a él, no a la base entera (graficos_base_por_base.R).
-      pub <- .base_publico_filtrado(filtros, instrument_sources[[src]])
-      if (!is.null(pub)) return(paste(n_txt, pub))
-      paste(n_txt, .base_sufijo_de_fuente(src))   # graficos_base_por_base.R
+      sufijo <- .base_sufijo_de_fuente(src)
+      .base_parte_filtrada(n_txt, sufijo, filtros, instrument_sources[[src]]) %||% paste(n_txt, sufijo)
     }
 
     ctxs <- lapply(refs, .resolve_ref, arg_name = "var")
@@ -4488,7 +4487,7 @@ reporte_ppt_plan <- function(
 
         row <- tibble::tibble(
           categoria = label_v,
-          N         = unname(N_by_v[v]), .base = ctx_v$source
+          N         = unname(N_by_v[v]), .base = ctx_v$source, .ref = v
         )
         for (i in seq_along(all_opts)) {
           opt <- all_opts[i]
@@ -7462,7 +7461,7 @@ reporte_ppt_plan <- function(
         p <- .plan_canvas_render_nulo("No se pudo renderizar elemento: ", etype, " (", vv, ").")
       }
 
-      rendered[[length(rendered) + 1]] <- p
+      rendered[[length(rendered) + 1]] <- .solo_espec_con_pie(p, el_plot, .base_auto_from_element(el_plot, sufijo_auto = presets$base$args$sufijo_auto %||% NULL, formato = presets$base$args$formato %||% "Base: %s"), .ppt_note_from(p, el_plot$overrides$nota_pie %||% el_plot$nota_pie %||% NULL))
 
       if (isTRUE(build_render_meta)) {
         # Inyectar titulo del slide en el elemento para render_meta Word

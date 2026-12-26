@@ -374,3 +374,16 @@ test_that("preparacion corrige registros, filtra pruebas y excluye rechazos por 
     667L
   )
 })
+
+test_that("los valores del universo llevan la etiqueta de su opción", {
+  inst <- list(
+    survey = data.frame(type = c("select_one", "text"), name = c("region", "nota"), label = c("Región", "Nota"),
+                        list_name = c("reg", NA), stringsAsFactors = FALSE),
+    choices = data.frame(list_name = c("reg", "reg", "otra"), name = c("1", "2", "1"),
+                         label = c("Lima", "Cusco", "Ajena"), stringsAsFactors = FALSE)
+  )
+  inv <- .cuf_value_inventory(data.frame(region = c("1", "1", "2", "9", NA), nota = letters[1:5]), "region", inst)
+  por_valor <- stats::setNames(vapply(inv$observed_values, `[[`, "", "label"), vapply(inv$observed_values, `[[`, "", "value"))
+  expect_identical(por_valor[c("1", "2", "9")], c(`1` = "Lima", `2` = "Cusco", `9` = ""))
+  expect_identical(vapply(inv$variable_inventory, `[[`, "", "label"), c("Región", "Nota"))
+})

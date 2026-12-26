@@ -589,3 +589,19 @@ test_that("sin ninguna celda con cuota el total sigue sin afirmarse", {
   b <- .avc_dash(plan, .avc_resp("A1"), dt = dt)$avance_cuota
   expect_true(is.null(b$total$cuota) || !is.finite(suppressWarnings(as.numeric(b$total$cuota))))
 })
+
+test_that("una respuesta de un aula ajena al plan no suma a la cuota por sexo de su facultad", {
+  # La de facultad la dejaba en las huérfanas y la de sexo la contaba: mujeres
+  # más hombres daban más que la facultad entera.
+  plan <- list(list(classroom_id = "A1", collection_unit_id = "A1", operational_code = "CH 1",
+                    sample_role = "titular", faculty = "Derecho", eligible_n = 40,
+                    expected_valid = 20, mujeres_esperadas = 10, hombres_esperados = 10))
+  resp <- data.frame(aula = c("A1", "A1", "FM 1"), sexo = c("Mujer", "Hombre", "Mujer"),
+                     facultad = "Derecho", stringsAsFactors = FALSE)
+  cfg <- list(source_mapping = list(classroom_id_var = "aula", sex_var = "sexo"))
+  d <- monitoreo_aulas_dashboard(plan, resp, cfg)
+  fac <- d$avance_cuota$facultades[[1]]
+  sexo <- sum(vapply(d$avance_sexo_facultad, function(x) x$logrado, numeric(1)))
+  expect_equal(fac$respuestas_validas, 2)
+  expect_equal(sexo, 2)
+})

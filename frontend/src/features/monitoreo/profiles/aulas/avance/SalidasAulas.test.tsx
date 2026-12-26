@@ -9,6 +9,7 @@ import { SalidasAulas, type ContextoDeSalidas } from "./SalidasAulas";
 
 const contexto: ContextoDeSalidas = {
   config: {
+    design_targets: { facultades: [{ facultad: "Derecho" }] },
     libro_sheets: { spreadsheet_id: "abc" },
     libro_publicado: { publicado_en: "2026-10-01T20:04:00Z", synced_at: "2026-10-01T20:03:00Z", hojas: 2,
       detalle: [{ hoja: "Base de control", accion: "actualizada", filas: 3 }, { hoja: "Aulas Agendadas", accion: "respetada", filas: 9 }] },

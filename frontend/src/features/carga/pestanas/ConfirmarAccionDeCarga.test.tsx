@@ -93,7 +93,7 @@ async function iniciar<T>(accion: () => Promise<T>): Promise<{ promesa: Promise<
 
 describe("Confirmaciones de Carga con el Dialog del kit (C-11)", () => {
   test("ninguna acción de Carga usa window.confirm", () => {
-    for (const ruta of ["./accionesDeInsumos.ts", "./traerTrabajoDeCampo.ts", "../ProcessingIntakePanel.tsx"]) {
+    for (const ruta of ["./accionesDeInsumos.ts", "./traerTrabajoDeCampo.ts", "./traslado/TrasladoPorPublico.tsx"]) {
       expect(leer(ruta), ruta).not.toMatch(/window\.confirm|\bconfirm\(/);
     }
   });

@@ -4,7 +4,7 @@ import { normalizarTablasConstruidas } from "../../../../../api/monitoreoAulasTa
 import { lecturaDeTabla } from "./TablasDeMaterial";
 
 // ADR 0125: Material construye las tablas en el Sheets; Monitoreo comprueba que
-// existen y, si faltan, lleva a Material › Entrega.
+// existen y, si faltan, lleva a Material › Traspaso a Monitoreo.
 describe("tablas de Material en Insumos › Fuentes", () => {
   it("normaliza lo que serializa Plumber, con existe NA como null", () => {
     const t = normalizarTablasConstruidas({

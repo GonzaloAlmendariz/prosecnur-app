@@ -1,0 +1,11 @@
+.rec-motivos-fuera {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.rec-motivos-fuera-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}

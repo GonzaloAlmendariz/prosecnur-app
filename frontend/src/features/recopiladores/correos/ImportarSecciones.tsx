@@ -7,12 +7,14 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import {
   apiMailSectionsImportPeek, type MailSectionsImportPeek, type MailSectionsImportResult,
 } from "../../../api/materialMailMisSecciones";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { RecentProject } from "../../project/types";
 import { FolderOpen } from "../../../vendor/lucide-react";
 import { ROTULO_DE_BLOQUE } from "./modeloCorreo";
 import "./correosSecciones.css";
 import "./correosImportarSecciones.css";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 
 type Props = {
   /** Copia las elegidas; devuelve el resumen o `null` si falló (el error lo muestra la lista). */
@@ -21,7 +23,7 @@ type Props = {
   onCerrar: () => void;
 };
 
-const mensaje = (e: unknown) => (e instanceof Error ? e.message : "No se pudo leer ese estudio.");
+const mensaje = (e: unknown) => (mensajeDeError(e, "No se pudo leer ese estudio."));
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Lo que dice cada sección del otro estudio: su tipo, sus fotos y por qué no se puede elegir. */
@@ -122,13 +124,7 @@ export function ImportarSecciones({ onImportar, onListo, onCerrar }: Props) {
               const libre = s.importable && !s.already_here;
               return (
                 <li key={s.section_id}>
-                  <label className={`rec-sec-importar-item${libre ? "" : " is-apagada"}`}>
-                    <input type="checkbox" checked={libre && elegidas.has(s.section_id)} disabled={!libre} onChange={() => alternar(s.section_id)} />
-                    <span className="rec-sec-importar-texto">
-                      <span className="rec-sec-importar-nombre">{s.name}</span>
-                      <span className="rec-sec-importar-desc">{detalleImportable(s)}</span>
-                    </span>
-                  </label>
+                  <PulsoSwitch size="sm" className="rec-sec-importar-item" label={s.name} description={detalleImportable(s)} checked={libre && elegidas.has(s.section_id)} disabled={!libre} onCheckedChange={() => alternar(s.section_id)} />
                 </li>
               );
             })}

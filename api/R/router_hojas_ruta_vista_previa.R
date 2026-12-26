@@ -20,6 +20,7 @@ mount_hojas_ruta_vista_previa <- function(pr) {
       formato <- tolower(trimws(as.character(parsed$formato %||% "png")[1]))
       if (!formato %in% c("png", "pdf")) stop_api(400, "E_BAD_REQUEST", "El formato debe ser \"png\" o \"pdf\".")
       guardada <- .hojas_ruta_vp_requiere_muestra(sid)
+      guardada$sample <- .mtrp_muestra_guardada(sid, guardada$sample)
       found <- hojas_ruta_vp_buscar_bloque(guardada$sample, id)
       if (is.null(found)) {
         stop_api(404, "E_NOT_FOUND", sprintf("La manzana %s no está entre las titulares ni los reemplazos de la muestra.", id))

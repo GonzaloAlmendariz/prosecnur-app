@@ -25,6 +25,7 @@ import {
   ContactRound,
   ListChecks,
   ListOrdered,
+  Map as MapIcon,
   MapPinned,
   Package,
   PhoneCall,
@@ -103,6 +104,11 @@ export type ProsecnurNavigationLeafMeta = {
   variantes?: readonly string[];
   /** Rótulo según la variante del modo; la dirección no cambia. */
   labelsPorVariante?: Readonly<Record<string, string>>;
+  /**
+   * Pestañas que el rail reúne en una sola entrada y que se eligen dentro de ella. Cada una conserva su
+   * dirección y su nombre: en Material territorial, las cuatro hojas que se imprimen por UMP.
+   */
+  entradaDelRail?: Readonly<{ id: string; label: string }>;
 };
 
 export type ProsecnurModuleSectionMeta = ProsecnurNavigationLeafMeta & {
@@ -516,16 +522,17 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     title: "Material de campo",
     shortLabel: "Material",
     cardTitle: "Material de campo",
-    tagline: "Fichas, accesos y paquetes",
+    // ADR 0169: la razón de ser del módulo y sus límites con Cálculo, Hojas de ruta, Formularios y Monitoreo.
+    tagline: "Material, accesos y equipo",
     blurb:
-      "Produce el material de campo de cada unidad que decidieron Cálculo de muestra u Hojas de ruta: accesos, fichas imprimibles, paquetes y las tablas de seguimiento en el Sheets del estudio, que campo llena al inicio. No hace seguimiento: entrega a Monitoreo, con constancia de qué recibió cada unidad.",
+      "Convierte la muestra decidida en trabajo de campo. Cada persona, aula o manzana recibe su material (correo, ficha, hoja o guion) con su acceso, su responsable y su fecha, con el mismo código con que Monitoreo reconoce después la respuesta.",
     features: [
-      "Lista de unidades tomada de la muestra decidida",
-      "Un acceso trazable por unidad",
-      "Fichas imprimibles con los datos de cada unidad",
-      "Paquetes agrupados para el reparto en campo",
-      "Tablas de seguimiento en el Sheets del estudio",
-      "Entrega registrada para Monitoreo",
+      "Muestra tomada de Cálculo de muestra, Hojas de ruta o la base del cliente",
+      "Correos, fichas, hojas y guiones con los datos de cada unidad",
+      "Un enlace o código QR por unidad",
+      "Reparto entre encuestadores y operadores",
+      "Fechas de envío y cortes de supervisión",
+      "Entrega a Monitoreo",
     ],
     icon: IconFieldKit,
     tone: MODULE_TONES["material-campo"],
@@ -562,8 +569,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "fuente", label: "Origen de la lista", icon: DatabaseZap, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente", layoutPolicy: "viewport" },
               { id: "cursos", label: "Cursos-horario", icon: ClipboardList, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=cursos", layoutPolicy: "viewport" },
-              { id: "canales", label: "Canales", icon: Link2, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=canales", layoutPolicy: "viewport" },
-              { id: "vinculacion", label: "Vinculación", icon: Search, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=vinculacion", layoutPolicy: "viewport" },
+              { id: "canales", label: "Formulario", icon: Link2, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=canales", layoutPolicy: "viewport" },
+              { id: "vinculacion", label: "Enlaces por aula", icon: Search, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=vinculacion", layoutPolicy: "viewport" },
               { id: "tipos", label: "Tipos de ficha", icon: LayoutGrid, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=tipos", layoutPolicy: "viewport" },
               { id: "editor", label: "Editor", icon: IconTemplate, to: "/material-campo?modo=aulas&seccion=preparacion&pestana=editor", layoutPolicy: "viewport" },
             ],
@@ -596,6 +603,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=aulas&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
+              { id: "pendientes", label: "Fichas por actualizar", icon: FileText, to: "/material-campo?modo=aulas&seccion=seguimiento&pestana=pendientes", layoutPolicy: "viewport" },
               { id: "fuera", label: "Aulas fuera de la muestra", icon: Users, to: "/material-campo?modo=aulas&seccion=seguimiento&pestana=fuera", layoutPolicy: "viewport" },
             ],
           },
@@ -628,10 +636,10 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             tabs: [
               { id: "manzanas", label: "Origen de la muestra", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=manzanas", layoutPolicy: "viewport", variantes: ["ump"] },
               { id: "zonas", label: "Zonas y cuotas", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zonas", layoutPolicy: "viewport", variantes: ["cuotas"] },
-              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "zona", label: "Hoja de zona", icon: MapPinned, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"] },
-              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "ficha", label: "Ficha por UMP", icon: FileText, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ficha", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
+              { id: "zona", label: "Hoja de zona", icon: MapIcon, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=zona", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
+              { id: "ruteo", label: "Hoja de ruteo", icon: Route, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=ruteo", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
+              { id: "consolidados", label: "Hoja de consolidados", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=consolidados", layoutPolicy: "viewport", variantes: ["ump"], entradaDelRail: { id: "hojas-de-campo", label: "Hojas de campo" } },
               { id: "conteo", label: "Hoja de conteo por zona", icon: Table2, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=conteo", layoutPolicy: "viewport", variantes: ["cuotas"] },
               { id: "codigos", label: "Códigos de resultado", icon: ListChecks, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=codigos", layoutPolicy: "viewport" },
               { id: "credenciales", label: "Credenciales y carta", icon: ContactRound, to: "/material-campo?modo=territorial&seccion=preparacion&pestana=credenciales", layoutPolicy: "viewport" },
@@ -654,7 +662,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=territorial&seccion=salida",
             layoutPolicy: "viewport",
             tabs: [
-              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=salida&pestana=paquetes", layoutPolicy: "viewport", variantes: ["ump"] },
+              { id: "paquetes", label: "Paquetes", icon: Archive, to: "/material-campo?modo=territorial&seccion=salida&pestana=paquetes", layoutPolicy: "viewport" },
               { id: "plan", label: "Plan de campo", icon: CalendarDays, to: "/material-campo?modo=territorial&seccion=salida&pestana=plan", layoutPolicy: "viewport", labelsPorVariante: { cuotas: "Encuestador por zona" } },
             ],
           },
@@ -720,6 +728,7 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             layoutPolicy: "viewport",
             tabs: [
               { id: "asignacion", label: "Asignación a operadores", icon: Users, to: "/material-campo?modo=telefonica&seccion=salida&pestana=asignacion", layoutPolicy: "viewport" },
+              { id: "entrega", label: "Entrega al equipo", icon: FileSpreadsheet, to: "/material-campo?modo=telefonica&seccion=salida&pestana=entrega", layoutPolicy: "viewport" },
             ],
           },
           {
@@ -792,8 +801,8 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
             to: "/material-campo?modo=correo&seccion=seguimiento",
             layoutPolicy: "viewport",
             tabs: [
-              // Las cuatro obran sobre todas las campañas de Mailchimp del estudio (una por público): dentro de una
-              // campaña conservan su barra; sin `campana`, son el "Seguimiento de correos" de la lista.
+              // Sin `campana` son el "Seguimiento de correos" del estudio, que abre la lista. Dentro de una campaña solo
+              // está "Quién respondió", con lo suyo (ADR 0168).
               { id: "respondieron", label: "Quién respondió", icon: CheckCheck, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=respondieron", layoutPolicy: "viewport" },
               // Flujo de respuesta: por dónde y cuándo responden después de cada envío (medición de envíos, 20 nov 2026).
               { id: "flujo", label: "Flujo de respuesta", icon: TrendingUp, to: "/material-campo?modo=correo&seccion=seguimiento&pestana=flujo", layoutPolicy: "viewport" },

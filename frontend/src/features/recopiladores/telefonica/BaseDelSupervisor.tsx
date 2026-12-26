@@ -11,6 +11,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import type { DondeVaLaBase } from "../../../api/materialTelefonicaSupervision";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
@@ -43,13 +44,20 @@ const GRUPOS: readonly GrupoDeLaBase[] = ["cliente", "barrido", "plataforma", "s
 const RELLENOS = [62, 78, 48, 70, 56, 84, 66];
 const FILAS_DE_MUESTRA = 3;
 
+// Lo que ya se sabe del caso antes del corte. La fecha, el Status y las respuestas los pone la llamada: quedan en blanco.
+function valorDeEjemplo(fila: FilaDelLibro | undefined, col: { nombre: string; grupo: GrupoDeLaBase }): string {
+  if (!fila) return "";
+  return col.nombre === "Enumerador" ? fila.Responsable ?? "" : col.grupo === "cliente" ? fila[col.nombre] ?? "" : "";
+}
+
 type Props = {
+  primeras?: readonly FilaDelLibro[];
   sup: DatosDeLaSupervision;
   columnas: ReturnType<typeof useColumnasSupervision>;
   config: ConfigTelefonica | null;
 };
 
-export function BaseDelSupervisor({ sup, columnas, config }: Props) {
+export function BaseDelSupervisor({ primeras = [], sup, columnas, config }: Props) {
   const { datos, guardando, error, guardar } = sup;
   const sinBackend = datos?.causa ?? null;
   const bloqueado = !datos || Boolean(sinBackend) || guardando;
@@ -82,7 +90,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
         className="rec-tel-tarjeta rec-sup-panel"
         data-entra="sube"
         data-qa-geometry-member
-        title={<><FileSpreadsheet size={16} aria-hidden /> Dónde va la base</>}
+        title={<><FileSpreadsheet size={16} aria-hidden /> Destino de la base</>}
       >
         <p className="rec-terr-nota">
           La hoja Links del libro guarda estos dos enlaces. Cada corte toma las encuestas de sus fechas y solo los casos con
@@ -96,7 +104,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
             getOptionValue={(o) => o[0]}
             onValueChange={(v) => { if (v !== libro) void guardar({ libro: v }); }}
             className="rec-terr-opciones"
-            aria-label="Dónde va la base"
+            aria-label="Destino de la base"
             getOptionProps={() => ({ disabled: bloqueado })}
           >
             {(o) => <span>{o[1]}</span>}
@@ -139,8 +147,8 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
         title={<><Table2 size={16} aria-hidden /> Vista previa de la base</>}
       >
         <p className="rec-terr-nota">
-          Lo que abre el supervisor: la respuesta de la plataforma y el status del barrido, protegidos, y sus columnas al final. El
-          Status de la supervisión usa la misma lista del barrido; Monitoreo lee el Status final.
+          {primeras.length ? "Ejemplo con los primeros casos de la campaña; cada corte lleva los suyos. " : ""}El Status de la supervisión usa la
+          misma lista del barrido. Monitoreo lee el Status final.
         </p>
         <figure className="rec-tel-libro-figura">
           <div
@@ -161,6 +169,7 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
               <span key={`${i}-${col.nombre}`} className={`rec-tel-libro-celda${col.protegida ? " is-protegida" : ""}`}>
                 {col.grupo === "supervisor"
                   ? (col.nombre === "¿Entra en supervisión?" ? "Sí" : "")
+                  : primeras.length ? valorDeEjemplo(primeras[i], col)
                   : <i className="rec-tel-libro-relleno" style={{ width: `${RELLENOS[(i * 3 + j) % RELLENOS.length]}%` }} />}
               </span>
             )))}
@@ -181,7 +190,8 @@ export function BaseDelSupervisor({ sup, columnas, config }: Props) {
       >
         {c ? (
           <div className="rec-terr-tarjetas rec-sup-eleccion" data-qa-geometry-group="material-campo/telefonica/supervision/columnas/eleccion" data-qa-geometry-contract="intrinsic">
-            <ColumnasSupervision columnas={c} guardando={columnas.guardando} onGuardar={(e) => void columnas.guardar(e)} />
+            <ColumnasSupervision columnas={c} guardando={columnas.guardando} onGuardar={(e) => void columnas.guardar(e)}
+              esDelCaso={(col) => grupoDe.get(col) === "base"} />
           </div>
         ) : columnas.cargando ? (
           <p className="rec-terr-nota" role="status">Leyendo las columnas</p>

@@ -230,6 +230,27 @@ instrument_revision_bind_base <- function(sid, base_nombre) {
   ))
 }
 
+#' Compara de nuevo, al abrir un proyecto, las bases cuyo formulario quedó guardado como ilegible.
+#'
+#' Ese resultado se guarda en el proyecto y solo se recalculaba al volver a cargar los archivos: un aviso de una lectura
+#' que ya no falla seguía a la vista. Corregirlo no es un cambio de la persona, así que abrir no deja el proyecto "sin
+#' guardar".
+#' @keywords internal
+instrument_revision_revisar_ilegibles <- function(sid) {
+  s <- session_get(sid, required = FALSE)
+  bases <- ((s %||% list())$estudio %||% list())$bases %||% list()
+  ilegibles <- names(Filter(function(b) {
+    identical(.instrument_revision_binding_scalar(b$instrument_revision_binding), .INSTRUMENT_REVISION_BINDING_UNREADABLE)
+  }, bases))
+  if (!length(ilegibles)) return(invisible(character(0)))
+  for (nombre in ilegibles) tryCatch(instrument_revision_bind_base(sid, nombre), error = function(e) NULL)
+  despues <- session_get(sid)
+  despues$project_dirty <- s$project_dirty
+  despues["project_dirty_reasons"] <- list(s$project_dirty_reasons)
+  .session_env[[sid]] <- despues
+  invisible(ilegibles)
+}
+
 # Escribe el resultado del intento en la base. Separado para que las cinco
 # salidas de `instrument_revision_bind_base` compartan una sola forma.
 .instrument_revision_binding_apply <- function(sid, base_nombre, state, revision,

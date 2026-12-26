@@ -47,19 +47,11 @@
   files[!(conocido & fuera)]
 }
 
-# Caja de una geometría GeoJSON. Las coordenadas de dos valores, que son las de todo el paquete, se miden de una vez.
+# Caja de una geometría GeoJSON. `.hrmj_caja()` (hojas_ruta_mapas_json.R) mide de una vez las coordenadas de dos valores,
+# que son las de todo el paquete.
 .hojas_ruta_geometry_bbox <- function(geometry) {
-  tipo <- geometry$type %||% ""
-  coords <- geometry$coordinates
-  lineas <- if (identical(tipo, "LineString")) list(coords) else if (identical(tipo, "MultiLineString")) coords else list()
-  if (length(lineas) && is.list(lineas[[1]]) && all(lengths(lineas) >= 2L)) {
-    v <- suppressWarnings(as.numeric(unlist(lineas, use.names = FALSE)))
-    if (length(v) == 2L * sum(lengths(lineas)) && !anyNA(v)) {
-      x <- v[c(TRUE, FALSE)]
-      y <- v[c(FALSE, TRUE)]
-      return(c(min_lon = min(x), max_lon = max(x), min_lat = min(y), max_lat = max(y)))
-    }
-  }
+  caja <- .hrmj_caja(geometry)
+  if (!is.null(caja)) return(caja)
   rings <- .hojas_ruta_geometry_rings(geometry)
   lines <- .hojas_ruta_geometry_line_parts(geometry)
   points <- .hojas_ruta_geometry_points(geometry)

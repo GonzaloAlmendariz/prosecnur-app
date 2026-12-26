@@ -32,7 +32,12 @@ describe("el recibo dice qué se trajo de cada fuente", () => {
 
   it("si fallan todas, es un error", () => {
     const recibo = reciboDeSync({ sync_summary: [], errors: [{ source_id: "k1", message: "x" }] }, ok);
-    expect(recibo).toEqual({ tono: "error", mensaje: "No se pudo actualizar", detalle: "k1: falló" });
+    expect(recibo).toEqual({ tono: "error", mensaje: "No se pudo actualizar", detalle: "k1: x. El corte anterior no cambió" });
+  });
+
+  it("unas hojas que no se leyeron tampoco dicen Actualizado", () => {
+    const recibo = reciboDeHojas({ n_rows: 833, state: { ultima_actualizacion: { leyo: false, fuentes: [{ nombre: "Barrido", motivo: "Sin permiso." }] } } }, 1, ok);
+    expect(recibo).toEqual({ tono: "error", mensaje: "No se pudo actualizar", detalle: "Barrido: Sin permiso. El corte anterior no cambió" });
   });
 
   it("si se trajo pero no se pudo releer el estado, lo dice", () => {

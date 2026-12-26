@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  codigosOrdenados, codigosSinMapear, etiquetasGuardables,
-  propuestaPorOrden, veredictoDelCruce,
+  codigosOrdenados, codigosSinMapear, esMismoNombre, etiquetasGuardables,
+  propuestaPorNombre, veredictoDelCruce,
 } from "./facultadDeclarada";
 
 /**
@@ -18,8 +18,7 @@ const FACULTADES = [
 
 describe("los códigos de la variable", () => {
   it("van en orden NUMÉRICO cuando lo son, no alfabético", () => {
-    // Con orden de texto, «10» va antes que «2» y la propuesta por orden
-    // empareja mal medio catálogo sin que nada falle.
+    // Con orden de texto, "10" va antes que "2" y la lista se lee desordenada.
     expect(codigosOrdenados(["10", "2", "1", "15"])).toEqual(["1", "2", "10", "15"]);
   });
   it("se deduplican y se ignoran los vacíos", () => {
@@ -30,28 +29,33 @@ describe("los códigos de la variable", () => {
   });
 });
 
-describe("la propuesta por orden alfabético", () => {
-  it("empareja el código n-ésimo con la facultad n-ésima", () => {
-    // El cuestionario lista las facultades en alfabético y los códigos van del
-    // 1 en adelante: acierta casi siempre, y lo que no acierta se ve y se
-    // corrige antes de guardar.
-    expect(propuestaPorOrden(["1", "2", "3", "4", "5"], FACULTADES)).toEqual({
-      "1": "ARQUITECTURA Y URBANISMO", "2": "ARTE Y DISEÑO",
-      "3": "ARTES ESCÉNICAS", "4": "CIENCIAS CONTABLES", "5": "CIENCIAS E INGENIERIA",
+describe("la propuesta por nombre", () => {
+  it("empareja los nombres idénticos aunque las dos listas se ordenen distinto", () => {
+    // Por posición, "Ciencias Sociales" recibía "Ciencias e Ingeniería" y al revés.
+    const listas = ["Ciencias e Ingeniería", "Ciencias Sociales", "Derecho"];
+    expect(propuestaPorNombre([...listas].reverse(), listas)).toEqual({
+      "Ciencias e Ingeniería": "Ciencias e Ingeniería",
+      "Ciencias Sociales": "Ciencias Sociales",
+      "Derecho": "Derecho",
     });
   });
 
-  it("NO propone nada si las dos listas no miden lo mismo", () => {
-    // Con cuatro códigos y cinco facultades, emparejar por posición corre el
-    // catálogo entero desde el primer hueco. Y un catálogo corrido no se ve
-    // mal: se ve como un estudio donde nadie coincide con su aula.
-    expect(propuestaPorOrden(["1", "2", "3", "4"], FACULTADES)).toEqual({});
-    expect(propuestaPorOrden([], FACULTADES)).toEqual({});
+  it("no distingue tildes, mayúsculas ni guiones bajos", () => {
+    expect(propuestaPorNombre(["ciencias_e_ingenieria", "arte y diseño"], FACULTADES)).toEqual({
+      "ciencias_e_ingenieria": "CIENCIAS E INGENIERIA", "arte y diseño": "ARTE Y DISEÑO",
+    });
+    expect(esMismoNombre("ciencias_e_ingenieria", "CIENCIAS E INGENIERÍA")).toBe(true);
+    expect(esMismoNombre("1", "ARTE Y DISEÑO")).toBe(false);
+    expect(esMismoNombre("", "")).toBe(false);
   });
 
-  it("ordena las facultades en español, no por código de carácter", () => {
-    const p = propuestaPorOrden(["1", "2"], ["ÑANDÚ", "ARTE"]);
-    expect(p).toEqual({ "1": "ARTE", "2": "ÑANDÚ" });
+  it("un código numérico no dice qué facultad es: queda sin declarar", () => {
+    expect(propuestaPorNombre(["1", "2", "3", "4", "5"], FACULTADES)).toEqual({});
+  });
+
+  it("un nombre repetido en una de las dos listas no se propone", () => {
+    expect(propuestaPorNombre(["Derecho", "DERECHO"], ["Derecho"])).toEqual({});
+    expect(propuestaPorNombre(["Derecho"], ["Derecho", "DERECHO"])).toEqual({});
   });
 });
 

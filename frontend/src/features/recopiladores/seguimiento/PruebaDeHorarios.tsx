@@ -43,6 +43,7 @@ import {
   resumenDeEtiquetas,
   semillaDeHoy,
   type PasoDeLaPrueba,
+  rotulosDeCampanas,
 } from "./modeloSeguimiento";
 import { IrA } from "./enlacesDeSeguimiento";
 import { pasoAbierto, faltaDelPaso, resumenDelPaso } from "./modeloTablero";
@@ -182,18 +183,19 @@ function PasoPublicos() {
   const [horas, setHoras] = useState<{ desde: string; hasta: string } | null>(null);
   const h = estado?.horario;
   const sorteado = Boolean(h?.sorteado_en);
+  const rotulos = rotulosDeCampanas(estado?.campanas ?? []);
 
   const columnas = ((): PulsoTableColumna<CampanaSeguimiento>[] => {
     if (!h) return [];
     const alternar = (lista: readonly string[], id: string, on: boolean) => (on ? [...new Set([...lista, id])] : lista.filter((x) => x !== id));
     return [
-      { id: "publico", encabezado: "Público", ancho: 220, celda: (c) => c.publico, valor: (c) => c.publico },
+      { id: "publico", encabezado: "Campaña", ancho: 240, celda: (c) => rotulos[c.campaign_id], valor: (c) => rotulos[c.campaign_id] },
       {
         id: "prueba", encabezado: "En la prueba", ancho: 130,
         celda: (c) => (
           <PulsoSwitch
             size="sm"
-            ariaLabel={`${c.publico} en la prueba`}
+            ariaLabel={`${rotulos[c.campaign_id]} en la prueba`}
             checked={h.campanas.includes(c.campaign_id)}
             disabled={op.corriendo || sorteado}
             title={sorteado ? "Los grupos ya se asignaron: para cambiar los públicos hay que volver a asignarlos." : undefined}
@@ -206,7 +208,7 @@ function PasoPublicos() {
         celda: (c) => (
           <PulsoSwitch
             size="sm"
-            ariaLabel={`${c.publico} con horario de oficina`}
+            ariaLabel={`${rotulos[c.campaign_id]} con horario de oficina`}
             checked={h.oficina.includes(c.campaign_id)}
             disabled={op.corriendo || !h.campanas.includes(c.campaign_id)}
             onCheckedChange={(v) => { void op.guardar({ oficina: alternar(h.oficina, c.campaign_id, v) }); }}
@@ -285,6 +287,7 @@ function PasoSorteo() {
     if (ok !== null) { setConfirmar(false); setSemilla(null); }
   };
   const pideConfirmar = confirmar || op.codigo === SORTEADA;
+  const rotulos = rotulosDeCampanas(estado.campanas);
   const enPrueba = estado.campanas.filter((c) => h.campanas.includes(c.campaign_id));
 
   return (
@@ -300,7 +303,7 @@ function PasoSorteo() {
             </PulsoButton>
           ) : (
             <PulsoButton variant="primary" size="sm" disabled={op.corriendo || !valida || !h.campanas.length} onClick={() => void sortear(false)}>
-              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar grupos al azar
+              {op.corriendo ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : <Shuffle size={14} aria-hidden />} Asignar los grupos
             </PulsoButton>
           )}
         </span>
@@ -321,7 +324,7 @@ function PasoSorteo() {
           titulo={`Asignados el ${fechaHoraLegible(h.sorteado_en)} con la semilla ${h.semilla ?? ""}.`}
           lineas={enPrueba.map((c) => ({
             id: c.campaign_id,
-            texto: `${c.publico}: grupo A ${conteoConPct(c.grupos.A, c.grupos.A + c.grupos.B)}, grupo B ${conteoConPct(c.grupos.B, c.grupos.A + c.grupos.B)}.`,
+            texto: `${rotulos[c.campaign_id]}: grupo A ${conteoConPct(c.grupos.A, c.grupos.A + c.grupos.B)}, grupo B ${conteoConPct(c.grupos.B, c.grupos.A + c.grupos.B)}.`,
           }))}
         />
       ) : null}

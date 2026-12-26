@@ -29,6 +29,7 @@ import {
   type PiezaDePapel,
   type UnidadesTerritoriales,
 } from "../../../api/materialTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
@@ -52,7 +53,7 @@ const CRITERIO_MAX = 40;
 const CARAS = [[1, "Una cara"], [2, "Doble cara"]] as const;
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 /** Los códigos del estudio: se leen al entrar y se guardan con la revisión leída. */

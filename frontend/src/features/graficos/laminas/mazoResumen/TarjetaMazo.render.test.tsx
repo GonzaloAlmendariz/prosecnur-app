@@ -1,6 +1,6 @@
 // Tarjeta del mazo pintada: los públicos que lee, el nombre de la lámina, ningún título ni antetítulo sugerido, la regla con
-// el texto del motor cuando llega y en palabras mientras tanto, el aviso de Aperturas en vez de la regla, la casilla de
-// la esquina (botón role="checkbox", nunca type="checkbox") y Editar.
+// el texto del motor cuando llega y en palabras mientras tanto, el aviso de Aperturas en vez de la regla, el interruptor
+// de la esquina (nunca una casilla) y Editar.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ConteoEnVivo } from "../reglaPreguntas/useConteoRegla";
@@ -58,9 +58,13 @@ describe("TarjetaMazo", () => {
     expect(html).not.toContain("·");
   });
 
-  it("la casilla de la esquina: botón role=checkbox con el nombre de la lámina, sin elegir de partida", () => {
+  it("el interruptor de la esquina, con el nombre de la lámina, sin elegir de partida", () => {
     const html = pintar(CONTRASTE);
-    expect(html).toMatch(/<button type="button" role="checkbox" aria-checked="false" aria-label="Contraste de públicos, Docentes y estudiantes"/);
+    expect(html).toMatch(/<button type="button" role="switch" id="([^"]+)" aria-checked="false" aria-label="Contraste de públicos, Docentes y estudiantes"/);
+    // Toda la tarjeta alterna: la etiqueta que la cubre es la de ese interruptor.
+    const id = html.match(/role="switch" id="([^"]+)"/)?.[1];
+    expect(html).toContain(`class="pulso-f6-mazo-zona" for="${id}"`);
+    expect(html).not.toContain('role="checkbox"');
     expect(html).toContain('data-elegida="false"');
     const elegida = pintar(CONTRASTE, { elegida: true });
     expect(elegida).toContain('aria-checked="true"');

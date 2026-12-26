@@ -53,7 +53,7 @@ function esUnaPremisaEntrePublicos(refs: string[]): boolean {
 function conteoDe(args: Record<string, unknown>, anidado: boolean): ConteoBarras {
   const modo = typeof args.modo === "string" && args.modo ? args.modo : "var";
   if (modo === "multilista") {
-    // Un bloque no puede ser otro «Combinar bloques»: no se sabe qué dibujaría.
+    // Un bloque no puede contener otros bloques: no se sabe qué dibujaría.
     if (anidado) return { barras: 0, exacto: false };
     const bloques = Array.isArray(args.bloques) ? args.bloques.filter(esObjeto) : [];
     return bloques.reduce<ConteoBarras>((acc, b) => {
@@ -136,4 +136,4 @@ export function cabeOtroTema(temas: readonly TemaConRefs[], publicos: number, cu
 }
 
 /** Texto breve para un «agregar» deshabilitado por el tope. */
-export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es una sola premisa por públicos.`;
+export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es un solo enunciado por públicos.`;

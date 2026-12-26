@@ -1,0 +1,52 @@
+/* Telefónica › Salida a campo › Entrega al equipo. */
+
+.rec-terr .rec-terr-tarjetas > .rec-tel-entrega-sheets,
+.rec-terr .rec-terr-tarjetas > .rec-tel-archivos,
+.rec-terr .rec-terr-tarjetas > .rec-tel-lectura,
+.rec-terr .rec-terr-tarjetas > .rec-tel-archivos ~ .rec-tel-tarjeta { grid-column: 1 / -1; }
+
+.rec-tel-entrega-casos {
+  display: grid;
+  justify-items: start;
+  gap: var(--pulso-space-1);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+.rec-tel-entrega-propio { display: grid; justify-items: start; gap: var(--pulso-space-2); }
+.rec-tel-entrega-propio > .rec-tel-construir { width: 100%; }
+.rec-tel-entrega-propio > .pulso-button--ghost { margin-inline-start: -10px; }
+
+.rec-tel-construir { display: grid; gap: var(--pulso-space-2); }
+
+.rec-tel-archivos-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.rec-tel-archivo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-3) 0;
+}
+.rec-tel-archivo + .rec-tel-archivo { border-top: 1px solid var(--pulso-border); }
+.rec-tel-archivo:first-child { padding-top: 0; }
+.rec-tel-archivo:last-child { padding-bottom: 0; }
+.rec-tel-archivo > .pulso-button { flex: none; }
+.rec-tel-archivo-texto { display: grid; gap: 2px; min-width: 0; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.rec-tel-archivo-texto > strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+
+.rec-tel-entrega-diferencia {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-warn-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+.rec-tel-entrega-diferencia > svg { margin-top: 3px; color: var(--pulso-warn-fg); }
+.rec-tel-entrega-diferencia > span { display: grid; gap: 2px; }
+.rec-tel-entrega-diferencia + .rec-tel-entrega-casos { margin-top: var(--pulso-space-3); }

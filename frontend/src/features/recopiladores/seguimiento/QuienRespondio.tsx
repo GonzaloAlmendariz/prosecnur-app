@@ -15,10 +15,10 @@ import {
   type CampanaSeguimiento,
   type ResultadoDeActualizacion,
 } from "../../../api/mailSeguimiento";
+import { Alert } from "../../../components/Alert";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoField } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
-import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -27,13 +27,12 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { CalendarClock, CheckCheck, Loader2, Mail, RefreshCw, Users } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "../correos/MailchimpAvance";
 import { esperarTrabajo } from "../correos/mailchimpTrabajo";
-import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, resumenDeActualizacion } from "./modeloSeguimiento";
+import { conteoConPct, faltaEnCampana, faltaParaActualizar, fechaHoraLegible, resumenDeActualizacion, rotulosDeCampanas } from "./modeloSeguimiento";
+import { EncuestaDeLaCampana } from "./EncuestaDeLaCampana";
 import { IrA, LLEGADA_AL_SELECTOR, LLEGADA_A_LA_AUDIENCIA, hrefDeAudiencia, hrefDeContactos } from "./enlacesDeSeguimiento";
 import { Resultado, useConexiones } from "./piezas";
 import { useSeguimientoStore } from "./store";
 import { useOperacion } from "./useOperacion";
-
-const SIN_ENCUESTA = "__sin_encuesta__";
 
 export function QuienRespondio() {
   const estado = useSeguimientoStore((s) => s.estado);
@@ -50,7 +49,6 @@ export function QuienRespondio() {
   }
 
   const audiencias = opciones?.mailchimp.audiences ?? [];
-  const encuestas = opciones?.surveymonkey.surveys ?? [];
 
   // C3/C5: vacío legítimo, dentro de su tarjeta, con la causa y dónde se arregla.
   if (!estado.campanas.length) {
@@ -90,7 +88,6 @@ export function QuienRespondio() {
         ) : null}
         <TablaDeCampanas
           campanas={estado.campanas}
-          encuestas={encuestas}
           ocupado={guardado.corriendo}
           onEncuesta={(id, survey) => { void guardar({ encuestas: { [id]: survey } }); }}
         />
@@ -105,42 +102,19 @@ export function QuienRespondio() {
   );
 }
 
-function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
+function TablaDeCampanas({ campanas, ocupado, onEncuesta }: {
   campanas: readonly CampanaSeguimiento[];
-  encuestas: readonly { id: string; title: string; response_count: number | null }[];
   ocupado: boolean;
   onEncuesta: (campaignId: string, surveyId: string) => void;
 }) {
+  const rotulos = useMemo(() => rotulosDeCampanas(campanas), [campanas]);
   const columnas = useMemo<PulsoTableColumna<CampanaSeguimiento>[]>(() => [
-    { id: "publico", encabezado: "Público", ancho: 200, celda: (c) => c.publico, valor: (c) => c.publico },
+    { id: "publico", encabezado: "Campaña", ancho: 240, celda: (c) => rotulos[c.campaign_id], valor: (c) => rotulos[c.campaign_id] },
     {
       id: "encuesta",
       encabezado: "Encuesta",
       ancho: 280,
-      // Con Kobo, la del enlace personal de la campaña: se cambia en Contactos.
-      celda: (c) => (c.plataforma === "kobo" ? (
-        <span
-          className="rec-seg-encuesta-kobo"
-          title={`${c.encuesta_nombre || c.encuesta || "Sin formulario"}. Se cambia en Contactos › Enlace personal`}
-        >
-          <span className="rec-seg-encuesta-kobo-plataforma">Kobo</span>
-          <span className="rec-seg-encuesta-kobo-nombre">{c.encuesta_nombre || c.encuesta || "Sin formulario"}</span>
-        </span>
-      ) : (
-        <PulsoSelect
-          size="sm"
-          ariaLabel={`Encuesta de ${c.publico}`}
-          value={c.encuesta || SIN_ENCUESTA}
-          disabled={ocupado}
-          options={[
-            { value: SIN_ENCUESTA, label: "Sin encuesta" },
-            // La guardada aunque la cuenta conectada ya no la liste: no se pierde en silencio.
-            ...(c.encuesta && !encuestas.some((s) => s.id === c.encuesta) ? [{ value: c.encuesta, label: `Encuesta ${c.encuesta}` }] : []),
-            ...encuestas.map((s) => ({ value: s.id, label: s.title })),
-          ]}
-          onValueChange={(v) => onEncuesta(c.campaign_id, v === SIN_ENCUESTA ? "" : v)}
-        />
-      )),
+      celda: (c) => <EncuestaDeLaCampana campana={c} rotulo={`Encuesta de ${rotulos[c.campaign_id]}`} ocupado={ocupado} onEncuesta={(id) => onEncuesta(c.campaign_id, id)} />,
     },
     {
       id: "enlace", encabezado: "Con enlace", ancho: 130, tipo: "cifra",
@@ -163,7 +137,7 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
       celda: (c) => faltaEnCampana(c) || (c.leido_en ? fechaHoraLegible(c.leido_en) : "Todavía no"),
       valor: (c) => c.leido_en,
     },
-  ], [encuestas, ocupado, onEncuesta]);
+  ], [rotulos, ocupado, onEncuesta]);
 
   return (
     <>
@@ -174,7 +148,7 @@ function TablaDeCampanas({ campanas, encuestas, ocupado, onEncuesta }: {
         idDeFila={(c) => c.campaign_id}
         vacio="El estudio no tiene campañas de correo en Mailchimp."
       />
-      <p className="rec-seg-nota">Los porcentajes de "Respondieron" son sobre quienes tienen enlace personal; los de "Con enlace", sobre los contactos efectivos.</p>
+      <p className="rec-seg-nota">Los porcentajes de "Respondieron" son sobre quienes tienen enlace personal. Los de "Con enlace" son sobre los contactos válidos.</p>
     </>
   );
 }
@@ -187,9 +161,10 @@ function ActualizarTodas({ onGuardar, ocupadoGuardando }: Acciones) {
   const op = useOperacion<ResultadoDeActualizacion>();
   if (!estado) return null;
   const falta = faltaParaActualizar(estado, conexiones.mailchimp, conexiones.surveymonkey);
-  const publicos = Object.fromEntries(estado.campanas.map((c) => [c.campaign_id, c.publico]));
+  const publicos = rotulosDeCampanas(estado.campanas);
   const resumen = op.resultado ? resumenDeActualizacion(op.resultado, publicos) : null;
 
+  const fallo = estado.config.ultimo_fallo;
   const actualizar = () => op.correr(async (onAvance) => {
     const inicio = await apiActualizarTodas({ archivar: estado.config.archivar });
     const r = normalizeResultadoDeActualizacion(await esperarTrabajo(inicio.job_id, onAvance));
@@ -204,6 +179,12 @@ function ActualizarTodas({ onGuardar, ocupadoGuardando }: Acciones) {
       <header className="rec-seg-cabeza">
         <h3 id="rec-seg-actualizar" className="rec-seg-titulo"><CheckCheck size={16} aria-hidden /> Lectura de respuestas</h3>
       </header>
+      {fallo && !op.corriendo && !op.resultado ? (
+        <Alert kind="error">
+          No se pudo leer quién respondió antes del envío programado para el {fechaHoraLegible(fallo.para)}. {fallo.mensaje} Mientras no se
+          lea, ese envío llega también a quienes ya respondieron.
+        </Alert>
+      ) : null}
       <PulsoSwitch
         label="Archivar en Mailchimp a quienes respondieron"
         description="Con sus dos correos. Se puede deshacer y lo archivado no se cobra."

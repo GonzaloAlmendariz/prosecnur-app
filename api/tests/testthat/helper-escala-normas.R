@@ -78,3 +78,8 @@
   filas <- seq_len(nrow(espec$filas))
   c(unlist(lapply(filas, function(i) { s <- .lam_escala_seg(espec, i); s$cifra[s$dibujar] })), espec$box$cifras[filas])
 }
+
+#' La afirmación sola con su barra apilada (`escala_unica.forma = "apilada"`), en vez de una barra por categoría
+.escala_sola_apilada <- function(env = parent.frame()) {
+  testthat::local_mocked_bindings(.lam_escala_categorias_aplica = function(...) FALSE, .package = "prosecnurapp", .env = env)
+}

@@ -105,4 +105,10 @@ describe("Máximo de categorías con su línea de corte", () => {
     expect(r?.corte).toBe(5);
     expect(textoFuera(r)).toBeNull();
   });
+  it("nada fuera: la lista no repite las categorías que ya están en la lámina", async () => {
+    pintar({ var: "p1", max_categorias: 5 });
+    await esperar();
+    expect(host.querySelector('input[type="range"]')).not.toBeNull();
+    expect(host.querySelector(".pulso-f6-recorte-lista")).toBeNull();
+  });
 });

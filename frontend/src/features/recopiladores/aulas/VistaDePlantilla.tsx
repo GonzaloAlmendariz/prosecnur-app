@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { apiMaterialAulasPlantillaVista, type PiezaDelEquipo, type VistaDePlantilla as Vista } from "../../../api/materialAulasEntrega";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import "./vistaDePlantilla.css";
@@ -70,7 +71,7 @@ export function VistaDePlantilla({ pieza, version }: Props) {
     apiMaterialAulasPlantillaVista(pieza)
       .then((v) => { if (vivo) setVista(v); })
       .catch((e: unknown) => {
-        if (vivo) setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo leer la plantilla.");
+        if (vivo) setError(mensajeDeError(e, "No se pudo leer la plantilla."));
       });
     return () => { vivo = false; };
   }, [pieza, version]);

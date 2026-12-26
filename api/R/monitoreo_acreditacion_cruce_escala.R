@@ -94,6 +94,25 @@
   stats::setNames(lapply(keys, function(key) ctx$pools[[key]]), keys)
 }
 
+# Lo que coincide y lo que difiere entre dos correos parecidos, por las palabras
+# de su parte local: "Coincide: carla. Difiere: palacios, bustamante". Las que
+# llevan números (códigos, años) no son un nombre y no se cuentan.
+.monitoreo_email_coincidencia_label <- function(declarado, de_la_base, score) {
+  palabras <- function(x) {
+    p <- unlist(strsplit(.monitoreo_email_local_part(x), "[^a-z0-9]+"), use.names = FALSE)
+    unique(p[nchar(p) >= 3L & !grepl("[0-9]", p)])
+  }
+  a <- palabras(declarado)
+  b <- palabras(de_la_base)
+  iguales <- intersect(a, b)
+  if (!length(iguales)) return(paste0("Correo similar ", score, " %"))
+  distintas <- unique(c(setdiff(a, b), setdiff(b, a)))
+  paste0(
+    "Coincide: ", paste(iguales, collapse = ", "), ".",
+    if (length(distintas)) paste0(" Difiere: ", paste(distintas, collapse = ", "), ".") else ""
+  )
+}
+
 .monitoreo_internal_assisted_review <- function(evidence = list(),
                                                 response_actor = "",
                                                 response_id = "",
@@ -161,7 +180,7 @@
       declared_name = declared_name
     )
   }
-  for (i in key_idx) {
+  for (i in if (isTRUE(current_partial_base)) integer(0) else key_idx) {
     base <- ctx$base_records[[i]]
     candidate_id <- .monitoreo_internal_candidate_id(base)
     if (candidate_id %in% seen) next
@@ -192,9 +211,11 @@
       assignment_seen <- c(assignment_seen, candidate_id)
     }
   }
+  # Una parcial que ya cruzó tiene su persona: no se le buscan parecidos ni se
+  # le ofrece el resto del universo.
   fuzzy <- nzchar(email_key) || nzchar(.monitoreo_text_key(declared_name))
-  evidence_idx <- key_idx
-  if (isTRUE(fuzzy)) {
+  evidence_idx <- if (isTRUE(current_partial_base)) integer(0) else key_idx
+  if (isTRUE(fuzzy) && !isTRUE(current_partial_base)) {
     parecidos <- .monitoreo_parecidos_posibles(ctx, actor_idx, email_key, declared_name) # monitoreo_acreditacion_parecidos.R
     evidence_idx <- actor_idx[actor_idx %in% c(key_idx, parecidos)]
   }
@@ -219,8 +240,8 @@
     if (isTRUE(candidate$already_effective)) next
     assignment_candidates[[length(assignment_candidates) + 1L]] <- candidate
   }
-  pool_key <- .monitoreo_revision_asistida_pool_key(actor_key)
-  .monitoreo_revision_asistida_pool_actor(ctx, actor_key)
+  pool_key <- if (isTRUE(current_partial_base)) "" else .monitoreo_revision_asistida_pool_key(actor_key)
+  if (nzchar(pool_key)) .monitoreo_revision_asistida_pool_actor(ctx, actor_key)
 
   warnings <- character(0)
   has_email_candidate <- any(vapply(candidates, function(item) grepl("email", .monitoreo_scalar(item$match_type, ""), fixed = TRUE), logical(1)))
@@ -239,7 +260,7 @@
       break
     }
   }
-  has_pending_evidence <- any(vapply(assignment_candidates, function(item) {
+  has_pending_evidence <- !isTRUE(current_partial_base) && any(vapply(assignment_candidates, function(item) {
     .monitoreo_scalar(item$evidence_level, "") %in% c("exact", "possible")
   }, logical(1)))
   if (!length(candidates) && !isTRUE(has_pending_evidence) && (nzchar(declared_code) || nzchar(declared_email) || nzchar(declared_name) || nzchar(primary_key))) {
@@ -267,7 +288,8 @@
 # su actor, sin repetir candidate_id (gana el propio, que trae la evidencia).
 .monitoreo_revision_asistida_candidatos_caso <- function(assisted = list(), pool = list()) {
   own <- assisted$assignment_candidates %||% list()
-  shared <- pool[[.monitoreo_scalar(assisted$assignment_pool_key, "")]] %||% list()
+  pool_key <- .monitoreo_scalar(assisted$assignment_pool_key, "")
+  shared <- if (nzchar(pool_key)) pool[[pool_key]] %||% list() else list()
   if (!length(shared)) return(own)
   own_ids <- vapply(own, function(item) .monitoreo_scalar(item$candidate_id, ""), character(1))
   shared_ids <- vapply(shared, function(item) .monitoreo_scalar(item$candidate_id, ""), character(1))

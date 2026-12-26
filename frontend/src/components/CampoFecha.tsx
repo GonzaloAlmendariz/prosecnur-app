@@ -112,6 +112,8 @@ export interface CampoFechaProps {
   "aria-label"?: string;
   "aria-describedby"?: string;
   className?: string;
+  /** "sm" cuando va en una fila de controles chicos. */
+  size?: "sm" | "md";
 }
 
 export function CampoFecha({
@@ -121,6 +123,7 @@ export function CampoFecha({
   max,
   disabled = false,
   quitable = false,
+  size = "md",
   placeholder = "Elegir fecha",
   id,
   "aria-label": ariaLabel,
@@ -201,7 +204,7 @@ export function CampoFecha({
     <button
       type="button"
       id={id}
-      className={["pulso-select-trigger", "pulso-campo-fecha", className].filter(Boolean).join(" ")}
+      className={["pulso-select-trigger", size === "sm" ? "pulso-select-trigger--sm" : null, "pulso-campo-fecha", className].filter(Boolean).join(" ")}
       disabled={disabled}
       aria-label={ariaLabel ? `${ariaLabel}: ${texto || "sin fecha"}` : undefined}
       aria-describedby={ariaDescribedby}

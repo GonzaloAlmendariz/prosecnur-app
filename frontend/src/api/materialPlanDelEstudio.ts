@@ -31,6 +31,8 @@ export type Efectividad = {
 export type EnvioDelPlan = {
   campanaId: string;
   campana: string;
+  /** La ronda del público que abre su campaña (acreditación); null si el estudio no tiene rondas. */
+  ronda: number | null;
   sendId: string;
   label: string;
   kind: "invitacion" | "recordatorio";
@@ -164,6 +166,7 @@ function normalizarEnvio(x: unknown): EnvioDelPlan | null {
   return {
     campanaId,
     campana: texto(x.campana),
+    ronda: entero(x.ronda),
     sendId,
     label: texto(x.label) || sendId,
     kind: texto(x.kind) === "invitacion" ? "invitacion" : "recordatorio",

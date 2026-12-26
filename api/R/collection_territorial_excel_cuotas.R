@@ -103,7 +103,7 @@
                    `Parte de la cuota` = if (length(suyas) > 1L) suyas[[i]]$parte %||% NA_integer_ else if (primera) z$n else NA_integer_,
                    `Fecha de salida` = fecha_txt(dz$fecha_salida), `Fecha de retorno` = fecha_txt(dz$fecha_entrega),
                    Estado = if (nzchar(dtxt(dz$estado_declarado))) dtxt(dz$estado_declarado) else "Pendiente",
-                   Observaciones = "", check.names = FALSE, stringsAsFactors = FALSE)
+                   Observaciones = if (primera) dtxt(dz$observaciones) else "", check.names = FALSE, stringsAsFactors = FALSE)
       )
     })
   }), recursive = FALSE)

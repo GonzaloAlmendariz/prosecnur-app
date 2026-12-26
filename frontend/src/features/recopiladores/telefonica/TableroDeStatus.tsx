@@ -156,6 +156,7 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
     return "encolada";
   };
 
+  const sinDefinicion = catalogo.filter((s) => !s.definicion.trim()).length;
   const porCompletar = porCompletarConEstandar(catalogo, config.definiciones_estandar);
   const completar = () => {
     if (completarConEstandar(catalogo, config.definiciones_estandar)) encolar({ tipo: "estandar", estandar: config.definiciones_estandar });
@@ -193,6 +194,12 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
           ? "El catálogo propio del estudio, agrupado por cómo lo cuenta Monitoreo. Una tarjeta pasa a otra clase arrastrándola; con un clic se editan su clase y su definición, que va a la hoja Información del libro."
           : "El catálogo por defecto, agrupado por cómo lo cuenta Monitoreo. La clase es una propuesta que se confirma con el cliente antes del campo. Una tarjeta pasa a otra clase arrastrándola; con un clic se editan su clase y su definición, que va a la hoja Información del libro."}
       </p>
+      {/* El conteo una vez: repetido en cada tarjeta no decía cuántos faltan. */}
+      {sinDefinicion ? (
+        <p className="rec-terr-nota rec-tel-st-faltan" role="status">
+          {`${formatoConteo(sinDefinicion)} de ${formatoConteo(catalogo.length)} status sin definición.`}
+        </p>
+      ) : null}
       <DndContext
         sensors={sensores}
         collisionDetection={colision}
@@ -354,7 +361,7 @@ function TarjetaDeStatus({ status, abierto, rechazado, causa, onAbrir, onDescart
               <span className="rec-tel-st-sin-guardar">Sin guardar</span> {rechazado}
             </span>
           ) : (
-            <span id={idDefinicion} className={`rec-tel-st-definicion${status.definicion ? "" : " is-vacia"}`}>{status.definicion || "Sin definición"}</span>
+            <span id={idDefinicion} className={`rec-tel-st-definicion${status.definicion ? "" : " is-vacia pulso-sr-only"}`}>{status.definicion || "Sin definición"}</span>
           )}
         </button>
       )}

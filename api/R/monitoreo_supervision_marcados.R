@@ -154,6 +154,29 @@ monitoreo_supervision_marcados_anonimizar <- function(estado) {
   codigo
 }
 
+# Varios casos del pedido (`codigos`), sin repetir; vacío si el pedido es de uno.
+.monitoreo_supervision_marcados_codigos_de <- function(parsed) {
+  codigos <- trimws(as.character(unlist(parsed$codigos, use.names = FALSE)))
+  unique(codigos[!is.na(codigos) & nzchar(codigos)])
+}
+
+#' Marca varios casos a la vez. Un caso que no se puede marcar (ya salió en una
+#' ronda o no está en el corte) no detiene a los demás: vuelve en `omitidos`
+#' con su motivo.
+#' @noRd
+monitoreo_supervision_marcar_varios <- function(marcados, codigos, conocidos, ya = character(0)) {
+  omitidos <- list()
+  for (codigo in codigos) {
+    hecho <- tryCatch(monitoreo_supervision_marcar(marcados, codigo, conocidos = conocidos, ya = ya),
+                      api_error = function(e) {
+                        omitidos[[length(omitidos) + 1L]] <<- list(codigo = codigo, motivo = conditionMessage(e))
+                        NULL
+                      })
+    if (!is.null(hecho)) marcados <- hecho$marcados
+  }
+  list(marcados = .monitoreo_supervision_marcados_normalizar(marcados), omitidos = omitidos)
+}
+
 mount_monitoreo_supervision_marcados <- function(pr) {
   ruta <- "/api/monitoreo/telefonico/supervision/marcados"
   pr |>
@@ -166,6 +189,17 @@ mount_monitoreo_supervision_marcados <- function(pr) {
     plumber::pr_post(ruta, wrap_endpoint(function(req, res, ...) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
+      varios <- .monitoreo_supervision_marcados_codigos_de(parsed)
+      if (length(varios)) {
+        ctx <- .monitoreo_supervision_contexto(sid)
+        hecho <- monitoreo_supervision_marcar_varios(
+          .monitoreo_supervision_marcados_de_sesion(ctx$s), varios,
+          conocidos = .monitoreo_supervision_conocidos(ctx$base, ctx$externos),
+          ya = .monitoreo_supervision_ya_supervisados(ctx$rondas)
+        )
+        .monitoreo_supervision_marcados_guardar(sid, hecho$marcados)
+        return(list(ok = TRUE, marcados = hecho$marcados, omitidos = hecho$omitidos))
+      }
       # Primero lo barato: sin código no se arma el corte.
       codigo <- .monitoreo_supervision_marcados_exigir_codigo(.monitoreo_supervision_marcados_codigo_de(req, parsed))
       ctx <- .monitoreo_supervision_contexto(sid)
@@ -180,6 +214,13 @@ mount_monitoreo_supervision_marcados <- function(pr) {
     plumber::pr_delete(ruta, wrap_endpoint(function(req, res, ...) {
       sid <- .monitoreo_session(req, res)
       parsed <- .monitoreo_parse_body(req)
+      varios <- .monitoreo_supervision_marcados_codigos_de(parsed)
+      if (length(varios)) {
+        marcados <- .monitoreo_supervision_marcados_de_sesion(session_get(sid))
+        for (codigo in varios) marcados <- monitoreo_supervision_desmarcar(marcados, codigo)$marcados
+        .monitoreo_supervision_marcados_guardar(sid, marcados)
+        return(list(ok = TRUE, marcados = marcados))
+      }
       hecho <- monitoreo_supervision_desmarcar(.monitoreo_supervision_marcados_de_sesion(session_get(sid)),
                                                .monitoreo_supervision_marcados_codigo_de(req, parsed))
       if (isTRUE(hecho$quitado)) .monitoreo_supervision_marcados_guardar(sid, hecho$marcados)

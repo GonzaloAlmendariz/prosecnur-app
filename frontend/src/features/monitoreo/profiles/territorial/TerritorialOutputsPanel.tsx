@@ -1,5 +1,6 @@
 import type { MonitoreoConfig, MonitoreoLastSheetsPublication, MonitoreoTerritorialDashboard } from "../../../../api/client";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { decimalDelAvance } from "../../../../lib/porcentajeDelAvance";
 import { avanceContraMetas } from "../../core/avanceContraMetas";
 import { NotaDelModo } from "../../core/NotaDelModo";
 import type { MonitoreoCorte } from "../../corte/corteContract";
@@ -10,7 +11,7 @@ import { construirResumen } from "./avance/resumenModel";
 import { partesDelAplicador } from "./control/bandejaModel";
 import { construirEquipo } from "./control/equipoModel";
 import { RotuloDePestana } from "./navegacion/RotuloDePestana";
-import { fechaYHoraDeLima, pctEntero } from "./rotulos";
+import { fechaYHoraDeLima } from "./rotulos";
 
 export type TerritorialOutputsPanelProps = {
   config?: Partial<MonitoreoConfig>;
@@ -33,6 +34,11 @@ export function tablaTerritorialDelCliente(reports: MonitoreoTerritorialDashboar
   const resumen = construirResumen(reports);
   if (!resumen.distritos.length) return null;
   const avance = avanceContraMetas(resumen.distritos.map((fila) => ({ efectivas: fila.cuentan, meta: fila.meta })));
+  // Con cuotas, "Faltan" es lo que falta en las celdas (también si la cuota se mide en una sede de varios distritos):
+  // el total es el de la barra y el de Resumen.
+  const total = resumen.cabecera
+    ? { meta: resumen.cabecera.meta, efectivas: resumen.cabecera.cuentanParaLaMeta, faltan: resumen.cabecera.faltan, avancePct: resumen.cabecera.meta > 0 ? (100 * resumen.cabecera.cuentanParaLaMeta) / resumen.cabecera.meta : null }
+    : avance;
   const conteo = (valor: number | null) => (valor == null ? "—" : formatoConteo(valor));
   return {
     cabecera: ["Distrito", "Meta", "Cuentan para la meta", "Faltan", "Avance"],
@@ -44,7 +50,7 @@ export function tablaTerritorialDelCliente(reports: MonitoreoTerritorialDashboar
         celdas: [fila.distrito, conteo(calculo.meta), <b key="c">{formatoConteo(fila.cuentan)}</b>, conteo(calculo.faltan), pctDeAvance(calculo.avancePct)],
       };
     }),
-    total: ["Total", conteo(avance.meta), formatoConteo(avance.efectivas), conteo(avance.faltan), pctDeAvance(avance.avancePct)],
+    total: ["Total", conteo(total.meta), formatoConteo(total.efectivas), conteo(total.faltan), pctDeAvance(total.avancePct)],
   };
 }
 
@@ -57,13 +63,13 @@ export function tablaTerritorialDeProduccion(reports: MonitoreoTerritorialDashbo
   const { filas } = construirEquipo(reports, reports);
   if (!filas.length) return null;
   return {
-    cabecera: ["Código", "Encuestador", "Recibidas", "Cuentan", "UMP"],
-    numericas: [false, false, true, true, true],
+    cabecera: ["Código", "Encuestador", "Recibidas", "Cuentan", "UMP asignadas", "UMP con entrevistas"],
+    numericas: [false, false, true, true, true, true],
     filas: filas.map((fila) => {
       const { codigo, nombre } = partesDelAplicador(fila.aplicador);
       return {
         clave: fila.clave,
-        celdas: [fila.codigo || codigo || "—", nombre || fila.aplicador, formatoConteo(fila.recibidas), fila.cuentan == null ? "—" : formatoConteo(fila.cuentan), formatoConteo(fila.umps)],
+        celdas: [fila.codigo || codigo || "—", nombre || fila.aplicador, formatoConteo(fila.recibidas), fila.cuentan == null ? "—" : formatoConteo(fila.cuentan), formatoConteo(fila.umps), fila.umpsConEntrevistas == null ? "—" : formatoConteo(fila.umpsConEntrevistas)],
       };
     }),
   };
@@ -76,7 +82,7 @@ export { bajadaDeSalida, pestanasPublicadas };
 
 /** El avance entero con su espacio, sin techo: "107 %". */
 function pctDeAvance(avancePct: number | null): string {
-  return avancePct == null ? "—" : pctEntero(avancePct, 100);
+  return avancePct == null ? "—" : decimalDelAvance(Math.round(avancePct * 10) / 10);
 }
 
 /**

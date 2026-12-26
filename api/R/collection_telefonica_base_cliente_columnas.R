@@ -131,26 +131,39 @@
   list(df = df, supuesto = TRUE)
 }
 
-#' Lee solo los encabezados del Excel subido y dice cómo se emparejan con las columnas que pide la campaña. No
-#' guarda nada: el Excel sale del file store y la pantalla lo vuelve a subir con el emparejamiento elegido.
-#' @return list(ok, archivo, filas, columnas, pedidas, completo, usa_respaldo).
+#' Lee las columnas del Excel subido y propone para qué se usa cada una. No guarda nada: el Excel sale del file store
+#' y la pantalla lo vuelve a subir con lo elegido. Sin `file_id`, las columnas de la base que la ronda ya tiene.
+#'
+#' `preguntar` dice si hay algo que confirmar antes de leer: la campaña todavía no dice cómo es su base, falta una
+#' columna que pide, el Excel trae una parecida o hay contactos en más de una hoja. Si ninguna columna sirve de código,
+#' se propone numerar las filas. Con el mismo formato de la ronda anterior se lee sin preguntar.
+#' @return list(ok, archivo, hoja, hojas, avisos, filas, columnas, pedidas, completo, usa_respaldo, preguntar, propuesta).
 #' @keywords internal
-collection_telefonica_base_cliente_columnas <- function(sid, campaign_id = NULL, file_id = NULL) {
+collection_telefonica_base_cliente_columnas <- function(sid, campaign_id = NULL, file_id = NULL, ronda = NULL, hoja = NULL) {
   s <- session_get(sid)
   hit <- .mtel_campana(s, campaign_id)
-  fid <- .mtf_txt(file_id)
-  if (!nzchar(fid)) .mtbc_ilegible("Falta el Excel subido (file_id).")
-  meta <- get_file(sid, fid)
-  if (!identical(meta$kind, .MTBC_KIND_UPLOAD)) {
-    .mtbc_ilegible("Ese archivo no se subió como base del cliente.", details = list(kind = meta$kind))
-  }
-  on.exit(.mtbc_soltar_upload(sid, fid), add = TRUE)
+  excel <- .mtbc_excel(sid, file_id, opcional = TRUE)
+  if (!is.null(excel)) on.exit(.mtbc_soltar_upload(sid, excel$file_id), add = TRUE)
   cfg <- .mtel_config(s, hit$entry$id)
-  tabla <- .mtbc_leer_tabla(meta$path, meta$ext %||% tools::file_ext(meta$original_name %||% ""),
-                            as.numeric(file.size(meta$path)))
+  n <- .mtbc_ronda(.mtbc_rondas(s, hit$entry$id), ronda)$ronda$numero
+  tabla <- .mtbc_tabla(s, hit$entry$id, n, excel, hoja)
   pedidas <- .mtbc_emparejar(names(tabla$df), cfg)
   completo <- all(vapply(pedidas, function(p) !p$obligatoria || !is.null(p$encontrada), NA))
-  list(ok = TRUE, archivo = .mtf_txt(meta$original_name), hoja = tabla$hoja, filas = nrow(tabla$df),
+  usadas <- unlist(lapply(pedidas, function(p) p$encontrada %||% p$sugerida))
+  hay_libres <- length(setdiff(names(tabla$df), usadas)) > 0L
+  falta <- vapply(pedidas, function(p) {
+    is.null(p$encontrada) && (p$obligatoria || !is.null(p$sugerida) || (identical(p$rol, "estrato") && hay_libres))
+  }, NA)
+  propuesta <- .mtbc_proponer_usos(tabla$df, cfg)
+  if (!is.null(excel) && !any(vapply(propuesta, function(p) identical(p$uso, "llave"), NA))) {
+    numerada <- .mtbc_proponer_usos(.mtbc_con_codigo_numerado(tabla$df, n)[.MTBC_CODIGO_NUMERADO], cfg)[[1]]
+    numerada[c("uso", "motivo")] <- list("llave", "Numera las filas, porque no hay un código")
+    propuesta <- c(list(numerada), propuesta)
+  }
+  varias <- length(tabla$hojas) > 1L && !identical(tabla$origen$hoja, .MTBC_HOJA)
+  list(ok = TRUE, archivo = tabla$origen$archivo, hoja = tabla$origen$hoja, hojas = as.list(tabla$hojas),
+       avisos = as.list(tabla$avisos), filas = nrow(tabla$df),
        columnas = as.list(names(tabla$df)), pedidas = pedidas, completo = completo,
-       usa_respaldo = .mtbc_usa_respaldo(cfg))
+       usa_respaldo = .mtbc_usa_respaldo(cfg), preguntar = is.null(excel) || varias || .mtbc_sin_configurar(cfg) || any(falta),
+       telefonos_max = .MBP_TELEFONOS_MAX, propuesta = propuesta)
 }

@@ -14,8 +14,8 @@
 # entre sí. Se queda el cuerpo más grande que deja un radio legible; si ninguno lo deja, el que da el radio mayor. Así
 # un radar de 16 ejes con rótulos largos (las propuestas de mejora) se adapta en vez de volver al gráfico de respaldo.
 
-.LAM_RADAR_NAT <- list(pt = c(12, 11.5, 11, 10.5, 10, 9.5, 9), anchos = c(3.4, 3.0, 2.6, 2.3, 2.0, 1.7, 1.45),
-                       gap = 0.15, r_legible = 1.45, r_min = 0.8, aire = c(0.12, 0.04), punto = 0.042)
+.LAM_RADAR_NAT <- list(pt = c(12, 11.5, 11, 10.5, 10, 9.5, 9), rot_max = 3.4, rot_min = 0.9, anchos_ab = c(4.5, 3.6, 2.8, 2.2, 1.7, 1.4, 1.15),
+                       gap = 0.15, gana_linea = 1.08, r_legible = 1.45, r_min = 0.8, aire = c(0.12, 0.04), punto = 0.042)
 
 #' Rótulos de los ejes del radar: el nombre entero del criterio cuando la espec lo trae
 #' @keywords internal
@@ -49,8 +49,26 @@
   any(m[upper.tri(m)])
 }
 
+#' Rótulos de los ejes partidos para un radio `r`: cada uno toma el ancho que le queda hasta el borde de su caja
+#'
+#' El de un lado llega del punto de su eje al borde; el de arriba y el de abajo, hasta `w_ab`. Así los nombres largos no
+#' achican el radar: ocupan el blanco que hay junto a él (Gonzalo, 2026-12-23, radar de cinco públicos muy chico).
+#' @return `list(rot, w_ink, h_ink, lineas)`, o `NULL` si una palabra no cabe entera o un rótulo pasa de `max_lineas`.
+#' @keywords internal
+.lam_radar_nat_partir <- function(rot0, ang, r, w_caja, w_ab, pt, max_lineas, N = .LAM_RADAR_NAT) {
+  lado <- w_caja / 2 - 0.07 - (r + N$gap) * abs(cos(ang))
+  w <- ifelse(abs(cos(ang)) < 0.1, min(w_ab, w_caja), pmin(N$rot_max, lado))
+  if (any(w < N$rot_min)) return(NULL)
+  rot <- vapply(seq_along(rot0), function(k) .lam_partir_tinta(rot0[k], w[k] + 0.22, pt, TRUE), "")
+  lin <- strsplit(rot, "\n", fixed = TRUE); w_ink <- vapply(lin, function(l) max(.lam_ancho_tinta(l, pt, TRUE), 0), 0)
+  if (any(lengths(lin) > max_lineas) || any(w_ink > w + 0.02)) return(NULL)
+  list(rot = rot, w_ink = w_ink, h_ink = pmax(1, lengths(lin)) * pt * 1.2 / 72, lineas = lengths(lin))
+}
+
 #' Geometría nativa del radar en una caja: cuerpo de letra, rótulos partidos, radio y centro
 #'
+#' Busca el radio más grande con el que el radar y sus rótulos enteros caben en la caja sin pisarse, y centra el conjunto
+#' por lo que ocupa: con un número impar de ejes el radar no queda pegado arriba.
 #' @param caja `c(x, y, w, h)` en pulgadas: donde caben el radar y sus rótulos.
 #' @return Lista con `pt`, `rot` (rótulos con "\n"), `w_ink`, `h_ink`, `r`, `cx`, `cy`, `ang`, `legible` (radio de al
 #'   menos `r_legible`) y `cabe` (radio de al menos `r_min`).
@@ -59,47 +77,41 @@
   K <- length(espec$ejes)
   ang <- pi / 2 - 2 * pi * (seq_len(K) - 1) / K
   rot0 <- .lam_radar_nat_rotulos(espec)
-  cx <- caja[1] + caja[3] / 2; cy <- caja[2] + caja[4] / 2
-  arriba_abajo <- abs(cos(ang)) < 0.1
+  sirve <- function(r, pt, max_lineas) {
+    for (w_ab in N$anchos_ab) {
+      p <- .lam_radar_nat_partir(rot0, ang, r, caja[3], w_ab, pt, max_lineas, N)
+      if (is.null(p)) next
+      cj <- .lam_radar_nat_cajas(r, 0, 0, ang, p$w_ink, p$h_ink, N$gap)
+      x <- range(cj$x0, cj$x1, r * cos(ang)); y <- range(cj$y0, cj$y1, -r * sin(ang))
+      if (diff(x) > caja[3] - 0.04 || diff(y) > caja[4] || .lam_radar_nat_pisan(cj, N$aire)) next
+      return(list(pt = pt, rot = p$rot, w_ink = p$w_ink, h_ink = p$h_ink, r = r, cx = caja[1] + caja[3] / 2 - mean(x),
+                  cy = caja[2] + caja[4] / 2 - mean(y), ang = ang))
+    }
+    NULL
+  }
+  mayor <- function(pt, max_lineas) {
+    # De 0.1 en 0.1 in hacia abajo y, desde el primero que sirve, de 0.02 en 0.02 hacia arriba.
+    ok <- NULL
+    for (r in seq(min(caja[3], caja[4]) / 1.8, min(N$r_min, 0.8) * 0.5, by = -0.1)) if (!is.null(ok <- sirve(r, pt, max_lineas))) break
+    if (is.null(ok)) return(NULL)
+    for (r in ok$r + 0.02 * 1:4) { m <- sirve(r, pt, max_lineas); if (is.null(m)) break; ok <- m }
+    ok
+  }
   mejor <- NULL
   for (pt in N$pt) {
-    mejor_pt <- NULL
-    for (wl in N$anchos) for (f_ab in c(0.85, 0.6)) {
-      # Los rótulos de arriba y abajo pueden ser algo más anchos que los de los lados (`wl`), pero no pasan del punto
-      # donde empiezan sus vecinos: a `sin(2 pi / K)` del radio a cada lado (con muchos ejes, también se parten).
-      w_ab <- if (K >= 6L) max(1.1, 2 * (min(caja[3], caja[4]) / 2 * f_ab) * sin(2 * pi / K)) else Inf
-      w_caja <- ifelse(arriba_abajo, min(4.5, caja[3], wl * 1.3, w_ab), wl)
-      rot <- vapply(seq_len(K), function(k) .lam_partir_tinta(rot0[k], w_caja[k] + 0.2, pt, TRUE), "")
-      lin <- strsplit(rot, "\n", fixed = TRUE)
-      w_ink <- vapply(lin, function(l) max(.lam_ancho_tinta(l, pt, TRUE), 0), 0)
-      h_ink <- lengths(lin) * pt * 1.2 / 72
-      if (any(lengths(lin) > 4L)) next
-      # El radio más grande con el que todo cabe en la caja y nada se pisa, de 0.02 en 0.02 in.
-      r_max <- min(caja[3], caja[4]) / 2
-      sirve <- function(r) {
-        cj <- .lam_radar_nat_cajas(r, cx, cy, ang, w_ink, h_ink, N$gap)
-        all(cj$x0 >= caja[1] + 0.02) && all(cj$x1 <= caja[1] + caja[3] - 0.02) &&
-          all(cj$y0 >= caja[2]) && all(cj$y1 <= caja[2] + caja[4]) && !.lam_radar_nat_pisan(cj, N$aire)
-      }
-      # De 0.1 en 0.1 in hacia abajo y, desde el primero que sirve, de 0.02 en 0.02 hacia arriba.
-      r_ok <- NA_real_
-      for (r in seq(r_max, min(N$r_min, 0.8) * 0.5, by = -0.1)) if (sirve(r)) { r_ok <- r; break }
-      if (!is.finite(r_ok)) next
-      for (r in seq(r_ok + 0.02, min(r_max, r_ok + 0.08), by = 0.02)) if (sirve(r)) r_ok <- r else break
-      if (!is.finite(r_ok)) next
-      cand <- list(pt = pt, rot = rot, w_ink = w_ink, h_ink = h_ink, r = r_ok, cx = cx, cy = cy, ang = ang)
-      if (is.null(mejor_pt) || cand$r > mejor_pt$r + 1e-9) mejor_pt <- cand
-    }
-    if (is.null(mejor_pt)) next
-    if (is.null(mejor) || mejor_pt$r > mejor$r + 1e-9) mejor <- mejor_pt
-    if (mejor_pt$r >= N$r_legible) { mejor <- mejor_pt; break }   # el cuerpo más grande con un radio legible
+    m <- mayor(pt, 3L)
+    m4 <- mayor(pt, 4L)   # una línea más solo si con ella el radar crece de verdad
+    if (is.null(m) || (!is.null(m4) && m4$r > N$gana_linea * m$r)) m <- m4
+    if (is.null(m)) next
+    if (is.null(mejor) || m$r > mejor$r + 1e-9) mejor <- m
+    if (m$r >= N$r_legible) { mejor <- m; break }   # el cuerpo más grande con un radio legible
   }
   if (is.null(mejor)) {
     # Último escalón: letra de 8 pt y menos aire entre rótulos, antes que dejar la lámina sin radar. No cuenta como
     # "cabe" (`r_min` sube por encima de lo que se aceptaría): sólo evita la lámina vacía si la caja de la lámina
     # resultó más baja que la que se midió al decidir la ruta.
     if (!identical(N$pt, c(8.5, 8))) {
-      M <- utils::modifyList(N, list(pt = c(8.5, 8), aire = c(0.08, 0.02), r_min = Inf))
+      M <- utils::modifyList(N, list(pt = c(8.5, 8), aire = c(0.08, 0.02), rot_min = 0.6, r_min = Inf))
       return(.lam_radar_nat_geom(espec, caja, M))
     }
     return(list(cabe = FALSE, legible = FALSE))
@@ -127,30 +139,54 @@
   .lam_registrar(lz, xml, l, t, w, h)
 }
 
-#' Cifras de los anillos que se rotulan: entre los dos primeros ejes, sin montarse entre sí ni pasar por encima de las series
+#' Cifras de los anillos que se rotulan, en el espacio entre dos ejes donde ninguna serie las cruza
+#'
+#' Siempre entre los dos primeros ejes, con cinco públicos quedaban sobre las líneas y con cinco criterios solo se leía el
+#' primer anillo. Cada cifra se corre a lo largo de su anillo si con eso queda libre; la que no encuentra sitio se omite,
+#' y las demás guardan aire entre sí: "90%" y "100%" juntas en un mismo renglón se leían como una sola. Si en ningún lado
+#' quedan dos libres, van en el de siempre aunque una serie las cruce.
 #' @keywords internal
 .lam_radar_nat_niveles <- function(espec, G, rr, pt) {
-  K <- length(espec$ejes); ang <- G$ang
-  mid <- (ang[1] + ang[2]) / 2; half <- (ang[1] - ang[2]) / 2
+  K <- length(espec$ejes); half <- pi / K; h <- pt * 1.2 / 72
   niv <- data.frame(v = espec$anillos, stringsAsFactors = FALSE)
   if (!nrow(niv)) return(niv)
-  niv$rho <- rr(niv$v) * G$r * cos(half)
-  niv$x <- G$cx + niv$rho * cos(mid) + 0.03; niv$y <- G$cy - niv$rho * sin(mid)
-  niv$t <- paste0(format(niv$v, trim = TRUE), "%")
-  niv <- niv[niv$rho > 0.05, , drop = FALSE]
-  # Con 3 a 5 ejes el lado entre los dos primeros es corto y las series corren pegadas a él: sólo las cifras que quedan
-  # por dentro de la serie más baja (como el radar anterior).
-  if (K <= 5L && nrow(niv)) {
-    d_lado <- vapply(espec$grupos, function(a) {
-      v <- pmax(espec$lo, 100 * espec$valores[, a])
-      ((rr(v[1]) + rr(v[2])) / 2) * G$r * cos(half)
-    }, numeric(1))
-    niv <- niv[niv$rho + 0.12 < min(d_lado), , drop = FALSE]
+  niv$t <- paste0(format(niv$v, trim = TRUE), "%"); niv$w <- .lam_ancho_tinta(niv$t, pt, FALSE)
+  niv$f <- rr(niv$v) * G$r; niv <- niv[niv$f * cos(half) > 0.05, , drop = FALSE]
+  if (!nrow(niv)) return(niv)
+  lo <- espec$lo %||% 0; tt <- seq(0, 1, length.out = 40)
+  trazos <- do.call(rbind, lapply(espec$grupos, function(a) {
+    v <- 100 * as.numeric(.radar_valores(espec)[, a]); f <- rr(pmax(lo, v)) * G$r   # sin dato no hay trazo que esquivar
+    x <- G$cx + f * cos(G$ang); y <- G$cy - f * sin(G$ang); s <- c(seq_len(K)[-1], 1L)
+    cbind(as.numeric(outer(1 - tt, x) + outer(tt, x[s])), as.numeric(outer(1 - tt, y) + outer(tt, y[s])))
+  }))
+  trazos <- trazos[is.finite(trazos[, 1]) & is.finite(trazos[, 2]), , drop = FALSE]
+  niv <- niv[order(-niv$v), , drop = FALSE]
+  # El anillo i en el lado k, a la fracción `s` de su tramo entre los dos ejes y con `m` de margen frente a las series.
+  en <- function(k, s, m) {
+    a <- G$ang[k]; b <- G$ang[k] - 2 * half
+    x <- G$cx + niv$f * ((1 - s) * cos(a) + s * cos(b)); y <- G$cy - niv$f * ((1 - s) * sin(a) + s * sin(b))
+    x <- if (k == 1L) x + 0.03 else x - niv$w / 2
+    toca <- vapply(seq_along(x), function(i) any(trazos[, 1] > x[i] - m & trazos[, 1] < x[i] + niv$w[i] + m & abs(trazos[, 2] - y[i]) < h / 2 + m), TRUE)
+    data.frame(x = x, y = y, toca = toca, s = s, justo = m < 0.04)
   }
-  # Una de cada dos (desde la más externa) si la distancia vertical no deja la altura de la cifra.
-  h <- pt * 1.2 / 72 + 0.02
-  while (nrow(niv) >= 2L && min(abs(diff(niv$y))) < h) niv <- niv[rev(seq(nrow(niv), 1L, by = -2L)), , drop = FALSE]
-  niv
+  lado <- function(k, libre = TRUE) {
+    # Con margen holgado en cualquier punto del tramo y, si no lo hay, con el justo: antes de omitirla.
+    sitios <- c(0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74); d <- NULL
+    op <- c(lapply(sitios, en, k = k, m = 0.04), lapply(sitios, en, k = k, m = 0.02))
+    for (i in seq_len(nrow(niv))) for (o in op) {
+      if (libre && o$toca[i]) next
+      if (!is.null(d) && any(o$x[i] < d$x + d$w + 0.12 & d$x < o$x[i] + niv$w[i] + 0.12 & abs(o$y[i] - d$y) < h + 0.03)) next
+      d <- rbind(d, cbind(niv[i, c("v", "t", "w")], o[i, ])); break
+    }
+    d
+  }
+  # Gana el lado que conserva más cifras; a igualdad, el que deja menos con el margen justo y, después, el de siempre
+  # (entre los dos primeros ejes).
+  lados <- lapply(seq_len(K), lado); n <- vapply(lados, function(d) as.integer(NROW(d)), 0L)
+  if (max(n) < min(2L, nrow(niv))) return(lado(1L, FALSE))
+  corre <- vapply(lados, function(d) if (is.null(d)) Inf else sum(abs(d$s - 0.5)), 0)
+  justas <- vapply(lados, function(d) if (is.null(d)) Inf else sum(d$justo), 0)
+  lados[[order(-n, justas, seq_len(K) != 1L, corre)[1]]]
 }
 
 #' Dibuja el radar nativo en una caja del lienzo
@@ -177,12 +213,13 @@
     v <- 100 * as.numeric(espec$valores[, a]); v[!is.finite(v)] <- lo
     f <- rr(pmax(lo, v)); col <- unname(espec$colores[[a]] %||% .std_color("azul"))
     xs <- px(f, seq_len(K)); ys <- py(f, seq_len(K))
-    con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
+    ok <- .radar_con_dato(espec, a); con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
     if (con_area) {
-      if (sintetica) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
-      .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
+      if (sintetica && all(ok)) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
+      if (all(ok)) .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
+      else for (i in .radar_tramos(ok)) if (length(i) > 1L) .lam_radar_nat_trazo(lz, xs[i], ys[i], col, pt = pt_serie, nombre = "radar:serie", cerrar = FALSE)
     }
-    for (k in seq_len(K)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
+    for (k in which(ok)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
   }
   # Cifras de los anillos, en gris y con el fondo de la lámina detrás (no las cruza una línea).
   pt_niv <- max(8, min(10, G$pt - 2))

@@ -60,6 +60,7 @@ test_that("estado sin conexión: dice qué falta sin llamar a Mailchimp y sin co
   expect_identical(e$envios[[1]]$send_id, "invitacion")
   expect_null(e$envios[[1]]$borrador)
   expect_true(is.logical(e$envios[[1]]$revision$listo))
+  expect_identical(e$envios[[1]]$enviado_at, "")
   expect_identical(e$remitente$pais, "PE")
   expect_false(any(grepl("@", unlist(e), fixed = TRUE)))
 })
@@ -131,7 +132,7 @@ test_that("crear audiencia: el tope del plan y la clave rechazada se dicen con s
   tope <- con(.mr_ok(list(title = "Invalid Resource",
                           detail = "You have reached the maximum number of audiences allowed for your plan."), 400L))
   expect_identical(tope$code, "E_COLLECTION_MAIL_RUTA_LIMITE")
-  expect_match(conditionMessage(tope), "etiqueta del público")
+  expect_match(conditionMessage(tope), "etiqueta de este estudio")
   expect_identical(con(.mr_ok(list(detail = "Your API key may be invalid."), 401L))$code, "E_MAILCHIMP_TOKEN")
   campo <- con(.mr_ok(list(detail = "Invalid", errors = list(list(field = "contact.zip", message = "required"))), 400L))
   expect_identical(campo$code, "E_COLLECTION_MAIL_RUTA_INPUT")
@@ -143,12 +144,12 @@ test_that("la carga subida queda registrada y se marca desfasada si cambian los 
   sid <- .mr_session(); on.exit(session_delete(sid), add = TRUE)
   cid <- .mr_cid(sid)
   local_mocked_bindings(.connections_token_state = function(...) list(token = "", status = list()))
-  .mruta_registrar_carga(sid, cid, list(ok = TRUE, list_id = "lst1", tag = "Estudiantes", recipients = 3L,
+  .mruta_registrar_carga(sid, cid, list(ok = TRUE, list_id = "lst1", tag = "Recuperación de estudiantes", recipients = 3L,
                                         created = 3L, updated = 0L, failed = 0L, tagged = 3L,
                                         control = list(tagged = 0L), uploaded_at = "2026-12-09T10:00:00-0500"))
   e <- collection_mail_ruta_estado(sid)
   expect_identical(e$carga$recipients, 3L)
-  expect_identical(e$carga$tag, "Estudiantes")
+  expect_identical(e$carga$tag, "Recuperación de estudiantes")
   expect_false(e$carga_desfasada)
   expect_false(any(grepl("@", unlist(e$carga), fixed = TRUE)))
   # Otra lista: lo subido ya no es la lista actual.
@@ -262,4 +263,30 @@ test_that("el aviso de campos sin columna dice dónde asignarla y qué columna e
   expect_match(txt, "\"Enlace a la encuesta\"", fixed = TRUE)
   # Otro aviso pasa tal cual.
   expect_identical(prosecnurapp:::.mruta_detalle_bloqueo(list(code = "x", detail = "Hola."), store), "Hola.")
+})
+
+test_that("el estado dice qué puntos de la revisión quedan y qué envío ya salió según Monitoreo", {
+  sid <- .mr_session(); on.exit(session_delete(sid), add = TRUE)
+  local_mocked_bindings(.connections_token_state = function(...) list(token = "", status = list()),
+                        .mcamp_correo_enviados = function(...) list(invitacion = "2026-10-05T14:00:00+00:00"),
+                        .cmail_review_checks = function(...) list(checks = list(
+                          list(code = "recipients", status = "ok", detail = "3 destinatarios válidos."),
+                          list(code = "links", status = "warning", detail = "Revisa el enlace de ana@example.test."))))
+  s <- collection_mail_ruta_estado(sid)$envios[[1]]
+  expect_identical(s$enviado_at, "2026-10-05T14:00:00+00:00")
+  expect_identical(s$revision$avisos, 1L)
+  expect_length(s$revision$puntos, 1L)
+  expect_identical(s$revision$puntos[[1]]$code, "links")
+  expect_false(grepl("ana@example.test", s$revision$puntos[[1]]$detail, fixed = TRUE))
+})
+
+test_that("con un borrador registrado y Mailchimp sin conectar, el estado se lee igual", {
+  sid <- .mr_session(); on.exit(session_delete(sid), add = TRUE)
+  .mruta_registrar_borrador(sid, .mr_cid(sid), "invitacion",
+                            list(mailchimp_campaign_id = "c0ffee", web_id = "1", recipient_count = 3L, subject = "Hola", edit_url = ""), "lst1")
+  local_mocked_bindings(.connections_token_state = function(...) list(token = "", status = list()),
+                        .mc_http = function(...) stop("sin red"))
+  b <- collection_mail_ruta_estado(sid)$envios[[1]]$borrador
+  expect_identical(b$mailchimp_campaign_id, "c0ffee")
+  expect_null(b[["mailchimp"]])
 })

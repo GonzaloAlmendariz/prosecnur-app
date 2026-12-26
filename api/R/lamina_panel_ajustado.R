@@ -34,6 +34,9 @@
 #' @keywords internal
 .lam_panel_geo_dibujo <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, leyenda = TRUE, receta = NULL, estilo = NULL) {
   geo <- .lam_panel_geo_regla(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
+  if (!is.null(estilo$filas_iguales) && is.null(receta) && is.list(espec) && identical(espec$tipo, "categorica")) {   # lamina_perfil_filas_iguales.R
+    return(.lam_panel_barras_ajustadas(espec, x, y, w, h, pregunta, publico, estilo = estilo) %||% geo)
+  }
   if (isTRUE(geo$cabe) || !is.list(espec) || !identical(espec$tipo, "categorica")) return(geo)
   .lam_panel_barras_ajustadas(espec, x, y, w, h, pregunta, publico, receta = receta, estilo = estilo) %||% geo
 }
@@ -55,6 +58,17 @@
   caben
 }
 
+#' y (in) de la primera fila de las barras ajustadas: bajo la caja de la pregunta y su público, como las barras con el estilo
+#' de la lámina (lamina_perfil_panel.R)
+#' @keywords internal
+.lam_panel_ajustado_y0 <- function(y, w, pregunta = NULL, publico = NULL, estilo = NULL, receta = NULL) {
+  con_pub <- !is.null(publico) && nzchar(publico)
+  dy <- if (!is.null(pregunta) && nzchar(pregunta)) {
+    if (!is.null(estilo)) .lam_perfil_dy(pregunta, w, estilo) else 0.22 * (.lam_panel_lineas(pregunta, w) - 1)
+  } else 0
+  y + (receta$barras$dy %||% (if (!is.null(pregunta) && nzchar(pregunta)) 0.3 + (if (con_pub) 0.26 else 0) + .std_comp("perfil", "aire_titulo") else 0.05)) + dy
+}
+
 #' Barras de una categórica ajustadas a su celda: todo el alto, rótulos partidos y la letra hasta 8 pt
 #'
 #' @return Geometría `barras` (la que dibuja `.lam_panel_mixto` con `.lam_barras_h`) con `ajustada = TRUE`, o `NULL` si ni
@@ -64,21 +78,18 @@
   if (!is.null(receta) && !isTRUE(receta$conserva_estilo)) estilo <- NULL
   n <- length(espec$largos); if (n < 1L || length(espec$rotulos) != n) return(NULL)
   fin <- y + h
-  con_pub <- !is.null(publico) && nzchar(publico)
-  dy <- if (!is.null(pregunta) && nzchar(pregunta)) {
-    if (!is.null(estilo)) .lam_perfil_dy(pregunta, w, estilo) else 0.22 * (.lam_panel_lineas(pregunta, w) - 1)
-  } else 0
-  # Bajo la caja de la pregunta y su público, como las barras con el estilo de la lámina (lamina_perfil_panel.R).
-  y0 <- y + (receta$barras$dy %||% (if (!is.null(pregunta) && nzchar(pregunta)) 0.3 + (if (con_pub) 0.26 else 0) + .std_comp("perfil", "aire_titulo") else 0.05)) + dy
+  y0 <- .lam_panel_ajustado_y0(y, w, pregunta, publico, estilo, receta)
   fila <- (fin - y0 - .std_comp("perfil", "margen_inf")) / n
   if (!is.finite(fila) || fila < .LAM_AJUSTADO_FILA_MIN) return(NULL)
   fila <- min(fila, 0.5)
   nb <- .std_negrita_forzada("categorias")
-  inicio <- min(estilo$rotulo_pt %||% .std_pt("rotulo_categoria"), 11)
+  iguales <- estilo$filas_iguales   # la letra y la columna que comparte con el gráfico de al lado (lamina_perfil_filas_iguales.R)
+  inicio <- iguales$size %||% min(estilo$rotulo_pt %||% .std_pt("rotulo_categoria"), 11)
   for (frac in c(0.55, 0.62)) for (size in seq(inicio, .LAM_AJUSTADO_PISO_PT, by = -0.5)) {
     wcif <- max(0.55, max(.lam_ancho_txt(espec$cifras, size, TRUE)) + 0.12)
     wlab <- min(w * frac, max(0.6, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))
     if (w - wlab - wcif < 0.6) wlab <- max(0.6, w - wcif - 0.6)
+    wlab <- iguales$wlab %||% wlab
     altos <- vapply(espec$rotulos, function(r) .lam_alto_tinta(r, wlab, size, nb), 0)
     if (all(altos - 0.1 <= fila - 0.02)) {
       g <- max(0.06, min(.std_grosor(n, "categorias"), fila * 0.62))

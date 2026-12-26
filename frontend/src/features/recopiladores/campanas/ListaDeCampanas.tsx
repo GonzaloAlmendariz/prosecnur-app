@@ -1,35 +1,29 @@
-// La lista de campañas: el aterrizaje de Material de campo (ADR 0111 §2 y
-// ADR 0155 §1, vista Campañas del prototipo aprobado).
+// La portada de Material de campo: qué falta en el estudio y cómo está cada campaña (ADR 0169; antes, la lista de
+// tarjetas del ADR 0155 §1).
 //
 // Contrato de Superficie:
-// - C1: `material-campo/lista` (intrinsic) es la página; `material-campo/estudio`
-//   (intrinsic), el bloque del estudio con sus públicos y su grilla;
-//   `material-campo/campanas` (equal), una tarjeta por campaña como miembro;
-//   `material-campo/campanas-archivadas` igual, dentro de su `details` cerrado.
-// - C2: la grilla iguala el marco de las tarjetas con 1, 2 o 20 campañas; el
-//   estado y lo que sigue van al pie de cada una.
+// - C1: `material-campo/lista` (intrinsic) es la página; `material-campo/estudio` (intrinsic), el bloque del estudio
+//   con sus pendientes, sus campañas y su calendario; las listas de campañas son grupos `equal`.
+// - C2: las columnas son las mismas con 1, 2 o 20 campañas.
 // - C3: sin campañas, el vacío está en su propia caja con los tipos.
 // - C4: la página es el único dueño del scroll (`layout="document"`).
 // - C5: vacío legítimo, el proyecto todavía no prepara material.
 
-import type { ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import type { CampanaMaterial, RegistroDeCampanas, TipoDeCampana } from "../../../api/materialCampanas";
-import { TiposDeCampana } from "./DialogoNuevaCampana";
+import { EnviarLaMuestra, soloFaltaLaMuestra, TiposDeCampana } from "./DialogoNuevaCampana";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { TabHeading } from "../../../components/TabHeading";
-import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
-import { Activity, AlertTriangle, CalendarRange, ClipboardCheck, Layers, Plus, RefreshCw, Route } from "../../../vendor/lucide-react";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { AlertTriangle, ClipboardCheck, FolderOpen, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
 import { useNombreOficial } from "../../home/useNombreOficial";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
-import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
-import { campanaPorId, campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
-import { agruparPorPublico, procedenciaDe } from "./rondasDelRegistro";
-import { PlanDelEstudio } from "./PlanDelEstudio";
+import { campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
+import { EstudioDeCampanas, type CierreDeEtapas } from "./EstudioDeCampanas";
+import { PreparacionDeCampanas } from "./PreparacionDeCampanas";
 import { SiluetaDeCampanas } from "./SiluetaDeCampanas";
-import { TarjetaDeCampana } from "./TarjetaDeCampana";
 import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
 import "./campanas.css";
 import "./listaDeCampanas.css";
@@ -58,17 +52,15 @@ type Props = {
   /** Con campañas de correo: abre el calendario de envíos del estudio (ADR 0161 §2). */
   onCalendarioDeEnvios?: () => void;
   onReintentar: () => void;
-  /**
-   * Miniatura real de cada correo, por id de campaña. La tarjeta del prototipo aprobado (ADR 0155 §1) no lleva
-   * miniatura: la lista ya no la pinta y el shell puede dejar de pasarla.
-   */
-  miniaturas?: Record<string, MiniaturaDeCorreo | null>;
   /** El asunto de cada correo, por id de campaña: subtítulo cuando no hay actor (F1). */
   asuntos?: Record<string, string>;
   /** Correo > Seguimiento (todas las campañas de Mailchimp); `null` sin campañas de correo. */
   hrefSeguimiento?: string | null;
-  /** Titulares con encuestador de la campaña territorial (asignación de Entrega); `null` si no se leyó. */
-  asignadasTerritorial?: number | null;
+  /** Cierra las etapas anteriores al campo de las campañas que ya tienen entrevistas, llamadas o respuestas. */
+  onCerrarEtapas?: (cierres: readonly CierreDeEtapas[]) => void;
+  /** Abre "Importar de otro estudio"; sin ella, el botón no se pinta. */
+  onTraer?: () => void;
+  ocupado?: boolean;
 };
 
 /** La readiness de la lista: falsa mientras lee; el vacío se publica como tal. */
@@ -78,20 +70,12 @@ export function listoDeLaLista(registro: RegistroDeCampanas | null, carga: Props
   return campanasVisibles(registro).length ? "material-campo/campanas" : "vacio:sin-campanas";
 }
 
-function Grilla({ campanas, grupo, children }: { campanas: readonly CampanaMaterial[]; grupo: string; children: (c: CampanaMaterial) => ReactNode }) {
-  return (
-    <ul className="rec-lista-grilla" data-qa-geometry-group={grupo} data-qa-geometry-contract="equal" aria-label="Campañas">
-      {campanas.map((c) => <li key={c.id}>{children(c)}</li>)}
-    </ul>
-  );
-}
-
-/** El encabezado del estudio: su nombre de la Ficha y cuántas campañas tiene. Sin la Ficha leída, sólo la cuenta. */
+/** El encabezado del estudio: su nombre de la Ficha y cuántas campañas tiene. Sin nombre, solo la cuenta. */
 function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; campanas: readonly CampanaMaterial[] }) {
   return (
     <h2 className="rec-lista-estudio-titulo">
       <Layers size={15} aria-hidden />
-      {nombre === undefined ? null : <span>{nombre || "Sin nombre en la Ficha del estudio"}</span>}
+      {nombre ? <span>{nombre}</span> : null}
       <small>{cuentaDeCampanas(campanas.length)}</small>
     </h2>
   );
@@ -99,23 +83,15 @@ function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; ca
 
 export function ListaDeCampanas({
   registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onFormulariosDeControl, onCanalesPorPublico, onCalendarioDeEnvios, onReintentar, asuntos = {},
-  hrefSeguimiento = null, asignadasTerritorial = null,
+  hrefSeguimiento = null, onCerrarEtapas, onTraer, ocupado = false,
 }: Props) {
-  const navegar = useNavigate();
   const nombreDelEstudio = useNombreOficial();
   const visibles = registro ? campanasVisibles(registro) : [];
   const archivadas = registro ? campanasArchivadas(registro) : [];
-  const nombreDe = (id: string) => (registro ? campanaPorId(registro, id)?.name ?? null : null);
-  const tarjeta = (c: CampanaMaterial, nivel: 3 | 4 = 3) => (
-    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} asignadas={asignadasTerritorial} nivel={nivel} />
-  );
-  // Revamp v5 (ADR 0125 §5): en acreditación, un bloque por público con sus rondas en orden.
-  const porPublico = agruparPorPublico(visibles);
-
   return (
     <PageFrame
       title="Campañas"
-      lead="Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo."
+      lead="Cada campaña le da a su muestra el material con su acceso, el responsable y la fecha, y se lo entrega a Monitoreo."
       layout="document"
       scrollOwner="page"
       headerMode="sr-only"
@@ -126,33 +102,17 @@ export function ListaDeCampanas({
       <div className="rec-campanas rec-lista" data-qa-geometry-group="material-campo/lista" data-qa-geometry-contract="intrinsic">
         {/* Un solo encabezado de página: qué es y la acción que la llena. */}
         {/* Cabecera de pestaña del kit, como las campañas abiertas (auditoría M11 y M46): el título con la letra de
-            las demás cabeceras, la línea de qué es y las acciones a la derecha. */}
+            las demás cabeceras y las acciones a la derecha. */}
         <header className="rec-campanas-cabeza">
           <TabHeading
             eyebrow="Material de campo"
             titulo="Campañas"
             icono={Layers}
-            detalle="Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo."
             control={(
               <span className="rec-campanas-cabeza-acciones">
-                {hrefSeguimiento ? (
-                  <PulsoButtonEnlace
-                    variant="secondary"
-                    size="sm"
-                    href={hrefSeguimiento}
-                    onClick={(e) => { e.preventDefault(); navegar(hrefSeguimiento); }}
-                  >
-                    <Activity size={14} aria-hidden /> Seguimiento de correos
-                  </PulsoButtonEnlace>
-                ) : null}
-                {onCalendarioDeEnvios && registro ? (
-                  <PulsoButton variant="secondary" size="sm" onClick={onCalendarioDeEnvios} data-retorno="calendario-envios">
-                    <CalendarRange size={14} aria-hidden /> Calendario de envíos
-                  </PulsoButton>
-                ) : null}
-                {onCanalesPorPublico && registro ? (
-                  <PulsoButton variant="secondary" size="sm" onClick={onCanalesPorPublico} data-retorno="canales-publicos">
-                    <Route size={14} aria-hidden /> Canales por público
+                {onTraer && registro ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={onTraer} data-retorno="traer-de-otro-estudio">
+                    <FolderOpen size={14} aria-hidden /> Importar de otro estudio
                   </PulsoButton>
                 ) : null}
                 {onFormulariosDeControl && registro && visibles.length ? (
@@ -160,10 +120,13 @@ export function ListaDeCampanas({
                     <ClipboardCheck size={14} aria-hidden /> Formularios de control
                   </PulsoButton>
                 ) : null}
-                {/* D8 (checklist visual 2/11): sin campañas el primario es el del vacío; aquí queda secundario. */}
-                <PulsoButton variant={registro && !visibles.length ? "secondary" : "primary"} size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
-                  <Plus size={14} aria-hidden /> Nueva campaña
-                </PulsoButton>
+                {/* Sin campañas, los tipos del vacío ya crean la primera. Con campañas, lo que toca hacer está en Pendientes:
+                    crear otra es una acción más. */}
+                {!registro || visibles.length ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={() => onNueva()} disabled={!registro} data-retorno="nueva-campana">
+                    <Plus size={14} aria-hidden /> Nueva campaña
+                  </PulsoButton>
+                ) : null}
               </span>
             )}
           />
@@ -195,24 +158,32 @@ export function ListaDeCampanas({
         ) : !registro ? (
           <SiluetaDeCampanas />
         ) : visibles.length ? (
-          // ADR 0155 §1: la lista agrupa por estudio; en acreditación, dentro, un bloque por público (ADR 0125 §5).
           <section className="rec-lista-estudio" aria-label="Campañas del estudio" data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic">
             <TituloDelEstudio nombre={nombreDelEstudio} campanas={visibles} />
-            {/* Todas las campañas por público en una línea de tiempo (Gonzalo 10-12: vista panorámica). */}
-            <PlanDelEstudio
-              revision={`${registro.registry_revision ?? ""}-${registro.state_revision ?? ""}`}
-              hrefDeId={(id) => { const c = campanaPorId(registro, id); return c ? hrefDe(c) : null; }}
+            <EstudioDeCampanas
+              registro={registro}
+              visibles={visibles}
+              hrefDe={hrefDe}
+              accionesDe={accionesDe}
+              onAccion={onAccion}
+              asuntos={asuntos}
+              onCerrarEtapas={onCerrarEtapas}
+              onCalendarioDeEnvios={onCalendarioDeEnvios}
+              onCanalesPorPublico={onCanalesPorPublico}
+              hrefSeguimiento={hrefSeguimiento}
+              ocupado={ocupado}
             />
-            {porPublico.grupos.map((g) => (
-              <section key={g.publico} className="rec-campanas-publico" aria-label={`Campañas de ${g.publico}`}>
-                <h3 className="rec-campanas-publico-titulo">{g.publico}<small>{cuentaDeCampanas(g.campanas.length)}</small></h3>
-                <Grilla campanas={g.campanas} grupo={`material-campo/campanas/${g.publico}`}>{(c) => tarjeta(c, 4)}</Grilla>
-              </section>
-            ))}
-            {porPublico.sueltas.length ? (
-              <Grilla campanas={porPublico.sueltas} grupo="material-campo/campanas">{(c) => tarjeta(c)}</Grilla>
-            ) : null}
           </section>
+        ) : soloFaltaLaMuestra(registro) ? (
+          <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
+            <EstadoVacio
+              tamano="normal"
+              icono={<Layers size={18} />}
+              titulo="Todavía no hay campañas"
+              descripcion="La campaña territorial se crea al enviar la muestra."
+              accion={<EnviarLaMuestra />}
+            />
+          </div>
         ) : (
           <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
             {/* 5 nov 2026 (pulido de UI): el vacío ya muestra los tipos que el estudio admite, con su qué-es, y
@@ -224,14 +195,17 @@ export function ListaDeCampanas({
               titulo="Todavía no hay campañas"
               descripcion="Elige el tipo para empezar."
             />
-            <TiposDeCampana registro={registro} elegido={null} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
+            <TiposDeCampana registro={registro} ocupado={false} onElegir={(tipo) => onNueva(tipo)} />
           </div>
         )}
 
         {archivadas.length ? (
           <details className="rec-campanas-archivadas">
             <summary>Archivadas ({archivadas.length})</summary>
-            <Grilla campanas={archivadas} grupo="material-campo/campanas-archivadas">{(c) => tarjeta(c)}</Grilla>
+            <PreparacionDeCampanas
+              grupos={[{ publico: null, campanas: archivadas }]} grupo="material-campo/campanas-archivadas" preparaciones={null} leyendo={false}
+              hrefDe={hrefDe} accionesDe={accionesDe} onAccion={onAccion} asuntos={asuntos} procedenciaDe={() => null}
+            />
           </details>
         ) : null}
       </div>

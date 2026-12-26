@@ -25,6 +25,7 @@ import {
   type PreguntaBorrador,
 } from "./segmentosModel";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Inbox } from "../../../vendor/lucide-react";
 
 /** Valor del selector que significa "sin dato" explícito (destino `""`). */
@@ -133,11 +134,11 @@ export function MapaDeCodigosSegmento({
                   className={[marcado ? "is-marcado" : "", f.sinMapa ? "is-sin-mapa" : "", f.sinCasos ? "is-sin-casos" : ""].filter(Boolean).join(" ") || undefined}
                 >
                   <td className="pulso-armon-marca">
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={marcado}
-                      aria-label={`Marcar ${f.codigos.length > 1 ? "los códigos" : "el código"} ${f.rotulo}${en}`}
-                      onChange={(e) => despachar({ tipo: "marcar", base, adicional, codigos: f.codigos, marcado: e.currentTarget.checked })}
+                      ariaLabel={`Marcar ${f.codigos.length > 1 ? "los códigos" : "el código"} ${f.rotulo}${en}`}
+                      onCheckedChange={(valor) => despachar({ tipo: "marcar", base, adicional, codigos: f.codigos, marcado: valor })}
                     />
                   </td>
                   <td className="pulso-armon-codigo">{f.rotulo}</td>

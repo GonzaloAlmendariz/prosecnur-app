@@ -87,16 +87,10 @@ describe("Validación, Criterios de revisión: lo que se guarda", () => {
     fijar("reglas-propias_omite");
   });
 
-  escenario("reglas-propias_elimina", "eliminar pide confirmar y manda el DELETE", async () => {
+  escenario("reglas-propias_elimina", "eliminar manda el DELETE sin confirmación y el aviso la repone", async () => {
     await montar({ ...UNA_BASE, pestana: "reglas", rutas: rutasReglasPropias(REGLAS_PROPIAS) });
     await pulsar(".pulso-panel-de-mesa--ficha button", "Editar");
     await pulsar(".pulso-panel-regla button", "Eliminar la regla");
-    expect(hay('[role="dialog"]', "No se puede deshacer")).toBe(true);
-    // El botón del diálogo de confirmación es el último con ese texto.
-    const confirmar = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).filter((b) => (b.textContent ?? "").includes("Eliminar la regla")).at(-1);
-    await act(async () => {
-      confirmar?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
     await asentar();
     expect(direccionActual()).toBe("/validacion?pestana=reglas");
     fijar("reglas-propias_elimina");

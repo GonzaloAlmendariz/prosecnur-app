@@ -7,12 +7,27 @@ import { create } from "zustand";
 import type { MailRecipientsMapping } from "../../../api/materialMail";
 
 export type AccionesDeLista = {
-  importar: (file: File) => Promise<void>;
+  /** `hoja`: la del libro de Excel, o `"*"` para unir las que traen correos. */
+  importar: (file: File, hoja?: string | null) => Promise<void>;
+  /** Arma la lista con quienes no respondieron en las rondas anteriores. */
+  usarRonda: () => Promise<void>;
   mapear: (mapping: MailRecipientsMapping) => Promise<void>;
   olvidar: () => Promise<void>;
 };
 
-export const useListaDelCorreo = create<{ acciones: AccionesDeLista | null; setAcciones: (a: AccionesDeLista | null) => void }>((set) => ({
+/** El archivo de la última importación, para leer otra hoja sin elegirlo de nuevo. Vive mientras la app está abierta. */
+export type ArchivoImportado = { file: File; importedAt: string | null };
+
+type EstadoDeLista = {
+  acciones: AccionesDeLista | null;
+  setAcciones: (a: AccionesDeLista | null) => void;
+  archivo: ArchivoImportado | null;
+  setArchivo: (archivo: ArchivoImportado | null) => void;
+};
+
+export const useListaDelCorreo = create<EstadoDeLista>((set) => ({
+  archivo: null,
+  setArchivo: (archivo) => set({ archivo }),
   acciones: null,
   setAcciones: (acciones) => set({ acciones }),
 }));
