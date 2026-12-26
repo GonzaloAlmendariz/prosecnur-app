@@ -19,6 +19,7 @@ import {
   haySospechososPendientes,
   hojaDeSupervision,
   lineaDeMotivos,
+  notaDeMarcadosConSospecha,
   mensajeDeError,
   repartoDeRondaApi,
   rondasDesdeApi,
@@ -50,6 +51,18 @@ describe("lineaDeMotivos", () => {
     );
   });
 
+  it("los marcados que ya eran sospechosos se anotan sin contarlos dos veces", () => {
+    const conteo = { corta: 29, efectiva_sin_envio: 9, marcado: 0, sospecha: 0, aleatorio: 2 };
+    expect(lineaDeMotivos(conteo, "dirigida", 2)).toBe(
+      "38 por sospecha (29 cortas, 9 sin envío, 0 marcados sin otro motivo) y 2 al azar",
+    );
+    expect(notaDeMarcadosConSospecha(0, 3)).toBe("");
+    expect(notaDeMarcadosConSospecha(1, 1)).toBe("El caso marcado ya está entre los sospechosos y se cuenta una sola vez.");
+    expect(notaDeMarcadosConSospecha(1, 3)).toBe("1 de los 3 marcados ya está entre los sospechosos y se cuenta una sola vez.");
+    expect(notaDeMarcadosConSospecha(2, 2)).toBe("Los 2 marcados ya están entre los sospechosos y se cuentan una sola vez.");
+    expect(notaDeMarcadosConSospecha(2, 5)).toBe("2 de los 5 marcados ya están entre los sospechosos y se cuentan una sola vez.");
+  });
+
   it("una ronda anterior a la selección dirigida no dice que buscó sospechosos", () => {
     expect(lineaDeMotivos({ corta: 0, efectiva_sin_envio: 0, marcado: 0, sospecha: 0, aleatorio: 23 }, "sorteo")).toBe("23 al azar");
     expect(lineaDeMotivos({ corta: 0, efectiva_sin_envio: 0, marcado: 2, sospecha: 0, aleatorio: 4 }, "sorteo")).toBe("4 al azar y 2 agregados por el analista");
@@ -60,13 +73,14 @@ describe("normalizadores de la supervisión dirigida", () => {
   it("la vista previa tolera escalares en vector, faltantes y basura", () => {
     const previa = normalizarPreviaDeRonda({
       numero: [2], porcentaje: 30, universo: 40, tamano: 12, casos: 14,
-      por_motivo: { corta: 3, efectiva_sin_envio: [2], marcado: "1" },
+      por_motivo: { corta: 3, efectiva_sin_envio: [2], marcado: "1" }, marcados_con_sospecha: [2],
       reparto: [{ Enumerador: "Ana", Efectivas: 20, Casos: 4, "Mínimo": "TRUE" }, "basura"],
       avisos: ["Tope de filas", null],
     });
     expect(previa).toEqual({
       numero: 2, porcentaje: 30, universo: 40, tamano: 12, casos: 14,
       porMotivo: { corta: 3, efectiva_sin_envio: 2, marcado: 1, sospecha: 0, aleatorio: 0 },
+      marcadosConSospecha: 2,
       reparto: [{ enumerador: "Ana", efectivas: 20, casos: 4, minimo: true }],
       avisos: ["Tope de filas"],
     });

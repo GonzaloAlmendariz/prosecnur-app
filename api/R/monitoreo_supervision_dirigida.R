@@ -311,6 +311,15 @@
                   .MONITOREO_SUPERVISION_MOTIVOS)
 }
 
+#' Marcados que además son cortos o sin envío. El conteo por motivo los cuenta
+#' como sospechosos (una vez por caso), así que sin esta cifra la vista previa
+#' decía "0 marcados" con casos marcados dentro de la ronda.
+#' @noRd
+.monitoreo_supervision_marcados_con_sospecha <- function(casos) {
+  motivos <- .monitoreo_supervision_texto(casos$motivos)
+  as.integer(sum(grepl("|marcado", motivos, fixed = TRUE)))
+}
+
 #' "12 por sospecha (5 cortas, 4 sin envío, 3 marcados) y 30 al azar". Un
 #' sospechoso sin motivo registrado se suma a los de sospecha y se nombra aparte.
 #' @noRd
@@ -431,7 +440,8 @@ monitoreo_supervision_corte_invalidate <- function(sid = NULL) {
   conteo <- .monitoreo_supervision_conteo_motivos(ronda$casos)
   list(
     numero = ronda$numero, porcentaje = ronda$porcentaje, universo = ronda$universo, tamano = ronda$cantidad,
-    casos = nrow(ronda$casos), por_motivo = as.list(conteo), reparto = .monitoreo_report_records(ronda$reparto),
+    casos = nrow(ronda$casos), por_motivo = as.list(conteo),
+    marcados_con_sospecha = .monitoreo_supervision_marcados_con_sospecha(ronda$casos), reparto = .monitoreo_report_records(ronda$reparto),
     avisos = as.list(c(ctx$avisos %||% character(0), ronda$avisos %||% character(0)))
   )
 }

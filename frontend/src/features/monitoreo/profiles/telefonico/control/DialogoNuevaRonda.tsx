@@ -20,7 +20,7 @@ import { NotaDelModo } from "../../../core/NotaDelModo";
 import { useDialogoDeRonda } from "./useDialogoDeRonda";
 import "../insumos/insumosTelefonico.css";
 import "./supervision.css";
-import { lineaDeMotivos, mensajeDeError, type CasoDeLaBase } from "./rondasModel";
+import { lineaDeMotivos, mensajeDeError, notaDeMarcadosConSospecha, type CasoDeLaBase } from "./rondasModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 function n(valor: number) {
@@ -155,6 +155,12 @@ export function DialogoNuevaRonda({
   }, [base, busqueda, disponibles, corte]);
   const sospecha = previa ? previa.porMotivo.corta + previa.porMotivo.efectiva_sin_envio + previa.porMotivo.sospecha : 0;
 
+  // Los marcados de la ronda: los que entran solo por la marca y los que ya eran sospechosos.
+  const conSospecha = previa?.marcadosConSospecha ?? 0;
+  const marcados = previa ? previa.porMotivo.marcado + conSospecha : 0;
+  // proGres es el código de una base particular: solo se nombra si el estudio lo trae.
+  const conProgres = useMemo(() => base.some((caso) => caso.progres), [base]);
+
   const generar = async () => {
     setEnvio({ guardando: true, error: "" });
     try {
@@ -231,10 +237,11 @@ export function DialogoNuevaRonda({
               ) : previa ? (
                 <>
                   <strong className="is-num">{n(sospecha)}</strong> {sospecha === 1 ? "sospechoso" : "sospechosos"} ({n(previa.porMotivo.corta)} {previa.porMotivo.corta === 1 ? "corta" : "cortas"}, {n(previa.porMotivo.efectiva_sin_envio)} sin envío) y{" "}
-                  <strong className="is-num">{n(previa.porMotivo.marcado)}</strong> {previa.porMotivo.marcado === 1 ? "marcado" : "marcados"}.
+                  <strong className="is-num">{n(marcados)}</strong> {marcados === 1 ? "marcado" : "marcados"}.
                 </>
               ) : null}
             </p>
+            {conSospecha ? <p className="mon-sup-paso-ayuda">{notaDeMarcadosConSospecha(conSospecha, marcados)}</p> : null}
             <p className="mon-sup-paso-ayuda">Un caso se marca con "Marcar" en Respuestas, Calidad o Discrepancias, o se elige en el paso 4.</p>
           </Paso>
 
@@ -267,7 +274,7 @@ export function DialogoNuevaRonda({
           <Paso numero={4} titulo="Elegidos a mano">
             <label className="mon-sup-buscar">
               <span className="pulso-sr-only">Buscar un caso</span>
-              <input value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder="Buscar por código, proGres u operador" />
+              <input value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder={conProgres ? "Buscar por código, proGres u operador" : "Buscar por código u operador"} />
             </label>
             {encontrados.length ? (
               <ul className="mon-sup-dialogo-encontrados" aria-label="Casos para elegir">
@@ -309,7 +316,7 @@ export function DialogoNuevaRonda({
           <p className="mon-sup-dialogo-total" aria-live="polite">
             {previa ? (
               <>
-                Salen <strong className="is-num">{n(previa.casos)}</strong> {previa.casos === 1 ? "caso" : "casos"}: <span className="mon-sup-motivos-linea">{lineaDeMotivos(previa.porMotivo)}</span>.
+                Salen <strong className="is-num">{n(previa.casos)}</strong> {previa.casos === 1 ? "caso" : "casos"}: <span className="mon-sup-motivos-linea">{lineaDeMotivos(previa.porMotivo, "dirigida", conSospecha)}</span>.
               </>
             ) : null}
           </p>
