@@ -92,11 +92,20 @@ async function esperarTablero(
   }
 }
 
+let reciboALaVista: string | null = null;
+
+/** Un recibo de error no se cierra solo: el de la actualización anterior se retira para que no se apilen. */
+function retirarRecibo() {
+  if (reciboALaVista) toast.cerrar(reciboALaVista);
+  reciboALaVista = null;
+}
+
 export function emitirRecibo(recibo: ReciboDelSync) {
   const extra = recibo.detalle ? { detalle: recibo.detalle } : undefined;
-  if (recibo.tono === "error") toast.error(recibo.mensaje, extra);
-  else if (recibo.tono === "aviso") toast.aviso(recibo.mensaje, extra);
-  else toast.exito(recibo.mensaje, extra);
+  retirarRecibo();
+  if (recibo.tono === "error") reciboALaVista = toast.error(recibo.mensaje, extra);
+  else if (recibo.tono === "aviso") reciboALaVista = toast.aviso(recibo.mensaje, extra);
+  else reciboALaVista = toast.exito(recibo.mensaje, extra);
 }
 
 export async function ejecutarActualizacion(
@@ -139,6 +148,7 @@ export async function ejecutarActualizacion(
     if (!recalculo.ok) alFallar?.(recalculo.mensaje);
   };
 
+  retirarRecibo();
   acciones.start({ mode: modo, ...ultimo });
   alEmpezar?.();
   try {

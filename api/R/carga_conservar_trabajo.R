@@ -209,6 +209,13 @@ carga_universo_efecto_en_trabajo <- function(s, nombre, fid, filas) {
   c(.cct_resumen(scope, plan), list(base_cerrada = cerrada, codificacion_aplicada = codificada))
 }
 
+#' Respuesta de Carga sin los campos que no aplican.
+#'
+#' El serializador escribe un NULL como `{}`, que la interfaz lee como un valor presente: sin nada pendiente avisaba
+#' que el formulario no se había aplicado.
+#' @keywords internal
+.carga_sin_campos_nulos <- function(x) x[!vapply(x, is.null, logical(1))]
+
 #' Formulario y respuestas con los que se arma la base única al llegar un archivo nuevo.
 #'
 #' `ultimo_formulario` y `ultimas_respuestas` son las últimas subidas de cada tipo. Sin base creada rigen ellas. Con la

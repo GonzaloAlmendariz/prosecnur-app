@@ -100,6 +100,29 @@ describe("Diálogo Nueva ronda", () => {
     expect(document.body.textContent).toContain("Salen 38 casos: 38 por sospecha (29 cortas, 9 sin envío, 0 marcados) y 0 al azar");
   });
 
+  it("con casos marcados que ya eran sospechosos muestra cuántos son, no 0 marcados", async () => {
+    api.apiSupervisionPreviaRonda.mockResolvedValue({
+      numero: 2, porcentaje: 30, universo: 0, tamano: 0, casos: 38, marcadosConSospecha: 2,
+      porMotivo: { corta: 29, efectiva_sin_envio: 9, marcado: 0, sospecha: 0, aleatorio: 0 }, reparto: [], avisos: [],
+    });
+    act(() => root.render(<DialogoNuevaRonda numero={2} base={[]} nuevas={0} porcentajeInicial={30} onCerrar={() => {}} onHecha={() => {}} />));
+    await esperar();
+    expect(document.body.textContent).toContain("38 sospechosos (29 cortas, 9 sin envío) y 2 marcados.");
+    expect(document.body.textContent).toContain("Los 2 marcados ya están entre los sospechosos y se cuentan una sola vez.");
+  });
+
+  it("la búsqueda nombra proGres solo si el estudio trae ese código", async () => {
+    api.apiSupervisionPreviaRonda.mockResolvedValue(null);
+    const caso = { codigo: "DIR-001", progres: "", enumerador: "Op-01", categoria: "", fecha: "", fechaKobo: "", responseId: "", ronda: null, corta: false };
+    const pintar = async (progres: string) => {
+      act(() => root.render(<DialogoNuevaRonda numero={2} base={[{ ...caso, progres }]} nuevas={1} porcentajeInicial={30} onCerrar={() => {}} onHecha={() => {}} />));
+      await esperar();
+      return document.body.querySelector<HTMLInputElement>(".mon-sup-buscar input")?.placeholder;
+    };
+    expect(await pintar("")).toBe("Buscar por código u operador");
+    expect(await pintar("PG-77")).toBe("Buscar por código, proGres u operador");
+  });
+
   it("si los sospechosos superan el tamaño lo dice, y el reparto lista el azar por operador", async () => {
     api.apiSupervisionPreviaRonda.mockResolvedValue({
       numero: 3, porcentaje: 10, universo: 20, tamano: 2, casos: 15,

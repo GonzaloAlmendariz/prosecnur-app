@@ -49,6 +49,14 @@ export function lecturaDeCompatibilidad(c: Compatibilidad | null | undefined): L
 }
 
 /**
+ * La base ya se leyó con su formulario. `normalizacion.applied` no basta para saberlo: solo dice si hubo algo que
+ * ajustar, y una base que llega limpia no lo tiene.
+ */
+export function baseLeidaConFormulario(vista: Pick<DataPreview, "compatibilidad" | "normalizacion">): boolean {
+  return vista.compatibilidad?.applied === true || vista.normalizacion?.applied === true;
+}
+
+/**
  * Los pares de un mapa por nombre. Un vector sin nombres llega como texto o
  * lista, y recorrerlo con `Object.entries` escribía "alias i -> 0" letra por
  * letra: sin nombres no hay par que mostrar.

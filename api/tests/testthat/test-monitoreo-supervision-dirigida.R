@@ -238,6 +238,18 @@ test_that("una ronda de un .pulso anterior sin motivo se lee como aleatorio (o m
   expect_match(.monitoreo_supervision_lote_criterio(nueva), "30 % de 20 efectivas nuevas, por enumerador con mínimo 1: 3 por sospecha \\(1 corta, 2 sin envío, 0 marcados\\)")
 })
 
+test_that("la vista previa cuenta los marcados que ya eran sospechosos", {
+  base <- dir_base(n = 20L, cortas = c(3L, 6L))
+  ctx <- list(base = base, rondas = list(), cfg = dir_cfg(), externos = NULL, avisos = character(0))
+  corta <- base$CodPulso[base$Corta][[1]]
+  otra <- base$CodPulso[!base$Corta][[1]]
+  previa <- .monitoreo_supervision_previa(ctx, marcados = c(corta, otra))
+  expect_identical(previa$por_motivo$corta, 2L)
+  expect_identical(previa$por_motivo$marcado, 1L)
+  expect_identical(previa$marcados_con_sospecha, 1L)
+  expect_identical(.monitoreo_supervision_previa(ctx)$marcados_con_sospecha, 0L)
+})
+
 test_that("los bloques publican el motivo por caso y la cuenta por ronda", {
   ef <- dir_efectivas(n = 20L, cortas = c(6L, 14L))
   base <- .monitoreo_supervision_base(ef, dir_cfg())

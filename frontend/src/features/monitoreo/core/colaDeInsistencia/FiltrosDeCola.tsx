@@ -7,6 +7,7 @@ import {
   type OrdenDeCola,
 } from "../colaDeInsistenciaModel";
 import { useFiltrosDeCola } from "../colaDeInsistenciaStore";
+import { useNivelDeFiltros } from "./useNivelDeFiltros";
 import { Switch } from "../../../../components/Switch";
 
 const TODOS = "";
@@ -14,8 +15,7 @@ const TODOS = "";
 /**
  * Prioridad de cada control cuando la barra no cabe en una fila: el de menor
  * uso pasa primero a «Más filtros». Nunca queda un control solo en una
- * segunda fila. Los peldaños viven en `colaDeInsistencia.css`, sobre el ancho
- * de la barra (container query), no del viewport.
+ * segunda fila. El peldaño lo decide `useNivelDeFiltros`, que mide si caben.
  */
 type Prioridad = "alta" | "media" | "baja";
 
@@ -70,6 +70,7 @@ export function FiltrosDeCola({
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLSpanElement | null>(null);
   const listaId = useId();
+  const barra = useNivelDeFiltros<HTMLDivElement>(cuotas.length > 0);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -119,7 +120,7 @@ export function FiltrosDeCola({
 
   return (
     <div className="mon-cola-filtros-marco">
-      <div className="mon-cola-filtros" role="search" aria-label="Filtros de la cola">
+      <div ref={barra} className="mon-cola-filtros" role="search" aria-label="Filtros de la cola">
         <label className="mon-cola-buscar">
           <Search size={14} aria-hidden="true" />
           <input
