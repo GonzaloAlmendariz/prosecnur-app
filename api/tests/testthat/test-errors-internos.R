@@ -34,6 +34,8 @@ test_that("un mensaje para la persona pasa igual, también si nombra su variable
   vacio <- function(e) is.symbol(e) && !nzchar(as.character(e))
   texto <- function(e) {
     if (is.character(e)) return(paste(e, collapse = " "))
+    # La condición de un if no es parte del mensaje.
+    if (is.call(e) && identical(e[[1]], quote(`if`))) e <- e[-2]
     if (is.call(e)) return(paste(unlist(lapply(as.list(e)[-1], texto)), collapse = " "))
     ""
   }
