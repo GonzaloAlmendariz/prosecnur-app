@@ -255,6 +255,9 @@ export function Popover({
     };
     const onPointerDown = (ev: PointerEvent) => {
       const target = ev.target as Node;
+      // La lista de un PulsoSelect del panel cuelga de `document.body`: elegir en ella, o cerrarla con un clic, no es
+      // salir del panel.
+      if (document.querySelector(".pulso-select-content[data-state='open']")) return;
       if (panelRef.current?.contains(target)) return;
       if (triggerRef.current?.contains(target)) return;
       pedir(false);
