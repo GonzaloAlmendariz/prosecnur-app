@@ -128,3 +128,23 @@ test_that("la vista previa y la vuelta atrás sirven con una sola base", {
   expect_identical(session_get(sid)$data_raw_meta$file_id, previa_fid)
   expect_identical(.cct_ids(sid), "principal::idx::4")
 })
+
+test_that("lo que no aplica no viaja en la respuesta: la interfaz leería `{}` como un valor", {
+  en_json <- function(x) {
+    res <- .api_serializer()(x, list(), plumber:::PlumberResponse$new(), function(req, res, err) stop(err))
+    jsonlite::fromJSON(res$body, simplifyVector = FALSE)
+  }
+  sid <- session_create(); withr::defer(session_delete(sid))
+  dir <- withr::local_tempdir()
+  # Primer formulario de un proyecto vacío: nada pendiente ni trabajo que conservar.
+  formulario <- .cct_subir(sid, "xlsform", .m1_archivos(dir)[[1]], "formulario.xlsx")
+  r <- en_json(.carga_procesar_instrumento(sid, formulario))
+  expect_true(r$ok)
+  expect_false(any(c("pendiente", "trabajo") %in% names(r)))
+  # Primeras respuestas: no hay archivo anterior ni trabajo.
+  r <- en_json(.carga_procesar_data(sid, .cct_subir(sid, "data", .cct_xlsx(.cct_datos()), "respuestas.xlsx")))
+  expect_true(length(r$preview) > 0L)
+  expect_false(any(c("cambios", "trabajo") %in% names(r)))
+  # Universo sin trabajo en Validación: no se anuncia qué hay que rehacer.
+  expect_false("trabajo" %in% names(en_json(carga_universe_filter_preview(sid, "default", .cct_universo()))))
+})

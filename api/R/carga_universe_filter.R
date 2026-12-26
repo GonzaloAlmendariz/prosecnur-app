@@ -431,10 +431,12 @@ carga_universe_filter_preview <- function(sid, base_name, config) {
   trabajo <- if (!cfg$enabled || length(cfg$real_values)) {
     carga_universo_efecto_en_trabajo(s, base_name, source_fid, if (cfg$enabled) which(classified$keep) else NULL)
   }
-  list(ok = TRUE, base_nombre = base_name, trabajo = trabajo, config = .cuf_public_config(cfg),
-       summary = classified$summary,
-       variable_inventory = inventory$variable_inventory,
-       observed_values = inventory$observed_values)
+  .carga_sin_campos_nulos(list(
+    ok = TRUE, base_nombre = base_name, trabajo = trabajo, config = .cuf_public_config(cfg),
+    summary = classified$summary,
+    variable_inventory = inventory$variable_inventory,
+    observed_values = inventory$observed_values
+  ))
 }
 
 .cuf_repeat_children <- function(s, parent_name) {
