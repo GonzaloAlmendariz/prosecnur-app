@@ -1210,6 +1210,7 @@ errores_registrados <- function() {
     "E_REEMPLAZO_NO_DISPONIBLE",                             "monitoreo_aulas_reemplazos.R",      "409",
     "E_REEMPLAZO_OTRA_FACULTAD",                             "monitoreo_aulas_reemplazos.R",      "409",
     "E_REFUSE_EMPTY_PROJECT_OVERWRITE",                      "project_pulso.R",                   "409",
+    "E_REF_SIN_BASE",                                        "graficos_refs_base_unica.R",        "400",
     "E_REGLA_ALCANCE",                                       "reglas_custom_schema.R",            "400",
     "E_REGLA_BATERIA_ADEMAS",                                "validacion_regla_bateria.R",        "400",
     "E_REGLA_BATERIA_CODIGOS",                               "validacion_regla_bateria.R",        "400",

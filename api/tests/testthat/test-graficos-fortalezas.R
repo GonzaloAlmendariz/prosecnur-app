@@ -43,7 +43,6 @@ test_that("el constructor es de un público, con la regla extremos por defecto",
   expect_identical(el2$regla$tipo, "bajo_umbral")
   expect_error(p_fortalezas(vars = c("docentes$q1", "estudiantes$q1"), corte = "4"), "un solo público")
   expect_error(p_fortalezas(vars = "docentes$*", corte = "4", n = 0), "de 1 a 10")
-  expect_error(p_fortalezas(vars = "q1", corte = "4"), "base\\$variable")
   # Una regla que compara grupos no tiene con qué en un público.
   r <- tryCatch(.regla_preguntas_de_elemento(p_fortalezas(vars = "docentes$*", corte = c("4", "5"), regla = list(tipo = "comunes")), .fo_fuentes()),
                 api_error = function(e) e$code)
@@ -108,7 +107,7 @@ test_that("con más de ocho filas por columna va el dibujo de respaldo, con la m
 
 test_that("el registro ofrece fortalezas y alertas con sus args", {
   meta <- .GRAFICADORES_META$p_fortalezas
-  expect_identical(meta$titulo_humano, "Fortalezas y alertas")
+  expect_identical(meta$titulo_humano, "Puntajes extremos")
   expect_identical(meta$familia_editor, "sintesis"); expect_true(meta$salida_nativa)
   args <- vapply(meta$args, `[[`, "", "name")
   expect_true(all(c("vars", "corte", "corte_etiqueta", "n", "regla", "universos") %in% args))

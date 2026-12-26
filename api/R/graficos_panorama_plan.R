@@ -11,7 +11,7 @@
 
 #' Panorama: todas las preguntas de cada público de un vistazo
 #'
-#' @param vars Referencias `base$variable`; `base$*` toma todas las preguntas de escala de esa base. Cada base es un
+#' @param vars Referencias `base$variable` (con una sola base, basta `variable`); `base$*` toma todas las preguntas de escala de esa base. Cada base es un
 #'   público (una fila de la lámina), en el orden en que aparece.
 #' @param corte Códigos de la escala que suman el indicador («4,5»: Top Two Box).
 #' @param corte_etiqueta Nombre del indicador para el pie («Top Two Box»).
@@ -35,7 +35,6 @@ p_panorama <- function(vars,
   refs <- trimws(as.character(unlist(vars)))
   refs <- refs[!is.na(refs) & nzchar(refs)]
   if (!length(refs)) .plan_spec_abort("p_panorama(): declara en `vars` al menos una pregunta (o `base$*`).")
-  if (any(!grepl("\\$", refs))) .plan_spec_abort("p_panorama(): cada referencia va como `base$variable` (o `base$*`).")
   if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_panorama(): `corte` debe traer al menos un código de la escala.")
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   ov <- .ppt_slot_override(overrides, "referencia", referencia, "numero", min = 0)
@@ -65,6 +64,7 @@ p_panorama <- function(vars,
 #' Expande `base$*` a las preguntas de escala de esa base
 #' @keywords internal
 .panorama_expandir <- function(refs, codigos, sources) {
+  refs <- .refs_con_su_base(refs, sources)
   out <- character(0)
   for (r in refs) {
     part <- .graficos_ref_parts(r)
