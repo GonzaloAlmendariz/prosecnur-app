@@ -10,7 +10,7 @@
 # rondas. Una campaña sin público (aulas, territorial) va a "Todo el estudio".
 #
 # Estado de cada envío del plan, de lo más firme a lo menos:
-#   - "enviado": Mailchimp lo envió. Sale de la última lectura de Monitoreo (`s$monitoreo_mailchimp$envios`, con
+#   - "enviado": Mailchimp lo envió. Sale de la lectura de Envío por Mailchimp y de la última de Monitoreo (`s$monitoreo_mailchimp$envios`, con
 #     `send_time` y `emails_sent`) cruzada por id con el registro envío <-> campaña de Mailchimp
 #     (collection_mail_mailchimp_envios.R). Varias campañas de Mailchimp para el mismo envío (grupos A y B de la
 #     prueba de horarios) se suman: la fecha es la primera y los enviados, la suma. La lista de prueba no cuenta.
@@ -52,10 +52,15 @@
   tryCatch(unique(c(.mc_audience_tag(session, campaign), .mseg_publico(campaign))), error = function(e) "")
 }
 
-# Los envíos de Mailchimp ya leídos por Monitoreo, sin los de la lista de prueba.
+# Los envíos de Mailchimp que ya salieron, por la lectura de Monitoreo o la de Envío por Mailchimp, sin los de prueba.
 .mcamp_conj_leidos <- function(session, registro) {
   snap <- session$monitoreo_mailchimp
   envios <- if (is.list(snap) && is.list(snap$envios)) snap$envios else list()
+  # Lo que Envío por Mailchimp ya vio salir y Monitoreo todavía no leyó (`.mruta_registrar_salidas`).
+  for (r in session$mail_seguimiento$ruta %||% list()) {
+    salidas <- if (is.list(r)) r$salidas %||% list() else list()
+    for (id in setdiff(intersect(names(salidas), names(registro)), names(envios))) envios[[id]] <- salidas[[id]]
+  }
   de_prueba <- names(Filter(function(r) identical(r$uso, "prueba"), registro))
   envios <- envios[setdiff(names(envios), de_prueba)]
   list(envios = envios, leido_at = if (is.list(snap)) .mcamp_conj_txt(snap$leido_at) else "")
@@ -239,6 +244,7 @@ collection_campaigns_conjunto <- function(sid) {
       n <- vapply(mc, function(m) m$enviados, integer(1))
       publicos[[k]]$envios[[length(publicos[[k]]$envios) + 1L]] <- list(
         campana_id = paste0("correo.", cid), campana = .mcamp_conj_txt(c$name),
+        plataforma = .cmail_platform_of(c),
         ronda = .mcamp_conj_int(ronda_de[[paste0("correo.", cid)]]), send_id = sid_envio,
         label = .mcamp_conj_txt(x$label), kind = .mcamp_conj_txt(x$kind), posicion = i,
         fecha = .mcamp_conj_txt(x$date), audiencia = .mcamp_conj_txt(x$audience),

@@ -255,6 +255,22 @@ collection_mail_ruta_audiencia_crear <- function(sid, nombre = NULL, from_name =
   }, error = function(e) list(estado = "desconocido"))
 }
 
+# Lo que Mailchimp dijo que ya salió, por id de campaña de Mailchimp: la portada y el plan del estudio lo cuentan como
+# enviado sin esperar a la lectura de Monitoreo (`.mcamp_conj_leidos`). Se guarda solo lo nuevo.
+.mruta_registrar_salidas <- function(sid, campaign_id, envios) {
+  salidas <- .mruta_de(.mseg_get(sid), campaign_id)$salidas %||% list()
+  nuevas <- salidas
+  for (e in envios) {
+    b <- e$borrador
+    id <- .mruta_txt(b$mailchimp_campaign_id)
+    mc <- b[["mailchimp"]]
+    if (!nzchar(id) || !identical(.mruta_txt(mc$estado), "sent") || !nzchar(.mruta_txt(mc$send_time))) next
+    nuevas[[id]] <- list(enviado_at = .mruta_txt(mc$send_time), enviados = as.integer(mc$emails_sent %||% NA_integer_))
+  }
+  if (!identical(nuevas, salidas)) .mruta_guardar(sid, campaign_id, list(salidas = nuevas))
+  invisible(nuevas)
+}
+
 # ---- estado del recorrido --------------------------------------------------------
 
 # El aviso "Etiquetas sin columna en la audiencia: X" dicho con lo que hay que hacer: cada campo del correo sin
@@ -356,6 +372,7 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
       llega_a = .cmail_llega_a(store, reglas_cfg, s, plataforma, unlist(fuera), previas)
     )
   })
+  .mruta_registrar_salidas(sid, cid, envios)
   apr <- tryCatch(.cmail_apr_modelo(campaign, .cmail_apr_eventos(.cmail_apr_almacen(session), cid)),
                   error = function(e) NULL)
   prueba <- tryCatch(.cmail_prueba_modelo(session, campaign)$ultima, error = function(e) NULL)
@@ -409,6 +426,7 @@ collection_mail_ruta_estado <- function(sid, campaign_id = NULL, red = TRUE) {
                                                      if (conectado && isTRUE(red)) key)),
     aprobacion = if (is.null(apr)) NULL else list(estado = apr$estado, aprobado_en = apr$aprobado_en),
     prueba = prueba,
-    seguimiento = list(tag = .metq_respondio(session, campaign, cfg$tag), ultima_at = .mseg_chr(cfg$ultima_at))
+    seguimiento = list(tag = .metq_respondio(session, campaign, cfg$tag), ultima_at = .mseg_chr(cfg$ultima_at),
+                       archivar = isTRUE(cfg$archivar))
   )
 }

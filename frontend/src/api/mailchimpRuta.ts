@@ -162,7 +162,8 @@ export type EstadoDeLaRuta = {
   ingresos: IngresosPorInvitar | null;
   aprobacion: { estado: string; aprobado_en: string } | null;
   prueba: unknown;
-  seguimiento: { tag: string; ultima_at: string };
+  /** `archivar`: el ajuste del estudio que se cambia en Seguimiento. */
+  seguimiento: { tag: string; ultima_at: string; archivar: boolean };
 };
 
 const ESTADOS_MC: readonly EstadoEnMailchimp[] = ["save", "paused", "schedule", "sending", "sent", "borrado", "desconocido"];
@@ -341,7 +342,7 @@ export function normalizarEstadoDeLaRuta(raw: unknown): EstadoDeLaRuta {
     ingresos: normalizarIngresos(r.ingresos),
     aprobacion: ap ? { estado: str(ap.estado), aprobado_en: str(ap.aprobado_en) } : null,
     prueba: r.prueba ?? null,
-    seguimiento: { tag: str(se.tag) || "Respondió", ultima_at: str(se.ultima_at) },
+    seguimiento: { tag: str(se.tag) || "Respondió", ultima_at: str(se.ultima_at), archivar: se.archivar === true },
   };
 }
 

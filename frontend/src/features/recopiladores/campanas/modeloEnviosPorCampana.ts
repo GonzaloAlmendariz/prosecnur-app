@@ -10,8 +10,7 @@
 // lugar decide si un envío salió, está listo, previsto o con la fecha pasada.
 
 import type { EnvioDelPlan, PlanDelEstudio } from "../../../api/materialPlanDelEstudio";
-import { MAIL_SEND_AUDIENCES, type MailSendAudience } from "../../../api/materialMail";
-import { ROTULO_DE_AUDIENCIA } from "../correos/modeloEnvios";
+import { aQuienVa } from "../correos/modeloEnvios";
 import { leerFecha } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { filaDelPublico, nombreDelEnvio, type TonoDeHito } from "./modeloPlanDelEstudio";
@@ -87,9 +86,6 @@ const horaDe = (iso: string) => {
   return f ? `${String(f.getHours()).padStart(2, "0")}:${String(f.getMinutes()).padStart(2, "0")}` : "";
 };
 
-const destinatariosDe = (a: string) =>
-  (MAIL_SEND_AUDIENCES as readonly string[]).includes(a) ? ROTULO_DE_AUDIENCIA[a as MailSendAudience] : "";
-
 /** La ronda de un envío del plan: la invitación es la 0; el recordatorio k, la k (`posicion` empieza en 1). */
 function rondaDe(e: EnvioDelPlan): number {
   return e.kind === "invitacion" ? 0 : Math.max(1, e.posicion - 1);
@@ -124,7 +120,7 @@ export function campanasDelPlan(plan: PlanDelEstudio, hoy: string = plan.hoy): P
           enviados: tono === "enviado" ? e.enviados : null,
           entregados: tono === "enviado" ? e.efectividad?.recibieron ?? null : null,
           grupos: e.grupos,
-          destinatarios: e.kind === "invitacion" ? ROTULO_DE_AUDIENCIA.todos : destinatariosDe(e.audiencia),
+          destinatarios: aQuienVa({ kind: e.kind, audience: e.audiencia }, e.plataforma),
           titulos: [],
         };
       })

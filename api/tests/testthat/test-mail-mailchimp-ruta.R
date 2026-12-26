@@ -196,6 +196,42 @@ test_that("el borrador de un envío queda registrado con su estado en Mailchimp;
   expect_identical(collection_mail_ruta_estado(sid)$envios[[1]]$borrador$mailchimp$estado, "borrado")
 })
 
+test_that("lo que Mailchimp ya envió cuenta en la portada y el plan sin esperar a Monitoreo", {
+  sid <- .mr_session(); on.exit(session_delete(sid), add = TRUE)
+  cid <- .mr_cid(sid)
+  collection_mail_template_put(sid, NULL, collection_mail_campaigns_get(sid)$state_revision, campaign_id = cid,
+                               sends = list(list(date = "2026-12-10")))
+  .mruta_registrar_borrador(sid, cid, "invitacion", list(mailchimp_campaign_id = "c0ffee", web_id = "1", recipient_count = 3L,
+                                                         subject = "Hola", edit_url = ""), "lst1")
+  envio <- function() collection_campaigns_conjunto(sid)$publicos[[1]]$envios[[1]]
+  pieza <- function() {
+    r <- collection_campaigns_preparacion(sid, as.Date("2026-12-15"))
+    Filter(function(c) identical(c$id, paste0("correo.", cid)), r$campanas)[[1]]$piezas
+  }
+  expect_identical(envio()$estado, "borrador")
+  expect_identical(pieza()$fecha$clave, "fecha_pasada")
+  srv <- .mr_server(campana = .mr_ok(list(status = "sent", send_time = "2026-12-10T14:00:00+00:00", emails_sent = 3L,
+                                          recipients = list(recipient_count = 3L))))
+  local_mocked_bindings(.connections_token_state = .mr_estado_token, .mc_http = srv$http, .mc_sleep = function(...) NULL)
+  collection_mail_ruta_estado(sid)
+  expect_null(session_get(sid)$monitoreo_mailchimp)
+  e <- envio()
+  expect_identical(e[c("estado", "enviado_at", "enviados")], list(estado = "enviado", enviado_at = "2026-12-10T14:00:00+00:00", enviados = 3L))
+  expect_false(identical(pieza()$fecha$clave, "fecha_pasada"))
+  # La segunda lectura no vuelve a escribir el proyecto.
+  antes <- session_get(sid)$mail_seguimiento
+  local_mocked_bindings(.mruta_guardar = function(...) stop("escribe otra vez"))
+  collection_mail_ruta_estado(sid)
+  expect_identical(session_get(sid)$mail_seguimiento, antes)
+})
+
+test_that("el recorrido lee el ajuste de archivar que se guarda en Seguimiento", {
+  sid <- .mr_session(); on.exit(session_delete(sid), add = TRUE)
+  expect_true(collection_mail_ruta_estado(sid, red = FALSE)$seguimiento$archivar)
+  collection_mail_seguimiento_config(sid, archivar = FALSE)
+  expect_false(collection_mail_ruta_estado(sid, red = FALSE)$seguimiento$archivar)
+})
+
 test_that("contrato HTTP: rutas del recorrido montadas, el borrador por la ruta de siempre se registra", {
   sid <- .mr_session(); on.exit(session_delete(sid), add = TRUE)
   srv <- .mr_server()
