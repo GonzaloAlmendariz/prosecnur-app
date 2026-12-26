@@ -2,7 +2,7 @@
 # 2026-11-25).
 #
 # Lo que fija este archivo:
-#   1. Un tablero con brecha, filtro y subpregunta, panorama, fortalezas y alertas, línea por nivel y cobertura se
+#   1. Un tablero con brecha, filtro y subpregunta, panorama, puntajes extremos, línea por nivel y cobertura se
 #      publica: cada clave de sus resultados cabe en la lista cerrada. Una clave nueva de un resumen que no esté en la
 #      lista lo pone rojo aquí.
 #   2. "filas" solo viaja como las filas de la brecha; en cualquier otro lugar sigue prohibida (discriminante).

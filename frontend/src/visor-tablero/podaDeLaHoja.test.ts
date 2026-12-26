@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { partesDelSelector, podarSelector } from "../../vite.visor.purga";
+import { clasesDelCodigo, partesDelSelector, podarSelector } from "../../vite.visor.purga";
 
 const viva = (muertas: string[]) => (c: string) => !muertas.includes(c);
 
@@ -25,6 +25,12 @@ describe("poda de la hoja del visor", () => {
   it("quita la parte de primer nivel que exige una clase muerta y conserva las vivas", () => {
     expect(podarSelector(".tb-a > b, .tb-muerta > b, .tb-c", viva(["tb-muerta"]))).toBe(".tb-a > b, .tb-c");
     expect(podarSelector(".tb-muerta, .tb-muerta2 i", viva(["tb-muerta", "tb-muerta2"]))).toBeNull();
+  });
+
+  it("conserva las clases armadas en el código y quita las que solo comparten prefijo con otra", () => {
+    const viva = clasesDelCodigo('a("tb-lista-pie");b(`tb-tono-${x}`);c("tb-lado-"+y);d(`${"tb-ficha"}-titulo`)');
+    for (const c of ["tb-lista-pie", "tb-tono-claro", "tb-lado-izq", "tb-ficha-titulo"]) expect(viva(c)).toBe(true);
+    for (const c of ["tb-lista-cab", "tb-ficha-aviso", "tb-otra"]) expect(viva(c)).toBe(false);
   });
 
   it("nunca deja paréntesis sin pareja", () => {

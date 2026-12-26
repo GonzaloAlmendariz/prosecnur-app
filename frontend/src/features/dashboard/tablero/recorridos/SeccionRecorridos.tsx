@@ -50,7 +50,7 @@ import { focoRetirado, sinPanelRetirado } from "./direccionDeRecorridos";
 import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EditorRecorrido } from "./EditorRecorrido";
 import { datosDeLaFuente, laminaDePartida } from "./laminasDePartida";
-import { titularDelBloque } from "./titularDelBloque";
+import { titularDeLosBloques } from "./titularDelBloque";
 import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
 import { CreadorDeRecorrido, type FormatoNuevo } from "./CreadorDeRecorrido";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
@@ -290,7 +290,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
       />
     );
   } else {
-    const titularDe = (bloque: string): string => titularDelBloque(documento, bloque);
+    const titularDe = titularDeLosBloques(documento);
     // La fila de pestañas va dentro de la rejilla del armado, como la de las páginas en Diseño (mismo marco).
     const pestanas = (
       <PestanasDeRecorridos

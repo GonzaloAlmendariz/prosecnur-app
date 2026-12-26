@@ -10,7 +10,7 @@
 
 #' Fortalezas y alertas: las preguntas más altas y más bajas de un público
 #'
-#' @param vars Referencias de una sola base: `base$*` toma todas sus preguntas de escala.
+#' @param vars Referencias de una sola base (con una base en el estudio, basta el nombre de la pregunta): `base$*` toma todas sus preguntas de escala.
 #' @param corte Códigos de la escala que suman el indicador («4,5»: Top Two Box).
 #' @param corte_etiqueta Nombre del indicador para el pie («Top Two Box»).
 #' @param n Cuántas preguntas van en cada columna.
@@ -30,9 +30,8 @@ p_fortalezas <- function(vars,
   refs <- trimws(as.character(unlist(vars)))
   refs <- refs[!is.na(refs) & nzchar(refs)]
   if (!length(refs)) .plan_spec_abort("p_fortalezas(): declara en `vars` las preguntas de un público (o `base$*`).")
-  if (any(!grepl("\\$", refs))) .plan_spec_abort("p_fortalezas(): cada referencia va como `base$variable` (o `base$*`).")
-  bases <- unique(vapply(refs, function(r) .graficos_ref_parts(r)$source, ""))
-  if (length(bases) != 1L) .plan_spec_abort("p_fortalezas(): las preguntas son de un solo público; vienen de ", paste(bases, collapse = ", "), ".")
+  bases <- .refs_bases_nombradas(refs)   # con una sola base la app guarda la pregunta sin su base
+  if (length(bases) > 1L) .plan_spec_abort("p_fortalezas(): las preguntas son de un solo público. Las elegidas vienen de ", paste(bases, collapse = ", "), ".")
   if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_fortalezas(): `corte` debe traer al menos un código de la escala.")
   k <- suppressWarnings(as.integer(unlist(n))[1])
   if (!is.finite(k) || k < 1L || k > 10L) .plan_spec_abort("p_fortalezas(): `n` va de 1 a 10.")
@@ -61,7 +60,7 @@ p_fortalezas <- function(vars,
   r <- .regla_preguntas_de_elemento(el, sources)
   ind <- r$indicadores
   temas <- r$evaluacion$temas
-  if (!length(temas)) stop("Fortalezas y alertas: la regla no deja ninguna pregunta: ", r$evaluacion$texto, call. = FALSE)
+  if (!length(temas)) stop("Puntajes extremos: la regla no deja ninguna pregunta: ", r$evaluacion$texto, call. = FALSE)
   filas <- ind[match(temas, ind$tema), , drop = FALSE]
   # El rótulo es el de la pregunta, sin el público: la lámina es de uno solo.
   filas$rotulo <- vapply(filas$tema, function(t) {

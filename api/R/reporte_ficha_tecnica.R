@@ -1277,7 +1277,7 @@ if (!exists("%||%", mode = "function")) {
       `Muestra objetivo` = .ficha_tecnica_fmt_int_blank(n_obj),
       `Muestra operativa` = .ficha_tecnica_fmt_int_blank(n_op),
       `Precisión estimada` = if (is.finite(suppressWarnings(as.numeric(precision)))) {
-        paste0("±", .ficha_tecnica_fmt_pct_blank(precision))
+        .ficha_tecnica_fmt_margen(precision, corto = TRUE, media = .cm_general_es_media(params))
       } else {
         ""
       },
@@ -1313,7 +1313,7 @@ if (!exists("%||%", mode = "function")) {
       rep("", length(etiqueta))
     },
     Precisión = vapply(precision, function(x) {
-      if (is.finite(suppressWarnings(as.numeric(x)))) paste0("±", .ficha_tecnica_fmt_pct_blank(x)) else ""
+      .ficha_tecnica_fmt_margen(x, corto = TRUE, media = .cm_general_es_media((comp %||% list())$parametros %||% list()))
     }, character(1)),
     stringsAsFactors = FALSE,
     check.names = FALSE
@@ -1396,12 +1396,12 @@ if (!exists("%||%", mode = "function")) {
   )
   # z, margen de diseño y efecto de diseño previsto: piezas `confianza`, `margen_diseno`, `deff_diseno`.
   z <- if (identical(piezas$confianza$fuente, "calculo")) piezas$confianza$valor$z else summary$z
-  e <- .ficha_consumidor_por_componente(piezas$margen_diseno)
+  e <- unique(vapply(piezas$margen_diseno$valor %||% list(), function(m) .ficha_tecnica_fmt_margen(m$valor, media = isTRUE(m$media)), character(1)))
   deff <- .ficha_consumidor_por_componente(piezas$deff_diseno)
   params_bits <- c(
     if (length(z)) sprintf("valor crítico %s", paste(z, collapse = "/")) else NULL,
     if (length(summary$p)) sprintf("proporción esperada %s", paste(summary$p, collapse = "/")) else NULL,
-    if (length(e)) sprintf("margen de diseño %s", paste(vapply(e, .ficha_tecnica_fmt_pct, character(1)), collapse = "/")) else NULL,
+    if (length(e)) sprintf("margen de diseño %s", paste(e, collapse = " y ")) else NULL,
     if (length(deff)) sprintf("efecto de diseño previsto %s", paste(deff, collapse = "/")) else NULL,
     if (length(summary$oversample_pct)) sprintf("sobremuestra prevista %s", paste(vapply(summary$oversample_pct, function(x) .ficha_tecnica_fmt_pct_blank(x, x), character(1)), collapse = "/")) else NULL
   )
@@ -2177,7 +2177,7 @@ if (!exists("%||%", mode = "function")) {
     )
   }
   margen <- if (!is.null(prevista$valor)) {
-    paste0("±", .ficha_tecnica_fmt_pct(prevista$valor))
+    .ficha_tecnica_fmt_margen(prevista$valor)
   } else {
     "No estimado"
   }
@@ -2416,10 +2416,10 @@ if (!exists("%||%", mode = "function")) {
   # sus encuestas programadas (pieza `precision_prevista`, con su confianza).
   # La frase ya nombra la muestra programada; la precisión no repite la cifra.
   margen_txt <- if (!is.null(prevista$valor) && !is.null(programadas)) {
-    sprintf("la precisión prevista es de ±%s", .ficha_tecnica_fmt_pct(prevista$valor))
+    sprintf("la precisión prevista es de %s", .ficha_tecnica_fmt_margen(prevista$valor))
   } else if (!is.null(prevista$valor)) {
-    sprintf("la precisión prevista con %s encuestas programadas es de ±%s",
-            .ficha_tecnica_fmt_int(prevista$n_programado), .ficha_tecnica_fmt_pct(prevista$valor))
+    sprintf("la precisión prevista con %s encuestas programadas es de %s",
+            .ficha_tecnica_fmt_int(prevista$n_programado), .ficha_tecnica_fmt_margen(prevista$valor))
   } else {
     ""
   }

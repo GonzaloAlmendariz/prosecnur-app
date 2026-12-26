@@ -96,8 +96,8 @@ describe("clasificación de las preguntas de la biblioteca", () => {
   });
 
   it("cuenta las preguntas de cada clase sin las excluidas", () => {
-    expect(cuentasPorClase(fuente, [], ctx)).toEqual({ unica: 10, multiple: 1, escala: 3, numerica: 1, territorial: 2, construida: 4 });
-    expect(cuentasPorClase(fuente, ["A5", "zona_residencia"], ctx)).toMatchObject({ unica: 8, territorial: 1, construida: 3 });
+    expect(cuentasPorClase(fuente, [], ctx)).toEqual({ unica: 9, multiple: 1, escala: 3, numerica: 1, territorial: 2, construida: 4 });
+    expect(cuentasPorClase(fuente, ["A5", "zona_residencia"], ctx)).toMatchObject({ unica: 7, territorial: 1, construida: 3 });
   });
 });
 
@@ -116,8 +116,9 @@ describe("filtros de la biblioteca", () => {
     expect(variablesDe(["territorial", "numerica"])).toEqual(["A4", "A5", "A6_1"]);
   });
 
-  it("sin clase se listan todas", () => {
-    expect(variablesDe([])).toHaveLength(fuente.length);
+  it("sin clase se listan todas, salvo la original de una recodificada", () => {
+    expect(variablesDe([])).toHaveLength(fuente.length - 1);
+    expect(variablesDe([])).not.toContain("A1");
   });
 
   it("la clase se combina con la búsqueda", () => {
@@ -139,7 +140,7 @@ describe("filtros de la biblioteca", () => {
   it("las secciones van con nombre de título; las sin sección, aparte de las construidas del final", () => {
     const g = gruposDePreguntas(fuente, capas, "");
     expect(g.map((x) => [x.seccion, x.preguntas.length])).toEqual([
-      ["Módulo A. Información general", 6],
+      ["Módulo A. Información general", 5],
       ["Módulo B. Uso de TIC", 4],
       ["Variables del marco muestral", 1],
       ["Personas responsables de la crianza", 1],

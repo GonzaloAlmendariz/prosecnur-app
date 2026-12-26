@@ -18,6 +18,7 @@ import { graficadorDisplayName } from "../../graficadorDisplay";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../../store";
 import { useGraficosRegistry } from "../../useGraficosRegistry";
 import { esGraficadorRef } from "./cambioTipoLamina";
+import { faltaPregunta } from "../faltaLamina";
 import { DetalleTipoGrafico } from "./DetalleTipoGrafico";
 import { DialogoSelector } from "./DialogoSelector";
 import { destinoAlCerrarEnDocumento } from "./focoAlCerrar";
@@ -112,6 +113,9 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     if (!encaje.cabe) return encaje.corto ?? encaje.nota ?? "No va en este espacio";
     return faltaParaPregunta(g.name, tipoPregunta);
   };
+  // Sin pregunta la lámina saldría en blanco: el botón espera a que haya una. Los datos que la ranura ya trae valen.
+  const esperaPregunta = (g: GraficadorMetadata): string | null =>
+    faltaPregunta({ graficador: g.name, args: pregunta ? { var: pregunta } : actual?.args ?? {} }, g) ? "Primero se elige la pregunta" : null;
   // La versión que cada tarjeta muestra: la elegida, la actual de la ranura o, con una pregunta, la primera que la admite.
   const versionDe = (e: EntradaGrafico): string => {
     const v = versionDeEntrada(e, ui.candidatoGrafico, entradaActual);
@@ -179,7 +183,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     const meta = metaDe(e, version);
     // Misma versión y misma pregunta: no hay nada que aplicar.
     const nuevaPregunta = preguntaQueCambia(ui.preguntaGrafico, preguntaActual);
-    if (bloqueoDeMeta(meta) || (version === entradaActual && !nuevaPregunta)) return;
+    if (bloqueoDeMeta(meta) || esperaPregunta(meta) || (version === entradaActual && !nuevaPregunta)) return;
     const id = slide.id;
     const previo = actualRetirado ? null : actual;
     const grafico = graficoDeVersion(version, compatibleGraficadorRef(meta, previo), previo);
@@ -334,7 +338,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           version={candidato.versiones.find((v) => v.id === versionCandidata)?.nombre ?? null}
           ranura={rotuloRanura && slots.length > 1 ? `el ${rotuloRanura}` : "este espacio"}
           encaje={encajeEnRanura(metaCandidata.name, slot)}
-          bloqueo={encajeEnRanura(metaCandidata.name, slot).cabe ? bloqueoDeMeta(metaCandidata) : null}
+          bloqueo={encajeEnRanura(metaCandidata.name, slot).cabe ? bloqueoDeMeta(metaCandidata) ?? esperaPregunta(metaCandidata) : null}
           esActual={versionCandidata === entradaActual && (!pregunta || pregunta === preguntaActual)}
           onAplicar={() => aplicar(candidato, versionCandidata)}
           formato={formato}

@@ -24,7 +24,7 @@ import type { Generacion } from "../../../../components/entregables/useGeneracio
 import { BarraDeAvance } from "../../../../components/BarraDeAvance";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Ban, CheckCircle2, Circle, Clock, FileWarning, FolderOpen, Globe2, KeyRound, Lightbulb, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
+import { Ban, CheckCircle2, Circle, Clock, FileWarning, Filter, FolderOpen, Globe2, KeyRound, Lightbulb, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
 import { AccionesDeEnlace } from "./AccionesDeEnlace";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { DestinoDeEnlace, publicacionLista } from "./DestinoDeEnlace";
@@ -40,7 +40,7 @@ import {
   estadoDeEtapa,
   etapasDelDestino,
   fraccionDeEtapa,
-  lineaDelEfecto,
+  lineaDeDosFiltros, lineaDelEfecto,
   plural,
   porcentajeDelArmado,
   sePuedeCancelar,
@@ -101,12 +101,14 @@ export function Revision({ resumen, sinTerminar = [], practicas = [], destino }:
   const pendientes = avisoDeSinTerminar(sinTerminar);
   const sugerencias = filaDeSugerencias(practicas);
   const combinaciones = combinacionesDeFiltros(resumen);
+  const dosFiltros = lineaDeDosFiltros(resumen);
   const filas: { id: string; icono: ReactNode; titulo: string; texto: ReactNode; aviso?: boolean }[] = [
     { id: "destino", icono: destino ? <Globe2 size={16} aria-hidden="true" /> : <FolderOpen size={16} aria-hidden="true" />, titulo: "Destino", texto: destino ?? "Carpeta o zip, junto al proyecto" },
     // Solo se dice al publicar, y solo si falta: es un asunto de la instalación, no del tablero.
     ...(resumen.viaja.visor ? [] : [{ id: "visor", icono: <FileWarning size={16} aria-hidden="true" />, titulo: "Sin página de lectura", texto: "El zip llevará los datos del tablero, sin la página que los abre: esta instalación no la incluye." }]),
     { id: "datos", icono: <ShieldCheck size={16} aria-hidden="true" />, titulo: "Datos personales", texto: "Solo cifras agregadas, sin la base ni respuestas por persona." },
     { id: "cifras", icono: <Users size={16} aria-hidden="true" />, titulo: "Base de las cifras", texto: lineaDelEfecto(resumen.efecto) },
+    ...(dosFiltros ? [{ id: "dos-filtros", icono: <Filter size={16} aria-hidden="true" />, titulo: "Combinación de filtros", texto: dosFiltros }] : []),
     { id: "tiempo", icono: <Clock size={16} aria-hidden="true" />, titulo: "Tiempo estimado", texto: textoDelTiempo(resumen.segundos_estimados) },
     // Un bloque por completar llega al lector con su estado ("Sin cifra elegida"): se avisa, sin impedir publicar.
     ...(pendientes ? [{ id: "sin-terminar", icono: <FileWarning size={16} aria-hidden="true" />, titulo: pendientes.titulo, texto: pendientes.detalle, aviso: true }] : []),

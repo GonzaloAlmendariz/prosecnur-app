@@ -35,7 +35,7 @@
                               indicador = "Top Two Box", nota_base = NULL, decimales = 0L, colores = NULL) {
   rot <- as.character(data[[var_rotulo]]); val <- suppressWarnings(as.numeric(data[[var_valor]]))
   ok <- is.finite(val) & !is.na(rot) & nzchar(trimws(rot))
-  if (!any(ok)) stop("Fortalezas y alertas no tiene preguntas con valor.", call. = FALSE)
+  if (!any(ok)) stop("Puntajes extremos no tiene preguntas con valor.", call. = FALSE)
   orden <- if (!is.null(var_orden) && var_orden %in% names(data)) suppressWarnings(as.numeric(data[[var_orden]])) else seq_along(val)
   rot <- rot[ok]; val <- val[ok]; orden <- orden[ok]
   dec <- suppressWarnings(as.integer(decimales)[1]); if (!is.finite(dec) || dec < 0L) dec <- 0L

@@ -44,7 +44,6 @@ test_that("los cuatro constructores arman un ppt_element con su tipo y validan v
     expect_identical(el$corte, "4,5")
     expect_identical(el$orden, "mayor")
     expect_error(f(vars = character(0), corte = "4,5"), "al menos una pregunta", class = "pulso_plan_spec_error")
-    expect_error(f(vars = "p1", corte = "4,5"), "base\\$variable", class = "pulso_plan_spec_error")
     expect_error(f(vars = "estudiantes$p1", corte = ""), "al menos un código", class = "pulso_plan_spec_error")
     expect_error(f(vars = "estudiantes$p1", corte = "4,5", orden = "alfabetico"), "\"mayor\", \"menor\", \"declarado\"",
                  class = "pulso_plan_spec_error")

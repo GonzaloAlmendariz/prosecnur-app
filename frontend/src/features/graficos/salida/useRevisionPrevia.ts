@@ -11,6 +11,7 @@ import { useAvisosPlanSesion } from "../avisosPlan";
 import { useDeclaracionAplicada } from "../useDeclaracionAplicada";
 import { useAvisosExportacion } from "../avisosExportacion/avisosExportacionStore";
 import { useFijarBase } from "../useFijarBase";
+import { useBasesEscritas, type BasesEscritas } from "./useBasesEscritas";
 import { revisionPrevia, type RevisionPrevia } from "./modeloRevision";
 
 export type ControlRevision = RevisionPrevia & {
@@ -18,6 +19,8 @@ export type ControlRevision = RevisionPrevia & {
   completarColores: (() => void) | null;
   /** Fijar la base de las preguntas que el motor lee de una base sin que el plan lo diga, en todas las láminas. */
   fijarBase: ReturnType<typeof useFijarBase>;
+  /** Láminas con una base escrita que no es la de sus gráficos. */
+  bases: BasesEscritas;
   /** Láminas ya previsualizadas: los avisos del motor llegan con la vista previa de cada una. */
   vistas: number;
   laminasTotales: number;
@@ -34,6 +37,7 @@ export function useRevisionPrevia(): ControlRevision {
   const { avisos: equivalencias } = useDeclaracionAplicada();
   const previos = useAvisosExportacion((s) => s.previos);
   const fijarBase = useFijarBase();
+  const bases = useBasesEscritas();
   const juntarBase = !!fijarBase && fijarBase.laminas > 0;
   const pendientes = colores.pendientes;
   const revision = useMemo(() => revisionPrevia({
@@ -46,10 +50,13 @@ export function useRevisionPrevia(): ControlRevision {
     equivalencias,
     resumidos: juntarBase ? RESUMIDOS : undefined,
   }), [slides, issues, resumenes, pendientes, previos, plan, equivalencias, juntarBase]);
+  // La cifra cuenta láminas: la que ya está en la lista por otro motivo no suma dos veces.
+  const soloPorBase = bases.laminas.filter((b) => !revision.laminas.some((l) => l.id === b.slideId)).length;
   const vistas = slides.filter((s) => resumenes[s.id]).length;
   return {
     ...revision,
-    total: revision.total + (juntarBase ? 1 : 0),
+    total: revision.total + (juntarBase ? 1 : 0) + soloPorBase,
+    bases,
     completarColores: pendientes.length ? colores.completar : null,
     fijarBase: juntarBase ? fijarBase : undefined,
     vistas,

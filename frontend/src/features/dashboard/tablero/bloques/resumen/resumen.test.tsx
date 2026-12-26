@@ -392,7 +392,7 @@ describe("Panorama de públicos", () => {
   });
 });
 
-describe("Fortalezas y alertas", () => {
+describe("Puntajes extremos", () => {
   it("dos columnas en el orden del motor, con la nota de las intermedias", () => {
     expect(resumenDe(bloqueFortalezas())).toBe("fortalezas");
     const crudo = fortalezasCrudo();
@@ -416,7 +416,7 @@ describe("Fortalezas y alertas", () => {
   });
 });
 
-describe("Fortalezas y alertas: acabado", () => {
+describe("Puntajes extremos: acabado", () => {
   it("la cifra dentro de la barra no va en un elemento de cursiva", () => {
     const host = dibujar(bloqueFortalezas(), norm(fortalezasCrudo()));
     expect(host.querySelectorAll("i.tb-fortalezas-relleno")).toHaveLength(0);

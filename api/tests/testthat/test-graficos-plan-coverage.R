@@ -870,8 +870,9 @@ test_that("el filtro de identificadores no alcanza a las preguntas cerradas", {
 })
 
 # Ítem 48 (Arte con la plantilla Informe Pulso): las baterías del plan Pulso llevaban la base en el payload pero suprimida,
-# y las láminas de escala salían sin "Base: 115 encuestas".
-test_that("las baterías del plan Pulso dejan la base en la lámina", {
+# y las láminas de escala salían sin "Base: 115 encuestas". Desde el 24-12-2026 la lámina va sin base escrita: la de la fuente
+# ("Base: 420 encuestas") no es la de cada pregunta, y el motor escribe la de los casos del gráfico.
+test_that("las baterías del plan Pulso dejan que el motor escriba la base en la lámina", {
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)
   escala <- data.frame(list_name = "acu", name = as.character(1:4),
@@ -888,7 +889,7 @@ test_that("las baterías del plan Pulso dejan la base en la lámina", {
                      suggested$plan$slides)
   expect_gt(length(baterias), 0L)
   for (s in baterias) {
-    expect_true(nzchar(.graficos_scalar_chr(s$payload$base, "")))
+    expect_identical(.graficos_scalar_chr(s$payload$base, ""), "")
     expect_false(isTRUE((s$payload$meta %||% list())$suppress_base_placeholder))
   }
 })

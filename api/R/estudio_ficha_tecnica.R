@@ -106,7 +106,10 @@ ESTUDIO_FICHA_FUENTES <- c("ficha_estudio", "calculo", "hojas_ruta", "monitoreo"
   comps <- (calc %||% list())$components %||% list()
   out <- lapply(seq_along(comps), function(i) {
     v <- .estudio_ficha_numero(((comps[[i]] %||% list())$parametros %||% list())[[clave]])
-    if (is.null(v)) NULL else list(componente = .ficha_tecnica_calc_component_label(comps[[i]], i), valor = v)
+    if (is.null(v)) return(NULL)
+    # El margen de una media se declara como parte de la media, no en puntos porcentuales.
+    es_media <- clave == "e" && .cm_general_es_media((comps[[i]] %||% list())$parametros)
+    c(list(componente = .ficha_tecnica_calc_component_label(comps[[i]], i), valor = v), if (es_media) list(media = TRUE))
   })
   Filter(Negate(is.null), out)
 }

@@ -175,8 +175,9 @@ calc_muestra_alumnos_por_ch <- function(aula_frame, frame_hash = NA_character_) 
 }
 
 # Firma semántica estable de la decisión. El orden de las claves JSON no tiene
-# significado; una forma ausente sí difiere de una decisión confirmada. Esta
-# misma firma gobierna el autosave, los jobs de Aulas y la frescura en React.
+# significado; una forma ausente sí difiere de una decisión confirmada, pero no
+# de una en blanco (`.cm_alumnos_por_ch_firma_para_comparar`). Esta misma firma
+# gobierna el autosave, los jobs de Aulas y la frescura en React.
 .cm_alumnos_por_ch_decision_signature <- function(decision) {
   normalized <- .cm_alumnos_por_ch_normalize_decision(decision)
   if (is.null(normalized)) return(NULL)
@@ -186,6 +187,16 @@ calc_muestra_alumnos_por_ch <- function(aula_frame, frame_hash = NA_character_) 
   }
   normalized$por_facultad <- map
   normalized
+}
+
+# La firma con la que se COMPARAN dos decisiones: una en blanco es una ausente.
+# Un proyecto anterior al contrato no trae la decisión y el guardado se la añade
+# vacía; leer esa diferencia como un cambio borraba el tamaño, el margen y la
+# distribución al escribir una nota. La firma que se guarda no cambia, para no
+# invalidar las corridas que ya la llevan en su config.
+.cm_alumnos_por_ch_firma_para_comparar <- function(decision) {
+  if (.cm_alumnos_por_ch_decision_en_blanco(decision)) return(NULL)
+  .cm_alumnos_por_ch_decision_signature(decision)
 }
 
 .cm_alumnos_por_ch_estudio_decision <- function(estudio) {
@@ -199,8 +210,8 @@ calc_muestra_alumnos_por_ch <- function(aula_frame, frame_hash = NA_character_) 
 
 .cm_alumnos_por_ch_decision_changed <- function(previous, current) {
   !identical(
-    .cm_alumnos_por_ch_estudio_decision(previous),
-    .cm_alumnos_por_ch_estudio_decision(current)
+    .cm_alumnos_por_ch_firma_para_comparar(.cm_alumnos_por_ch_estudio_decision(previous)),
+    .cm_alumnos_por_ch_firma_para_comparar(.cm_alumnos_por_ch_estudio_decision(current))
   )
 }
 
@@ -210,8 +221,10 @@ calc_muestra_alumnos_por_ch <- function(aula_frame, frame_hash = NA_character_) 
   } else {
     NULL
   }
-  study_signature <- .cm_alumnos_por_ch_estudio_decision(estudio)
-  config_signature <- .cm_alumnos_por_ch_decision_signature(config_decision)
+  study_signature <- .cm_alumnos_por_ch_firma_para_comparar(
+    .cm_alumnos_por_ch_estudio_decision(estudio)
+  )
+  config_signature <- .cm_alumnos_por_ch_firma_para_comparar(config_decision)
   if (!is.null(study_signature) &&
       !identical(study_signature$schema, .cm_alumnos_por_ch_decision_schema)) {
     return(FALSE)

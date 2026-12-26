@@ -80,6 +80,13 @@ export function estadoDeEntregable(id: EntregableId, state: SessionState | null)
   return state[indicador] === true ? "generado" : "por-generar";
 }
 
+export type FormatoDeBaseFinal = "sav" | "csv" | "xlsx" | "respuestas";
+
+/** El estado de un formato de la base final: su archivo está o no junto al proyecto. */
+export function estadoDelFormato(formato: FormatoDeBaseFinal, state: SessionState | null): EstadoDeEntregable {
+  return state?.entregables_en_carpeta?.[`base-final.${formato}`]?.archivo ? "generado" : null;
+}
+
 /** El archivo más reciente de este entregable en Entregables/Procesamiento junto al proyecto, si lo hay. */
 export function archivoEnCarpeta(id: EntregableId, state: SessionState | null): { archivo: string; fecha: string } | null {
   const a = state?.entregables_en_carpeta?.[id];

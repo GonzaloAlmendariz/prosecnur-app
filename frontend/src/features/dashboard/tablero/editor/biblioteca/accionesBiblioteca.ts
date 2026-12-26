@@ -31,7 +31,21 @@ import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
  */
 export function tamanoDeAlta(b: Pick<Bloque, "tipo" | "aspecto" | "posicion">): { ancho: number; alto: number } {
   const m = tamanoMinimoDelBloque(b);
-  return tamanoPermitido(b.tipo, Math.max(b.posicion.ancho, m.ancho), Math.max(b.posicion.alto, m.alto));
+  const ancho = Math.max(b.posicion.ancho, m.ancho);
+  return tamanoPermitido(b.tipo, ancho, Math.max(b.posicion.alto, m.alto + filaDelTitulo(b, ancho)));
+}
+
+/** Letras del título que entran en una línea por cada columna de la rejilla, en una página de 1200 px. */
+const LETRAS_POR_COLUMNA = 11;
+
+/**
+ * Una cifra destacada con el título en dos líneas pide una fila más: en su mínimo de 3 la cifra tocaba el borde y su
+ * base quedaba fuera de la tarjeta. Los demás tipos nacen con alto de sobra para dos líneas.
+ */
+function filaDelTitulo(b: Pick<Bloque, "tipo" | "aspecto">, ancho: number): number {
+  if (b.tipo !== "cifra") return 0;
+  const titulo = typeof b.aspecto.titulo === "string" ? b.aspecto.titulo.trim() : "";
+  return titulo.length > ancho * LETRAS_POR_COLUMNA ? 1 : 0;
 }
 
 /** El bloque con el tamaño de alta en su posición. */

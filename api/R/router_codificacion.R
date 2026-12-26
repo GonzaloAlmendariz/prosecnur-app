@@ -2143,6 +2143,7 @@ attr(.codif_apply_job_runner, "prosecnur_job_function_name") <- ".codif_apply_jo
     data_adapt_path <- file.path(s$dir, "downloads",
       sprintf("data_codificacion_%s.xlsx", uuid::UUIDgenerate()))
     openxlsx::write.xlsx(data_adapt_df, file = data_adapt_path, overwrite = TRUE)
+    xlsx_quitar_relaciones_huerfanas(data_adapt_path)
 
     target_base <- as.character(base_name %||% codif_source_active(sid) %||% "")
     job_id <- job_submit(

@@ -108,6 +108,46 @@ jobs:
     if: needs.precheck.outputs.skip_gate != 'true'
     uses: ./.github/workflows/quality.yml
 
+  # Compila una vez las funciones del motor, que viajan en los dos instaladores
+  # (packaging/compilar-motor.R). Usa la librería exacta que quality.yml deja en
+  # caché. Si falla, la corrida lo muestra en rojo y los instaladores salen igual:
+  # los builds no exigen su éxito y el motor se instala sin compilar, como antes.
+  motor:
+    name: Motor compilado
+    needs: [precheck, quality]
+    if: >-
+      always()
+      && needs.precheck.result == 'success'
+      && (needs.quality.result == 'success'
+          || (needs.precheck.outputs.skip_gate == 'true'
+              && needs.quality.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
+        with:
+          r-version: ${{ env.R_VERSION }}
+
+      - name: Restore exact R library
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/Library
+          key: r-library-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+          fail-on-cache-miss: true
+
+      - name: Compile engine
+        run: Rscript packaging/compilar-motor.R api dist.nosync/motor
+
+      - name: Save compiled engine (caché de la corrida)
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          key: motor-${{ github.sha }}-${{ github.run_id }}
+          path: dist.nosync/motor
+
   # El bundle Windows se arma en Linux: no contiene módulos nativos propios y
   # NSIS resulta más estable aquí. Stable agrega una verificación Authenticode
   # separada; el workflow no crea ni presupone secretos de firma.
@@ -119,7 +159,7 @@ jobs:
   # flujo normal Quality queda SKIPPED y el build arranca igual de inmediato.
   build-windows:
     name: Build Windows
-    needs: [precheck, quality]
+    needs: [precheck, quality, motor]
     if: >-
       always()
       && needs.precheck.result == 'success'
@@ -168,6 +208,12 @@ jobs:
         with:
           path: dist.nosync/windows-cache
           key: r-win-cache-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+
+      - name: Restore compiled engine
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          key: motor-${{ github.sha }}-${{ github.run_id }}
+          path: dist.nosync/motor
 
       - name: Install pnpm dependencies
         run: |
@@ -257,7 +303,7 @@ jobs:
 
   build-mac:
     name: Build macOS (arm64 + x64)
-    needs: [precheck, quality]
+    needs: [precheck, quality, motor]
     if: >-
       always()
       && needs.precheck.result == 'success'
@@ -297,6 +343,12 @@ jobs:
         with:
           path: dist.nosync/mac-cache
           key: r-mac-cache-${{ env.R_VERSION }}-${{ hashFiles('api/renv.lock') }}
+
+      - name: Restore compiled engine
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          key: motor-${{ github.sha }}-${{ github.run_id }}
+          path: dist.nosync/motor
 
       - name: Install pnpm dependencies
         run: |

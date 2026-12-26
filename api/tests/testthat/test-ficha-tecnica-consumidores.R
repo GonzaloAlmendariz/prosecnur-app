@@ -56,12 +56,12 @@ test_that("acnur_acg: márgenes y efectos de diseño con nombre propio, cifras d
   x <- .ftc_textos(.ftc_cfg_export(sid))
   nivel <- x$ft$nivel_representatividad
   pp <- p$precision_prevista$valor
-  expect_match(nivel, sprintf("Para la muestra programada inicial de %s entrevistas, la precisión prevista es de ±%s",
-                              .ficha_tecnica_fmt_int(pp$n_programado), .ficha_tecnica_fmt_pct(pp$valor)), fixed = TRUE)
+  expect_match(nivel, sprintf("Para la muestra programada inicial de %s entrevistas, la precisión prevista es de %s",
+                              .ficha_tecnica_fmt_int(pp$n_programado), .ficha_tecnica_fmt_margen(pp$valor)), fixed = TRUE)
   expect_false(grepl("margen de error total estimado", nivel, fixed = TRUE))
   ml <- p$margen_logrado$valor
-  expect_match(nivel, sprintf("El margen con la muestra lograda, de %s casos, es de ±%s",
-                              .ficha_tecnica_fmt_int(ml$n), .ficha_tecnica_fmt_pct(ml$valor)), fixed = TRUE)
+  expect_match(nivel, sprintf("El margen con la muestra lograda, de %s casos, es de %s",
+                              .ficha_tecnica_fmt_int(ml$n), .ficha_tecnica_fmt_margen(ml$valor)), fixed = TRUE)
   prec <- x$ft$subtables$tamano_de_la_muestra$data
   expect_true("Precisión prevista" %in% names(prec))
   expect_false("Margen de error estimado" %in% names(prec))
@@ -72,9 +72,8 @@ test_that("acnur_acg: márgenes y efectos de diseño con nombre propio, cifras d
   cfg <- .ftc_cfg_export(sid)
   cfg$ficha_tecnica$hojas_ruta_context <- NULL
   calc_nivel <- .ftc_textos(cfg)$ft$nivel_representatividad
-  e <- vapply(p$margen_diseno$valor, `[[`, 0, "valor")
   d <- vapply(p$deff_diseno$valor, `[[`, 0, "valor")
-  expect_match(calc_nivel, paste0("margen de diseño ", paste(vapply(e, .ficha_tecnica_fmt_pct, ""), collapse = "/")), fixed = TRUE)
+  expect_match(calc_nivel, paste0("margen de diseño ", paste(unique(vapply(p$margen_diseno$valor, function(m) .ficha_tecnica_fmt_margen(m$valor), "")), collapse = " y ")), fixed = TRUE)
   expect_match(calc_nivel, paste0("efecto de diseño previsto ", paste(d, collapse = "/")), fixed = TRUE)
   expect_false(grepl("efecto de diseño [0-9]", calc_nivel))
   expect_false(grepl("margen de error [0-9]", calc_nivel))
@@ -139,4 +138,11 @@ test_that("con un .pulso externo como contexto, las piezas son las de ese contex
   expect_false(.ficha_consumidor_contexto_propio(cfg$ficha_tecnica))
   expect_null(.ficha_consumidor_cfg_export(sid, cfg)$ficha_tecnica$estudio_ficha)
   expect_true(.ficha_consumidor_contexto_propio(list(hojas_ruta_context = list(a = 1))))
+})
+
+test_that("un margen se escribe con un decimal y en puntos porcentuales, sin confundirse con el del diseño", {
+  expect_identical(.ficha_tecnica_fmt_margen(0.0454), "±4.5 puntos porcentuales")
+  expect_identical(.ficha_tecnica_fmt_margen(0.05, corto = TRUE), "±5.0 pp")
+  expect_identical(.ficha_tecnica_fmt_margen(0.05, media = TRUE), "±5.0 % de la media")
+  expect_identical(.ficha_tecnica_fmt_margen(NA), "")
 })

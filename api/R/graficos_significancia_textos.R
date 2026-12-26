@@ -44,11 +44,16 @@
     length(regla$conglomerado) > 0L && nzchar(as.character(regla$conglomerado)[1])
 }
 
+#' ¿La muestra es por conglomerados y la base no trae la columna? (`.sig_marcar_sin_conglomerado`)
+#' @keywords internal
+.sig_falta_conglomerado <- function(regla) isTRUE(attr(regla, "sin_conglomerado_del_diseno")) && !.sig_por_conglomerado(regla)
+
 #' Nombre de la prueba de la regla en minúscula, para insertar en una frase ("la prueba de Rao-Scott por aula")
 #' @keywords internal
 .sig_nombre_prueba <- function(regla) {
   if (.sig_sin_prueba(regla)) return("sin prueba de significancia")
   if (.sig_por_conglomerado(regla)) return(paste0("Rao-Scott por ", .sig_nombre_conglomerado(regla$conglomerado)))
+  if (.sig_falta_conglomerado(regla)) return("prueba sin considerar las manzanas o las aulas")
   if (identical(regla$prueba, "rao_scott")) return("prueba con la varianza del diseño")
   "prueba z"
 }
@@ -77,6 +82,8 @@
   }
   prueba <- if (.sig_por_conglomerado(regla)) {
     paste0("Rao-Scott por ", .sig_nombre_conglomerado(regla$conglomerado))
+  } else if (.sig_falta_conglomerado(regla)) {
+    "Prueba sin considerar las manzanas o las aulas, que la base no trae"
   } else if (identical(regla$prueba, "rao_scott")) {
     "Prueba con la varianza del diseño"
   } else {
@@ -238,7 +245,9 @@
     )
     return(paste(lineas, collapse = "\n\n"))
   }
-  prueba <- if (!.sig_por_conglomerado(regla) && identical(regla$prueba, "rao_scott")) {
+  prueba <- if (.sig_falta_conglomerado(regla)) {
+    "una prueba que no considera las manzanas o las aulas, porque la base no las trae, y puede marcar diferencias de más"
+  } else if (!.sig_por_conglomerado(regla) && identical(regla$prueba, "rao_scott")) {
     "una prueba con la varianza del diseño de la muestra"
   } else if (identical(regla$prueba, "rao_scott")) {
     sprintf(paste0("la prueba de Rao-Scott, que considera que las personas fueron encuestadas por %s y que quienes ",

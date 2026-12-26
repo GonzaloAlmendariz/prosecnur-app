@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { nombreVisibleDelProyecto } from "../../../api/workspace";
 import { useOptionalSession } from "../../../lib/SessionContext";
 import { useOptionalProjectShell } from "../../project/ProjectShell";
 import { preguntaDeLamina } from "../laminas/modeloMaqueta";
@@ -32,14 +33,16 @@ export function useEjemploDelEstudio(): EjemploLamina {
   const sesion = sesionCtx?.state?.session_id;
   const scope = useGraficosReportScope(useLocation().search);
 
+  // El nombre que muestra la cabecera (el de la Ficha del estudio), no el del archivo: es el que lleva la portada.
+  const nombreDelEstudio = shell ? nombreVisibleDelProyecto(shell.project.status) : null;
   const titulos = useMemo(() => {
     const portada = slides.find((s) => s.tipo === "p_slide_portada");
     const seccion = slides.find((s) => s.tipo === "p_slide_seccion");
     return {
-      portada: texto((portada?.payload as Record<string, unknown> | undefined)?.titulo) ?? texto(shell?.project.status.name),
+      portada: texto((portada?.payload as Record<string, unknown> | undefined)?.titulo) ?? texto(nombreDelEstudio),
       seccion: texto((seccion?.payload as Record<string, unknown> | undefined)?.titulo),
     };
-  }, [slides, shell?.project.status.name]);
+  }, [slides, nombreDelEstudio]);
 
   const candidatas = useMemo(() => {
     const refs = slides.map(preguntaDeLamina).filter((r): r is string => !!r);

@@ -18,7 +18,7 @@
 #' @keywords internal
 .graficos_formato_base_semantica_filtrada <- function(sid, ref, filtros, base_activa = "default", cache = new.env(parent = emptyenv())) {
   partes <- .graficos_ref_parts(ref)
-  fuente <- if (nzchar(partes$source)) partes$source else .graficos_scalar_chr(base_activa, "default")
+  fuente <- .graficos_formato_base_fuente(sid, partes$source, base_activa, cache)
   # Llena el caché del contexto y de las variables de la fuente (graficos_formato_base.R).
   if (is.null(.graficos_formato_base_semantica(sid, ref, base_activa, cache))) return(NULL)
   entrada <- cache[[paste0("ctx:", fuente)]]
