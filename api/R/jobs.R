@@ -149,6 +149,11 @@ job_submit <- function(sid,
     if (!exists(".jobs_verificar_firma", envir = ns_job, inherits = FALSE)) {
       if (identical(.__job_firma__$origen, "fuente")) stop("El trabajo cargó un prosecnurapp instalado anterior a la fuente del servidor. Define PULSO_API_DIR.", call. = FALSE)
     } else get(".jobs_verificar_firma", envir = ns_job)(get(".jobs_firma_paquete", envir = ns_job)(), .__job_firma__)
+    # Una función definida dentro de un endpoint llegó atada al paquete que había al deserializarla; si el bootstrap cargó otro
+    # encima, se ata al vigente (jobs_fuente_paquete.R).
+    if (exists(".jobs_atar_al_paquete", envir = ns_job, inherits = FALSE)) {
+      .__job_inner_func__ <- get(".jobs_atar_al_paquete", envir = ns_job)(.__job_inner_func__, ns_job)
+    }
     job_function_name <- attr(.__job_inner_func__, "prosecnur_job_function_name", exact = TRUE)
     if (!is.null(job_function_name) && nzchar(as.character(job_function_name)[1])) {
       fresh_func <- tryCatch(

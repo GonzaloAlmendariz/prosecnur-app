@@ -57,3 +57,29 @@
   }
   invisible(TRUE)
 }
+
+#' Ata la función de un trabajo al paquete vigente del worker
+#'
+#' callr deserializa la función ANTES del bootstrap y la deja apuntando al prosecnurapp instalado. Si el bootstrap carga la
+#' fuente encima, ese primer paquete queda descargado y sus funciones buscan los archivos de `inst/` en `api/`, donde no están:
+#' el material por encuestador salía sin logo. Solo cambia el eslabón que apunta a un prosecnurapp que ya no es el vigente.
+#' @param func Función del trabajo.
+#' @param ns Espacio de nombres vigente.
+#' @keywords internal
+.jobs_atar_al_paquete <- function(func, ns = asNamespace("prosecnurapp")) {
+  otro <- function(e) isNamespace(e) && !identical(e, ns) && identical(unname(getNamespaceName(e)), "prosecnurapp")
+  e <- environment(func)
+  if (is.null(e)) return(func)
+  if (otro(e)) {
+    environment(func) <- ns
+    return(func)
+  }
+  while (!identical(e, emptyenv()) && !identical(e, globalenv()) && !isNamespace(e)) {
+    if (otro(parent.env(e))) {
+      parent.env(e) <- ns
+      break
+    }
+    e <- parent.env(e)
+  }
+  func
+}
