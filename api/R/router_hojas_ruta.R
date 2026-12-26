@@ -986,17 +986,11 @@ mount_hojas_ruta <- function(pr) {
       )
       cfg_path <- job_save_rds(sid, "hojas_ruta_config", cfg)
       sample_path <- job_save_rds(sid, "hojas_ruta_sample_snapshot", sample_override)
-      api_path <- .app_api_dir()
 
       job_id <- job_submit(
         sid = sid,
         kind = "hojas_ruta.manual_replacements_pdf",
-        func = function(cfg_path, api_path, sample_path, titular_ids, replacements_per_titular, result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+        func = function(cfg_path, sample_path, titular_ids, replacements_per_titular, result_path, progress_path = NULL) {
           cfg <- readRDS(cfg_path)
           sample <- readRDS(sample_path)
           hojas_ruta_generar_reemplazos_manual_pdf(
@@ -1010,7 +1004,6 @@ mount_hojas_ruta <- function(pr) {
         },
         args = list(
           cfg_path = cfg_path,
-          api_path = api_path,
           sample_path = sample_path,
           titular_ids = titular_ids,
           replacements_per_titular = replacements_per_titular
@@ -1085,19 +1078,13 @@ mount_hojas_ruta <- function(pr) {
       } else {
         job_save_rds(sid, "hojas_ruta_sample_snapshot", sample_override)
       }
-      api_path <- .app_api_dir()
       # El job no tiene sesión: el personal de las fichas se resuelve aquí y viaja ya listo.
       personal_fichas <- collection_territorial_personal_de_fichas(sid)
 
       job_id <- job_submit(
         sid = sid,
         kind = "hojas_ruta.generate",
-        func = function(cfg_path, api_path, sample_path = NULL, personal_fichas = list(), result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+        func = function(cfg_path, sample_path = NULL, personal_fichas = list(), result_path, progress_path = NULL) {
           cfg <- readRDS(cfg_path)
           sample_override <- if (!is.null(sample_path) && file.exists(sample_path)) readRDS(sample_path) else NULL
           # El engine (congelado) no recibe el personal por argumento: el worker es un proceso por job y
@@ -1110,7 +1097,7 @@ mount_hojas_ruta <- function(pr) {
             sample_override = sample_override
           )
         },
-        args = list(cfg_path = cfg_path, api_path = api_path, sample_path = sample_path,
+        args = list(cfg_path = cfg_path, sample_path = sample_path,
                     personal_fichas = personal_fichas),
         result_filename = .export_filename(sid, "hojas_ruta_zip", "zip"),
         on_complete = function(j) {

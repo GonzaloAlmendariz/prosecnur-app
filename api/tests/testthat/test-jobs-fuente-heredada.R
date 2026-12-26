@@ -60,3 +60,23 @@ test_that("el servidor empaquetado (instalado) con un worker que carga la fuente
   expect_silent(.jobs_verificar_firma(worker, padre))
   expect_error(.jobs_verificar_firma(padre, worker), "instalado")
 })
+
+test_that("la función de un endpoint encuentra los archivos del paquete aunque el worker cargue la fuente sobre el instalado", {
+  skip_if_not_installed("callr")
+  skip_if(!nzchar(system.file(package = "prosecnurapp", lib.loc = .libPaths())), "no hay un paquete instalado")
+  on.exit(jobs_kill_all(), add = TRUE)
+  # Sin verificador, el worker carga la fuente sobre el instalado, como en la app de Windows.
+  testthat::local_mocked_bindings(.jobs_verificador_portatil = function() NULL, .package = "prosecnurapp")
+  func <- eval(quote(function() list(logo = .pulso_pdf_logo_path())), new.env(parent = asNamespace("prosecnurapp")))
+  job <- .jf_esperar(job_submit(sid = session_create(), kind = "unit.logo", func = func))
+  expect_equal(job$status, "done")
+  expect_true(isTRUE(file.exists(job$result_data$logo)))
+})
+
+test_that("ningún trabajo vuelve a cargar el paquete: ya lo hizo el bootstrap", {
+  dir_r <- testthat::test_path("..", "..", "R")
+  skip_if(!dir.exists(dir_r), "sin la fuente a mano")
+  archivos <- setdiff(list.files(dir_r, "\\.R$", full.names = TRUE), file.path(dir_r, c("jobs.R", "router_sistema.R")))
+  carga <- Filter(function(f) any(grepl("^[^#]*(pkgload|devtools)::load_all\\(", readLines(f, warn = FALSE, encoding = "UTF-8"))), archivos)
+  expect_identical(basename(carga), character(0))
+})
