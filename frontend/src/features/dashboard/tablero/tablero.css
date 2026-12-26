@@ -351,6 +351,23 @@
   margin-left: auto;
 }
 
+/* Con un bloque elegido, sus acciones y las de la página no caben juntas en una columna angosta: los botones del extremo
+   quedan en su ícono, con su nombre para el lector y en la ayuda. Sin selección conservan el texto. */
+.tablero-zonas .tablero-lienzo { container: lienzo / inline-size; }
+
+@container lienzo (max-width: 960px) {
+  .tablero-barra-lienzo-sel:not(.is-pagina) ~ .tablero-barra-lienzo-extremo .tablero-acomodar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tablero-barra-lienzo-sel:not(.is-pagina) ~ .tablero-barra-lienzo-extremo :is(.tablero-sin-terminar-texto, .tablero-practicas-texto) { display: none; }
+  .tablero-barra-lienzo-sel:not(.is-pagina) ~ .tablero-barra-lienzo-extremo :is(.tablero-sin-terminar-cifra, .tablero-practicas-cifra) { display: inline; }
+}
+
 /* Dos botones con borde nunca van pegados. */
 .tablero-barra-lienzo-extremo > .tablero-acomodar + .tablero-acomodar { margin-left: var(--pulso-space-1); }
 

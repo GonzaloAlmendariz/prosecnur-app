@@ -332,7 +332,8 @@ body.tb-pres-abierta {
   color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
 }
 
-.tb-pres-expositor span {
+/* Los rótulos del panel, no los textos de la escena que va en miniatura: esos conservan su color. */
+.tb-pres-expositor span:not(.tb-pres-sig-caja *) {
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
   color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);

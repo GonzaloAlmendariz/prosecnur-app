@@ -23,6 +23,7 @@ import { PestanaPreguntas } from "./PestanaPreguntas";
 import { PestanaTerritorio } from "./PestanaTerritorio";
 import "./datos.css";
 import { chipsDeDatos } from "./chipsDeDatos";
+import { useUnionesDeAnalitica } from "./useUnionesDeAnalitica";
 import { MarcoDePestanas } from "./MarcoDePestanas";
 import { normalizarToken } from "../../../../lib/navegacion/direccion";
 import { Database } from "../../../../vendor/lucide-react";
@@ -85,6 +86,8 @@ export function SeccionDatos({ tablero, fuente: fuenteDelTablero, cargandoFuente
   const fuente = bases.varias ? deLaBase : fuenteDelTablero;
   const sinBase = useTableroStore((s) => s.sinBase);
   const sinPreparar = bases.varias && fuenteDelTablero?.por_base[base]?.preparada === false;
+  const uniones = useUnionesDeAnalitica(pestana === "agrupaciones");
+  const listasUnidas = uniones.estado === "cargando" ? null : uniones.estado === "listo" ? uniones.listas : {};
   let cuerpo;
   if (cargandoFuente) cuerpo = <LoadingBlock label="Leyendo las preguntas del estudio" />;
   else if (sinPreparar) cuerpo = <ErrorBlock label={`La base ${bases.rotulo(base)} no está preparada`} causa={fuenteDelTablero?.por_base[base]?.mensaje ?? "Prepárala en Analítica para usar sus preguntas en el tablero."} />;
@@ -92,7 +95,7 @@ export function SeccionDatos({ tablero, fuente: fuenteDelTablero, cargandoFuente
   else if (!fuente && sinBase) cuerpo = <EmptyState icon={<Database size={20} aria-hidden="true" />} title="El estudio todavía no tiene base preparada" hint="Las preguntas del tablero salen de la base que se prepara en Procesamiento, sección Analítica." />;
   else if (!fuente) cuerpo = <ErrorBlock label="No se pudieron leer las preguntas del estudio" causa={errorDeFuente ?? "El estudio no tiene base preparada."} />;
   else if (pestana === "filtros") cuerpo = <PestanaFiltros tablero={tablero} fuente={fuente} />;
-  else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} />;
+  else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} uniones={uniones} />;
   else if (pestana === "minimo") cuerpo = <PestanaMinimo tablero={tablero} fuente={fuente} />;
   else if (pestana === "territorio") cuerpo = <PestanaTerritorio tablero={tablero} fuente={fuente} />;
   else cuerpo = <PestanaPreguntas tablero={tablero} fuente={fuente} />;
@@ -104,7 +107,7 @@ export function SeccionDatos({ tablero, fuente: fuenteDelTablero, cargandoFuente
         pestanas={TABLERO_PESTANAS_DATOS}
         activa={pestana}
         onPestana={onPestana}
-        chips={fuente ? chipsDeDatos(pestana, tablero, fuente, base) : undefined}
+        chips={fuente ? chipsDeDatos(pestana, tablero, fuente, base, listasUnidas) : undefined}
         control={bases.varias ? (
           <span className="tablero-paginas-base">
             <Database size={14} aria-hidden="true" />

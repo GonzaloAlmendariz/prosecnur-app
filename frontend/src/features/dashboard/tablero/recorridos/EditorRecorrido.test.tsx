@@ -124,7 +124,7 @@ describe("vista de armado", () => {
   it("Encuadre: pulsar un bloque de la miniatura lo suma a la escena y recompone a tres", () => {
     montar();
     const plano = host.querySelector(".tablero-arm-plano");
-    const apagado = [...(plano?.querySelectorAll<HTMLButtonElement>('button[aria-pressed="false"]') ?? [])][0];
+    const apagado = [...(plano?.querySelectorAll<HTMLButtonElement>('button[role="switch"][aria-checked="false"]') ?? [])][0];
     act(() => apagado.click());
     expect(escenaActual().encuadre.bloques.length).toBe(3);
     expect(escenaActual().composicion).toBe("tres-principal");
@@ -155,8 +155,8 @@ describe("vista de armado", () => {
     montar();
     act(() => boton("Fundido").click());
     expect(escenaActual().movimiento.llegada).toBe("fundido");
-    const interruptor = host.querySelector<HTMLButtonElement>('[role="switch"]');
-    expect(interruptor).not.toBeNull();
+    const interruptor = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((x) => !x.closest(".tablero-arm-plano"));
+    expect(interruptor).toBeDefined();
     act(() => interruptor?.click());
     expect(escenaActual().movimiento.por_partes).toBe(false);
   });

@@ -218,6 +218,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
                 data-qa-geometry-member=""
                 data-n={i + 1}
                 data-alinear={alinear}
+                data-vertical={alinear !== "centro" ? undefined : p.y < 50 ? "arriba" : "abajo"}
                 style={{ left: `${p.x}%`, top: `${p.y}%`, maxWidth: alinear === "centro" ? "60%" : `calc(${(alinear === "derecha" ? p.x : 100 - p.x).toFixed(1)}% + var(--tb-radar-holgura))` } as CSSProperties}
                 title={completo}
               >
@@ -346,6 +347,7 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
                   data-qa-geometry-member=""
                   data-n={i + 1}
                   data-alinear={alinear}
+                  data-vertical={alinear !== "centro" ? undefined : p.y < 50 ? "arriba" : "abajo"}
                   style={{ left: `${p.x}%`, top: `${p.y}%`, maxWidth: alinear === "centro" ? "60%" : `calc(${(alinear === "derecha" ? p.x : 100 - p.x).toFixed(1)}% + var(--tb-radar-holgura, 84px))` } as CSSProperties}
                   title={completo}
                 >

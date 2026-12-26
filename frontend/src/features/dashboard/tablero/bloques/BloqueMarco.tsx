@@ -284,7 +284,7 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie, datos }: { bl
         />
       ) : null}
       {conDatos && contexto.entregarImagen ? <BotonDatos resultado={conDatos} entregar={contexto.entregarImagen} encabezado={() => ({ titulo, pie: pieConFiltros() })} /> : null}
-      {permisos.pantalla ? <BotonPantallaCompleta objetivo={celdaDelBloque} /> : null}
+      {permisos.pantalla ? <BotonPantallaCompleta objetivo={celdaDelBloque} ampliar /> : null}
     </div>
   );
 }

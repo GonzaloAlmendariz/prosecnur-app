@@ -9,7 +9,8 @@
 
 import { useRef, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../../modelo/formato";
+import { formatoCasos, formatoEntero } from "../../modelo/formato";
+import { cifraDelIndicador } from "../indicador";
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { casosDelGrupo, tituloDeGrupo } from "../baseDeGrupo";
@@ -30,7 +31,7 @@ const publicable = (c: Celda | null | undefined): c is Celda & { valor: number }
 /** La cifra de una celda: un promedio con dos decimales o el porcentaje; sin cifra, lo que dice la cifra destacada. */
 export function textoDeLaFila(c: Celda | null | undefined, r: Resultado, datos: Pick<DatosComparados, "escala">, contexto: ContextoDeBloque): { texto: string | null; causa: string | null; lector: string } {
   if (publicable(c)) {
-    const texto = datos.escala?.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor);
+    const texto = cifraDelIndicador(c.valor, datos.escala);
     return { texto, causa: null, lector: texto };
   }
   const t = textoDeCifra(c ?? undefined, r, 1, contexto);
