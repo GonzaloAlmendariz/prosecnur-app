@@ -574,3 +574,6 @@ span.tablero-insp-enlace-nombre {
 .tablero-logos-zona-textos > small {
   font-weight: var(--pulso-type-caption-weight);
 }
+
+/* El rótulo de un interruptor pasa a dos líneas en el panel angosto: en una sola se salía de su sección. */
+.tablero-insp-sec .pulso-switch-field-label { white-space: normal; }

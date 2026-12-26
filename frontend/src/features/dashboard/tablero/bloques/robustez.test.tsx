@@ -4,6 +4,9 @@
  * celda demasiado chica. happy-dom no calcula geometría: aquí se fija lo que cada bloque deja en el documento para
  * que la hoja lo acomode (el texto entero en `title`, el número de filas, la degradación declarada).
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -15,7 +18,10 @@ import type { ModoDeVista } from "../modelo/contratoVista";
 import { marcarLoQueNoCabe } from "../vista/Lamina";
 import { dibujoPorCapacidad } from "./capacidadDelBloque";
 import { TIPOS_CON_DIBUJO } from "./CuerpoDelBloque";
-import { cifrasFinalesVisibles, pasoDeNombres } from "./Lineas";
+import { cifrasFinalesVisibles, pasoDeNombres, repartoDeCifrasFinales } from "./Lineas";
+import { arcosDelCuadro, cierreDelAnillo, contornoDeArco } from "./Dona";
+import type { ArcoDibujado } from "./donaConOtras";
+import { EstadoCargando } from "./estados";
 import { componenteDe } from "./registro";
 
 let host: HTMLDivElement;
@@ -216,6 +222,50 @@ describe("cifras finales de las líneas", () => {
   });
   it("un par con otra cifra cerca lleva solo la de arriba", () => {
     expect([...cifrasFinalesVisibles(f([40, 44, 60]))].sort()).toEqual(["s0", "s2"]);
+  });
+  it("con el dibujo medido se separan y se escriben todas, en su orden y cerca de su punto", () => {
+    const y = [...(repartoDeCifrasFinales(f([40, 44, 60, 63]), 10)?.values() ?? [])];
+    expect(y).toHaveLength(4);
+    for (let i = 1; i < y.length; i++) expect(y[i] - y[i - 1]).toBeGreaterThanOrEqual(10 - 1e-9);
+    [40, 44, 60, 63].forEach((v, i) => expect(Math.abs(y[i] - v)).toBeLessThanOrEqual(16));
+  });
+  it("las que ya están separadas no se mueven", () => {
+    expect([...(repartoDeCifrasFinales(f([10, 40, 80]), 10)?.values() ?? [])]).toEqual([10, 40, 80]);
+  });
+  it("si no caben separadas no hay reparto y vale la regla de las que no se pisan", () => {
+    expect(repartoDeCifrasFinales(f([50, 50, 50, 50, 50, 50]), 12)).toBeNull();
+    expect(repartoDeCifrasFinales(f([0, 1, 2, 3]), 12)).toBeNull();
+  });
+});
+
+describe("porciones de la dona y la torta", () => {
+  it("cada porción es un arco propio, de su comienzo a su final, sin trazo discontinuo", () => {
+    expect(contornoDeArco(0, 100, 40)).toBe("M50.000 10.000 A40 40 0 0 1 50.000 90.000 A40 40 0 0 1 50.000 10.000");
+    expect(contornoDeArco(25, 25, 40)).toMatch(/^M90\.000 50\.000 .* 50\.000 90\.000$/);
+  });
+  it("el redondeo se cierra en el trazo y no en la cifra; el hueco de una opción sin cifra se queda, por chico que sea", () => {
+    const con = { estado: "publicable", valor: 0.5 } as const;
+    const arcos = [{ largo: 60 }, { largo: 39.8 }];
+    expect(cierreDelAnillo(arcos, [con, con])).toBeCloseTo(0.2, 6);
+    expect(cierreDelAnillo(arcos, [con, con, { estado: "suprimida", valor: null }])).toBe(0);
+    expect(cierreDelAnillo([{ largo: 60 }, { largo: 35 }], [con, con])).toBe(0);
+    const base = { clave: "", celda: null, i: 0, desde: 0, largo: 0 } as unknown as ArcoDibujado;
+    expect(arcosDelCuadro(["a", "b"], new Map([["a", 60], ["b", 39.8]]), new Map([["a", base], ["b", base]])).map((x) => x.largo)).toEqual([60, 39.8]);
+  });
+});
+
+describe("la barra de filtros fija queda sobre los bloques", () => {
+  it("cada bloque encierra las capas altas de sus barras apiladas", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "bloques.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(hoja).toMatch(/\.tb-bloque \{ position: relative; isolation: isolate; \}/);
+  });
+});
+
+describe("la espera tiene la forma de su bloque", () => {
+  it.each([["barras", 4], ["escala", 4], ["dona", 0], ["mapa_calor", 0], ["cifra", 0]] as const)("%s", (tipo, filas) => {
+    act(() => root.render(<EstadoCargando tipo={tipo} />));
+    expect(host.querySelectorAll(".tb-espera-fila")).toHaveLength(filas);
+    expect(host.querySelector('[aria-busy="true"]')?.textContent).toBe("Cargando cifras");
   });
 });
 

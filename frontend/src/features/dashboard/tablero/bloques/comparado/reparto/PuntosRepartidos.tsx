@@ -131,7 +131,7 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
   const todas = filas.flatMap((x) => [x.total, ...x.textos]).filter((x): x is string => !!x);
   // La cifra más ancha alineada por el punto: la parte de antes más larga y la de después más larga, juntas.
   const emDeCifra = medido ? (Math.max(0, ...todas.map((x) => medir(partirEnElDecimal(x)[0], 700, 100))) + Math.max(0, ...todas.map((x) => medir(partirEnElDecimal(x)[1], 700, 100)))) / 100 : 0;
-  const anchoDelRotulo = medido ? Math.max(0, ...datos.filas.map((f) => medir(f.etiqueta, 400, letra))) : 0;
+  const anchoDelRotulo = medido ? Math.max(0, ...datos.filas.map((f) => medir(f.rotulo ?? f.etiqueta, 400, letra))) : 0;
   const anchoDePalabra = medido ? Math.max(0, ...datos.grupos.flatMap((s) => s.etiqueta.split(/\s+/).map((x) => medir(x, 600, letra)))) : 0;
   const entrada = { ancho, u, columnas: ng, anchoDelRotulo, emDeCifra, anchoDePalabra };
   const inicial = medido ? repartoInicial(geometriaDePuntos({ ...entrada, t: 1 }).graficoEnAmbos, ancho, u) : "ambos";
@@ -279,7 +279,7 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
         return (
           <div key={`${f.codigo ?? "x"}-${f.etiqueta}`} className={`tb-puntos-fila${fuera ? " is-atenuado" : ""}`} data-ancla={f.codigo ?? undefined}>
             <span className="tb-puntos-rot" title={f.etiqueta || undefined}>
-              {f.etiqueta}
+              {f.rotulo ?? f.etiqueta}
             </span>
             <span className="tb-puntos-eje" aria-hidden="true">
               {marcas.map((m) => (

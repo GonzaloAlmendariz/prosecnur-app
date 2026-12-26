@@ -359,13 +359,13 @@
   display: block;
   flex: 1 1 0;
   min-width: 2px;
-  background: var(--pulso-data-seq-5);
+  background: var(--pulso-tablero-seq-5);
 }
 
-.tablero-bib-dist > i[data-i="1"] { background: var(--pulso-data-seq-3); }
-.tablero-bib-dist > i[data-i="2"] { background: var(--pulso-data-seq-4); }
-.tablero-bib-dist > i[data-i="3"] { background: var(--pulso-data-seq-2); }
-.tablero-bib-dist > i[data-i="4"] { background: var(--pulso-data-seq-1); }
+.tablero-bib-dist > i[data-i="1"] { background: var(--pulso-tablero-seq-3); }
+.tablero-bib-dist > i[data-i="2"] { background: var(--pulso-tablero-seq-4); }
+.tablero-bib-dist > i[data-i="3"] { background: var(--pulso-tablero-seq-2); }
+.tablero-bib-dist > i[data-i="4"] { background: var(--pulso-tablero-seq-1); }
 .tablero-bib-dist > i[data-i="5"] { background: var(--pulso-data-seq-0); }
 
 /* Lo que el estudio no publica (opciones con pocos casos) queda en el tono de la pista. */

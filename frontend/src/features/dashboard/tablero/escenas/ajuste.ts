@@ -327,14 +327,19 @@ function dejarFueraLasMenos(slot: HTMLElement, cuerpo: HTMLElement): void {
 
 const animacionesDe = (slot: HTMLElement): Animation[] => (typeof slot.getAnimations === "function" ? slot.getAnimations({ subtree: true }) : []);
 const blancoDe = (a: Animation): Element | null => (a.effect && "target" in a.effect && a.effect.target instanceof Element ? a.effect.target : null);
+/** El nombre de una animación de CSS (`pulso-mov-llena`); `undefined` en las que crea el código. */
+const nombreDeAnimacion = (a: Animation): string | undefined => ("animationName" in a ? String(a.animationName) : undefined);
 
 /**
  * Lleva las animaciones en curso a un paso de su final y devuelve cómo dejarlas donde iban. Una fila que entra
  * desplazada cuenta en el alto que desborda su caja: medida así, ninguna escala entraba, y al abrir la sala o la lectura en
  * una escena con gráfico este se quedaba con la letra menor y la mitad de su lugar vacía. Un paso antes y no el final, que
  * las daría por terminadas.
+ *
+ * Probar escalones esconde filas, y eso cancela sus animaciones: al volver a verse, el navegador crea otras. Moverle el
+ * tiempo a una cancelada la revive en pausa y su barra se queda en cero; quien sigue desde ahí es la que la reemplaza.
  */
-function conLaEntradaTerminada(animaciones: readonly Animation[]): () => void {
+function conLaEntradaTerminada(slot: HTMLElement, animaciones: readonly Animation[]): () => void {
   const movidas: [Animation, CSSNumberish][] = [];
   for (const a of animaciones) {
     const fin = a.effect?.getComputedTiming().endTime;
@@ -344,7 +349,11 @@ function conLaEntradaTerminada(animaciones: readonly Animation[]): () => void {
     movidas.push([a, iba]);
   }
   return () => {
-    for (const [a, iba] of movidas) a.currentTime = iba;
+    const vivas = animacionesDe(slot);
+    for (const [a, iba] of movidas) {
+      const sigue = a.playState !== "idle" ? a : vivas.find((v) => blancoDe(v) === blancoDe(a) && nombreDeAnimacion(v) === nombreDeAnimacion(a));
+      if (sigue) sigue.currentTime = iba;
+    }
   };
 }
 
@@ -356,7 +365,7 @@ function conLaEntradaTerminada(animaciones: readonly Animation[]): () => void {
 export function sinRepetirMovimientos<T>(slot: HTMLElement, medir: () => T): T {
   const enCurso = animacionesDe(slot);
   const antes = new Set(enCurso.map(blancoDe));
-  const seguir = conLaEntradaTerminada(enCurso);
+  const seguir = conLaEntradaTerminada(slot, enCurso);
   const r = medir();
   seguir();
   // Una animación sin fin (la señal de espera) no tiene estado final al que llevarla.
