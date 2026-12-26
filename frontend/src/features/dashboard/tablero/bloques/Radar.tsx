@@ -44,7 +44,9 @@ import { columnasDelCalor } from "./MapaCalor";
 import { escalaDelRadar, rotulosDeLosAnillos } from "./topeDelRadar";
 
 export const MINIMO_DE_EJES = 3;
-const RADIO = 38;
+const RADIO = 44;
+/** A cuántos radios del centro va el nombre de cada eje. */
+const LUGAR_DEL_NOMBRE = 1.1;
 /** Hasta cuántos ejes llevan su nombre en el dibujo; con más, cada eje lleva su número y el nombre va en la lista. */
 const EJES_CON_NOMBRE = 8;
 
@@ -205,7 +207,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
           <RotulosDeAnillos escala={dibujo} porcentaje={escala.tipo === "proporcion"} n={n} />
           {nombres.map((completo, i) => {
             const nm = cortos.get(partes[i].clave) || completo;
-            const p = punto(i, n, 1.18);
+            const p = punto(i, n, LUGAR_DEL_NOMBRE);
             const c = Math.cos(angulo(i, n));
             const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
             return (
@@ -334,7 +336,7 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
             <RotulosDeAnillos escala={dibujo} porcentaje={escala.tipo === "proporcion"} n={n} />
             {nombres.map((completo, i) => {
               const nm = cortos.get(partes[i].clave) || completo;
-              const p = punto(i, n, 1.18);
+              const p = punto(i, n, LUGAR_DEL_NOMBRE);
               const c = Math.cos(angulo(i, n));
               const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
               return (

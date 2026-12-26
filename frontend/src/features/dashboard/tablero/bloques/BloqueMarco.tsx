@@ -398,7 +398,7 @@ export function EstadoSinPregunta({ bloque, modo }: { bloque: Bloque; modo?: Mod
  */
 export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | null) => ReactNode, bloque?: Bloque, modo?: ModoDeVista): ReactNode {
   if (bloque && sinPregunta(bloque)) return <EstadoSinPregunta bloque={bloque} modo={modo} />;
-  if (carga.estado === "cargando") return <EstadoCargando />;
+  if (carga.estado === "cargando") return <EstadoCargando tipo={bloque?.tipo} />;
   if (carga.estado === "error") return <EstadoError mensaje={carga.mensaje} enlace={carga.enlace} />;
   return listo(carga.resultado);
 }

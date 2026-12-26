@@ -43,7 +43,7 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, al
   const enCurso = comparar !== null && pedido !== null;
   const cargaDeGrupos = cargaComparada ?? { estado: "cargando" as const };
   const entrada = { comparado: enCurso, vista: pedido, original: bloque };
-  const listo = enCurso && caja ? datosDelComparado(entrada, cargaDeGrupos, carga, contexto.minimo, contexto.rotulos) : null;
+  const listo = enCurso && caja ? datosDelComparado(entrada, cargaDeGrupos, carga, contexto.minimo, contexto.rotulos, contexto.listas) : null;
   // La forma se elige para el alto declarado: al crecer la fila comparada no cambia de forma (y no oscila).
   const lugarDeForma = caja && altoDeclarado ? { w: caja.w, h: Math.min(caja.h, altoDeclarado) } : caja;
   const deLaRegla = listo && lugarDeForma ? formaDeLosDatos(bloque, listo, lugarDeForma) : null;

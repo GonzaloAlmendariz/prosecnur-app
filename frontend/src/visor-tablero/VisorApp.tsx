@@ -69,7 +69,7 @@ import { RecorridoDelVisor } from "./RecorridoDelVisor";
 import { SalaDesdeLaPagina } from "./SalaDesdeLaPagina";
 import { CopiaDelTablero } from "./CopiaDelTablero";
 import { useGeosDeLaPagina } from "./useGeosDeLaPagina";
-import { BotonImprimir, lineaDeFiltros, usePedidoDeImpresion } from "../features/dashboard/tablero/vista/ImpresionDelTablero";
+import { lineaDeFiltros, usePedidoDeImpresion } from "../features/dashboard/tablero/vista/ImpresionDelTablero";
 import { leerCompararDeDireccion, useCompararDelPaquete } from "./compararDelPaquete";
 import { CompararPor } from "../features/dashboard/tablero/vista/CompararPor";
 import { crearRecuerdoDeLaSala } from "./vivoDelPaquete";
@@ -420,8 +420,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           abierto ? null : (
             <AccionesDelTablero
               buscar={conBuscar(tablero.paginas) ? <BuscarEnElTablero paginas={tablero.paginas} tituloDe={tituloDeBusqueda} abrirPagina={elegirPagina} /> : undefined}
-              imprimir={<BotonImprimir preparando={impresion.pedida} alImprimir={impresion.pedir} />}
-              pantalla={<BotonPantallaCompleta objetivo={contenedor} conRotulo />}
+              pantalla={<BotonPantallaCompleta objetivo={contenedor} />}
             />
           )
         }

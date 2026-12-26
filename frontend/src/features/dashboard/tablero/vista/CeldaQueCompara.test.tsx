@@ -115,6 +115,7 @@ describe("CeldaQueCompara", () => {
         ),
       );
       expect(lugar()?.hasAttribute("aria-busy")).toBe(false);
+      expect(host.querySelector(".tb-cmp-dibujo > .tb-bloque")).not.toBeNull();
       expect(host.querySelector(".tb-cmp-nota")?.textContent).toBe(nota);
     }
     dibujar("sexo");

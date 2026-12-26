@@ -3,7 +3,7 @@
  * el nombre de la página y los filtros puestos, dos gráficos por fila y ninguno partido entre hojas
  * (`impresionDelTablero.css`). Quien monta pasa cada página ya armada y avisa cuando todas tienen sus cifras.
  *
- * Se abre con "Imprimir" y con el atajo del navegador (`usePedidoDeImpresion`). El menú del navegador no deja esperar a
+ * Se abre con el atajo del navegador (`usePedidoDeImpresion`), sin botón en la cabecera. El menú del navegador no deja esperar a
  * que se lean las otras páginas: desde ahí sale la página abierta, con la misma disposición.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
@@ -11,7 +11,6 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Printer } from "../../../../vendor/lucide-react";
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import type { Tablero } from "../modelo/tipos";
 import "./impresionDelTablero.css";
@@ -23,10 +22,9 @@ export const ESPERA_ANTES_DE_IMPRIMIR_EL_TABLERO_MS = 450;
 export const esAtajoDeImprimir = (e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">) =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "p";
 
-/** El pedido de impresión: lo abren el botón y el atajo, y termina al cerrarse el diálogo del navegador. */
-export function usePedidoDeImpresion(activo: boolean): { pedida: boolean; pedir: () => void; terminar: () => void } {
+/** El pedido de impresión: lo abre el atajo y termina al cerrarse el diálogo del navegador. */
+export function usePedidoDeImpresion(activo: boolean): { pedida: boolean; terminar: () => void } {
   const [pedida, setPedida] = useState(false);
-  const pedir = useCallback(() => setPedida(true), []);
   const terminar = useCallback(() => setPedida(false), []);
   useEffect(() => {
     if (!activo) return undefined;
@@ -41,16 +39,7 @@ export function usePedidoDeImpresion(activo: boolean): { pedida: boolean; pedir:
       setPedida(false);
     };
   }, [activo]);
-  return { pedida, pedir, terminar };
-}
-
-export function BotonImprimir({ preparando, alImprimir }: { preparando: boolean; alImprimir: () => void }) {
-  return (
-    <button type="button" className="tb-lector-boton" disabled={preparando} aria-busy={preparando || undefined} aria-label="Imprimir" title="Imprimir o guardar como PDF" data-exportar="no" onClick={alImprimir}>
-      <Printer size={14} aria-hidden="true" />
-      <span className="tb-lector-boton-txt">{preparando ? "Preparando" : "Imprimir"}</span>
-    </button>
-  );
+  return { pedida, terminar };
 }
 
 export type FiltroImpreso = { pregunta: string; opcion: string };
