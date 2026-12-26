@@ -28,6 +28,7 @@ import { declararFiltro, ofrecerParaComparar } from "../modelo/operaciones";
 import { type FuenteDelTablero, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { BarraFiltros } from "../vista/BarraFiltros";
 import { editarDocumento } from "./editarDocumento";
+import { useColorDeOpciones } from "./useColorDeOpciones";
 import { avisoDeCategoriasChicas, categoriaElegible, categoriasChicas, filtrosCandidatos, nombreDe } from "./modeloDatos";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { useBasesDelEstudio } from "../estado/useBases";
@@ -99,6 +100,7 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
   const base = capas.base_datos;
   // Los filtros de esta base: un filtro es de la base donde se declaró (contrato E3, 15.1).
   const deEstaBase = (variable: string) => baseDelFiltro(tablero, variable, bases.predeterminada) === base;
+  const colorDe = useColorDeOpciones(tablero);
   const [activo, setActivo] = useState<FiltroActivo>([]);
   // Un filtro sirve si el lector puede elegir al menos dos categorías con casos; los declarados se listan siempre.
   const candidatos = filtrosCandidatos(fuente).filter(
@@ -151,7 +153,7 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
                     {/* Los casos de cada categoría (de R), uno junto al otro: se ve de un vistazo si alguna queda chica. */}
                     <span className="tablero-datos-candidato-tira" aria-hidden="true">
                       {v.categorias.filter((c) => c.n > 0).map((c, i) => (
-                        <i key={c.codigo} data-i={i % 6} data-chica={c.menos_del_minimo || undefined} style={{ flexGrow: c.n }} title={`${c.etiqueta ?? c.codigo}: ${formatoConteoDe(c.n, "caso")}`} />
+                        <i key={c.codigo} data-i={i % 6} data-chica={c.menos_del_minimo || undefined} style={{ flexGrow: c.n, background: colorDe(v.variable, c.codigo) ?? undefined }} title={`${c.etiqueta ?? c.codigo}: ${formatoConteoDe(c.n, "caso")}`} />
                       ))}
                     </span>
                     <span className="tablero-datos-candidato-cuenta">{formatoConteoDe(conCasos, "categoría", "categorías")}</span>

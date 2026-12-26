@@ -41,13 +41,16 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, al
   const enCurso = comparar !== null && pedido !== null;
   const cargaDeGrupos = cargaComparada ?? { estado: "cargando" as const };
   const entrada = { comparado: enCurso, vista: pedido, original: bloque };
-  const listo = enCurso && caja ? datosDelComparado(entrada, cargaDeGrupos, carga, contexto.minimo, contexto.rotulos) : null;
+  const listo = enCurso && caja ? datosDelComparado(entrada, cargaDeGrupos, carga, contexto.minimo, contexto.rotulos, contexto.listas) : null;
   // La forma se elige para el alto declarado: al crecer la fila comparada no cambia de forma (y no oscila).
   const lugarDeForma = caja && altoDeclarado ? { w: caja.w, h: Math.min(caja.h, altoDeclarado) } : caja;
   const propia = listo && lugarDeForma ? formaDeLosDatos(bloque, listo, lugarDeForma) : null;
   const { decision, cifras } = propia && listo ? decisionConCifras(propia, bloque, listo.datos, listo.r, contexto.minimo, contexto) : { decision: propia, cifras: null };
   const forma = decision && decision.enLaApp ? decision.dibujo : null;
   const comparado = forma !== null && listo !== null && pedido !== null;
+  // Se espera solo mientras las cifras vienen: si ya llegaron y el bloque no tiene versión por grupos, o si el motor
+  // respondió con un error, el gráfico de siempre se ve entero (atenuado diría que sigue calculando).
+  const esperando = enCurso && !comparado && (cargaDeGrupos.estado === "cargando" || carga.estado === "cargando");
   const grupos = listo ? listo.datos.grupos.map((g) => g.codigo) : [];
   const opciones = listo && !listo.bateria ? listo.datos.filas.map((f) => f.codigo ?? "") : [];
   usePartida(lugar, {
@@ -85,7 +88,7 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, al
       data-cmp-variable={comparado && comparar ? comparar : undefined}
       data-cmp-grupos={comparado && grupos.length ? JSON.stringify(grupos) : undefined}
       data-cmp-opciones={comparado && opciones.length ? JSON.stringify(opciones) : undefined}
-      aria-busy={enCurso && !comparado ? true : undefined}
+      aria-busy={esperando ? true : undefined}
     >
       <div className="tb-cmp-dibujo">{dibujo ?? <Componente {...props} />}</div>
     </div>

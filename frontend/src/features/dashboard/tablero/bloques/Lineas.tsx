@@ -102,6 +102,30 @@ export function cifrasFinalesVisibles(finales: readonly { clave: string; y: numb
   return out;
 }
 
+/**
+ * Lugar de cada cifra final cuando caben todas: las que se pisan se separan `cerca` puntos entre sí, lo menos posible
+ * respecto de su punto y sin cambiar su orden. `null` si no caben (alguna se alejaría de su punto más de `tope` puntos o
+ * saldría del dibujo): ahí valen `cifrasFinalesVisibles` y `ladosDeCifrasFinales`. Geometría, no se publica.
+ */
+export function repartoDeCifrasFinales(finales: readonly { clave: string; y: number }[], cerca: number, tope = 1.6 * cerca): Map<string, number> | null {
+  const orden = [...finales].sort((a, b) => a.y - b.y);
+  // Cada grupo de cifras juntas se reparte alrededor del promedio de sus puntos; si al abrirse toca a otro, se unen.
+  const grupos: { suma: number; n: number }[] = [];
+  const inicio = (g: { suma: number; n: number }) => g.suma / g.n - ((g.n - 1) * cerca) / 2;
+  for (const f of orden) {
+    grupos.push({ suma: f.y, n: 1 });
+    while (grupos.length > 1) {
+      const b = grupos[grupos.length - 1];
+      const a = grupos[grupos.length - 2];
+      if (inicio(b) - (inicio(a) + (a.n - 1) * cerca) >= cerca) break;
+      grupos.splice(-2, 2, { suma: a.suma + b.suma, n: a.n + b.n });
+    }
+  }
+  const lugares = grupos.flatMap((g) => Array.from({ length: g.n }, (_, k) => inicio(g) + k * cerca));
+  if (lugares.some((y, i) => Math.abs(y - orden[i].y) > tope || y < -cerca / 2 || y > 100 + cerca / 2)) return null;
+  return new Map(orden.map((f, i) => [f.clave, lugares[i]]));
+}
+
 const tono = (i: number) => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(i)] }) as CSSProperties;
 
 function textoCorto(v: number, escala: EscalaDelIndicador) {
@@ -137,6 +161,9 @@ function useAltoDelDibujo() {
  *  dibujo bajo (a 1024 el dibujo mide 86 px y 12 puntos eran 10 px: "73" y "65" se pisaban). */
 export const cercaDeCifras = (altoPx: number): number => (altoPx > 0 ? Math.max(12, (17 / altoPx) * 100) : 12);
 
+/** Alto de una cifra final con su aire: la separación mínima entre dos. */
+const ALTO_DE_CIFRA_PX = 15;
+
 function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marca }: Cuerpo) {
   const [refDibujo, altoDibujo] = useAltoDelDibujo();
   const segmento = bloque.consulta?.cruce ?? null;
@@ -167,8 +194,15 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     return dibujable(c) && j === n - 1 ? [{ clave: s.clave, y: Y(c.valor) }] : [];
   });
   const cerca = cercaDeCifras(altoDibujo);
-  const conCifraFinal = cifrasFinalesVisibles(finales, cerca);
-  const lados = ladosDeCifrasFinales(finales.filter((f) => conCifraFinal.has(f.clave)), cerca);
+  // Con el dibujo medido, todas las cifras finales si caben separadas; si no, las que no se pisan.
+  const reparto = altoDibujo > 0 ? repartoDeCifrasFinales(finales, (ALTO_DE_CIFRA_PX / altoDibujo) * 100) : null;
+  const conCifraFinal = reparto ? new Set(reparto.keys()) : cifrasFinalesVisibles(finales, cerca);
+  const lados = reparto ? new Map<string, "arriba" | "abajo">() : ladosDeCifrasFinales(finales.filter((f) => conCifraFinal.has(f.clave)), cerca);
+  /** Cuánto se corre la cifra final respecto de su punto, en px. */
+  const corrimiento = (clave: string, y: number) => {
+    const lugar = reparto?.get(clave);
+    return lugar === undefined || Math.abs(lugar - y) < 0.01 ? undefined : { transform: `translateY(${(((lugar - y) * altoDibujo) / 100).toFixed(1)}px)` };
+  };
   const tramos = (celdas: (typeof series)[number]["celdas"]) => {
     const out: string[][] = [];
     let t: string[] = [];
@@ -260,7 +294,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
                       false,
                     )}
                   >
-                    {j === ultimo && (j !== n - 1 || conCifraFinal.has(s.clave)) ? <b data-lado={lado}>{textoCorto(c.valor, escala)}</b> : null}
+                    {j === ultimo && (j !== n - 1 || conCifraFinal.has(s.clave)) ? <b data-lado={lado} style={j === n - 1 ? corrimiento(s.clave, Y(c.valor)) : undefined}>{textoCorto(c.valor, escala)}</b> : null}
                   </span>
                 </span>
               ) : null,

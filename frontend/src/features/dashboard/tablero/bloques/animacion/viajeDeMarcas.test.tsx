@@ -80,7 +80,7 @@ const donaDespues = resultadoDePrueba("frecuencia", 200, [
 ]);
 const largoDe = (codigo: string) => {
   const el = host.querySelector(`.tb-dona-arco[data-clave="c:${codigo}"]`);
-  return el ? Number((el.getAttribute("stroke-dasharray") ?? "0").split(" ")[0]) : null;
+  return el ? Number(el.getAttribute("data-cmp-largo") ?? "0") : null;
 };
 
 describe("dona del valor anterior al nuevo", () => {
