@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { RadioDeTarjeta } from "../../../../../components/RadioDeTarjeta";
 import { useModalPropio } from "../../../../../components/salidaDeModal";
 import { Check, Loader2, Plus, X } from "../../../../../vendor/lucide-react";
 import { rangoDeFechas } from "../../../../../lib/formatoFecha";
@@ -198,14 +199,13 @@ export function DialogoNuevaRonda({
             {delPublico.length || corteNoEncontrado ? (
               <div className="mon-sup-cortes" role="radiogroup" aria-label="Encuestas de la ronda">
                 <label className="mon-sup-corte-opcion">
-                  <input type="radio" name="mon-sup-corte" checked={!corte && !corteEnEspera} onChange={() => elegirEncuestas("")} />
+                  <RadioDeTarjeta name="mon-sup-corte" checked={!corte && !corteEnEspera} onChange={() => elegirEncuestas("")} />
                   <span><b>Todas las efectivas nuevas</b><em>desde la última ronda</em></span>
                   <Check size={14} className="mon-sup-corte-check" aria-hidden />
                 </label>
                 {delPublico.map((k) => (
                   <label key={claveDelCorte(k)} className="mon-sup-corte-opcion">
-                    <input
-                      type="radio"
+                    <RadioDeTarjeta
                       name="mon-sup-corte"
                       checked={claveDelCorte(k) === claveCorte}
                       disabled={k.ronda != null}

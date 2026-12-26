@@ -42,6 +42,10 @@
 /* Grafito: el único color es el naranja, y es el acento. */
 [data-tb-paleta="grafito"] { --pulso-data-seq-4: var(--pulso-tablero-cat-2); }
 
+/* El formato de la casa, en el claro: el acento de la página y de sus filtros es el mismo marino de sus barras, no el azul
+   brillante de la app. Las láminas de un recorrido tienen su paleta (`vista/estilosDeLamina.css`) y no entran aquí. */
+[data-tb-tema="claro"]:not([data-tb-paleta]) :is(.tb-pagina, .tb-filtros) { --pulso-data-seq-4: var(--pulso-tablero-cat-1); }
+
 /* --- 2. Neutros de cada formato ---------------------------------------------------
    Viven en `app/tokens-tablero-formatos.css`, por tema. En el oscuro, el filete de la cabecera va en la tinta suave, y Paneles toma su franja de la superficie elevada. */
 [data-tb-tema="oscuro"]:is([data-tb-formato="informe"], [data-tb-formato="ejecutivo"], [data-tb-formato="noche"]) {

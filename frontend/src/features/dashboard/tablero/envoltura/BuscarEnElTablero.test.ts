@@ -24,9 +24,9 @@ describe("buscar en el tablero", () => {
     expect(buscarEnElTablero(paginas, tituloDe, "   ")).toEqual([]);
   });
 
-  it("aparece con más de una página o más de 8 bloques", () => {
-    expect(conBuscar(paginas)).toBe(true);
-    expect(conBuscar([pagina("p1", "Única", [bloque("a"), bloque("b")])])).toBe(false);
-    expect(conBuscar([pagina("p1", "Única", Array.from({ length: 9 }, (_, i) => bloque(`x${i}`)))])).toBe(true);
+  it("aparece con más de 8 páginas", () => {
+    expect(conBuscar(paginas)).toBe(false);
+    expect(conBuscar(Array.from({ length: 8 }, (_, i) => pagina(`p${i}`, `Página ${i}`, [bloque("a")])))).toBe(false);
+    expect(conBuscar(Array.from({ length: 9 }, (_, i) => pagina(`p${i}`, `Página ${i}`, [bloque("a")])))).toBe(true);
   });
 });

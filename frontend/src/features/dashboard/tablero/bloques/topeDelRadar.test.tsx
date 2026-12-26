@@ -58,13 +58,13 @@ function radar(grupos: [string, string, number][] | null, cifras = BAJAS) {
   act(() => root.render(<Radar bloque={b} carga={{ estado: "listo", resultado: r }} contexto={contextoDePrueba()} resaltado={null} />));
 }
 const anillos = () => [...host.querySelectorAll(".tb-radar-anillo-rot")].map((x) => x.textContent?.replace(/[  ]/g, " "));
-/** Distancia al centro (50, 50) del vértice más lejano, en unidades del dibujo (radio 38). */
+/** Distancia al centro (50, 50) del vértice más lejano, en unidades del dibujo (radio 44). */
 const alcance = (sel: string) => Math.max(...[...host.querySelectorAll(sel)].map((c) => Math.hypot(Number(c.getAttribute("cx")) - 50, Number(c.getAttribute("cy")) - 50)));
 
 it("con cifras de 6 a 32 %, el radar va a 40 % y la mayor llega casi al borde", () => {
   radar(null);
   expect(anillos()).toEqual(["20 %", "40 %"]);
-  expect(alcance(".tb-radar-punto")).toBeCloseTo(38 * 0.8, 1);
+  expect(alcance(".tb-radar-punto")).toBeCloseTo(44 * 0.8, 1);
   // La lista sigue diciendo la cifra publicada, sin escalar.
   expect(host.querySelector(".tb-radar-valores b")?.textContent?.replace(/[  ]/g, " ")).toBe("32 %");
 });
@@ -73,6 +73,6 @@ it("con cruce, el mismo tope para todos los grupos: el de la mayor cifra de cual
   radar([["1", "Primaria", 300], ["2", "Superior", 400]]);
   // La mayor es 0.32 + 0.1 = 0.42: el tope es 60 % para los dos grupos.
   expect(anillos()).toEqual(["30 %", "60 %"]);
-  expect(alcance('[data-grupo="2"] .tb-radar-punto')).toBeCloseTo((38 * 0.42) / 0.6, 1);
-  expect(alcance('[data-grupo="1"] .tb-radar-punto')).toBeCloseTo((38 * 0.32) / 0.6, 1);
+  expect(alcance('[data-grupo="2"] .tb-radar-punto')).toBeCloseTo((44 * 0.42) / 0.6, 1);
+  expect(alcance('[data-grupo="1"] .tb-radar-punto')).toBeCloseTo((44 * 0.32) / 0.6, 1);
 });

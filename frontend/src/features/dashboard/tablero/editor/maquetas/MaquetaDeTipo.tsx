@@ -22,9 +22,9 @@ const B = "var(--mq-b)";
 const C = "var(--mq-c)";
 const TINTA = "var(--mq-tinta)";
 const LINEA = "var(--mq-linea)";
-const CALIDO = "var(--mq-calido)";
-const CALIDO_2 = "var(--mq-calido-2)";
-const MEDIO = "var(--mq-medio)";
+const ESCALA = ["var(--mq-escala-1)", "var(--mq-escala-2)", "var(--mq-escala-3)", "var(--mq-escala-4)"] as const;
+const CAT_2 = "var(--mq-cat-2)";
+const CAT_3 = "var(--mq-cat-3)";
 
 type Caja = { x: number; y: number; w: number; h: number; tono: string; r?: number };
 
@@ -75,10 +75,10 @@ function dibujo(tipo: TipoBloque): ReactNode {
       ]);
     case "escala":
       return [
-        [8, 12, 16, 26, 18],
-        [5, 9, 20, 26, 20],
-        [12, 16, 18, 22, 12],
-      ].map((partes, i) => apilada(8, 10 + i * 15, 80, 10, partes.map((p, k) => [p, [CALIDO_2, CALIDO, MEDIO, B, A][k]] as const), `e${i}`));
+        [10, 18, 30, 22],
+        [8, 14, 28, 30],
+        [16, 22, 26, 16],
+      ].map((partes, i) => apilada(8, 10 + i * 15, 80, 10, partes.map((p, k) => [p, ESCALA[k]] as const), `e${i}`));
     case "cruce":
       return [
         [46, 34, 20],
@@ -88,9 +88,9 @@ function dibujo(tipo: TipoBloque): ReactNode {
     case "dona":
       return (
         <g transform="rotate(-90 48 30)" style={{ fill: "none" }} strokeWidth={10}>
-          <circle cx={48} cy={30} r={17} pathLength={100} strokeDasharray="45 55" style={{ stroke: A }} />
-          <circle cx={48} cy={30} r={17} pathLength={100} strokeDasharray="30 70" strokeDashoffset={-46.5} style={{ stroke: B }} />
-          <circle cx={48} cy={30} r={17} pathLength={100} strokeDasharray="20.5 79.5" strokeDashoffset={-78} style={{ stroke: C }} />
+          <circle cx={48} cy={30} r={17} pathLength={100} strokeDasharray="45 55" style={{ stroke: TINTA }} />
+          <circle cx={48} cy={30} r={17} pathLength={100} strokeDasharray="30 70" strokeDashoffset={-46.5} style={{ stroke: CAT_2 }} />
+          <circle cx={48} cy={30} r={17} pathLength={100} strokeDasharray="20.5 79.5" strokeDashoffset={-78} style={{ stroke: CAT_3 }} />
         </g>
       );
     case "cifra":

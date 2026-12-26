@@ -51,12 +51,14 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable, orden }: { r: Re
   // Las residuales ("Otros", "No sabe") van al final en cualquier orden, como en las barras y la dona.
   const filas = [...residualesAlFinal(ordenarCeldas(opciones, orden, situacionDelResultado(r) === "conteos"), noSustantivasDe(contexto, variable), opciones), ...resumen];
   const conCasos = filas.some((c) => c.n !== null);
+  // La fila de la base cierra la columna de casos; sin esa columna repetiría la línea del pie ("Base: 612 casos").
+  const conBase = conCasos && r.base !== null;
   // En una celda de filas fijas, las filas que no caben salen enteras y el cuerpo dice "y N más" (`BarrasEnLaCelda.ts`).
   const lista = useRef<HTMLTableSectionElement | null>(null);
   useBarrasEnLaCelda(lista, contexto.modo !== "lamina");
   return (
     // Filas del cuerpo más la cabecera y la base: con ellas la hoja reparte el alto de la caja hasta un tope por fila.
-    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras" style={{ "--tb-filas": filas.length + (r.base !== null ? 2 : 1) } as CSSProperties}>
+    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras" style={{ "--tb-filas": filas.length + (conBase ? 2 : 1) } as CSSProperties}>
       <table className="tb-tabla">
         <thead>
           <tr>
@@ -83,12 +85,12 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable, orden }: { r: Re
             </tr>
           ))}
         </tbody>
-        {r.base !== null ? (
+        {conBase ? (
           <tfoot>
             <tr>
               <th scope="row">{multiple ? "Base, marcaron alguna opción" : "Base"}</th>
-              {conCasos ? <td className="is-num">{formatoEntero(r.base)}</td> : null}
-              <td className={conCasos ? undefined : "is-num"}>{conCasos ? null : formatoCasos(r.base)}</td>
+              <td className="is-num">{formatoEntero(r.base ?? 0)}</td>
+              <td />
             </tr>
           </tfoot>
         ) : null}
