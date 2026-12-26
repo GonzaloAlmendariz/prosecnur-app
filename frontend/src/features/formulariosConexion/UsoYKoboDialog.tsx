@@ -53,7 +53,7 @@ const USOS: Array<{ clave: UsoDeFormulario; rotulo: string }> = [
 ];
 
 const NOMBRE_DE_TIPO: Record<string, string> = {
-  select_one: "elección única",
+  select_one: "selección única",
   text: "texto",
   integer: "número entero",
   date: "fecha",
