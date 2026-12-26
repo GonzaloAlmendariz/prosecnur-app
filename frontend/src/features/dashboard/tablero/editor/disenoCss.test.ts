@@ -114,3 +114,11 @@ describe("tono del módulo", () => {
     );
   });
 });
+
+describe("barra del lienzo en una columna angosta", () => {
+  it("con un bloque elegido los botones del extremo quedan en su ícono; sin selección conservan el texto", () => {
+    const i = tablero.indexOf("@container lienzo (max-width: 960px)");
+    expect(i).toBeGreaterThan(0);
+    expect(tablero.slice(i)).toContain(".tablero-barra-lienzo-sel:not(.is-pagina) ~ .tablero-barra-lienzo-extremo .tablero-acomodar-texto");
+  });
+});

@@ -61,6 +61,12 @@
 }
 .tb-rejilla.is-vacia { display: flex; align-items: center; justify-content: center; min-height: 240px; border: 1px dashed var(--tb-borde-fuerte); border-radius: var(--tb-radio); }
 .tb-celda { display: flex; min-width: 0; min-height: 0; }
+/* En pantalla completa el bloque se amplía entero (letra, trazos y dibujo) lo que la pantalla permita; la escala la mide
+   `PantallaCompleta.tsx`. La dona usa el alto que queda en vez de su tope de la página. */
+.tb-celda:fullscreen { --tb-alto-celda: calc(100vh / var(--tb-pantalla-escala, 1)); --tb-dona-tope: min(58vw / var(--tb-pantalla-escala, 1), 100vh / var(--tb-pantalla-escala, 1) - 140px); }
+.tb-celda:fullscreen > :is(.tb-bloque, *) { flex: none; width: calc(100% / var(--tb-pantalla-escala, 1)); height: calc(100% / var(--tb-pantalla-escala, 1)); transform: scale(var(--tb-pantalla-escala, 1)); transform-origin: 0 0; }
+.tb-celda:fullscreen .tb-dona-centro > b { font-size: max(var(--pulso-type-title-size), 8cqmin); }
+.tb-celda:fullscreen .tb-dona-centro > small { font-size: max(var(--pulso-type-caption-size), 3.4cqmin); }
 /* Barras que la celda de la página recorta: lo mismo que en el lienzo (`editor/lienzo.css`). Las filas fuera salen
    enteras y el cuerpo dice cuántas y cuáles. En pantalla completa la celda muestra todo y no se marca nada. */
 .tb-celda:not(:fullscreen) :is(.tb-barras, .tb-div) > [data-fuera="si"] { display: none; }
@@ -487,14 +493,14 @@
 /* ------------------------------------------------------------------ dona */
 /* El dibujo es un cuadrado que cabe en el ancho de su columna y en el alto que el analista declaró (de 120 a 320 px)
    y queda centrado, con su leyenda centrada al lado. */
-.tb-dona { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(96px, 340px) fit-content(440px); justify-content: center; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 8px 28px; min-width: 0; }
+.tb-dona { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(96px, var(--tb-dona-tope, 340px)) fit-content(440px); justify-content: center; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 8px 28px; min-width: 0; }
 .tb-dona.is-conteo { grid-template-columns: minmax(0, 1fr); }
 .tb-dona > .tb-leyenda-estados { grid-column: 1 / -1; }
 /* El marco ocupa toda su mitad, a lo ancho y a lo alto de la fila, y el dibujo va centrado dentro: mide lo que deje
-   el menor de los dos lados, hasta 340 px. El marco no aporta alto propio (es un contenedor de medida): pide como
+   el menor de los dos lados, hasta su tope (340 px en la página). El marco no aporta alto propio (es un contenedor de medida): pide como
    mínimo el que cabe en el alto declarado, y crece con la fila cuando la leyenda la hace más alta. */
 .tb-dona-marco { align-self: stretch; justify-self: stretch; min-width: 0; min-height: min(100cqw, clamp(120px, calc(var(--tb-alto-min, 276px) - 120px), 340px)); display: grid; place-items: center; container: tbdona / size; }
-.tb-dona-dibujo { position: relative; width: min(100cqw, 100cqh, 340px); aspect-ratio: 1; }
+.tb-dona-dibujo { position: relative; width: min(100cqw, 100cqh, var(--tb-dona-tope, 340px)); aspect-ratio: 1; }
 .tb-dona-dibujo > svg { display: block; width: 100%; height: 100%; }
 .tb-dona-pista { stroke: var(--tb-pista); }
 .tb-dona-arco { stroke: var(--tb-tono); transition: opacity var(--motion-dur-press) var(--motion-ease-out); }
@@ -529,7 +535,7 @@
 @container tbdona (max-width: 132px) or (max-height: 132px) { .tb-dona-centro > small { display: none; } }
 /* Con llamadas (prototipo, `bloques.js`, `dona`): el dibujo es 3 a 2, con el anillo al centro y la cifra de cada
    porción a los lados, unida por su guía. Lo decide `Dona.tsx` cuando el marco deja ese espacio. */
-.tb-dona-dibujo.con-llamadas { width: min(100cqw, 150cqh, 510px); aspect-ratio: 3 / 2; }
+.tb-dona-dibujo.con-llamadas { width: min(100cqw, 150cqh, calc(var(--tb-dona-tope, 340px) * 1.5)); aspect-ratio: 3 / 2; }
 .tb-dona-dibujo.con-llamadas > .tb-dona-centro { inset: 29% 37%; }
 .tb-dona-guia { fill: none; stroke: var(--tb-texto-tenue); stroke-width: 0.35; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-dona-llamada { position: absolute; transform: translate(0, -50%); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: var(--tb-texto); pointer-events: none; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
