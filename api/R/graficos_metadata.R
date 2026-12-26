@@ -2294,7 +2294,7 @@
   # FORTALEZAS Y ALERTAS (ADR 0135): las más altas y las más bajas de un público
   # =========================================================================
   p_fortalezas = list(
-    titulo_humano = "Fortalezas y alertas",
+    titulo_humano = "Puntajes extremos",
     descripcion   = "Las preguntas más altas y las más bajas de un público, en dos columnas, con su barra y su cifra.",
     icono_ui      = "ArrowUpDown",
     categoria     = "comparison",

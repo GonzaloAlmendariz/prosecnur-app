@@ -86,7 +86,7 @@ export function textoDeBaseDeCruce(tabla: CrucesPreviewTabla): string | undefine
 }
 
 /** Fija los decimales de una cifra ya formateada: "17.3" con 2 es "17.30". */
-function conDecimales(texto: string, digitos: number): string {
+export function conDecimales(texto: string, digitos: number): string {
   const [entero, fraccion = ""] = texto.split(".");
   return `${entero}.${fraccion.padEnd(digitos, "0")}`;
 }
@@ -328,7 +328,7 @@ export type FilaDeRegla = { rotulo: string; valor: string };
 export function filasDeLaRegla(regla: CrucesPreviewRegla, ponderado: boolean): FilaDeRegla[] {
   const filas: FilaDeRegla[] = [];
   if (regla.prueba === "rao_scott") {
-    filas.push({ rotulo: "Prueba", valor: `Rao-Scott por ${regla.conglomerado ?? "conglomerado"}` });
+    filas.push({ rotulo: "Prueba", valor: regla.conglomerado ? `Rao-Scott por ${regla.conglomerado}` : "Varianza del diseño, con cada caso por separado" });
   } else if (regla.prueba === "z") {
     filas.push({ rotulo: "Prueba", valor: "z de diferencia de proporciones" });
   } else if (regla.prueba === "umbral") {

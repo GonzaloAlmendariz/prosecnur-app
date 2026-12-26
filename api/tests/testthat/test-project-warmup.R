@@ -85,7 +85,7 @@ test_that("project warmup plan selects concrete profile modules", {
   session_set(sid, "monitoreo_config", list(
     monitoreo_profile = list(family = "acreditacion")
   ))
-  session_set(sid, "hojas_ruta_config", list(enabled = TRUE))
+  session_set(sid, "hojas_ruta_config", list(enabled = TRUE, territorios = list(list(ubigeo = "150103"))))
 
   plan <- .project_warmup_plan(sid)
   backend_modules <- unlist(plan$backend_modules, use.names = FALSE)

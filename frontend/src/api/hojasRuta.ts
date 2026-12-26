@@ -1442,6 +1442,21 @@ export async function apiHojasRutaGeometria(ubigeo: string): Promise<HojasRutaGe
   );
 }
 
+/** Centro de una manzana, en los metros del lienzo. */
+export type HojasRutaPuntoDeManzana = { id: string; ubigeo: string; x: number; y: number };
+
+/** La ubicación de las manzanas dadas, sin sus formas ni sus calles: llega antes que el mapa de sus distritos. */
+export async function apiHojasRutaPuntos(ids: readonly string[]): Promise<HojasRutaPuntoDeManzana[]> {
+  const r = await handle<{ puntos?: HojasRutaPuntoDeManzana[] }>(
+    await apiFetch("/api/hojas-ruta/geometria/puntos", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ ids }),
+    }),
+  );
+  return r.puntos ?? [];
+}
+
 // ---------- Contornos por región (paquete por ciudades, R2/R4) ----------
 
 /** Distritos de una región como FeatureCollection, del registro (no del estudio): sin sesión. */
@@ -1650,6 +1665,8 @@ export type HojasRutaSemillaComparada = {
   por_revisar_pct: number | null;
   mediana_viviendas: number | null;
   nse_distancia: number | null;
+  /** Niveles de NSE fuera del rango habitual del diseño. */
+  nse_fuera: number | null;
   cercania_km: number | null;
   sin_asignar: number;
 };
@@ -1665,7 +1682,7 @@ export function normalizarSemillasComparadas(raw: unknown): HojasRutaSemillaComp
     return [{
       semilla, actual: r.actual === true, titulares: comoNumero(r.titulares), por_revisar: comoNumero(r.por_revisar),
       por_revisar_pct: numONull(r.por_revisar_pct), mediana_viviendas: numONull(r.mediana_viviendas),
-      nse_distancia: numONull(r.nse_distancia), cercania_km: numONull(r.cercania_km), sin_asignar: comoNumero(r.sin_asignar),
+      nse_distancia: numONull(r.nse_distancia), nse_fuera: numONull(r.nse_fuera), cercania_km: numONull(r.cercania_km), sin_asignar: comoNumero(r.sin_asignar),
     }];
   });
 }

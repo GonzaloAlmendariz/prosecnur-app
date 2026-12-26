@@ -82,7 +82,7 @@ test_that("geometría: un distrito empaquetado sale completo, sin anillos colaps
                   geometry = list(type = "Polygon", coordinates = list(list(c(-76.99, -12.03), c(-76.989, -12.03), c(-76.989, -12.031), c(-76.99, -12.031), c(-76.99, -12.03)))))
   testthat::local_mocked_bindings(
     hojas_ruta_block_map_preview = function(ubigeo, limit = 0L) list(ok = TRUE, geojson = list(features = list(manzana)), territory = list(distrito = "PRUEBA")),
-    hojas_ruta_street_map_preview = function(ubigeo) list(geojson = list(features = features)),
+    hojas_ruta_street_map_preview = function(ubigeo, solo = NULL) list(geojson = list(features = features)),
     hojas_ruta_zone_map_preview = function(ubigeo) list(geojson = list(features = list())),
     .env = parent.frame()
   )

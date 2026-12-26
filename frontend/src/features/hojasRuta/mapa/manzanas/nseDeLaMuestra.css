@@ -1,0 +1,18 @@
+/* NSE de la muestra: cada nivel sobre su rango habitual. */
+.hr-nse-filas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; font-size: var(--pulso-type-caption-size); }
+.hr-nse-filas li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; color: var(--pulso-text-soft); }
+.hr-nse-filas b { font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; color: var(--pulso-text); }
+.hr-nse-filas li:first-child { font-size: var(--pulso-type-micro-size); font-weight: 700; }
+.hr-nse-filas li:first-child span:is(:nth-child(2), :nth-child(3)) { text-align: right; }
+.hr-nse-filas li[data-fuera] :is(span, b) { color: var(--pulso-warn-fg); font-weight: 700; }
+
+.hr-nse-eje { position: relative; display: block; height: 14px; margin: 0 5px; }
+.hr-nse-eje i { position: absolute; }
+.hr-nse-rango { height: 10px; top: 2px; border-radius: 5px; background: var(--pulso-border); }
+.hr-nse-esperado { width: 2px; height: 14px; top: 0; margin-left: -1px; background: var(--pulso-text-soft); }
+.hr-nse-punto { width: 10px; height: 10px; top: 2px; margin-left: -5px; border-radius: 50%; background: var(--pulso-text-soft); outline: 2px solid var(--pulso-surface); }
+
+.hr-nse-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); }
+.hr-nse-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.hr-nse-leyenda i { flex: none; margin: 0; }
+.hr-nse-leyenda .hr-nse-rango { width: 18px; }

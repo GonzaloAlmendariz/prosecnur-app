@@ -15,7 +15,7 @@ describe("Importar de otro estudio", () => {
   it("propone lo que no reemplaza nada y deja a mano correos y contacto", () => {
     const o = oferta(
       pieza("guion:a"),
-      pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 status" })] }),
+      pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 estados" })] }),
       pieza("correo:x", { pieza: "correo", tipo: "correo", destinos: [destino("nueva", { nueva: true })] }),
       pieza("contacto:t", { pieza: "contacto", tipo: "territorial", destinos: [destino("territorial.principal")] }),
     );
@@ -35,7 +35,7 @@ describe("Importar de otro estudio", () => {
   });
 
   it("desde una pestaña marca solo su pieza, aunque reemplace lo que hay", () => {
-    const o = oferta(pieza("guion:a"), pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 status" })] }));
+    const o = oferta(pieza("guion:a"), pieza("status:a", { pieza: "status", destinos: [destino("telefonica.principal", { actual: "5 estados" })] }));
     expect(eleccionInicial(o, "status")).toEqual({ "status:a": "telefonica.principal" });
   });
 

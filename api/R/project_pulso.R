@@ -2975,6 +2975,7 @@ project_status <- function(sid) {
 # project_close — limpia project_path sin cerrar la sesión
 # -----------------------------------------------------------------------------
 project_close <- function(sid) {
+  .project_warmup_cancelar(sid)
   s <- session_get(sid)
   s$project_path <- NULL
   s$project_dirty <- FALSE

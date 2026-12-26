@@ -24,7 +24,7 @@ import { useEtiquetaDeBase } from "../tablas/useEtiquetaDeBase";
 import { useLecturaPorBase } from "../tablas/useLecturaPorBase";
 import { useVistaPreviaDeFrecuencias } from "../tablas/useVistaPreviaDeFrecuencias";
 import { VistaPreviaDeFrecuencias } from "../tablas/VistaPreviaDeFrecuencias";
-import { codigoDeLaTabla, primeraSustantiva, rotuloMostrarMas, siguienteLimite } from "../tablas/vistaPreviaModelo";
+import { avisoFueraDeLista, codigoDeLaTabla, primeraSustantiva, rotuloMostrarMas, siguienteLimite } from "../tablas/vistaPreviaModelo";
 import { useReporteRun } from "../useReporteRun";
 
 // FrecuenciasPane: el archivo de frecuencias, en tres columnas como el
@@ -156,7 +156,7 @@ export function FrecuenciasPane({ encabezado = encabezadoDelCatalogo("frecuencia
           onCambio={setFrec}
         />
       )}
-      archivo={<PanelDeArchivo nombre="Frecuencias" run={run} bloqueo={bloqueo} idDelMotivo={idDelMotivo} etiquetaDeBase={etiquetaDeBase} generado={sesion?.analitica_frecuencias_ok === true} />}
+      archivo={<PanelDeArchivo nombre="Frecuencias" run={run} bloqueo={bloqueo} idDelMotivo={idDelMotivo} etiquetaDeBase={etiquetaDeBase} generado={sesion?.analitica_frecuencias_ok === true} aviso={preview ? avisoFueraDeLista(preview.tablas) : undefined} />}
     />
   );
 }

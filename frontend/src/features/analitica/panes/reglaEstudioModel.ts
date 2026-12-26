@@ -25,7 +25,7 @@ export function filasRegla(regla: ReglaDiferencias): FilaRegla[] {
   const prueba = regla.prueba === "rao_scott"
     ? regla.conglomerado
       ? `Rao-Scott por ${regla.conglomerado}${regla.estrato ? `, estrato ${regla.estrato}` : ""}`
-      : "Varianza del diseño (cada caso es su conglomerado)"
+      : "Varianza del diseño, con cada caso por separado"
     : "Prueba z de diferencia de proporciones";
   return [
     { rotulo: "Prueba", valor: prueba },

@@ -37,7 +37,7 @@ describe("Traspaso a Monitoreo de la campaña telefónica (etapa 7)", () => {
     ]);
     expect(filas.map((f) => f.detalle)).toEqual([
       "Estado, intentos y responsable de cada caso. Está en el Drive del estudio",
-      "Una por corte de supervisión, con el Status final del supervisor",
+      "Una por corte de supervisión, con el estado final del supervisor",
       "Casos de cada corte, elegidos en Monitoreo",
     ]);
     expect(filas.map((f) => f.estado)).toEqual(["al-dia", "al-dia", "al-dia"]);

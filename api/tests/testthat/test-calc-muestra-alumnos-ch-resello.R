@@ -188,3 +188,27 @@ test_that("la TERCERA copia — la config del frame — sale sellada del guardad
     s$calc_muestra_estudio, guardado$config
   ))
 })
+
+test_that("un proyecto sin la decisión conserva sus resultados cuando el guardado la añade vacía", {
+  # Un .pulso anterior al contrato no trae la decisión. La interfaz la devuelve
+  # como null, el serializer como {}, y normalizar deja los seis campos vacíos:
+  # ninguna de las tres formas es un cambio de decisión.
+  estudio <- function(aulas_config) list(
+    workspace = list(aulas_config = aulas_config),
+    componentes = list(list(id = "general", resultado = list(n = 400L)))
+  )
+  previo <- estudio(list(n_aulas = 48L))
+  for (vacia in list(NULL, list(), .cm_alumnos_por_ch_normalize_decision(list()))) {
+    actual <- estudio(list(n_aulas = 48L, alumnos_por_ch_decision = vacia))
+    guardado <- .cm_alumnos_por_ch_preparar_estudio_guardado(previo, actual)
+    expect_false(guardado$changed)
+    expect_identical(guardado$estudio$componentes[[1]]$resultado$n, 400L)
+    expect_identical(guardado$estudio$workspace$aulas_config$n_aulas, 48L)
+    expect_true(.cm_alumnos_por_ch_decision_matches_config(actual, list()))
+  }
+
+  confirmada <- estudio(list(
+    n_aulas = 48L, alumnos_por_ch_decision = .resello_decision("HASH")
+  ))
+  expect_true(.cm_alumnos_por_ch_preparar_estudio_guardado(previo, confirmada)$changed)
+})

@@ -17,12 +17,15 @@
  * de capas de Hojas de ruta (`OpcionesPlegables`, `useAmpliarBarra`). "Comparar
  * por" va en la misma barra, con la misma forma (`CompararPor`).
  *
+ * Si elegir un filtro saca otro que estaba puesto, una línea bajo la barra dice cuál volvió a "Todos" y por qué, con un
+ * botón que lo devuelve; se va con el siguiente cambio de filtros.
+ *
  * El filtro activo lo guarda quien monta la barra (la app o el visor). Sin store.
  */
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Filter, X } from "../../../../vendor/lucide-react";
-import { alternarOpcion, agruparFiltro, codigosElegidos, textoDeOpciones } from "../modelo/filtroConVarias";
+import { alternarOpcion, agruparFiltro, codigosElegidos, filtrosReemplazados, mismoFiltro, textoDeOpciones } from "../modelo/filtroConVarias";
 import { CAUSA_SE_USA_SOLO, causaDelTopeDeOpciones } from "../modelo/opcionesALaVez";
 import { esEnunciado, rotuloCorto, rotulosSinRepetir } from "../modelo/rotulos";
 import type { FiltroActivo } from "../modelo/contratoVista";
@@ -246,7 +249,30 @@ export function textoFiltrosMas(n: number): string {
   return n === 1 ? "1 filtro más" : `${n} filtros más`;
 }
 
+/** "Público pasó a Todos. Este tablero admite un filtro a la vez", con el botón que devuelve el filtro reemplazado. */
+function NotaDelReemplazo({ nota, filtros, rotulo, cruzarDos, alVolver }: { nota: { antes: FiltroActivo; despues: FiltroActivo } | null; filtros: readonly FiltroDeLaBarra[]; rotulo: (v: string) => string; cruzarDos: boolean; alVolver: (f: FiltroActivo) => void }) {
+  const fuera = nota ? filtrosReemplazados(nota.antes, nota.despues) : [];
+  const etiqueta = (v: string, c: string) => filtros.find((f) => f.variable === v)?.categorias.find((x) => x.codigo === c)?.etiqueta ?? c;
+  return (
+    // La región está siempre: un lector de pantalla anuncia lo que entra en ella, no una que aparece ya con texto.
+    <div className="tb-filtros-reemplazo" role="status" data-exportar="no">
+      {nota && fuera.length ? (
+        <>
+          <span>{`${fuera.map((g) => rotulo(g.variable)).join(" y ")} ${fuera.length === 1 ? "pasó" : "pasaron"} a Todos. ${cruzarDos ? CAUSA_REEMPLAZO_CON_DOS : CAUSA_REEMPLAZO}.`}</span>
+          <button type="button" className="tb-filtros-volver" onClick={() => alVolver(nota.antes)}>
+            {`Volver a ${textoDeOpciones(fuera.flatMap((g) => g.codigos.map((c) => etiqueta(g.variable, c))))}`}
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export const CAUSA_REEMPLAZO = "Este tablero admite un filtro a la vez";
+export const CAUSA_REEMPLAZO_CON_DOS = "Un filtro con varias opciones se usa solo";
+
 export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado, comparar, opcionesALaVez }: BarraFiltrosProps) {
+  const [reemplazo, setReemplazo] = useState<{ antes: FiltroActivo; despues: FiltroActivo } | null>(null);
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const grupos = agruparFiltro(activo);
   const lleno = cruzarDos && grupos.length >= 2;
@@ -329,6 +355,13 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   }, [ampliada, cambiar]);
 
   const rotulos = rotulosDeLaBarra(filtros);
+  const elegir = (variable: string, codigo: string | null, tope: number) => {
+    const despues = alternarOpcion(activo, variable, codigo, { cruzarDos, tope });
+    setReemplazo(codigo !== null && filtrosReemplazados(activo, despues, variable).length ? { antes: activo, despues } : null);
+    alCambiar(despues);
+  };
+  // Vale mientras el filtro sea el que dejó el reemplazo: otro cambio, también desde fuera de la barra, la retira.
+  const nota = reemplazo && mismoFiltro(reemplazo.despues, activo) ? reemplazo : null;
   const activosFuera = grupos.filter((a) => fuera.includes(a.variable)).length;
 
   return (
@@ -358,7 +391,7 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
                     bloqueado={(lleno && elegidas.length === 0) || (otraConVarias && elegidas.length === 0)}
                     causaDelBloqueo={otraConVarias ? CAUSA_SE_USA_SOLO : CAUSA_TOPE}
                     tope={conOtro ? 1 : tope}
-                    elegir={(codigo) => alCambiar(alternarOpcion(activo, f.variable, codigo, { cruzarDos, tope: conOtro ? 1 : tope }))}
+                    elegir={(codigo) => elegir(f.variable, codigo, conOtro ? 1 : tope)}
                     quitar={ampliada ? undefined : () => alCambiar(alternarOpcion(activo, f.variable, null, { cruzarDos, tope }))}
                   />
                 </div>
@@ -387,6 +420,7 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
         {/* La ficha de lo resaltado va al final: aparece y se va sin mover los filtros. */}
         {resaltado}
       </div>
+      <NotaDelReemplazo nota={nota} filtros={filtros} rotulo={(v) => rotulos.get(v)?.corto ?? v} cruzarDos={cruzarDos} alVolver={alCambiar} />
     </BarraAmpliada.Provider>
   );
 }

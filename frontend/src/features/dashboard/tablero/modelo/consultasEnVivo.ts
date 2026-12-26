@@ -390,12 +390,14 @@ export function puedeTraer(escena: Escena): "si" | "pagina" | "comparacion" | "l
 export function conFiltro(vivo: EstadoEnVivo, f: Filtro): EstadoEnVivo {
   const igual = vivo.filtro.some((x) => x.variable === f.variable && x.codigo === f.codigo);
   const resto = vivo.filtro.filter((x) => x.variable !== f.variable);
-  return { ...vivo, filtro: igual ? resto : [...resto, { variable: f.variable, codigo: f.codigo }] };
+  // Filtrar por una opción de la pregunta que compara deja un solo grupo: la comparación se quita.
+  return { ...vivo, comparar: !igual && vivo.comparar === f.variable ? null : vivo.comparar, filtro: igual ? resto : [...resto, { variable: f.variable, codigo: f.codigo }] };
 }
 
 export const sinFiltro = (vivo: EstadoEnVivo, variable: string): EstadoEnVivo => ({ ...vivo, filtro: vivo.filtro.filter((x) => x.variable !== variable) });
 
-export const conComparar = (vivo: EstadoEnVivo, variable: string | null): EstadoEnVivo => ({ ...vivo, comparar: variable });
+/** Comparar por una pregunta quita su filtro en vivo: con él quedaría un solo grupo y la escena diría que compara sin hacerlo. */
+export const conComparar = (vivo: EstadoEnVivo, variable: string | null): EstadoEnVivo => ({ ...sinFiltro(vivo, variable ?? ""), comparar: variable });
 
 /** Trae una pregunta como gráfico provisional, con un id que no existe en el documento. */
 export function conTraido(vivo: EstadoEnVivo, variable: string): EstadoEnVivo {

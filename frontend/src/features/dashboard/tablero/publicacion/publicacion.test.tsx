@@ -205,4 +205,15 @@ describe("Publicación > Publicados", () => {
     act(() => boton("Ir a Paquete")?.click());
     expect(ir).toHaveBeenCalled();
   });
+
+  it("con un filtro a la vez, la revisión dice cuánto costaría combinar dos", () => {
+    const filas = (r: ReturnType<typeof resumen>) => {
+      act(() => raiz.render(<Revision resumen={r} />));
+      return nodo.querySelector('[data-fila="dos-filtros"]')?.textContent ?? null;
+    };
+    const con = { combinaciones: 98, umbral: 30, con_base_pequena: 41, peso_estimado_bytes: 655360, segundos_estimados: 12, pasa_tope: false };
+    expect(filas(resumen({ con_dos_filtros: con }))).toBe("Combinación de filtrosEl lector usa un filtro a la vez. Con dos serían 98 combinaciones en lugar de 3: 41 tendrían menos de 30 casos. Los datos pesarían 640 KB en lugar de 77 KB.");
+    expect(filas(resumen({ con_dos_filtros: { ...con, combinaciones: 1200, con_base_pequena: null, peso_estimado_bytes: null, pasa_tope: true } }))).toContain("1,200 combinaciones en lugar de 3, más que el máximo de 999.");
+    expect(filas(resumen())).toBeNull();
+  });
 });
