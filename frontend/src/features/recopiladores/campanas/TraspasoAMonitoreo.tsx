@@ -1,11 +1,11 @@
 // Traspaso a Monitoreo (ADR 0155 §3, prototipo aprobado del 01.12): la misma tabla en aulas, telefónica y
-// territorial. Cuatro columnas, Insumo, Cómo le llega, Dónde lo lee y Estado, sobre una sola grilla: el
+// territorial. Cuatro columnas, Insumo, Entrega, Vista en Monitoreo y Estado, sobre una sola grilla: el
 // contenedor declara las cuatro pistas y cada fila las hereda con `subgrid`, así cada columna arranca en el
 // mismo x en todas las filas, pase lo que pase con el largo de los textos. Al pie, lo que Monitoreo conecta
 // por su cuenta.
 //
 // Es una grilla con roles de tabla y no un `<table>`: PulsoTable (L28) deja una línea por celda y el prototipo
-// pide dos (el insumo y su dato; el módulo y su lugar), sin recortar el dato.
+// pide dos (el insumo y su dato), sin recortar el dato.
 //
 // Contrato de Superficie: C1, el panel es la superficie y las filas se declaran como grupo intrínseco (cada una
 // mide lo que su texto); C3, una campaña sin filas no llega aquí (cada tipo pinta antes su vacío); C4, la tabla
@@ -17,7 +17,7 @@ import { Link, useInRouterContext } from "react-router-dom";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { Panel } from "../../../components/Panel";
 import type { MonitoreoModoId } from "../../../lib/navegacion/catalogos/monitoreo";
-import { ArrowUpRight, CheckCircle2, Database, RefreshCw, Search, Table2 } from "../../../vendor/lucide-react";
+import { ArrowUpRight, CheckCircle2, RefreshCw, Table2 } from "../../../vendor/lucide-react";
 import { destinoEnMonitoreo } from "./destinoEnMonitoreo";
 import { COMO_LLEGA, ESTADOS_DEL_TRASPASO, rotuloDelEstado, type ComoLlega, type FilaDelTraspaso } from "./filasDelTraspaso";
 import "./traspasoAMonitoreo.css";
@@ -25,14 +25,12 @@ import "./traspasoAMonitoreo.css";
 const ICONO_DE_COMO: Readonly<Record<ComoLlega, typeof Table2>> = {
   toma: Table2,
   recibo: CheckCircle2,
-  consulta: Search,
   vuelve: RefreshCw,
-  lee: Database,
 };
 
 type Props = {
   filas: readonly FilaDelTraspaso[];
-  /** El modo de Monitoreo que lee esta campaña: cada "Dónde lo lee" lleva a su pestaña en ese modo. */
+  /** El modo de Monitoreo que lee esta campaña: cada "Vista en Monitoreo" lleva a su pestaña en ese modo. */
   modo: MonitoreoModoId;
   /** Lo que Monitoreo conecta sin pasar por Material. */
   propio: ReactNode;
@@ -64,8 +62,8 @@ export function TraspasoAMonitoreo({ filas, modo, propio, accion, accionDeFila, 
         >
           <div className="rec-traspaso-fila rec-traspaso-cabeza" role="row">
             <span role="columnheader">Insumo</span>
-            <span role="columnheader">Cómo le llega</span>
-            <span role="columnheader">Dónde lo lee</span>
+            <span role="columnheader">Entrega</span>
+            <span role="columnheader">Vista en Monitoreo</span>
             <span role="columnheader">Estado</span>
           </div>
           {filas.map((fila) => {
@@ -87,7 +85,6 @@ export function TraspasoAMonitoreo({ filas, modo, propio, accion, accionDeFila, 
                   <span>{COMO_LLEGA[fila.como]}</span>
                 </div>
                 <div role="cell" className="rec-traspaso-donde">
-                  <span className="rec-traspaso-modulo"><span aria-hidden />Monitoreo</span>
                   {destino ? (
                     <Link className="rec-traspaso-ir" to={destino} title={`Abrir Monitoreo › ${fila.donde.split(",")[0]}`}>
                       {fila.donde}<ArrowUpRight size={12} aria-hidden />

@@ -7,6 +7,7 @@ import { estudioActivo, type EstudioActivo } from "../../../lib/estudioActivo";
 import type { ResultadoDeAudiencia, ResultadoDeBorrador } from "../../../api/mailchimpSync";
 import type { MailSendKind } from "../../../api/materialMail";
 import { ApiError } from "../../../api/core";
+import { mensajeDeError as causaSinCodigo } from "../../../components/errorPresentation";
 
 const n = (v: number) => v.toLocaleString("es-PE");
 const uno = (v: number, a: string, b: string) => (v === 1 ? a : b);
@@ -85,8 +86,7 @@ const CODIGOS_DE_CONEXION = new Set(["E_MAILCHIMP_TOKEN", "E_MAILCHIMP_API", "E_
 
 /** El mensaje de un error; si es de conexión, remite a donde se arregla. */
 export function mensajeDeError(e: unknown, porDefecto: string): string {
-  // `ApiError` agrega « · E_CODIGO» al mensaje: es para el log, no para la persona.
-  const base = e instanceof Error && e.message ? e.message.replace(/\s·\s[A-Z0-9_]+$/, "") : porDefecto;
+  const base = causaSinCodigo(e, porDefecto);
   if (e instanceof ApiError && CODIGOS_DE_CONEXION.has(e.code)) {
     return `${base} ${REVISAR_CUENTAS}`;
   }

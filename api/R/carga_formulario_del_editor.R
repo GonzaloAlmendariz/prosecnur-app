@@ -26,11 +26,19 @@
   # Si ya hay data subida, esto auto-crea/refresca la base "default" del
   # estudio para que Validación y Codificación encuentren el par
   # formulario+respuestas. No-op si todavía falta la data.
-  tryCatch(estudio_init_default_base(sid),
-           error = function(e) {
-             message("[carga] estudio_init_default_base falló: ", conditionMessage(e))
-           })
-  list(ok = TRUE, resumen = summarize_instrumento(inst))
+  # Si el formulario no calza con las respuestas de la base, queda pendiente
+  # hasta que lleguen las suyas: la base sigue con el anterior y se dice por qué.
+  causa <- NULL
+  trabajo <- tryCatch(attr(estudio_init_default_base(sid, llega = "formulario"), "trabajo"), error = function(e) {
+    message("[carga] el formulario no se aplicó a la base: ", conditionMessage(e))
+    causa <<- conditionMessage(e)
+    NULL
+  })
+  pendiente <- !is.null(causa) && !is.null(session_get(sid)$estudio$bases$default)
+  session_set(sid, "carga_formulario_pendiente",
+              if (pendiente) list(file_id = meta$file_id, nombre = calc_str(meta$original_name), causa = causa))
+  list(ok = TRUE, resumen = summarize_instrumento(inst), trabajo = trabajo,
+       pendiente = if (pendiente) list(causa = causa))
 }
 
 #' El formulario del editor, escrito como XLSForm y registrado en la sesión.

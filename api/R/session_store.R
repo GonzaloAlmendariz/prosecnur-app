@@ -1448,6 +1448,7 @@ codif_set <- function(sid, key, value, source = NULL, marcar = TRUE) {
   src <- if (is.null(source)) codif_source_active(sid) else source
   if (is.null(s$codif_por_base)) s$codif_por_base <- list()
   if (is.null(s$codif_por_base[[src]])) s$codif_por_base[[src]] <- list()
+  s$codif_por_base[[src]] <- .codif_conservar_aplicados(s$codif_por_base[[src]], key, value)
   s$codif_por_base[[src]][[key]] <- value
   # "inst" y "data" son caches del XLSForm parseado y del dataframe adaptado
   # — se rederivan al abrir un .pulso desde el file_id, así que no son

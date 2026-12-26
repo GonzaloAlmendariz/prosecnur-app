@@ -65,7 +65,7 @@ describe("TablaDeCasos", () => {
   test("una batería de 14 preguntas va en una fila de respuestas por caso, en código corto y con su etiqueta en el título", () => {
     // Ítem 33 del checklist de Validación (QA2, 2026-11-12).
     const items = Array.from({ length: 14 }, (_, i) => ({ clave: `p29_${i + 1}`, rotulo: `Ítem ${i + 1}`, tipo: "pregunta" as const, numerica: false }));
-    const valores = Object.fromEntries(items.map((c) => [c.clave, "Fuertemente en desacuerdo (1)"]));
+    const valores = Object.fromEntries(items.map((c) => [c.clave, "Fuertemente en desacuerdo (código 1)"]));
     act(() => {
       root.render(
         <TablaDeCasos
@@ -87,7 +87,7 @@ describe("TablaDeCasos", () => {
     const respuestas = [...fila.querySelectorAll(".pulso-hz-respuestas-fila > li")];
     expect(respuestas).toHaveLength(14);
     expect(respuestas[0].textContent).toBe("p29_1: 1");
-    expect(respuestas[0].getAttribute("title")).toBe("p29_1 Ítem 1: Fuertemente en desacuerdo (1)");
+    expect(respuestas[0].getAttribute("title")).toBe("p29_1 Ítem 1: Fuertemente en desacuerdo (código 1)");
   });
 
   test("fechas: el motivo una vez en el encabezado, la fecha leída (el original solo si difiere) y el N.º de encuesta como caso", () => {

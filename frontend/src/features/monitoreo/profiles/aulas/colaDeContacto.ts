@@ -1,7 +1,6 @@
 import type { MonitoreoAulasPlanRow } from "../../../../api/monitoreo";
-// La misma lista que libera una cadena de reemplazo: llamar a un aula que
-// ya se aplicó —parcial incluida— es el mismo trabajo perdido en las dos.
-import { ESTADOS_QUE_LIBERAN, cadenaPropia, sigueDormida } from "./candidatosDeReemplazo";
+import { aulaAplicada, rotuloDeAplicada } from "./aulaAplicada";
+import { cadenaPropia, sigueDormida } from "./candidatosDeReemplazo";
 import { esMuestraAgendada } from "./muestraAgendada";
 
 /**
@@ -58,6 +57,8 @@ export type CitaFijada = {
   intentos: number;
   /** `true` cuando ya se aplicó: la cita se cumplió. */
   aplicada: boolean;
+  /** "Agendado", "Aplicado" o "Aplicado, 7 de 19". */
+  estado: string;
 };
 
 export type EsfuerzoDeFacultad = {
@@ -145,7 +146,8 @@ export function colaDeContacto(
         fecha: texto(fila.scheduled_date),
         hora: texto(fila.scheduled_time),
         intentos: Number.isFinite(intentos) ? intentos : 0,
-        aplicada: ESTADOS_QUE_LIBERAN.has(texto(fila.operational_status).toLowerCase()),
+        aplicada: aulaAplicada(fila),
+        estado: aulaAplicada(fila) ? rotuloDeAplicada(fila) : "Agendado",
       });
       continue;
     }
@@ -176,7 +178,7 @@ export function colaDeContacto(
     // `operational_status` el del operativo— y aquí manda el segundo: llamar a
     // un aula que ya se aplicó es trabajo perdido, y en una pantalla que existe
     // para repartir llamadas eso es lo caro.
-    if (ESTADOS_QUE_LIBERAN.has(texto(fila.operational_status).toLowerCase())) {
+    if (aulaAplicada(fila)) {
       yaAplicadasSinCita += 1;
       continue;
     }

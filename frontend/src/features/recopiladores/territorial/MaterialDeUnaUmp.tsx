@@ -19,7 +19,7 @@ import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
-import { Eye, Printer } from "../../../vendor/lucide-react";
+import { Printer } from "../../../vendor/lucide-react";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
@@ -75,17 +75,7 @@ export function MaterialDeUnaUmp({ campaignId, unidades, asignacion, hrefPaquete
     <Panel
       className="rec-terr-material-ump"
       data-qa-geometry-member
-      title={<><Eye size={16} aria-hidden /> Material de una UMP</>}
-      actions={(
-        <>
-          <PulsoButton variant="secondary" size="sm" disabled={generando || unidades.stale} onClick={prueba} title={`Ficha, hoja de ruteo y hoja de consolidados de ${unidad.label}`}>
-            <Printer size={14} aria-hidden /> PDF de prueba
-          </PulsoButton>
-          <PulsoButton variant="primary" size="sm" disabled={!titulares || generando || unidades.stale} onClick={lote} title="Hojas de ruteo y de consolidados de todas las titulares">
-            <Printer size={14} aria-hidden /> PDF del lote
-          </PulsoButton>
-        </>
-      )}
+      aria-label="Material de una UMP"
     >
       <div className="rec-terr-revision-barra">
         <div className="rec-terr-campo">
@@ -98,6 +88,14 @@ export function MaterialDeUnaUmp({ campaignId, unidades, asignacion, hrefPaquete
             options={units.map((u) => ({ value: u.unit_id, label: `${u.label}, ${nombreDistrito(u.distrito)}${u.zona ? `, zona ${rotuloZona(u.zona)}` : ""}` }))}
           />
           <PastillaDePaso indice={indice} total={totalUmp} onIr={ir} cosa="UMP" />
+        </div>
+        <div className="rec-terr-revision-acciones">
+          <PulsoButton variant="secondary" size="sm" disabled={generando || unidades.stale} onClick={prueba} title={`Ficha, hoja de ruteo y hoja de consolidados de ${unidad.label}`}>
+            <Printer size={14} aria-hidden /> PDF de prueba
+          </PulsoButton>
+          <PulsoButton variant="primary" size="sm" disabled={!titulares || generando || unidades.stale} onClick={lote} title="Hojas de ruteo y de consolidados de todas las titulares">
+            <Printer size={14} aria-hidden /> PDF del lote
+          </PulsoButton>
         </div>
       </div>
       <ul

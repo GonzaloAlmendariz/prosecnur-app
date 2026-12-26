@@ -2,7 +2,7 @@
 //
 // Espejo de `.cmj_carpeta_de_rol()` y `.cmj_separa_por_facultad()` (api/R/collection_materials_job.R): la
 // facultad es carpeta solo cuando el plan trae más de una; dentro, "Titulares", "Reemplazo 01", "Reemplazo 02"…
-// (por el orden en la cadena), "Reemplazos" si el orden no se reconoce, "Adicionales" para el banco y "Otros" para
+// (por el orden en la cadena), "Reemplazos" si el orden no se reconoce, "Adicionales" para el banco, "Fuera de la muestra" para las agregadas y "Otros" para
 // un rol que el motor no conoce. Se cuenta desde el plan, una ficha por unidad, que es lo que el ZIP empaqueta.
 
 import type { CollectionUnit } from "../../../api/recopiladores";
@@ -33,6 +33,7 @@ export function carpetaDeRol(unit: CollectionUnit): string {
   const rol = clave(unit.role);
   if (rol === "titular") return "Titulares";
   if (rol === "extra_reserve_pool") return "Adicionales";
+  if (rol === "fuera_de_muestra") return "Fuera de la muestra";
   if (rol === "chain_reserve" || rol === "reserva") {
     const orden = ordenEnLaCadena(unit);
     return orden === null ? "Reemplazos" : `Reemplazo ${String(orden).padStart(2, "0")}`;
@@ -52,7 +53,8 @@ function rangoDeCarpeta(nombre: string): number {
   if (m) return 1 + Number(m[1]) / 1000;
   if (nombre === "Reemplazos") return 2;
   if (nombre === "Adicionales") return 3;
-  return 4;
+  if (nombre === "Fuera de la muestra") return 4;
+  return 5;
 }
 
 export function paquetePorFacultad(unidades: readonly CollectionUnit[]): PaquetePorFacultad {

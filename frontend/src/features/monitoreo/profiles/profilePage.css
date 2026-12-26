@@ -1529,7 +1529,7 @@
 .mon-acr-model-summary span,
 .mon-acr-model-list header span,
 .mon-acr-model-detail header span,
-.mon-acr-model-close span,
+.mon-acr-model-close > div > span,
 .mon-acr-model-notes span,
 .mon-acr-model-form span,
 .mon-acr-model-metric span {
@@ -1788,7 +1788,7 @@
 }
 
 .mon-acr-model-actions button,
-.mon-acr-model-close button {
+.mon-acr-model-close > button {
   min-height: 34px;
   display: inline-flex;
   align-items: center;
@@ -1805,7 +1805,7 @@
 }
 
 .mon-acr-model-actions button:disabled,
-.mon-acr-model-close button:disabled {
+.mon-acr-model-close > button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -4347,7 +4347,6 @@
     box-shadow var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.mon-profile-canonical-shell .mon-switch-line input[type="checkbox"]::before,
 .mon-acr-use-switch input[type="checkbox"]::before {
   content: none !important;
   display: none !important;
@@ -4700,7 +4699,7 @@
   padding: 7px 8px;
 }
 
-.mon-acr-collectors-view .mon-acr-collector-controls .mon-switch-line:has(input:not(:checked)) {
+.mon-acr-collectors-view .mon-acr-collector-controls .mon-switch-line:has([aria-checked="false"]) {
   border-color: color-mix(in srgb, var(--pulso-border) 84%, transparent);
   background: color-mix(in srgb, var(--pulso-surface-2) 72%, #fff);
 }
@@ -14215,71 +14214,6 @@ button.mon-acr-requirement-metric:active {
   white-space: nowrap;
 }
 
-.mon-switch-line input {
-  position: relative;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 24px;
-  appearance: none;
-  border: 1px solid var(--pulso-switch-border);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-switch-track);
-  box-shadow: var(--pulso-switch-track-shadow);
-  cursor: pointer;
-  transition:
-    transform var(--motion-dur-press) var(--motion-ease-out),
-    background var(--motion-dur-fast) ease,
-    border-color var(--motion-dur-fast) ease,
-    box-shadow var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.mon-switch-line input[type="checkbox"] {
-  width: 44px !important;
-  min-width: 44px !important;
-  height: 24px !important;
-  min-height: 24px !important;
-  display: inline-block !important;
-  place-content: unset !important;
-  padding: 0 !important;
-  border-width: 1px !important;
-  border-radius: var(--pulso-radius-chip) !important;
-}
-
-.mon-switch-line input::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: var(--pulso-switch-knob-shadow);
-  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.mon-switch-line input:checked {
-  border-color: color-mix(in srgb, var(--pulso-primary) 84%, #fff 16%);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--pulso-primary) 88%, #fff 12%), var(--pulso-primary));
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 36, 87, 0.12);
-}
-
-.mon-switch-line input:checked::after {
-  transform: translateX(20px);
-}
-
-.mon-switch-line input:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.mon-switch-line input:focus-visible {
-  outline: var(--mov-foco);
-  box-shadow: var(--pulso-switch-track-shadow);
-}
-
 .mon-icon-action {
   min-width: 32px;
   padding: 0 !important;
@@ -18719,9 +18653,9 @@ button.mon-acr-requirement-metric:active {
 .mon-assisted-confirm {
   min-width: 0;
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  align-items: start;
-  gap: 7px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
   border: 1px solid color-mix(in srgb, #168a55 18%, var(--pulso-border));
   border-radius: var(--pulso-radius);
   background: color-mix(in srgb, rgba(22, 138, 85, 0.06) 48%, #fff);
@@ -18730,13 +18664,6 @@ button.mon-acr-requirement-metric:active {
   font-weight: var(--pulso-weight-bold);
   line-height: 1.32;
   padding: 8px;
-}
-
-.mon-assisted-confirm input {
-  width: 14px;
-  height: 14px;
-  margin: 1px 0 0;
-  accent-color: #168a55;
 }
 
 .mon-assisted-confirm span {

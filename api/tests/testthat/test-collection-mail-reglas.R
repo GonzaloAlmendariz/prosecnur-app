@@ -181,7 +181,7 @@ test_that("la carga de la audiencia marca al grupo y le quita la etiqueta a quie
   segundo <- .reg_store(sid, "profesores")$grupo_control
   campaign <- .mreg_campana(session_get(sid), "profesores")
   ins <- .mreg_insumo_audiencia(sid, session_get(sid), campaign)
-  expect_identical(ins$etiqueta, "Grupo de control, Profesores")
+  expect_identical(ins$etiqueta, "Grupo de control / Profesores")
   expect_setequal(ins$poner, segundo)
   expect_setequal(ins$quitar, setdiff(primero, segundo))
   srv <- .reg_server()
@@ -199,8 +199,8 @@ test_that("el borrador excluye al grupo de control y falla si el grupo no está 
   invisible(utils::capture.output(.cmail_fx_completar(sid)))
   id <- collection_mail_template_get(sid)$campaign_id
   campaign <- .mreg_campana(session_get(sid), id)
-  etiqueta <- .mreg_etiqueta_control(campaign)
-  publico <- .mc_audience_tag(campaign)
+  etiqueta <- .mreg_etiqueta_control(session_get(sid), campaign)
+  publico <- .mc_audience_tag(session_get(sid), campaign)
   collection_mail_reglas_put(sid, id, control_activo = TRUE, porcentaje = 50L)
   local_mocked_bindings(.connections_token_require = .reg_tokens, .mc_sleep = function(...) NULL)
   srv <- .reg_server(list(list(id = 41L, name = publico)))
@@ -252,7 +252,7 @@ test_that("Monitoreo lee el grupo de control como segmento propio sin sacarlo de
   # Universo: 10 profesores; respondieron 1 del control y 4 del resto.
   resto <- setdiff(todos, tokens)
   responde <- c(tokens[1], resto[1:4])
-  rollup <- lapply(todos, function(t) list(case_key = paste0("codigo:", toupper(t)), actor = "Profesores",
+  rollup <- lapply(todos, function(t) list(case_key = paste0("codigo:", toupper(t)), actor = "Profesores", channel = "Correo",
                                            counts_in_advance = t %in% responde, date = "2026-12-02"))
   m <- monitoreo_mailchimp_modelo(list(), rollup, control_tokens = tokens)
   p <- m$publicos[[1]]

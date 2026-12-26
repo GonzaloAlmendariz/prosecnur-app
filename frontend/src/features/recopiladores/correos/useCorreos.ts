@@ -10,20 +10,27 @@ import {
   apiMailRecipientsDelete,
   apiMailRecipientsImport,
   apiMailRecipientsMapping,
+  apiMailRecipientsRestaurar,
   apiMailReview,
   apiMailTemplate,
   apiMailTemplatePut,
   type MailExportPayload,
   type MailExportScope,
+  type MailRecipients,
   type MailRecipientsMapping,
   type MailTemplate,
 } from "../../../api/materialMail";
+import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
 import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../../lib/guardadoDeModulos";
+import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
+import { useContactosStore } from "./contactos/store";
+import { useListaDelCorreo } from "./listaDelCorreo";
 import { conDestinatarios, conPlantillaGuardada } from "./modeloCampanas";
-import { huellaDeEdicion } from "./modeloCorreo";
+import { huellaDeEdicion, mensajeDeCambioDeLista } from "./modeloCorreo";
 import { enviosParaGuardar, huellaDeEnvios, rotuloDeEnvio } from "./modeloEnvios";
 import { envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
 
@@ -100,7 +107,7 @@ export function causaDeExportacion(cause: unknown): ErrorLegible {
 
 function mensajeDe(cause: unknown, fallback: string): string {
   if (cause instanceof MailApiError && cause.code === GUARDADA_INVALIDA) return AVISO_GUARDADA_INVALIDA;
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /**
@@ -403,24 +410,44 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }, [s]);
 
-  const importar = useCallback(async (file: File) => {
+  const recibirLista = useCallback((id: string | null, destinatarios: MailRecipients) => {
+    if (!id || !vigente(id)) return;
+    s.getState().setDestinatarios(destinatarios);
+    s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
+  }, [s, vigente]);
+  // Cambiar u olvidar la lista se lleva los enlaces personales y quién respondió: se avisa con "Deshacer".
+  const avisarCambioDeLista = useCallback((mensaje: string, id: string | null) => {
+    avisarConDeshacer(mensaje, async () => {
+      recibirLista(id, await apiMailRecipientsRestaurar(id));
+      useContactosStore.getState().refrescar();
+    });
+  }, [recibirLista]);
+  const traerLista = useCallback(async (leer: (id: string | null) => Promise<MailRecipients>, falla: (cause: unknown) => string): Promise<MailRecipients | null> => {
     // El mapeo adivinado lee los campos de la plantilla GUARDADA.
-    if (hayQueGuardar(s.getState()) && !(await guardar())) return;
+    if (hayQueGuardar(s.getState()) && !(await guardar())) return null;
     s.getState().setOcupado("importando");
     s.getState().setAviso(null);
     try {
       const id = s.getState().campana;
-      const destinatarios = await apiMailRecipientsImport(file, null, id);
-      if (id && vigente(id)) {
-        s.getState().setDestinatarios(destinatarios);
-        s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
-      }
+      const destinatarios = await leer(id);
+      recibirLista(id, destinatarios);
+      const cambio = mensajeDeCambioDeLista(destinatarios.archivo?.cambios ?? null);
+      if (cambio) avisarCambioDeLista(cambio, id);
+      return destinatarios;
     } catch (cause) {
-      if (vivo.current) s.getState().setAviso({ tono: "error", texto: avisoDeImportacion(cause) });
+      if (vivo.current) s.getState().setAviso({ tono: "error", texto: falla(cause) });
+      return null;
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [guardar, s, vigente]);
+  }, [avisarCambioDeLista, guardar, recibirLista, s]);
+  const importar = useCallback(async (file: File, hoja?: string | null) => {
+    const leida = await traerLista((id) => apiMailRecipientsImport(file, null, id, hoja), avisoDeImportacion);
+    if (leida) useListaDelCorreo.getState().setArchivo({ file, importedAt: leida.imported_at });
+  }, [traerLista]);
+  const usarRonda = useCallback(async () => {
+    await traerLista((id) => apiUsarListaDeLaRonda(id ?? ""), (cause) => mensajeDe(cause, "No se pudo armar la lista de la ronda."));
+  }, [traerLista]);
 
   const mapear = useCallback(async (mapping: MailRecipientsMapping) => {
     // Un campo nuevo sólo se puede mapear cuando la plantilla que lo declara está guardada.
@@ -441,17 +468,14 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     s.getState().setOcupado("olvidando");
     try {
       const id = s.getState().campana;
-      const destinatarios = await apiMailRecipientsDelete(id);
-      if (id && vigente(id)) {
-        s.getState().setDestinatarios(destinatarios);
-        s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
-      }
+      recibirLista(id, await apiMailRecipientsDelete(id));
+      avisarCambioDeLista("Lista olvidada", id);
     } catch (cause) {
       if (vivo.current) s.getState().setAviso({ tono: "error", texto: mensajeDe(cause, "No se pudo olvidar la lista.") });
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [s, vigente]);
+  }, [avisarCambioDeLista, recibirLista, s]);
 
   /**
    * Sube el PNG de una imagen de la cabecera con su mismo id.
@@ -488,7 +512,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
   }, [guardar]);
 
   return {
-    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, importar, mapear, olvidar, subirImagen,
+    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, revisar, importar, usarRonda, mapear, olvidar, subirImagen,
     /** El guardado automático de este borrador falló: la barra ofrece "Guardar" para ver la causa. */
     autoguardadoFallido: falloAutomatico !== null && falloAutomatico === clave,
   };

@@ -15,6 +15,8 @@ export type MarcaDeSeccion = {
   desactualizada: boolean;
   /** Por qué quedó desactualizada, para el tooltip. */
   causa: string | null;
+  /** Código del porqué que publica el motor. */
+  motivo: string | null;
 };
 
 export type MarcasDeBaseActiva = {
@@ -36,6 +38,7 @@ export function marcasDeBaseActiva(estudio: EstudioPayload | null): MarcasDeBase
       hecha: fase?.estado === "hecha",
       desactualizada: fase?.estado === "desactualizada",
       causa: fase?.estado === "desactualizada" ? fase.causa : null,
+      motivo: fase?.motivo ?? null,
     };
   }
   return { base: activa, porSeccion };

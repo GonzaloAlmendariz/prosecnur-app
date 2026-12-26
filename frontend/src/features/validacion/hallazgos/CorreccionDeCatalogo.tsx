@@ -8,8 +8,9 @@
  */
 import { useState } from "react";
 import { Panel } from "../../../components/Panel";
+import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { apiV2LimpiezaDecisionSave } from "../../../api/validacion";
+import { apiV2LimpiezaDecisionDelete, apiV2LimpiezaDecisionSave } from "../../../api/validacion";
 import type { HallazgoDelCaso } from "../../../api/validacionAuditoria";
 import { SelectorDeUbigeo, type ApiDelSelector } from "../catalogo/SelectorDeUbigeo";
 import { buildDecisionPayload, inferSourceType } from "../limpieza/modeloLimpieza";
@@ -68,6 +69,7 @@ export function CorreccionDeCatalogo({
     setGuardando(true);
     setError("");
     try {
+      const creadas: string[] = [];
       for (const form of formas) {
         const cuerpo = buildDecisionPayload({
           form,
@@ -75,11 +77,16 @@ export function CorreccionDeCatalogo({
           sourceId: hallazgo.id_regla,
           sourceType: inferSourceType(hallazgo.id_regla),
         });
-        await guardarDecision(cuerpo, baseNombre);
+        creadas.push((await guardarDecision(cuerpo, baseNombre)).decision.id);
       }
       setGuardadas(formas.length);
       setPendiente(null);
       onGuardada?.();
+      avisarConDeshacer(`Lugar corregido en el caso ${idCaso}`, async () => {
+        for (const id of creadas) await apiV2LimpiezaDecisionDelete(id, baseNombre);
+        setGuardadas(null);
+        onGuardada?.();
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {

@@ -251,6 +251,8 @@ por la coordinación como decisión reversible. Cada dueño construye su lado co
     d3c62f254).
 - Material siembra sólo la estructura: encabezados, «Cod pulso», Origen y Listas. No toca pestañas que ya existan.
   Los nombres y teléfonos los pega el analista en el Sheets (ae2814128).
+  Desde el ADR 0156 la base del cliente está en la app: al crear el Sheets, el analista puede marcar que la pestaña
+  nueva nazca con los casos (código, nombre, teléfonos, estratos no sensibles y operador). Sin marcarlo, sigue como arriba.
 - **Las columnas sensibles no van al Sheets.** Lo que la plantilla marca en rojo (documento, correo, estatus legal y
   otros datos personales) se queda fuera del documento que ven los enumeradores: Material no crea esas columnas y el
   Léeme lo dice.

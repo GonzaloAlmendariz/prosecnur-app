@@ -74,3 +74,8 @@ test_that("la plantilla de la campaña escribe las definiciones guardadas", {
   expect_identical(info$Status, c("Efectivo", "Rechazo"))
   expect_identical(info$Definición, c("Encuesta completa.", NA))
 })
+
+test_that("un \"Sin definición\" escrito como definición cuenta como status sin definición", {
+  expect_identical(vapply(list("Sin definición.", " sin definicion", NULL, "Sin definición de la clínica"), .mbp_definicion, ""),
+                   c("", "", "", "Sin definición de la clínica"))
+})

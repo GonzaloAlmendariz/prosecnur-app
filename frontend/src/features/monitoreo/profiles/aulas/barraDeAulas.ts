@@ -1,7 +1,7 @@
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { porcentajeDelAvance } from "../../../../lib/porcentajeDelAvance";
 import type { BarraDelModo } from "../../shell/BarraDelModo";
-import { corteCorto, estadoDelModo } from "../../core/barraComun";
+import { corteCorto, estadoDelModo, type CorteDelEstado } from "../../core/barraComun";
 import type { MetricaDeSeccion } from "../../shell/metricaDeSeccion";
 import type { MonitoreoAulasDashboard } from "../../../../api/monitoreo";
 import { avanceCuota } from "./avanceCuota";
@@ -31,6 +31,8 @@ export function construirBarraDeAulas({
   onActualizar,
   onRecalcular,
   onReleerAvance,
+  onTraerTodo,
+  lectura = null,
 }: {
   /** `null` mientras no llega el estado: la barra dice «—», no «0». */
   registros: number | null;
@@ -49,12 +51,17 @@ export function construirBarraDeAulas({
   onActualizar: () => void;
   onRecalcular: () => void;
   onReleerAvance: () => void;
+  /** Vuelve a leer todas las respuestas desde cero; sin fuentes activas no se ofrece. */
+  onTraerTodo?: () => void;
+  /** El estado leído del motor, para la píldora y su detalle. */
+  lectura?: CorteDelEstado | null;
 }): BarraDelModo {
   return {
     indicadores: indicadoresDeAulas(dashboard, registros),
     corte: corteCorto(syncedAt),
     corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(syncedAt)),
-    estado: estadoDelModo({ actualizando, cargando, hayEstado, generationStatus, pendienteDeRecalcular, error }),
+    estado: estadoDelModo({ actualizando, cargando, hayEstado, generationStatus, pendienteDeRecalcular, error, corte: lectura }),
+    lectura,
     actualizar: {
       etiqueta: "Actualizar",
       titulo: tituloActualizar,
@@ -62,6 +69,14 @@ export function construirBarraDeAulas({
       onElegir: onActualizar,
     },
     otrasActualizaciones: [
+      ...(onTraerTodo ? [{
+        clave: "todo",
+        etiqueta: "Traer todo de nuevo",
+        detalle: "Vuelve a leer todas las respuestas de la plataforma",
+        titulo: "Lee desde cero e incluye las correcciones hechas en bloque en la plataforma",
+        disabled: ocupado || !importado,
+        onElegir: onTraerTodo,
+      }] : []),
       {
         clave: "recalcular",
         etiqueta: "Recalcular sin traer",

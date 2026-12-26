@@ -19,6 +19,7 @@ import { filasDeBloque } from "../navegacion/bloques";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import * as formatoFecha from "../../../../../lib/formatoFecha";
 import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
+import { notaEnLinea, type NotaDeBaja } from "../../../core/bajasDelCorreo";
 
 /**
  * Umbrales de severidad, en días sin barrer. Un solo lugar: Avisos, la ficha
@@ -257,7 +258,7 @@ export function atrasadosDe(operador: OperadorNoBarrido) {
  * más antiguo al más reciente. Si no tiene atrasados, todos sus casos sin
  * barrer. Mismo formato que «Copiar para el equipo» de Discrepancias.
  */
-export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string) {
+export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string, conBaja: NotaDeBaja = () => "") {
   const atrasados = atrasadosDe(operador);
   const lista = atrasados.length ? atrasados : operador.casos;
   const total = lista.length;
@@ -266,7 +267,7 @@ export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string
     + (operador.maxDias != null && operador.maxDias > 0 ? ` (el más antiguo, ${diasLegibles(operador.maxDias).toLowerCase()}).` : ".");
   return [
     encabezado,
-    ...lista.map((caso) => `- ${caso.codigo}${caso.cuota ? ` (${caso.cuota})` : ""}: ${diasLegibles(caso.dias).toLowerCase()}`),
+    ...lista.map((caso) => `- ${caso.codigo}${caso.cuota ? ` (${caso.cuota})` : ""}: ${diasLegibles(caso.dias).toLowerCase()}${conBaja(caso.codigo) ? `, ${notaEnLinea(conBaja(caso.codigo))}` : ""}`),
   ].join("\n");
 }
 

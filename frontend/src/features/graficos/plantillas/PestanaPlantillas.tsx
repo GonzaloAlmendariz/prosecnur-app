@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListChecks, Loader2, Plus } from "../../../vendor/lucide-react";
 import { apiGraficosPlanSugerido, apiGraficosTemplates } from "../../../api/client";
 import { apiPlannerEstado } from "../../../api/planner";
+import { nombreVisibleDelProyecto } from "../../../api/workspace";
 import { apiGraficosPpt } from "../../../api/graficos";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -309,7 +310,7 @@ export default function PestanaPlantillas() {
     : "";
   const puedeCrear = !motivoNoCrear;
   const nombreRepetido = guardadas.some((g) => g.nombre.trim().toLowerCase() === nombreNueva.trim().toLowerCase() && !!nombreNueva.trim());
-  const textos = textosDelAdelanto(ficha?.nombre || shell?.project.status.name || "", secciones);
+  const textos = textosDelAdelanto(ficha?.nombre || (shell && nombreVisibleDelProyecto(shell.project.status)) || "", secciones);
   const formatoNuevo = formatoDePlantilla(plantilla, perfilNuevo, formatoVigente);
   const estructura = estructuraDePlantilla(plantilla, carga.fase === "lista" ? { secciones: resumen.secciones, preguntas: resumen.preguntas } : null);
 

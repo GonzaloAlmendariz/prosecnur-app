@@ -14,7 +14,7 @@ export const VOCABULARIO: readonly GrupoDelVocabulario[] = [
   {
     titulo: "Respuestas y avance",
     entradas: [
-      { termino: "Efectiva", formas: ["Efectivas"], definicion: "Entrevista que cumple el criterio del estudio y no está anulada. Es la que cuenta para la meta." },
+      { termino: "Efectiva", formas: ["Efectivas"], definicion: "Entrevista que cumple el criterio del estudio y no está anulada. Cuenta para la meta y, con cuotas, solo hasta completar la de su grupo." },
       { termino: "No efectiva", formas: ["No efectivas"], definicion: "Intento de entrevista que no terminó en una efectiva." },
       { termino: "Parcial", formas: ["Parciales"], definicion: "Respuesta iniciada que no llegó al final del cuestionario." },
       { termino: "Rechazo", formas: ["Rechazos"], definicion: "Persona contactada que no aceptó participar." },

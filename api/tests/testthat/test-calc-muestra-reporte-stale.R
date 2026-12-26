@@ -10,6 +10,8 @@
 .reporte_stale_estudio <- function(titulo = "Estudio HSVG", notas = "") {
   calc_muestra_normalize_estudio(list(
     titulo = titulo,
+    # Fija: sin ella la normalización pone la hora actual, y dos estudios armados en segundos distintos difieren.
+    fecha_creacion = "2026-07-16T00:00:00Z",
     componentes = list(list(id = "cmp-aaaaaaaa", nombre = "Componente 1")),
     workspace = list(frame_mode = "acreditacion", notas_diseno = notas)
   ))
@@ -102,4 +104,10 @@ test_that("reporte done + PUT estudio (autosave) => la descarga sigue disponible
   meta2 <- session_get(sid)$calc_muestra_reporte
   expect_true(isTRUE(meta2$stale))
   expect_false(is.null(meta2$path) || !file.exists(meta2$path) || !isTRUE(meta2$disponible))
+})
+
+test_that("el estudio de prueba no depende del segundo en que se arma", {
+  a <- .reporte_stale_estudio()
+  Sys.sleep(1.1)
+  expect_false(calc_muestra_estudio_cambio_relevante(a, .reporte_stale_estudio(notas = "otra")))
 })

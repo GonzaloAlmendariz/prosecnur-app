@@ -16,7 +16,6 @@ import {
   resumenDeTarjeta,
   tipoDelId,
 } from "./modeloRegistro";
-import { etapasDeTarjeta } from "./TarjetaDeCampana";
 
 const REGISTRO = normalizarRegistroDeCampanas(REGISTRO_CRUDO);
 
@@ -203,10 +202,10 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
     expect(r.hechos).toEqual(["Sale por Mailchimp", "14 rondas enviadas en Mailchimp fuera de la app, la última el 3 dic"]);
   });
 
-  it("la barra de envíos de la tarjeta marca el envío con borrador como hecho, igual que el resumen", () => {
+  it("un envío con borrador en Mailchimp cuenta como hecho en el resumen", () => {
     const base = REGISTRO.campaigns[1];
     const est = base.estado as Extract<typeof base.estado, { tipo: "correo" }>;
-    const { de, etapas } = etapasDeTarjeta({
+    const { envios } = resumenDeTarjeta({
       ...base,
       estado: {
         ...est,
@@ -216,8 +215,7 @@ describe("la tarjeta dice lo que la campaña tiene", () => {
         ],
       },
     });
-    expect(de).toBe("envios");
-    expect(etapas.map((e) => [e.cerrada, e.detalle])).toEqual([[true, "borrador 9 dic"], [false, "pendiente"]]);
+    expect(envios.map((e) => [e.exportado, e.texto])).toEqual([[true, "borrador 9 dic"], [false, "pendiente"]]);
   });
 
   it("correo: plataforma, envíos, bloques y qué envío ya salió (ADR 0111 §8)", () => {

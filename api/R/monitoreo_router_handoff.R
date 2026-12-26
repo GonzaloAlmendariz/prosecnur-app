@@ -49,6 +49,7 @@
   openxlsx::freezePane(wb, "manifest", firstActiveRow = 2)
   openxlsx::setColWidths(wb, "manifest", cols = seq_len(ncol(manifest_rows)), widths = "auto")
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(path)
 }
 .monitoreo_processing_handoff_write_xlsform_state <- function(workbook, path) {
   if (!is.list(workbook) || is.null(workbook$survey)) return(FALSE)
@@ -87,6 +88,7 @@
     if (ncol(diagnostico)) openxlsx::setColWidths(wb, "diagnostico", cols = seq_len(ncol(diagnostico)), widths = "auto")
   }
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(path)
   TRUE
 }
 .monitoreo_processing_handoff_xlsform_score <- function(path, data = NULL) {
@@ -524,6 +526,7 @@
   stage_dir <- prep$stage_dir
   data_base_path <- file.path(stage_dir, paste(prep$project_slug, prep$universe_slug, "base-data.xlsx", sep = "-"))
   openxlsx::write.xlsx(.monitoreo_processing_handoff_plain_df(prep$data_out), data_base_path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(data_base_path)
 
   # 2. Registrar XLSForm fidedigno + data como INPUTS canonicos en s$files (uploads/).
   inst_original <- paste(prep$project_slug, "xlsform-fidedigno.xlsx", sep = "-")
@@ -567,7 +570,7 @@
   s_now <- session_get(sid)
   exists_base <- !is.null((s_now$estudio$bases %||% list())[[base_nombre]])
   if (exists_base) {
-    estudio_replace_base_files(sid, base_nombre,
+    estudio_reemplazar_conservando(sid, base_nombre,
                                xlsform_file_id = inst_meta$file_id,
                                data_file_id = data_meta$file_id,
                                data_ext = data_meta$ext,

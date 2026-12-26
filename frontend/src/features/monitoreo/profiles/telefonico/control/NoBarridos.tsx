@@ -1,3 +1,4 @@
+import { useBajasDelCorreo } from "../../../core/bajasDelCorreo";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { useIrA } from "../../../core/useIrA";
 import { useMemo, useState } from "react";
@@ -75,6 +76,7 @@ function Cifra({ rotulo, valor, nota, severidad }: { rotulo: string; valor: numb
 
 function FichaDelOperador({ operador, corte, segmento }: { operador: OperadorNoBarrido | null; corte: string; segmento: string }) {
   const [copia, setCopia] = useState<Copia>(null);
+  const conBaja = useBajasDelCorreo();
   if (!operador) {
     return (
       <aside className="mon-ctl-panel mon-nb-ficha" aria-label="Ficha del operador">
@@ -102,7 +104,7 @@ function FichaDelOperador({ operador, corte, segmento }: { operador: OperadorNoB
         <button
           type="button"
           className="mon-nb-boton is-primario"
-          onClick={() => { void copiarTexto(mensajeParaElOperador(operador, corte), "Mensaje copiado: pégalo en el chat del equipo.").then(setCopia); }}
+          onClick={() => { void copiarTexto(mensajeParaElOperador(operador, corte, conBaja), "Mensaje copiado: pégalo en el chat del equipo.").then(setCopia); }}
         >
           <Clipboard size={14} aria-hidden="true" /> Copiar mensaje
         </button>
@@ -132,6 +134,7 @@ function FichaDelOperador({ operador, corte, segmento }: { operador: OperadorNoB
                   <span className="mon-nb-caso">
                     <b>{caso.codigo}</b>
                     {caso.cuota ? <small>{caso.cuota}</small> : null}
+                    {conBaja(caso.codigo) ? <small className="mon-nb-baja">{conBaja(caso.codigo)}</small> : null}
                   </span>
                 </th>
                 <td className="is-num" title={rotuloDeReferencia(caso.tipo)}>{fechaCorta(caso.referencia)}</td>

@@ -4,7 +4,7 @@
  * - Brecha entre grupos: la pregunta que define los grupos y, si el estudio las tiene, más preguntas de la misma
  *   escala, cada una con su interruptor y su distribución.
  * - Pregunta filtro y subpregunta: la subpregunta y la respuesta de la filtro que la habilita (una sola).
- * - Panorama de públicos y Fortalezas y alertas: las preguntas de la batería, de la misma escala (al menos las del
+ * - Panorama de públicos y Puntajes extremos: las preguntas de la batería, de la misma escala (al menos las del
  *   mínimo de la tabla de capacidad, que vienen encendidas).
  * - Total y línea por nivel: la pregunta de niveles ordenados.
  * - Cobertura y participación: nada que elegir; dice qué deja de lado el bloque.

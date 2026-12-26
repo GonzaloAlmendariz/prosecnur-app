@@ -8,7 +8,7 @@
 // su fila y el desglose por código en el detalle. Todas salen del plan del motor
 // (`aplicar/modeloAplicar.ts`).
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Alert } from "../../components/Alert";
 import { EstadoVacio } from "../../components/EstadoVacio";
@@ -19,6 +19,8 @@ import { useSession } from "../../lib/SessionContext";
 import { Database, RefreshCw, Tags } from "../../vendor/lucide-react";
 import { AdaptarAplicacion } from "./AdaptarAplicacion";
 import { AdaptarOmitidas } from "./AdaptarOmitidas";
+import { AvisoCodigosCambiados } from "./aplicar/AvisoCodigosCambiados";
+import { rotuloDeCambiadas } from "./aplicar/codigosCambiados";
 import { DetalleAplicar } from "./aplicar/DetalleAplicar";
 import { ListaAplicar } from "./aplicar/ListaAplicar";
 import { AVISO_BASE_CAMBIO, claveDePregunta, franjaDeAplicar, preguntaElegida, resumenDelPlan } from "./aplicar/modeloAplicar";
@@ -51,7 +53,13 @@ const CLASE_DE_PANTALLA = "pulso-codificacion-adaptar pulso-aplicar";
 // El título del prototipo: lo que entra a la base, con sus grupos "Listas" y "En curso".
 const TITULO_DE_PREGUNTAS = "Preguntas de la base codificada";
 
-export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
+/** Restaurar los códigos de la base cambia todo lo leído (el plan y el avance): la pantalla se vuelve a montar. */
+export function AdaptarPane(props: Props) {
+  const [vez, setVez] = useState(0);
+  return <PantallaDeAplicar key={vez} {...props} onRestaurados={() => setVez((n) => n + 1)} />;
+}
+
+function PantallaDeAplicar({ base, onBackToCodificar, baseActual, onRestaurados }: Props & { onRestaurados: () => void }) {
   const { sessionId } = useSession();
   const { plan, error, cargando, recargar } = usePlanAplicar();
   // La pregunta elegida para el detalle. Estado efímero de la vista: no va a la dirección.
@@ -64,6 +72,13 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
   const clave = claveAplicar(sessionId, base);
   const yaCodificada = useBaseYaCodificada(base);
   const entrada = useAplicarAvisosStore(selectAplicarEntrada(clave));
+  // Al terminar una aplicación el plan se vuelve a leer: los códigos de la base ya son los de Codificar.
+  const salidaLeida = useRef(entrada.salida);
+  useEffect(() => {
+    if (entrada.salida === salidaLeida.current) return;
+    salidaLeida.current = entrada.salida;
+    if (entrada.salida) recargar();
+  }, [entrada.salida, recargar]);
   // Una aplicación anterior (otra sesión, el proyecto reabierto) también cuenta: la dice el estudio.
   const aplicadaAntes = useAplicadaEnElEstudio(base, entrada.salida);
   const iconoDePreguntas = <Database size={16} />;
@@ -81,10 +96,15 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
   // "Listas" con la misma definición que la lista: todas sus respuestas con código. Sin el avance, no se dice.
   const gruposParaCabecera = resumenParaCabecera ? gruposDeAplicar(resumenParaCabecera.aplicables, avances) : null;
   const nListas = gruposParaCabecera ? gruposParaCabecera.find((g) => g.id === "listas")?.preguntas.length ?? 0 : null;
+  // Los códigos cambiaron después de aplicarlos: manda sobre "Aplicada", que describe la base anterior.
+  const cambiadas = plan?.cambios?.preguntas ?? [];
+  const conCambios = cambiadas.length > 0;
   const estado: EstadoDePestana | null = !plan
     ? null
     : entrada.aplicando || entrada.jobId
       ? { tono: "parcial", texto: "Aplicando" }
+      : conCambios
+        ? { tono: "atencion", texto: rotuloDeCambiadas(cambiadas.length) }
       : entrada.salida
         ? { tono: "listo", texto: "Aplicada" }
         : plan.respuestas_cambiaron === true
@@ -111,7 +131,7 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
           {/* Los archivos para entregar no dependen del plan: el menú está desde que se abre la pestaña. */}
           <MenuDeArchivos base={base} />
           {plan ? (
-            <BotonAplicar clave={clave} nPreguntas={nPorAplicar} yaCodificada={Boolean(yaCodificada)} aplicadaAntes={aplicadaAntes} onPulsado={() => setPedidoDeFoco((n) => n + 1)} />
+            <BotonAplicar clave={clave} nPreguntas={nPorAplicar} yaCodificada={Boolean(yaCodificada)} aplicadaAntes={aplicadaAntes} conCambios={conCambios} onPulsado={() => setPedidoDeFoco((n) => n + 1)} />
           ) : null}
           {llevaAAnalitica ? (
             <PulsoButtonEnlace variant="primary" size="sm" nav href="/analitica" data-testid="codificacion-ir-a-analitica">
@@ -159,7 +179,10 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
   // Sin preguntas en el plan (ni aplicables ni fuera): un vacío con su texto propio, nunca una buena noticia.
   const sinPreguntas = nAplicables === 0 && resumen.fuera.length === 0;
   const baseCambio = plan.respuestas_cambiaron === true;
-  const elegida = preguntaElegida(resumen.aplicables, claveElegida);
+  const cambiadaDe = new Map(cambiadas.map((p) => [p.parent, p]));
+  // Sin elegir, se abre la primera que cambió.
+  const primeraCambiada = resumen.aplicables.find((p) => cambiadaDe.has(p.parent));
+  const elegida = preguntaElegida(resumen.aplicables, claveElegida ?? (primeraCambiada ? claveDePregunta(primeraCambiada) : null));
   // Las respuestas que entran sin código propio, con la misma cuenta que "Faltan N" de la lista.
   const sinCodigoPropio = avances && resumen.aplicables.every((p) => avances.has(p.parent))
     ? resumen.aplicables.reduce((suma, p) => {
@@ -228,14 +251,18 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
               </div>
             ) : null}
 
+            {conCambios && plan.cambios ? (
+              <AvisoCodigosCambiados cambios={plan.cambios} enLaLista={new Set(resumen.aplicables.map((p) => p.parent))} onRestaurados={onRestaurados} />
+            ) : null}
+
             {elegida ? (
               <ListaAplicar
                 preguntas={resumen.aplicables}
                 elegida={claveDePregunta(elegida)}
                 onElegir={setClaveElegida}
                 idDeDetalle={idDeDetalle}
-                grupos={gruposDeAplicar(resumen.aplicables, avances)}
-                estadoDe={(p) => estadoDeFila(avances?.get(p.parent))}
+                grupos={gruposDeAplicar(resumen.aplicables, avances, new Set(cambiadaDe.keys()))}
+                estadoDe={(p) => estadoDeFila(avances?.get(p.parent)) ?? (cambiadaDe.has(p.parent) ? { texto: "Cambió", tono: "cambio" } : null)}
               />
             ) : null}
             {sinPreguntas ? (
@@ -253,7 +280,7 @@ export function AdaptarPane({ base, onBackToCodificar, baseActual }: Props) {
         </PanelAplicar>
 
         {/* El desglose por código de la pregunta elegida. Sin preguntas aplicables no hay detalle. */}
-        {elegida ? <DetalleAplicar id={idDeDetalle} pregunta={elegida} vistaPedida={verQueCambia} /> : null}
+        {elegida ? <DetalleAplicar id={idDeDetalle} pregunta={elegida} vistaPedida={verQueCambia} cambiada={cambiadaDe.get(elegida.parent)} /> : null}
       </div>
     </section>
   );

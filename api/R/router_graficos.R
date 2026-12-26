@@ -898,7 +898,7 @@
                                     error = function(e) character(0))
     .txt_dic_adjuntar_fuentes(sid, src)   # TXT-6/7: el diccionario de cada pregunta viaja con el instrumento de su base (también al worker)
   }
-
+  if (!is.null(unavez <- .graficos_fuentes_del_pedido(sid))) return(unavez)   # ya leídas en este pedido (graficos_maqueta_cifras.R)
   sources <- .graficos_raw_processing_sources(sid)
   valid <- .graficos_filter_valid_sources(sources$data_sources, sources$inst_sources)
   if (.graficos_sources_usable(valid$data_sources, valid$inst_sources) &&

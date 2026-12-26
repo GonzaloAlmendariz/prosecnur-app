@@ -63,7 +63,8 @@ describe("salidas: el bloqueo se dice una vez", () => {
       expect(ocurrencias(html, `<span>${mensaje}</span>`)).toBe(1);
       expect(html).toMatch(/<button[^>]*mon-outputs-primary[^>]*disabled=""/);
       expect(html).toContain('aria-describedby="mon-outputs-pdf-motivo"');
-      expect(html).toContain('role="switch"');
+      // En territorial los reportes llevan siempre las cuotas: no hay interruptor de metas.
+      expect(html.includes('role="switch"')).toBe(family !== "territorial");
       expect(html).not.toContain('type="checkbox"');
     });
   }

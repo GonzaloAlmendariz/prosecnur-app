@@ -1508,7 +1508,10 @@ aulas_libro_generar <- function(unidades, path, partes = list(), control = list(
                                # sesión, para que la purga lo alcance (ADR 0087).
                                # NULL = sin padrón = la hoja de control de nivel
                                # no juega este libro, y lo dice por su ausencia.
-                               padron = NULL) {
+                               padron = NULL,
+                               # Los sellos de la última descarga: las citas se
+                               # juzgan a esa fecha y no a la del archivo.
+                               corte = NULL) {
   if (!length(unidades)) {
     stop_api(409, "E_AULAS_LIBRO_SIN_PLAN", "No hay plan de aulas del que generar el libro.")
   }
@@ -1656,7 +1659,9 @@ aulas_libro_generar <- function(unidades, path, partes = list(), control = list(
                                 # cifras salen de ahí. Ver
                                 # `monitoreo_aulas_avance_cuota_libro.R`.
                                 avance_cuota = monitoreo_aulas_avance_cuota_del_plan(
-                                  plan_completo, responses, cfg, padron = padron)),
+                                  plan_completo, responses, cfg, padron = padron),
+                                avance_sin_diseno = monitoreo_aulas_avance_sin_diseno(
+                                  plan_completo, responses, cfg, cuotas = cuotas, padron = padron)),
     procedencia = procedencia,
     # La palabra de la primera columna, del eje declarado. La constante de
     # cabeceras no se toca: ver `carga_aulas_libro_avance_eje.R`.
@@ -2214,7 +2219,8 @@ aulas_libro_generar <- function(unidades, path, partes = list(), control = list(
   # «Facultades en riesgo» (dictado 2026-09-18): si cada facultad llega a su
   # meta, de cuántas aulas depende y para cuándo son. Condicional a que el
   # estudio tenga cuotas por facultad con las que juzgar.
-  aulas_libro_hoja_riesgo(wb, plan_completo, responses, cfg = cfg, cuotas = cuotas)
+  aulas_libro_hoja_riesgo(wb, plan_completo, responses, cfg = cfg, cuotas = cuotas,
+                          corte = corte)
   # Su hermana por NIVEL (fase 4 del plan del eje declarable). Condicional por
   # partida doble: sin `declared_level_var` declarada y sin padrón no hay dos
   # lados que cruzar, y una hoja vacía diría «todo coincide».

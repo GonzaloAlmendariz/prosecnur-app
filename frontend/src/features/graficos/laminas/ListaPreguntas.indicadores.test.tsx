@@ -11,12 +11,16 @@ import type { EstadoIndicadores } from "../useIndicadoresDeBase";
 const v = (name: string, label: string, source: string): VarWithSource => ({ name, label, tipo: "select_one", seccion: "", list_name: "l", source });
 const variables: VarWithSource[] = [v("ciclo", "Ciclo", "estudiantes"), v("sexo", "Sexo", "docentes")];
 const sources = ["estudiantes", "docentes"].map((name) => ({ name, variables: variables.filter((x) => x.source === name) }));
+const DOS_BASES = { sources, multi: true, variables, relacionBases: null, baseActiva: "estudiantes" as string | null, scope: "active", loading: false, error: "" };
+// Un estudio de una sola base no declara cuál es la activa: el motor devuelve `active_base` vacío.
+const UNA_BASE = { ...DOS_BASES, sources: [{ name: "default", variables: [v("ciclo", "Ciclo", "default")] }], multi: false, variables: [v("ciclo", "Ciclo", "default")], baseActiva: null };
+let estudio = DOS_BASES;
 vi.mock("../useVariables", async (orig) => ({
   ...(await orig<typeof import("../useVariables")>()),
-  useVariables: () => ({ sources, multi: true, variables, relacionBases: null, baseActiva: "estudiantes", scope: "active", loading: false, error: "" }),
+  useVariables: () => estudio,
 }));
 
-let estado: EstadoIndicadores = {
+const TRES_INDICADORES: EstadoIndicadores = {
   fase: "lista",
   indicadores: [
     { id: "tec", nombre: "Satisfacción con la tecnología", tipo: "porcentaje", unidad: "%" },
@@ -24,6 +28,7 @@ let estado: EstadoIndicadores = {
     { id: "neg", nombre: "Balance de opinión", tipo: "neto", unidad: "puntos" },
   ],
 };
+let estado = TRES_INDICADORES;
 vi.mock("../useIndicadoresDeBase", () => ({
   useIndicadoresDeBase: (base: string | null, activo: boolean) => (base && activo ? estado : { fase: "inactivo" }),
 }));
@@ -52,20 +57,22 @@ afterEach(() => {
   root = null;
   host = null;
   document.body.innerHTML = "";
+  estudio = DOS_BASES;
+  estado = TRES_INDICADORES;
 });
 
 describe("ListaPreguntas con indicadores", () => {
   test("nombra cada indicador por su nombre y el agregado dice Agregar indicador", async () => {
     const { host: h } = await montar(["estudiantes$ind:tec", "estudiantes$ind:xyz"]);
-    const quitar = [...h.querySelectorAll("button[aria-label^='Quitar']")].map((b) => b.getAttribute("aria-label"));
-    expect(quitar).toEqual(["Quitar Satisfacción con la tecnología", "Quitar Indicador retirado"]);
+    const quitar = [...h.querySelectorAll("button[aria-label^='Acciones de']")].map((b) => b.getAttribute("aria-label"));
+    expect(quitar).toEqual(["Acciones de Satisfacción con la tecnología", "Acciones de Indicador retirado"]);
     expect(h.textContent).not.toContain("ind:tec");
     expect(h.textContent).toContain("Agregar indicador");
   });
 
   test("el selector sólo ofrece indicadores admitidos y agrega la ref con su base", async () => {
     const { host: h, onCambio } = await montar(["estudiantes$ind:tec"]);
-    const nueva = h.querySelector<HTMLButtonElement>(".pulso-f6-preguntas-fila.is-nueva .pulso-gv2-variable-trigger");
+    const nueva = h.querySelector<HTMLButtonElement>(".pulso-lb-pie .pulso-gv2-variable-trigger");
     act(() => nueva?.click());
     const lista = document.querySelector('[role="listbox"][aria-label="Indicadores disponibles"]');
     expect(lista).toBeTruthy();
@@ -86,5 +93,17 @@ describe("ListaPreguntas con indicadores", () => {
     const lista = document.querySelector('[role="listbox"][aria-label="Indicadores disponibles"]');
     expect(lista?.textContent).toContain("Sin indicadores en esta base.");
     expect(lista?.querySelectorAll('[role="option"]')).toHaveLength(0);
+  });
+
+  test("en un estudio de una sola base nombra los indicadores y el selector cuenta indicadores, no preguntas", async () => {
+    estudio = UNA_BASE;
+    const { host: h } = await montar(["ind:tec", "ind:fin"]);
+    const filas = [...h.querySelectorAll("button[aria-label^='Acciones de']")].map((b) => b.getAttribute("aria-label"));
+    expect(filas).toEqual(["Acciones de Satisfacción con la tecnología", "Acciones de Satisfacción con el financiamiento"]);
+    act(() => [...h.querySelectorAll("button")].find((b) => b.textContent?.includes("Agregar indicador"))!.click());
+    const dialogo = document.querySelector("[role='dialog']")!.textContent!;
+    expect(dialogo).toContain("2 disponibles");
+    expect(dialogo).not.toContain("default");
+    expect(dialogo).not.toContain("Mostrando");
   });
 });

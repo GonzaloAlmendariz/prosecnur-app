@@ -16,12 +16,13 @@ import {
 } from "../../../../api/mailContactos";
 import { columnasFiltradas, cruceVigente, filtrosSin, validarEnlace, validarFormulario, validarVariable } from "./modeloContactos";
 import { useContactosStore } from "./store";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 
 export const POR_PAGINA = 50;
 const ESPERA_BUSQUEDA_MS = 300;
 
 function mensajeDe(causa: unknown, porDefecto: string): string {
-  return causa instanceof Error && causa.message ? causa.message : porDefecto;
+  return mensajeDeError(causa, porDefecto);
 }
 
 /** La búsqueda se aplica cuando se deja de escribir, no en cada tecla. */

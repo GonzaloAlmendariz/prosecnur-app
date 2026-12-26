@@ -4,7 +4,7 @@
 #
 # El inspector de la tarjeta muestra cada grupo del cruce con su n y marca «pocos casos» bajo 30 (I2, ítem 7). El
 # analista decide qué grupos entran: `excluir_grupos` (rótulos o códigos del cruce) en p_barras_apiladas,
-# p_barras_agrupadas y p_barras_multiapiladas (modos `cruce` y `var_cruce`). p_histograma tiene su propio
+# p_barras_agrupadas, p_barras_multiapiladas (modos `cruce` y `var_cruce`), p_numerico, p_boxplot y p_media_rango. p_histograma tiene su propio
 # `excluir_grupos`, que filtra dentro del graficador (graficador_barras_numericas.R).
 #
 # Se aplica UNA vez, antes de renderizar (`.plan_excluir_grupos`, enganchado en `reporte_ppt_plan` junto al orden de
@@ -36,6 +36,9 @@
 # significancia (`.sig_veredictos`) y el render congelado; se toma el respaldo: la nota de significancia dice
 # «Diferencias entre los grupos mostrados.» y se avisa al analista.
 #
+# Las porciones (p_pie, p_donut) usan el mismo camino para `excluir_opciones`: la respuesta sale como un filtro `notin`
+# sobre su propia pregunta, así que el 100 % y la base son los de las respuestas que quedan (`.excluir_porciones_elemento`).
+#
 # Supuestos:
 #   - Los pesos no se recalibran: cada caso conserva su peso y los grupos que quedan suman lo que sumaban.
 #   - Las categorías especiales (90-99, SIN INF) del grupo excluido salen con él.
@@ -44,7 +47,7 @@
 #     sin exclusión cuenta también las filas sin cruce; con la exclusión, el `notin` las deja fuera. Se deja así: es un
 #     caso de borde y la base con exclusión es la correcta.
 
-.EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas")
+.EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas", "numerico", "boxplot", "media_rango")
 
 #' La referencia del cruce de un elemento que admite `excluir_grupos`, o `NULL`
 #' @keywords internal
@@ -59,6 +62,7 @@
                 barras_multiapiladas = if ((el$modo %||% "") %in% c("cruce", "var_cruce")) el$cruce else NULL,
                 barras_agrupadas = ov$cruces %||% el$cruces %||% ((presets %||% list())$barras_agrupadas %||% list())$args$cruces,
                 barras_apiladas = el$cruces %||% ov$cruces,    # el de `.render_barras_apiladas`
+                numerico = , boxplot = , media_rango = ov$cruce %||% el$cruce,
                 NULL)
   ref <- trimws(as.character(unlist(ref, use.names = FALSE)))
   ref <- ref[!is.na(ref) & nzchar(ref)]
@@ -192,7 +196,7 @@
   if (!length(pedidos)) return(el)
   cruce_ref <- .excluir_grupos_cruce_ref(el, presets)
   if (is.null(cruce_ref)) {
-    .pulso_aviso(sprintf("Los grupos a excluir %s no se aplican: el gráfico no tiene \"Dividir por\".", .excluir_grupos_citar(pedidos)))
+    .pulso_aviso(sprintf("Los grupos a excluir %s no se aplican: el gráfico no tiene variable de grupo.", .excluir_grupos_citar(pedidos)))
     return(el)
   }
 
@@ -249,6 +253,40 @@
   }
   el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(res$codigos, collapse = ","))))
   el$.excluir_grupos_aplicado <- list(variable = col, codigos = res$codigos, rotulos = res$rotulos)
+  el
+}
+
+#' Quita respuestas de una torta o una dona: la regla `notin` sobre su propia pregunta
+#'
+#' Una pregunta de opción múltiple no tiene una sola columna que filtrar: se avisa y sale con todas.
+#' @inheritParams .excluir_grupos_elemento
+#' @keywords internal
+.excluir_porciones_elemento <- function(el, data_sources, inst_sources, default_source = NULL) {
+  pedidos <- trimws(as.character(unlist(el$excluir_opciones, use.names = FALSE)))
+  pedidos <- unique(pedidos[!is.na(pedidos) & nzchar(pedidos)])
+  el$excluir_opciones <- NULL   # se consume aquí, como `excluir_grupos`
+  if (!length(pedidos)) return(el)
+  base_def <- el$source %||% default_source
+  if (length(base_def) != 1L || is.na(base_def) || !nzchar(base_def)) base_def <- NA_character_
+  ref <- .excluir_grupos_partir_ref(trimws(as.character(el$var)[1]), base_def)
+  datos <- if (is.na(ref$base)) NULL else data_sources[[ref$base]]
+  col <- if (is.data.frame(datos)) .reporte_plan_resolve_recod_var(ref$var, datos) else ref$var
+  reglas <- .excluir_grupos_filtros_reglas(el$filtros)
+  if (!is.data.frame(datos) || !col %in% names(datos) || is.null(reglas)) {
+    .pulso_aviso(sprintf("\"%s\": no se pueden quitar respuestas de este gráfico. Sale con todas.", ref$var))
+    return(el)
+  }
+  # Como en los grupos: estos filtros solo deciden qué respuestas están presentes; el render los vuelve a aplicar.
+  filtrados <- tryCatch(suppressWarnings(.apply_named_filters_safe(datos, el$filtros %||% list())), error = function(e) datos)
+  presentes <- trimws(as.character(filtrados[[col]])); presentes <- unique(presentes[!is.na(presentes) & nzchar(presentes)])
+  codigos <- .excluir_grupos_resolver(pedidos, .goc_categorias(inst_sources[[ref$base]], col), presentes)$codigos
+  codigos <- codigos[!grepl(",", codigos, fixed = TRUE)]
+  if (!length(codigos)) return(el)
+  if (!length(setdiff(presentes, codigos))) {
+    .pulso_aviso(sprintf("\"%s\": quitar esas respuestas deja el gráfico vacío. Sale con todas.", col))
+    return(el)
+  }
+  el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(codigos, collapse = ","))))
   el
 }
 
@@ -314,6 +352,9 @@
 #' @keywords internal
 .plan_excluir_grupos <- function(plan, data_sources, inst_sources, default_source = NULL, presets = NULL) {
   .plan_visitar_graficos(plan, function(x) {   # graficos_cruce_otra_base.R
+    if ((x$.element_type %||% "") %in% c("pie", "donut") && !is.null(x$excluir_opciones)) {
+      return(.excluir_porciones_elemento(x, data_sources, inst_sources, default_source))
+    }
     if (is.null(x$excluir_grupos)) return(x)
     .excluir_grupos_elemento(x, data_sources, inst_sources, default_source, presets)
   })

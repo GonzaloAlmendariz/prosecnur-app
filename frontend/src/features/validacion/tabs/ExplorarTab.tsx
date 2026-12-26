@@ -46,7 +46,9 @@ import { useSeleccionDeValidacion } from "../pestanaDireccionable";
 import Cruce from "./explorar/Cruce";
 import Distribucion from "./explorar/Distribucion";
 import ExplorarLoadingPanel from "./explorar/ExplorarLoadingPanel";
-import FuenteToggle from "./explorar/FuenteToggle";
+import DiferenciasDeLaPregunta from "./explorar/DiferenciasDeLaPregunta";
+import FuenteToggle, { type VistaDeLaBase } from "./explorar/FuenteToggle";
+import { useCambiosDeLaLimpieza } from "./explorar/useCambiosDeLaLimpieza";
 import GraficoTarjeta from "./explorar/GraficoTarjeta";
 import PanelApartaTotal from "./explorar/PanelApartaTotal";
 import PanelFormulario from "./explorar/PanelFormulario";
@@ -108,11 +110,13 @@ export default function ExplorarTab({
   const [busy, setBusy] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [errorCode, setErrorCode] = useState<string>("");
-  // Fuente de los datos que se exploran: "raw" = data cargada original;
-  // "final" = data ya procesada por Limpieza (decisiones aplicadas).
-  const [fuente, setFuente] = useState<ExplorarFuente>("raw");
-  // Cuándo se cerró la base; sin cierre, "Limpia" queda deshabilitada.
+  // Lo que se explora: la base recibida, la limpia o las diferencias entre las dos. En "Diferencias" la lista y la
+  // ficha son las de la recibida.
+  const [vista, setVista] = useState<VistaDeLaBase>("raw");
+  const fuente: ExplorarFuente = vista === "final" ? "final" : "raw";
+  // Cuándo se cerró la base; sin cierre, solo se explora la recibida.
   const [finalizedAt, setFinalizedAt] = useState<string | null>(null);
+  const cambios = useCambiosDeLaLimpieza(baseNombre, finalizedAt);
   // Ficha de la pregunta, con la variable y la fuente para las que se pidió:
   // así la readiness sabe si la que está en pantalla es la de la selección.
   const [fichaEstado, setFichaEstado] = useState<{ var: string; fuente: ExplorarFuente; ficha: ExploradorFicha | null } | null>(null);
@@ -179,7 +183,7 @@ export default function ExplorarTab({
     const anterior = baseAnterior.current;
     baseAnterior.current = baseNombre;
     if (anterior === null) return;
-    setFuente("raw");
+    setVista("raw");
     setUni(null);
     setCruzar(null);
     setBiv(null);
@@ -440,7 +444,7 @@ export default function ExplorarTab({
       pestana="explorar"
       {...datosDeCabecera}
       cifras={cifrasDeCabecera}
-      acciones={<FuenteToggle fuente={fuente} onChange={setFuente} finalizedAt={finalizedAt} />}
+      acciones={<FuenteToggle vista={vista} onChange={setVista} finalizedAt={finalizedAt} />}
     />
   );
   const conCabecera = (cuerpo: ReactNode) => (
@@ -558,6 +562,7 @@ export default function ExplorarTab({
         onElegir={onPickVariable}
         repeatCode={repeatCode}
         repeatLabel={selectedRepeatOption?.label ?? null}
+        cambios={cambios}
       />
     </PanelDeMesa>
   );
@@ -572,7 +577,7 @@ export default function ExplorarTab({
           titulo={ficha?.label || uniVigente?.label || selected.label || selected.name}
           nOpciones={ficha?.opciones.length || (dist?.filas ? dist.filas.length : null)}
           condicion={condicion}
-          cruce={crossVar}
+          cruce={vista === "diferencias" ? null : crossVar}
           repeatLabel={selectedRepeatOption?.label ?? null}
           repeatInstances={selectedRepeatOption?.n_instancias ?? null}
         />
@@ -593,6 +598,9 @@ export default function ExplorarTab({
         {repeatContext && repeatContext.options.length > 0 && (
           <RepeatDimensionBar context={repeatContext} selectedCode={repeatCode} onChange={setRepeatCode} />
         )}
+        {vista === "diferencias" ? (
+          selected && <DiferenciasDeLaPregunta baseNombre={baseNombre} variable={selected.name} cierre={finalizedAt} />
+        ) : <>
         <BarraLectura
           conmutadores={
             conmutadoresAplican(dist, !!crossVar) ? (
@@ -638,6 +646,7 @@ export default function ExplorarTab({
             {tiraConRespuestas ? baseDelPorcentaje?.resto : frase.resto}
           </p>
         )}
+        </>}
         {busy && <LoadingBlock variant="inline" label={busy} />}
         {error && <ErrorBlock label="No se pudo leer la pregunta" detail={error} />}
       </div>
@@ -646,7 +655,7 @@ export default function ExplorarTab({
 
   const derecha = selected ? (
     <PilaDeMesa grupo="validacion/explorar">
-      {conLecturaDelCruce && modelo ? (
+      {conLecturaDelCruce && modelo && vista !== "diferencias" ? (
         <PanelDeMesa zona="lectura-cruce" titulo="Lectura del cruce">
           <PanelApartaTotal modelo={modelo} />
         </PanelDeMesa>

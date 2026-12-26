@@ -5,7 +5,7 @@
 # El libro (constructores comunes en collection_barrido_libro.R, los mismos de la base y del Sheets):
 #   - "Barrido", una fila por caso: identidad (Cod pulso, llave, Origen y Tanda con reemplazo, nombre,
 #     teléfonos, estratos), Responsable, lo que llena el operador (Status, "Teléfono de la encuesta" si la
-#     campaña la enciende, Intentos, Fecha, Observación) y el reemplazo al final. El orden lo puede
+#     campaña la enciende, Intentos, Fecha, el momento de la rellamada, Observación) y el reemplazo al final. El orden lo puede
 #     cambiar el analista; lo del operador y las tres del reemplazo van en ámbar y son lo único editable.
 #   - "Información" (fecha de campo, encuesta, más información, speech de WhatsApp y cada Status con su
 #     definición) e "Incidencias" (Código, Detalle, Encargado, Fecha).
@@ -18,7 +18,11 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v2"
 .MBP_HOJA <- "Barrido"
 # El correlativo interno de Pulso, primera columna en todas las bases reales (RMS, PDM, MDV, CBI).
 .MBP_COD_PULSO <- "Cod pulso"
-.MBP_COLA <- c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Observación")
+.MBP_COLA <- c("Responsable", "Status", "Teléfono de la encuesta", "Intentos", "Fecha", "Fecha de rellamada",
+               "Hora de rellamada", "Observación")
+# Cuándo pidió la persona que la vuelvan a llamar: Monitoreo arma con ellas la agenda de rellamadas. Se pueden quitar,
+# y sin ellas (o en blanco) el momento se lee de la observación, como en las hojas anteriores.
+.MBP_RELLAMADA <- c("Fecha de rellamada", "Hora de rellamada")
 .MBP_ORIGEN <- c("Muestra", "Respaldo")
 .MBP_CLASES <- c("efectiva", "pendiente", "no_contacto", "rechazo", "invalido")
 .MBP_FILAS_MAX <- 20000L
@@ -104,7 +108,7 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v2"
   if (length(ajenas)) problemas <- c(problemas, sprintf("\"%s\" no es una columna del estudio: sólo un estrato se marca sensible", ajenas[[1]]))
   catalogo <- if (is.null(status) || !length(status)) .MBP_STATUS else lapply(Filter(is.list, status), function(s) {
     list(codigo = .mtf_txt(s$codigo), status = .mtf_txt(s$status %||% s$etiqueta), clase = .mtf_txt(s$clase),
-         definicion = .mtf_txt(s$definicion))
+         definicion = .mbp_definicion(s$definicion))
   })
   if (!length(catalogo)) problemas <- c(problemas, "El catálogo de estados está vacío")
   for (s in catalogo) {
@@ -172,6 +176,12 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
   entregable_respuesta(list(ok = TRUE, file_id = meta$file_id, filename = meta$original_name, size = meta$size,
                             version = COLLECTION_BARRIDO_PLANTILLA_VERSION, columnas = as.list(col$todas),
                             sensibles = as.list(p$sensibles), status = length(p$status), filas = p$filas), meta)
+}
+
+# "Sin definición" escrito como definición es un texto de relleno: el status no tiene una y así se cuenta en Revisión.
+.mbp_definicion <- function(x) {
+  x <- .mtf_txt(x)
+  if (grepl("^sin definici(o|ó)n\\.?$", trimws(x), ignore.case = TRUE)) "" else x
 }
 
 # Las definiciones estándar, por código: el frontend las ofrece para completar un catálogo propio.

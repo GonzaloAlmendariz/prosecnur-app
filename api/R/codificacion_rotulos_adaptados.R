@@ -31,11 +31,13 @@ codificacion_grupos_guardar <- function(sid, parent, grupos) {
   }), use.names = FALSE))
   recod[[parent]] <- as.list(cod_set)
   codif_set(sid, "respuestas_recod", recod, source = base)
+  rotulos <- .codif_rotulos_propagar_seguro(sid, parent, grupos, base)
+  .codif_aplicados_con_rotulos(sid, base, parent, rotulos$propagados)
   list(
     ok = TRUE, parent = parent, n_grupos = length(grupos),
     n_codificadas = length(cod_set),
     updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    rotulos_adaptados = .codif_rotulos_propagar_seguro(sid, parent, grupos, base)
+    rotulos_adaptados = rotulos
   )
 }
 
@@ -181,6 +183,7 @@ codificacion_propagar_rotulos_adaptados <- function(sid, parent, grupos, base = 
   }
   tmp <- tempfile(tmpdir = dirname(path), fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, tmp, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(tmp)
   if (!file.rename(tmp, path)) {
     unlink(tmp)
     stop_api(500, "E_CODIF_ROTULOS_NO_ESCRITOS",

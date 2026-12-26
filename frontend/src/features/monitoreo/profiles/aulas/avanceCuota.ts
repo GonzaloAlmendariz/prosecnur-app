@@ -64,6 +64,19 @@ export type TotalDeAvanceCuota = {
   descuadre: string | null;
 };
 
+/**
+ * Las efectivas que cuentan dentro de la cuota y las que la pasan. La brecha llega sumada celda por celda,
+ * así que lo que sobra en una nunca cubre lo que falta en otra, y cubierto + brecha es siempre la cuota.
+ */
+export function dentroDeLaCuota({ cuota, validas, brecha }: { cuota: number; validas: number; brecha: number }) {
+  const cubierto = Math.max(0, cuota - Math.max(0, brecha));
+  return {
+    cubierto,
+    sobrante: Math.max(0, Math.round(validas - cubierto)),
+    avance: cuota > 0 ? Math.round((1000 * cubierto) / cuota) / 10 : 0,
+  };
+}
+
 export type FilaDeAvanceCuota = {
   facultad: string;
   clave: string;

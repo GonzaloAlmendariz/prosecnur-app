@@ -626,15 +626,16 @@
   outline-offset: 2px;
 }
 
-.rec-nueva-tipo[aria-pressed="true"] {
-  background: var(--pulso-module-fieldkit-soft);
-  border-color: var(--pulso-module-fieldkit);
-}
-
 .rec-nueva-tipo:disabled {
   background: var(--pulso-surface-2);
   color: var(--pulso-text-soft);
   cursor: not-allowed;
+  /* El motivo se lee: el fondo y la tinta ya dicen que no está disponible. */
+  opacity: 1;
+}
+
+.rec-nueva-tipo:disabled .rec-nueva-tipo-icono {
+  color: var(--pulso-text-soft);
 }
 
 .rec-nueva-tipo-icono {
@@ -715,8 +716,27 @@
   border-radius: var(--pulso-radius-card);
   cursor: pointer;
   display: flex;
-  gap: 8px;
-  padding: 8px 10px;
+  padding: var(--pulso-space-3);
+  position: relative;
+}
+
+/* La tarjeta entera es la opción y la elegida se marca con su fondo y su borde, igual que "Contenido inicial": el
+   círculo del radio nativo sobraba (Gonzalo, 25-12). El radio queda para el teclado y el lector de pantalla. */
+.rec-nueva-plataforma input {
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.rec-nueva-plataforma:hover:not(.is-on) {
+  border-color: var(--pulso-border-strong);
+}
+
+.rec-nueva-plataforma:has(input:focus-visible) {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: 2px;
 }
 
 .rec-nueva-plataforma.is-on {
@@ -739,7 +759,7 @@
   display: grid;
   gap: var(--pulso-space-2);
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
@@ -845,13 +865,6 @@
     padding: 14px 16px;
   }
 
-  /* Con un tipo elegido, los cuatro quedan en filas cortas: el paso del tipo
-     es lo que se completa y necesita el alto. */
-  .rec-nueva-tipos:has([aria-pressed="true"]) .rec-nueva-tipo small,
-  .rec-nueva-tipos:has([aria-pressed="true"]) .rec-nueva-motivo {
-    display: none;
-  }
-
   .rec-nueva-tipo {
     padding: 10px 12px;
   }
@@ -889,28 +902,6 @@
 /* Checklist F18: debajo de los tipos, el camino a Hojas de ruta cuando el territorial espera el envío. */
 .rec-nueva-ir-hojas { margin: var(--pulso-space-2) 0 0; font-size: var(--pulso-type-body-size); }
 
-/* Revamp v5: el registro por público y ronda (acreditación). */
-.rec-campanas-publico {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-}
-.rec-campanas-publico-titulo {
-  display: flex;
-  align-items: baseline;
-  gap: var(--pulso-space-2);
-  margin: 0;
-  font-size: var(--pulso-type-title-size);
-  font-weight: 650;
-  color: var(--pulso-text);
-  text-transform: capitalize;
-}
-.rec-campanas-publico-titulo small {
-  font-size: var(--pulso-type-body-size);
-  font-weight: 500;
-  color: var(--pulso-text-faint);
-  text-transform: none;
-}
 .rec-campana-procedencia {
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-soft);
@@ -994,7 +985,7 @@
 .rec-campanas-vacio.is-con-tipos > .pulso-estado-vacio {
   border: 0;
   background: transparent;
-  padding-block-end: 0;
+  padding-block: var(--pulso-space-3) 0;
 }
 
 .rec-campanas-vacio.is-con-tipos .rec-nueva-ir-hojas {

@@ -76,6 +76,21 @@ export const ESTANDAR_NOMINAL = {
 } as const;
 const N = ESTANDAR_NOMINAL;
 
+/**
+ * Tramos de edad, tiempo o cantidad: un solo tono, de claro a oscuro. Interpola las clases del mapa del estándar
+ * (estandar_pulso.json, `mapa.clases`), como `.paleta_de_tramos` del motor.
+ */
+export const ESTANDAR_TRAMOS = ["#C9D5EA", "#8EA3C6", "#4F6B9E", "#081F5C"] as const;
+export function paletaDeTramos(n: number): string[] {
+  const rgb = ESTANDAR_TRAMOS.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  return Array.from({ length: n }, (_, i) => {
+    const x = n === 1 ? rgb.length - 1 : (i * (rgb.length - 1)) / (n - 1);
+    const a = Math.min(Math.floor(x), rgb.length - 2);
+    const mezcla = rgb[a].map((c, k) => Math.round(c + (rgb[a + 1][k] - c) * (x - a)));
+    return `#${mezcla.map((c) => c.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+  });
+}
+
 /** La paleta nominal para `n` opciones, como `.std_paleta_nominal` del motor; vacía pasadas las siete (el motor interpola). */
 export function paletaNominal(n: number): string[] {
   if (n > 7) return [];

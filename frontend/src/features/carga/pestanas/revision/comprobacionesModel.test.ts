@@ -201,6 +201,17 @@ describe("códigos fuera de su lista", () => {
     });
   });
 
+  it("los ya decididos en Validación dejan de estar por decidir y dicen cuándo", () => {
+    const pregunta = { variable: "sexo", lista: "sexo", codigos: ["4"], casos: 2, resuelta: true };
+    const cerrada = `${new Date().getFullYear()}-12-09T18:00:00Z`;
+    const lista = comprobacionesDeRevision(entrada({ revision: revision({ codigos_fuera: { n: 0, resueltoEn: cerrada, preguntas: [pregunta] } }) }));
+    expect(lista.find((c) => c.clave === "codigos")).toMatchObject({ tono: "ok", detalle: "Resuelto en Validación el 9 dic" });
+    const falta = comprobacionesDeRevision(entrada({ revision: revision({ codigos_fuera: {
+      n: 1, resueltoEn: cerrada, preguntas: [pregunta, { ...pregunta, variable: "acuerdo_3", resuelta: false }],
+    } }) }));
+    expect(falta.find((c) => c.clave === "codigos")).toMatchObject({ tono: "aviso", pendientes: 1 });
+  });
+
   it("sin la lectura del motor no afirma que coinciden", () => {
     const lista = comprobacionesDeRevision(entrada({ revision: revision({ codigos_fuera: null, choice_mapping: { status: "not_required", pending: false, applied: false, requires_confirmation: false, n_questions: 0, maps: [] } }) }));
     expect(lista.find((c) => c.clave === "codigos")).toMatchObject({ tono: "info", detalle: "Sin revisar los valores" });

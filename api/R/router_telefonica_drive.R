@@ -1,7 +1,7 @@
 # router_telefonica_drive.R — Material de campo › Telefónica: "Generar y subir a Drive" (ADR 0155 §3, etapa 7). Crea el
 # Sheets en la carpeta del estudio en Drive y lo siembra; con documento ya guardado, sólo siembra lo que falte.
 #
-#   POST /api/recopiladores/campaigns/telefonica/sheets/drive              {id}: el libro de barrido
+#   POST /api/recopiladores/campaigns/telefonica/sheets/drive              {id, con_casos?}: el libro de barrido
 #   POST /api/recopiladores/campaigns/telefonica/supervision/sheets/drive  {id, corte}: la base de supervisión del corte
 #   POST /api/recopiladores/campaigns/telefonica/barrido/adoptar           {id}: toma el Sheets de barrido de Monitoreo
 #   POST /api/recopiladores/campaigns/telefonica/barrido/soltar            {id}: deja de usarlo
@@ -14,7 +14,7 @@ mount_telefonica_drive <- function(pr) {
   pr |>
     plumber::pr_post(paste0(B, "/sheets/drive"), wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)
-      collection_telefonica_sheets_generar(session_header(req), b[["id"]])
+      collection_telefonica_sheets_generar(session_header(req), b[["id"]], b[["con_casos"]])
     })) |>
     plumber::pr_post(paste0(B, "/supervision/sheets/drive"), wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)

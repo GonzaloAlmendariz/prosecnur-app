@@ -360,7 +360,10 @@ function Recorrido({
       {errorDeCarga ? <ErrorBlock label="No se pudo completar la carga" detail={mensajeSinCodigo(errorDeCarga)} /> : null}
       {errorDeCarga ? <OfertaEmparejamientoPorTexto /> : null}
       {cambiaFuente && opcion?.id !== "archivos" && paso !== "importacion" ? (
-        <p className="pulso-bases-dato">Lo que traigas reemplaza el formulario o las respuestas que tiene la base.</p>
+        <p className="pulso-bases-dato">
+          Lo que traigas reemplaza el formulario o las respuestas que tiene la base. Las reglas propias se conservan. Las
+          decisiones de limpieza que identifican sus casos por número de fila se retiran.
+        </p>
       ) : null}
       {opcion === null ? (
         <ul className="pulso-bases-origenes" aria-label={cambiaFuente ? "Origen de la base" : "Origen de la base nueva"}>

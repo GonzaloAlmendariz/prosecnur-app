@@ -22,6 +22,7 @@ import {
   Loader2,
   Plus,
   SlidersHorizontal,
+  ArrowLeft,
 } from "../../../vendor/lucide-react";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -106,6 +107,8 @@ type Props = {
   formas?: PreviewFormas | null;
   /** Lleva a la parte de Formato donde se cambia esa pieza para todas las láminas (marcas bajo la hoja y guías). */
   onEditarEnFormato?: (pieza: ClavePieza) => void;
+  /** Se está editando un gráfico: la barra solo vuelve a la lámina y recorre el informe (editorGrafico/mesaEdicion.tsx). */
+  edicion?: { onVolver: () => void } | null;
 };
 
 
@@ -118,7 +121,7 @@ const ZOOMS: { valor: ZoomVisor; label: string; factor: number }[] = [
 export function VisorLamina({
   slide, verComoQueda, onAlternarComoQueda, previaTodas, onAlternarTodas, onTexto, onInsertarLamina,
   lamina, total, vista, prepOk, parte, onParte, onIr, motorNativoApagado, onAbrirAjustes, ajustesAbiertos, onVerAvisos, ajustesRef, estructuraAbierta, onAlternarEstructura,
-  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null, onEditarEnFormato,
+  ranuras, ranuraActiva, nombreRanura, onRanura, onFondo, onCambiarGrafico, formas = null, onEditarEnFormato, edicion = null,
 }: Props) {
   const descarga = useGeneracion({ titulo: "Lámina en PowerPoint", modulo: "Procesamiento", formato: "pptx", articulo: "la" });
   const descargando = descarga.estado.fase === "en_curso";
@@ -145,13 +148,13 @@ export function VisorLamina({
   const conGraficosNoAplica = composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente === "estructura";
   // En maqueta no se muestra ninguna imagen; en "cómo queda", la del motor o, mientras llega, la del lote. Con un dato
   // obligatorio pendiente (Q4-4) no hay dibujo que mostrar: la maqueta dice qué falta.
-  const falta = faltaEnLamina(slide);
+  const { slidesById, graficadoresById } = useGraficosRegistry();
+  const falta = faltaEnLamina(slide, graficadoresById);
   // Hallazgo 7: mientras llega la imagen nueva, la anterior se queda nítida y la barra dice "Actualizando" (presentacionPreview.ts).
   const presentacion = presentacionPreview({ verComoQueda, falta, fase: vista.fase, imagenMotor: real, imagenLote, error: vista.error });
   // Gonzalo (21-12): sin "Previsualizar" la hoja es siempre la maqueta, aunque el lote tenga la lámina dibujada.
   const dibujando = useDibujoEnCurso(slide, lamina.antetituloHeredado);
   const src = presentacion.src;
-  const { slidesById } = useGraficosRegistry();
   const camposTexto = useMemo(
     () => camposTextoDe(slide.tipo, slidesById[slide.tipo]?.args, composicionDe(slide.tipo, SLIDE_GRAF_SLOTS[slide.tipo] ?? []).fuente !== "estructura"),
     [slide.tipo, slidesById],
@@ -176,13 +179,35 @@ export function VisorLamina({
     else if (e.key === "Escape" && ranuraActiva !== null) { e.preventDefault(); onRanura(null); }
   };
 
+  const anterior = (
+    <PulsoButton variant="icon" tone="quiet" aria-label="Lámina anterior" disabled={lamina.posicion <= 1} onClick={() => onIr(lamina.posicion - 1)}>
+      <ChevronLeft aria-hidden="true" />
+    </PulsoButton>
+  );
+  const siguiente = (
+    <PulsoButton variant="icon" tone="quiet" aria-label="Lámina siguiente" disabled={lamina.posicion >= total} onClick={() => onIr(lamina.posicion + 1)}>
+      <ChevronRight aria-hidden="true" />
+    </PulsoButton>
+  );
+  const posicion = (
+    <p className="pulso-f6-visor-pos" aria-live="polite">
+      <strong><span className="pulso-f6-rotulo-angosto">Lámina </span>{lamina.posicion} de {total}</strong>
+      {nPartes > 1 && <span className="pulso-sr-only">, parte {parteActiva} de {nPartes}</span>}
+    </p>
+  );
+
   return (
     // Mientras el motor dibuja la vista previa pedida (U6), la vista no está lista: el QA espera la imagen, no la maqueta.
     <section className="pulso-f6-visor" aria-label="Visor de la lámina" data-audit-ready={cargando && prepOk && verComoQueda ? "false" : "true"}>
       <header ref={barraRef} className="pulso-f6-visor-barra" data-compacta={compacta}>
         {/* Acabado W2-A: secundarios con un solo lenguaje de pulsado (aria-pressed); "+ Lámina" es EL primario; ‹ ›
             y la descarga son íconos quietos. */}
-        <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
+        {edicion ? (
+          <PulsoButton variant="ghost" className="pulso-mesa-volver" data-volver-a-la-lamina="" title="Volver a la lámina" onClick={edicion.onVolver}>
+            <ArrowLeft aria-hidden="true" />
+            Láminas
+          </PulsoButton>
+        ) : <BotonConTecla accion="estructura" ayuda={`${estructuraAbierta ? "Ocultar" : "Mostrar"} la estructura`}>
           <PulsoButton
             variant="secondary"
             className="pulso-f6-visor-estructura"
@@ -193,25 +218,17 @@ export function VisorLamina({
             <ListTree aria-hidden="true" />
             <span className="pulso-f6-solo-ancho pulso-f6-rotulo-estrecho">Estructura</span>
           </PulsoButton>
-        </BotonConTecla>
-        <PulsoButton variant="icon" tone="quiet" aria-label="Lámina anterior" disabled={lamina.posicion <= 1} onClick={() => onIr(lamina.posicion - 1)}>
-          <ChevronLeft aria-hidden="true" />
-        </PulsoButton>
-        <PulsoButton variant="icon" tone="quiet" aria-label="Lámina siguiente" disabled={lamina.posicion >= total} onClick={() => onIr(lamina.posicion + 1)}>
-          <ChevronRight aria-hidden="true" />
-        </PulsoButton>
-        <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
+        </BotonConTecla>}
+        {edicion ? <span className="pulso-mesa-recorrido">{anterior}{posicion}{siguiente}</span> : <>{anterior}{siguiente}</>}
+        {!edicion && <BotonConTecla accion="insertar" ayuda="Insertar una lámina nueva después de esta">
           <PulsoButton variant="primary" className="pulso-f6-visor-insertar" aria-label="Insertar lámina" onClick={onInsertarLamina}>
             <Plus aria-hidden="true" />
             <span className="pulso-f6-rotulo-minimo">Lámina</span>
           </PulsoButton>
-        </BotonConTecla>
-        <DeshacerEnBarra />
-        <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} titulo={lamina.tipoLabel} className="pulso-f6-visor-tipo" />
-        <p className="pulso-f6-visor-pos" aria-live="polite">
-          <strong><span className="pulso-f6-rotulo-angosto">Lámina </span>{lamina.posicion} de {total}</strong>
-          {nPartes > 1 && <span className="pulso-sr-only">, parte {parteActiva} de {nPartes}</span>}
-        </p>
+        </BotonConTecla>}
+        {!edicion && <DeshacerEnBarra />}
+        {!edicion && <IconoTipo clase="lamina" tipo={lamina.tipo} size={16} titulo={lamina.tipoLabel} className="pulso-f6-visor-tipo" />}
+        {!edicion && posicion}
         {estado && !cargando && (
           <span className={`pulso-f6-chip-estado is-${estado === "ruta_anterior" ? "ruta" : estado === "sin_grafico" ? "neutro" : "nativa"}`} title={motivoDeEstado(estado, motorNativoApagado, (l?.avisos.length ?? 0) > 0)}>
             {estado === "ruta_anterior" ? <History size={13} aria-hidden="true" /> : <CheckCircle2 size={13} aria-hidden="true" />}
@@ -275,6 +292,7 @@ export function VisorLamina({
             <Download aria-hidden="true" />
           </PulsoButton>
         )}
+        {edicion && <DeshacerEnBarra />}
         {/* Previsualizar es un interruptor: secundario pulsado como Estructura y Ajustes, no un relleno del acento. */}
         <PulsoButton
           variant="secondary"
@@ -291,7 +309,7 @@ export function VisorLamina({
           <span className="pulso-f6-rotulo-ajustable">Previsualizar</span>
         </PulsoButton>
         {/* "Todas" (Gonzalo, 21-12): dibuja el informe entero en segundo plano, así que se pide aparte y se apaga igual. */}
-        <PulsoButton
+        {!edicion && <PulsoButton
           variant="secondary"
           className="pulso-f6-previsualizar-todas"
           aria-pressed={previaTodas}
@@ -304,13 +322,14 @@ export function VisorLamina({
         >
           <Images aria-hidden="true" />
           <span className="pulso-f6-rotulo-ajustable">Todas</span>
-        </PulsoButton>
+        </PulsoButton>}
         {/* Las guías miden el dibujo del motor: sólo existen al previsualizar, no sobre la maqueta. */}
         {verComoQueda && (
           <span className="pulso-f6-guias">
             <BotonGuias onEditarLetra={onEditarEnFormato ? () => onEditarEnFormato("letra") : undefined} modelo={guias} roles={rolesGuias} disponible={!!formas?.disponible && !cargando} hayRanuras={(formas?.ranuras.length ?? 0) > 0} />
           </span>
         )}
+        {!edicion && <>
         <span className="pulso-f6-zoom">
           <PulsoSelect
             size="sm"
@@ -333,6 +352,7 @@ export function VisorLamina({
             <span className="pulso-f6-rotulo-angosto">Ajustes</span>
           </PulsoButton>
         </BotonConTecla>
+        </>}
       </header>
 
       {/* Ancla de la forma anclada: una franja sin alto bajo la barra; el contenedor flota sobre el lienzo, con su
@@ -381,7 +401,7 @@ export function VisorLamina({
           {/* Revamp del formato (escena 4): la pieza que piden las marcas de abajo, donde el formato la pone. */}
           <CapaPiezaFormato f={formato} formas={src ? formasDeLaParte : null} />
         </figure>
-        {!conGraficosNoAplica && <MarcasDelLienzo rotuloPie={rotuloMarcaPie(formato, src ? formasDeLaParte : null)} onEditar={onEditarEnFormato} />}
+        {!conGraficosNoAplica && !edicion && <MarcasDelLienzo rotuloPie={rotuloMarcaPie(formato, src ? formasDeLaParte : null)} onEditar={onEditarEnFormato} />}
         {/* Mientras se dibuja la primera vez ya lo dicen "Generando" en la barra (con su porcentaje) y la nota de la
             maqueta; una tercera píldora sobre el borde de la hoja repetía lo mismo. */}
         {presentacion.error && (

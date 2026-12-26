@@ -91,6 +91,7 @@ function UltimaExportacion() {
           <p className="pulso-salida-nota">
             {ultima.formato === "word" ? "Word" : "PowerPoint"} con {laminasTxt(ultima.laminas)}.
             {ultima.omitidas.length ? ` ${textoOmitidas(ultima.omitidas.length, "se-omitio")}.` : " No se omitió ninguna."}
+            {ultima.formato === "word" ? " Word completa los índices al abrir el documento y pide confirmarlo." : ""}
           </p>
           {ultima.omitidas.length > 0 && (
             <ol className="pulso-salida-laminas">

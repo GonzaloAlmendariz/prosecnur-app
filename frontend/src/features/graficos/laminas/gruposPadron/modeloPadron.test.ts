@@ -80,6 +80,10 @@ describe("públicos", () => {
     expect(publicosDe("p_cobertura", {}, ["docentes", "estudiantes"])).toEqual(["docentes", "estudiantes"]);
     expect(publicosDe("p_dumbbell", { vars: { t1: ["estudiantes$p1", "docentes$p1"] } }, [])).toEqual(["estudiantes", "docentes"]);
     expect(publicosDe("p_fortalezas", { vars: ["docentes$*"] }, [])).toEqual(["docentes"]);
+    // Con una sola base la pregunta se guarda sin ella; con varias no se adivina.
+    expect(publicosDe("p_fortalezas", { vars: ["p1", "p2"] }, ["default"])).toEqual(["default"]);
+    expect(publicosDe("p_fortalezas", { vars: [] }, ["default"])).toEqual([]);
+    expect(publicosDe("p_fortalezas", { vars: ["p1"] }, ["docentes", "estudiantes"])).toEqual([]);
     expect(publicosDe("p_dumbbell", { vars: [] }, ["a"])).toEqual([]);
     // El par del contraste declarado en `bases` manda; incompleto, no cuenta.
     expect(publicosDe("p_dumbbell", { bases: ["estudiantes", "administrativos"] }, [])).toEqual(["estudiantes", "administrativos"]);

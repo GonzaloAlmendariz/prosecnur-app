@@ -1,0 +1,12 @@
+.hr-avance-mapas {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pulso-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hr-avance-mapas strong {
+  color: var(--pulso-text);
+  font-weight: 600;
+}

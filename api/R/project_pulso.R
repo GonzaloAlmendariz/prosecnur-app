@@ -2662,7 +2662,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   s_clean$project_id <- .proyecto_id_para_guardar(s, dest_path)   # project_identidad.R
   # gzip y no xz: el motor no atiende nada más mientras guarda, y xz tardaba seis veces más por 1 o 2 MB menos.
   # `readRDS` reconoce los dos, así que lo guardado antes se abre igual.
-  saveRDS(s_clean, file = file.path(stage_dir, "state.rds"), version = 3, compress = TRUE)
+  saveRDS(s_clean, file = file.path(stage_dir, "state.rds"), version = 3, compress = getOption("prosecnurapp.pulso_compresion", "gzip"))
 
   # 3) Manifest JSON
   app_version <- tryCatch(
@@ -2908,6 +2908,7 @@ load_pulso <- function(src_path) {
   }
   .pulso_renormalize_after_load(new_sid)
   .pulso_restore_active_stage_flags_after_load(new_sid)
+  instrument_revision_revisar_ilegibles(new_sid)
 
   list(
     ok            = TRUE,
@@ -2975,6 +2976,7 @@ project_status <- function(sid) {
 # project_close — limpia project_path sin cerrar la sesión
 # -----------------------------------------------------------------------------
 project_close <- function(sid) {
+  .project_warmup_cancelar(sid)
   s <- session_get(sid)
   s$project_path <- NULL
   s$project_dirty <- FALSE

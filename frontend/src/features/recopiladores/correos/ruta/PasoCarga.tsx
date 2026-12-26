@@ -15,6 +15,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { fechaConHora } from "../../../../lib/formatoFecha";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Upload } from "../../../../vendor/lucide-react";
+import { CambiosDeLaCarga } from "./CambiosDeLaCarga";
 import { CamposDeLaAudiencia } from "../CamposDeLaAudiencia";
 import { MailchimpAvance } from "../MailchimpAvance";
 import { PANEL_CORREO_DESTINATARIOS } from "../panelesCorreos";
@@ -53,7 +54,7 @@ export function PasoCarga({ estado, irA, onCambio }: Props) {
 
   const carga = estado.carga && estado.carga.list_id === estado.audiencia.list_id ? estado.carga : null;
   const resumen = resultado ? resumenDeAudiencia(resultado) : null;
-  const n = estado.contactos.efectivos;
+  const n = estado.contactos.se_cargan;
 
   return (
     <div className="rec-ruta-bloque">
@@ -61,7 +62,7 @@ export function PasoCarga({ estado, irA, onCambio }: Props) {
         Sube {formatoConteo(n)} {n === 1 ? "contacto" : "contactos"} a "{estado.audiencia.nombre ?? "la audiencia"}" con la
         etiqueta "{estado.etiqueta_publico}"
         {estado.reglas.control_activo ? ` y marca a las ${formatoConteo(estado.reglas.control_personas)} del grupo de control con "${estado.reglas.control_etiqueta}"` : ""}.
-        Quien ya estaba en la audiencia se actualiza, no se duplica. Subir de nuevo es seguro.
+        Quien ya estaba en la audiencia se actualiza, y quien salió de la lista pierde la etiqueta y deja de recibir los correos.
       </p>
       {carga && !resultado ? (
         <p className={`rec-ruta-texto${estado.carga_desfasada ? "" : " is-listo"}`}>
@@ -70,9 +71,7 @@ export function PasoCarga({ estado, irA, onCambio }: Props) {
           {carga.failed ? `, ${formatoConteo(carga.failed)} rechazados` : ""}).
         </p>
       ) : null}
-      {estado.carga_desfasada ? (
-        <Alert kind="warn">La lista o los enlaces cambiaron después de la última carga: súbela de nuevo antes de crear los borradores.</Alert>
-      ) : null}
+      {falta ? null : <CambiosDeLaCarga estado={estado} ocupado={corriendo} onCambio={onCambio} />}
       {bloqueos.length ? (
         <Alert kind="error" acciones={bloqueos.some((b) => b.code === "tags_have_columns")
           ? <PulsoButton variant="secondary" size="sm" onClick={() => irA("preparacion", "editor", PANEL_CORREO_DESTINATARIOS.id)}>Abrir Personas</PulsoButton>
@@ -82,7 +81,7 @@ export function PasoCarga({ estado, irA, onCambio }: Props) {
       ) : null}
       <div className="rec-ruta-acciones">
         <PulsoButton variant="primary" size="sm" disabled={Boolean(falta) || corriendo} title={falta || undefined} onClick={() => void subir()}>
-          <Upload size={14} aria-hidden /> {carga ? "Subir de nuevo" : "Subir los contactos"}
+          <Upload size={14} aria-hidden /> {carga ? "Subir cambios" : "Subir los contactos"}
         </PulsoButton>
         {falta && !corriendo ? <span className="rec-ruta-nota">{falta}</span> : null}
       </div>
@@ -94,7 +93,7 @@ export function PasoCarga({ estado, irA, onCambio }: Props) {
           {resumen.lineas.map((l) => <span key={l}>{l}</span>)}
         </div>
       ) : null}
-      <CamposDeLaAudiencia campaignId={estado.campaign_id} />
+      <CamposDeLaAudiencia key={estado.contactos.se_cargan} campaignId={estado.campaign_id} />
     </div>
   );
 }

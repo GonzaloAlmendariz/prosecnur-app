@@ -12,7 +12,7 @@
 // cifra. El % no cambia al reordenar: es de la categoría, no de su lugar.
 
 import { useId, useRef, useState, type DragEvent, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, GripVertical, Info, RefreshCw } from "../../../vendor/lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, GripVertical, Info, RefreshCw, Star } from "../../../vendor/lucide-react";
 import { Switch } from "../../../components/Switch";
 import { AyudaGlobo } from "./AyudaGlobo";
 import type { GraficosCategorias } from "../../../api/graficos";
@@ -40,6 +40,7 @@ import { ladoInsercion } from "./indicadorInsercion";
 import { useCategoriasGrafico } from "./useCategoriasGrafico";
 import { rotuloVisible } from "./rotuloCortoDeLista";
 import { useRotulosCortos } from "./useRotulosCortos";
+import type { Destacar } from "./DestacarRespuestas";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import "./ordenCategorias.css";
 import { useDetalleCifras, type EstadoDetalle } from "./cifrasInspector/useDetalleCifras";
@@ -59,6 +60,8 @@ type Props = {
   args: Readonly<Record<string, unknown>>;
   scope: "active" | "consolidated";
   onCambio: (orden: OrdenCategorias | null) => void;
+  /** Si el gráfico destaca respuestas, cada fila lleva su estrella. */
+  destacar?: Destacar | null;
 };
 
 const ROTULO_MODO: Readonly<Record<ModoOrden, string>> = {
@@ -73,7 +76,7 @@ function ordenDicho(modo: ModoOrden, datos: GraficosCategorias | null, heredado:
   return invertir ? "A mano, invertido" : "A mano";
 }
 
-export function OrdenCategoriasGrafico({ variable, graficador, args, scope, onCambio }: Props) {
+export function OrdenCategoriasGrafico({ variable, graficador, args, scope, onCambio, destacar = null }: Props) {
   const id = useId();
   const estado = useCategoriasGrafico(variable, scope, graficador);
   const cifras = useDetalleCifras(graficador, scope, [{ clave: "actual", args }]).actual;
@@ -167,6 +170,7 @@ export function OrdenCategoriasGrafico({ variable, graficador, args, scope, onCa
           ayudaId={`${id}-mover`}
           cifras={cifras}
           enOtros={enOtros}
+          destacar={destacar}
           // Mover cualquier fila pasa a «A mano» desde el orden que se ve: se guarda tal como queda dibujado.
           onLista={(mostrado) => guardar({ ...orden, modo: "personalizado", lista: listaDesdeMostrado(mostrado, orden.invertir) })}
         />
@@ -208,10 +212,11 @@ function EstadoDatos({ estado }: { estado: ReturnType<typeof useCategoriasGrafic
 
 export const AYUDA_MOVER = "Una categoría se mueve arrastrándola o con Alt + ↑/↓.";
 
-function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, onLista }: {
+function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, destacar, onLista }: {
   datos: GraficosCategorias; lista: string[]; invertido: boolean; vista: boolean; ayudaId: string; cifras?: EstadoDetalle;
   /** Las categorías que el gráfico junta en Otros (R7-10). */
   enOtros: ReadonlySet<string>;
+  destacar: Destacar | null;
   onLista: (l: string[]) => void;
 }) {
   // U14: con el rótulo corto del estudio la lista dice lo que dirá la lámina; el completo queda en el title.
@@ -267,6 +272,8 @@ function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, 
           const larga = completa.get(codigo);
           const vacia = sinRespuestas.has(codigo);
           const pct = pctDe(cifras?.detalle ?? null, [larga, texto, codigo]);
+          const destacable = destacar && larga && destacar.respuestas.includes(larga) ? larga : null;
+          const destacada = destacable !== null && destacar!.elegidas.has(destacable);
           const lado = arrastrado === null ? null : ladoInsercion(i, arrastrado, destino ?? -1);
           return (
             <li
@@ -290,6 +297,12 @@ function ListaOrden({ datos, lista, invertido, vista, ayudaId, cifras, enOtros, 
               </span>
               {pct && <span className={`pulso-f6-cifra-pct${cifras?.vigente ? "" : " is-anterior"}`} data-qa="cifra-orden">{pct}</span>}
               {!pct && enOtros.has(codigo) && <span className={`pulso-f6-cifra-pct${cifras?.vigente ? "" : " is-anterior"}`} data-qa="orden-en-otros">{EN_OTROS}</span>}
+              {destacable !== null && (
+                <PulsoButton variant="icon" tone="quiet" size="sm" className="pulso-f6-orden-estrella" aria-pressed={destacada} aria-label={`Destacar "${texto}"`} title={destacada ? "Destacada en el gráfico" : "Destacar en el gráfico"}
+                  onClick={() => destacar!.alternar(destacable)}>
+                  <Star aria-hidden="true" />
+                </PulsoButton>
+              )}
               <PulsoButton variant="icon" tone="quiet" size="sm" {...{ [ATRIBUTO_ACCION_ORDEN]: "subir" }} aria-label={`Subir "${texto}"`} disabled={i === 0} onClick={() => moverA(i, i - 1, "subir")}>
                 <ArrowUp aria-hidden="true" />
               </PulsoButton>

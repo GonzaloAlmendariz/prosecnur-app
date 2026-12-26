@@ -10,6 +10,8 @@ import {
   type Seccion,
 } from "../../../api/client";
 import type { CambiosDeRespuestas } from "../../../api/estudio";
+import type { TrabajoConservado } from "../../../api/cargaTrabajo";
+import { useTrabajoConservado } from "../conservar/trabajoConservado";
 import { apiCargaInstrumentoDelEditor } from "../../../api/xlsformEditor";
 import { useEmparejamientoTexto } from "./bases/useEmparejamientoTexto";
 import type { DataPreview } from "../RespuestasResumen";
@@ -79,6 +81,11 @@ export async function quitarInsumo(kind: "xlsform" | "data", efectos: EfectosDeI
   }
 }
 
+/** El formulario nuevo no calza con las respuestas: la base sigue con el anterior hasta que lleguen las suyas. */
+export function avisoDeFormularioPendiente(causa: string): string {
+  return `La base sigue con el formulario anterior, porque el nuevo no calza con sus respuestas. ${causa} Para usarlo, carga las respuestas de ese formulario en el paso siguiente.`;
+}
+
 /** Devuelve si el archivo quedó cargado, para que el paso diga su nombre. */
 export async function subirInsumo(
   kind: "xlsform" | "data",
@@ -95,6 +102,7 @@ export async function subirInsumo(
   // El aviso del reemplazo anterior no describe lo que se sube ahora.
   efectos.setCambiosRespuestas(null);
   useEmparejamientoTexto.getState().limpiar();
+  useTrabajoConservado.getState().guardar(null);
   setBusy(`Subiendo ${file.name}`);
   const uploadKind = kind === "data" ? uploadKindForDataFile(file) : kind;
   try {
@@ -102,6 +110,12 @@ export async function subirInsumo(
     setBusy(`Leyendo ${file.name}`);
     if (kind === "xlsform") {
       const r = await apiCargaInstrumento(up.file_id);
+      if (r.pendiente) {
+        setError(avisoDeFormularioPendiente(r.pendiente.causa));
+        await refresh();
+        return false;
+      }
+      useTrabajoConservado.getState().guardar(r.trabajo ?? null);
       setInstrumento(r.resumen);
       setEstructura(null);
       await refresh();
@@ -127,11 +141,12 @@ export async function subirInsumo(
 
 /** Lo que deja en la página una base de respuestas recién cargada. */
 async function aplicarRespuestasCargadas(
-  r: { preview: DataPreview; cambios: CambiosDeRespuestas | null },
+  r: { preview: DataPreview; cambios: CambiosDeRespuestas | null; trabajo?: TrabajoConservado | null },
   efectos: EfectosDeInsumos,
 ) {
   efectos.setDataPreview(r.preview);
   efectos.setCambiosRespuestas(r.cambios);
+  useTrabajoConservado.getState().guardar(r.trabajo ?? null);
   const review = choiceMappingReviewFromPreview(r.preview);
   efectos.setChoiceMappingReview(review?.requires_confirmation ? review : null);
   await efectos.refresh();
@@ -150,6 +165,12 @@ export async function usarFormularioDelEditor(
   setBusy(`Usando el formulario "${formulario.nombre}" del editor`);
   try {
     const r = await apiCargaInstrumentoDelEditor(formulario.id);
+    if (r.pendiente) {
+      setError(avisoDeFormularioPendiente(r.pendiente.causa));
+      await refresh();
+      return false;
+    }
+    useTrabajoConservado.getState().guardar(r.trabajo ?? null);
     setInstrumento(r.resumen);
     setEstructura(null);
     await refresh();

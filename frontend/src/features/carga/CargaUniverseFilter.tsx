@@ -23,7 +23,9 @@ import {
   validateUniverseFilterConfig,
   type UniverseClassification,
 } from "./universeFilterModel";
+import type { EfectoDelUniverso as EfectoDelUniversoDatos } from "../../api/cargaTrabajo";
 import { Switch } from "../../components/Switch";
+import { EfectoDelUniverso } from "./conservar/EfectoDelUniverso";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { Search, Inbox } from "../../vendor/lucide-react";
@@ -47,6 +49,7 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
   const [draft, setDraft] = useState<CargaUniverseFilterConfig>(() => defaultUniverseFilterConfig());
   const [observedValues, setObservedValues] = useState<CargaUniverseObservedValue[]>([]);
   const [previewSummary, setPreviewSummary] = useState<CargaUniverseSummary | null>(null);
+  const [efecto, setEfecto] = useState<EfectoDelUniversoDatos | null>(null);
   const [loading, setLoading] = useState(true);
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -96,7 +99,9 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
 
   const draftFingerprint = universeFilterFingerprint(draft);
   useEffect(() => {
-    if (!state || state.read_only || !draft.enabled || !draft.variable) {
+    setEfecto(null);
+    // Quitar un universo aplicado también cambia la base: se consulta su efecto.
+    if (!state || state.read_only || (draft.enabled ? !draft.variable : !state.config.enabled)) {
       setPreviewing(false);
       return;
     }
@@ -108,6 +113,7 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
           if (requestId !== previewSequence.current) return;
           setObservedValues(result.observed_values ?? []);
           setPreviewSummary(normalizeUniverseSummary(result.summary));
+          setEfecto(result.trabajo ?? null);
         })
         .catch((reason: Error) => {
           if (requestId === previewSequence.current) setError(reason.message);
@@ -117,7 +123,7 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
         });
     }, 180);
     return () => window.clearTimeout(timeoutId);
-  }, [baseNombre, draftFingerprint, state?.read_only]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [baseNombre, draftFingerprint, state?.read_only, state?.config.enabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rankedVariables = useMemo(
     () => rankUniverseVariables(state?.variable_inventory ?? []),
@@ -241,7 +247,7 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
                       {rankedVariables.map((variable, index) => (
                         <option key={variable.variable} value={variable.variable}>
                           {index < 3 && isUniverseVariableSuggested(variable) ? "Prioridad sugerida: " : ""}
-                          {variable.variable}{variable.n_distinct != null ? `, ${variable.n_distinct} valores` : ""}
+                          {variable.label ? `${variable.label} (${variable.variable})` : variable.variable}{variable.n_distinct != null ? `, ${variable.n_distinct} valores` : ""}
                         </option>
                       ))}
                     </select>
@@ -292,6 +298,7 @@ export function CargaUniverseFilter({ baseNombre, disabled = false, onApplied, o
           )}
           {error && state && <div className="pulso-carga-universe-error" role="alert">{error}</div>}
 
+          {!readOnly && dirty && efecto ? <EfectoDelUniverso efecto={efecto} /> : null}
           {!readOnly && dirty && (
             <div className="pulso-carga-universe-actions">
               <button type="button" onClick={discard} disabled={disabled || saving}>
@@ -331,11 +338,11 @@ function UniverseValueRow({
   return (
     <div className="pulso-carga-universe-value-row">
       <span className="pulso-carga-universe-value-label">
-        <strong>{value.value || "Vacío"}</strong>
-        <code>{value.missing ? "sin valor" : value.value}</code>
+        <strong title={value.label || undefined}>{value.missing ? "Sin respuesta" : value.label || value.value}</strong>
+        {value.label ? <code>{`código ${value.value}`}</code> : null}
       </span>
       <b>{formatoConteo(value.count)}</b>
-      <div className="pulso-carga-universe-classification" role="radiogroup" aria-label={`Clasificar ${value.value || "vacíos"}`}>
+      <div className="pulso-carga-universe-classification" role="radiogroup" aria-label={`Clasificar ${value.label || value.value || "sin respuesta"}`}>
         {value.missing ? (
           <span className="is-fixed">Sin clasificar</span>
         ) : (["real", "test", "unclassified"] as UniverseClassification[]).map((option) => (

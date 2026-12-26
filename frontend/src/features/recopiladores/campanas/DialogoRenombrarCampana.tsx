@@ -95,15 +95,15 @@ export function DialogoRenombrarCampana({ panel, campana, campanas, ocupado, onG
               </label>
               {esCorreo ? (
                 <label className="rec-camp-campo rec-nueva-campo">
-                  <span>Actor</span>
-                  <input value={actor} maxLength={LARGO_ACTOR} placeholder="Estudiantes, docentes…" onChange={(e) => setActor(e.target.value)} />
+                  <span>Público</span>
+                  <input value={actor} maxLength={LARGO_ACTOR} placeholder="Estudiantes" onChange={(e) => setActor(e.target.value)} />
                 </label>
               ) : null}
             </span>
             {homonima ? <AvisoDeNombreRepetido id={`${ids}-repetido`} campana={homonima} href={homonima.archived ? null : hrefDeCampana(homonima)} /> : null}
             {esCorreo ? (
               <fieldset className="rec-nueva-plataformas">
-                <legend>Sale por</legend>
+                <legend>Plataforma de envío</legend>
                 <span className="rec-nueva-plataformas-opciones">
                   {MAIL_PLATFORMS.map((p) => (
                     <label key={p} className={`rec-nueva-plataforma${plataforma === p ? " is-on" : ""}`}>

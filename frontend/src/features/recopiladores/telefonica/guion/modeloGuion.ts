@@ -57,12 +57,29 @@ export function idNuevo(prefijo: "paso" | "objecion", usados: readonly string[])
   return id;
 }
 
-export type BorradorDelGuion = { pasos: PasoDelGuion[]; objeciones: ObjecionDelGuion[] };
+export type BorradorDelGuion = {
+  pasos: PasoDelGuion[];
+  objeciones: ObjecionDelGuion[];
+  /** El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha. */
+  estudio?: string;
+};
+
+/** Lo que se lee donde el texto dice {{Estudio}}. */
+export function estudioEnLaLlamada(g: Pick<BorradorDelGuion, "estudio">, deLaFicha: string): string {
+  return g.estudio?.trim() || deLaFicha;
+}
+
+/** El guion menciona al estudio y nadie declaró su nombre. `deLaFicha` sin definir es que la Ficha no se pudo leer: no se afirma. */
+export function faltaElEstudio(g: BorradorDelGuion, deLaFicha: string | undefined): boolean {
+  if (deLaFicha === undefined || estudioEnLaLlamada(g, deLaFicha)) return false;
+  return [...g.pasos.map((p) => p.texto), ...g.objeciones.map((o) => o.respuesta)]
+    .some((t) => trozosDe(t, {}).some((x) => x.tipo === "campo" && x.campo === "Estudio"));
+}
 
 export function mismoGuion(a: BorradorDelGuion, b: BorradorDelGuion): boolean {
-  const p = (x: PasoDelGuion) => `${x.id}\u0000${x.titulo.trim()}\u0000${x.texto.trim()}`;
+  const p = (x: PasoDelGuion) => `${x.id}\u0000${x.titulo.trim()}\u0000${x.texto.trim()}\u0000${Boolean(x.indicacion)}`;
   const o = (x: ObjecionDelGuion) => `${x.id}\u0000${x.objecion.trim()}\u0000${x.respuesta.trim()}`;
-  return a.pasos.length === b.pasos.length && a.objeciones.length === b.objeciones.length
+  return (a.estudio ?? "").trim() === (b.estudio ?? "").trim() && a.pasos.length === b.pasos.length && a.objeciones.length === b.objeciones.length
     && a.pasos.every((x, i) => p(x) === p(b.pasos[i])) && a.objeciones.every((x, i) => o(x) === o(b.objeciones[i]));
 }
 
@@ -74,13 +91,13 @@ export function problemasDelGuion(g: BorradorDelGuion, campos: readonly string[]
     if (!p.titulo.trim()) out.push(`Falta el título del paso ${i + 1}.`);
     if (!p.texto.trim()) out.push(`Falta el texto del paso ${i + 1}.`);
     const ajenos = camposAjenos(`${p.titulo} ${p.texto}`, campos);
-    if (ajenos.length) out.push(`El paso ${i + 1} usa {{${ajenos[0]}}}, que no es un campo.`);
+    if (ajenos.length) out.push(`El paso ${i + 1} usa {{${ajenos[0]}}}, que no es un campo de esta campaña.`);
   });
   g.objeciones.forEach((o, i) => {
     if (!o.objecion.trim()) out.push(`Falta la objeción ${i + 1}.`);
     if (!o.respuesta.trim()) out.push(`Falta la respuesta de la objeción ${i + 1}.`);
     const ajenos = camposAjenos(`${o.objecion} ${o.respuesta}`, campos);
-    if (ajenos.length) out.push(`La objeción ${i + 1} usa {{${ajenos[0]}}}, que no es un campo.`);
+    if (ajenos.length) out.push(`La objeción ${i + 1} usa {{${ajenos[0]}}}, que no es un campo de esta campaña.`);
   });
   return out;
 }
@@ -105,10 +122,18 @@ export function rellenosPendientes(g: BorradorDelGuion): string[] {
   return vistos;
 }
 
-/** Cuánto se tarda en leer el guion en voz alta, a 150 palabras por minuto (ritmo de una llamada). */
+/** Cuánto se tarda en leer el guion en voz alta, a 150 palabras por minuto (ritmo de una llamada), sin las indicaciones. */
 export function minutosDeLectura(g: BorradorDelGuion): number {
-  const palabras = g.pasos.reduce((n, p) => n + p.texto.split(/\s+/).filter(Boolean).length, 0);
+  const palabras = g.pasos.filter((p) => !p.indicacion).reduce((n, p) => n + p.texto.split(/\s+/).filter(Boolean).length, 0);
   return palabras / 150;
+}
+
+/** "6 pasos, menos de 1 minuto de lectura en voz alta." */
+export function resumenDeLectura(g: BorradorDelGuion): string {
+  const pasos = `${g.pasos.length} ${g.pasos.length === 1 ? "paso" : "pasos"}`;
+  const minutos = minutosDeLectura(g);
+  const n = Math.round(minutos);
+  return `${pasos}, ${minutos < 1 ? "menos de 1 minuto" : `cerca de ${n} ${n === 1 ? "minuto" : "minutos"}`} de lectura en voz alta.`;
 }
 
 export const CLASES_EN_ORDEN: readonly ClaseDeStatus[] = ["efectiva", "pendiente", "no_contacto", "rechazo", "invalido"];
@@ -124,7 +149,7 @@ export const ROTULO_DE_CLASE: Readonly<Record<ClaseDeStatus, string>> = {
 export type StatusNumerado = StatusDelBarrido & { orden: number };
 
 /**
- * El catálogo de estados agrupado por clase, en el orden de Monitoreo; las clases sin status no salen. Cada status
+ * El catálogo de estados agrupado por clase, en el orden de Monitoreo; las clases sin estados no salen. Cada estado
  * lleva su número en la lista completa (el mismo que muestra Origen › Estados del barrido); el código interno no se
  * muestra.
  */

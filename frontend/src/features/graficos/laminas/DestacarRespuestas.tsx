@@ -21,6 +21,7 @@ import { mayorDe, pctDe, textoPct } from "./cifrasInspector/modeloCifras";
 import "./cifrasInspector/cifrasInspector.css";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ChipSeleccion } from "../../../components/ChipSeleccion";
+import { Switch } from "../../../components/Switch";
 
 /** Dónde guarda cada gráfico lo que se destaca. */
 const DONDE: Readonly<Record<string, "arg" | "override">> = {
@@ -52,18 +53,15 @@ export function estadoDestacar(donde: "arg" | "override", elegidas: number, mayo
   return elegidas ? `${cuantas}; las demás, en tenue.` : "Sin elegir, todas van del mismo color.";
 }
 
-export function DestacarRespuestas({ slideId, slot, valor, scope = "active" }: {
-  slideId: string; slot: string; valor: GraficadorRef; scope?: "active" | "consolidated";
-}) {
-  const id = useId();
+/** Lo que hace falta para destacar: qué respuestas hay, cuáles están elegidas y cómo se cambian. */
+export function useDestacar(slideId: string, slot: string, valor: GraficadorRef, scope: "active" | "consolidated" = "active") {
   const argsDet = (valor.args ?? {}) as Record<string, unknown>;
-  const det = useDetalleCifras(DONDE[valor.graficador] ? valor.graficador : "", scope, [{ clave: "actual", args: argsDet }]).actual;
+  const donde = DONDE[valor.graficador];
+  const det = useDetalleCifras(donde ? valor.graficador : "", scope, [{ clave: "actual", args: argsDet }]).actual;
   const { variables } = useVariables();
   const updateSlotArgs = usePlanStore((s) => s.updateSlotArgs);
-  const cortos = useRotulosCortos();
-  const donde = DONDE[valor.graficador];
   if (!donde) return null;
-  const args = (valor.args ?? {}) as Record<string, unknown>;
+  const args = argsDet;
   const ref = typeof args.var === "string" ? parseVarRef(args.var) : null;
   const variable = ref ? variables.find((v) => v.name === ref.name && (!ref.source || v.source === ref.source)) : undefined;
   const respuestas = (variable?.choices ?? []).map((c) => String(c.label ?? c.name)).filter(Boolean);
@@ -71,10 +69,6 @@ export function DestacarRespuestas({ slideId, slot, valor, scope = "active" }: {
   if (!respuestas.length && !conMayor) return null;
   const guardadas = destacadasDe(valor.graficador, args);
   const elegidas = new Set(guardadas);
-  const mayor = conMayor && mayorActiva(args, guardadas);
-  const detalle = det?.detalle ?? null;
-  const cifraMayor = mayorDe(detalle);
-  const anterior = Boolean(det && !det.vigente);
   const alternar = (r: string) => {
     const siguiente = respuestas.filter((x) => (x === r ? !elegidas.has(x) : elegidas.has(x)));
     if (donde === "arg") {
@@ -83,6 +77,37 @@ export function DestacarRespuestas({ slideId, slot, valor, scope = "active" }: {
     }
     updateSlotArgs(slideId, slot, { overrides: conRespuestasDestacadas(args, siguiente) });
   };
+  return {
+    donde, respuestas, elegidas, conMayor, mayor: conMayor && mayorActiva(args, guardadas),
+    detalle: det?.detalle ?? null, anterior: Boolean(det && !det.vigente), alternar,
+    alternarMayor: () => updateSlotArgs(slideId, slot, { overrides: conMayorAlternada(args, guardadas) }),
+  };
+}
+export type Destacar = NonNullable<ReturnType<typeof useDestacar>>;
+
+/**
+ * `enLista`: las respuestas se destacan con la estrella de su fila en la lista del orden (OrdenCategoriasGrafico), y aquí
+ * solo queda «La más alta», con su interruptor.
+ */
+export function DestacarRespuestas({ slideId, slot, valor, scope = "active", enLista = false }: {
+  slideId: string; slot: string; valor: GraficadorRef; scope?: "active" | "consolidated"; enLista?: boolean;
+}) {
+  const id = useId();
+  const cortos = useRotulosCortos();
+  const d = useDestacar(slideId, slot, valor, scope);
+  if (!d) return null;
+  const { donde, elegidas, conMayor, mayor, detalle, anterior, alternar } = d;
+  const respuestas = d.respuestas;
+  const cifraMayor = mayorDe(detalle);
+  if (enLista) {
+    if (!conMayor) return null;
+    return (
+      <div className="pulso-f6-dato" data-qa="destacar-respuestas">
+        <span className="pulso-f6-dato-rotulo" id={id}>Destacar la más alta</span>
+        <Switch checked={mayor} ariaLabel="Destacar la más alta" onToggle={d.alternarMayor} />
+      </div>
+    );
+  }
   return (
     <div className="pulso-f6-dato is-apilado" data-qa="destacar-respuestas">
       <span className="pulso-f6-dato-rotulo" id={id}>Destacar</span>
@@ -90,7 +115,7 @@ export function DestacarRespuestas({ slideId, slot, valor, scope = "active" }: {
         {/* W3: las fichas son ChipSeleccion del kit, con el % de la lámina en la cola y su tono de «anterior». */}
         {conMayor && (
           <ChipSeleccion etiqueta="La más alta" activo={mayor} data-qa="resaltar-mayor" className="pulso-f6-destacar-mayor"
-            onAlternar={() => updateSlotArgs(slideId, slot, { overrides: conMayorAlternada(args, guardadas) })}
+            onAlternar={d.alternarMayor}
             cifra={cifraMayor && detalle ? `(${cifraMayor.clave}, ${textoPct(cifraMayor.valor, detalle.redondeo.decimales)})` : undefined}
             cifraAnterior={anterior} cifraQa="cifra-mayor" />
         )}

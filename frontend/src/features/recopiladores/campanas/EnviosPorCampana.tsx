@@ -17,6 +17,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import {
   PLURAL_DEL_TONO,
   ROTULO_DEL_TONO,
+  alcanceDelSobre,
   campanaInicial,
   campanasDelPlan,
   conteoPorTono,
@@ -191,7 +192,6 @@ export function EnviosPorCampana({ plan, ir }: Props) {
   return (
     <section className="rec-envios" aria-label="Envíos por campaña" data-qa-geometry-group="material-campo/plan-del-estudio/envios-por-campana" data-qa-geometry-contract="intrinsic">
       <div className="rec-envios-cabeza">
-        <h3>Envíos por campaña</h3>
         <div className="rec-envios-elegir" role="group" aria-label="Campaña">
           {pilas.map((p) => (
             <ChipSeleccion key={p.clave} etiqueta={p.rotulo} cifra={formatoConteo(p.sobres.length)} activo={p.clave === campana} onAlternar={() => irACampana(p.clave)} />
@@ -289,7 +289,7 @@ function Sobre({ sobre: s, visible, abierto, encima, elegido, capa, nodo }: Prop
         </div>
         <div className="rec-sobre-l2">
           <span className="rec-sobre-dato">
-            {s.enviados !== null ? `${formatoConteo(s.enviados)} ${s.enviados === 1 ? "lo recibió" : "lo recibieron"}` : s.destinatarios ? `Para: ${s.destinatarios.toLocaleLowerCase("es-PE")}` : ""}
+            {s.enviados !== null ? alcanceDelSobre(s) : s.destinatarios ? `Para: ${s.destinatarios.toLocaleLowerCase("es-PE")}` : ""}
           </span>
           <span className={`rec-sobre-estado is-${s.tono}`}>{ROTULO_DEL_TONO[s.tono]}</span>
         </div>

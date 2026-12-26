@@ -37,16 +37,14 @@ describe("origen multiactor deliberado en Carga", () => {
     expect(source).toContain("(isMultiBase && estudio)");
     expect(bases).toContain("const panelMonitoreo = <PanelMonitoreoCarga");
     expect(agregarBase).toContain('opcion.id === "monitoreo" ? (\n            panelMonitoreo');
-    expect(panelMonitoreo).toContain("<ProcessingIntakePanel");
-    expect(panelMonitoreo).toContain("<AcreditacionBatchPanel");
+    expect(panelMonitoreo).toContain("<TrasladoPorPublico");
   });
 
   it("monta asignaciones y creación conjunta solo tras consentir la revisión", () => {
     // Un solo panel de Monitoreo, usado por las dos organizaciones de Bases.
     expect(bases.match(/<PanelMonitoreoCarga\b/g)).toHaveLength(1);
     expect(agregarBase.match(/panelMonitoreo\b/g)).toHaveLength(3);
-    expect(panelMonitoreo.match(/<ProcessingIntakePanel/g)).toHaveLength(1);
-    expect(panelMonitoreo.match(/<AcreditacionBatchPanel/g)).toHaveLength(1);
-    expect(panelMonitoreo).toContain('revisado && perfil === "multi_actor"');
+    expect(panelMonitoreo.match(/<TrasladoPorPublico/g)).toHaveLength(1);
+    expect(panelMonitoreo).toContain('revisado && traspaso && perfil === "multi_actor"');
   });
 });

@@ -6,20 +6,25 @@
 // anclada bajo su botón; el QR de una fila, en bloque sobre la tabla. El QR se dibuja al pedirlo: un SVG por aula en
 // una tabla de miles pesaría megas.
 
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { Termino } from "../../../components/Termino";
 import { ArchivoLocal } from "../../../components/entregables/archivoLocal";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoInput } from "../../../components/PulsoInput";
+import { PulsoSelect } from "../../../components/PulsoSelect";
+import { formatoConteoDe } from "../../../lib/formatoNumero";
 import { FileSpreadsheet, QrCode } from "../../../vendor/lucide-react";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
-import { hojaDeAccesos, nombreDelExcelDeAccesos, type FilaDeVinculacion } from "./accesosDeVinculacion";
+import { filtrarVinculacion, hojaDeAccesos, nombreDelExcelDeAccesos, type FilaDeVinculacion } from "./accesosDeVinculacion";
 import { libroXlsx, MIME_XLSX } from "./libroXlsx";
+import { opcionesDeMuestra, TODAS } from "./modeloImpresion";
 import { qrSvg } from "./qrDeEnlace";
 import "../styles/entregas.css";
 import "./piezasDeAulas.css";
+import "./fichasParaImprimir.css";
 
 export function excelDeAccesos(filas: readonly FilaDeVinculacion[]): ArchivoLocal {
   const bytes = libroXlsx(hojaDeAccesos(filas));
@@ -39,7 +44,7 @@ export function BotonExcelDeAccesos({ filas }: { filas: readonly FilaDeVinculaci
         title={filas.length ? undefined : "Todavía no hay accesos que descargar."}
         onClick={() => { void gen.ejecutar(async () => excelDeAccesos(filas)); }}
       >
-        <FileSpreadsheet size={14} aria-hidden /> Descargar Excel de accesos
+        <FileSpreadsheet size={14} aria-hidden /> Descargar Excel de {formatoConteoDe(filas.length, "enlace")}
       </PulsoButton>
       <ContenedorEntregable estado={gen.estado} forma="anclada" onCerrar={gen.cerrar} />
     </span>
@@ -63,6 +68,26 @@ export function useQrDeVinculacion(): { descargar: (fila: FilaDeVinculacion) => 
   return { descargar, contenedor: <ContenedorEntregable estado={gen.estado} forma="bloque" onCerrar={gen.cerrar} /> };
 }
 
+/** El filtro por lugar en la muestra y la búsqueda. El Excel lleva las filas que quedan a la vista. */
+export function useFiltroDeEnlaces(filas: readonly FilaDeVinculacion[]): { vistas: FilaDeVinculacion[]; controles: ReactNode } {
+  const [muestra, setMuestra] = useState(TODAS);
+  const [busqueda, setBusqueda] = useState("");
+  const vistas = useMemo(() => filtrarVinculacion(filas, muestra, busqueda), [busqueda, filas, muestra]);
+  const opciones = useMemo(() => opcionesDeMuestra(filas.map((f) => f.muestra)), [filas]);
+  return {
+    vistas,
+    controles: (
+      <>
+        <div className="rec-aul-imp-filtros" role="group" aria-label="Filtros">
+          <PulsoSelect size="sm" ariaLabel="Muestra" value={muestra} onValueChange={setMuestra} options={opciones} />
+          <PulsoInput type="search" size="sm" aria-label="Buscar un aula" placeholder="Buscar curso-horario, curso o código" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)} />
+        </div>
+        {vistas.length ? null : <p className="rec-aul-nota" role="status">Ningún aula coincide con los filtros.</p>}
+      </>
+    ),
+  };
+}
+
 /** La causa que comparten todas las filas sin enlace, si todas la comparten: se dice una vez y no en cada fila. */
 export function causaComun(filas: readonly FilaDeVinculacion[]): string | null {
   if (!filas.length || filas.some((f) => f.url)) return null;
@@ -79,11 +104,12 @@ export function CuerpoDeVinculacion({ filas, rotuloDeEstado, onQr }: {
   return (
     <>
       {comun ? <caption className="rec-aul-vinculacion-aviso">{comun} Ningún aula tiene enlace todavía.</caption> : null}
-      <thead><tr><th><Termino>Curso-horario</Termino></th><th>Código</th><th>Enlace</th><th>QR</th><th>Estado</th></tr></thead>
+      <thead><tr><th><Termino>Curso-horario</Termino></th><th>Muestra</th><th>Código</th><th>Enlace</th><th>QR</th><th>Estado</th></tr></thead>
       <tbody>
         {filas.map((f) => (
           <tr key={f.accessId}>
             <td title={f.accessId}><strong>{f.cursoHorario}</strong><small>{f.curso}</small></td>
+            <td>{f.muestra}</td>
             <td>
               {/* Una etiqueta por campo del enlace (el código del aula y, si el formulario lo pide, otro valor como el
                   módulo): así ninguna se parte en dos renglones. */}

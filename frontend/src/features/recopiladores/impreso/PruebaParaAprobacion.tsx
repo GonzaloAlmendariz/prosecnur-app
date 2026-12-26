@@ -21,6 +21,7 @@ import { useImpresion } from "./useImpresion";
 import { fechaCorta } from "../correos/modeloCalendarioDeEnvios";
 import "./pruebaParaAprobacion.css";
 import { Fecha } from "../../../components/Fecha";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 type EnvioImpreso = { sendId: string; label: string; fecha: string | null; destinatarios: string; asunto: string; preheader: string; html: string };
 
@@ -77,7 +78,7 @@ export function PruebaParaAprobacion({ campaignId, nombre, aprobacion, alTermina
     let vivo = true;
     leerEnvios(campaignId)
       .then((d) => { if (vivo) setDatos(d); })
-      .catch((e: unknown) => { if (vivo) alFallar(e instanceof Error && e.message ? e.message : "No se pudo armar la prueba del correo."); });
+      .catch((e: unknown) => { if (vivo) alFallar(mensajeDeError(e, "No se pudo armar la prueba del correo.")); });
     return () => { vivo = false; };
   }, [alFallar, campaignId]);
 

@@ -28,6 +28,8 @@ import { ModuleCommandBar } from "../components/ModuleCommandBar";
 import { BandejaEntregables } from "../components/entregables/BandejaEntregables";
 import { ChromeSlotHost, ModuleChromeSlotsProvider, useHayRanura } from "./ModuleChromeSlots";
 import { CasosQueCuentanEnBanda, EstadoDelEstudioEnBanda } from "../features/procesamiento/banda/BandaDeProcesamiento";
+import { CodigosSinAplicarEnBanda } from "../features/procesamiento/banda/CodigosSinAplicarEnBanda";
+import type { MarcasDeBaseActiva } from "../features/procesamiento/banda/fasesDeBaseActivaModel";
 import { useMarcasDeBaseActiva } from "../features/procesamiento/banda/useMarcasDeBaseActiva";
 import { seccionDeRuta } from "../features/procesamiento/estado/queSigueModel";
 import { GuardaDelMotor } from "../features/procesamiento/sinMotor/SinMotor";
@@ -175,9 +177,8 @@ function Brand() {
   );
 }
 
-function ProcessingPhaseDock({ items }: { items: NavItem[] }) {
+function ProcessingPhaseDock({ items, marcas }: { items: NavItem[]; marcas: MarcasDeBaseActiva | null }) {
   const location = useLocation();
-  const marcas = useMarcasDeBaseActiva(true);
   const activeItem = items.find(
     (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
   );
@@ -600,6 +601,7 @@ export default function Layout() {
   );
   const showFases = isProcesamientoRoute(location.pathname);
   const isProcessing = isProcesamientoRoute(location.pathname);
+  const marcas = useMarcasDeBaseActiva(showFases);
   const isHome = location.pathname === "/";
   const policy = routePolicy(location.pathname);
   const routeMotionKey = location.pathname;
@@ -656,9 +658,10 @@ export default function Layout() {
               <ChromeSlotHost zona="contexto" />
               {/* Con el informe consolidado de Gráficos la cifra de una base no aplica. */}
               <CasosQueCuentanEnBanda visible={reportScope === "active"} />
+              <CodigosSinAplicarEnBanda marcas={marcas} />
             </>
           }
-          secciones={<ProcessingPhaseDock items={items} />}
+          secciones={<ProcessingPhaseDock items={items} marcas={marcas} />}
           herramientas={
             <>
               <VisorBases visible={showFases} reportScope={reportScope} />

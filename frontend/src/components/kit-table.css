@@ -63,6 +63,9 @@
   cursor: pointer;
 }
 
+/* Sin orden elegido, la flecha vacía corría 4 px el rótulo frente a sus cifras. */
+.pulso-table-orden > span:empty { display: none; }
+
 .pulso-table th[data-tipo="cifra"] .pulso-table-orden {
   justify-content: flex-end;
   width: 100%;

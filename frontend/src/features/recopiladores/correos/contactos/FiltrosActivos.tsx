@@ -20,7 +20,7 @@ export function FiltrosActivos({ etiquetas, base }: Props) {
   return (
     <div className="rec-contactos-filtros" role="group" aria-label="Filtros activos" data-testid="contactos-filtros">
       <span className="rec-contactos-filtros-rotulo">
-        Filtrado{base !== null ? `: ${formatoConteoDe(base, "efectivo")}` : ""}
+        Filtrado{base !== null ? `: ${formatoConteoDe(base, "correo válido", "correos válidos")}` : ""}
       </span>
       <ul className="rec-contactos-filtros-lista">
         {chips.map((chip) => (

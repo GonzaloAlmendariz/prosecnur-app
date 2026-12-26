@@ -322,7 +322,7 @@ carga_armonizacion <- function(sid, base) {
 }
 
 .carm_leer <- function(sid, base) {
-  as.data.frame(.resolve_explorar_data(sid, base, "raw")$data, stringsAsFactors = FALSE,
+  as.data.frame(.resolve_explorar_data(sid, base, "vigente")$data, stringsAsFactors = FALSE,
                 check.names = FALSE)
 }
 
@@ -338,7 +338,7 @@ carga_comparar_fuentes <- function(sid, parsed) {
   meta_b <- .carm_base_meta(s, b)
   rid <- .carm_exigir_misma_revision(s, a, b, meta_a, meta_b)
 
-  resuelto_a <- .resolve_explorar_data(sid, a, "raw")
+  resuelto_a <- .resolve_explorar_data(sid, a, "vigente")
   da <- as.data.frame(resuelto_a$data, stringsAsFactors = FALSE, check.names = FALSE)
   db <- .carm_leer(sid, b)
   inst <- .carm_instrumento(s, .instrument_validation_revision(s, rid), resuelto_a$instrumento)

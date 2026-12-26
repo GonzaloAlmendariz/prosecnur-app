@@ -23,6 +23,7 @@
 # Ficha y zona se dibujan desde la muestra guardada de Hojas de ruta, como `/api/hojas-ruta/ficha-ump`.
 .mtvi_bloque <- function(sid, unidad) {
   guardada <- .hojas_ruta_vp_requiere_muestra(sid)
+  guardada$sample <- .mtrp_muestra_guardada(sid, guardada$sample)
   found <- hojas_ruta_vp_buscar_bloque(guardada$sample, unidad)
   if (is.null(found)) {
     stop_api(404, "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD", "Esa UMP no está entre las titulares ni los reemplazos de la muestra.",
@@ -92,7 +93,8 @@
     e <- .mcamp_territorial_envio(s, fase)
     list(fase, e$enviado_at, e$sample_fingerprint)
   })
-  digest::digest(list(envios, f$revision %||% f, a$asignacion %||% list(), a$equipo %||% list(), a$supervisores %||% list()), algo = "xxhash64")
+  digest::digest(list(envios, f$revision %||% f, a$asignacion %||% list(), a$equipo %||% list(), a$supervisores %||% list(),
+                      .mtct_de_sesion(session_get(sid), campaign_id)), algo = "xxhash64")
 }
 
 #' Una cara de una pieza territorial impresa, en PNG, con el total de caras de la pieza.

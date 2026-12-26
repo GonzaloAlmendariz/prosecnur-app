@@ -14,12 +14,11 @@ import { tituloQueSale } from "./laminas/tituloQueSale";
 import { citaCorta, notasEnTitulo } from "./laminas/notaEnTitulo";
 import { indicesSinCapitulos } from "./indice/requisitoIndice";
 import { avisaTtbSinRespuestas } from "./laminas/ttbSinRespuestas";
-import { faltaEnLamina } from "./laminas/faltaLamina";
+import { FALTA_PREGUNTA, faltaEnLamina, faltaPregunta } from "./laminas/faltaLamina";
 import { cruceEnOtraBase, textoCruceEnOtraBase } from "./laminas/cruce/baseDelCruce";
 import { laBase, type RelacionBases } from "./relacionBases";
 import { PULSO_PUCP_COLORS, SUGERIDAS_PALETAS } from "./paletasSugeridas";
 import { baseImplicitaDe, basesPorNombre } from "./fijarBase";
-import { conteoBarrasMultiapiladas, excedeTope, laminasNecesarias, MAX_BARRAS_MULTIAPILADAS } from "./multiapiladas/topeBarras";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { avisoTipoRetirado, fichaRetirado } from "./retirados";
 import { rotuloDeRanura } from "./laminas/disposicion/modeloDisposicion";
@@ -58,9 +57,10 @@ import { esRefIndicador } from "./refIndicador";
 //     lámina sale degradada a "Sin datos" con el título de la primera
 //     pregunta y una base que no sustenta nada. El constructor ya lo avisa
 //     mientras editas; esto es lo que impide que llegue al entregable.
-//   - "multiapiladas-tope": una multiapilada pasa de seis barras (Gonzalo,
-//     2026-10-14). Es ERROR: el motor la parte en «(cont.)» y la lámina no se
-//     ve como debe; el editor ya no deja agregar la séptima.
+//   - "sin-pregunta": el gráfico está elegido y su pregunta no. Es WARNING: la
+//     lámina sale en blanco, y nada lo decía antes de exportar.
+//   Una multiapilada de más de seis barras no es un aviso: el motor la reparte
+//   en láminas de hasta seis (salida/modeloRevision.ts, `repartidas`).
 //   - "lamina-incompleta": a la lámina le falta un dato obligatorio para
 //     dibujarse (laminas/faltaLamina.ts: el indicador de un contraste, los
 //     grupos de una brecha). Es ERROR: el motor aborta el dibujo; la maqueta
@@ -90,13 +90,13 @@ export type ValidationIssue = {
     | "paleta-monocromatica"
     | "numeric-invalid"
     | "scale-mismatch"
-    | "multiapiladas-tope"
     | "titulo-vacio"
     | "titulo-con-nota"
     | "indice-sin-capitulos"
     | "ttb-sin-respuestas"
     | "radar-criterios"
     | "lamina-incompleta"
+    | "sin-pregunta"
     | "cruce-otra-base"
     | "tipo-retirado";
   message: string;
@@ -233,11 +233,17 @@ export function validarPlan(entrada: EntradaValidarPlan): ValidationSummary {
           slotName: slot,
         }));
 
-        issues.push(...checkTopeBarras(graf, {
-          scope: enEspacio(slot),
-          slideId: slide.id,
-          slotName: slot,
-        }));
+        if (faltaPregunta(graf, graficadoresById[graf.graficador])) {
+          const detalle = `${FALTA_PREGUNTA} Sin ella la lámina sale en blanco.`;
+          issues.push({
+            severity: "warning",
+            code: "sin-pregunta",
+            message: `${enEspacio(slot)}: ${enMinuscula(detalle)}`,
+            detalle,
+            slideId: slide.id,
+            slotName: slot,
+          });
+        }
 
         // Variable desconocida dentro del graficador. Con varias bases hay
         // que separar dos cosas que se veían igual: la que no existe y la
@@ -569,26 +575,6 @@ function checkScaleCompat(
     });
   }
   return issues;
-}
-
-/** Una multiapilada lleva hasta seis barras; lo que el editor no puede contar (grupos) lo avisa el motor. */
-function checkTopeBarras(
-  graf: GraficadorRef,
-  context: { scope: string; slideId?: string; slotName?: string },
-): ValidationIssue[] {
-  if (graf.graficador !== "p_barras_multiapiladas") return [];
-  const conteo = conteoBarrasMultiapiladas(graf.args ?? {});
-  if (!excedeTope(conteo)) return [];
-  const laminas = laminasNecesarias(conteo.barras, conteo.tope);
-  const cuantas = conteo.exacto ? `${conteo.barras}` : `al menos ${conteo.barras}`;
-  return [{
-    severity: "error",
-    code: "multiapiladas-tope",
-    message: `${context.scope}: tiene ${cuantas} barras y una multiapilada lleva hasta ${conteo.tope ?? MAX_BARRAS_MULTIAPILADAS}. `
-      + `Divídela en ${laminas === 2 ? "dos" : laminas === 3 ? "tres" : laminas} láminas.`,
-    slideId: context.slideId,
-    slotName: context.slotName,
-  }];
 }
 
 /** «4 preguntas («WhatsApp», «Instagram» y 2 más) se leen de la base principal.» */

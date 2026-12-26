@@ -314,7 +314,7 @@ describe("manifiesto primario de navegación", () => {
           etapa("aulas", "preparacion", ["fuente", "cursos", "canales", "vinculacion", "tipos", "editor"]),
           etapa("aulas", "revision", ["fichas"]),
           etapa("aulas", "salida", ["paquetes", "plantillas"]),
-          etapa("aulas", "seguimiento", ["fuera"]),
+          etapa("aulas", "seguimiento", ["pendientes", "fuera"]),
           etapa("aulas", "cierre", ["traspaso"]),
         ],
       },
@@ -335,7 +335,7 @@ describe("manifiesto primario de navegación", () => {
         sections: [
           etapa("telefonica", "preparacion", ["casos", "operadores", "estados", "plantilla", "guion"]),
           etapa("telefonica", "revision", ["comprobaciones"]),
-          etapa("telefonica", "salida", ["asignacion"]),
+          etapa("telefonica", "salida", ["asignacion", "entrega"]),
           etapa("telefonica", "seguimiento", ["cortes", "columnas"]),
           etapa("telefonica", "cierre", ["traspaso"]),
         ],

@@ -119,6 +119,7 @@ test_that("con pocas filas la barra de escala crece solo hasta 1.30 cm (Gonzalo,
 })
 
 test_that("la pregunta sola va justo sobre su barra, que arranca en el margen (evaluación v6, una barra suelta)", {
+  .escala_sola_apilada()
   withr::local_options(prosecnur.grosor_piso_cm = NULL)
   e <- .espec_gp(1)
   o <- .laminas_gp(e)

@@ -187,7 +187,7 @@ test_that("quién respondió: etiqueta sólo a activos, archiva a quien respondi
       calls[[length(calls) + 1L]] <<- list(method = method, url = url, body = body)
       # prof02 ya estaba archivado: no está entre los activos.
       if (.mc_fx_es_activos(url)) return(.mc_fx_activos(sprintf("prof%02d@uni.edu.pe", setdiff(1:20, 2))))
-      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 9L, name = "Respondió")))))
+      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 9L, name = "Respondió / Profesores")))))
       if (grepl("/segments/9$", url)) return(list(status = 200L, body = list(total_added = length(body$members_to_add))))
       if (identical(method, "POST") && grepl("/batches$", url)) return(list(status = 200L, body = list(id = "b1")))
       if (grepl("/batches/b1", url)) return(list(status = 200L, body = list(status = "finished", finished_operations = 1L, errored_operations = 0L)))
@@ -374,7 +374,7 @@ test_that("todas las campañas: lee los activos una vez, salta las que no están
       list(response_status = "completed", date_modified = "2026-11-03T16:10:00+00:00", custom_variables = list(t = tk)))),
     .mc_http = function(method, url, key, body = NULL) {
       if (.mc_fx_es_activos(url)) { activos_leidos <<- activos_leidos + 1L; return(.mc_fx_activos(sprintf("prof%02d@uni.edu.pe", 1:20))) }
-      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 9L, name = "Respondió")))))
+      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 9L, name = "Respondió / Profesores")))))
       if (grepl("/segments/9$", url)) return(list(status = 200L, body = list(total_added = length(body$members_to_add))))
       stop("llamada inesperada: ", url)
     })
@@ -389,4 +389,43 @@ test_that("todas las campañas: lee los activos una vez, salta las que no están
   expect_false(any(grepl("@", unlist(res))))
   expect_null(res$campanas[[1]]$respondent_tokens)
   expect_identical(.seg_store(sid, "profesores")$completo_en[["prof05@uni.edu.pe"]], "2026-11-03T16:10:00+00:00")
+})
+
+test_that("antes de cada envío: una lectura que falla se repite y solo la que termina bien cierra la hora", {
+  sid <- .cmail_fx_session(); on.exit(session_delete(sid), add = TRUE)
+  cfg <- .mseg_get(sid)
+  cfg$list_id <- "L1"; cfg$antes_de_envio <- list(activo = TRUE, minutos = 30L)
+  .mseg_put(sid, cfg)
+  envio <- "2099-12-12T14:30:00+00:00"
+  t0 <- as.POSIXct("2099-12-12 14:30:00", tz = "UTC")
+  campana <- list(ok = FALSE, campaign_id = "docentes", error = list(code = "E_MAILCHIMP_SYNC_SURVEYMONKEY", message = "SurveyMonkey no respondió."))
+  local_mocked_bindings(
+    .connections_token_require = function(...) "x",
+    .mc_scheduled_campaigns = function(...) list(list(id = "c1", titulo = "R1", send_time = envio, destinatarios = 3L)),
+    .mseg_sync_prepare = function(sid, archivar = NULL) list(campanas = list(list(campaign_id = "docentes", survey_id = "1")), saltadas = list()),
+    .mc_sync_mark = function(sid, input, out) out,
+    # El trabajo termina como correcto aunque una campaña no se haya leído.
+    .mc_job_submit = function(sid, kind, runner_name, input, on_complete = NULL) {
+      on_complete(list(result_data = list(ok = TRUE, campanas = list(campana))))
+      list(ok = TRUE, job_id = "j1")
+    })
+  r1 <- collection_mail_seguimiento_antes_de_envio(sid, t0 - 28 * 60)
+  expect_true(r1$lanzado)
+  r2 <- collection_mail_seguimiento_antes_de_envio(sid, t0 - 26 * 60)
+  expect_true(r2$lanzado)
+  expect_identical(r2$fallo$mensaje, "SurveyMonkey no respondió.")
+  expect_identical(collection_mail_seguimiento_estado(sid)$config$ultimo_fallo$para, envio)
+  expect_identical(collection_mail_seguimiento_estado(sid)$config$ultima_at, "")
+  campana <- list(ok = TRUE, campaign_id = "docentes")
+  expect_true(collection_mail_seguimiento_antes_de_envio(sid, t0 - 24 * 60)$lanzado)
+  r4 <- collection_mail_seguimiento_antes_de_envio(sid, t0 - 22 * 60)
+  expect_false(r4$lanzado)
+  expect_null(r4$fallo)
+  expect_identical(collection_mail_seguimiento_estado(sid)$config$ultima_para, envio)
+})
+
+test_that("un fallo de lectura deja de mostrarse cuando el envío ya salió", {
+  f <- list(ultimo_fallo = list(para = "2026-12-12T14:30:00+00:00", mensaje = "x"))
+  expect_false(is.null(.mseg_fallo_vigente(f, as.POSIXct("2026-12-12 14:00:00", tz = "UTC"))))
+  expect_null(.mseg_fallo_vigente(f, as.POSIXct("2026-12-12 15:00:00", tz = "UTC")))
 })

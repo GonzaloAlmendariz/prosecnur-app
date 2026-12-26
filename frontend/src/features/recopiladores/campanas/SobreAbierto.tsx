@@ -1,6 +1,6 @@
 // SobreAbierto: el detalle del envío elegido en "Envíos por campaña". El sobre llega cerrado con el lacre de su ronda,
 // abre la solapa y sube la carta con el asunto, el preheader y, si el correo tiene, su imagen de cabecera. Al lado,
-// el estado, la fecha, el público y cuántos lo recibieron. Con movimiento reducido llega ya abierto.
+// el estado, la fecha, el público y cuántos correos se entregaron. Con movimiento reducido llega ya abierto.
 //
 // El asunto sale del envío de la campaña (`GET mail-template?campaign_id=`): el del envío si lo tiene, si no el de
 // la plantilla. Mientras se lee, la carta muestra el nombre del envío. Un envío fuera del plan muestra el título
@@ -57,7 +57,7 @@ const AVISO: Partial<Record<SobreDeEnvio["tono"], string>> = {
 export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente }: Props) {
   const [cerrado, setCerrado] = useState(() => !reducido());
   const [carta, setCarta] = useState<Carta | null>(null);
-  const recibieron = useCuenta(s.enviados, 260);
+  const alcance = useCuenta(s.entregados ?? s.enviados, 260);
 
   useEffect(() => {
     if (!cerrado) return;
@@ -127,14 +127,19 @@ export function SobreAbierto({ sobre: s, onAbrirCampana, onAnterior, onSiguiente
           {s.destinatarios ? <><dt>Destinatarios</dt><dd>{s.destinatarios}</dd></> : null}
           <dt>{s.tono === "enviado" || s.tono === "fuera" ? "Enviado" : "Fecha prevista"}</dt><dd>{cuando}</dd>
           {s.grupos > 1 ? <><dt>Grupos</dt><dd>{formatoConteo(s.grupos)} campañas de Mailchimp</dd></> : null}
-          {recibieron !== null ? <><dt>Lo recibieron</dt><dd className="rec-carta-cifra">{formatoConteo(recibieron)}</dd></> : null}
+          {alcance !== null ? (
+            <>
+              <dt>{s.entregados !== null ? "Entregados" : "Enviados"}</dt>
+              <dd className="rec-carta-cifra">{formatoConteo(alcance)}{s.entregados !== null && s.enviados !== null ? ` de ${formatoConteo(s.enviados)}` : ""}</dd>
+            </>
+          ) : null}
         </dl>
         {aviso ? <p className={`rec-carta-aviso is-${s.tono}`} style={{ "--i": 3 } as CSSProperties}>{aviso}</p> : null}
         <div className="rec-carta-acciones" style={{ "--i": 3 } as CSSProperties}>
           <PulsoButton variant="secondary" size="accion" nav onClick={onAbrirCampana}>Abrir la campaña</PulsoButton>
           <span className="rec-carta-pasos">
-            <PulsoButton variant="ghost" size="accion" disabled={!onAnterior} onClick={() => onAnterior?.()}><ChevronLeft size={14} aria-hidden /> Anterior</PulsoButton>
-            <PulsoButton variant="ghost" size="accion" disabled={!onSiguiente} onClick={() => onSiguiente?.()}>Siguiente <ChevronRight size={14} aria-hidden /></PulsoButton>
+            <PulsoButton variant="ghost" size="sm" disabled={!onAnterior} onClick={() => onAnterior?.()}><ChevronLeft size={14} aria-hidden /> Anterior</PulsoButton>
+            <PulsoButton variant="ghost" size="sm" disabled={!onSiguiente} onClick={() => onSiguiente?.()}>Siguiente <ChevronRight size={14} aria-hidden /></PulsoButton>
           </span>
         </div>
       </div>

@@ -467,6 +467,15 @@ job_poll_all <- function() {
   invisible(NULL)
 }
 
+# Detiene el proceso de un trabajo y los que este haya lanzado: la preparación de un proyecto reparte su
+# parte territorial en otros dos procesos, y al detener solo el primero seguían calculando.
+.job_detener_proceso <- function(rx) {
+  arbol <- tryCatch(rx$kill_tree, error = function(e) NULL)
+  if (is.function(arbol)) try(arbol(), silent = TRUE)
+  try(rx$kill(), silent = TRUE)
+  invisible(NULL)
+}
+
 job_cancel <- function(job_id) {
   j <- .jobs[[job_id]]
   if (is.null(j)) return(FALSE)
@@ -483,7 +492,7 @@ job_cancel <- function(job_id) {
       j <- .jobs[[job_id]] %||% j
     }
     if (identical(j$status, "running")) {
-      try(j$rx$kill(), silent = TRUE)
+      .job_detener_proceso(j$rx)
       .job_soltar_temporales(j)
       j$status <- "cancelled"
       j$finished_at <- Sys.time()

@@ -19,8 +19,9 @@ import { nombreDeAtajo } from "./atajosDelEditor";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
-import { MAIL_IMPORT_HTML_MAX_BYTES, type MailCampaignSummary, type MailImportHtml, type MailImportReportItem, type MailPlatform, type MailTemplate } from "../../../api/materialMail";
+import { MAIL_IMPORT_HTML_MAX_BYTES, MAIL_PLATFORMS, type MailCampaignSummary, type MailImportHtml, type MailImportReportItem, type MailPlatform, type MailTemplate } from "../../../api/materialMail";
 import { PistaDeCierre } from "../../../components/Dialog";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import type { ControlPanel } from "../../../lib/navegacion/paneles";
 import { AlertTriangle, Eye, FileCode2, FileUp, Loader2, Plus, RefreshCw, X } from "../../../vendor/lucide-react";
@@ -211,21 +212,19 @@ export function PieDeImportacion({
             onChange={(e) => onAsunto(e.target.value)}
           />
         </label>
-        <fieldset className="rec-imp-plataforma">
-          <legend>Sale por</legend>
-          {(["mailchimp", "surveymonkey"] as const).map((p) => (
-            <label key={p} className={`rec-imp-plataforma-op${plataforma === p ? " is-on" : ""}`}>
-              <input
-                type="radio"
-                name={`${ids}-plataforma`}
-                value={p}
-                checked={plataforma === p}
-                onChange={() => onPlataforma(p)}
-              />
-              {NOMBRE_DE_PLATAFORMA[p]}
-            </label>
-          ))}
-        </fieldset>
+        <div className="rec-imp-plataforma">
+          <span>Plataforma de envío</span>
+          <GlidingRadioGroup
+            value={plataforma}
+            options={MAIL_PLATFORMS}
+            getOptionValue={(p) => p}
+            onValueChange={onPlataforma}
+            className="pulso-segmentado is-compacto"
+            aria-label="Plataforma de envío"
+          >
+            {(p) => <span>{NOMBRE_DE_PLATAFORMA[p]}</span>}
+          </GlidingRadioGroup>
+        </div>
       </span>
       {problemaNombre ? <p className="rec-camp-nueva-problema" role="alert">{problemaNombre}</p> : null}
       {homonima && !problemaNombre ? (
@@ -361,7 +360,7 @@ export function DialogoImportarHtml({ panel, activa, campanas, plataformaPorDefe
 
           {!r ? (
             <form className="rec-imp-fuente" onSubmit={alLeer} data-qa-geometry-capacity="owned">
-              <Segmented aria-label="De dónde sale el HTML" value={estado.fuente} options={FUENTES} onChange={(fuente) => despachar({ type: "fuente", fuente })} />
+              <Segmented aria-label="Origen del HTML" value={estado.fuente} options={FUENTES} onChange={(fuente) => despachar({ type: "fuente", fuente })} />
               {estado.fuente === "archivo" ? (
                 <label className="rec-imp-archivo">
                   <input type="file" accept=".html,.htm,text/html" className="pulso-sr-only" onChange={alElegirArchivo} disabled={trabajando} />

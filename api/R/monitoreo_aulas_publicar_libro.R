@@ -456,6 +456,7 @@ monitoreo_aulas_publicar_libro <- function(spreadsheet_id,
                                            # alcance (ADR 0087). NULL = la hoja
                                            # no juega esta publicación.
                                            padron = NULL,
+                                           corte = NULL,
                                            adopcion_ok = FALSE,
                                            ya_existe_asignacion = FALSE) {
   id <- .monitoreo_extract_spreadsheet_id(spreadsheet_id)
@@ -549,7 +550,8 @@ monitoreo_aulas_publicar_libro <- function(spreadsheet_id,
   # hoja rehiciera las proyecciones con insumos propios, y entonces podría
   # discrepar de la pantalla sin que nadie lo notara.
   valores_riesgo <- aulas_libro_valores_riesgo(
-    plan %||% list(), responses, cfg = config_aulas %||% list(), cuotas = cuotas)
+    plan %||% list(), responses, cfg = config_aulas %||% list(), cuotas = cuotas,
+    corte = corte)
   # Y su hermana por nivel. NULL = sin variable declarada o sin padrón = no
   # juega esta publicación.
   # El bloque de avance contra la cuota, UNA vez para las dos hojas que lo
@@ -714,7 +716,9 @@ monitoreo_aulas_publicar_libro <- function(spreadsheet_id,
       # cruce por facultad del aula no casa ninguna: el 2026-09-22 esta misma
       # hoja salió al Sheets del operativo con Efectivas 0 en las cuatro filas.
       # Ver `monitoreo_aulas_avance_cuota_libro.R`. Calculado arriba, una vez.
-      avance_cuota = avance_cuota
+      avance_cuota = avance_cuota,
+      avance_sin_diseno = monitoreo_aulas_avance_sin_diseno(
+        plan, responses, config_aulas %||% list(), cuotas = cuotas, padron = padron)
     ), actualizado = actualizado,
     # La palabra de la primera columna, del eje declarado. La constante no se
     # toca: ver `carga_aulas_libro_avance_eje.R`.
@@ -1170,6 +1174,7 @@ monitoreo_aulas_publicar_libro_en_sesion <- function(sid, cfg = NULL, destino = 
       # vive sólo ahí para que la purga lo alcance (ADR 0087), y el `$`
       # parcial-matchearía `monitoreo_aulas_padron_corte`.
       padron = s[["monitoreo_aulas_padron"]],
+      corte = .mac_corte_de_fuentes(s$monitoreo_sources),
       traslape_daa = traslape_daa,
       # B68 tercera pata: el reparto de la hoja es el de la app — misma
       # disponibilidad de sesión y misma config vigente (fijadas, duración,

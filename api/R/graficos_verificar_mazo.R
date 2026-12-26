@@ -1112,6 +1112,12 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   # lamina de dos escalas y una Si/No salia gemela de una de dos escalas.
   si_no <- .verif_barras_si_no(formas)
   if (si_no > 0L) firma <- paste0(firma, "-si_no:", si_no)
+  # Una escala de un solo público lleva una barra por categoría (lamina_escala_categorias.R): una por fila, y no los
+  # segmentos de una apilada. No es gemela de ella.
+  if (length(rampa) == 1L) {
+    y <- vapply(Filter(function(f) f$col %in% .VERIF_RAMPA && !nzchar(f$texto) && abs(f$h - rampa[[1]]$grosor) <= 0.01, formas), function(f) f$y, 0)
+    if (length(y) >= 3L && !anyDuplicated(round(y, 2))) firma <- paste0(firma, "-categorias")
+  }
   list(
     lamina = lamina,
     firma = firma,

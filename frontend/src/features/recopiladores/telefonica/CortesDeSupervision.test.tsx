@@ -147,16 +147,33 @@ describe("Supervisión › Cortes de supervisión", () => {
     const texto = contenedor.textContent ?? "";
     expect(texto).toContain("Corte II, encuestas del 26 al 28 nov");
     expect(texto).toContain("Lista para generar");
-    expect(texto).toContain("Por selección aleatoria");
+    expect(texto).toMatch(/marcados? y .* por selección aleatoria/);
     expect(llamadas.some((l) => l.url.includes("/supervision/casos?id=telefonica.principal&corte=corte-2026-11-26"))).toBe(true);
     expect(texto).toContain("U-0188");
-    expect(texto).toContain("Sospechoso: entrevista de 4 min");
+    expect(texto).toContain("Operador 71 casoEntrevista de 4 min");
     expect(texto).toContain("Selección aleatoria");
-    expect(texto).toContain("Marcado en Monitoreo");
+    expect(texto).toContain("Marcados en Monitoreo1 caso");
     expect(texto).not.toMatch(/sorteo|Ronda \d/i);
 
-    const enlace = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Marcar casos en Monitoreo"));
+    // Con sus casos ya elegidos, el paso 2 lleva a verlos en Monitoreo.
+    const enlace = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Ver en Monitoreo"));
     expect(enlace?.getAttribute("href")).toBe("/monitoreo?modo=telefonico&seccion=control&pestana=supervision");
+    const pasos = [...contenedor.querySelectorAll(".rec-sup-paso")].map((p) => p.className.replace("rec-sup-paso ", ""));
+    expect(pasos).toEqual(["is-hecho", "is-hecho", "is-ahora", "is-despues"]);
+  });
+
+  it("un sospechoso se deja fuera de la base y la cifra de casos a supervisar baja", async () => {
+    simularBackend((url) => (url.includes("/supervision/seleccion")
+      ? json({ ...CASOS, casos: CASOS.casos.map((c) => ({ ...c, supervisar: c.motivo !== "sospecha" })) })
+      : lecturaNormal(url)));
+    await montar();
+    expect(contenedor.querySelectorAll(".rec-sup-paso")[1]?.textContent).toContain("3 casos: 1 sospechoso");
+    await act(async () => { boton("Quitar selección").click(); });
+    await esperar();
+    const pedido = llamadas.find((l) => l.url.includes("/supervision/seleccion"));
+    expect(pedido?.cuerpo).toEqual({ id: "telefonica.principal", corte: "corte-2026-11-26", llaves: ["U-0188"], supervisar: false });
+    const resumen = contenedor.querySelectorAll(".rec-sup-paso")[1]?.textContent ?? "";
+    expect(resumen).toContain("2 casos: 0 sospechosos de 1");
   });
 
   it("crear un corte manda el PUT con la revisión leída y la lista entera", async () => {
@@ -277,10 +294,14 @@ describe("Supervisión › Cortes de supervisión", () => {
     const texto = contenedor.textContent ?? "";
     expect(texto).toContain("Corte III, encuestas del 30 nov al 2 dic");
     expect(texto).toContain("Encuestas en curso");
-    expect(texto).toContain("Monitoreo los elige al cerrar el corte");
-    // Con el libro aparte, la base va a Drive; el Excel queda como descarga.
-    expect(boton("Generar y subir a Drive").disabled).toBe(true);
-    expect(boton("Descargar Excel").disabled).toBe(true);
+    expect(texto).toContain("Se eligen en Monitoreo con \"Nueva ronda\"");
+    // Sin casos, el paso 2 abre "Nueva ronda" en Monitoreo sobre este corte.
+    const elegir = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Elegir los casos en Monitoreo"));
+    expect(elegir?.getAttribute("href")).toContain("panel=nueva-ronda");
+    expect(decodeURIComponent(elegir?.getAttribute("href") ?? "")).toContain("foco=corte:telefonica.principal:");
+    // Sin casos, la base del supervisor espera: el paso 3 todavía no ofrece generarla.
+    expect([...contenedor.querySelectorAll("button")].some((b) => b.textContent?.includes("Generar y subir a Drive"))).toBe(false);
+    expect([...contenedor.querySelectorAll(".rec-sup-paso")].map((p) => p.className.replace("rec-sup-paso ", ""))).toEqual(["is-hecho", "is-despues", "is-despues", "is-despues"]);
   });
 
   it("Generar y subir a Drive manda el corte, muestra la carpeta y pasa a Abrir en Drive (etapa 7)", async () => {

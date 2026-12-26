@@ -261,6 +261,9 @@ button.pulso-secondary:hover:not(:disabled) {
   border-radius: var(--pulso-control-radius);
 }
 
+/* Un enlace con forma de botón pesa lo mismo que un botón. */
+:where(a).pulso-button { font-weight: var(--pulso-weight-medium); }
+
 .pulso-button--sm {
   --pulso-button-height: var(--pulso-control-height-sm);
   padding-inline: 9px;

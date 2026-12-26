@@ -12,12 +12,13 @@
  * - Solo en escalas de cuatro opciones o más (D6 de la revisión metodológica). En una de tres la columna es el Top Box:
  *   la opción más alta sola. Con menos de tres no hay columna.
  *
- * Por defecto va encendido en las escalas de polos (acuerdo, satisfacción) y apagado en las de frecuencia y de nivel
- * educativo (`modelo/paletas.ts`). `aspecto.top_two_box` lo fija por bloque.
+ * Por defecto va encendido en las escalas de polos (acuerdo, satisfacción) y apagado en las de frecuencia, de nivel
+ * educativo (`modelo/paletas.ts`) y en los tramos de edad, tiempo o cantidad (`modelo/listaDeTramos.ts`). `aspecto.top_two_box` lo fija por bloque.
  *
  * Puro: sin React.
  */
 
+import { esListaDeTramos } from "../modelo/listaDeTramos";
 import { esListaDeFrecuencia, esListaDeNivelEducativo } from "../modelo/paletas";
 import type { Bloque, Celda, OpcionDeVariable } from "../modelo/tipos";
 import { esResidual } from "./opcionesResiduales";
@@ -86,9 +87,9 @@ export function topTwoBox(celdas: readonly Celda[], noSustantivas: ReadonlySet<s
   return dos.reduce((s, c) => s + porcentajeEntero(c.valor ?? 0), 0) / 100;
 }
 
-/** ¿La escala lleva Top Two Box por defecto? Sí, salvo una frecuencia o un nivel educativo. */
+/** ¿La escala lleva Top Two Box por defecto? Sí, salvo una frecuencia, un nivel educativo o unos tramos. */
 export function topTwoBoxDePartida(opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[]): boolean {
-  return !esListaDeFrecuencia(opciones) && !esListaDeNivelEducativo(opciones);
+  return !esListaDeFrecuencia(opciones) && !esListaDeNivelEducativo(opciones) && !esListaDeTramos(opciones);
 }
 
 /** Opciones de una fila de resultado como las lee la regla de partida. */

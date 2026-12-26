@@ -221,3 +221,67 @@ test_that("sin ninguna facultad que medir la hoja no se produce y dice por qué"
   expect_null(aulas_libro_filas_riesgo(list(), data.frame(), list(),
                                        hoy = as.Date("2026-09-18")))
 })
+
+test_that("una cita vencida no aporta a la cuota por sexo, y se publica aparte", {
+  # La tabla por cuota sumaba toda aula con fecha, también las pasadas, y la de
+  # facultad las descartaba: la misma hoja daba dos cierres opuestos.
+  fila <- function(codigo, fecha) list(
+    operational_code = codigo, faculty = "DERECHO", operational_status = "",
+    scheduled_date = fecha, mujeres_esperadas = 10, hombres_esperados = 8)
+  cuotas <- list(list(faculty = "DERECHO", sex = "F", target = 30, observed = 5),
+                 list(faculty = "DERECHO", sex = "M", target = 30, observed = 5))
+  celdas <- monitoreo_aulas_avance_sexo_facultad(
+    list(fila("CH 1", "2026-12-01"), fila("CH 2", "2026-12-04")), cuotas,
+    limite = as.Date("2026-12-03"))
+  expect_equal(celdas[[1]]$aporte_agendado, 10)
+  expect_equal(celdas[[1]]$aporte_vencido, 10)
+  expect_equal(celdas[[1]]$proyeccion_agendada, 15)
+})
+
+test_that("las citas se juzgan a la fecha del corte y la primera línea dice su antigüedad", {
+  plan <- list(
+    .riesgo_unidad("CH 1", "DERECHO", operational_status = "aplicada"),
+    .riesgo_unidad("CH 2", "DERECHO", sample_status = "agendada",
+                   scheduled_date = "2026-12-04"),
+    .riesgo_unidad("CH 3", "DERECHO", sample_status = "agendada",
+                   scheduled_date = "2026-12-01"))
+  corte <- "2026-12-03T22:00:00Z"
+  o <- monitoreo_aulas_riesgo_facultades(plan, data.frame(), .riesgo_cfg(),
+                                         hoy = as.Date("2026-12-23"), corte = corte)
+  f <- Filter(function(x) identical(x$facultad, "DERECHO"), o$facultades)[[1]]
+  expect_equal(f$agendadas, 1)
+  expect_equal(f$vencidas, 1)
+  expect_identical(f$codigos_pendientes, "CH 2")
+  filas <- aulas_libro_filas_riesgo(plan, data.frame(), .riesgo_cfg(),
+                                    hoy = as.Date("2026-12-23"), corte = corte)
+  linea <- as.character(unlist(filas[[2]]$celdas))
+  expect_match(linea, "Corte del 03/12/2026", fixed = TRUE)
+  expect_match(linea, "20 días de antigüedad", fixed = TRUE)
+})
+
+test_that("las dos tablas cierran con el mismo cálculo y las proporciones son números", {
+  dash <- list(
+    efectividad_seguimiento = list(fuente = "design_targets", facultades = list(list(
+      facultad = "DERECHO", cuota = 60, conseguido = 40, proyectado_agendado = 50,
+      margen_agendado = -10, cursos_agendados = 1, cursos_vencidos = 2))),
+    avance_sexo_facultad = list(
+      list(faculty = "DERECHO", sex = "F", cuota = 30, logrado = 25,
+           aporte_agendado = 18, proyeccion_agendada = 43),
+      list(faculty = "DERECHO", sex = "M", cuota = 30, logrado = 15,
+           aporte_agendado = 12, proyeccion_agendada = 27)))
+  o <- monitoreo_aulas_riesgo_facultades(list(.riesgo_unidad("CH 1", "DERECHO")),
+                                         data.frame(), .riesgo_cfg(), dashboard = dash,
+                                         hoy = as.Date("2026-12-03"))
+  f <- o$facultades[[1]]
+  expect_equal(sum(vapply(f$sexo, function(c) c$al_cierre, numeric(1))), f$al_cierre)
+  expect_equal(f$sexo[[1]]$al_cierre, 31)
+  filas <- aulas_libro_filas_riesgo(list(.riesgo_unidad("CH 1", "DERECHO")),
+                                    data.frame(), .riesgo_cfg(), dashboard = dash,
+                                    hoy = as.Date("2026-12-03"))
+  cols <- prosecnurapp:::.malr_columnas_proporcion(filas)
+  expect_gt(length(cols), 0L)
+  for (i in names(cols)) for (j in cols[[i]]) {
+    celda <- filas[[as.integer(i)]]$celdas[[j]]
+    if (!identical(celda, "")) expect_true(is.numeric(celda))
+  }
+})

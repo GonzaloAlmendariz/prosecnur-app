@@ -10,7 +10,10 @@
 import { apiFetch, handle, headers } from "./core";
 import { booleano, enteroONulo, lista, registro, texto } from "./normalizarR";
 
-export type PersonaDePrueba = { id: string; nombre: string; equipo: string; correo: string; incluida: boolean };
+export type PersonaDePrueba = { id: string; nombre: string; equipo: string; correo: string; incluida: boolean;
+  /** Público del estudio en cuya lista también está; vacío si no está en ninguna. */
+  en_lista: string;
+};
 
 export type ListaDePrueba = {
   campaign_id: string;
@@ -27,7 +30,7 @@ export function normalizarListaDePrueba(raw: unknown): ListaDePrueba {
   const u = registro(o.ultima);
   const b = registro(o.borrador);
   const personas = lista(o.personas).map((p) => ({
-    id: texto(p.id), nombre: texto(p.nombre), equipo: texto(p.equipo), correo: texto(p.correo), incluida: booleano(p.incluida),
+    id: texto(p.id), nombre: texto(p.nombre), equipo: texto(p.equipo), correo: texto(p.correo), incluida: booleano(p.incluida), en_lista: texto(p.en_lista),
   })).filter((p) => p.id);
   return {
     campaign_id: texto(o.campaign_id),

@@ -166,7 +166,7 @@ monitoreo_territorial_muestra_enviada_desde <- function(envio, viva, phase = "fi
   phase <- .monitoreo_territorial_phase(cfg$territorial$active_route_phase, "pilot")
   run <- (s$hojas_ruta_runs %||% list())[[phase]]
   viva <- if (is.list(run)) .hojas_ruta_list_get(run$workspace_outputs, "sample") else NULL
-  monitoreo_territorial_muestra_enviada_desde(.mcamp_territorial_envio(s, phase), viva, phase = phase)
+  monitoreo_territorial_muestra_enviada_desde(.mcamp_territorial_envio_foto(s, phase), viva, phase = phase)
 }
 
 mount_monitoreo_territorial_muestra_enviada <- function(pr) {

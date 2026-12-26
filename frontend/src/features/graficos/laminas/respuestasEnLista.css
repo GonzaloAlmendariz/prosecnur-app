@@ -1,0 +1,16 @@
+/* Respuestas de la pregunta en lista (SelectorCategorias, modo excluir): interruptor, rótulo, barra y cifra. Solo tokens. */
+.pulso-f6-cats.is-excluir { display: block; margin-inline: calc(-1 * var(--pulso-mesa-margen, 0px)); }
+button.pulso-lr-fila {
+  box-sizing: border-box; display: grid; grid-template-columns: 36px minmax(0, 1fr) 64px minmax(52px, auto); align-items: center; column-gap: 10px;
+  width: 100%; min-height: 34px; margin: 0; padding: 5px var(--pulso-mesa-margen, 0px); border: 0; border-radius: var(--pulso-control-radius); background: transparent; box-shadow: none; transform: none;
+  color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); text-align: left; cursor: pointer;
+}
+button.pulso-lr-fila:hover { background: var(--pulso-surface-3); color: var(--pulso-text); box-shadow: none; transform: none; }
+button.pulso-lr-fila:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
+.pulso-lr-rotulo { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.pulso-lr-pista { height: 6px; }
+.pulso-lr-pista > span { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--pulso-brand-navy) 58%, var(--pulso-surface)); }
+.pulso-lr-fila.is-residual .pulso-lr-pista > span { background: var(--pulso-border-strong); }
+.pulso-lr-cifra { color: var(--pulso-text); font-variant-numeric: tabular-nums; text-align: right; }
+.pulso-lr-cifra.is-anterior { opacity: .55; }
+.pulso-lr-fila[aria-checked="false"] :is(.pulso-lr-rotulo, .pulso-lr-cifra) { color: var(--pulso-text-faint); }

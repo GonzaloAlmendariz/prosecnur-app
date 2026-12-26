@@ -27,6 +27,8 @@ export type FilaDeEquipo = {
   /** Efectivas validadas no anuladas, por quien envió; `null` en un corte que no las trae. */
   cuentan: number | null;
   umps: number;
+  /** UMP con al menos una respuesta suya; null en un corte que no lo trae. */
+  umpsConEntrevistas: number | null;
   distritos: string[];
   gpsObservado: { casos: number; base: number; texto: string } | null;
   cortas: number | null;
@@ -106,6 +108,7 @@ export function construirEquipo(
       // usa en su lugar, para no rotular consentimientos como validadas.
       cuentan: responsable.advance_valid_responses == null ? null : Math.round(n(responsable.advance_valid_responses)),
       umps: Math.round(n(responsable.umps)),
+      umpsConEntrevistas: responsable.umps_con_casos == null ? null : Math.round(n(responsable.umps_con_casos)),
       distritos: String(responsable.districts ?? "").split("\u00b7").map((item) => item.trim()).filter(Boolean).map(nombreDeDistrito),
       // N54: sin ningún GPS cruzable no hay proporción que dibujar (una barra vacía con "—").
       gpsObservado: conAuditoria && conGps.length > 0 ? { casos: observado, base: conGps.length, texto: pctEntero(observado, conGps.length) } : null,

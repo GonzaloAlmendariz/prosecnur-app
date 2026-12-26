@@ -155,7 +155,7 @@ test_that("el rol se imprime en espanol y dice a quien reemplaza", {
   expect_identical(.crf_role_label("titular"), "Titular")
   expect_identical(.crf_role_label("chain_reserve", "CH 3"), "Reemplazo de CH 3")
   expect_identical(.crf_role_label("chain_reserve"), "Reemplazo")
-  expect_identical(.crf_role_label("extra_reserve_pool"), "Reserva adicional")
+  expect_identical(.crf_role_label("extra_reserve_pool"), "Adicional")
 })
 
 test_that("la jerga del motor nunca llega al papel", {
@@ -752,4 +752,26 @@ test_that("un texto ya limpio no se mueve, y el vacio sigue cayendo al fallback"
   expect_identical(prosecnurapp:::.crf_txt("ANTROPOLOGÍA POLÍTICA 1"), "ANTROPOLOGÍA POLÍTICA 1")
   expect_identical(prosecnurapp:::.crf_txt(""), "Por confirmar")
   expect_identical(prosecnurapp:::.crf_txt("", ""), "")
+})
+
+test_that("Observaciones trae tres renglones en la ficha de fábrica y no le quita filas a los datos", {
+  res <- .crf_log_plan_item(collection_material_builtin_template())
+  L <- res$L; log <- res$item
+  renglones <- length(collection_material_application_log_labels()) + .CRF_LOG_RENGLONES_PROSA
+  expect_gte(log$height + 1e-9, 0.028 + (renglones - 1L) * L$log_row_step_prosa + .CRF_LOG_AIRE_PIE)
+  expect_true(.crf_log_en_prosa(collection_material_application_log_labels()))
+  expect_false(.crf_log_en_prosa(list("Observaciones: | Aula:")))
+  expect_false(.crf_log_en_prosa(list("Observaciones:", "Aplicador:")))
+})
+
+test_that("rótulo y valor comparten línea de base, el código no pisa la facultad y el pie lleva un solo número", {
+  skip_if_not_installed("pdftools")
+  f <- withr::local_tempfile(fileext = ".pdf")
+  collection_render_ficha_receipt(ficha_demo(), f, device = "pdf")
+  d <- pdftools::pdf_data(f)[[1]]
+  pie_de <- function(palabra, sobre = 0) { r <- d[d$text == palabra & d$y > sobre, ][1, ]; r$y + r$height * 0.8 }
+  expect_lte(abs(pie_de("Docente") - pie_de("prueba")), 2)
+  expect_false(any(grepl("^P[aá]g", d$text)))
+  codigo <- d[d$text == "AULA", ][1, ]; facultad <- d[d$text == "Facultad", ][1, ]
+  expect_gte((facultad$y + facultad$height) - (codigo$y + codigo$height), 15)
 })

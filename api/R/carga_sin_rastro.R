@@ -55,11 +55,11 @@
   session_set(sid, "data_raw_meta", list(file_id = file_id, path = meta$path, ext = meta$ext))
   # Con el formulario ya subido, este punto cierra el par y crea la base
   # "default" (el caso típico de Carga → Validación sin pasar por Analítica).
-  estudio_init_default_base(sid)
+  trabajo <- attr(estudio_init_default_base(sid, llega = "respuestas"), "trabajo")
   # Reemplazo: qué cambió y si la codificación debe volver a adaptarse.
   cambios <- tryCatch(carga_cambios_contra_archivo_previo(sid, previa_meta, meta),
                       error = function(e) NULL)
-  list(ok = TRUE, preview = preview, cambios = cambios)
+  list(ok = TRUE, preview = preview, cambios = cambios, trabajo = trabajo)
 }
 
 #' Rechaza, con su causa, una base a la que le falta más de la mitad del formulario.

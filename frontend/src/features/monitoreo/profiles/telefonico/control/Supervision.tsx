@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardCheck, Loader2, X } from "../../../../../vendor/lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
-import type { RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
+import type { CorteElegido, RondaDeSupervisionApi } from "../../../../../api/monitoreoTelefonico";
+import { useFoco } from "../../../../../lib/navegacion/useFoco";
+import { corteDelFoco } from "./corteDelFoco";
 import { apiMonitoreoState } from "../../../../../api/monitoreo";
 import { usePanelDireccionable } from "../../../../../lib/navegacion/paneles";
 import { DialogoNuevaRonda } from "./DialogoNuevaRonda";
@@ -61,9 +63,15 @@ export function Supervision({
   onStateChange,
   onIrAFuentes,
   publico,
+  publicoId,
+  corteInicial = null,
 }: {
   /** Multiactor: el público telefónico de las rondas (su Actor). Sin él, el telefónico de siempre. */
   publico?: string;
+  /** Multiactor: el id del público (con él Material ata su campaña telefónica). */
+  publicoId?: string;
+  /** Multiactor: el corte de Material con que llegó la dirección; abre "Nueva ronda" sobre él. */
+  corteInicial?: CorteElegido | null;
   reports: MonitoreoAcreditacionReports;
   state?: MonitoreoState | null;
   onStateChange?: (state: MonitoreoState) => void;
@@ -88,6 +96,16 @@ export function Supervision({
   const nuevaEnVista = usePanelEnLaVista(PANEL_NUEVA_RONDA);
   const publicarEnVista = usePanelEnLaVista(PANEL_PUBLICAR_RONDA);
   const panelNueva = publico ? nuevaEnVista : nuevaEnDireccion;
+  // "Elegir los casos en Monitoreo" desde un corte de Material: en el telefónico llega en el foco con
+  // `panel=nueva-ronda`; en el multiactor lo pasa la vista del público y el diálogo se abre una vez.
+  const [focoDeDireccion] = useFoco();
+  const corteDeLaDireccion = useMemo(() => corteInicial ?? (publico ? null : corteDelFoco(focoDeDireccion)), [corteInicial, publico, focoDeDireccion]);
+  const abrirConCorte = useRef(Boolean(publico && corteInicial));
+  useEffect(() => {
+    if (!abrirConCorte.current) return;
+    abrirConCorte.current = false;
+    nuevaEnVista.abrir();
+  }, [nuevaEnVista]);
   const panelPublicar = publico ? publicarEnVista : publicarEnDireccion;
   const todas = rondasApi ? rondasDesdeApi(rondasApi) : rondasDesdeBloques(vista);
   // Las rondas de otros públicos no se muestran, pero cuentan para el número: la pestaña "Ronda N" es una por número.
@@ -376,6 +394,8 @@ export function Supervision({
         <DialogoNuevaRonda
           numero={proxima}
           publico={publico}
+          publicoId={publicoId}
+          corteInicial={corteDeLaDireccion}
           base={base}
           nuevas={hayGuardadas ? efectivasSinRonda(vista) : null}
           porcentajeInicial={PORCENTAJE_POR_DEFECTO}

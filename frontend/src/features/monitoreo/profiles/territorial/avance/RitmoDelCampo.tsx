@@ -38,8 +38,8 @@ export function RitmoDelCampo({ modelo }: { modelo: ModeloResumen }) {
     >
       {dias.length ? (
         <div className="mon-res-grafico-marco" role="img" aria-label={descripcionDelRitmo(dias, modelo, promedio)}>
-          {/* Con cuotas el acumulado incluye las sin cuota: no es "Efectivas" de Resumen (igual que Ritmo diario). */}
-          <span className="mon-res-eje-titulo" aria-hidden="true">{modelo.cabecera ? "Acumulado de efectivas" : "Acumulado para la meta"}</span>
+          {/* Con cuotas el acumulado incluye las sin cuota: no es "Cuentan para la meta" (igual que Ritmo diario). */}
+          <span className="mon-res-eje-titulo" aria-hidden="true">{modelo.cabecera ? "Efectivas acumuladas" : "Acumulado para la meta"}</span>
           <PanelAcumulado dias={dias} meta={modelo.meta} geometria={geometria} x={x} />
           <span className="mon-res-eje-titulo mon-res-eje-titulo--dia" aria-hidden="true">Efectivas por día</span>
           <PanelPorDia dias={dias} geometria={geometria} x={x} paso={paso} />

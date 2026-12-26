@@ -15,7 +15,9 @@ import { rendimientoPorEnvio, type FilaDeEnvio, type TramoDeAporte } from "./ren
 const ancho = (valor: number | null, base: number | null) => (valor != null && base ? Math.max(0, Math.min(100, (valor / base) * 100)) : 0);
 
 function claseDeAporte(t: TramoDeAporte) {
-  return t.tipo === "envio" ? `is-envio-${t.tono}` : t.tipo === "sin_envio" ? "is-sin-envio" : "is-sin-respuesta";
+  if (t.tipo === "envio") return `is-envio-${t.tono}`;
+  if (t.tipo === "otro_canal") return "is-otro-canal";
+  return t.tipo === "sin_envio" ? "is-sin-envio" : "is-sin-respuesta";
 }
 
 function Celda({ valor, base, escala, aviso }: { valor: number | null; base: number | null; escala: number | null; aviso?: string }) {

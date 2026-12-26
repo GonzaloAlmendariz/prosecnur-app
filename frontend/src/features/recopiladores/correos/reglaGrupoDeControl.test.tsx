@@ -25,11 +25,11 @@ describe("Grupo de control", () => {
   it("antes del sorteo muestra las personas previstas y el botón Sortear; después, la semilla", () => {
     const antes = renderToStaticMarkup(<ReglaGrupoDeControl reglas={base({})} ocupado={false} onGuardar={() => {}} onSortear={() => {}} />);
     expect(antes).toContain("40 personas de 200");
-    expect(antes).toContain("Elegir al azar");
+    expect(antes).toContain("Selección aleatoria");
     const despues = renderToStaticMarkup(
       <ReglaGrupoDeControl reglas={base({ sorteado_en: "2026-12-06T13:00:00Z", personas: 40, semilla: 20261110 })} ocupado={false} onGuardar={() => {}} onSortear={() => {}} />,
     );
-    expect(despues).toContain("Elegir de nuevo");
+    expect(despues).toContain("Repetir la selección");
     expect(despues).toContain("Semilla 20261110, elegido el");
     expect(despues).toContain("Grupo de control, Pregrado");
   });

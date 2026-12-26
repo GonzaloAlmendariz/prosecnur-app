@@ -43,6 +43,8 @@ export type MonitoreoMailchimpUltimoEnvio = {
   tasa_queja: number | null;
 };
 
+export type MonitoreoMailchimpCanal = { canal: string; n: number };
+
 export type MonitoreoMailchimpPublico = {
   actor: string;
   universo: number | null;
@@ -50,6 +52,10 @@ export type MonitoreoMailchimpPublico = {
   invalidos: number | null;
   alcanzable: number | null;
   efectivas: number | null;
+  /** Efectivas que llegaron por correo: las únicas que se atribuyen a un envío. */
+  por_correo: number | null;
+  /** Efectivas que llegaron por otro canal, de mayor a menor. "Sin canal" si la respuesta no lo trae. */
+  otros_canales: MonitoreoMailchimpCanal[];
   /** Proporciones 0–1. */
   tasa_universo: number | null;
   tasa_alcanzable: number | null;
@@ -221,6 +227,8 @@ function publico(r: Record<string, unknown>): MonitoreoMailchimpPublico {
     invalidos: numeroONulo(r.invalidos),
     alcanzable: numeroONulo(r.alcanzable),
     efectivas: numeroONulo(r.efectivas),
+    por_correo: numeroONulo(r.por_correo),
+    otros_canales: lista(r.otros_canales).map((c) => ({ canal: texto(c.canal) || "Sin canal", n: numeroONulo(c.n) ?? 0 })).filter((c) => c.n > 0),
     tasa_universo: numeroONulo(r.tasa_universo),
     tasa_alcanzable: numeroONulo(r.tasa_alcanzable),
     bajas: numeroONulo(r.bajas),
@@ -355,4 +363,14 @@ export async function postMonitoreoMailchimpSync(): Promise<{ job_id: string }> 
       body: JSON.stringify({}),
     })),
   );
+}
+
+/** Un caso cuya persona se dio de baja en Mailchimp o el equipo puso en "No contactar" de una campaña de correo. */
+export type BajaDelCorreo = { codigo: string; motivo: "pidio_no_recibir" | "no_participa" };
+
+export async function apiMonitoreoMailchimpBajas(): Promise<BajaDelCorreo[]> {
+  const raw = await handle<unknown>(await apiFetch("/api/monitoreo/mailchimp/bajas", { headers: headers() }));
+  return lista(registro(raw).bajas).map(registro)
+    .map((b): BajaDelCorreo => ({ codigo: texto(b.codigo), motivo: texto(b.motivo) === "no_participa" ? "no_participa" : "pidio_no_recibir" }))
+    .filter((b) => b.codigo);
 }

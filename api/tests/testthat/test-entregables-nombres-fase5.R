@@ -166,6 +166,7 @@ test_that("Un resultado de job servido por su path no deja ver el prefijo del jo
     ),
     .limpieza_build_summary = function(...) list(ok = TRUE),
     .resolve_base_files = function(...) stop("sin origen"),
+    .limpieza_archivos_de_partida = function(...) list(disponible = TRUE, data = list(file_id = "x")),
     .bases_write_xlsx = function(data, data2, path, ...) escribir(path),
     .limpieza_promocion_bloqueada_por_repeats = function(...) FALSE,
     .limpieza_promover_base = function(...) list(enabled = TRUE),

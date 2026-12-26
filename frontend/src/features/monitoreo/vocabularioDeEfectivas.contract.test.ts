@@ -20,10 +20,19 @@ function archivos(carpeta: string): string[] {
   });
 }
 
+// Con cuotas, lo que cuenta para la meta llega hasta la cuota de cada grupo y es menos que las efectivas: es otra cifra y
+// lleva otro nombre (26 dic 2026).
+const CON_TOPE_DE_CUOTA = new Set([
+  "profiles/aulas/avance/PorFacultadAulas.tsx",
+  "profiles/territorial/avance/DistritosDeAvance.tsx",
+  "profiles/territorial/avance/Resumen.tsx",
+  "profiles/territorial/avance/resumenModel.ts",
+]);
+
 it("ningún rótulo de Monitoreo usa otro nombre para la efectiva", () => {
   const rutas = archivos(RAIZ);
   expect(rutas.length).toBeGreaterThan(300);
-  const hallazgos = rutas.flatMap((ruta) =>
+  const hallazgos = rutas.filter((ruta) => !CON_TOPE_DE_CUOTA.has(ruta.slice(RAIZ.length + 1))).flatMap((ruta) =>
     readFileSync(ruta, "utf8").split("\n").flatMap((linea, i) => {
       const texto = linea.trim();
       if (/^(\/\/|\*|\/\*|\{\/\*)/.test(texto) || LECTURA_DE_COLUMNAS.test(texto)) return [];

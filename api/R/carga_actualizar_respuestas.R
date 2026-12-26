@@ -168,11 +168,27 @@ carga_actualizar_aplicar <- function(sid, nombre, data_file_id) {
     stop(e)
   })
   .carga_actualizar_devolver_validacion(sid, nombre, scope_previo, previa$decisiones)
+  .carga_actualizar_base_unica(sid, nombre, data_file_id)
   s <- session_get(sid)
   list(ok = TRUE, base = .estudio_base_payload(s$estudio$bases[[nombre]], s),
        archivo = out$archivo, cambios = previa[c("identificador", "casos", "columnas")],
        fases = previa$fases, decisiones = previa$decisiones,
        respaldo = carga_actualizar_respaldo_info(sid, nombre))
+}
+
+# La base única guarda además sus respuestas en la sesión, sus grupos repetidos salen de las hojas del mismo archivo y
+# el universo definido sigue rigiendo sobre las respuestas nuevas.
+.carga_actualizar_base_unica <- function(sid, nombre, data_file_id) {
+  if (identical(nombre, "default")) {
+    .carga_actualizar_anotar_respuestas(sid, data_file_id)
+    .carga_xlsx_register_repeat_bases(sid, parent_base_name = "default")
+  }
+  carga_universe_filter_reapply(sid, nombre, data_file_id)
+}
+
+.carga_actualizar_anotar_respuestas <- function(sid, data_file_id) {
+  f <- session_get(sid)$files[[data_file_id]]
+  if (!is.null(f)) session_set(sid, "data_raw_meta", list(file_id = f$file_id, path = f$path, ext = f$ext))
 }
 
 #' Vuelve a la versión de la base guardada antes de la última actualización.
@@ -212,6 +228,11 @@ carga_actualizar_revertir <- function(sid, nombre) {
   s <- .mark_project_dirty(s)
   .session_env[[sid]] <- s
   .pulso_rebuild_estudio_runtime_sources(sid, bases = nombre)
+  if (identical(nombre, "default")) {
+    s <- session_get(sid)
+    .carga_actualizar_anotar_respuestas(sid, .cuf_source_fid(s$estudio$bases$default, s = s))
+    .carga_xlsx_register_repeat_bases(sid, parent_base_name = "default")
+  }
   unlink(path)
   s2 <- session_get(sid)
   list(ok = TRUE, base = .estudio_base_payload(s2$estudio$bases[[nombre]], s2),

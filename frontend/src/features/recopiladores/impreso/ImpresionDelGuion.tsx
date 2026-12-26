@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { fechaLarga } from "../../../lib/formatoFecha";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { ROTULO_DE_CLASE, statusPorClase, type BorradorDelGuion } from "../telefonica/guion/modeloGuion";
+import { estudioEnLaLlamada, ROTULO_DE_CLASE, statusPorClase, type BorradorDelGuion } from "../telefonica/guion/modeloGuion";
 import { TextoConCampos } from "../telefonica/guion/VistaDelOperador";
 import "./impreso.css";
 import { useImpresion } from "./useImpresion";
@@ -51,8 +51,8 @@ function Pasos({ borrador, valores }: { borrador: BorradorDelGuion; valores: Rec
         <li key={p.id} className="rec-imp-paso">
           <span className="rec-imp-num">{i + 1}</span>
           <div>
-            <h3 className="rec-imp-paso-titulo">{p.titulo}</h3>
-            <p className="rec-imp-paso-texto"><TextoConCampos texto={p.texto} valores={valores} /></p>
+            <h3 className="rec-imp-paso-titulo">{p.titulo}{p.indicacion ? ", no se lee" : ""}</h3>
+            <p className={`rec-imp-paso-texto${p.indicacion ? " is-indicacion" : ""}`}><TextoConCampos texto={p.texto} valores={valores} /></p>
           </div>
         </li>
       ))}
@@ -88,22 +88,23 @@ function MensajeDeWhatsapp({ config }: { config: ConfigTelefonica }) {
 }
 
 function CatalogoDeStatus({ config }: { config: ConfigTelefonica }) {
-  const grupos = statusPorClase(config.status);
-  if (!grupos.length) return null;
+  // En el orden de la lista desplegable del libro, que es donde el operador los busca.
+  const filas = statusPorClase(config.status).flatMap((g) => g.status.map((s) => ({ ...s, clase: g.clase }))).sort((a, b) => a.orden - b.orden);
+  if (!filas.length) return null;
   return (
     <section className="rec-imp-bloque">
       <h2 className="rec-imp-h2">Catálogo de estados</h2>
       <table className="rec-imp-tabla rec-imp-status">
         <thead><tr><th>N.º</th><th>Estado</th><th>Cuándo se usa</th><th>Clase</th></tr></thead>
         <tbody>
-          {grupos.flatMap((g) => g.status.map((s) => (
-            <tr key={s.codigo} className={`is-${g.clase}`}>
+          {filas.map((s) => (
+            <tr key={s.codigo} className={`is-${s.clase}`}>
               <td className="rec-imp-codigo">{s.orden}</td>
               <td>{s.status}</td>
               <td>{s.definicion}</td>
-              <td>{ROTULO_DE_CLASE[g.clase]}</td>
+              <td>{ROTULO_DE_CLASE[s.clase]}</td>
             </tr>
-          )))}
+          ))}
         </tbody>
       </table>
     </section>
@@ -118,13 +119,21 @@ function Hoja({ children }: { children: ReactNode }) {
   return <section className="rec-imp-hoja">{children}</section>;
 }
 
+const RELLAMADA = ["Fecha de rellamada", "Hora de rellamada"] as const;
+
+/** Dónde anota el operador la llamada acordada: las dos columnas de rellamada que el libro lleva o, sin ellas, la observación. */
+export function dondeSeAnotaLaRellamada(config: Pick<ConfigTelefonica, "columnas" | "observacion">): string {
+  const lleva = RELLAMADA.filter((n) => config.columnas.some((c) => c.nombre === n && c.incluida));
+  return lleva.length ? `anótala en ${lleva.join(" y ")}` : `anota la fecha y la hora en ${config.observacion}`;
+}
+
 export function ImpresionDelGuion({ campana, estudio, borrador, config, operadores, variableDeCuota, alTerminar, imprimir }: Props) {
   useImpresion(alTerminar, true, imprimir);
 
   const sheets = config.barrido.construido ? config.barrido.url : null;
   const contenido = operadores ? (
     operadores.map((op) => {
-      const valores = { Operador: op.nombre, Estudio: estudio };
+      const valores = { Operador: op.nombre, Estudio: estudioEnLaLlamada(borrador, estudio) };
       return (
         <Hoja key={op.nombre}>
           <Cabecera antetitulo="Ficha del operador" titulo={op.nombre} sub={`${estudio ? `${estudio}, ` : ""}${campana}`} />
@@ -140,7 +149,8 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
             </table>
           </div>
           <p className="rec-imp-nota">
-            Tus casos están en el libro de barrido, filtrados por Responsable{sheets ? `: ${sheets}` : "."} Registra cada intento con su Status; si acuerdas otra llamada, anota la hora en {config.observacion}.
+            Tus casos están en el libro de barrido, filtrados por Responsable. Registra cada intento con su estado. Si acuerdas otra llamada, {dondeSeAnotaLaRellamada(config)}.
+            {sheets ? <><br />Libro de barrido: {sheets}</> : null}
           </p>
           <section className="rec-imp-bloque">
             <h2 className="rec-imp-h2">Guion de llamada</h2>
@@ -156,8 +166,8 @@ export function ImpresionDelGuion({ campana, estudio, borrador, config, operador
   ) : (
     <Hoja>
       <Cabecera antetitulo="Guion de llamada" titulo={campana} sub={estudio} />
-      <Pasos borrador={borrador} valores={{ Estudio: estudio }} />
-      <Objeciones borrador={borrador} valores={{ Estudio: estudio }} />
+      <Pasos borrador={borrador} valores={{ Estudio: estudioEnLaLlamada(borrador, estudio) }} />
+      <Objeciones borrador={borrador} valores={{ Estudio: estudioEnLaLlamada(borrador, estudio) }} />
       <MensajeDeWhatsapp config={config} />
       <CatalogoDeStatus config={config} />
       <Pie campana={campana} />

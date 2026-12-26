@@ -126,7 +126,8 @@
       ordinal_lists = a$ordinal_lists,
       fuente = a$fuente,
       notas = a$notas,
-      ficha_tecnica = a$ficha_tecnica
+      ficha_tecnica = a$ficha_tecnica,
+      identificacion = .freq_identificacion(tryCatch(.limpieza_estudio_nombre(session_get(sid)), error = function(e) NULL), "peso" %in% names(a$data))
     )
   }
 }

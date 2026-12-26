@@ -3,6 +3,7 @@
 // filtradas por una búsqueda sin acentos.
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import type { EstadoUnidad } from "./revisionUnidades";
 import * as formatoFecha from "../../../lib/formatoFecha";
 
@@ -119,6 +120,16 @@ export function contarVistas(units: readonly UnidadTerritorial[], rutasPorRevisa
 /** La observación que pinta la tabla: sólo lo que no está en orden. */
 export function observacionDe(estado: EstadoUnidad | undefined): EstadoUnidad | null {
   return estado && estado.tono !== "ok" ? estado : null;
+}
+
+/** "Las titulares de Lima tienen de 41 a 275 viviendas.", sin contar la propia; vacía con menos de dos para comparar. */
+export function referenciaDeViviendas(units: readonly UnidadTerritorial[], unidad: UnidadTerritorial): string {
+  const v = units
+    .filter((u) => u.role === "titular" && u.ubigeo === unidad.ubigeo && u.unit_id !== unidad.unit_id)
+    .flatMap((u) => (u.viviendas ? [u.viviendas] : []));
+  if (v.length < 2) return "";
+  const quien = unidad.role === "titular" ? "Las demás titulares" : "Las titulares";
+  return `${quien} de ${nombreDistrito(unidad.distrito)} tienen de ${Math.min(...v).toLocaleString("es-PE")} a ${Math.max(...v).toLocaleString("es-PE")} viviendas.`;
 }
 
 /** D15 (C5): la columna Observación se muestra sólo si alguna UMP de la campaña trae una; vacía en todas las filas no informa. */

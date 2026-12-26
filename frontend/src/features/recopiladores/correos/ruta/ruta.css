@@ -5,16 +5,17 @@
   align-items: start;
   display: grid;
   gap: var(--pulso-space-4);
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   width: 100%;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .rec-ruta {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rec-ruta-pasos {
+  /* Con más peso que la regla de abajo: apilados, los pasos fijos tapaban el paso abierto. */
+  .rec-ruta .rec-ruta-pasos {
     position: static;
   }
 }
@@ -248,8 +249,8 @@
 .rec-ruta-bloque {
   display: grid;
   gap: var(--pulso-space-3);
-  max-width: 760px;
 }
+.rec-ruta-bloque > :is(p, form, fieldset) { max-width: 760px; }
 
 .rec-ruta-texto {
   color: var(--pulso-text);
@@ -464,6 +465,13 @@
   padding: var(--pulso-space-3);
 }
 
+.rec-ruta-ingresos {
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
 .rec-ruta-envio-cabeza {
   align-items: center;
   display: flex;
@@ -502,20 +510,39 @@
 }
 
 .rec-ruta-grupo-titulo {
-  display: grid;
-  gap: 1px;
+  align-items: center;
+  border-radius: var(--pulso-radius);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  list-style: none;
   margin: 0;
+  min-height: 36px;
   padding: 0 var(--pulso-space-2);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-subtitle-weight);
 }
 
+.rec-ruta-grupo-titulo::-webkit-details-marker { display: none; }
+.rec-ruta-grupo-titulo:hover { background: var(--pulso-surface-2); }
+.rec-ruta-grupo-titulo:focus-visible { outline: 2px solid var(--pulso-module-fieldkit); outline-offset: -2px; }
+.rec-ruta-grupo-titulo > svg { color: var(--pulso-text-soft); flex: none; }
+.rec-ruta-grupo[open] > .rec-ruta-grupo-titulo > svg { transform: rotate(180deg); }
+.rec-ruta-grupo-titulo > span { display: grid; gap: 1px; }
+
 .rec-ruta-grupo-titulo small {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: 400;
 }
+
+/* Los puntos de la revisión del correo, con su nombre. */
+.rec-ruta-puntos { display: flex; flex-direction: column; gap: var(--pulso-space-2); list-style: none; margin: 0; padding: 0; }
+.rec-ruta-puntos li { align-items: flex-start; color: var(--pulso-text); display: flex; font-size: var(--pulso-type-body-size); gap: var(--pulso-space-2); line-height: 1.45; }
+.rec-ruta-puntos li > svg { color: var(--pulso-warn-fg); flex: none; margin-top: 3px; }
+.rec-ruta-puntos li.is-error > svg { color: var(--pulso-danger-fg); }
 
 /* M1: la revisión de Mailchimp del borrador, con su texto. */
 .rec-ruta-nota.is-listo { color: var(--pulso-success-fg); }
@@ -524,3 +551,207 @@
 .rec-ruta-revision-mc li { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-muted); }
 .rec-ruta-revision-mc li.is-error { color: var(--pulso-danger-fg); }
 .rec-ruta-revision-mc li.is-aviso { color: var(--pulso-warn-fg); }
+
+/* ---------- Cambios de la carga ---------- */
+
+.rec-carga-cambios,
+.rec-carga-compartidos {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.rec-carga-grupos {
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: repeat(2, minmax(0, 220px));
+}
+
+.rec-carga-grupo,
+.rec-carga-fuera {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3);
+}
+
+.rec-carga-grupo {
+  align-content: start;
+  gap: 2px;
+}
+
+.rec-carga-rotulo {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-carga-cifra {
+  font-size: var(--pulso-type-title-size, 20px);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-carga-correos summary {
+  color: var(--pulso-text-muted);
+  cursor: pointer;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-carga-correos ul {
+  display: grid;
+  font-size: var(--pulso-type-caption-size);
+  gap: 2px;
+  list-style: none;
+  margin: var(--pulso-space-2) 0 0;
+  max-height: 180px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+
+/* Borradores: diferencia con el correo de hoy, otros borradores del envío y comparación de destinatarios. */
+.rec-ruta-envio-cabeza .estado-chip,
+.rec-ruta-envio-cabeza > :last-child {
+  margin-left: auto;
+}
+
+.rec-borrador-diferencias,
+.rec-borrador-anteriores {
+  background: var(--pulso-surface-2);
+  border-radius: var(--pulso-radius);
+  display: grid;
+  gap: var(--pulso-space-2);
+  list-style: none;
+  margin: 0;
+  padding: var(--pulso-space-3);
+}
+
+.rec-borrador-diferencias > div {
+  display: grid;
+  gap: var(--pulso-space-2);
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.rec-borrador-diferencias dt {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-borrador-diferencias dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rec-borrador-diferencias s {
+  color: var(--pulso-text-soft);
+  margin-right: 4px;
+}
+
+.rec-borrador-anteriores > li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  justify-content: space-between;
+}
+
+.rec-dest {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: grid;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3);
+}
+
+.rec-dest-cabeza {
+  align-items: center;
+  display: flex;
+  gap: var(--pulso-space-2);
+  justify-content: space-between;
+}
+
+.rec-dest-cabeza h5 {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
+}
+
+.rec-dest-cifras {
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.rec-dest-cifras > div {
+  background: var(--pulso-surface-2);
+  border-radius: var(--pulso-radius);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.rec-dest-cifras dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-dest-cifras dd {
+  font-size: var(--pulso-type-title-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
+}
+
+.rec-dest-cifras .is-difiere dd {
+  color: var(--pulso-danger-fg);
+}
+
+.rec-dest-motivos,
+.rec-dest-correos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rec-dest-motivos,
+.rec-borrador-diferencias,
+.rec-borrador-anteriores {
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.4;
+}
+
+.rec-dest-motivos b {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-dest-motivos > li + li {
+  border-top: 1px solid var(--pulso-surface-3);
+}
+
+.rec-dest-motivo {
+  align-items: center;
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: minmax(170px, 1.2fr) 48px minmax(140px, 0.8fr) minmax(0, 1.4fr) auto;
+  min-height: 40px;
+}
+
+.rec-dest-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rec-dest-correccion {
+  color: var(--pulso-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.rec-dest-correos {
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-bottom: var(--pulso-space-2);
+}
+
+.rec-dest-acciones {
+  justify-content: flex-end;
+}

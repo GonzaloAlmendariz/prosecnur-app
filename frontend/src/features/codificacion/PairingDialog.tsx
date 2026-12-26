@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { RadioDeTarjeta } from "../../components/RadioDeTarjeta";
 import { contarCambios } from "../../lib/contarCambios";
 import { sinMarcadores } from "./sugerenciasModulo";
 import { apiCodifColumnas, PreguntaAbierta } from "../../api/client";
@@ -83,6 +84,7 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
     return columnas.filter((c) => rx.test(c));
   }, [columnas, pregunta]);
 
+  const grupo = useId();
   const isSO = pregunta.tipo === "select_one";
   const isSM = pregunta.tipo === "select_multiple";
 
@@ -134,9 +136,9 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
           {candidatosCols.length > 0 && !showAllCols && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {pregunta.candidatos_texto.slice(0, 5).map((c) => (
-                <label key={c.col} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", border: `1px solid ${childCol === c.col ? "var(--pulso-primary)" : "var(--pulso-border)"}`, borderRadius: 6, cursor: "pointer", background: childCol === c.col ? "var(--pulso-primary-soft)" : "var(--pulso-surface)" }}>
-                  <input
-                    type="radio"
+                <label key={c.col} className="pulso-tarjeta-de-opcion" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <RadioDeTarjeta
+                    name={`${grupo}-columna`}
                     checked={childCol === c.col}
                     onChange={() => setChildCol(c.col)}
                   />
@@ -186,6 +188,7 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
             <div className="pulso-section-eyebrow" style={{ marginBottom: 6 }}>Pregunta a codificar</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <ModoOption
+                name={`${grupo}-modo`}
                 value="padre"
                 current={modoSo}
                 onChange={setModoSo}
@@ -193,6 +196,7 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
                 description={`${pregunta.parent} conserva sus opciones originales y suma las categorías creadas desde "${childCol}". Lo que no se puede categorizar queda en "Otros".`}
               />
               <ModoOption
+                name={`${grupo}-modo`}
                 value="hijo"
                 current={modoSo}
                 onChange={setModoSo}
@@ -234,20 +238,11 @@ export function PairingDialog({ pregunta, preselectedChild, onConfirm, onCancel 
   );
 }
 
-function ModoOption({ value, current, onChange, title, description }: { value: "padre" | "hijo"; current: "padre" | "hijo"; onChange: (v: "padre" | "hijo") => void; title: string; description: string }) {
+function ModoOption({ name, value, current, onChange, title, description }: { name: string; value: "padre" | "hijo"; current: "padre" | "hijo"; onChange: (v: "padre" | "hijo") => void; title: string; description: string }) {
   const active = current === value;
   return (
-    <label
-      style={{
-        display: "flex", gap: 10, padding: 10,
-        border: `1px solid ${active ? "var(--pulso-primary)" : "var(--pulso-border)"}`,
-        borderRadius: 6,
-        background: active ? "var(--pulso-primary-soft)" : "var(--pulso-surface)",
-        cursor: "pointer",
-        alignItems: "flex-start",
-      }}
-    >
-      <input type="radio" checked={active} onChange={() => onChange(value)} style={{ marginTop: 3 }} />
+    <label className="pulso-tarjeta-de-opcion">
+      <RadioDeTarjeta name={name} checked={active} onChange={() => onChange(value)} />
       <div>
         <div style={{ fontWeight: 600, fontSize: "var(--pulso-type-subtitle-size)", color: active ? "var(--pulso-primary)" : "var(--pulso-text)" }}>{title}</div>
         <div style={{ fontSize: "var(--pulso-type-body-size)", color: "var(--pulso-text-soft)", marginTop: 2, lineHeight: 1.4 }}>{description}</div>

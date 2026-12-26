@@ -112,7 +112,7 @@ export function faltaEnRadarPublicos(temas: readonly TemaPublicos[], variables: 
 }
 
 /** Regla del radar: de 5 a 8 criterios (el motor dibuja líneas y puntos con menos y avisa; con más sigue siendo radar y avisa). */
-export const REGLA_CRITERIOS_RADAR = "El radar pide de 5 a 8 criterios; con menos se dibuja como líneas y puntos; el eje se acerca a los datos y puede cambiarse.";
+export const REGLA_CRITERIOS_RADAR = "El radar pide de 5 a 8 criterios y con menos se dibuja como líneas y puntos. En ese caso el eje se acerca a los datos y puede cambiarse.";
 
 /** Aviso (no bloquea) cuando los criterios declarados quedan fuera de 5 a 8; `null` si están en rango o no hay ninguno. */
 export function avisoCriteriosRadar(n: number): string | null {
@@ -150,6 +150,22 @@ export function faltaEnBrechaBases(
     });
   }
   return [...out, ...faltaComun(temas, variables, false)];
+}
+
+/**
+ * Las mediciones que la serie dibuja, en su orden: las bases que sus temas usan. El motor exige que `orden_periodos` las
+ * nombre todas y ninguna más (graficos_serie_temporal_plan.R). Sin temas todavía, todas las del estudio.
+ */
+export function medicionesDeSerie(args: Readonly<Record<string, unknown>>, temas: readonly TemaPublicos[], disponibles: readonly string[]): string[] {
+  const usadas = [...new Set(temas.flatMap((t) => t.vars.map((r) => parseVarRef(r).source ?? "")).filter(Boolean))];
+  if (!usadas.length) return [...disponibles];
+  const declarado = (Array.isArray(args.orden_periodos) ? args.orden_periodos.map(texto) : usadas).filter((p) => usadas.includes(p));
+  const nuevas = usadas.filter((p) => !declarado.includes(p));
+  if (!nuevas.length) return declarado;
+  // Una medición nueva entra en su lugar de Carga, salvo que la lámina ya tuviera un orden propio.
+  const enCarga = disponibles.filter((p) => usadas.includes(p));
+  const conserva = enCarga.length === usadas.length && enCarga.filter((p) => declarado.includes(p)).join("|") === declarado.join("|");
+  return conserva ? enCarga : [...declarado, ...nuevas];
 }
 
 /** Serie temporal: dos mediciones o más, y cada tema con su pregunta en todas. */

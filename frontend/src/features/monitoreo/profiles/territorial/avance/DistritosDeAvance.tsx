@@ -105,7 +105,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
             <thead>
               <tr>
                 <th scope="col">{modelo.ciudades ? "Ciudad y distrito" : "Distrito"}</th>
-                <th scope="col">Efectivas / meta</th>
+                <th scope="col">Cuentan / meta</th>
                 <th scope="col" className="is-num">Avance</th>
                 <th scope="col" className="is-num">Faltan</th>
                 <th scope="col" className="is-num"><Termino>En observación</Termino></th>

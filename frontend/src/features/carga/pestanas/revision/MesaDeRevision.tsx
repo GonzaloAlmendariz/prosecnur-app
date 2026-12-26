@@ -189,8 +189,9 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
   // La columna Decisión existe solo si hay algo que decidir: las columnas fuera del formulario o los códigos.
   const decideColumnas = elegida === "extra" && (revision?.propias?.n_extra ?? 0) > 0 && conInsumos && !leyendo;
   const decideCodigos = elegida === "codigos" && revision !== null && codigosPendientes({ revision, mapeoPendiente });
-  // El marco no cambia al elegir otra comprobación: mientras la base tenga algo por decidir, la columna sigue.
-  const conDecision = decideColumnas || decideCodigos || comprobaciones.some(pideDecision);
+  // Entre comprobaciones el marco no cambia: mientras la base tenga algo por decidir, la columna sigue. Una declaración
+  // (universo, base preparada fuera) se decide en su propio panel y usa todo el ancho.
+  const conDecision = decideColumnas || decideCodigos || (comprobacion?.grupo !== "declaracion" && comprobaciones.some(pideDecision));
   const tituloCentro = comprobacion?.titulo ?? "Revisión de la base";
 
   return (
@@ -251,7 +252,7 @@ export function MesaDeRevision(props: MesaDeRevisionProps) {
                 onMarcar={marcar}
                 ocupado={ocupado || guardado.guardando}
               />
-            ) : elegida === "codigos" && !revision.choice_mapping.pending && (revision.codigos_fuera?.n ?? 0) > 0 ? (
+            ) : elegida === "codigos" && !revision.choice_mapping.pending && (revision.codigos_fuera?.preguntas.length ?? 0) > 0 ? (
               <AvisosDeLaBase clave="codigos" revision={revision} />
             ) : elegida === "codigos" ? (
               <CodigosPorConfirmar mapas={revision.choice_mapping.pending ? revision.choice_mapping.maps : []} />

@@ -802,7 +802,8 @@ function normalizeAssistedReview(value: MonitoreoAssistedReview | null | undefin
     arrayOrEmpty(value.assignment_candidates).map(normalizeAssistedCandidate).filter(assistedCandidateIsUseful),
     pool.get(cleanString(value.assignment_pool_key)) ?? [],
   );
-  const manual = value.manual_decision && typeof value.manual_decision === "object" ? {
+  // Sin decisión, R manda `{}`: un objeto sin acción no es una decisión (se leía como "Descartada").
+  const manual = value.manual_decision && cleanString(value.manual_decision.action) ? {
     response_id: cleanString(value.manual_decision.response_id),
     actor: cleanString(value.manual_decision.actor),
     action: cleanString(value.manual_decision.action),

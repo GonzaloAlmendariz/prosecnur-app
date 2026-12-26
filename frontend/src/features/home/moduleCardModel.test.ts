@@ -895,7 +895,7 @@ describe("tarjeta del Dashboard sobre el tablero (ADR 0151)", () => {
 
 describe("descripción de Material según el tipo de estudio (auditoría T14)", () => {
   it("cada familia tiene su descripción y sin familia vale la del manifiesto", () => {
-    expect(taglineDeMaterial("telefonico")).toBe("Listado de contactos y guion de llamada");
+    expect(taglineDeMaterial("telefonico")).toBe("Casos, guion y reparto entre operadores");
     expect(taglineDeMaterial("aulas_universitarias")).toBe("Fichas con QR, accesos y paquetes");
     expect(taglineDeMaterial("")).toBeUndefined();
     expect(taglineDeMaterial("otra")).toBeUndefined();

@@ -18,7 +18,7 @@ collection_mail_audiencia_columnas <- function(sid, campaign_id = NULL) {
     base$bloqueo <- "Importa primero los destinatarios de la campaña."
     return(base)
   }
-  aud <- tryCatch(.mc_audience_build(session, campaign), api_error = function(e) e)
+  aud <- tryCatch(.metq_filtrar(session, campaign, .mc_audience_build(session, campaign)), api_error = function(e) e)
   if (inherits(aud, "api_error")) {
     base$bloqueo <- aud$message
     return(base)
@@ -30,7 +30,7 @@ collection_mail_audiencia_columnas <- function(sid, campaign_id = NULL) {
       list(tag = names(aud$merge)[i], nombre = aud$merge_names[i], ejemplo = ejemplo(aud$merge[[i]]))
     })
   )
-  etiquetas <- list(list(nombre = .mc_audience_tag(campaign), personas = as.integer(aud$n), que = "publico"))
+  etiquetas <- list(list(nombre = .mc_audience_tag(session, campaign), personas = as.integer(aud$n), que = "publico"))
   control <- .mreg_insumo_audiencia(sid, session, campaign)
   if (!is.null(control) && length(control$poner)) {
     etiquetas[[2]] <- list(nombre = control$etiqueta, personas = length(control$poner), que = "control")

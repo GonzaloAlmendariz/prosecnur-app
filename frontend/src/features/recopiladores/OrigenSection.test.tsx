@@ -38,7 +38,7 @@ describe("Origen con la fuente cambiada", () => {
   });
 
   it("dice de dónde salen y que la lista no se edita aquí", () => {
-    expect(html).toContain("De dónde salen");
+    expect(html).toContain("Fuente de la lista");
     expect(html).toContain("Selección de cursos-horario, de Cálculo de muestra");
     expect(html).toContain("la lista no se edita aquí");
     expect(html).toContain("Abrir en Cálculo de muestra");
@@ -63,12 +63,12 @@ describe("Origen con la fuente cambiada", () => {
     expect(boton).toContain("pulso-button--primary");
     expect(boton).toContain('aria-haspopup="dialog"');
     expect(html).toContain("Abrir la selección");
-    expect(html).toContain("Qué entrega");
-    expect(html).toContain("Huella y vigencia");
+    expect(html).toContain("Datos que entrega");
+    expect(html).toContain("Selección de la lista");
     expect(html).toContain("a3f2…19");
     expect(html).toContain("selección aleatoria del 1 ago");
     expect(html).toContain("Si la fuente cambia");
-    expect(html).toContain("Y del otro lado");
+    expect(html).toContain("Estado en Cálculo de muestra");
   });
 });
 

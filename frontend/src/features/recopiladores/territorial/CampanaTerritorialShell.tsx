@@ -14,7 +14,7 @@
 import type { ChipDeEntradaProps } from "../campanas/ChipDeEntrada";
 import type { ChromeStatusChip } from "../../../components/ModuleCommandBar";
 import { CabeceraDeMaterial } from "../CabeceraDeMaterial";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
@@ -22,8 +22,9 @@ import { apiMaterialTerritorialAsignacion, apiMaterialTerritorialEstadoDeclarado
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PageFrame } from "../../../components/PageFrame";
-import { SectionPillbar } from "../../../components/SectionPillbar";
+import { SeccionesDeCampana } from "../campanas/SeccionesDeCampana";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritorial";
@@ -33,10 +34,11 @@ import { CredencialesYCarta } from "./CredencialesYCarta";
 import { EsperaDeImpresos, olvidarSiCambiaElEnvio } from "./VistaImpresa";
 import { HojaDeConteoPorZona } from "./HojaDeConteoPorZona";
 import { MaterialDeUnaUmp } from "./MaterialDeUnaUmp";
-import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, recordarVariante, resolverSeccionTerritorial, varianteDeLaBarra, type SeccionTerritorial } from "./navegacionTerritorial";
+import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, entradasDelRail, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { resumenDelEnvio } from "./modeloCuotas";
 import { PaquetesTerritoriales } from "./PaquetesTerritoriales";
+import { ReemplazosPuntuales } from "./ReemplazosPuntuales";
 import { PaquetesDeCuotas } from "./PaquetesDeCuotas";
 import { recorridoTerritorial } from "./recorridoTerritorial";
 import { revisarUnidades } from "./revisionUnidades";
@@ -81,7 +83,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const navigate = useNavigate();
   const direccion = useDireccion();
   const datos = useCampanaTerritorial(campana.id);
-  const { unidades, sinFuente, hojas, carga, error, recargar } = datos;
+  const { unidades, ponerUnidades, sinFuente, hojas, carga, error, recargar } = datos;
   const envio = unidades?.kind ?? null;
   const { seccion, pestana } = ajustarAlEnvio(resolverSeccionTerritorial(direccion?.seccion, direccion?.pestana), envio);
   // M4: «no alcanza» se mide en visitas con la respuesta y la ocupación del estudio, como en Selección.
@@ -156,12 +158,20 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
     navigate(hrefDe(seccion, pestana, { panel: panelDeLaUrl, foco: focoDeLaUrl }), { replace: true });
   }, [direccion?.pestana, direccion?.seccion, envio, focoDeLaUrl, hrefDe, navigate, panelDeLaUrl, pestana, seccion]);
 
-  useEffect(() => { if (envio) recordarVariante(campana.id, envio); }, [campana.id, envio]);
-  const variante = varianteDeLaBarra(envio, { seccion, pestana }, campana.id);
-  const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, variante)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
-  const pestanas = pestanasDeLaSeccion(seccion, variante);
+  const primeraDe = (s: SeccionTerritorial) => pestanasDeLaSeccion(s, envio)[0]?.id ?? PESTANAS_TERRITORIALES[s][0];
+  // Al releer se conservan las pestañas del último envío; en la primera lectura van las comunes y la abierta.
+  const ultimoEnvio = useRef<{ campana: string; envio: typeof envio }>({ campana: campana.id, envio });
+  if (envio || ultimoEnvio.current.campana !== campana.id) ultimoEnvio.current = { campana: campana.id, envio };
+  const envioDelRiel = envio ?? (carga === "cargando" ? ultimoEnvio.current.envio : null);
+  const pestanas = pestanasDeLaSeccion(seccion, envioDelRiel)
+    .filter((t) => envioDelRiel || carga !== "cargando" || !t.variantes || t.id === pestana);
   const conRail = pestanas.length > 0;
-  const rail: readonly ContextTabRailItem<string>[] = pestanas.map((t) => ({ key: t.id, label: t.label, icon: t.icon }));
+  // Las hojas que se imprimen por UMP van en una sola entrada del rail y se eligen en su cabecera.
+  const entradas = entradasDelRail(pestanas);
+  const entrada = entradas.find((e) => e.pestanas.includes(pestana));
+  const claveDelRail = entrada?.key ?? pestana;
+  const hermanas = entrada && entrada.pestanas.length > 1 ? pestanas.filter((t) => entrada.pestanas.includes(t.id)) : [];
+  const rail: readonly ContextTabRailItem<string>[] = entradas.map((e) => ({ key: e.key, label: e.label, icon: e.icon }));
   const copia = COPIA[seccion];
   const cargando = carga === "cargando";
 
@@ -196,15 +206,21 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
   const panel = (
     <section
       key={seccion}
-      id={conRail ? `rec-terr-panel-${pestana}` : undefined}
+      id={conRail ? `rec-terr-panel-${claveDelRail}` : undefined}
       className="rec-tab-panel rec-terr"
       role={conRail ? "tabpanel" : undefined}
-      aria-labelledby={conRail ? `rec-terr-tab-${pestana}` : undefined}
+      aria-labelledby={conRail ? `rec-terr-tab-${claveDelRail}` : undefined}
       aria-busy={cargando}
       data-qa-geometry-group={`material-campo/territorial/${seccion}/${pestana}`}
       data-qa-geometry-contract="intrinsic"
     >
-      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} primera={pestana === primeraDe(seccion)} origen={origenDeCampana} entrega={entregaDeCampana} />
+      <CabeceraDeMaterial modo="territorial" seccion={seccion} pestana={pestana} variante={unidades?.kind ?? null} primera={pestana === primeraDe(seccion)} origen={origenDeCampana} entrega={entregaDeCampana}
+        control={hermanas.length ? (
+          <GlidingRadioGroup value={pestana} options={hermanas} getOptionValue={(t) => t.id} onValueChange={irAPestana} className="rec-terr-opciones" aria-label="Hoja de campo">
+            {(t) => <span>{t.label}</span>}
+          </GlidingRadioGroup>
+        ) : undefined}
+      />
       <EsperaDeImpresos.Provider value={lecturaAsignacion === "leyendo"}>
       {cargando && !hojas ? (
         <LoadingBlock label="Leyendo la muestra enviada" />
@@ -222,6 +238,7 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         <UnidadesTerritoriales
           campaignId={campana.id}
           unidades={unidades}
+          onUnidades={ponerUnidades}
           sinFuente={sinFuente}
           foco={direccion?.foco ?? null}
           hrefDeFoco={(foco) => hrefDe("preparacion", "manzanas", { foco })}
@@ -275,8 +292,12 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
           )}
         </div>
       ) : null}
-      {!cargando && (pestana === "paquetes" || pestana === "reemplazos") ? (
-        <PaquetesTerritoriales key={pestana} vista={pestana} campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />
+      {!cargando && pestana === "paquetes" ? (
+        <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} hrefPlan={hrefDe("salida", "plan")} />
+      ) : null}
+      {/* Sin `cargando`: releer la muestra tras entregar o quitar un reemplazo no desmonta el resultado a la vista. */}
+      {pestana === "reemplazos" && (unidades || !cargando) ? (
+        <ReemplazosPuntuales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} estadoDeCampo={estadoDeCampo} hrefPlan={hrefDe("salida", "plan")} />
       ) : null}
       {!cargando && (pestana === "plan" || pestana === "traspaso") ? (
         <EntregaTerritorial unidades={unidades} vista={pestana} estadoDeCampo={estadoDeCampo} hrefDeUmp={(foco) => hrefDe("preparacion", envio === "cuotas" ? "zonas" : "manzanas", { foco })} />
@@ -298,14 +319,16 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       className="rec-page"
       chrome={(
         <BarraDeCampana
+          tipo="territorial"
+          etapa={seccion}
           cabecera={cabecera}
           secciones={(
-            <SectionPillbar
+            <SeccionesDeCampana
               modulo="material-campo"
               ariaLabel="Secciones de la campaña territorial"
               seccionActiva={seccion}
               className="rec-section-selector"
-              items={SECCIONES_TERRITORIALES.filter((s) => pestanasDeLaSeccion(s.id as SeccionTerritorial, variante).length > 0).map((s) => {
+              items={SECCIONES_TERRITORIALES.filter((s) => pestanasDeLaSeccion(s.id as SeccionTerritorial, envio).length > 0).map((s) => {
                 const id = s.id as SeccionTerritorial;
                 // Salida a campo sólo cuenta lo que falta asignar con la asignación ya leída: antes salía "225" en
                 // amarillo mientras llegaba, con las 225 asignadas (demo nacional, 17/11/2026).
@@ -329,12 +352,13 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
             className="rec-workbench-split pulso-context-tab-layout"
             rail={(
               <ContextTabRail
+                showLabels
                 ariaLabel={`Pestañas de ${copia.title}`}
-                activeKey={pestana}
+                activeKey={claveDelRail}
                 items={rail}
                 panelId={(key) => `rec-terr-panel-${key}`}
                 tabId={(key) => `rec-terr-tab-${key}`}
-                onChange={irAPestana}
+                onChange={(key) => irAPestana(entradas.find((e) => e.key === key)?.pestanas[0] ?? key)}
               />
             )}
           >

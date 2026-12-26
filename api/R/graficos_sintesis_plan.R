@@ -30,7 +30,6 @@
   refs <- trimws(as.character(unlist(vars)))
   refs <- refs[!is.na(refs) & nzchar(refs)]
   if (!length(refs)) .plan_spec_abort(fn, ": declara en `vars` al menos una pregunta (o `base$*`).")
-  if (any(!grepl("\\$", refs))) .plan_spec_abort(fn, ": cada referencia va como `base$variable` (o `base$*`).")
   if (!length(.radar_mb_codigos(corte))) .plan_spec_abort(fn, ": `corte` debe traer al menos un código de la escala.")
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   el <- c(list(
@@ -247,6 +246,7 @@ p_sintesis_pendiente <- function(vars,
 #' Datos de una síntesis: una fila por (público, pregunta) con su indicador 0 a 100, sus casos y el rótulo
 #' @keywords internal
 .sintesis_datos <- function(el, sources, por_variable = TRUE) {
+  el$vars <- .refs_con_su_base(el$vars, sources)
   # G12: si el informe declara los públicos por una variable y el gráfico usa una sola base, cada categoría es un público.
   pv <- if (isTRUE(por_variable)) .informe_publicos_por_variable(el$vars, sources) else NULL
   datos <- if (is.null(pv)) {
@@ -342,6 +342,7 @@ p_sintesis_pendiente <- function(vars,
 .render_sintesis_pendiente <- function(el, preset_args = list()) {
   sources <- .sintesis_fuentes("pendiente")
   con_anterior <- length(el$anterior %||% list()) > 0L
+  el$vars <- .refs_con_su_base(el$vars, sources)
   bases <- .sintesis_bases_de_refs(el$vars)
   datos <- NULL
   if (!con_anterior && length(bases) == 1L && !is.null(.informe_vigente()$medicion_anterior)) {

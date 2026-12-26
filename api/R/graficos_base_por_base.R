@@ -56,6 +56,20 @@
   etq
 }
 
+#' "89 estudiantes (mujer)": la parte del pie de una lámina filtrada, o NULL si el filtro no nombra a nadie
+#'
+#' La etiqueta del filtro ocupa el lugar de la base solo si nombra personas ("820 estudiantes de pregrado", "46 personal
+#' administrativo", una sigla). Una característica ("Mujer", "Doctorado") no las nombra: va entre paréntesis tras la base.
+#' @param n Conteo ya escrito. @param sufijo Palabra de la base. @param filtros,inst Los de `.base_publico_filtrado()`.
+#' @keywords internal
+.base_parte_filtrada <- function(n, sufijo, filtros, inst = NULL) {
+  pub <- .base_publico_filtrado(filtros, inst)
+  if (is.null(pub)) return(NULL)
+  primera <- sub("\\s.*$", "", pub)
+  personas <- grepl("^[[:upper:]]{2}", primera) || grepl("s$", primera) || primera %in% c("personal", "alumnado", "profesorado", "público", "población")
+  if (personas || !nzchar(trimws(sufijo %||% ""))) paste(n, pub) else sprintf("%s %s (%s)", n, sufijo, pub)
+}
+
 #' El nombre de una base tal como puede verse en una lámina
 #'
 #' «default» es el nombre INTERNO de la base única (o de la primera que el usuario no nombró): nunca se escribe en un
@@ -82,6 +96,13 @@
 #' @keywords internal
 .base_partes_sin_comienzo_comun <- function(partes, rotulos = NULL) {
   if (length(partes) < 2L) return(partes)
+  # La misma característica en todas ("3 docentes (mujer) y 6 estudiantes (mujer)") se dice una vez, al final.
+  car <- regmatches(partes, regexpr(" \\([^()]+\\)$", partes))
+  if (length(car) == length(partes) && length(unique(car)) == 1L) {
+    partes <- .base_partes_sin_comienzo_comun(substr(partes, 1, nchar(partes) - nchar(car)), rotulos)
+    partes[length(partes)] <- paste0(partes[length(partes)], car[1])
+    return(partes)
+  }
   m <- regmatches(partes, regexec("^([0-9][0-9.,]*(?: a [0-9][0-9.,]*)?) (.+)$", partes, perl = TRUE))
   if (any(lengths(m) != 3L)) return(partes)
   n <- vapply(m, `[[`, "", 2L); nombres <- vapply(m, `[[`, "", 3L)

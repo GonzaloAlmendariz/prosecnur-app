@@ -66,3 +66,15 @@ export function causaDelError(detail: string): string {
 export function identificadorDelError(detail: string): string | undefined {
   return referenciaDelError(detail) ?? undefined;
 }
+
+/**
+ * Lo que se le dice a la persona cuando algo falla: la causa sin el código del motor, o `porDefecto` si no llegó ninguna.
+ * Un error interno conserva su referencia, que es lo que pide soporte.
+ */
+export function mensajeDeError(causa: unknown, porDefecto: string): string {
+  const crudo = causa instanceof Error ? causa.message.trim() : "";
+  if (!crudo) return porDefecto;
+  const ref = identificadorDelError(crudo);
+  const texto = causaDelError(crudo);
+  return texto === CAUSA_ERROR_INTERNO && ref ? `${porDefecto} ${texto} Referencia ${ref}.` : texto;
+}

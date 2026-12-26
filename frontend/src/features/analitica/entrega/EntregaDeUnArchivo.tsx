@@ -13,16 +13,18 @@ import type { ReactNode } from "react";
 import { PilaDeMesa } from "../../../components/procesamiento/MesaDePestana";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { useSession } from "../../../lib/SessionContext";
 import { Play } from "../../../vendor/lucide-react";
 import { SeConstruyeCon, type Dependencia } from "../libro/SeConstruyeCon";
 import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
 import { useReporteRun } from "../useReporteRun";
 import type { Articulo } from "../../../components/entregables/generacionModelo";
 import { ArchivosDeEntrega } from "./ArchivosDeEntrega";
+import { estadoDeEntregable } from "./modeloDeEntrega";
 import { VistaDelFormularioFinal } from "./XlsformFinal";
 
 export function EntregaDeUnArchivo({ zona, titulo, articulo, formato, nombreDelArchivo, contenido, dependencias, generar }: {
-  zona: string;
+  zona: "script" | "formulario";
   titulo: string;
   articulo: Articulo;
   formato: string;
@@ -33,6 +35,7 @@ export function EntregaDeUnArchivo({ zona, titulo, articulo, formato, nombreDelA
   generar: () => Promise<unknown>;
 }) {
   const run = useReporteRun(titulo, { articulo, formato });
+  const { state } = useSession();
   return (
     <>
       <PanelDeMesa
@@ -56,7 +59,7 @@ export function EntregaDeUnArchivo({ zona, titulo, articulo, formato, nombreDelA
       </PanelDeMesa>
       <PilaDeMesa grupo="analitica/entrega-lateral">
         <SeConstruyeCon dependencias={dependencias} />
-        <ArchivosDeEntrega archivos={[{ clave: zona, formato, nombre: titulo, run }]} />
+        <ArchivosDeEntrega archivos={[{ clave: zona, formato, nombre: titulo, run, estado: estadoDeEntregable(zona, state) }]} />
       </PilaDeMesa>
     </>
   );

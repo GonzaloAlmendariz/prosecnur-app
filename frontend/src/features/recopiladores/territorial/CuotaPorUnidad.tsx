@@ -33,11 +33,13 @@ type Props = {
   onFoco: (clave: string) => void;
   /** Quién lleva cada ficha (Entrega); sin ella, las fichas no dicen encuestador. */
   asignacion: AsignacionTerritorial | null;
+  /** Las fichas, zonas o sedes sin completar en el corte de Monitoreo. */
+  pendientes?: readonly string[];
 };
 
 const SIN_QUIEN: readonly string[] = [];
 
-export function CuotaPorUnidad({ campaignId, unidades, foco, onFoco, asignacion }: Props) {
+export function CuotaPorUnidad({ campaignId, unidades, foco, onFoco, asignacion, pendientes = SIN_QUIEN }: Props) {
   const quien = useMemo(() => encuestadoresPorUnidad(asignacion), [asignacion]);
   const quienDe = (f: FichaDeCuotas) => quien.get(f.unit_id) ?? SIN_QUIEN;
   const filas = unidades.unidades_cuota;
@@ -82,6 +84,7 @@ export function CuotaPorUnidad({ campaignId, unidades, foco, onFoco, asignacion 
         quienDe={asignacion ? quienDe : null}
         quienDeFicha={asignacion ? (id: string) => quien.get(id) ?? SIN_QUIEN : null}
         bloqueada={unidades.stale}
+        pendientes={pendientes}
       />
     </div>
   );
@@ -133,14 +136,17 @@ type DetalleProps = {
   quienDe: ((f: FichaDeCuotas) => readonly string[]) | null;
   quienDeFicha: ((id: string) => readonly string[]) | null;
   bloqueada: boolean;
+  /** Las fichas, zonas o sedes sin completar en el corte de Monitoreo. */
+  pendientes: readonly string[];
 };
 
-const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDeUnidad({ campaignId, unidad, fichas, centros, quienDe, quienDeFicha, bloqueada }, ref) {
+const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDeUnidad({ campaignId, unidad, fichas, centros, quienDe, quienDeFicha, bloqueada, pendientes }, ref) {
   const m = useMemo(() => matrizDeCuota(unidad), [unidad]);
   const mayor = Math.max(1, ...m.filas.flatMap((f) => f.celdas.map((n) => n ?? 0)));
   const nombre = nombreDeUnidad(unidad);
   const encuestas = fichas.reduce((s, f) => s + f.n, 0);
   const conGrupos = m.grupos.length > 0;
+  const abiertas = fichas.length ? fichas.filter((f) => pendientes.includes(f.unit_id)).length : pendientes.includes(unidad.id_zona) ? 1 : 0;
   return (
     <section ref={ref} className="rec-cpu-detalle" aria-label={`Cuota de ${nombre}`}>
       <header className="rec-cpu-detalle-cabeza">
@@ -153,16 +159,30 @@ const DetalleDeUnidad = forwardRef<HTMLElement, DetalleProps>(function DetalleDe
             {unidad.tipo_unidad === "sede" ? ", la cuota rige en toda la sede" : ""}
           </p>
         </span>
-        <GenerarEnFila
-          titulo={`Hoja de conteo de ${nombre}`}
-          formato="pdf"
-          articulo="la"
-          ariaLabel={`Hoja de conteo de ${nombre}`}
-          disabled={bloqueada}
-          generar={() => apiMaterialTerritorialPapel(campaignId, "conteo", { unidad: unidad.id_zona })}
-        >
-          <Printer size={13} aria-hidden /> Hoja de conteo
-        </GenerarEnFila>
+        <span className="rec-terr-conteo-botones">
+          {abiertas ? (
+            <GenerarEnFila
+              titulo={`Hojas de conteo pendientes de ${nombre}`}
+              formato="pdf"
+              articulo="las"
+              ariaLabel={`Hojas de conteo pendientes de ${nombre}`}
+              disabled={bloqueada}
+              generar={() => apiMaterialTerritorialPapel(campaignId, "conteo", { unidad: unidad.id_zona, alcance: "pendientes" })}
+            >
+              <Printer size={13} aria-hidden /> Pendientes ({formatoConteo(abiertas)})
+            </GenerarEnFila>
+          ) : null}
+          <GenerarEnFila
+            titulo={`Hoja de conteo de ${nombre}`}
+            formato="pdf"
+            articulo="la"
+            ariaLabel={`Hoja de conteo de ${nombre}`}
+            disabled={bloqueada}
+            generar={() => apiMaterialTerritorialPapel(campaignId, "conteo", { unidad: unidad.id_zona })}
+          >
+            <Printer size={13} aria-hidden /> Hoja de conteo
+          </GenerarEnFila>
+        </span>
       </header>
 
       <div className="rec-cpu-matriz-marco">

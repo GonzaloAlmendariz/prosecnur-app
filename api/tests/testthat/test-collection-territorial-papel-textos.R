@@ -15,6 +15,8 @@ test_that("encuestador, subtítulo de la UMP y pie sin punto medio", {
   expect_identical(.mtp_encuestador_rotulo("P844", ""), "P844")
   # El distrito va en su campo ("Distrito / departamento"); la banda lleva zona, manzana y encuestas.
   expect_identical(.mtp_subtitulo_ump("001", "0002", c(9L, 16L), "UMP 3"), "Zona 001, manzana 0002; encuestas 9 a 16; reemplaza a UMP 3")
+  # La zona se escribe como en la app y en la ficha: el código INEI "05500" es la zona 055.
+  expect_identical(.mtp_subtitulo_ump("05500", "0480", integer(0), NA), "Zona 055, manzana 0480")
   expect_identical(.mtp_subtitulo_ump("", "", c(1L, 8L), NA_character_), "Encuestas 1 a 8")
   expect_identical(.mtp_subtitulo_ump("", "", integer(0), NA_character_), "")
   expect_identical(.mtp_lugar("SAN JUAN DE LURIGANCHO", "LIMA"), "San Juan de Lurigancho, Lima")

@@ -24,6 +24,14 @@ const CORTE = {
 describe("Control › Subsanaciones", () => {
   const modelo = construirSubsanaciones(CORTE);
 
+  it("con cuotas y sin manzanas, la pestaña no se aplica; sin cuotas declaradas no se afirma", () => {
+    const vacio = { reason: "sin_cuotas", deficits: [], suggestions: [], applied: [] };
+    const por = (cuotas: unknown) => construirSubsanaciones({ operational_adjustments: vacio, cuotas } as unknown as MonitoreoTerritorialDashboard).sinManzanas;
+    expect(por({ kind: "cuotas" })).toBe(true);
+    expect(por(undefined)).toBe(false);
+    expect(modelo.sinManzanas).toBe(false);
+  });
+
   it("agrupa las celdas con déficit por UMP, las elegibles primero, sin las ya cubiertas", () => {
     expect(modelo.umps.map((item) => [item.ump, item.elegible, item.falta])).toEqual([["143", true, 1], ["96", false, 3]]);
     expect(modelo.umps[1].celdas).toEqual([{ texto: "hombre de 18 a 29 años", falta: 1 }, { texto: "mujer de 60 o más años", falta: 2 }]);

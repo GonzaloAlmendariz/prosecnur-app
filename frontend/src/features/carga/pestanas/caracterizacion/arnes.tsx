@@ -364,20 +364,38 @@ export function traspaso(instrumento: "local" | "needs_upload", basePrevia: bool
       instrument_needs_upload: instrumento === "needs_upload",
     },
     sources: [
-      { source_id: "fuente-1", label: "Encuesta telefónica", kind: "kobo", kobo_asset_uid: "aKobo1", validity: "status_column", counts: { processable: 310, total: 322 } },
+      { source_id: "fuente-1", label: "Encuesta telefónica", kind: "kobo", kobo_asset_uid: "aKobo1", validity: "monitoreo", counts: { processable: 310, total: 322 }, excluidas: [{ motivo: "Incompletas", respuestas: 12 }] },
     ],
     already_promoted: false,
     existing_base: basePrevia
       ? { present: true, nombre: "default", source_kind: "manual", is_territorial: false, n_filas: 322 }
       : { present: false },
     base_nombre_sugerido: "telefonica",
+    corte: "2026-10-05T18:00:00Z",
+    publicos: [
+      { actor_key: "docentes", actor: "Docentes", canales: ["Correo", "Teléfono"], respuestas: 60, efectivas: 52, excluidas: [{ motivo: "Parciales", respuestas: 8 }] },
+      { actor_key: "egresados", actor: "Egresados", canales: ["Correo"], respuestas: 113, efectivas: 112, excluidas: [{ motivo: "Rechazos", respuestas: 1 }] },
+    ],
   };
 }
+
+/** Un formulario publicado sin público declarado y ninguna asignación guardada. */
+export const PLAN_CON_UN_FORMULARIO = {
+  ok: true,
+  intake: { schema: "processing_intake/v1", processing_mode: "independent_siblings", family_id: null, revision: 0, entries: [] },
+  revisions: [{
+    revision_id: "rev-1", form_id: "form-1", form_name: "Autoevaluación", revision_no: 1, content_sha256: "x", xlsform_file_id: "f",
+    source: { kind: "xlsform" }, published_at: "2026-10-01T00:00:00Z", is_latest: true, available: true, blocking_reasons: [],
+  }],
+  validation: { valid: true, blockers: [], warnings: [], entries: [] },
+};
 
 export function rutasDeMonitoreo(familia: string, instrumento: "local" | "needs_upload", basePrevia = false): Ruta[] {
   return [
     ["GET", "/api/carga/monitoreo-handoff/status", traspaso(instrumento, basePrevia)],
+    ["GET", "/api/carga/monitoreo-handoff/diferencias", { ok: true, corte: "", pendiente: false, bases: [] }],
     ["GET", "/api/estudio/processing-suggestions", SUGERENCIAS(familia, familia === "acreditacion")],
+    ["GET", "/api/carga/processing-intake", PLAN_CON_UN_FORMULARIO],
   ];
 }
 

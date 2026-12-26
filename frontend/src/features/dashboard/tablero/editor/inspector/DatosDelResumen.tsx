@@ -42,7 +42,7 @@ function Indicador({ valor, variable, tablero, alCambiar }: { valor: string | un
   );
 }
 
-/** Panorama de públicos y Fortalezas y alertas: sus valores, en su propia sección de Datos. */
+/** Panorama de públicos y Puntajes extremos: sus valores, en su propia sección de Datos. */
 export function BateriaDelResumen({ bloque, tablero, fuente }: { bloque: Bloque; tablero: Tablero; fuente: ReadonlyMap<string, VariableDeFuente> }) {
   const c = bloque.consulta;
   if (!c) return null;
@@ -65,7 +65,7 @@ export function BateriaDelResumen({ bloque, tablero, fuente }: { bloque: Bloque;
   if (c.extremos) {
     const x = c.extremos;
     return (
-      <SeccionDelInspector icono={Target} titulo="Fortalezas y alertas" resumen={`${x.n} por columna`}>
+      <SeccionDelInspector icono={Target} titulo="Puntajes extremos" resumen={`${x.n} por columna`}>
         <CampoDeNumero
           rotulo="Preguntas por columna"
           valor={x.n}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonitoreoAssistedReviewCandidate, MonitoreoInternalQueryCase, MonitoreoInternalQueryIssue } from "../../../../../../api/client";
-import { avisoSinExplicacion, filasDeCola, filtrarCola, MAX_OPCIONES_VISIBLES, modeloDeDecision, payloadDeDecision, tipoInicial } from "./porResolverModelo";
+import { avisoSinExplicacion, filasDeCola, filtrarCola, MAX_OPCIONES_VISIBLES, modeloDeDecision, payloadDeDecision, payloadParaDeshacer, tipoInicial } from "./porResolverModelo";
 
 function candidato(parcial: Partial<MonitoreoAssistedReviewCandidate>): MonitoreoAssistedReviewCandidate {
   return {
@@ -48,6 +48,27 @@ describe("cola de Por resolver", () => {
     expect(filas[2].etiquetaDeTipo).toBe("Respuesta sin llave");
     expect(tipoInicial(filas)).toBe("fuera_base");
     expect(filtrarCola(filas, { tipo: "duplicado_caso", publico: null }).map((fila) => fila.responseId)).toEqual(["2"]);
+  });
+});
+
+describe("parciales y rechazos que ya cruzaron", () => {
+  it("van en su propio grupo y una decisión vacía del motor no es una decisión", () => {
+    const parcial = caso({ response_id: "7", platform_state: "Parcial", base_result: "Cruzó", assisted_review: { manual_decision: {} as never } });
+    const filas = filasDeCola([
+      issue({ response_id: "7", issue_type: "parcial_identificable", label: "Parcial identificable" }),
+      issue({ response_id: "8", issue_type: "rechazo_plataforma", label: "Rechazo de plataforma" }),
+    ], [parcial]);
+    expect(filas.map((fila) => [fila.etiquetaDeTipo, fila.grupo, fila.decision])).toEqual([
+      ["Respuestas parciales", "no_suma", null], ["Rechazos", "no_suma", null],
+    ]);
+    expect(payloadParaDeshacer(filas[0])).toBeNull();
+  });
+
+  it("una decisión guardada se deshace con el identificador de su respuesta", () => {
+    const decidida = caso({ assisted_review: { manual_decision: { response_id: "115118926233", action: "keep_excluded" } as never } });
+    const [fila] = filasDeCola([issue({ response_id: "115118926233" })], [decidida]);
+    expect(fila.decision).toBe("descartada");
+    expect(payloadParaDeshacer(fila)).toEqual({ response_id: "115118926233", action: "undo" });
   });
 });
 

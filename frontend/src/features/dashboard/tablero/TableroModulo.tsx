@@ -508,7 +508,6 @@ export default function TableroModulo() {
                 filtro={filtro}
                 rotulo={rotulo}
                 categoria={categoria}
-                casos={casosDeLaCabecera}
               />
             )}
           />

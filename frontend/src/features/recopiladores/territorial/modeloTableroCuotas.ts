@@ -5,7 +5,7 @@
 import type { AsignacionTerritorial, FichaDeCuotas, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { nombreDeUnidad } from "./modeloCuotas";
 import { fichasDeUnidad } from "./modeloMatrizDeCuota";
-import { estadoEnCampo, inicialesDe, tonoDeCodigo, type EstadoEnCampo, type TableroDeEntrega, type UmpDelTablero } from "./modeloTablero";
+import { estadoEnCampo, inicialesDe, tonosDelEquipo, type EstadoEnCampo, type TableroDeEntrega, type UmpDelTablero } from "./modeloTablero";
 
 const porNumero = new Intl.Collator("es-PE", { numeric: true, sensitivity: "base" });
 
@@ -21,6 +21,7 @@ export function armarTableroCuotas(
   estadoDeCampo: ReadonlyMap<string, string> = new Map(),
 ): { tablero: TableroDeEntrega; unidadDeFicha: UnidadDeFicha } | null {
   if (!unidades || unidades.kind !== "cuotas" || !unidades.fichas.length) return null;
+  const tonoDe = tonosDelEquipo(asignacion?.equipo ?? []);
   const nombres = new Map((asignacion?.equipo ?? []).map((e) => [e.codigo, e.nombre]));
   // Una ficha la lleva un encuestador: si la asignación trae varios, cuenta el primero (igual que la tabla).
   const codigoDe = new Map<string, string>();
@@ -38,7 +39,7 @@ export function armarTableroCuotas(
     return {
       unitId: f.unit_id,
       label: f.label,
-      tono: codigo ? tonoDeCodigo(codigo) : null,
+      tono: codigo ? tonoDe(codigo) : null,
       encuestador: codigo ? (nombres.get(codigo) || codigo) : null,
       codigo,
       enCampo: estado,
@@ -62,7 +63,7 @@ export function armarTableroCuotas(
       codigo: e.codigo,
       nombre: e.nombre || e.codigo,
       iniciales: inicialesDe(e.nombre, e.codigo),
-      tono: tonoDeCodigo(e.codigo),
+      tono: tonoDe(e.codigo),
       asignadas: cuenta.get(e.codigo) ?? 0,
     }))
     .sort((a, b) => b.asignadas - a.asignadas || porNumero.compare(a.nombre, b.nombre));

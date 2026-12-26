@@ -19,7 +19,7 @@ describe("Telefónica: las cinco etapas (ADR 0161)", () => {
     expect(SECCIONES_TELEFONICAS.map((s) => ({ id: s.id, label: s.label, tabs: (s.tabs ?? []).map((t) => [t.id, t.label]) }))).toEqual([
       { id: "preparacion", label: "Preparación", tabs: [["casos", "Casos"], ["operadores", "Operadores"], ["estados", "Estados del barrido"], ["plantilla", "Libro de barrido"], ["guion", "Guion de llamada"]] },
       { id: "revision", label: "Revisión", tabs: [["comprobaciones", "Comprobaciones"]] },
-      { id: "salida", label: "Salida a campo", tabs: [["asignacion", "Asignación a operadores"]] },
+      { id: "salida", label: "Salida a campo", tabs: [["asignacion", "Asignación a operadores"], ["entrega", "Entrega al equipo"]] },
       { id: "seguimiento", label: "Seguimiento", tabs: [["cortes", "Cortes de supervisión"], ["columnas", "Base del supervisor"]] },
       { id: "cierre", label: "Cierre", tabs: [["traspaso", "Traspaso a Monitoreo"]] },
     ]);

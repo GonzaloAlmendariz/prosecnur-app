@@ -427,7 +427,11 @@ function createProjectHosts({
         (response.body && typeof response.body.session_id === "string" ? response.body.session_id : "");
       if (!sid) throw new Error("El motor abrió el proyecto pero no devolvió la sesión.");
       entry.sid = sid;
-      entry.nombre = nombreDesdeApertura(filePath, response.body);
+      // Una copia automática se abre sobre su archivo original: ese es el que se guarda y el que va a recientes.
+      if (response.body && response.body.recuperado === true && typeof response.body.project_path === "string") {
+        entry.path = path.resolve(response.body.project_path);
+      }
+      entry.nombre = nombreDesdeApertura(entry.path, response.body);
       await leerIdentidad(entry);
     });
   }

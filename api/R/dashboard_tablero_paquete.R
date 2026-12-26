@@ -148,7 +148,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   "brecha", "calculo", "sentido", "filas", "porcentajes",
   # pregunta filtro con su subpregunta (dashboard_tablero_salto.R): consulta y resultado
   "salto", "subpregunta", "habilita", "habilitan", "fuera_del_salto", "texto_base",
-  # panorama de públicos y fortalezas y alertas (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R)
+  # panorama de públicos y puntajes extremos (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R)
   "panorama", "indicador", "referencia", "mediana", "bajo", "preguntas", "extremos", "altas", "bajas", "intermedias",
   # panorama de varios públicos (dashboard_tablero_comparar_bases.R)
   "publicos",

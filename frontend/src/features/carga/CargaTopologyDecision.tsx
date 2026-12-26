@@ -1,3 +1,4 @@
+import { RadioDeTarjeta } from "../../components/RadioDeTarjeta";
 import {
   Database,
   GitMerge,
@@ -74,8 +75,7 @@ export function CargaTopologyDecision({
         <legend>¿Cuántas bases organizará el estudio?</legend>
         <div className="pulso-carga-topology-mode-gallery">
           <label className={single ? "is-selected" : ""}>
-            <input
-              type="radio"
+            <RadioDeTarjeta
               name="carga-topology-mode"
               value="single"
               checked={single}
@@ -90,8 +90,7 @@ export function CargaTopologyDecision({
             </span>
           </label>
           <label className={resolution.mode === "multi" ? "is-selected" : ""}>
-            <input
-              type="radio"
+            <RadioDeTarjeta
               name="carga-topology-mode"
               value="multi"
               checked={resolution.mode === "multi"}
@@ -122,8 +121,7 @@ export function CargaTopologyDecision({
               const selected = strategy === key;
               return (
                 <label key={key} className={selected ? "is-selected" : ""}>
-                  <input
-                    type="radio"
+                  <RadioDeTarjeta
                     name="carga-topology-strategy"
                     value={key}
                     checked={selected}

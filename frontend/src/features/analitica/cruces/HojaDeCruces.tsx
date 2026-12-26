@@ -7,14 +7,15 @@
 // columna y el Total fijos, y lo que no es tabla (título, notas, leyenda) queda
 // fijo a la izquierda.
 
-import { useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 
 import type { CrucesPreviewTabla } from "../../../api/analitica";
 import type { ModoDeCifras } from "../tablas/vistaDeTablasStore";
 import { columnasDeCifras, lineasDeLeyenda } from "./crucesModelo";
+import type { CeldaMarcada } from "./diferenciasStore";
 import { TablaCruzada } from "./TablaCruzada";
 
-export function HojaDeCruces({ tabla, ponderado, cifras = "porcentaje", releyendo = false, maxLetras = 6 }: {
+export function HojaDeCruces({ tabla, ponderado, cifras = "porcentaje", releyendo = false, maxLetras = 6, marcada = null }: {
   tabla: CrucesPreviewTabla;
   ponderado: boolean;
   /** Qué cifras se leen en cada celda. */
@@ -23,7 +24,16 @@ export function HojaDeCruces({ tabla, ponderado, cifras = "porcentaje", releyend
   releyendo?: boolean;
   /** Con más columnas que esto, la regla compara cada una frente al resto (`significancia_regla.max_letras`). */
   maxLetras?: number;
+  /** La celda de la diferencia que se abrió desde la lista. */
+  marcada?: CeldaMarcada | null;
 }) {
+  // La celda marcada puede estar fuera de lo que la tabla muestra: se lleva a la vista, sin quedar bajo la cabecera fija.
+  const hoja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!marcada) return;
+    const celda = hoja.current?.querySelector<HTMLElement>('[data-marcada="si"]');
+    if (typeof celda?.scrollIntoView === "function") celda.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [marcada]);
   // La nota de letras de la tabla va en la leyenda, una vez, y no se repite en su pie.
   const nota = tabla.significancia?.nota ?? null;
   const estilo = { "--cruces-max": columnasDeCifras(tabla.cruces) } as CSSProperties;
@@ -34,6 +44,7 @@ export function HojaDeCruces({ tabla, ponderado, cifras = "porcentaje", releyend
 
   return (
     <div
+      ref={hoja}
       className="cruces-hoja"
       style={estilo}
       // C1: la tabla y la leyenda, cada una con el alto de su contenido.
@@ -42,7 +53,7 @@ export function HojaDeCruces({ tabla, ponderado, cifras = "porcentaje", releyend
       aria-busy={releyendo || undefined}
       data-releyendo={releyendo ? "" : undefined}
     >
-      <TablaCruzada tabla={tabla} cruces={tabla.cruces} ponderado={ponderado} notaComun={nota} cifras={cifras} />
+      <TablaCruzada tabla={tabla} cruces={tabla.cruces} ponderado={ponderado} notaComun={nota} cifras={cifras} marcada={marcada} />
       {leyenda.length > 0 ? (
         <div className="cruces-fijo cruces-leyenda">
           {leyenda.map((linea) => <p key={linea}>{linea}</p>)}

@@ -5,7 +5,7 @@ type Props = {
   codigo: string;
   onCodigo: (valor: string) => void;
   onGenerar: () => void;
-  /** Motivo compartido con los tres botones de formato: sin accesos preparados
+  /** Motivo compartido con el botón de imprimir: sin accesos preparados
       no hay enlace que meter en el QR. `null` cuando no hay bloqueo. */
   motivoBloqueo: string | null;
   /** Hay accesos preparados de los que copiar el enlace. */
@@ -27,16 +27,16 @@ type Props = {
  * las 700 líneas y corta en una rama de carga: aquí se puede renderizar y mirar
  * el markup de verdad, en vez de comprobar por grep que el control está escrito.
  *
- * Va separado de los tres botones de formato por una hairline a propósito. No es
- * un formato más del paquete: es una hoja que no se reparte, y si pareciera
- * parte del lote alguien la imprimiría con él.
+ * Va en su propio panel a propósito. No es un formato más del paquete: es una
+ * hoja que no se reparte, y si pareciera parte del lote alguien la imprimiría
+ * con él.
  */
 export function FichaPruebaControl({
   codigo, onCodigo, onGenerar, motivoBloqueo, listo, ocupado,
 }: Props) {
   const sinCodigo = !codigo.trim();
   return (
-    <label className="rec-prueba-campo">Ficha de prueba
+    <label className="rec-prueba-campo">Código
       <span className="rec-prueba-fila">
         <input
           value={codigo}

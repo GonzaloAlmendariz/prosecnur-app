@@ -1,6 +1,6 @@
 {
   "reglas-propias_adopta-sugerencia": {
-    "marcado": "af8fa42ff817e8c751e2779d0a647ca2ae3d99c389148fcec000bdadd0e59926",
+    "marcado": "a1b6dee9376c8620f15b137cc086547de3a71893411968963580190a2331e4c8",
     "pedidos": "42286bec2942abf589359be48a6e383d60a94428c4652773ece01bf10d86f639",
     "guardado": [
       "POST /api/validacion/v2/reglas_custom [base=default]\n{\"activa\":true,\"nombre\":\"Duplicados por documento\",\"tipo\":\"duplicados\",\"variables\":[\"dni\"],\"params\":{\"missing_key_policy\":\"ignore_missing\"},\"mensaje\":\"Documento repetido\",\"severidad\":\"advertencia\",\"hallazgo_kind\":\"caso_validar\",\"planned_action_type\":\"exclude_cases\",\"recommended_scope\":\"selected\",\"gate_expr\":\"\",\"gate_conditions\":[],\"origen\":\"sembrado\",\"semilla\":{\"origen\":\"procedencia\",\"porque\":\"La columna dni identifica a cada persona y tiene 3 repetidos.\",\"n_casos_afectados\":3}}"
@@ -15,7 +15,7 @@
     "pedidos": "ae363052c8035cb30707d01b2b3414969569948cca5f0aaf888a334ebeb52269"
   },
   "reglas-propias_edita-y-guarda": {
-    "marcado": "af8fa42ff817e8c751e2779d0a647ca2ae3d99c389148fcec000bdadd0e59926",
+    "marcado": "8e6a766b5a11af697831a9c6fd5ba42ba532a04215e484fe240304e77667ed87",
     "pedidos": "70dcf27e3fbfe790a603d3374b40db89b087e6ed04bd57c82d5b849f62605b11",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_001 [base=default]\n{\"id\":\"RC_001\",\"activa\":true,\"nombre\":\"Edad entre 16 y 25\",\"tipo\":\"rango_num\",\"variables\":[\"edad\"],\"params\":{\"min\":\"16\",\"max\":\"25\"},\"mensaje\":\"Edad fuera del rango del estudio\",\"severidad\":\"error\",\"hallazgo_kind\":\"inconsistencia_usuario\",\"planned_action_type\":\"ignore_rule\",\"recommended_scope\":\"single\",\"gate_expr\":\"\",\"gate_conditions\":[]}"
@@ -29,7 +29,7 @@
     ]
   },
   "reglas-propias_elimina": {
-    "marcado": "af8fa42ff817e8c751e2779d0a647ca2ae3d99c389148fcec000bdadd0e59926",
+    "marcado": "b605864c45582cd87cd81b8a355e1d4fe1d7bdc906fc6808da9fee25bfcc7db3",
     "pedidos": "aa31dc1c1a6e7bbeef864e080b5362b61c4506b3eb8dc23ee159402ed60c378b",
     "guardado": [
       "DELETE /api/validacion/v2/reglas_custom/RC_001 [base=default]\n"
@@ -40,7 +40,7 @@
     "pedidos": "5c0e487e3f2382031e2f0f93e2d09c9e00855cd38b121bda7941a84dc8cb79b1"
   },
   "reglas-propias_omite": {
-    "marcado": "af8fa42ff817e8c751e2779d0a647ca2ae3d99c389148fcec000bdadd0e59926",
+    "marcado": "7f8b917a4a7f8f5449de687b00cf780ba72e8786ae8a99bdd3f840202d7cc72e",
     "pedidos": "70dcf27e3fbfe790a603d3374b40db89b087e6ed04bd57c82d5b849f62605b11",
     "guardado": [
       "PUT /api/validacion/v2/reglas_custom/RC_001 [base=default]\n{\"activa\":false}"

@@ -22,6 +22,7 @@ import {
   PREVIEW_UNAVAILABLE,
 } from "../../../api/materialPreview";
 import type { CollectionStatePayload } from "../../../api/recopiladores";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Alert } from "../../../components/Alert";
 import { ArchivoLocal } from "../../../components/entregables/archivoLocal";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
@@ -63,7 +64,7 @@ function mensajeDe(e: unknown): string {
   if (e instanceof MaterialPreviewError && e.code === PREVIEW_UNAVAILABLE) {
     return "Este equipo no puede dibujar imágenes PNG, así que las fichas no se ven aquí; el PDF del lote sí se genera.";
   }
-  return e instanceof Error ? e.message.replace(/\s\u00b7\sE_[A-Z_]+$/, "") : "No se pudo dibujar la ficha.";
+  return mensajeDeError(e, "No se pudo dibujar la ficha.");
 }
 
 export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
@@ -149,13 +150,6 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
       className="rec-aul-fichas"
       data-qa-geometry-member
       aria-label="Fichas del lote"
-      actions={(
-        <>
-          <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
-            <FlaskConical size={14} aria-hidden /> Ficha de prueba
-          </PulsoButton>
-        </>
-      )}
     >
       <div className="rec-aul-fichas-barra">
         <GlidingRadioGroup
@@ -190,13 +184,16 @@ export function FichasDelLote({ payload, onIr, onIrAPaquetes }: Props) {
             <ChevronRight size={15} aria-hidden />
           </PulsoButton>
         </div>
+        <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquetes} disabled={!onIrAPaquetes}>
+          <FlaskConical size={14} aria-hidden /> Ficha de prueba
+        </PulsoButton>
       </div>
       {errores.length ? <Alert kind="warn">{errores[0].mensaje}</Alert> : null}
       {accesos.has("ejemplo") ? (
         <p className="rec-aul-nota">El QR de estas fichas es de ejemplo: los accesos no están preparados o sus enlaces son reservados.</p>
       ) : null}
       {accesos.has("sin_enlace") ? (
-        <p className="rec-aul-nota">Hay fichas cuyo acceso no tiene enlace, así que su QR no abre la encuesta; se revisa en Accesos, Vinculación.</p>
+        <p className="rec-aul-nota">Hay fichas cuyo acceso no tiene enlace, así que su QR no abre la encuesta; se revisa en Enlaces por aula.</p>
       ) : null}
       {actual.fichas.length ? (
         <ul

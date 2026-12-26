@@ -69,6 +69,7 @@
   tres <- if (completo) .cmail_trato_resolve(r$store, tpl, r$resolved)
   contacts <- NULL
   if (completo) {
+    r$resolved <- .cmail_resolved_reciben(sid, campaign, r$store, r$resolved)
     header <- .cmail_write_sm_contacts(file.path(work, "contactos_surveymonkey.csv"), tpl, r$store, r$resolved, tres)
     contacts <- list(header = header, rows = r$resolved$rows)
   }

@@ -135,6 +135,7 @@
   data_adapt_path <- file.path(s$dir, "downloads",
     sprintf("data_codificacion_%s.xlsx", uuid::UUIDgenerate()))
   openxlsx::write.xlsx(data_adapt_df, file = data_adapt_path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(data_adapt_path)
   # Capturar ahora: el analista puede cambiar la base activa mientras el
   # job trabaja. La finalización debe reemplazar la base que lanzó el job.
   target_base <- codif_source_active(sid)
@@ -194,6 +195,8 @@
     args = args,
     target_base = target_base,
     data_fid_partida = data_fid_partida,
+    # Los códigos de los que parte: los que se cambien mientras corre el trabajo no están en el resultado.
+    codigos = .codif_codigos_de((session_get(sid)$codif_por_base %||% list())[[target_base]]),
     avisos = list(
       sin_recodificar = sin_recod,
       omitidas = omitidas,

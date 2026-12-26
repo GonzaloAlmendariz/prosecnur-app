@@ -4452,7 +4452,7 @@
 .mon-profile-page.is-aulas-flow .aulas-efectiva-opciones {
   position: absolute; top: 100%; left: 0; z-index: 1400;
   margin: 4px 0 0; padding: 6px; max-height: 220px; overflow: auto;
-  min-width: 180px; list-style: none;
+  width: max-content; min-width: 180px; max-width: 224px; list-style: none;
   border: 1px solid var(--pulso-border); border-radius: 10px;
   background: var(--pulso-surface); box-shadow: var(--pulso-shadow-low);
   display: grid; gap: 2px; font-size: var(--aulas-sec);
@@ -4462,8 +4462,9 @@
 .mon-profile-page.is-aulas-flow .aulas-efectiva-opciones.es-arriba {
   top: auto; bottom: 100%; margin: 0 0 4px;
 }
-.mon-profile-page.is-aulas-flow .aulas-efectiva-opciones label {
-  display: flex; align-items: center; gap: 6px; cursor: pointer;
+/* Un valor largo parte en renglones: la lista cuelga de una columna angosta y lo cortaba. */
+.mon-profile-page.is-aulas-flow .aulas-efectiva-opciones .pulso-switch-field-label {
+  white-space: normal;
 }
 .mon-profile-page.is-aulas-flow .aulas-efectiva-quitar {
   height: 28px; width: 28px; display: grid; place-items: center;

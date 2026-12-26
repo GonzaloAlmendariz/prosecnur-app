@@ -26,6 +26,12 @@ import { modoDeLaFila } from "../../actualizar/ActualizarFuente";
 import { importedAtLabel } from "../../surveymonkey/smBasesModel";
 import { etiquetaDeBase, type BaseDeLaColeccion, type FuenteDeBase, type HijaDeBase } from "./basesModel";
 import { resumenDeIntegracion } from "./integracionModel";
+import { apiCargaMonitoreoHandoffPromote } from "../../../../api/xlsformEditor";
+import type { BaseFrenteAlCorte } from "../../../../api/cargaCorteMonitoreo";
+import { pedirConfirmacionDeCarga } from "../ConfirmarAccionDeCarga";
+import { confirmacionDeTraer } from "../traerTrabajoDeCampo";
+import { CorteDeMonitoreo } from "./CorteDeMonitoreo";
+import type { CorteDeMonitoreoLeido } from "./useCorteDeMonitoreo";
 import { ArchivoEnUnaLinea } from "./ArchivoEnUnaLinea";
 import { ResumenDeIntegracionVista } from "./ResumenDeIntegracionVista";
 import { ID_INSPECTOR_DE_BASE } from "./TarjetaDeBase";
@@ -46,6 +52,8 @@ export type InspectorDeBaseProps = {
   onCambiarFuente: (() => void) | null;
   /** Abre "Actualizar" de la fuente (`panel=actualizar-fuente&foco=<base>`). */
   onActualizar: () => void;
+  /** La base frente al corte vigente de Monitoreo. */
+  corte: CorteDeMonitoreoLeido;
   /** Con una base: el aviso del enlace con la revisión publicada. */
   avisoDelFormulario?: ReactNode;
   /** Con una base y el mapeo de códigos sin confirmar, la base preparada todavía no se descarga. */
@@ -119,6 +127,7 @@ export function InspectorDeBase({
   onAgregarFuente,
   onCambiarFuente,
   onActualizar,
+  corte,
   avisoDelFormulario,
   descargable,
   errorDeLectura,
@@ -153,6 +162,20 @@ export function InspectorDeBase({
       setTrabajando(false);
     }
   };
+
+  const traerElCorte = async (comparada: BaseFrenteAlCorte) => {
+    const confirmada = await pedirConfirmacionDeCarga(confirmacionDeTraer({
+      fuente: "",
+      procesables: comparada.corteRespuestas,
+      filasDeLaBaseActual: comparada.respuestas,
+    }));
+    if (!confirmada) return;
+    await correr(async () => {
+      await apiCargaMonitoreoHandoffPromote(comparada.sourceId ? { source_id: comparada.sourceId } : {});
+      return apiEstudioGet();
+    }, () => undefined);
+  };
+  const comparable = !hija && Boolean(corte.comparacion?.pendiente || corte.comparacion?.bases.some((b) => b.base === base.nombre));
 
   // Lo que cambia los datos de la fuente. Solo existe para una base de una
   // fuente: "Nueva versión" de las respuestas, "Reemplazar archivos" (formulario
@@ -283,6 +306,12 @@ export function InspectorDeBase({
             ) : null}
           </Bloque>
         )}
+
+        {comparable ? (
+          <Bloque id={`${ID_INSPECTOR_DE_BASE}-corte`} titulo="Corte de Monitoreo">
+            <CorteDeMonitoreo base={base.nombre} etiqueta={etiqueta} leido={corte} ocupado={ocupado} onActualizar={(c) => void traerElCorte(c)} />
+          </Bloque>
+        ) : null}
 
         {integracion ? (
           <Bloque id={`${ID_INSPECTOR_DE_BASE}-union`} titulo="Cómo se unieron">

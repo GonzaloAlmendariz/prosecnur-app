@@ -1,0 +1,50 @@
+/* Traslado de Monitoreo a Procesamiento. Sin `.pulso-carga-frame`: la ventana se dibuja fuera de la página. */
+.carga-traslado {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--pulso-border);
+}
+.carga-traslado > header,
+.carga-traslado > footer,
+.carga-traslado-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.carga-traslado h3 {
+  margin: 2px 0 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.carga-traslado > header span,
+.carga-traslado-notas,
+.carga-traslado-lectura {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+.carga-traslado-notas {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 260px;
+}
+.carga-traslado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.carga-traslado td .pulso-select-trigger {
+  margin-block: 3px;
+}
+.carga-traslado-publico {
+  display: grid;
+  gap: 2px;
+}
+.carga-traslado-publico small {
+  color: var(--pulso-danger-fg);
+  white-space: normal;
+}

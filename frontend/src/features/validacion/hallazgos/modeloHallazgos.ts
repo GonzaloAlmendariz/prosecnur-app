@@ -158,6 +158,8 @@ export type ElementoDeCola = {
   noAplicable: boolean;
   /** Casos que la regla marca hoy y no cubre la decisión congelada. */
   nCasosNuevos: number;
+  /** Las otras reglas que marcan los mismos valores y van en este hallazgo. */
+  coincidentes: { id: string; nombre: string }[];
 };
 
 function esCasiIguales(narrativa: NarrativaDeRegla, item: LimpiezaQueueItem): boolean {
@@ -196,8 +198,17 @@ export function elementosDeCola(data: LimpiezaSummary | null, ahora: Date = new 
       tratamiento: lista ? tratamientoHecho(lista.action_type) : null,
       noAplicable: lista ? normalizarAplicabilidad(lista).aplicable === false : false,
       nCasosNuevos: seguimiento?.casos_nuevos?.length ?? 0,
+      coincidentes: (item.reglas_coincidentes ?? []).map((r) => ({ id: r.source_id, nombre: r.nombre_regla || r.source_id })),
     };
   });
+}
+
+/** Cada regla con casos y su hallazgo; las que van dentro de otro conservan su nombre. */
+export function hallazgosPorRegla(elementos: readonly ElementoDeCola[]): Map<string, ElementoDeCola> {
+  return new Map(elementos.flatMap((e) => [
+    [e.id, e] as const,
+    ...e.coincidentes.map((c) => [c.id, { ...e, nombre: c.nombre }] as const),
+  ]));
 }
 
 export type PestanaDeCola = "por-decidir" | "decididos";
@@ -254,7 +265,7 @@ export function vistaDeCola(
 /** El hallazgo abierto: el del foco si está en la cola; si no, el primero por decidir; si no, el primero. */
 export function hallazgoElegido(elementos: readonly ElementoDeCola[], foco: string | null): ElementoDeCola | null {
   if (foco) {
-    const delFoco = elementos.find((e) => e.id === foco);
+    const delFoco = elementos.find((e) => e.id === foco) ?? elementos.find((e) => e.coincidentes.some((c) => c.id === foco));
     if (delFoco) return delFoco;
   }
   const pendientes = elementos.filter((e) => e.pendiente).sort(porCasos);
@@ -572,12 +583,17 @@ function listaDeRol(valor: string | Array<string | null> | null | undefined): st
   return (Array.isArray(valor) ? valor : [valor]).filter((v): v is string => typeof v === "string" && v.trim() !== "");
 }
 
+/** "No (código 2)": entre paréntesis y sin la palabra, el código se leía como una cantidad de casos. */
+export function conCodigo(etiqueta: string, codigo: string): string {
+  return `${etiqueta} (código ${codigo})`;
+}
+
 /** Lo que se escribe de un valor crudo de la base: la etiqueta de su opción si la hay, o el valor; vacío es "Vacía". */
 export function valorEscrito(crudo: unknown, etiquetas: Record<string, string | null> | null | undefined): string {
   if (crudo === null || crudo === undefined || crudo === "" || crudo === "NA") return "Vacía";
   const texto = typeof crudo === "number" ? (Number.isInteger(crudo) ? formatoConteo(crudo) : formatoDecimal(crudo, 2)) : String(crudo);
   const etiqueta = etiquetas?.[String(crudo)];
-  return etiqueta ? `${etiqueta} (${String(crudo)})` : texto;
+  return etiqueta ? conCodigo(etiqueta, String(crudo)) : texto;
 }
 
 /**
@@ -1082,17 +1098,17 @@ export function respondidasDeSeccion(seccion: SeccionDelCaso): string {
 /** El valor de una respuesta del caso como se lee, con su estado cuando está vacía. */
 export function valorDeRespuesta(v: VariableDelCaso): string {
   if (v.opciones.length) {
-    return v.opciones.map((o) => (o.etiqueta && o.etiqueta.toLowerCase() !== o.codigo.toLowerCase() ? `${o.etiqueta} (${o.codigo})` : o.etiqueta ?? o.codigo)).join(", ");
+    return v.opciones.map((o) => (o.etiqueta && o.etiqueta.toLowerCase() !== o.codigo.toLowerCase() ? conCodigo(o.etiqueta, o.codigo) : o.etiqueta ?? o.codigo)).join(", ");
   }
   if (v.valor === null) {
     if (v.estado === "vacia_por_salto") return "No le correspondía";
     if (v.estado === "relevancia_indeterminada") return "Vacía, sin saber si le correspondía";
     return "Vacía";
   }
-  if (v.especial) return `${v.especial_etiqueta ?? "Código especial"} (${v.valor})`;
+  if (v.especial) return v.especial_etiqueta ? conCodigo(v.especial_etiqueta, v.valor) : `Código especial ${v.valor}`;
   // La etiqueta lleva el código detrás, salvo que diga lo mismo ("Sur" y "sur").
   if (!v.valor_etiqueta || v.valor_etiqueta.toLowerCase() === v.valor.toLowerCase()) return v.valor_etiqueta ?? v.valor;
-  return `${v.valor_etiqueta} (${v.valor})`;
+  return conCodigo(v.valor_etiqueta, v.valor);
 }
 
 /** Las secciones con alguna pregunta de los hallazgos del caso: las que el panel enseña primero. */

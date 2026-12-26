@@ -8,7 +8,7 @@
 import { useCallback, useState } from "react";
 
 import type { EstadoDeLaRuta } from "../../../api/mailchimpRuta";
-import { apiSincronizarRespuestas, normalizeResultado } from "../../../api/mailchimpSync";
+import { apiSincronizarRespuestas, normalizeResultado, type ResultadoDeSincronizacion } from "../../../api/mailchimpSync";
 import { esperarTrabajo, type AvanceDeTrabajo } from "./mailchimpTrabajo";
 import { mensajeDeError } from "./mailchimpPorApiModel";
 import { guardarEleccion, leerEleccion } from "./sincronizacionModel";
@@ -34,18 +34,21 @@ export function useQuienRespondioAlDia(estado: EstadoDeLaRuta | null, onActualiz
   const [error, setError] = useState("");
   /** Lo que la última lectura no pudo cruzar (otras rondas o canales): quien respondió ahí puede recibir el correo. */
   const [aviso, setAviso] = useState("");
-  const actualizar = useCallback(async (): Promise<boolean> => {
+  const [resultado, setResultado] = useState<ResultadoDeSincronizacion | null>(null);
+  const actualizar = useCallback(async (opciones: { archivar?: boolean } = {}): Promise<boolean> => {
     if (!estado) return false;
     const p = paraActualizar(estado);
     if (!p.puede) { setError(p.motivo); return false; }
-    setAvance(null); setError(""); setAviso("");
+    const archivar = opciones.archivar ?? p.archivar;
+    setAvance(null); setError(""); setAviso(""); setResultado(null);
     try {
       const { job_id } = await apiSincronizarRespuestas({
-        campaign_id: estado.campaign_id, survey_id: p.survey_id, list_id: p.list_id, tag: p.tag, archivar: p.archivar,
+        campaign_id: estado.campaign_id, survey_id: p.survey_id, list_id: p.list_id, tag: p.tag, archivar,
       });
-      const resultado = normalizeResultado(await esperarTrabajo(job_id, setAvance));
-      setAviso(resultado.aviso_otras_rondas);
-      guardarEleccion(estado.campaign_id, { survey_id: estado.encuesta.plataforma === "kobo" ? "" : p.survey_id, list_id: p.list_id, tag: p.tag, archivar: p.archivar });
+      const leido = normalizeResultado(await esperarTrabajo(job_id, setAvance));
+      setResultado(leido);
+      setAviso(leido.aviso_otras_rondas);
+      guardarEleccion(estado.campaign_id, { survey_id: estado.encuesta.plataforma === "kobo" ? "" : p.survey_id, list_id: p.list_id, tag: p.tag, archivar });
       onActualizado();
       return true;
     } catch (e) {
@@ -55,5 +58,5 @@ export function useQuienRespondioAlDia(estado: EstadoDeLaRuta | null, onActualiz
       setAvance(undefined);
     }
   }, [estado, onActualizado]);
-  return { actualizando: avance !== undefined, avance: avance ?? null, error, aviso, actualizar };
+  return { actualizando: avance !== undefined, avance: avance ?? null, error, aviso, resultado, actualizar };
 }

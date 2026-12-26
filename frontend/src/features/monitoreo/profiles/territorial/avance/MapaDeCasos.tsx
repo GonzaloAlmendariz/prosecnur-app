@@ -1,3 +1,4 @@
+import { AvanceDeMapas } from "../../../../hojasRuta/mapa/AvanceDeMapas";
 import { useMemo, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { Termino } from "../../../../../components/Termino";
@@ -141,6 +142,7 @@ export function MapaDeCasos({ cuotas, validacion }: { cuotas: AvancePorZona; val
               </button>
             ))}
           </span>
+          <AvanceDeMapas />
           <span>Límites: IMP PlanMet 2040.{calles.atribucion ? ` Vías: ${calles.atribucion.replace(/^vías /, "")}.` : ""}</span>
         </footer>
       </div>

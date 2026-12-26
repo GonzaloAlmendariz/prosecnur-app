@@ -66,6 +66,8 @@ export function casosDeCola(filas: readonly Fila[]): CasoDeCola[] {
       numTelefonos: entero(fila.NumTelefonos),
       telefonosIntentados: opcional(fila, "TelefonosIntentados"),
       origen: opcional(fila, "Origen"),
+      fechaRellamada: opcional(fila, "FechaRellamada"),
+      horaRellamada: opcional(fila, "HoraRellamada"),
     }))
     .filter((caso) => caso.codigo);
 }

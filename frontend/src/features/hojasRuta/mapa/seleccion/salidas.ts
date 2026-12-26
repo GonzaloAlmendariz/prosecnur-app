@@ -1,10 +1,8 @@
 import type { HojasRutaWorkspaceOutputs, SelectedBlock } from "../../../../api/hojasRuta";
-import { codigoDeUmp } from "../../seleccion/revisionMarco";
-
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 /**
  * Salidas de Selección en la página del lienzo (U10): qué falta para entregar,
- * qué titulares se ofrecen para reemplazos puntuales y cómo se rotula un archivo.
+ * qué trae el paquete y cómo se rotula un archivo.
  */
 
 export type PasoListo = { id: "territorio" | "poblacion" | "cuotas" | "manzanas"; label: string; ok: boolean; detalle: string };
@@ -19,28 +17,6 @@ export function pasosDeEntrega(distritos: number, salidas: HojasRutaWorkspaceOut
 }
 
 export const listoParaEntregar = (pasos: readonly PasoListo[]) => pasos.every((p) => p.ok);
-
-export type Candidata = { id: string; codigo: string; distrito: string; zona: string; elegida: boolean };
-
-const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("es-PE");
-/** Cada palabra de la búsqueda (ya normalizada) tiene que aparecer, en cualquier orden. */
-const coincideTodo = (texto: string, q: string) => {
-  const t = normalizar(texto);
-  return q.split(/\s+/).every((p) => t.includes(p));
-};
-
-/** Titulares para reemplazos puntuales: las elegidas primero, luego las que coinciden, con tope. */
-export function candidatasDeReemplazo(titulares: readonly SelectedBlock[], busqueda: string, elegidas: readonly string[], tope = 12): { filas: Candidata[]; coincidencias: number } {
-  const q = normalizar(busqueda.trim());
-  const set = new Set(elegidas);
-  const fila = (b: SelectedBlock): Candidata => ({ id: b.id_manzana, codigo: codigoDeUmp(b), distrito: b.distrito, zona: b.zona, elegida: set.has(b.id_manzana) });
-  const primero = titulares.filter((b) => set.has(b.id_manzana)).map(fila);
-  if (!q) return { filas: primero, coincidencias: 0 };
-  const resto = titulares.filter((b) => !set.has(b.id_manzana) && coincideTodo(`${codigoDeUmp(b)} ${b.distrito} ${b.zona} ${b.id_manzana}`, q));
-  return { filas: [...primero, ...resto.slice(0, tope).map(fila)], coincidencias: resto.length };
-}
-
-export const alternarId = (lista: readonly string[], id: string) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id]);
 
 export function pesoLegible(bytes: number): string {
   if (!(bytes > 0)) return "";
@@ -72,9 +48,3 @@ export function conteosPorDistrito(titulares: readonly SelectedBlock[], reemplaz
   for (const b of reemplazos) fila(b).reemplazos += 1;
   return [...out.values()].map((f) => ({ ubigeo: f.ubigeo, distrito: f.distrito, titulares: f.titulares, reemplazos: f.reemplazos, zonas: f.zonas.size }));
 }
-
-/**
- * Titulares que conviene revisar para un reemplazo puntual (B22): las que el marco
- * registra sin viviendas. Es una sugerencia; quien decide es el equipo de campo.
- */
-export const sugeridasParaReemplazo = (titulares: readonly SelectedBlock[]) => titulares.filter((b) => Number(b.viviendas || 0) === 0).map((b) => b.id_manzana);

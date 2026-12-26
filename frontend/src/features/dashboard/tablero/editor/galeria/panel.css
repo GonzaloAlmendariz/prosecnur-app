@@ -157,6 +157,8 @@
 }
 
 .tablero-gal-mini-caja {
+  /* El mismo acento que el bloque tendrá en la página (`lector/publicado/formatos.css`). */
+  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
   position: absolute;
   top: 0;
   left: 0;

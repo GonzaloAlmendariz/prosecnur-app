@@ -63,12 +63,12 @@ export async function traerTrabajoDeCampo({
 }) {
   if (
     !handoffStatus
-    || (monitoringProfile !== "telefonico" && monitoringProfile !== "territorial")
+    || (monitoringProfile !== "telefonico" && monitoringProfile !== "territorial" && monitoringProfile !== "aulas")
   ) return;
   const selectedSource = handoffStatus.sources?.find(
     (source) => source.source_id === selectedMonitoringSourceId,
   );
-  if (monitoringProfile === "telefonico" && handoffStatus.sources?.length && !selectedSource) {
+  if (monitoringProfile !== "territorial" && handoffStatus.sources?.length && !selectedSource) {
     setError("Selecciona una fuente de Monitoreo antes de traerla a Procesamiento.");
     return;
   }
@@ -98,9 +98,8 @@ export async function traerTrabajoDeCampo({
       fr.validada != null ? `${nf(fr.validada)} validadas` : null,
       fr.revision ? `${nf(fr.revision)} en revisión` : null,
     ].filter(Boolean).join(", ");
-    const excluidas = fr.no_defendible_excluidos
-      ? ` ${nf(fr.no_defendible_excluidos)} excluidas por no defendibles.`
-      : "";
+    const fuera = fr.no_defendible_excluidos ?? (result.excluidas ?? []).reduce((n, e) => n + e.respuestas, 0);
+    const excluidas = fuera ? ` ${nf(fuera)} quedaron fuera porque no cuentan en Monitoreo.` : "";
     setHandoffMessage(
       `${nf(traidas)} respuestas traídas${desglose ? ` (${desglose})` : ""}.${excluidas} Ya puedes validar y codificar.`,
     );

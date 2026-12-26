@@ -4,6 +4,7 @@
 
 import { apiFetch, downloadFailedMessage, handle, headers } from "./core";
 import { camposDeEntregable, type CamposDeEntregable } from "./jobs";
+import { normalizarCambiosDeCodigos, type CambiosDeCodigos } from "./codificacionCambios";
 import type { CodifAplicarAvisos, CodifSinRecodificar } from "./codificacion";
 import { normalizeCodifAplicarAvisos, normalizeCodifAvisoFuente, normalizeCodifMotivoOmision } from "./codificacion";
 
@@ -92,16 +93,19 @@ export type PlanAdaptacion = {
   };
   /** La base cambió después de la última adaptación: hay que volver a adaptar. */
   respuestas_cambiaron?: boolean;
+  /** Preguntas cuyos códigos cambiaron después de aplicarlos. */
+  cambios?: CambiosDeCodigos;
 };
 
 export async function apiCodifPlanAdaptacion(): Promise<PlanAdaptacion> {
-  const plan = await handle<PlanAdaptacion>(
+  const plan = await handle<PlanAdaptacion & { cambios_de_codigos?: unknown }>(
     await apiFetch("/api/codificacion/plan-adaptacion", { headers: headers() })
   );
   const preguntas: PlanPregunta[] = Array.isArray(plan.preguntas) ? plan.preguntas : [];
   const cambiaron: unknown = plan.respuestas_cambiaron;
   return {
     ...plan,
+    cambios: normalizarCambiosDeCodigos(plan.cambios_de_codigos),
     respuestas_cambiaron: (Array.isArray(cambiaron) ? cambiaron[0] : cambiaron) === true,
     preguntas: preguntas.map((p) => ({
       ...p,

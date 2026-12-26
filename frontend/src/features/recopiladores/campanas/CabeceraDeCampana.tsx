@@ -10,7 +10,7 @@ import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { ControlDeCierreProps } from "./ControlDeCierre";
 import { MenuDeCampana } from "./MenuDeCampana";
 import { ROTULO_DEL_TIPO } from "./modeloRegistro";
-import { ICONO_DEL_TIPO } from "./TarjetaDeCampana";
+import { ICONO_DEL_TIPO } from "./tiposDeCampana";
 import "./campanas.css";
 import "./nombreUnico.css";
 

@@ -23,7 +23,7 @@ const CORTE = construirCorte({ ingesta: 10, procesable: 10, oficial: 10, meta: 1
 const REPORTS = {
   production_annulments: {
     responsibles: [
-      { key: "p316", label: "P316 · Huanca Criollo Daniel", pulso_code: "P316", responses: 42, advance_valid_responses: 38, umps: 6, districts: "Cercado", status: "activo", latest_activity: "2026-11-15" },
+      { key: "p316", label: "P316 · Huanca Criollo Daniel", pulso_code: "P316", responses: 42, advance_valid_responses: 38, umps: 6, umps_con_casos: 3, districts: "Cercado", status: "activo", latest_activity: "2026-11-15" },
       { key: "p402", label: "P402 · Quispe Mamani Rosa", pulso_code: "P402", responses: 7, advance_valid_responses: null, umps: 1, districts: "", status: "activo", latest_activity: "" },
     ],
   },
@@ -129,10 +129,12 @@ describe("Avance › Salidas: la fila entera elige su vista previa (M15)", () =>
 describe("modelos de la vista por salida", () => {
   it("producción por encuestador: código y nombre aparte, sin cero inventado y sin total", () => {
     const tabla = tablaTerritorialDeProduccion(REPORTS);
-    expect(tabla?.cabecera).toEqual(["Código", "Encuestador", "Recibidas", "Efectivas", "UMP"]);
+    expect(tabla?.cabecera).toEqual(["Código", "Encuestador", "Recibidas", "Efectivas", "UMP asignadas", "UMP con entrevistas"]);
     expect(tabla?.total).toBeUndefined();
     const celdas = tabla?.filas.map((fila) => fila.celdas);
-    expect(celdas).toContainEqual(["P402", "Quispe Mamani Rosa", "7", "—", "1"]);
+    expect(celdas).toContainEqual(["P402", "Quispe Mamani Rosa", "7", "—", "1", "—"]);
+    // UMP asignadas y UMP con entrevistas no son la misma cifra: 6 a cargo, 3 trabajadas.
+    expect(celdas).toContainEqual(["P316", "Huanca Criollo Daniel", "42", "38", "6", "3"]);
     expect(tablaTerritorialDeProduccion(null)).toBeNull();
   });
 

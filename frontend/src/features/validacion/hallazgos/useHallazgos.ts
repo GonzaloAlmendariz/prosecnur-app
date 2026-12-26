@@ -32,6 +32,7 @@ import {
   type CatalogoDeHallazgos,
   type EfectoDeDecision,
 } from "../../../api/validacionAuditoria";
+import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { useJob } from "../../../hooks/useJob";
 import { conModificador } from "../../../lib/teclado";
 import { relationalBaseKey, useValidacionStore } from "../store";
@@ -149,6 +150,12 @@ export function useHallazgos({ foco, onElegir }: {
   useEffect(() => {
     setDecisionAbierta(decisiones[0]?.id ?? NEW_DECISION);
   }, [elegidoId, decisiones]);
+  // Deshacer desde otra pestaña de Validación: esta ya no está, y se vuelve a leer la que esté abierta.
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => { montado.current = false; };
+  }, []);
   const decision = decisiones.find((d) => d.id === decisionAbierta) ?? null;
 
   // Los casos del hallazgo abierto.
@@ -263,6 +270,20 @@ export function useHallazgos({ foco, onElegir }: {
     if (siguiente) onElegir(siguiente.id);
   }, [elementos, elegidoId, onElegir]);
 
+  // Deshacer devuelve la decisión que había, con sus casos, o quita la que se acaba de crear.
+  const avisar = useCallback((mensaje: string, id: string, previa: LimpiezaDecision | undefined) => {
+    avisarConDeshacer(mensaje, async () => {
+      if (previa) {
+        const action_params = Array.isArray(previa.action_params) ? {} : previa.action_params;
+        await apiV2LimpiezaDecisionSave({ ...previa, action_params, restaurar: true }, baseNombre);
+      }
+      else await apiV2LimpiezaDecisionDelete(id, baseNombre);
+      if (!montado.current) return useValidacionStore.getState().bumpVersion();
+      setAviso("");
+      return recargar({ silenciosa: true });
+    });
+  }, [baseNombre, recargar]);
+
   const guardar = useCallback(
     async (estado: "ready" | "draft", { avanzar = true }: { avanzar?: boolean } = {}) => {
       if (!elegidoId) return;
@@ -284,23 +305,28 @@ export function useHallazgos({ foco, onElegir }: {
             })
           : buildDecisionPayload({ form, status: estado, sourceId: elegidoId, sourceType });
         const respuesta = await apiV2LimpiezaDecisionSave(cuerpo, baseNombre);
-        setDecisionAbierta(respuesta.decision.id);
+        const guardada = respuesta.decision.id;
+        const previa = decisiones.find((d) => d.id === guardada);
+        setDecisionAbierta(guardada);
         const siguiente = (estado === "ready" || enFicha) && avanzar ? siguientePorDecidir(elementos, elegidoId) : null;
         await recargar({ silenciosa: true });
         if (enFicha) {
           const n = cuerpo.target_case_ids.length;
-          setAviso(`${n} ${n === 1 ? "caso quedó pendiente" : "casos quedaron pendientes"} de la ficha física.`);
           if (siguiente) onElegir(siguiente.id);
-        } else if (estado === "draft") setAviso("Borrador guardado.");
-        else if (siguiente) onElegir(siguiente.id);
-        else if (estado === "ready") setAviso("Decisión guardada. No quedan hallazgos por decidir.");
+          avisar(`${n} ${n === 1 ? "caso quedó pendiente" : "casos quedaron pendientes"} de la ficha física`, guardada, previa);
+        } else {
+          if (estado === "ready" && siguiente) onElegir(siguiente.id);
+          else if (estado === "ready") setAviso("No quedan hallazgos por decidir.");
+          const nombre = elementos.find((e) => e.id === elegidoId)?.nombre;
+          avisar(`${estado === "draft" ? "Borrador guardado" : "Decisión guardada"}${nombre ? `: ${nombre}` : ""}`, guardada, previa);
+        }
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setGuardando(false);
       }
     },
-    [baseNombre, elegidoId, elementos, enFicha, filasDeCasos, form, item?.source_type, onElegir, recargar],
+    [avisar, baseNombre, decisiones, elegidoId, elementos, enFicha, filasDeCasos, form, item?.source_type, onElegir, recargar],
   );
 
   /** Vuelve a guardar una decisión lista sumando los casos que la regla marca hoy (D-F2). */
@@ -325,14 +351,14 @@ export function useHallazgos({ foco, onElegir }: {
         };
         await apiV2LimpiezaDecisionSave(cuerpo, baseNombre);
         await recargar({ silenciosa: true });
-        setAviso("La decisión ahora cubre los casos nuevos.");
+        avisar("La decisión ahora cubre los casos nuevos", d.id, d);
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setGuardando(false);
       }
     },
-    [baseNombre, recargar],
+    [avisar, baseNombre, recargar],
   );
 
   const eliminar = useCallback(
@@ -344,14 +370,14 @@ export function useHallazgos({ foco, onElegir }: {
         await apiV2LimpiezaDecisionDelete(d.id, baseNombre);
         setDecisionAbierta(NEW_DECISION);
         await recargar({ silenciosa: true });
-        setAviso("Decisión eliminada.");
+        avisar("Decisión eliminada", d.id, d);
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setGuardando(false);
       }
     },
-    [baseNombre, recargar],
+    [avisar, baseNombre, recargar],
   );
 
   const auditar = useCallback(async () => {

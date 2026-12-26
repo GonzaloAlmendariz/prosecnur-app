@@ -4,7 +4,7 @@
 // Es la barra de módulo de la app (`ModuleCommandBar`), no un chrome propio:
 // - a la izquierda, las migas (volver a Campañas, tipo, nombre y menú, que lleva "Marcar como cerrada");
 // - al centro, las secciones (`SectionPillbar`, navegación de ruta con `aria-current`), que arma el shell;
-// - a la derecha, "Actualizar".
+// - a la derecha, "Ver cómo funciona" (ADR 0167) y "Actualizar".
 //
 // Decisión de Gonzalo (09-12, auditoría M1): el chip de origen y el estado de lo que se entrega a
 // Monitoreo ya no van aquí; van en la cabecera de la primera pestaña de cada sección (`CabeceraDeMaterial`).
@@ -14,15 +14,22 @@
 // se toma siempre sobre la barra en una fila y el cambio se aplica al cuadro siguiente: así no oscila ni
 // dispara el aviso de bucle del ResizeObserver.
 
-import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
-import { RefreshCw } from "../../../vendor/lucide-react";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { RecorridoGuiado } from "../../../components/recorrido/RecorridoGuiado";
+import { CircleHelp, RefreshCw } from "../../../vendor/lucide-react";
 import { useDensidadDelChrome } from "../useDensidadDelChrome";
 import { necesitaDosFilas, type MedidaDeCaja } from "./filasDeLaBarra";
+import { recorridoDeCampana, type TipoConRecorrido } from "./recorridoDeCampana";
 import "./barraDeCampana.css";
 
 export type BarraDeCampanaProps = {
+  /** Tipo de la campaña: con él, la barra ofrece "Ver cómo funciona". */
+  tipo?: TipoConRecorrido;
+  /** Etapa abierta: el recorrido habla de sus pestañas. */
+  etapa?: string;
   /** Volver a la lista, tipo, nombre y menú de la campaña (`CabeceraDeCampana`, la arma MaterialCampoShell). */
   cabecera?: ReactNode;
   /**
@@ -57,6 +64,8 @@ function ajustarFilas(nodo: HTMLElement): boolean {
 }
 
 export function BarraDeCampana({
+  tipo,
+  etapa = "",
   cabecera = null,
   secciones,
   onActualizar,
@@ -64,6 +73,7 @@ export function BarraDeCampana({
   ariaLabel,
 }: BarraDeCampanaProps) {
   const densidad = useDensidadDelChrome();
+  const [recorrido, setRecorrido] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const cuadro = useRef(0);
 
@@ -82,8 +92,11 @@ export function BarraDeCampana({
     ajustarFilas(nodo);
     const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(pedirAjuste);
     observador?.observe(nodo);
+    // La marca de la sección activa se desliza: mientras viaja a su sitio ensancha la fila y la medida sale de más.
+    nodo.addEventListener("transitionend", pedirAjuste);
     return () => {
       observador?.disconnect();
+      nodo.removeEventListener("transitionend", pedirAjuste);
       if (cuadro.current) cancelAnimationFrame(cuadro.current);
       cuadro.current = 0;
     };
@@ -99,6 +112,17 @@ export function BarraDeCampana({
         modulo="material-campo"
         contexto={cabecera}
         secciones={secciones}
+        herramientas={tipo ? (
+          densidad === "normal" ? (
+            <PulsoButton variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => setRecorrido(true)}>
+              <CircleHelp size={16} aria-hidden /> Ver cómo funciona
+            </PulsoButton>
+          ) : (
+            <PulsoButton variant="icon" size="sm" aria-label="Ver cómo funciona" ayuda="Ver cómo funciona" aria-haspopup="dialog" onClick={() => setRecorrido(true)}>
+              <CircleHelp size={16} aria-hidden />
+            </PulsoButton>
+          )
+        ) : null}
         acciones={[{
           id: "refresh",
           label: "Actualizar",
@@ -110,6 +134,7 @@ export function BarraDeCampana({
         }]}
         ariaLabel={ariaLabel}
       />
+      {tipo ? <RecorridoGuiado modulo="material-campo" pasos={recorridoDeCampana(tipo, etapa)} open={recorrido} onClose={() => setRecorrido(false)} /> : null}
     </div>
   );
 }

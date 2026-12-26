@@ -12,6 +12,11 @@ import { PanelPublico } from "./PanelPublico";
 import { useResumenDelCorte } from "../navegacion/resumenDelCorte";
 import type { AcreditacionAdvanceCard } from "./tarjetasDeAvance";
 import "./avance.css";
+import { cierreDelPlan } from "./cierrePrevisto";
+import { ProyeccionAlCierre } from "./ProyeccionAlCierre";
+import { proyeccionAlCierre } from "./proyeccionAlCierreModelo";
+import { fasesConFechas, seriesApiladas } from "./ritmoModelo";
+import type { MonitoreoStrategyPhase } from "../../../../../api/client";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
 import { alClicDeFilaQueReenvia } from "../../../../../components/filaQueReenvia";
 
@@ -43,6 +48,8 @@ type PropsDePorPublico = {
   diarioGeneral: ReadonlyArray<Record<string, unknown>>;
   diarioPorPublico: ReadonlyArray<Record<string, unknown>>;
   fuentes: ReadonlyArray<Record<string, unknown>>;
+  /** El plan de campo: su último día es el cierre previsto. */
+  fases?: readonly MonitoreoStrategyPhase[];
 };
 
 /** Hasta cuántos públicos la tabla no necesita cabecera fija. */
@@ -52,7 +59,8 @@ const FILAS_SIN_CABECERA_FIJA = 8;
 export function PorPublico(props: PropsDePorPublico) {
   const issues = useResumenDelCorte((estado) => estado.issues);
   const barridos = useResumenDelCorte((estado) => estado.barrido);
-  return <PorPublicoVista {...props} issues={issues} barridos={barridos} />;
+  const fechaDelCorte = useResumenDelCorte((estado) => estado.fechaDelCorte);
+  return <PorPublicoVista {...props} issues={issues} barridos={barridos} fechaDelCorte={fechaDelCorte} />;
 }
 
 export function PorPublicoVista({
@@ -60,9 +68,11 @@ export function PorPublicoVista({
   diarioGeneral,
   diarioPorPublico,
   fuentes,
+  fases = [],
   issues,
   barridos,
-}: PropsDePorPublico & Pick<Parameters<typeof PanelPublico>[0], "issues" | "barridos">) {
+  fechaDelCorte = null,
+}: PropsDePorPublico & Pick<Parameters<typeof PanelPublico>[0], "issues" | "barridos"> & { fechaDelCorte?: string | null }) {
   const panel = usePanelDireccionable(PANEL_PUBLICO);
   const [foco, escribirFoco] = useFocoMonitoreo();
   const filas = useMemo(() => porUniverso(tarjetas), [tarjetas]);
@@ -70,6 +80,11 @@ export function PorPublicoVista({
   const serie = useMemo(() => serieDiaria(diarioGeneral), [diarioGeneral]);
   const fechas14 = ultimosDias(serie).dias.map((dia) => dia.fecha);
   const porPublico = useMemo(() => seriesPorPublico(diarioPorPublico), [diarioPorPublico]);
+  const alCierre = useMemo(() => proyeccionAlCierre(
+    tarjetas,
+    seriesApiladas(diarioPorPublico, diarioGeneral, undefined, fechaDelCorte),
+    cierreDelPlan(fasesConFechas(fases)),
+  ), [tarjetas, diarioPorPublico, diarioGeneral, fechaDelCorte, fases]);
   // Con el panel cerrado el inspector muestra el primer público: es el
   // inspector implícito. Solo un público ELEGIDO es dirección.
   const elegido = panel.abierto && foco ? filas.find((fila) => normalizeSourceMatch(fila.actor) === normalizeSourceMatch(foco)) ?? null : null;
@@ -140,6 +155,7 @@ export function PorPublicoVista({
             </table>
           </div>
         </section>
+        {alCierre ? <ProyeccionAlCierre lectura={alCierre} onElegir={elegir} /> : null}
         {/* Cómo respondió cada público: la composición de los que respondieron. La
             versión anterior pintaba el universo entero y el 98 % «sin respuesta» dejaba
             los estados útiles en una astilla (E5, 30/10); lo que falta por responder ya

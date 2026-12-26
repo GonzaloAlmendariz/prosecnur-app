@@ -34,10 +34,20 @@ function alternar(lista: string[], valor: string, on: boolean): string[] {
   return on ? [...lista.filter((x) => x !== valor), valor] : lista.filter((x) => x !== valor);
 }
 
-export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
+function gruposDelBarrido(columnas: readonly string[], esDelCaso?: (columna: string) => boolean): { titulo: string; columnas: string[] }[] {
+  if (!esDelCaso) return [{ titulo: "", columnas: [...columnas] }];
+  return [
+    { titulo: "Datos del caso", columnas: columnas.filter(esDelCaso) },
+    { titulo: "Registro del operador", columnas: columnas.filter((c) => !esDelCaso(c)) },
+  ].filter((g) => g.columnas.length > 0);
+}
+
+export function ColumnasSupervision({ columnas, guardando, onGuardar, esDelCaso }: {
   columnas: ColumnasDeSupervision;
   guardando: boolean;
   onGuardar: (elegidas: Elegidas) => void;
+  /** Separa los datos del caso de lo que anota el operador; sin ella, una sola lista. */
+  esDelCaso?: (columna: string) => boolean;
 }) {
   const [busqueda, setBusqueda] = useState("");
   const { elegidas } = columnas;
@@ -48,59 +58,66 @@ export function ColumnasSupervision({ columnas, guardando, onGuardar }: {
   );
   return (
     <div className="rec-sup-columnas" data-qa-geometry-member>
-      {/* M39: "Del barrido" es la lista larga y va a la izquierda en dos subcolumnas; las otras dos se apilan a la
-          derecha, cada una con su alto. */}
-      <article className="rec-terr-tarjeta rec-tel-tarjeta rec-sup-columnas-barrido" data-qa-geometry-group="material-campo/supervision/tarjeta-1" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
-        <h3><PhoneCall size={15} aria-hidden /> Del barrido</h3>
-        <p className="rec-terr-nota">Lo que el supervisor necesita del barrido para volver a llamar. Se guarda al elegir.</p>
-        {columnas.disponibles.barrido.length ? (
-          <div className="rec-sup-interruptores">
-            {columnas.disponibles.barrido.map((c) => (
-              <PulsoSwitch
-                key={c}
-                size="sm"
-                label={c}
-                checked={elegidas.barrido.includes(c)}
-                disabled={guardando}
-                onCheckedChange={(on) => onGuardar({ ...elegidas, barrido: alternar(elegidas.barrido, c, on) })}
-              />
-            ))}
-          </div>
-        ) : <p className="rec-terr-nota">Sin plantilla del barrido: la campaña telefónica aún no declara sus casos en Origen › Casos.</p>}
-      </article>
-
+      {/* Las preguntas del formulario son la lista larga y van debajo, a todo el ancho; el barrido y la supervisión
+          comparten la primera fila. */}
       <div className="rec-sup-columnas-lado">
-        <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-2" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
-          <h3><ListChecks size={15} aria-hidden /> De los resultados</h3>
-          {columnas.disponibles.resultados.length ? (
-            <>
-              <p className="rec-terr-nota">Las preguntas que el supervisor vuelve a hacer para comprobar la llamada.</p>
-              <label className="rec-terr-buscar">
-                <Search size={14} aria-hidden />
-                <PulsoInput type="search" aria-label="Buscar variable" placeholder="Variable o pregunta" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-              </label>
-              {variables.map((v) => (
-                <PulsoSwitch
-                  key={v.nombre}
-                  size="sm"
-                  label={v.etiqueta ? `${v.nombre} (${v.etiqueta})` : v.nombre}
-                  checked={elegidas.resultados.includes(v.nombre)}
-                  disabled={guardando}
-                  onCheckedChange={(on) => onGuardar({ ...elegidas, resultados: alternar(elegidas.resultados, v.nombre, on) })}
-                />
-              ))}
-              {!variables.length ? <p className="rec-terr-nota">Ninguna variable coincide con "{busqueda}".</p> : null}
-            </>
-          ) : <SinFormulario />}
+        <article className="rec-terr-tarjeta rec-tel-tarjeta rec-sup-columnas-barrido" data-qa-geometry-group="material-campo/supervision/tarjeta-1" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
+          <h3><PhoneCall size={15} aria-hidden /> Del barrido</h3>
+          <p className="rec-terr-nota">El código, el enumerador y la fecha de la llamada van siempre. Lo que se elige se guarda al momento.</p>
+          {columnas.disponibles.barrido.length ? (
+            gruposDelBarrido(columnas.disponibles.barrido, esDelCaso).map((g) => (
+              <section key={g.titulo || "todas"} className="rec-sup-grupo-columnas" aria-label={g.titulo || "Columnas del barrido"}>
+                {g.titulo ? <h4>{g.titulo}</h4> : null}
+                <div className="rec-sup-interruptores">
+                  {g.columnas.map((c) => (
+                    <PulsoSwitch
+                      key={c}
+                      size="sm"
+                      label={c}
+                      checked={elegidas.barrido.includes(c)}
+                      disabled={guardando}
+                      onCheckedChange={(on) => onGuardar({ ...elegidas, barrido: alternar(elegidas.barrido, c, on) })}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
+          ) : <p className="rec-terr-nota">Sin plantilla del barrido: la campaña telefónica aún no declara sus casos en Preparación › Casos.</p>}
         </article>
 
         <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-3" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
           <h3><ShieldCheck size={15} aria-hidden /> De la supervisión</h3>
           <p className="rec-terr-nota">Van siempre, con este nombre, porque Monitoreo las lee para dar el veredicto de cada caso.</p>
           <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/supervision/columnas-fijas" data-qa-geometry-contract="intrinsic">{columnas.fijas.map((c) => <span key={c} className="rec-tel-col is-campo">{c}</span>)}</div>
-          <p className="rec-terr-nota">Veredicto: {columnas.veredictos.join(", ")}.</p>
+          <p className="rec-terr-nota">{columnas.fijas.includes("Veredicto") ? "Veredicto" : "Status final"}: {columnas.veredictos.join(", ")}.</p>
         </article>
       </div>
+
+      <article className="rec-terr-tarjeta rec-tel-tarjeta" data-qa-geometry-group="material-campo/supervision/tarjeta-2" data-qa-geometry-contract="intrinsic" data-qa-geometry-member>
+        <h3><ListChecks size={15} aria-hidden /> De los resultados</h3>
+        {columnas.disponibles.resultados.length ? (
+          <>
+            <p className="rec-terr-nota">Las preguntas que el supervisor vuelve a hacer para comprobar la llamada.</p>
+            <label className="rec-terr-buscar">
+              <Search size={14} aria-hidden />
+              <PulsoInput type="search" aria-label="Buscar variable" placeholder="Variable o pregunta" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            </label>
+            <div className="rec-sup-preguntas">
+              {variables.map((v) => (
+                <PulsoSwitch
+                  key={v.nombre}
+                  size="sm"
+                  label={v.etiqueta ? `${v.etiqueta} (${v.nombre})` : v.nombre}
+                  checked={elegidas.resultados.includes(v.nombre)}
+                  disabled={guardando}
+                  onCheckedChange={(on) => onGuardar({ ...elegidas, resultados: alternar(elegidas.resultados, v.nombre, on) })}
+                />
+              ))}
+            </div>
+            {!variables.length ? <p className="rec-terr-nota">Ninguna variable coincide con "{busqueda}".</p> : null}
+          </>
+        ) : <SinFormulario />}
+      </article>
     </div>
   );
 }
@@ -174,7 +191,7 @@ export function EntregaSupervision({ campaignId, columnas, casos, sinLote, loteI
 
       <p className="rec-terr-nota rec-sup-lote-pie">
         Monitoreo lee por "{columnas.llave}" las tres columnas de la supervisión: no les cambies el nombre. Los lotes se arman
-        en <Link to={A_MONITOREO_SUPERVISION}>Monitoreo › Supervisión</Link>.
+        en <Link to={A_MONITOREO_SUPERVISION}>Monitoreo › Control › Supervisión</Link>.
       </p>
     </article>
   );

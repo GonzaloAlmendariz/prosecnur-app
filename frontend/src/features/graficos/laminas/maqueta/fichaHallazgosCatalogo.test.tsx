@@ -51,6 +51,10 @@ describe("M5 · gráficos sin `var` que sí tienen pregunta", () => {
     expect(matriz.faltaPregunta).toBe(false);
     expect(matriz.preguntas).toContain("Tutoría");
   });
+  it("la cobertura sin públicos elegidos usa los de todo el estudio; otro resumen sin preguntas sí las pide", () => {
+    expect(ficha(slide("p_cobertura", {})).faltaPregunta).toBe(false);
+    expect(ficha(slide("p_fortalezas", {})).faltaPregunta).toBe(true);
+  });
 });
 
 describe("M6 · sin cifras de ejemplo", () => {
@@ -127,6 +131,11 @@ describe("ítem 9 · el glifo refleja los ajustes de su tipo", () => {
     const a = slide("p_tabla", { vars: ["estudiantes$p1"] }), d = slide("p_tabla", { vars: ["estudiantes$p1"], umbral_rojo_pct: 50 });
     expect(ficha(d).ajustes).toContain("En rojo bajo 50 %, sólo en el Word");
     expect(dibujo(d)).toBe(dibujo(a));   // el dibujo de la lámina no cambia
+  });
+
+  it.each(["p_pie", "p_donut"])("%s: los casos en la leyenda se nombran solo si se encienden", (g) => {
+    expect(ficha(slide(g, { var: "estudiantes$mision", casos_leyenda: true })).ajustes).toContain("Casos en la leyenda");
+    expect(ficha(slide(g, { var: "estudiantes$mision" })).ajustes).not.toContain("Casos en la leyenda");
   });
 
   it("la dona nombra la respuesta y la frase de su centro (recetario p70)", () => {

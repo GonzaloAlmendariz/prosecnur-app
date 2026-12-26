@@ -235,7 +235,7 @@ test_that("el codigo 99 solo es indicador cuando se declara y nunca se pierde si
   expect_equal(sort(.pc_point_values(no_explicito)), c(0, 50))
 })
 
-test_that("cero denominador, pesos invalidos y grupos fuera de 2 a 12 fallan cerrados", {
+test_that("cero denominador, pesos invalidos y grupos fuera de 2 a 45 fallan cerrados", {
   .pc_skip_if_product_absent()
   skip_if_not_installed("ggplot2")
   cero <- .pc_data(
@@ -255,9 +255,10 @@ test_that("cero denominador, pesos invalidos y grupos fuera de 2 a 12 fallan cer
   un_grupo <- .pc_data(c("1", "2"), c("A", "A"))
   .pc_expect_error(.pc_render(un_grupo), c("2", "grupos"))
 
-  grupos_13 <- as.character(seq_len(13L))
-  data_13 <- .pc_data(rep("1", 13L), grupos_13)
-  .pc_expect_error(.pc_render(data_13, inst = .pc_inst(grupos = grupos_13)), c("12", "grupos"))
+  # Hasta 45, en láminas de quince (lamina_lollipop.R); con el tope de doce la lámina salía "Sin datos".
+  grupos_46 <- as.character(seq_len(46L))
+  data_46 <- .pc_data(rep("1", 46L), grupos_46)
+  .pc_expect_error(.pc_render(data_46, inst = .pc_inst(grupos = grupos_46)), c("45", "grupos"))
 })
 
 test_that("codigos, solape, grano, fuente y orden son contratos exactos", {

@@ -18,6 +18,7 @@ import {
   type Vacio,
   personasDeCuota,
 } from "./porFacultadModelo";
+import { EfectivasEsperadas } from "./EfectivasEsperadas";
 import "./porFacultad.css";
 
 /**
@@ -77,6 +78,7 @@ function PorFacultadAulasImpl({ dashboard, cargando, vacioSinTablero }: {
           enFoco={enFoco}
           onFoco={alternarFoco}
         />
+        <EfectivasEsperadas grupos={modelo.esperadas} />
       </div>
       <div className="aulas-pf-derecha" data-qa-geometry-member="lateral">
         <LateralDeLaPestana lateral={modelo.lateral} etiquetaEje={modelo.eje.etiqueta} enFoco={enFoco} />
@@ -261,15 +263,17 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
             <col className="is-cifra" />
             <col className="is-barra" />
             <col className="is-cifra" />
+            <col className="is-cifra-ancha" />
             <col className="is-estado" />
           </colgroup>
           <thead>
             <tr>
               <th scope="col">{etiquetaEje}</th>
-              <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
+              <th scope="col" className="is-num">Cuentan</th>
               <th scope="col" className="is-num"><Termino>Cuota</Termino></th>
               <th scope="col"><span className="aulas-pf-oculto">Avance a la cuota</span></th>
               <th scope="col" className="is-num">Avance</th>
+              <th scope="col" className="is-num" title="Efectivas por encima de la cuota, que no cuentan">Excedente</th>
               <th scope="col">Estado</th>
             </tr>
           </thead>
@@ -291,6 +295,7 @@ function Cuota({ cuota, etiquetaEje, procedencia, avisoDelEje, enFoco, onFoco }:
                     )}
                   </td>
                   <td className="is-num"><b>{f.avanceTexto}</b></td>
+                  <td className="is-num">{f.sobrante > 0 ? fmt(f.sobrante) : "—"}</td>
                   <td><EstadoChip label={f.estado.texto} tone={tonoDeEstadoChip(f.estado.tono)} /></td>
                 </tr>
               );

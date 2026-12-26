@@ -269,7 +269,7 @@ export const CATALOGO_GRAFICOS: readonly TipoGraficoCatalogo[] = [
     usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: true } },
   { name: "p_panorama", titulo_humano: "Panorama de públicos", familia_editor: "sintesis", salida: "nativa", en_selector: true,
     usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
-  { name: "p_fortalezas", titulo_humano: "Fortalezas y alertas", familia_editor: "sintesis", salida: "nativa", en_selector: true,
+  { name: "p_fortalezas", titulo_humano: "Puntajes extremos", familia_editor: "sintesis", salida: "nativa", en_selector: true,
     usa: { pregunta: ["escala"], publicos: "uno", padron: false, cruce: false } },
   { name: "p_cobertura", titulo_humano: "Cobertura y participación", version_base: "Por públicos", familia_editor: "especiales", salida: "nativa", en_selector: true,
     usa: { pregunta: ["cualquiera"], publicos: "uno_o_varios", padron: true, cruce: false } },

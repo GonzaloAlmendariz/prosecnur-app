@@ -305,7 +305,7 @@ function territorialReportKpis(
   return {
     ...(reports.kpis ?? {}),
     total_respuestas: reports.advance.total_respuestas ?? reports.kpis?.total_respuestas,
-    validas: reports.advance.validas ?? reports.kpis?.validas,
+    validas: reports.advance.cuentan ?? reports.advance.validas ?? reports.kpis?.validas,
     revision: reports.advance.observacion ?? reports.kpis?.revision,
     no_defendibles: reports.advance.no_validas ?? reports.kpis?.no_defendibles,
     meta: reports.advance.meta ?? reports.kpis?.meta,
@@ -1011,7 +1011,7 @@ export function renderPestana(
     const clave = `${direccion.seccion}/${direccion.pestana}`;
     if (clave === "avance/faltante") return <FaltantePorUmp reports={options.cortes?.avance ?? reports} />;
     if (clave === "avance/resumen" && !direccion.panel) return <ResumenTerritorial reports={reports} />;
-    if (clave === "control/senales" && !direccion.panel) return <SenalesTab reports={reports} />;
+    if (clave === "control/senales" && !direccion.panel) return <SenalesTab reports={reports} onRecargar={options.onRecargarTablero} />;
     if (clave === "control/recorrido") return <RecorridoTab validacion={options.cortes?.validacion ?? reports} avance={options.cortes?.avance ?? null} />;
     if (clave === "control/bandeja" && !direccion.panel) {
       return <BandejaTab consultas={options.cortes?.consultas ?? reports} avance={options.cortes?.avance ?? null} validacion={options.cortes?.validacion ?? null} phase={options.phase ?? "field"} onStateChange={options.onStateChange} onRecargar={options.onRecargarTablero} />;
@@ -1671,8 +1671,9 @@ export default function TerritorialMonitoreoPage() {
           ),
           indicadores: [],
           corte: corteCorto(state?.synced_at),
-            corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
-          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+          corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
+          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+          lectura: state,
           actualizar: actualizarDelModo.actualizar,
           otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
         }}

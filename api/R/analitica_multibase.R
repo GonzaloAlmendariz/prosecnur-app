@@ -387,14 +387,12 @@
   data_out
 }
 
+# La columna que dice de qué base viene cada caso la declara la integración de bases (`multi_integrated`). No se deduce de
+# los datos: con la primera columna o con "pais" como candidatas, un estudio de una sola base con "Sexo" en la primera
+# columna ofrecía Comparativos y sus tablas multibase por sexo.
 .amb_detect_origin_key <- function(data, meta = NULL) {
-  mi <- meta$multi_integrated %||% list()
-  candidates <- unique(c(
-    .amb_scalar(mi$origin_key_name, ""),
-    "pais",
-    "origen",
-    names(data)[1]
-  ))
+  if (is.null((meta %||% list())$multi_integrated)) return("")
+  candidates <- unique(c(.amb_scalar(meta$multi_integrated$origin_key_name, ""), "pais", "origen", names(data)[1]))
   candidates <- candidates[nzchar(candidates)]
   for (key in candidates) {
     if (!key %in% names(data)) next
@@ -404,6 +402,13 @@
     if (n_vals >= 2L && n_vals <= 80L) return(key)
   }
   ""
+}
+
+#' ¿El estudio es una sola base que integró varias? Lo dice la base guardada, también antes de preparar Analítica
+#' @keywords internal
+.analitica_multibase_declarada <- function(s) {
+  bases <- estudio_bases_principales(((s %||% list())$estudio %||% list())$bases %||% list())
+  length(bases) == 1L && length(((bases[[1]] %||% list())$multi_integrated %||% list())$origins %||% list()) >= 2L
 }
 
 .analitica_multibase_info <- function(sid, cfg = NULL) {

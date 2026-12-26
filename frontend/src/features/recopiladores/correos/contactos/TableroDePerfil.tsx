@@ -6,10 +6,9 @@ import type { ReactNode } from "react";
 
 import type { PerfilDeContactos } from "../../../../api/mailContactos";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { formatoConteo } from "../../../../lib/formatoNumero";
+import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { BarChart3 } from "../../../../vendor/lucide-react";
 import { DistribucionDeVariable } from "./DistribucionDeVariable";
-import { FiltrosActivos } from "./FiltrosActivos";
 import type { VacioDelPerfil } from "./modeloContactos";
 import type { Carga } from "./store";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
@@ -19,8 +18,6 @@ type Props = {
   carga: Carga;
   error: string;
   vacio: VacioDelPerfil;
-  etiquetas: Readonly<Record<string, string>>;
-  conFiltros: boolean;
   /** El botón de «Variables de control» (panel direccionable). */
   selector: ReactNode;
   /** Abre Personas; con el selector de archivo abierto salvo que se pida `false`. */
@@ -36,15 +33,13 @@ export function TableroDePerfil(p: Props) {
       <header className="rec-contactos-seccion-cabecera">
         <h2 id="rec-contactos-perfil-titulo" className="rec-contactos-titulo">
           <BarChart3 size={16} aria-hidden />
-          Perfil de los efectivos
+          Perfil de la lista
           {perfil && perfil.control.length ? (
-            <span className="rec-contactos-titulo-cifra">base {formatoConteo(perfil.base)}</span>
+            <span className="rec-contactos-titulo-cifra">base {formatoConteoDe(perfil.base, "correo válido", "correos válidos")}</span>
           ) : null}
         </h2>
         <div className="rec-contactos-herramientas">{p.selector}</div>
       </header>
-
-      <FiltrosActivos etiquetas={p.etiquetas} base={p.conFiltros && perfil ? perfil.base : null} />
 
       {p.error && !perfil ? (
         <div className="rec-contactos-vacio-caja is-error" role="alert" data-qa-geometry-capacity="owned">
@@ -67,7 +62,7 @@ export function TableroDePerfil(p: Props) {
         </div>
       ) : p.vacio === "sin-base" ? (
         <div className="rec-contactos-vacio-caja" data-qa-geometry-capacity="owned">
-          <p>Ningún contacto efectivo cumple todos los filtros a la vez.</p>
+          <p>Ningún contacto con correo válido cumple todos los filtros a la vez.</p>
           <PulsoButton variant="secondary" size="sm" onClick={p.onQuitarFiltros}>Quitar los filtros</PulsoButton>
         </div>
       ) : perfil ? (

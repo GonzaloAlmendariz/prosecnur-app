@@ -6,6 +6,7 @@
 // vacío vive en su caja; C4, el panel de la pestaña es el dueño del scroll.
 
 import { useEffect, useState } from "react";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { CampoFecha } from "../../../components/CampoFecha";
 
 import { apiMaterialCorreoCalendarioGuardar, type CalendarioAcademico as Calendario, type EventoDelCalendario } from "../../../api/materialCorreoCronograma";
@@ -28,7 +29,7 @@ function esRevisionVieja(e: unknown): boolean {
 
 function causaDeLaFalla(e: unknown): string {
   if (esRevisionVieja(e)) return "Otro cambio se guardó antes. Se volvió a leer el calendario.";
-  return e instanceof Error && e.message ? e.message : "No se pudo guardar el calendario.";
+  return mensajeDeError(e, "No se pudo guardar el calendario.");
 }
 
 export function CalendarioAcademico({ calendario, onGuardado }: Props) {
@@ -72,7 +73,7 @@ export function CalendarioAcademico({ calendario, onGuardado }: Props) {
         </div>
       </header>
       {eventos.length === 0 ? (
-        <p className="rec-cal-vacio" data-qa-geometry-capacity="owned">Sin fechas. Las que se agreguen se pintan en gris en el cronograma.</p>
+        <p className="rec-cal-vacio" data-qa-geometry-capacity="owned">Sin fechas. Las que se agreguen salen en el Excel y dan aviso si coinciden con un envío.</p>
       ) : (
         <ul className="rec-cal-lista">
           {eventos.map((e, i) => {

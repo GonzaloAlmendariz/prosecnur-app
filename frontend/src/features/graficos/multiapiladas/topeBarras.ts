@@ -53,7 +53,7 @@ function esUnaPremisaEntrePublicos(refs: string[]): boolean {
 function conteoDe(args: Record<string, unknown>, anidado: boolean): ConteoBarras {
   const modo = typeof args.modo === "string" && args.modo ? args.modo : "var";
   if (modo === "multilista") {
-    // Un bloque no puede ser otro «Combinar bloques»: no se sabe qué dibujaría.
+    // Un bloque no puede contener otros bloques: no se sabe qué dibujaría.
     if (anidado) return { barras: 0, exacto: false };
     const bloques = Array.isArray(args.bloques) ? args.bloques.filter(esObjeto) : [];
     return bloques.reduce<ConteoBarras>((acc, b) => {
@@ -106,6 +106,16 @@ export function laminasNecesarias(barras: number, tope: number = MAX_BARRAS_MULT
   return Math.max(1, Math.ceil(barras / tope));
 }
 
+/** Láminas que ocupa lo que lleva una lámina, por la multiapilada que más barras tiene; 1 si nada pasa del tope. */
+export function laminasDeReparto(payload: unknown): number {
+  const graficos = esObjeto(payload) ? Object.values(payload).filter(esObjeto) : [];
+  return Math.max(1, ...graficos.map((g) => {
+    if (g.graficador !== "p_barras_multiapiladas") return 1;
+    const c = conteoBarrasMultiapiladas(esObjeto(g.args) ? g.args : null);
+    return excedeTope(c) ? laminasNecesarias(c.barras, topeDe(c)) : 1;
+  }));
+}
+
 /** "N de 6 barras" (o de 9 con una sola premisa), o "Al menos N de 6 barras" si una parte abre por categorías. */
 export function rotuloConteoBarras(c: ConteoBarras): string {
   const base = `${c.barras} de ${topeDe(c)} barras`;
@@ -126,4 +136,4 @@ export function cabeOtroTema(temas: readonly TemaConRefs[], publicos: number, cu
 }
 
 /** Texto breve para un «agregar» deshabilitado por el tope. */
-export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es una sola premisa por públicos.`;
+export const MOTIVO_TOPE = `Una multiapilada lleva hasta ${MAX_BARRAS_MULTIAPILADAS} barras, o ${MAX_PUBLICOS_POR_PREMISA} si es un solo enunciado por públicos.`;

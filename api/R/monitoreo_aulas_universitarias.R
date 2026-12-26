@@ -2476,7 +2476,8 @@ monitoreo_aulas_dashboard <- function(plan = list(), responses = data.frame(), c
     .monitoreo_aulas_celdas_del_eje(avance_cuota)
   }
   .mau_avance_celdas <- monitoreo_aulas_avance_sexo_facultad(
-    .monitoreo_aulas_records(tracked_df), .mau_celdas_para_proyectar
+    .monitoreo_aulas_records(tracked_df), .mau_celdas_para_proyectar,
+    limite = .marye_limite_de_vencida(hoy, corte)
   )
   # El SUPUESTO que dimensionó, contrastado con el campo (ADR 0082). Comparte
   # insumos con `avance_cuota` y contesta otra pregunta: aquél mide si ya
