@@ -121,7 +121,7 @@ export function MaterialPorEncuestador({ campaignId, hrefPlan, bloqueada, onRepa
         <EstadoVacio
           tamano="compacto"
           icono={<ContactRound size={18} />}
-          titulo={reparto.equipo ? "Nadie tiene UMP asignadas" : "Sin equipo de campo"}
+          titulo={reparto.equipo ? `Nadie tiene ${cuotas ? "unidades" : "UMP"} asignadas` : "Sin equipo de campo"}
           descripcion={reparto.equipo ? `El material se arma con la asignación de ${plan}.` : `El equipo se registra en Monitoreo y se asigna en ${plan}.`}
           accion={<Link className="rec-terr-enlace" to={hrefPlan}>Ir a {plan}</Link>}
         />

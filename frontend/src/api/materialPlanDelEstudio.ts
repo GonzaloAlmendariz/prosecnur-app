@@ -10,6 +10,7 @@
 
 import type { TipoDeCampana } from "./materialCampanas";
 import { TIPOS_DE_CAMPANA } from "./materialCampanas";
+import { MAIL_PLATFORMS, type MailPlatform } from "./materialMail";
 import { apiFetch, handle, headers } from "./core";
 
 export const ESTADOS_DE_ENVIO = ["enviado", "borrador", "exportado", "previsto"] as const;
@@ -40,6 +41,8 @@ export type EnvioDelPlan = {
   /** AAAA-MM-DD prevista, o "" sin fecha. */
   fecha: string;
   audiencia: string;
+  /** Con qué se envía: en Mailchimp un recordatorio va a todos los que no completaron. */
+  plataforma: MailPlatform | null;
   estado: EstadoDeEnvio;
   enviadoAt: string;
   enviados: number | null;
@@ -173,6 +176,7 @@ function normalizarEnvio(x: unknown): EnvioDelPlan | null {
     posicion: entero(x.posicion) ?? 0,
     fecha: /^\d{4}-\d{2}-\d{2}$/.test(texto(x.fecha)) ? texto(x.fecha) : "",
     audiencia: texto(x.audiencia),
+    plataforma: MAIL_PLATFORMS.find((p) => p === texto(x.plataforma)) ?? null,
     estado: (ESTADOS_DE_ENVIO as readonly string[]).includes(estado) ? (estado as EstadoDeEnvio) : "previsto",
     enviadoAt: texto(x.enviado_at),
     enviados: entero(x.enviados),

@@ -31,6 +31,9 @@ const GAP = 8;
 /** Estilo del panel antes de su primera medida: fijo y en el origen, para no empujar el layout. */
 const FUERA_DEL_FLUJO: CSSProperties = { position: "fixed", top: 0, left: 0 };
 
+/** El diálogo o panel lateral del kit (Dialog.tsx) que contiene al disparador. */
+const dialogoDe = (disparador: HTMLElement | null) => disparador?.closest<HTMLElement>(".pulso-overlay") ?? null;
+
 /**
  * Ubicación propia del panel. Escribe `top`/`left` (y lo que necesite) en el panel; Popover no los vuelve a escribir.
  * Se llama al abrir, al cambiar de tamaño el panel o la ventana y al desplazarse. Devolver `false` cierra el panel
@@ -243,6 +246,8 @@ export function Popover({
     if (!open) return;
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape" || stateRef.current.closing) return;
+      // Dentro de un diálogo, este Escape es del panel: el diálogo lee la tecla después y respeta `defaultPrevented`.
+      if (dialogoDe(triggerRef.current)) ev.preventDefault();
       if (enfocarPanel) {
         // Solo el Escape que nace dentro del panel o en su disparador es de este Popover; el foco vuelve al disparador.
         const t = ev.target as Node | null;
@@ -260,12 +265,14 @@ export function Popover({
       pedir(false);
     };
     const onScrollOrResize = () => reposition();
-    window.addEventListener("keydown", onKey);
+    // En captura si vive en un diálogo: el diálogo escucha en captura sobre el documento y llegaba primero.
+    const enCaptura = dialogoDe(triggerRef.current) !== null;
+    window.addEventListener("keydown", onKey, enCaptura);
     window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("resize", onScrollOrResize);
     window.addEventListener("scroll", onScrollOrResize, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, enCaptura);
       window.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("resize", onScrollOrResize);
       window.removeEventListener("scroll", onScrollOrResize, true);
@@ -319,10 +326,11 @@ export function Popover({
   // tests con `renderToStaticMarkup`, donde no hay DOM, y tocarlo en render
   // reventaba el árbol completo. Sin documento no hay portal que montar, y como
   // el panel solo se dibuja abierto, el marcado en servidor no pierde nada.
+  // Dentro de un diálogo del kit el panel va en el diálogo: fuera de él, un modal no le deja recibir clics ni foco.
   const portalTarget =
     typeof document === "undefined"
       ? null
-      : (triggerRef.current?.closest(".pulso-page-frame") as HTMLElement | null) ?? document.body;
+      : dialogoDe(triggerRef.current) ?? (triggerRef.current?.closest(".pulso-page-frame") as HTMLElement | null) ?? document.body;
 
   return (
     <>

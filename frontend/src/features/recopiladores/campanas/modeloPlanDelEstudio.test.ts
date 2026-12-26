@@ -7,7 +7,7 @@ import { filasDeCortes, filaDelPublico, lunesDelRango, modeloDelPlan, posicionEn
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
   campanaId: "correo.pregrado", campana: "Pregrado", ronda: null, sendId: "invitacion", label: "Invitación", kind: "invitacion",
-  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
+  posicion: 1, fecha: "", audiencia: "todos", plataforma: "mailchimp", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
 });
 
 const publico = (envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: "Estudiantes", envios, fueraDelPlan: fuera, otras: [], baseAlcanzable: null, efectivas: null });

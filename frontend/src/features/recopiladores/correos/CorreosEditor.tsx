@@ -142,6 +142,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
       usarRonda: () => accionesRef.current.usarRonda(),
       mapear: (mapping) => accionesRef.current.mapear(mapping),
       olvidar: () => accionesRef.current.olvidar(),
+      releer: () => accionesRef.current.releer(),
     });
     return () => useListaDelCorreo.getState().setAcciones(null);
   }, []);

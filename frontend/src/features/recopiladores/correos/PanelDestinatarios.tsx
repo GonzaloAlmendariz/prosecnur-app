@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import { formatoConteoDe } from "../../../lib/formatoNumero";
 
-import type { MailField, MailGreetingBlock, MailPlatform, MailProblem, MailRecipients, MailRecipientsMapping, MailTemplate } from "../../../api/materialMail";
+import type { MailField, MailGreetingBlock, MailPlatform, MailProblem, MailRecipients, MailRecipientsMappingPut, MailTemplate } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ArrowRight, FileUp, Plus, ShieldCheck, Sparkles, Trash2, Users } from "../../../vendor/lucide-react";
 import { Segmented } from "../../xlsformEditor/kit";
@@ -25,7 +25,7 @@ type Props = {
   ocupado: boolean;
   onEditar: (update: (t: MailTemplate) => MailTemplate) => void;
   /** Columna de cada variable de la plantilla (el correo y el nombre se eligen en Contactos). */
-  onMapear: (mapping: MailRecipientsMapping) => void;
+  onMapear: (mapping: MailRecipientsMappingPut) => void;
   /** La lista se importa y se ajusta en Preparación › Contactos (ADR 0161): Personas enlaza ahí. */
   hrefContactos?: string;
   onVerComo: (index: number) => void;
@@ -382,10 +382,7 @@ export function PanelDestinatarios({
                 onQuitar={() => onEditar((t) => ({ ...t, fields: t.fields.filter((_, j) => j !== i) }))}
                 onColumna={(columna) => {
                   if (!mapping) return;
-                  const fields = { ...mapping.fields };
-                  if (columna) fields[field.key] = columna;
-                  else delete fields[field.key];
-                  onMapear({ ...mapping, fields });
+                  onMapear({ ...mapping, fields: { ...mapping.fields, [field.key]: columna || null } });
                 }}
               />
             ))}

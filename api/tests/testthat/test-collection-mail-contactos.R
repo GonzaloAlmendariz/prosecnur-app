@@ -138,6 +138,21 @@ test_that("enlace: token de 10 [A-Za-z0-9] por persona, ?t vs &t, reimport y cam
   expect_identical(tab$cols[[match("ENLACE", tab$header)]][[2]], store$rows$enlace_encuesta[[2]])
 })
 
+test_that("enlace: cambiar otra columna con una copia anterior de la lista no quita la del enlace", {
+  sid <- .cct_session(); on.exit(session_delete(sid), add = TRUE)
+  antes <- .cct_import(sid)$mapping
+  expect_null(antes$fields$enlace)
+  collection_mail_enlace_put(sid, "egresados", "https://es.surveymonkey.com/r/ABC")
+  # La pantalla leyó la lista antes de generar: su mapeo no nombra el enlace.
+  r <- collection_mail_recipients_mapping_put(sid, utils::modifyList(antes, list(name_format = "nombre")), "egresados")
+  expect_identical(r$mapping$name_format, "nombre")
+  expect_identical(r$mapping$fields$enlace, "enlace_encuesta")
+  # Quitarla a propósito la nombra vacía.
+  quitar <- jsonlite::fromJSON(jsonlite::toJSON(r$mapping, auto_unbox = TRUE), simplifyVector = FALSE)
+  quitar$fields["enlace"] <- list(NULL)
+  expect_null(collection_mail_recipients_mapping_put(sid, quitar, "egresados")$mapping$fields$enlace)
+})
+
 test_that("enlace: valida https y forma; fuera de SurveyMonkey avisa pero genera", {
   sid <- .cct_session(); on.exit(session_delete(sid), add = TRUE)
   .cct_import(sid)

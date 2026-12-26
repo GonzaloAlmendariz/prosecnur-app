@@ -635,6 +635,9 @@ export type MailRecipientsMapping = {
   fields: Record<string, string>;
 };
 
+/** El mapeo que se manda: un campo en `null` queda sin columna. */
+export type MailRecipientsMappingPut = Omit<MailRecipientsMapping, "fields"> & { fields: Record<string, string | null> };
+
 export type MailRecipientsCounts = {
   total: number;
   valid: number;
@@ -2081,7 +2084,7 @@ export async function apiMailRecipients(campaignId?: string | null): Promise<Mai
   return normalizeMailRecipients(await lecturaCompartida(ruta, async () => handleMail(await apiFetch(ruta, { headers: headers() }))));
 }
 
-export async function apiMailRecipientsMapping(mapping: MailRecipientsMapping, campaignId?: string | null): Promise<MailRecipients> {
+export async function apiMailRecipientsMapping(mapping: MailRecipientsMappingPut, campaignId?: string | null): Promise<MailRecipients> {
   return normalizeMailRecipients(await handleMail(await apiFetch(
     `${BASE}/mail-recipients/mapping`,
     json("PUT", cuerpoConCampana({ mapping }, campaignId)),
