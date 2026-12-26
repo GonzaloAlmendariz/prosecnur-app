@@ -173,4 +173,10 @@ describe("cifra destacada sobre un cruce", () => {
     expect(texto).toContain("33.0");
     expect(texto).toContain("De acuerdo, Mañana (285 casos)");
   });
+
+  it("una opción elegida que nadie marcó se publica con su cero", () => {
+    const nadie: Resultado = { ...cruce, celdas: [celda("3", "Neutral", "m", "Mañana", 0, 285), celda("3", "Neutral", "t", "Tarde", 0, 202)] };
+    const opcion = opcionDeLaCifra(bloqueDePrueba("cifra", { medida: "cruce", cruce: "turno" }, { codigo: "3" }), nadie, contextoDePrueba());
+    expect(opcion).toEqual({ tipo: "de_grupo", codigo: "3", segmento: "m" });
+  });
 });

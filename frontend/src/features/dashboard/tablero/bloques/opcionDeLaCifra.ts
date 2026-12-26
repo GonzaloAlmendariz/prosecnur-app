@@ -110,7 +110,9 @@ function opcionDeUnGrupo(codigo: string | null, bloque: Bloque, r: Resultado, co
   const fuera = new Set(codigo === null && variable ? (contexto.listas?.[variable]?.noSustantivas ?? []) : []);
   let mayor: Celda | null = null;
   for (const c of [...r.celdas, ...r.grupos]) {
-    if (c.codigo === null || c.segmento_codigo === null || !conRespuestas(c)) continue;
+    if (c.codigo === null || c.segmento_codigo === null || c.estado !== "publicable" || c.valor === null) continue;
+    // Una opción elegida que nadie marcó tiene su cifra, 0 %; sin opción elegida, la mayor es de una con respuestas.
+    if (codigo === null && !conRespuestas(c)) continue;
     if (codigo === null ? fuera.has(c.codigo) || r.grupos.includes(c) : c.codigo !== codigo) continue;
     if (!mayor || pesoDeCelda(c) > pesoDeCelda(mayor)) mayor = c;
   }
