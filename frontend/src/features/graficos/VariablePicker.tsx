@@ -236,6 +236,7 @@ export default function VariablePicker({
   const indicadoresOfrecidos = indicadores.fase === "lista"
     ? indicadores.indicadores.filter((i) => !(excluirTiposIndicador ?? []).includes(i.tipo) && (!q || i.nombre.toLowerCase().includes(q))).length
     : null;
+  const cuentaDeIndicadores = indicadoresOfrecidos === null ? null : `${formatoConteo(indicadoresOfrecidos)} ${indicadoresOfrecidos === 1 ? "disponible" : "disponibles"}`;
   const baseResuelta = estadoBase.tipo === "base-activa" || estadoBase.tipo === "en-otra-base" ? estadoBase.base : null;
   const selectedSourceName = valueSource ?? baseResuelta ?? pickerSource;
   const selectedSource = todas.find((s) => s.name === selectedSourceName) ?? source;
@@ -393,8 +394,8 @@ export default function VariablePicker({
           <div className="pulso-gv2-variable-popover-head">
             <div>
               <strong>{tituloLista ?? (soloIndicadores ? "Elegir indicador" : "Elegir variable")}</strong>
-              {/* Con una sola base, su nombre interno ("default") no dice nada: solo la cuenta. */}
-              <small>{soloIndicadores ? (source?.name ?? "Base activa") : tabs.length > 1 && !q ? null : cuenta}</small>
+              {/* El nombre interno de la base ("default") no dice nada: solo la cuenta. */}
+              <small>{soloIndicadores ? cuentaDeIndicadores : tabs.length > 1 && !q ? null : cuenta}</small>
             </div>
           </div>
 
@@ -408,7 +409,8 @@ export default function VariablePicker({
                   onClick={() => handleSourceChange(s.name)}
                 >
                   <span>{nombrePublico(s.name)}</span>
-                  <b>{formatoConteo(elegibles(s.variables, s.name).length)}</b>
+                  {/* La cuenta es de preguntas: con la ranura solo de indicadores no corresponde. */}
+                  {!soloIndicadores && <b>{formatoConteo(elegibles(s.variables, s.name).length)}</b>}
                 </button>
               ))}
             </div>
@@ -512,7 +514,7 @@ export default function VariablePicker({
               </div>
             )}
 
-            {filtered.length > visibleVars.length && (
+            {!soloIndicadores && filtered.length > visibleVars.length && (
               <div className="pulso-gv2-variable-more">
                 Mostrando {formatoConteo(visibleVars.length)} de {formatoConteo(filtered.length)}. Afina la búsqueda para ver resultados más precisos.
               </div>
