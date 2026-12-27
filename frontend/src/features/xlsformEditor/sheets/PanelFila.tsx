@@ -64,7 +64,7 @@ export function PanelFila({ hoja, celda, diagnosticos, nombreDeFila, onIrAFila, 
                     <button key={a.etiqueta} type="button" className="xfx-diag__fix" onClick={() => onArreglar(a)}>{a.etiqueta}</button>
                   ) : null) : null}
                   {typeof d.rowIndex === "number" ? (
-                    <button type="button" className="xfx-diag__ir" onClick={() => onIrAFila(d.rowIndex!)}>Preguntas, fila {d.rowIndex + 1}</button>
+                    <button type="button" className="xfx-diag__ir" onClick={() => onIrAFila(d.rowIndex!)}>Cuestionario, fila {d.rowIndex + 1}</button>
                   ) : null}
                 </span>
               </li>

@@ -129,6 +129,8 @@ describe("M3 · vocabulario por tipo (los fallos medidos en la línea base)", ()
     expect(texto("constraint", "regex(., '^(1[89]|[2-9][0-9])$')", corto)).toBe("Solo acepta un número de 18 a 99");
     expect(texto("constraint", "regex(., '^(MVH|MVV)[0-9]{4}$')", corto)).toBe("Solo acepta el formato MVH9999 o MVV9999");
     expect(texto("constraint", "regex(., '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')", corto)).toBe("Solo acepta un correo electrónico");
+    expect(texto("constraint", "regex(., '^-?[0-9]+(\\.[0-9]{1,2})?$')", numero)).toBe("Solo acepta un número con máximo 2 decimales");
+    expect(texto("constraint", "regex(., '^-?[0-9]+(\\.[0-9]{1,1})?$')", numero)).toBe("Solo acepta un número con máximo 1 decimal");
   });
 });
 

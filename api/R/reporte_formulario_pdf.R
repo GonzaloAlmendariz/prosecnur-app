@@ -1039,7 +1039,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     }
     if (coded_list && !dinamica) {
       warnings <- c(warnings, sprintf(
-        "La pregunta %s tiene %d opciones, más que el máximo de opciones impresas (%d): se imprime con un recuadro para anotar el código. Para imprimir la lista entera, en Papel por pregunta elige Layout impreso: Todas las opciones.",
+        "La pregunta %s tiene %d opciones, más que el máximo de opciones impresas (%d): se imprime con un recuadro para anotar el código. Para imprimir la lista entera, en Papel por pregunta elige Disposición impresa: Todas las opciones.",
         .form_pdf_pregunta_aviso(survey, i),
         length(opts), max_options_per_question
       ))

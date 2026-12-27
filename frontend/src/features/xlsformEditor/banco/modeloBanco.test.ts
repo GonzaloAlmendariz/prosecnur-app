@@ -59,7 +59,7 @@ describe("listas del banco", () => {
 
   it("los distritos de todo el país llevan su provincia y departamento: un nombre se repite en dos lugares", () => {
     const d = listasDeEntrada("distrito_peru", DATOS)![0]!.opciones;
-    expect(d.filter((o) => o.etiqueta.startsWith("Comas")).map((o) => o.etiqueta)).toEqual(["Comas (Lima, Lima)", "Comas (Concepcion, Junin)"]);
+    expect(d.filter((o) => o.etiqueta.startsWith("Comas")).map((o) => o.etiqueta)).toEqual(["Comas (Lima, Lima)", "Comas (Concepcion, Junín)"]);
   });
 
   it("sin el catálogo todavía, un lugar no se arma; las respuestas sí", () => {

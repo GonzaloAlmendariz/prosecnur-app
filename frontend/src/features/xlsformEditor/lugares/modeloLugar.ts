@@ -6,6 +6,7 @@
 
 import type { FilaTerritorio } from "../../../api/catalogoUbigeo";
 import { cloneWorkbook, rowToRecord, setCell } from "../parsing/sheetUtils";
+import { nombreDelLugar } from "./nombreDelLugar";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
 
 export const COLUMNA_LUGAR = "pulso_lugar";
@@ -54,7 +55,7 @@ export function indiceLugares(territorio: readonly FilaTerritorio[]): IndiceLuga
   const porNombre = new Map<string, Map<string, string[]>>(NIVELES_LUGAR.map((n) => [n, new Map()]));
   const anotar = (nivel: NivelLugar, ubigeo: string, n: string) => {
     if (nombre.has(ubigeo)) return;
-    nombre.set(ubigeo, titulo(n));
+    nombre.set(ubigeo, nombreDelLugar(titulo(n)));
     const m = porNombre.get(nivel)!;
     const k = nombreComparable(n);
     m.set(k, [...(m.get(k) ?? []), ubigeo]);

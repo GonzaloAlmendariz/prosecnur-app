@@ -102,7 +102,7 @@ export function DisenoVinetas({ prefijoSugerido, existente, onInsertar }: {
 
         <section className="xfe-conjoint__bloque" aria-labelledby="xfe-vi-texto">
           <h3 id="xfe-vi-texto">2. Texto de la viñeta</h3>
-          <p className="xfe-conjoint__explica">Cada hueco entre llaves se llena con el nivel que le tocó al azar a su atributo.</p>
+          <p className="xfe-conjoint__explica">Cada espacio entre llaves se llena con el nivel que le tocó al azar a su atributo.</p>
           <PulsoFieldRow geometryGroup="xlsform/vinetas-texto" className="xfe-conjoint__columna">
             <PulsoField label="Escenario">
               <textarea ref={textoRef} className="pulso-input xfe-conjoint__texto" rows={4} value={d.texto} onChange={(e) => despachar({ tipo: "general", cambios: { texto: e.target.value } })} />

@@ -41,6 +41,8 @@ test_that("el libro de códigos se escribe en XLSX y Word", {
 
   xlsx <- tempfile(fileext = ".xlsx")
   xlsform_libro_codigos_xlsx(m, xlsx)
+  # Ninguna relación apunta a un dibujo que no está en el archivo: openpyxl no lo abría.
+  expect_identical(xlsx_quitar_relaciones_huerfanas(xlsx), 0L)
   hoja <- openxlsx::read.xlsx(xlsx, sheet = "Variables", startRow = 3, check.names = FALSE)
   expect_equal(hoja$Variable, c("a", "b"))
   expect_equal(openxlsx::getSheetNames(xlsx), c("Variables", "Opciones"))

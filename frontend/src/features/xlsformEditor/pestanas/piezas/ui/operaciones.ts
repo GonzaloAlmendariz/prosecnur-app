@@ -191,7 +191,7 @@ function colocarSinRevisar(m: ApiModelo, a: ArgsColocar): Colocacion {
   if (!destino) {
     const raiz = raices[principal] ?? null;
     if (!raiz) {
-      if (modo === "restriccion" && forma !== "condicion") return aviso("Este bloque va dentro de una condición: elegir primero un hueco.");
+      if (modo === "restriccion" && forma !== "condicion") return aviso("Este bloque va dentro de una condición: elegir primero un espacio.");
       destino = [principal];
     } else {
       const libre = huecosDe(m, raices, modo, exigir).find((h) => h.forma === forma);
@@ -201,7 +201,7 @@ function colocarSinRevisar(m: ApiModelo, a: ArgsColocar): Colocacion {
         const regla: Nodo = raiz.k === "y" ? { ...raiz, items } : { k: "y", items };
         const ruta: Ruta = ["regla", "items", items.length - 1];
         return { ok: true, raices: { ...raices, regla }, destino: ruta, siguiente: primerHueco(m, pieza, ruta) };
-      } else return aviso("No hay un hueco libre para este bloque.");
+      } else return aviso("No hay un espacio libre para este bloque.");
     }
   }
   const clave = raizDe(destino);
@@ -214,9 +214,9 @@ function colocarSinRevisar(m: ApiModelo, a: ArgsColocar): Colocacion {
   const esperada: Forma | null = sub.length
     ? huecosDe(m, raices, modo, true).find((h) => claveDe(h.ruta) === claveDe(destino))?.forma ?? null
     : clave === "expr" ? null : "condicion";
-  if (esperada && esperada !== forma) return aviso(esperada === "condicion" ? "Ese hueco espera una condición." : "Ese hueco espera un valor.");
+  if (esperada && esperada !== forma) return aviso(esperada === "condicion" ? "Ese espacio espera una condición." : "Ese espacio espera un valor.");
   const res = m.colocar(raices[clave] ?? null, sub.length ? sub : null, pieza);
-  if (!res) return aviso("No hay un hueco libre para este bloque.");
+  if (!res) return aviso("No hay un espacio libre para este bloque.");
   return {
     ok: true,
     raices: { ...raices, [clave]: res.raiz },
