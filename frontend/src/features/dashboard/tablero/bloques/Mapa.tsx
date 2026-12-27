@@ -680,6 +680,8 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
         <div
           ref={marco}
           className={`tb-mapa-lienzo${zoom.k > 1 ? " is-acercado" : ""}`}
+          // Al imprimir no se vuelve a medir: la hoja conserva la forma con que se dibujó (`impresionDelTablero.css`).
+          style={{ "--tb-mapa-forma": (W / H).toFixed(4), "--tb-mapa-escala": (barra.largo / W).toFixed(4) } as CSSProperties}
           tabIndex={quieto ? undefined : 0}
           role="group"
           aria-label={quieto ? titulo : `${titulo}. Con el foco aquí, más y menos acercan o alejan, cero vuelve a ver todo y las flechas desplazan.`}
