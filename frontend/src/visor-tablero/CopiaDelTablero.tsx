@@ -51,6 +51,7 @@ function PaginaDeLaCopia({ paquete, origen, leer, bases, imagenes, filtro, categ
       geo={leerGeo ? geo : null}
       listas={bases.listas?.[basePagina]}
       bases={basesDeLaPagina}
+      altoDelContenido
     />
   );
 }

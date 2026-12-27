@@ -52,6 +52,21 @@ function pintar(cargas: Record<string, CargaDeBloque>, columnas: ColumnasDeRejil
 const celdas = () => [...host.querySelectorAll<HTMLElement>(".tb-celda")];
 
 describe("PaginaRender", () => {
+  it("en papel cada fila crece con su contenido; en pantalla mide lo declarado", () => {
+    const plantilla = (altoDelContenido: boolean) => {
+      act(() =>
+        root.render(
+          <PaginaRender tablero={tablero} pagina={pagina} cargas={{}} filtro={[]} columnas={12} modo="lector" movimientoReducido resaltado={null} altoDelContenido={altoDelContenido} />,
+        ),
+      );
+      return host.querySelector<HTMLElement>(".tb-rejilla")!.style.gridTemplateRows;
+    };
+    expect(plantilla(false)).toBe("");
+    expect(plantilla(true)).toBe(Array(6).fill("minmax(var(--tb-fila), auto)").join(" "));
+    // Solo la nota ocupa las 12 columnas: la hoja de impresión le conserva todo el ancho.
+    expect(celdas().filter((c) => c.dataset.entera !== undefined).map((c) => c.dataset.bloque)).toEqual(["nota"]);
+  });
+
   it("pinta cada bloque en su lugar de la rejilla, en orden de lectura, con el grupo declarado (C1)", () => {
     pintar({ casos: { estado: "listo", resultado: rCasos }, sexo: { estado: "listo", resultado: rSexo }, nota: { estado: "listo", resultado: null } });
     expect(celdas().map((c) => c.dataset.bloque)).toEqual(["casos", "sexo", "nota"]);

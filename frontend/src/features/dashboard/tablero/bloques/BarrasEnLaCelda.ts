@@ -162,6 +162,15 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
   return fuera;
 }
 
+/** Devuelve a la vista todas las filas y quita la nota de las que faltaban. */
+export function quitarMarcas(lista: HTMLElement): void {
+  lista.querySelectorAll<HTMLElement>("[data-fuera]").forEach((f) => f.removeAttribute("data-fuera"));
+  lista.style.removeProperty("--tb-filas-vistas");
+  const cuerpo = lista.closest<HTMLElement>(".tb-bloque-cuerpo");
+  cuerpo?.removeAttribute("data-quedan");
+  cuerpo?.removeAttribute("data-cuales");
+}
+
 /**
  * Vigila la lista en su celda (lienzo o página): vuelve a decidir qué filas se ven cuando cambia el tamaño del marco o de
  * la lista, cuando cambian sus filas y al entrar o salir de pantalla completa. Con `activo` en falso no marca nada.
@@ -203,6 +212,14 @@ export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo:
       cuadro = requestAnimationFrame(medir);
     };
     medir();
+    // Al imprimir desde el menú del navegador, la hoja da a cada bloque el alto de su contenido: las filas que la
+    // pantalla dejó fuera vuelven, y al cerrar el diálogo se mide otra vez.
+    const alImprimir = () => {
+      cancelAnimationFrame(cuadro);
+      quitarMarcas(el);
+    };
+    window.addEventListener("beforeprint", alImprimir);
+    window.addEventListener("afterprint", pedir);
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(pedir);
     if (marco) ro?.observe(marco);
     ro?.observe(el);
@@ -218,6 +235,8 @@ export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo:
     letras?.addEventListener?.("loadingdone", pedir);
     if (typeof document !== "undefined") document.addEventListener("fullscreenchange", pedir);
     return () => {
+      window.removeEventListener("beforeprint", alImprimir);
+      window.removeEventListener("afterprint", pedir);
       if (typeof document !== "undefined") document.removeEventListener("fullscreenchange", pedir);
       if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(cuadro);
       ro?.disconnect();
