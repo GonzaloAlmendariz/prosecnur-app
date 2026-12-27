@@ -243,11 +243,11 @@ xlsform_libro_codigos_word <- function(modelo, path) {
   if (!nrow(modelo$variables)) {
     stop_api(400, "E_LIBRO_CODIGOS_VACIO", "El formulario no tiene preguntas que reciban datos.")
   }
-  tmp <- tempfile("libro_codigos_", fileext = paste0(".", formato))
-  on.exit(unlink(tmp), add = TRUE)
-  if (identical(formato, "xlsx")) xlsform_libro_codigos_xlsx(modelo, tmp) else xlsform_libro_codigos_word(modelo, tmp)
+  # En las descargas de la sesión: el registro apunta a este archivo, y borrarlo dejaba el aviso "falta 1 archivo".
+  destino <- file.path(.session_downloads_dir(sid), paste0(uuid::UUIDgenerate(), ".", formato))
+  if (identical(formato, "xlsx")) xlsform_libro_codigos_xlsx(modelo, destino) else xlsform_libro_codigos_word(modelo, destino)
   kind <- if (identical(formato, "xlsx")) "formulario_libro_codigos" else "formulario_libro_codigos_word"
-  meta <- .register_output_file(sid, kind, tmp, detalle = if (nzchar(modelo$titulo)) modelo$titulo else NULL)
+  meta <- .register_output_file(sid, kind, destino, detalle = if (nzchar(modelo$titulo)) modelo$titulo else NULL)
   entregable_respuesta(list(
     ok = TRUE,
     file_id = meta$file_id,

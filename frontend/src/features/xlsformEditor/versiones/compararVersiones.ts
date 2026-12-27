@@ -5,10 +5,20 @@ import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../../api/mul
 import { stripMarkdown } from "../helpers/markdown";
 import { cloneWorkbook, ensureColumn, getCell, setCell } from "../parsing/sheetUtils";
 import { typeLabel } from "../parsing/parseType";
+import { buildXlsformIndex } from "../parsing/buildIndex";
+import { preguntasDelFormulario } from "../shell/editorMetrics";
 
 export type ClaseDeCambio = "Agregada" | "Eliminada" | "Código" | "Tipo" | "Texto" | "Opciones" | "Condición" | "Reglas" | "Ajustes";
 export type CambioDeVersion = { clase: ClaseDeCambio; pregunta: string; codigo: string; detalle: string };
-export type Comparacion = { cambios: CambioDeVersion[]; /** Preguntas con algún cambio, y total de la versión nueva. */ preguntas: number; total: number };
+export type Comparacion = {
+  cambios: CambioDeVersion[];
+  /** Preguntas con algún cambio, contadas como en la barra del editor (sin notas, cálculos ni metadatos). */
+  preguntas: number;
+  /** Notas, cálculos y otras filas con algún cambio. */
+  otras: number;
+  /** Preguntas de la versión nueva, la misma cifra que mostrará la barra. */
+  total: number;
+};
 
 type Fila = { codigo: string; tipo: string; lista: string; texto: string; reglas: Record<string, string>; previa: string };
 
@@ -58,6 +68,9 @@ function detalleOpciones(antes: Map<string, string>, ahora: Map<string, string>)
   return [lista("Se agrega", mas), lista("Se elimina", menos), otras.length ? `${otras.slice(0, 3).join(". ")}${otras.length > 3 ? `. Y ${otras.length - 3} más` : ""}.` : "", orden].filter(Boolean).join(" ");
 }
 
+const codigosDePreguntas = (w: XlsformEditorWorkbook) =>
+  preguntasDelFormulario(buildXlsformIndex(w).structure.outline).map((n) => n.name ?? "");
+
 export function compararVersiones(antes: XlsformEditorWorkbook, ahora: XlsformEditorWorkbook): Comparacion {
   const a = filas(antes);
   const b = filas(ahora);
@@ -90,12 +103,15 @@ export function compararVersiones(antes: XlsformEditorWorkbook, ahora: XlsformEd
     if (reglas.length) agrega("Reglas", reglas.map((r) => NOMBRE_REGLA[r]).join(", "));
   }
   for (const q of quitadas.values()) cambios.push({ clase: "Eliminada", pregunta: q.texto || q.codigo, codigo: q.codigo, detalle: "" });
-  const preguntas = new Set(cambios.map((c) => c.codigo)).size;
+  const cambiadas = [...new Set(cambios.map((c) => c.codigo))];
+  const deAhora = codigosDePreguntas(ahora);
+  const esPregunta = new Set([...codigosDePreguntas(antes), ...deAhora]);
+  const preguntas = cambiadas.filter((c) => esPregunta.has(c)).length;
   for (const [columna, rotulo] of [["form_title", "Título"], ["form_id", "Identificador"], ["default_language", "Idioma principal"]] as const) {
     const [x, y] = [getCell(antes.settings, 0, columna).trim(), getCell(ahora.settings, 0, columna).trim()];
     if (y && x !== y) cambios.push({ clase: "Ajustes", pregunta: rotulo, codigo: "", detalle: x ? `"${x}" pasa a "${y}"` : `"${y}"` });
   }
-  return { cambios, preguntas, total: b.size };
+  return { cambios, preguntas, otras: cambiadas.length - preguntas, total: deAhora.length };
 }
 
 const NOMBRE_REGLA: Record<(typeof REGLAS)[number], string> = {
