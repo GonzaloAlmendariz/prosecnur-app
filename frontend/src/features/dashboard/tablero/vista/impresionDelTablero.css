@@ -134,4 +134,57 @@
   .visor[data-visor-vista="tablero"] .tb-celda[data-entera] {
     grid-column: 1 / -1 !important;
   }
+
+  /* El mapa se dibujó para la caja que tenía en pantalla y el navegador no lo vuelve a medir al imprimir: en papel guarda
+     esa forma y se achica entero, con sus rótulos y su escala, dentro de la caja nueva. */
+  .visor[data-visor-vista="tablero"] .tb-mapa-marco {
+    container-type: size;
+  }
+
+  .visor[data-visor-vista="tablero"] .tb-mapa-lienzo {
+    --tb-mapa-papel: min(100cqw, 100cqh * var(--tb-mapa-forma, 1));
+    width: var(--tb-mapa-papel);
+    height: calc(var(--tb-mapa-papel) / var(--tb-mapa-forma, 1));
+    margin: auto;
+  }
+
+  .visor[data-visor-vista="tablero"] .tb-mapa-escala > i {
+    width: calc(var(--tb-mapa-papel) * var(--tb-mapa-escala, 0)) !important;
+  }
+
+  .visor[data-visor-vista="tablero"] .tb-mapa-controles {
+    display: none;
+  }
+
+  /* A media hoja la lista va debajo del mapa: al lado le dejaba una franja. */
+  @container tbcuerpo (max-width: 519px) {
+    .visor[data-visor-vista="tablero"] .tb-mapa[data-lado="si"] {
+      --tb-mapa-min: 250px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(var(--tb-mapa-min), 1fr) auto;
+    }
+
+    .visor[data-visor-vista="tablero"] .tb-mapa[data-lado="si"] > .tb-mapa-lado {
+      container-type: inline-size;
+    }
+
+    /* Los rótulos se ubicaron para un dibujo mayor: con menos letra no se pisan, y el del borde sale entero. */
+    .visor[data-visor-vista="tablero"] .tb-mapa-lienzo {
+      overflow: visible;
+    }
+
+    .visor[data-visor-vista="tablero"] .tb-mapa-rot :is(b, small) {
+      font-size: var(--pulso-type-micro-size);
+      line-height: 1.1;
+    }
+
+    .visor[data-visor-vista="tablero"] .tb-mapa-rot.is-sobre-area {
+      padding: 0 2px;
+    }
+
+    /* Sin un alto que repartir, cada fila mide su renglón: la fila de la rejilla entra en la hoja. */
+    .visor[data-visor-vista="tablero"] .tb-mapa[data-lado="si"] .tb-mapa-numeros > li {
+      min-height: 24px;
+    }
+  }
 }
