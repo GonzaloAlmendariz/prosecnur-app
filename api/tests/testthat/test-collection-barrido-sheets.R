@@ -63,7 +63,7 @@ test_that("un documento vacío recibe las cuatro pestañas del libro, con la bas
   # Información: los cuatro campos, una fila en blanco y cada Status con su definición, la misma tabla del libro.
   info <- Filter(function(d) identical(d$range, "'Información'"), valores)[[1]]$values
   expect_identical(vapply(info[1:4], function(f) f[[1]], ""), c("Fecha de campo", "Encuesta", "Más información", "Speech de WhatsApp"))
-  expect_identical(unlist(info[[6]]), c("Status", "Definición"))
+  expect_identical(unlist(info[[6]]), c("Estado", "Definición"))
   expect_length(info, 20L)
   expect_identical(unlist(info[[8]]), c("Efectivo", "Encuestas realizadas."))
   # Los desplegables apuntan a «Listas».

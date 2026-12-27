@@ -207,7 +207,7 @@ export function TableroDeStatus({ config, guardando, error, guardar }: Props) {
         onDragEnd={alSoltar}
         onDragCancel={() => setArrastrado(null)}
         accessibility={{
-          screenReaderInstructions: { draggable: "Para cambiar la clase de un status: espacio para tomarlo, flechas para pasar de columna, espacio para soltarlo y Escape para cancelar." },
+          screenReaderInstructions: { draggable: "Para cambiar la clase de un estado: espacio para tomarlo, flechas para pasar de columna, espacio para soltarlo y Escape para cancelar." },
           announcements: {
             onDragStart: ({ active }) => `${nombreDe(String(active.id))} tomado.`,
             onDragOver: ({ active, over }) => { const c = claseDeColumna(over?.id); return c ? `${nombreDe(String(active.id))} sobre ${ROTULO_DE_CLASE[c]}.` : undefined; },

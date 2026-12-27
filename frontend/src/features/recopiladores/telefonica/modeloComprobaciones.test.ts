@@ -49,6 +49,7 @@ describe("Revisión de la campaña telefónica (ADR 0161)", () => {
 
   it("un catálogo de estados vacío no pasa por bueno", () => {
     expect(comprobacionesTelefonicas(config({ status: [] })).find((f) => f.id === "status")?.ok).toBe(false);
+    expect(comprobacionesTelefonicas(config({})).find((f) => f.id === "status")?.detalle).toBe("1 estado con su definición");
   });
 });
 

@@ -76,7 +76,7 @@ export function comprobacionesTelefonicas(config: ConfigTelefonica): Comprobacio
         ? "El catálogo de estados está vacío"
         : sinDefinicion > 0
           ? `${plural(sinDefinicion, "estado sin definición", "estados sin definición")}: el operador no sabe cuándo usarlo`
-          : `${plural(config.status.length, "status", "status")} con su definición`,
+          : `${plural(config.status.length, "estado", "estados")} con su definición`,
       seccion: "preparacion",
       pestana: "estados",
     },

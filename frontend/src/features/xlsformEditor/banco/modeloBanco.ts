@@ -163,7 +163,7 @@ const codigoRegion = (r: string) => r.normalize("NFD").replace(/[\u0300-\u036f]/
 /** Departamentos (código de 2 dígitos) en orden de ubigeo. */
 function departamentos(t: readonly FilaTerritorio[]): ListaBanco {
   const vistos = new Map<string, string>();
-  for (const f of t) if (!vistos.has(f.ubigeo.slice(0, 2))) vistos.set(f.ubigeo.slice(0, 2), nombreDelLugar(f.departamento));
+  for (const f of t) if (!vistos.has(f.ubigeo.slice(0, 2))) vistos.set(f.ubigeo.slice(0, 2), nombreDelLugar(f.departamento, f.ubigeo.slice(0, 2)));
   return { nombre: "departamento", columnas: [], opciones: [...vistos].map(([c, n]) => op(c, n)) };
 }
 
@@ -173,24 +173,28 @@ function provincias(t: readonly FilaTerritorio[], nombre: string, dep?: string):
   for (const f of t) {
     const c = f.ubigeo.slice(0, 4);
     if (dep && !c.startsWith(dep)) continue;
-    if (!vistos.has(c)) vistos.set(c, { codigo: c, etiqueta: nombreDelLugar(f.provincia), extras: dep ? undefined : { departamento: c.slice(0, 2) } });
+    if (!vistos.has(c)) vistos.set(c, { codigo: c, etiqueta: nombreDelLugar(f.provincia, c), extras: dep ? undefined : { departamento: c.slice(0, 2) } });
   }
   return { nombre, columnas: dep ? [] : ["departamento"], opciones: [...vistos.values()] };
 }
+
+/** "Comas (Lima, Lima)": el distrito con su provincia y su departamento. */
+const conSuProvincia = (f: FilaTerritorio) =>
+  `${nombreDelLugar(f.distrito, f.ubigeo)} (${nombreDelLugar(f.provincia, f.ubigeo.slice(0, 4))}, ${nombreDelLugar(f.departamento, f.ubigeo.slice(0, 2))})`;
 
 /** Los distritos de la cascada: nombre solo y la columna `provincia`. */
 function distritosCascada(t: readonly FilaTerritorio[]): ListaBanco {
   return {
     nombre: "distrito",
     columnas: ["provincia"],
-    opciones: t.map((f) => ({ codigo: f.ubigeo, etiqueta: nombreDelLugar(f.distrito), extras: { provincia: f.ubigeo.slice(0, 4) } })),
+    opciones: t.map((f) => ({ codigo: f.ubigeo, etiqueta: nombreDelLugar(f.distrito, f.ubigeo), extras: { provincia: f.ubigeo.slice(0, 4) } })),
   };
 }
 
 /**
  * Las listas que agrega una entrada, o `null` si su catálogo todavía no llegó. Los distritos de todo el país, sin
  * cascada, llevan su provincia y su departamento en el texto: hay 100 nombres que se repiten en lugares distintos
- * ("Comas (Lima, Lima)" y "Comas (Concepcion, Junín)").
+ * ("Comas (Lima, Lima)" y "Comas (Concepción, Junín)").
  */
 export function listasDeEntrada(id: IdBanco, datos: DatosBanco): ListaBanco[] | null {
   if (esFija(id)) return [FIJAS[id]];
@@ -214,10 +218,10 @@ export function listasDeEntrada(id: IdBanco, datos: DatosBanco): ListaBanco[] | 
     case "departamento": return [departamentos(t)];
     case "provincia": return [provincias(t, "provincia")];
     case "distrito_peru":
-      return [{ nombre: "distrito_peru", columnas: [], opciones: t.map((f) => op(f.ubigeo, nombreDelLugar(`${f.distrito} (${f.provincia}, ${f.departamento})`))) }];
+      return [{ nombre: "distrito_peru", columnas: [], opciones: t.map((f) => op(f.ubigeo, conSuProvincia(f))) }];
     case "provincia_lima": return [provincias(t, "provincia_lima", "15")];
     case "distrito_lima":
-      return [{ nombre: "distrito_lima", columnas: [], opciones: t.filter((f) => f.ubigeo.startsWith("1501")).map((f) => op(f.ubigeo, nombreDelLugar(f.distrito))) }];
+      return [{ nombre: "distrito_lima", columnas: [], opciones: t.filter((f) => f.ubigeo.startsWith("1501")).map((f) => op(f.ubigeo, nombreDelLugar(f.distrito, f.ubigeo))) }];
     case "cascada_territorio": return [departamentos(t), provincias(t, "provincia"), distritosCascada(t)];
     case "cascada_lima": return [provincias(t, "provincia_lima", "15"), { ...distritosCascada(t.filter((f) => f.ubigeo.startsWith("15"))), nombre: "distrito_lima" }];
   }

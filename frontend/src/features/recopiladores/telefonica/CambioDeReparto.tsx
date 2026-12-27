@@ -42,7 +42,7 @@ const CASOS: PulsoTableColumna<CasoQueCambia>[] = [
   { id: "de", encabezado: "Operador actual", ancho: 160, celda: (c) => c.de || "Sin operador", valor: (c) => c.de },
   { id: "a", encabezado: "Operador nuevo", ancho: 160, celda: (c) => c.a || "Sin operador", valor: (c) => c.a },
   { id: "intentos", encabezado: "Intentos", ancho: 90, tipo: "cifra", celda: (c) => formatoConteo(c.intentos), valor: (c) => c.intentos },
-  { id: "status", encabezado: "Último status", ancho: 170, celda: (c) => c.status, valor: (c) => c.status },
+  { id: "status", encabezado: "Último estado", ancho: 170, celda: (c) => c.status, valor: (c) => c.status },
 ];
 
 export function CambioDeReparto({ titulo, previa, error, aplicando, onAplicar, onCancelar }: Props) {

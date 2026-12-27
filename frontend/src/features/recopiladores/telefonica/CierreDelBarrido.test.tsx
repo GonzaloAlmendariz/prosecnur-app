@@ -62,7 +62,7 @@ describe("Telefónica › Cierre del barrido", () => {
     expect(post).toHaveLength(1);
     expect(post[0].cuerpo).toEqual({ id: "telefonica.principal" });
     expect(contenedor.textContent).toContain("1,200 casos, 30 sin llamar.");
-    expect(contenedor.textContent).toContain("1 caso tiene intentos o fecha y no status");
+    expect(contenedor.textContent).toContain("1 caso tiene intentos o fecha y no estado");
     expect(contenedor.textContent).toContain("2 filas con datos no tienen código");
   });
 

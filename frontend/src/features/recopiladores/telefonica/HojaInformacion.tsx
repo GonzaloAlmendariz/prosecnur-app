@@ -1,10 +1,10 @@
 // Libro de barrido › hoja Información: va junto a Barrido, protegida entera. Cuatro textos que el operador
 // consulta (fecha de campo, enlace de la encuesta, contacto de ayuda y el speech de WhatsApp) y, debajo en el
-// libro, cada Status con su definición. Los textos se guardan al salir del campo; uno que pasa su límite
+// libro, cada estado con su definición. Los textos se guardan al salir del campo; uno que pasa su límite
 // no se guarda y lo dice.
 //
 // Contrato de Superficie: `material-campo/telefonica/libro/informacion` (intrinsic) con dos miembros, los
-// campos y la tabla de Status. La tabla es una lista de definiciones en grilla que contiene su propio vacío;
+// campos y la tabla de estados. La tabla es una lista de definiciones en grilla que contiene su propio vacío;
 // sus celdas van exentas del runner (`data-qa-geometry-exento`), como las de una tabla con roles.
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -59,7 +59,7 @@ export function HojaInformacion({ config, guardar }: Props) {
           {faltan ? <p className="rec-terr-nota">{faltan}</p> : null}
           <div className="rec-tel-libro-tabla">
             <div className="rec-tel-libro-tabla-cabeza" aria-hidden>
-              <span>Status</span>
+              <span>Estado</span>
               <span>Definición</span>
             </div>
             {config.status.length ? (
