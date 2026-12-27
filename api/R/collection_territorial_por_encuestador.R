@@ -504,14 +504,12 @@ collection_territorial_por_encuestador_generar <- function(sid, campaign_id = NU
   kind <- if (uno) "material_encuestador" else "material_encuestadores"
   detalle <- if (uno) trimws(paste(t$trabajo$personas[[1]]$codigo, t$trabajo$personas[[1]]$nombre)) else sprintf("%d personas", length(t$trabajo$personas))
   trabajo_path <- job_save_rds(sid, "por_encuestador", t$trabajo)
-  api_path <- .app_api_dir()
   job_id <- job_submit(
     sid = sid, kind = "recopiladores.territorial.por_encuestador",
-    func = function(trabajo_path, api_path, result_path, progress_path = NULL) {
-      if (requireNamespace("pkgload", quietly = TRUE)) pkgload::load_all(api_path, quiet = TRUE)
+    func = function(trabajo_path, result_path, progress_path = NULL) {
       collection_territorial_por_encuestador_dibujar(readRDS(trabajo_path), result_path, progress_path)
     },
-    args = list(trabajo_path = trabajo_path, api_path = api_path),
+    args = list(trabajo_path = trabajo_path),
     result_filename = .export_filename(sid, kind, if (uno) "pdf" else "zip", detalle = if (uno) detalle),
     on_complete = function(j) {
       meta <- .register_output_file(j$sid, kind, j$result_path, detalle = detalle)

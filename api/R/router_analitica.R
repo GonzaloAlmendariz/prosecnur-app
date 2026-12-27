@@ -4101,17 +4101,11 @@ mount_analitica <- function(pr) {
       cfg_path <- job_save_rds(sid, "multibase_tablas_cfg", cfg)
       meta_path <- job_save_rds(sid, "multibase_tablas_meta", meta)
       recod_roles_path <- job_save_rds(sid, "multibase_tablas_recod_roles", recod_roles)
-      api_path <- .app_api_dir()
 
       job_id <- job_submit(
         sid = sid,
         kind = "analitica.multibase.tablas",
-        func = function(data_path, inst_path, cfg_path, meta_path, recod_roles_path, base_name, api_path, result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+        func = function(data_path, inst_path, cfg_path, meta_path, recod_roles_path, base_name, result_path, progress_path = NULL) {
           report <- if (exists("job_progress_writer", mode = "function")) {
             job_progress_writer(progress_path)
           } else {
@@ -4141,8 +4135,7 @@ mount_analitica <- function(pr) {
           cfg_path = cfg_path,
           meta_path = meta_path,
           recod_roles_path = recod_roles_path,
-          base_name = base_name,
-          api_path = api_path
+          base_name = base_name
         ),
         result_filename = .export_filename(sid, "tablas_multibase", "xlsx"),
         on_complete = function(j) {
@@ -4394,8 +4387,6 @@ mount_analitica <- function(pr) {
       rp_data_path <- job_save_rds(sid, "rp_data_sources", data_sources_filt)
       rp_inst_path <- job_save_rds(sid, "rp_inst_sources", inst_sources)
       repeat_design_path <- job_save_rds(sid, "repeat_design_by_base", repeat_design_by_base)
-      # api_path para que el worker callr pueda load_all(prosecnurapp).
-      api_path <- .app_api_dir()
 
       job_id <- job_submit(
         sid = sid,
@@ -4408,12 +4399,7 @@ mount_analitica <- function(pr) {
                         aplicar_sem, sem_modo, sem_cortes, sem_colores,
                         orden_cruces, ordinal_lists_by_base,
                         notas = NULL, sig_estudio = NULL,
-                        api_path, result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+                        result_path, progress_path = NULL) {
           report <- if (exists("job_progress_writer", mode = "function")) {
             job_progress_writer(progress_path)
           } else {
@@ -4544,8 +4530,7 @@ mount_analitica <- function(pr) {
           orden_cruces = p$orden_cruces,
           ordinal_lists_by_base = p$ordinal_lists_by_base,
           notas = notas,
-          sig_estudio = sig_estudio,   # ADR 0128: regla del estudio
-          api_path = api_path
+          sig_estudio = sig_estudio   # ADR 0128: regla del estudio
         ),
         result_filename = if (length(data_sources_filt) > 1L) {
           .export_filename(sid, "cruces", "zip")
