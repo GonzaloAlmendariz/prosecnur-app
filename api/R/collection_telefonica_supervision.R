@@ -489,7 +489,7 @@ collection_telefonica_supervision_excel <- function(sid, campaign_id = NULL, cor
     sprintf("Las columnas en ámbar las llena el supervisor y Monitoreo lee tres: %s.",
             paste(names(MATERIAL_SUPERVISION_LECTURA), collapse = ", ")),
     # Los dos status se confunden: uno es de la llamada y el otro, de la encuesta.
-    if ("Status de la supervisión" %in% x$cb$fijas) "Status de la supervisión es el resultado de la llamada del supervisor, con los mismos status del barrido.",
+    if ("Status de la supervisión" %in% x$cb$fijas) "Status de la supervisión es el resultado de la llamada del supervisor, con los mismos estados del barrido.",
     if ("Status final" %in% x$cb$fijas) sprintf("Status final dice cómo queda la encuesta: %s.", paste(MATERIAL_SUPERVISION_VEREDICTOS, collapse = ", "))
   )
   wb <- .msup_libro_excel(x$pestana, x$cb, x$lote$casos, listas = .msup_listas(x$col), leeme = leeme,

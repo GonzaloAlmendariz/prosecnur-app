@@ -7,7 +7,7 @@
 #     guardó el analista (se guarda el orden, no la lista: lo nuevo entra junto a su grupo);
 #   - las opciones de la hoja (orden de las filas, protección, desplegables, filtro);
 #   - la hoja Información (fecha de campo, encuesta, más información, speech de WhatsApp y la tabla de
-#     Status con su definición) y la hoja Incidencias;
+#     estados con su definición) y la hoja Incidencias;
 #   - los vocabularios de "Listas", las validaciones de lista y el resaltado de "Contactar después".
 # El libro xlsx completo se arma aquí (.mbl_libro_xlsx); el Sheets toma de aquí sus valores y sus reglas.
 
@@ -56,13 +56,14 @@
   out
 }
 
-# El bloque de campos (rótulo y valor) y la tabla de Status con su definición. Vacío es "", sin relleno.
+# El bloque de campos (rótulo y valor) y la tabla de estados con su definición. Vacío es "", sin relleno. Esta tabla
+# solo se escribe: Monitoreo lee la columna "Status" de la hoja Barrido, que conserva su nombre.
 .mbl_informacion <- function(p) {
   info <- p$informacion %||% .mbl_informacion_leer(NULL)
   campos <- data.frame(rotulo = vapply(.MBL_INFO_CAMPOS, `[[`, "", "rotulo"),
                        valor = vapply(.MBL_INFO_CAMPOS, function(c) info[[c$clave]] %||% "", ""),
                        clave = vapply(.MBL_INFO_CAMPOS, `[[`, "", "clave"), stringsAsFactors = FALSE)
-  status <- data.frame(Status = vapply(p$status, `[[`, "", "status"),
+  status <- data.frame(Estado = vapply(p$status, `[[`, "", "status"),
                        `Definición` = vapply(p$status, function(s) .mtf_txt(s$definicion), ""),
                        check.names = FALSE, stringsAsFactors = FALSE)
   list(campos = campos, status = status, fila_tabla = nrow(campos) + 2L)
@@ -350,7 +351,7 @@
   speech <- match("speech_whatsapp", campos$clave)
   lineas <- length(strsplit(campos$valor[[speech]], "\n", fixed = TRUE)[[1]])
   if (lineas > 1L) openxlsx::setRowHeights(wb, h, rows = speech, heights = min(409, 15 * lineas))
-  # Debajo, cada Status con su definición. Sin definición la celda queda vacía, no con un texto de relleno.
+  # Debajo, cada estado con su definición. Sin definición la celda queda vacía, no con un texto de relleno.
   tabla <- info$status
   tabla$`Definición`[!nzchar(tabla$`Definición`)] <- NA_character_
   openxlsx::writeData(wb, h, tabla, startRow = info$fila_tabla, keepNA = FALSE,

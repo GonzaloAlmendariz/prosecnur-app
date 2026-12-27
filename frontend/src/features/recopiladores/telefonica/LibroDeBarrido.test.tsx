@@ -288,9 +288,10 @@ describe("libro de barrido, hoja Información", () => {
     expect(el.getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("debajo, cada Status con su definición y el vacío con su causa", async () => {
+  it("debajo, cada estado con su definición y el vacío con su causa", async () => {
     await pintar();
     await pulsar(hoja("Información"));
+    expect([...document.querySelectorAll(".rec-tel-libro-tabla-cabeza span")].map((s) => s.textContent)).toEqual(["Estado", "Definición"]);
     const pares = [...document.querySelectorAll(".rec-tel-libro-tabla dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
     expect(pares).toEqual([
       ["No barrido", "Casos sin contactar, sin intentos de llamada."],

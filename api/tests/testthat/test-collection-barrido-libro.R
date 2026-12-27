@@ -69,8 +69,8 @@ test_that("Información existe siempre, con los cuatro campos arriba y la tabla 
   expect_identical(info[[2]][1:2], c("23-11 al 05-12", "https://ee.kobotoolbox.org/x/abc"))
   expect_true(is.na(info[[2]][3]))  # vacío: la celda queda vacía, sin relleno
   expect_identical(info[[2]][4], "Hola, le escribimos\npor la encuesta.")
-  cab <- which(info[[1]] == "Status")
-  expect_identical(unlist(info[cab, 1:2]), c(X1 = "Status", X2 = "Definición"))
+  cab <- which(info[[1]] == "Estado")
+  expect_identical(unlist(info[cab, 1:2]), c(X1 = "Estado", X2 = "Definición"))
   expect_identical(info[[1]][cab + 1:2], c("Efectivo", "Contactar después"))
   expect_true(all(is.na(info[[2]][cab + 1:2])))
   xml <- .mbl_hoja_xml(path, "Información")
