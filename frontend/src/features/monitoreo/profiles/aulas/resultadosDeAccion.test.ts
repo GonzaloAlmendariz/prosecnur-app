@@ -48,9 +48,10 @@ describe("los resultados de una acción sobreviven a su recarga", () => {
     expect(page).toContain('void loadView("avance", true);');
   });
 
-  it("`silencioso` no toca `loading` ni al entrar ni al salir", () => {
-    expect(page).toContain("if (!silencioso) setLoading(true);");
-    expect(page).toContain("if (!silencioso) setLoading(false);");
+  it("la compuerta de carga sale del hook que respeta `silencioso`", () => {
+    // Que una lectura silenciosa no encienda la carga se prueba en `useLecturaDelEstado.test.tsx`.
+    expect(page).toContain("const { cargando: loading, leer: leerEstado } = useLecturaDelEstado(");
+    expect(page).not.toContain("setLoading(");
   });
 
   it("el aviso se pinta FUERA de la compuerta de carga", () => {

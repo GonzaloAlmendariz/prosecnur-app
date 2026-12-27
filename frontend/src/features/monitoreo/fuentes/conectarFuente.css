@@ -459,8 +459,9 @@
   font-weight: var(--pulso-weight-semibold);
   letter-spacing: 0;
 }
-/* La marca de «ya tiene esta pieza» sustituye a la frase que los enumeraba a
- * todos debajo del campo: el estado se ve en el actor que lo tiene. */
+/* "ya conectado", escrito bajo el nombre del actor que ya tiene esta pieza.
+ * Sustituye a la frase que los enumeraba a todos debajo del campo; va en
+ * palabras y no con un visto, que en una fila de actores se leía como elegido. */
 .fuentes-conectar-actor-marca {
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-soft);

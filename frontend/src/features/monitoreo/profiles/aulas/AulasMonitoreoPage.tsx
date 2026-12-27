@@ -132,6 +132,7 @@ import { columnasSinConstantesInertes, columnasSinDuplicados } from "./columnasQ
 // telefónico y acreditación (su vocabulario, sus fases), y esto no es eso — es
 // esperar a un job y leer su progreso, idéntico para cualquier familia.
 import { useWaitForSourceSyncJob } from "../../sync/pollSourceSync";
+import { useLecturaDelEstado } from "./useLecturaDelEstado";
 import { construirBarraDeAulas, insigniasDeAulas } from "./barraDeAulas";
 import { AvanceSinCorte, esAvanceSinCorte } from "./AvanceSinCorte";
 import type { GenerarPlantillaDeDisponibilidad } from "./entregasDeAulas";
@@ -1097,7 +1098,6 @@ export default function AulasMonitoreoPage() {
     direccion.seccion,
     pestanasDeMonitoreo("aulas", direccion.seccion),
   );
-  const [loading, setLoading] = useState(true);
   const [mutating, setMutating] = useState(false);
   // Solo Actualizar (syncField) lee el campo; `busy` también cubre recargar el estado y las demás acciones.
   const [leyendoCampo, setLeyendoCampo] = useState(false);
@@ -1122,6 +1122,11 @@ export default function AulasMonitoreoPage() {
   // si se ofrece el botón que escribe.
   const [sincronizacion, setSincronizacion] = useState<MonitoreoAulasSincronizacion | null>(null);
   const [error, setError] = useState("");
+  const alLeerEstado = useCallback((next: MonitoreoState) => {
+    setState(next);
+    setError("");
+  }, []);
+  const { cargando: loading, leer: leerEstado } = useLecturaDelEstado(alLeerEstado, setError);
   /**
    * Los filtros que definen una encuesta efectiva, en edición.
    *
@@ -1256,23 +1261,15 @@ export default function AulasMonitoreoPage() {
    * componente se desmontaba en el mismo tic. Se refresca en silencio, llegan
    * los datos nuevos por props y lo que la acción dijo sigue en pantalla.
    */
-  const loadView = useCallback(async (view: MonitoreoSeccion, force = false, silencioso = false) => {
-    if (!silencioso) setLoading(true);
-    try {
-      const next = await apiMonitoreoState({
-        includeReports: true,
-        reportScope: scopeForView(view),
-        warmupCache: !force,
-        force,
-      });
-      setState(next);
-      setError("");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      if (!silencioso) setLoading(false);
-    }
-  }, []);
+  const loadView = useCallback((view: MonitoreoSeccion, force = false, silencioso = false) => leerEstado(
+    () => apiMonitoreoState({
+      includeReports: true,
+      reportScope: scopeForView(view),
+      warmupCache: !force,
+      force,
+    }),
+    silencioso,
+  ), [leerEstado]);
 
   // El ciclo del libro operativo. Generar lo entrega; leer lo vuelve a meter
   // en la sesión. Los endpoints existían desde hace rato y no los llamaba nadie:

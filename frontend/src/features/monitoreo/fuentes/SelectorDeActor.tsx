@@ -15,8 +15,9 @@ import type { PublicoEnPieza } from "./guionDeConexion";
  * prosa en vez de verse en el actor.
  *
  * Ahora el roster son tarjetas con la inicial —el mismo objeto de Fuentes ›
- * Actores— y el «ya la tiene» es una marca en la tarjeta que la tiene. La
- * frase desaparece porque ya no hace falta leerla.
+ * Actores— y el "ya la tiene" se escribe en la tarjeta que la tiene, como
+ * "ya conectado" bajo el nombre. La frase desaparece porque ya no hace falta
+ * leerla.
  *
  * Se conserva el texto libre, que sí hacía falta: un actor puede no estar en
  * el roster. Vive detrás de «Otro actor», y se abre solo cuando el valor

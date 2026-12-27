@@ -39,6 +39,8 @@ export function PanelConectarFuente({
   onStateChange,
   fase,
   secundario = false,
+  pequeno = false,
+  deshabilitado = false,
 }: {
   sources: MonitoreoSource[];
   /** Familia del perfil: decide el guion que el panel presenta. */
@@ -54,6 +56,10 @@ export function PanelConectarFuente({
   fase?: MonitoreoTerritorialPhase;
   /** Junto a otra acción principal (Traer nuevas) el botón va como secundario. */
   secundario?: boolean;
+  /** En una cabecera de botones pequeños, el mismo tamaño que sus vecinos. */
+  pequeno?: boolean;
+  /** Mientras la página guarda otra cosa no se abre: su estado llegaría encima del que deja esta conexión. */
+  deshabilitado?: boolean;
 }) {
   const panel = usePanelDireccionable(PANEL);
   // El panel sigue montado mientras dura su salida y devuelve el foco al control que lo abrió (W13).
@@ -128,7 +134,12 @@ export function PanelConectarFuente({
 
   return (
     <>
-      <button type="button" className={secundario ? "pulso-button pulso-button--secondary" : "pulso-button pulso-button--primary is-primary"} onClick={panel.abrir}>
+      <button
+        type="button"
+        className={`${secundario ? "pulso-button pulso-button--secondary" : "pulso-button pulso-button--primary is-primary"}${pequeno ? " pulso-button--sm" : ""}`}
+        onClick={panel.abrir}
+        disabled={deshabilitado}
+      >
         <Plus size={14} />
         <span>Conectar fuente</span>
       </button>
