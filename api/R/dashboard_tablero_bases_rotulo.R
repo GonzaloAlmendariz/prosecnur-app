@@ -16,6 +16,31 @@
 # El origen es "nombre" en los tres casos: el rótulo sale de la estructura del
 # estudio, no de un nombre que alguien escribió.
 
+#' ¿El alias de una base es el título de su encuesta y no el nombre de un público?
+#'
+#' Sin alias puesto, Carga guarda en su lugar el título del formulario (`form_title`). En un estudio con dos públicos que
+#' responden la misma encuesta, los dos se llamaban "Encuesta de comunicación interna de la Universidad" y ningún gráfico ni
+#' pie los distinguía (DCI, 2026-12-28). El alias se deja de lado si otra base tiene el mismo, o si es el título del
+#' formulario y se lee como tal; el nombre sale entonces de la clave de la base. Una clave que no dice nada ("base_2",
+#' "default") o que salió del propio título lo conserva.
+#' @keywords internal
+.tablero_alias_es_titulo <- function(s, base, alias) {
+  bases <- (s$estudio %||% list())$bases %||% list()
+  clave <- function(x) {
+    x <- as.character(x %||% "")[1]
+    if (is.na(x)) x <- ""
+    gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(iconv(x, to = "ASCII//TRANSLIT", sub = ""))))
+  }
+  k <- clave(base); a <- clave(alias)
+  if (!nzchar(a) || grepl("^(default|bases?|datos?|data|encuesta|formulario|form|fuente|hoja)?_?[0-9]*$", k)) return(FALSE)
+  if (startsWith(a, k) || startsWith(k, a)) return(FALSE)
+  otras <- vapply(bases[setdiff(names(bases), base)], function(m) clave(m$source_alias), "")
+  if (a %in% otras) return(TRUE)
+  if (!identical(clave(bases[[base]]$source_title), a)) return(FALSE)
+  grepl("^(encuesta|cuestionario|formulario|estudio|evaluacion|ficha|censo|sondeo|instrumento|survey)(_|$)", a) ||
+    length(strsplit(a, "_", fixed = TRUE)[[1]]) > 5L
+}
+
 #' Rótulo derivado de una base sin nombre puesto
 #' @param meta Metadatos de la base en `s$estudio$bases`.
 #' @return `list(rotulo, origen = "nombre")`.

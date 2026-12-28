@@ -66,8 +66,20 @@
   pub <- .base_publico_filtrado(filtros, inst)
   if (is.null(pub)) return(NULL)
   primera <- sub("\\s.*$", "", pub)
-  personas <- grepl("^[[:upper:]]{2}", primera) || grepl("s$", primera) || primera %in% c("personal", "alumnado", "profesorado", "público", "población")
+  # Una opción marcada ("Redes sociales") es una característica aunque su rótulo esté en plural.
+  opcion <- .base_filtro_multiple(filtros, inst)
+  personas <- !opcion && (grepl("^[[:upper:]]{2}", primera) || grepl("s$", primera) ||
+                            primera %in% c("personal", "alumnado", "profesorado", "público", "población"))
   if (personas || !nzchar(trimws(sufijo %||% ""))) paste(n, pub) else sprintf("%s %s (%s)", n, sufijo, pub)
+}
+
+#' ¿El filtro es una opción de una pregunta de opción múltiple?
+#' @keywords internal
+.base_filtro_multiple <- function(filtros, inst) {
+  sv <- (inst %||% list())$survey
+  if (!is.data.frame(sv) || !all(c("name", "type") %in% names(sv))) return(FALSE)
+  tipo <- as.character(sv$type[!is.na(sv$name) & sv$name == sub("^.*\\$", "", names(filtros)[1])])
+  length(tipo) > 0L && isTRUE(startsWith(tipo[1], "select_multiple"))
 }
 
 #' El nombre de una base tal como puede verse en una lámina
@@ -134,6 +146,13 @@
 #' @param tab_freq La función de frecuencias del render (`.tab_freq(var, filtros, source)`). @param inst Instrumento.
 #' @keywords internal
 .base_rotulo_de_cruce <- function(el, ref, tab_freq, presets = NULL, inst = NULL) {
+  op <- .base_grupos_del_cruce(el, ref, tab_freq, presets, inst)
+  if (length(op)) .base_lista_comun(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+}
+
+#' Los rótulos de los grupos de un cruce que tienen casos, en el orden del formulario, o NULL
+#' @keywords internal
+.base_grupos_del_cruce <- function(el, ref, tab_freq, presets = NULL, inst = NULL) {
   cref <- as.character(unlist(tryCatch(.excluir_grupos_cruce_ref(el, presets), error = function(e) NULL)))[1]
   if (is.na(cref) || !nzchar(cref)) return(NULL)
   tab <- tryCatch(tab_freq(cref, filtros = el$filtros %||% list(), source = sub("\\$.*$", "", ref)), error = function(e) NULL)
@@ -143,7 +162,28 @@
   if (!length(op)) return(NULL)
   orden <- if (!is.null(inst)) tryCatch(unname(.explorar_map_choices(sub("^.*\\$", "", cref), inst)), error = function(e) NULL)
   if (length(orden)) op <- op[order(match(op, orden), seq_along(op))]
-  .base_lista_comun(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))
+  op
+}
+
+#' El pie de un gráfico por público, con los públicos que compara en lugar de la clave de su base
+#'
+#' Una base sin nombre puesto se nombra por su clave ("193 docentes adm egresados"). Si el gráfico divide por los públicos
+#' que esa clave enumera, el pie los escribe completos: "193 docentes, administrativos y egresados" (DCI, 2026-12-28). Lo
+#' son cuando al menos la mitad de los grupos empieza alguna palabra con una parte de la clave; un cruce por sexo no cambia nada.
+#' @param texto El pie ya armado. @param source La base. @param tab_freq,presets,inst Los de `.base_rotulo_de_cruce()`.
+#' @keywords internal
+.base_con_publicos_del_cruce <- function(texto, el, source, tab_freq, presets = NULL, inst = NULL) {
+  src <- trimws(as.character(source %||% "")[1])
+  if (!is.character(texto) || length(texto) != 1L || is.na(texto) || is.na(src) || !nzchar(.base_nombre_visible(src))) return(texto)
+  if (length(getOption("prosecnur.base_sufijos", list())[[src]]) || !identical(.graficos_rotulo_base_declarado(src), src)) return(texto)
+  nombre <- .base_sufijo_de_fuente(src)
+  if (!grepl(paste0(" ", nombre), texto, fixed = TRUE)) return(texto)
+  op <- .base_grupos_del_cruce(el, paste0(src, "$"), tab_freq, presets, inst)
+  norm <- function(x) tolower(iconv(as.character(x), to = "ASCII//TRANSLIT", sub = ""))
+  partes <- Filter(function(p) nchar(p) >= 3L, strsplit(norm(src), "[^a-z0-9]+")[[1]])
+  del_publico <- vapply(strsplit(norm(op), "[^a-z0-9]+"), function(w) any(vapply(partes, function(p) any(startsWith(w, p)), TRUE)), TRUE)
+  if (!length(op) || !length(partes) || mean(del_publico) < 0.5) return(texto)
+  sub(paste0(" ", nombre), paste0(" ", .base_lista_comun(vapply(op, .base_rotulo, "", USE.NAMES = FALSE))), texto, fixed = TRUE)
 }
 
 #' "a b c y a b d" se escribe "a b c y d": las palabras con que empiezan todos los rótulos van una sola vez

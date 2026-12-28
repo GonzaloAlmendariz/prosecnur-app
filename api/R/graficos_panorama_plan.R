@@ -119,6 +119,10 @@ p_panorama <- function(vars,
   publico <- as.character(publico)
   es_default <- !is.na(publico) & tolower(trimws(publico)) == "default"
   out <- .radar_mb_capitalizar(publico)
+  # Dos bases con el mismo nombre serían una sola fila: cada una va con el de su clave.
+  par <- !duplicated(publico); repetido <- unique(out[par][duplicated(out[par])])
+  choca <- !is.na(out) & out %in% repetido
+  if (any(choca)) out[choca] <- .radar_mb_capitalizar(publico[choca], declarado = FALSE)
   out[es_default] <- if (length(unique(bases)) > 1L) "Base principal" else "Total"
   out
 }

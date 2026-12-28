@@ -71,6 +71,10 @@
   list(z = z, n = n, wr = wr, h = h, size = r$size, y0 = y0, yf = y0 + enc)
 }
 
+#' Ancho máximo (in) de una celda del mapa de calor: con dos o tres públicos la tabla llena la lámina sin volverse una franja
+#' @keywords internal
+.LAM_SINT_CELDA_MAX <- 2.4
+
 #' Geometría de cada forma, o `NULL` si no cabe
 #' @keywords internal
 .lam_sint_geom <- function(espec) {
@@ -88,9 +92,10 @@
     calor = {
       g <- .lam_sint_filas(espec, 0.42, enc = 0.55, h_max = 0.5, w_resto = 1.1 * k)
       if (!is.null(g)) {
-        g$wc <- min(1.5, (g$z$x1 - g$z$x0 - g$wr - 0.15) / max(1L, k))
+        # La columna de rótulos mide lo que su texto: el ancho que sobra va a las celdas y la tabla queda centrada de verdad.
+        g$wr <- min(g$wr, max(.lam_ancho_tinta(espec$rotulos, g$size, FALSE)) + 0.25)
+        g$wc <- min(.LAM_SINT_CELDA_MAX, (g$z$x1 - g$z$x0 - g$wr - 0.15) / max(1L, k))
         if (g$wc < 0.6) g <- NULL
-        # La tabla (rótulos y celdas) se centra en el ancho: con pocas columnas no queda pegada a la izquierda.
         else { libre <- g$z$x1 - g$z$x0 - g$wr - 0.15 - g$wc * k; g$z$x0 <- g$z$x0 + max(0, libre) / 2 }
       }
       g

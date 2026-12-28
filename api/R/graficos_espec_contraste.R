@@ -132,9 +132,13 @@
   x
 }
 
-#' «a, b y c»
+#' «a, b y c» («pregrado e intercambio»)
 #' @keywords internal
-.base_lista <- function(x) if (length(x) <= 1L) x else paste(paste(utils::head(x, -1L), collapse = ", "), "y", utils::tail(x, 1L))
+.base_lista <- function(x) {
+  if (length(x) <= 1L) return(x)
+  fin <- utils::tail(x, 1L)
+  paste(paste(utils::head(x, -1L), collapse = ", "), if (grepl("^h?[ií](?!e)", fin, ignore.case = TRUE, perl = TRUE)) "e" else "y", fin)
+}
 
 #' La base del resumen ejecutivo, sobria: sólo los casos de cada público o de cada grupo
 #'

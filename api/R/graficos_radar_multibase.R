@@ -1187,8 +1187,8 @@ p_radar_publicos <- function(
 # ("Estudiantes_de_pregrado") y el panorama, el radar, el dumbbell, la cobertura y
 # el pie la escribían tal cual. El nombre del público va con espacios, como en la
 # app (`nombrePublico`, multiapiladas/temasPublicos.ts).
-.radar_mb_capitalizar <- function(x) {
-  x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
+.radar_mb_capitalizar <- function(x, declarado = TRUE) {
+  if (isTRUE(declarado)) x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
   x <- ifelse(is.na(x), x, trimws(gsub("_+", " ", x)))
   primera <- substr(x, 1, 1)
   hay <- !is.na(x) & nzchar(x) & primera != toupper(primera)

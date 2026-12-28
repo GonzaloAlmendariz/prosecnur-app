@@ -273,7 +273,8 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
 #'
 #' El del tablero (`bases.rotulos`); si no tiene, la palabra de Gráficos
 #' (`sufijo_por_base` del informe, con mayúscula inicial); si no, el alias de
-#' Carga (`source_alias`); si no, el nombre de la base en formato título, sin
+#' Carga (`source_alias`), salvo que sea el título de la encuesta
+#' (`.tablero_alias_es_titulo`); si no, el nombre de la base en formato título, sin
 #' guiones bajos. La base interna "default" se rotula "Base".
 #' @return `list(rotulo, origen)` con `origen` en `tablero`, `graficos`, `carga` o `nombre`.
 #' @keywords internal
@@ -293,7 +294,7 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
   }
   meta <- (s$estudio %||% list())$bases[[base]] %||% list()
   alias <- as.character(meta$source_alias %||% "")[1]
-  if (!is.na(alias) && nzchar(trimws(alias))) return(list(rotulo = trimws(alias), origen = "carga"))
+  if (!is.na(alias) && nzchar(trimws(alias)) && !.tablero_alias_es_titulo(s, base, alias)) return(list(rotulo = trimws(alias), origen = "carga"))
   # Sin nombre puesto por el analista, uno que la distinga de sus hermanas
   # (dashboard_tablero_bases_rotulo.R): una hija de repeticiones, por su grupo; la base
   # interna "default", "Base principal" si el estudio tiene más de una base.
