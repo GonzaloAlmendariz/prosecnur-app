@@ -40,6 +40,40 @@ test_that("el nombre queda del mismo lado de las líneas de corte que su punto",
   }
 })
 
+test_that("seis temas de nombre largo se leen junto a su punto, sin guías ni al lado del punto de otro", {
+  # Con el ancho máximo por nombre, cuatro de los seis se alejaban con una guía y tres quedaban más cerca de otro punto
+  # (Acreditación, lámina 58, 2026-12-28).
+  x <- c(70.4, 75, 72.1, 66.3, 59.9, 64.6); y <- c(83, 79, 77, 67.5, 67.5, 61.7)
+  e <- list(temas = c("Los requisitos para trámites académicos son claros", "Las autoridades informan a tiempo las decisiones", "Los espacios de estudio son suficientes",
+                      "Los procesos administrativos son ágiles", "La biblioteca cuenta con el material que necesito", "La Unidad escucha las sugerencias de su comunidad"),
+            x = x, y = y, cx = mean(x), cy = mean(y), cuadrante = rep("arriba_der", 6), destacado = "abajo_der")
+  px <- function(v) 1.24 + (v - 50) / 30 * 11.5; py <- function(v) 2.1 + (90 - v) / 40 * 3.68; X <- px(x); Y <- py(y)
+  u <- .lam_cuadrantes_rotulos(e, px, py, xl = 1.24, wl = 11.5, yt = 2.1, hy = 3.68)
+  expect_true(all(vapply(u, function(r) is.null(r$guia), TRUE)))
+  for (i in seq_along(u)) {
+    z <- c(u[[i]]$l + 0.1, u[[i]]$t + 0.04, u[[i]]$l + u[[i]]$w - 0.1, u[[i]]$t + u[[i]]$h - 0.04)
+    d <- sqrt(pmax(z[1] - X, 0, X - z[3])^2 + pmax(z[2] - Y, 0, Y - z[4])^2); expect_identical(which.min(d), i, info = e$temas[i])
+  }
+})
+
+test_that("dos nombres en un mismo renglón guardan distancia", {
+  for (s in 1:6) {
+    set.seed(s); e <- .cr_espec(); e$x <- 66 + stats::rnorm(9, 0, 4); e$y <- 67 + stats::rnorm(9, 0, 3); e$cx <- mean(e$x); e$cy <- mean(e$y)
+    u <- .cr_ubicar(e); q <- lapply(seq_along(u), function(i) {   # lo escrito, no su caja
+      r <- u[[i]]; an <- min(r$w - 0.2, .lam_ancho_tinta(e$temas[i], 11, FALSE)); x0 <- switch(r$align, left = r$l + 0.1, right = r$l + r$w - 0.1 - an, r$l + (r$w - an) / 2)
+      c(x0, r$t + 0.04, x0 + an, r$t + r$h - 0.04)
+    })
+    for (i in seq_along(q)[-1]) for (j in seq_len(i - 1L)) {
+      a <- q[[i]]; b <- q[[j]]; if (a[2] < b[4] && b[2] < a[4]) expect_gte(max(a[1] - b[3], b[1] - a[3]), 0.1, label = paste(s, e$temas[i], e$temas[j]))
+    }
+  }
+})
+
+test_that("un nombre partido ocupa lo que mide su línea más larga y no el ancho máximo", {
+  e <- .cr_espec(); e$temas[1] <- "Actualización de los docentes en temas de la carrera"
+  expect_lt(.cr_ubicar(e)[[1]]$w, 2.35)
+})
+
 test_that("con espacio de sobra ningún rótulo lleva línea guía", {
   e <- .cr_espec(); e$x <- seq(52, 82, length.out = 9); e$y <- rep(c(58, 66, 74), 3); e$cx <- 50; e$cy <- 50
   expect_true(all(vapply(.cr_ubicar(e), function(r) is.null(r$guia), TRUE)))
