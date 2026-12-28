@@ -1944,8 +1944,9 @@
       list(name = "regla", label = "Regla de preguntas", tipo_input = "regla_preguntas", grupo = "datos",
            descripcion = "Regla con que se eligen las preguntas de la escala con Sin información aparte: las de más Sin información, las extremas o a mano."),
       list(name = "direccion_escala", label = "Dirección de la escala", tipo_input = "choice", grupo = "datos",
-           default = "negativo_positivo",
+           default = "auto",
            choices = list(
+             list(value = "auto", label = "Según la escala", hint = "Cada respuesta va al lado que indican los extremos de su escala."),
              list(value = "negativo_positivo", label = "Negativo → positivo", hint = "Los primeros niveles son negativos y los últimos positivos."),
              list(value = "positivo_negativo", label = "Positivo → negativo", hint = "Los primeros niveles son positivos y los últimos negativos; no cambia el orden visible.")
            ),

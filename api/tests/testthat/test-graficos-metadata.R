@@ -494,10 +494,10 @@ test_that("metadata G2-L0.1 declara direccion de escala y exclusion del denomina
 
   direccion <- arg_de("p_barras_divergentes", "direccion_escala")
   if (!is.null(direccion)) {
-    expect_identical(direccion$default, "negativo_positivo")
+    expect_identical(direccion$default, "auto")
     expect_setequal(
       vapply(direccion$choices, `[[`, character(1), "value"),
-      c("negativo_positivo", "positivo_negativo")
+      c("auto", "negativo_positivo", "positivo_negativo")
     )
   }
 

@@ -78,6 +78,7 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
     vertical: <>{R(15, 4, 11, 26, 1)}{R(33, 14, 11, 16, 2)}</>,
   },
   direccion_escala: {
+    auto: <>{[4, 14, 24].map((y, i) => [R(30 - [16, 10, 20][i], y, [16, 10, 20][i], 5, 2), R(30.6, y, [22, 26, 14][i], 5, 2)])}{L("M30 1 V31")}</>,
     negativo_positivo: <>{[4, 14, 24].map((y, i) => [R(30 - [16, 10, 20][i], y, [16, 10, 20][i], 5, 3), R(30.6, y, [22, 26, 14][i], 5, 1)])}{L("M30 1 V31")}</>,
     positivo_negativo: <>{[4, 14, 24].map((y, i) => [R(30 - [16, 10, 20][i], y, [16, 10, 20][i], 5, 1), R(30.6, y, [22, 26, 14][i], 5, 3)])}{L("M30 1 V31")}</>,
   },

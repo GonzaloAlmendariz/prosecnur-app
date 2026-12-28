@@ -35,14 +35,13 @@ p_barras_divergentes <- function(vars = NULL,
                                  filtros = list(),
                                  umbral_etiqueta_pct = 3,
                                  excluir_opciones = NULL,
-                                 direccion_escala = c("negativo_positivo", "positivo_negativo"),
+                                 direccion_escala = c("auto", "negativo_positivo", "positivo_negativo"),
                                  estilo = NULL,
                                  orden = NULL,
                                  regla = NULL,
                                  abreviaturas = NULL,
                                  continuar_desde = NULL,
                                  hasta = NULL) {
-  direccion_escala <- match.arg(direccion_escala)
   refs <- as.character(unlist(vars %||% var %||% character(0)))
   refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
   if (!length(refs)) {
@@ -56,7 +55,7 @@ p_barras_divergentes <- function(vars = NULL,
   ov$incluir_neutro <- isTRUE(incluir_neutro)
   ov$mostrar_saldo <- isTRUE(mostrar_saldo)
   ov$umbral_etiqueta_pct <- suppressWarnings(as.numeric(umbral_etiqueta_pct)[1])
-  ov$direccion_escala <- direccion_escala
+  ov$direccion_escala <- .divergentes_direccion_declarada(direccion_escala) %||% ov$direccion_escala   # sin declarar, la de la escala (graficos_divergentes_direccion.R)
   # ADR 0134: la escala del resumen ejecutivo y su orden; sólo lo que el slot declara (O7c).
   ov <- .ppt_slot_override(ov, "estilo", estilo, "opcion", opciones = c("recetario", "resumen"))
   ov <- .ppt_slot_override(ov, "orden", orden, "opcion", opciones = c("top_two_box", "sin_informacion", "declarado"))
@@ -296,9 +295,8 @@ p_barras_divergentes <- function(vars = NULL,
 .ola4_tabla_escala <- function(refs, filtros, excluir_opciones = NULL,
                                n_negativas = NULL,
                                incluir_neutro = TRUE,
-                               direccion_escala = c("negativo_positivo", "positivo_negativo"),
+                               direccion_escala = NULL,
                                firma_leyenda = NULL) {
-  direccion_escala <- match.arg(direccion_escala)
   filas <- list()
   opciones_visibles <- character(0)
   escala_original <- NULL
@@ -354,17 +352,14 @@ p_barras_divergentes <- function(vars = NULL,
       } else {
         escala_ref
       }
-      escala_reparto <- if (identical(direccion_escala, "positivo_negativo")) {
-        rev(escala_original)
-      } else {
-        escala_original
-      }
       # ADR 0135 §3: el reparto y el punto medio se fijan sobre las opciones SUSTANTIVAS. Las no sustantivas (el 9
       # «No tengo información suficiente» de una 1-5) van a su columna y no cuentan como un nivel más de la escala.
       codigos_escala <- if (!is.null(firma_ref) && length(opciones_ref)) {
         vapply(opciones_ref, function(x) as.character(x$codigo)[1], character(1))
       } else NULL
       meta_ns <- attr(tab, "ola4_meta_especiales", exact = TRUE) %||% list()
+      direccion_escala <- .divergentes_direccion(direccion_escala, escala_original, codigos_escala, meta_ns)
+      escala_reparto <- if (identical(direccion_escala, "positivo_negativo")) rev(escala_original) else escala_original
       es_ns <- .divergentes_especiales(escala_original, codigos_escala, especiales = meta_ns$especiales %||% character(0),
                                        sustantivos = meta_ns$sustantivos %||% character(0), direccion = direccion_escala)
       no_sustantivas <- escala_original[es_ns]
@@ -599,7 +594,7 @@ p_barras_divergentes <- function(vars = NULL,
     excluir_opciones = excluir_opciones,
     n_negativas = args_usuario$n_negativas,
     incluir_neutro = args_usuario$incluir_neutro %||% TRUE,
-    direccion_escala = args_usuario$direccion_escala %||% "negativo_positivo",
+    direccion_escala = args_usuario$direccion_escala,
     firma_leyenda = el$.firma_leyenda
   )
   for (av in .ola4_avisos_omitidas(tabla$omitidas)) .pulso_aviso(av)
@@ -610,7 +605,7 @@ p_barras_divergentes <- function(vars = NULL,
   tabla$data$categoria <- .divergentes_rotulos_publicos(.ola4_rotulos_preguntas(el$vars, refs_filas), refs_filas, el$abreviaturas)
 
   args_tabla <- list(filtros = el$filtros %||% list(), excluir_opciones = excluir_opciones, n_negativas = args_usuario$n_negativas,
-                     incluir_neutro = args_usuario$incluir_neutro %||% TRUE, direccion_escala = args_usuario$direccion_escala %||% "negativo_positivo",
+                     incluir_neutro = args_usuario$incluir_neutro %||% TRUE, direccion_escala = args_usuario$direccion_escala,
                      firma_leyenda = el$.firma_leyenda)   # S6: la serie se tabula igual (lamina_divergentes_serie.R)
   args_usuario$excluir_opciones <- NULL
   args_usuario$direccion_escala <- NULL
