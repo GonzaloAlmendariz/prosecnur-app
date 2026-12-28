@@ -51,8 +51,38 @@ test_that("el pie escribe completos los públicos que el gráfico compara cuando
   expect_identical(pie(c("Docentes", "Administrativos", "Egresados")), "Base: 193 docentes, administrativos y egresados.")
   expect_identical(pie(c("Mujer", "Hombre")), "Base: 193 docentes adm egresados.")
   expect_identical(pie(c("Docentes", "Egresados"), "Base: 193"), "Base: 193")
+  # Una lámina filtrada a un grupo ya lo nombra entero: no se le agrega otro.
+  el <- p_puntos_comparativos("estudiantes$q1", "estudiantes$pub", corte = "1")
+  filtrada <- function(texto) .base_con_publicos_del_cruce(texto, el, "estudiantes", tab(c("Estudiantes de pregrado", "Estudiantes de posgrado")))
+  expect_identical(filtrada("Base: 45 estudiantes de posgrado."), "Base: 45 estudiantes de posgrado.")
+  expect_identical(filtrada("Base: 172 estudiantes"), "Base: 172 estudiantes de pregrado y posgrado")
   options(prosecnur.rotulos_base = list(docentes_adm_egresados = "Comunidad universitaria"))
   expect_identical(pie(c("Docentes", "Egresados"), "Base: 193 comunidad universitaria"), "Base: 193 comunidad universitaria")
+})
+
+test_that("una clave que enumera públicos toma su nombre del plan, del formulario o de la base", {
+  k <- "docentes_adm_egresados"; completo <- "Docentes, administrativos y egresados"; pub <- c("Estudiantes de posgrado", "Egresados", "Docentes", "Administrativos")
+  con <- function(...) utils::modifyList(.np_sesion(estudiantes = .np_base(.np_titulo), docentes_adm_egresados = .np_base(.np_titulo)), list(...))
+  rot <- function(s, b = k) .np_rotulo(s, b)$rotulo
+  lista <- function(op, b = k) stats::setNames(list(list(choices = data.frame(list_name = c("sexo", "sexo", rep("pub", length(op))), label = c("Mujer", "Hombre", op), stringsAsFactors = FALSE))), b)
+  columna <- function(x) stats::setNames(list(data.frame(texto = paste("comentario", seq_along(x)), pub = x, stringsAsFactors = FALSE)), k)
+  expect_identical(rot(con(rp_inst_sources = lista(pub))), completo)                       # en el orden de la clave, sin el grupo que no nombra
+  expect_identical(rot(con(analitica_rp_data_sources = columna(rep(pub, 50)))), completo)
+  etiqueta <- function(x) list(plan = list(slides = list(list(payload = list(grafico = list(args = list(overrides = list(etiquetas_vars = stats::setNames(list(x), paste0(k, "$p5")))))))))) 
+  expect_identical(rot(con(graficos_config = etiqueta("Docentes, administrativos y egresados"))), completo)
+  # Sin un grupo claro por cada parte de la clave queda la clave: falta uno, hay dos para la misma o no son personas.
+  for (op in list(c("Docentes", "Egresados"), c("Docentes", "Administrativos", "Egresados de pregrado", "Egresados de posgrado"))) expect_identical(rot(con(rp_inst_sources = lista(op))), "Docentes Adm Egresados")
+  expect_identical(rot(con(graficos_config = etiqueta("Información a tiempo"))), "Docentes Adm Egresados")
+  s <- .np_sesion(inicial_primaria = .np_base(.np_titulo), estudiantes_pregrado = .np_base(.np_titulo))
+  s$rp_inst_sources <- c(lista(c("Inicial", "Primaria"), "inicial_primaria"), lista(c("Estudiantes de pregrado", "Estudiantes de posgrado"), "estudiantes_pregrado"))
+  expect_identical(rot(s, "inicial_primaria"), "Inicial Primaria")
+  expect_identical(rot(s, "estudiantes_pregrado"), "Estudiantes de pregrado")
+})
+
+test_that("el pie del contraste no repite el público que sus grupos ya nombran", {
+  N <- rbind(c(9, 23), c(27, 83))
+  expect_identical(.base_frase(c("Estudiantes de posgrado", "Estudiantes de pregrado"), N, "estudiantes"), "Base: 9 a 27 estudiantes de posgrado y 23 a 83 estudiantes de pregrado")
+  expect_identical(.base_frase(c("Tiempo completo (TC)", "Tiempo parcial (TPA)"), N, "docentes"), "Base: 9 a 27 docentes de TC y 23 a 83 de TPA")
 })
 
 test_that("una opción marcada va entre paréntesis en el pie y no ocupa el lugar del público", {

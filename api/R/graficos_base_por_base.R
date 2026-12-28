@@ -65,12 +65,17 @@
 .base_parte_filtrada <- function(n, sufijo, filtros, inst = NULL) {
   pub <- .base_publico_filtrado(filtros, inst)
   if (is.null(pub)) return(NULL)
-  primera <- sub("\\s.*$", "", pub)
   # Una opción marcada ("Redes sociales") es una característica aunque su rótulo esté en plural.
-  opcion <- .base_filtro_multiple(filtros, inst)
-  personas <- !opcion && (grepl("^[[:upper:]]{2}", primera) || grepl("s$", primera) ||
-                            primera %in% c("personal", "alumnado", "profesorado", "público", "población"))
+  personas <- !.base_filtro_multiple(filtros, inst) && .base_nombra_personas(pub)
   if (personas || !nzchar(trimws(sufijo %||% ""))) paste(n, pub) else sprintf("%s %s (%s)", n, sufijo, pub)
+}
+
+#' ¿El rótulo de un grupo nombra personas ("Docentes", "Personal administrativo", "UNSA") y no una característica ("Mujer")?
+#' @keywords internal
+.base_nombra_personas <- function(x) {
+  primera <- sub("[[:space:],;].*$", "", trimws(as.character(x)[1]))
+  grepl("^[[:upper:]]{2}", primera) || grepl("s$", primera) ||
+    tolower(primera) %in% c("personal", "alumnado", "profesorado", "público", "población")
 }
 
 #' ¿El filtro es una opción de una pregunta de opción múltiple?
@@ -177,7 +182,9 @@
   if (!is.character(texto) || length(texto) != 1L || is.na(texto) || is.na(src) || !nzchar(.base_nombre_visible(src))) return(texto)
   if (length(getOption("prosecnur.base_sufijos", list())[[src]]) || !identical(.graficos_rotulo_base_declarado(src), src)) return(texto)
   nombre <- .base_sufijo_de_fuente(src)
-  if (!grepl(paste0(" ", nombre), texto, fixed = TRUE)) return(texto)
+  # Seguido de otra palabra ("estudiantes de posgrado", de un filtro) el público ya está completo.
+  en <- regexpr(paste0(" ", nombre), texto, fixed = TRUE)
+  if (en < 0L || !grepl("^($|[.,;:)]| \\(| y )", substring(texto, en + attr(en, "match.length")))) return(texto)
   op <- .base_grupos_del_cruce(el, paste0(src, "$"), tab_freq, presets, inst)
   norm <- function(x) tolower(iconv(as.character(x), to = "ASCII//TRANSLIT", sub = ""))
   partes <- Filter(function(p) nchar(p) >= 3L, strsplit(norm(src), "[^a-z0-9]+")[[1]])
