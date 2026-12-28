@@ -99,6 +99,7 @@
   ind$Y <- cbind(ind$Y, y)
   colnames(ind$Y)[ncol(ind$Y)] <- nombre
   ind$codigos[[nombre]] <- unlist(ind$codigos[cols], use.names = FALSE)
+  ind$derivadas[[nombre]] <- cols   # la cifra que se escribe suma lo rotulado de cada una (graficos_corte_rotulado.R)
   ind
 }
 

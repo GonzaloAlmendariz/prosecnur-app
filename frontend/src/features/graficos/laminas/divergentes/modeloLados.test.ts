@@ -1,7 +1,7 @@
 // Ítem 4 de la oleada I2: el reparto que el control dibuja tiene que ser el del motor (`.divergentes_reparto`).
 import { describe, expect, it } from "vitest";
 import { detalle, fila, lados } from "../cifrasInspector/fixturaDetalle.test-utils";
-import { bordeVisual, kDesdeBorde, leerLados, parcheLados, repartoLados, sustantivas, textoLados, trasClicCentral, avisoDosNiveles } from "./modeloLados";
+import { bordeVisual, direccionDelDetalle, kDesdeBorde, leerLados, parcheLados, repartoLados, sustantivas, textoLados, trasClicCentral, avisoDosNiveles } from "./modeloLados";
 
 const NP = "negativo_positivo" as const;
 const PN = "positivo_negativo" as const;
@@ -23,6 +23,15 @@ describe("reparto de los lados", () => {
     expect(leerLados({}, 5)).toEqual({ k: 2, incluirNeutro: true, direccion: NP });
     expect(leerLados({ n_negativas: 9 }, 5).k).toBe(4);
     expect(kDesdeBorde(5, 0, NP)).toBe(1);
+  });
+  it("sin dirección guardada, la que el motor leyó de la escala; la guardada manda", () => {
+    const cats = [{ clave: "Muy satisfecho", valor: 75, lado: "pos" as const }, { clave: "Muy insatisfecho", valor: 25, lado: "neg" as const }];
+    const d = direccionDelDetalle(detalle(cats, { forma: "divergentes", filas: [fila("p1", cats, { lados: lados(25, 0, 75) })] }));
+    expect(d).toBe(PN);
+    expect(direccionDelDetalle(null)).toBe(NP);
+    expect(leerLados({}, 4, d).direccion).toBe(PN);
+    expect(leerLados({ direccion_escala: "auto" }, 4, d).direccion).toBe(PN);
+    expect(leerLados({ direccion_escala: NP }, 4, d).direccion).toBe(NP);
   });
   it("el clic en el central parte el neutro (corte al medio) o deja de partirlo", () => {
     expect(trasClicCentral(5, { k: 1, incluirNeutro: false, direccion: NP })).toEqual({ k: 2, incluirNeutro: true, direccion: NP });

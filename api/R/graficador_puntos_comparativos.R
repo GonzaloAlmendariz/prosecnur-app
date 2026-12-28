@@ -215,7 +215,8 @@
     corte,
     filtros = list(),
     orden_grupos = NULL,
-    excluir_opciones = NULL
+    excluir_opciones = NULL,
+    decimales = NULL
 ) {
   if (!is.data.frame(data)) {
     stop("puntos_comparativos: `data` debe ser un data.frame.", call. = FALSE)
@@ -323,13 +324,11 @@
         call. = FALSE
       )
     }
-    numerador <- sum(
-      pesos$valores[validas & indicador_valores %in% corte_codigos]
-    )
+    partes <- vapply(corte_codigos, function(cd) sum(pesos$valores[validas & indicador_valores == cd]), numeric(1))
     data.frame(
       grupo_codigo = grupo,
       grupo = grupos$etiquetas[match(grupo, grupos$codigos)],
-      porcentaje = 100 * numerador / denominador,
+      porcentaje = .pct_del_corte(partes, denominador, decimales),   # graficos_corte_rotulado.R
       n = as.integer(sum(validas)),
       stringsAsFactors = FALSE
     )

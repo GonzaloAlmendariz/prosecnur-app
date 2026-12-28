@@ -86,7 +86,7 @@ test_that("G12: con públicos por variable, cada categoría es un público de la
   expect_identical(levels(datos$publico), c("Ingeniería civil", "Arquitectura"))
   # La cifra de cada público es la de la base filtrada por su categoría, con la misma función.
   civil <- list(data_sources = list(civil = src$data_sources$estudiantes[1:3, ]), inst_sources = list(civil = .id_inst()))
-  esperado <- .panorama_datos("civil$*", "4,5", civil)
+  esperado <- .panorama_datos("civil$*", "4,5", civil, decimales = 0L)   # como la síntesis, que escribe enteros
   got <- datos[as.character(datos$publico) == "Ingeniería civil", ]
   expect_equal(got$valor[match(esperado$item, got$item)], esperado$valor)
   # Sin informe, la base entera es un público.

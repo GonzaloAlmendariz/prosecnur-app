@@ -132,9 +132,13 @@
   x
 }
 
-#' «a, b y c»
+#' «a, b y c» («pregrado e intercambio»)
 #' @keywords internal
-.base_lista <- function(x) if (length(x) <= 1L) x else paste(paste(utils::head(x, -1L), collapse = ", "), "y", utils::tail(x, 1L))
+.base_lista <- function(x) {
+  if (length(x) <= 1L) return(x)
+  fin <- utils::tail(x, 1L)
+  paste(paste(utils::head(x, -1L), collapse = ", "), if (grepl("^h?[ií](?!e)", fin, ignore.case = TRUE, perl = TRUE)) "e" else "y", fin)
+}
 
 #' La base del resumen ejecutivo, sobria: sólo los casos de cada público o de cada grupo
 #'
@@ -156,7 +160,11 @@
   # Un público que es el nombre largo de una base ("Encuesta de medios PUCP y comunicación institucional") no encabeza
   # sus grupos: los grupos ya se nombran solos ("2 a 140 estudiantes de posgrado y 40 a 1,393 estudiantes de pregrado";
   # prueba DCI v5, 2026-12-22). Una palabra corta ("docentes") sí: "24 docentes de TC y 91 de TPA".
-  if (!is.null(pub) && length(strsplit(trimws(pub), "\\s+")[[1]]) > 3L) pub <- NULL
+  # Tampoco el que sus grupos ya nombran: "140 estudiantes de posgrado", no "140 estudiantes de estudiantes de posgrado".
+  if (!is.null(pub)) {
+    pal <- strsplit(tolower(trimws(pub)), "[[:space:],]+")[[1]]
+    if (length(pal) > 3L || any(vapply(sub("e?s$", "", pal[nchar(pal) > 3L]), function(w) any(startsWith(tolower(rot), w)), TRUE))) pub <- NULL
+  }
   # Sin público, un grupo que empieza con cifra va con «de» para no juntar dos números («129 a 139 de 2do ciclo»).
   items <- if (is.null(pub)) ifelse(grepl("^[[:digit:]]", rot), paste(ns, "de", rot), paste(ns, rot)) else
     c(paste(ns[1], pub, "de", rot[1]), paste(ns[-1], "de", rot[-1]))

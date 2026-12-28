@@ -11,6 +11,7 @@
 #
 # Claves por especificación (el tema y el público con el rótulo que muestra la lámina):
 #   contraste/1    "diferencia:<tema>", "valor:<tema>:<grupo>"
+#   pesas/1        las mismas; la diferencia, sólo si la lámina la muestra (`mostrar_brecha`)
 #   panorama/1     "mediana:<publico>", "bajo:<publico>"
 #   fortalezas/1   "valor:<tema>"
 #   cobertura/1    "casos:<publico>", "tasa:<publico>", "meta:<publico>"
@@ -23,7 +24,7 @@
 # especificaciones ya usan el nombre `cifras` para las cifras rotuladas de su dibujo, y una copia guardada sería un
 # segundo lugar donde pueden discrepar.
 
-.CIFRAS_CLAVE_TIPOS <- c("contraste", "panorama", "fortalezas", "cobertura", "divergentes")
+.CIFRAS_CLAVE_TIPOS <- c("contraste", "pesas", "panorama", "fortalezas", "cobertura", "divergentes")
 .CIFRAS_CLAVE_GRAFICADORES <- c("p_dumbbell", "p_panorama", "p_fortalezas", "p_cobertura", "p_barras_divergentes")
 
 #' Una cifra con su clave
@@ -38,7 +39,7 @@
 .cifras_clave <- function(espec) {
   if (!is.list(espec)) return(list())
   f <- switch(as.character(espec$tipo %||% "")[1],
-              contraste = .cifras_clave_contraste, panorama = .cifras_clave_panorama, fortalezas = .cifras_clave_fortalezas,
+              contraste = .cifras_clave_contraste, pesas = .cifras_clave_pesas, panorama = .cifras_clave_panorama, fortalezas = .cifras_clave_fortalezas,
               cobertura = .cifras_clave_cobertura, divergentes = .cifras_clave_divergentes, NULL)
   if (is.null(f)) list() else f(espec)
 }
@@ -53,6 +54,28 @@
     for (j in seq_along(esp$grupos)) {
       out[[length(out) + 1L]] <- .cifra_clave(paste0("valor:", t, ":", esp$grupos[j]), sprintf("%s: %s", t, esp$grupos[j]),
                                               esp$cifras[i, j], esp$valores[i, j], "%")
+    }
+  }
+  out
+}
+
+#' Las dos cifras de cada fila y su diferencia, como en el contraste
+#'
+#' La lámina de pesas escribe la unidad junto a la diferencia ("+5 pts"); aquí va aparte, así la cifra guardada en un
+#' cierre es la misma si la lámina pasa de una forma a la otra.
+#' @keywords internal
+.cifras_clave_pesas <- function(esp) {
+  out <- list()
+  valores <- list(esp$a, esp$b); cifras <- list(esp$cifras_a, esp$cifras_b)
+  for (i in seq_along(esp$rotulos)) {
+    t <- esp$rotulos[i]
+    if (isTRUE(esp$mostrar_diferencia)) {
+      out[[length(out) + 1L]] <- .cifra_clave(paste0("diferencia:", t), sprintf("%s: diferencia (%s)", t, esp$sentido_diferencia %||% ""),
+                                              sub("^(\\S+)\\s.*$", "\\1", esp$textos_diferencia[i]), esp$diferencia[i], "pts")
+    }
+    for (j in seq_along(esp$grupos)) {
+      out[[length(out) + 1L]] <- .cifra_clave(paste0("valor:", t, ":", esp$grupos[j]), sprintf("%s: %s", t, esp$grupos[j]),
+                                              cifras[[j]][i], valores[[j]][i], "%")
     }
   }
   out

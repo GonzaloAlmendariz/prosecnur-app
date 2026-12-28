@@ -818,7 +818,7 @@
 
   p_slide_cifras_y_graficos = list(
     titulo_humano = "Cifras y dos gráficos",
-    descripcion   = "Una banda de tres cifras arriba y dos gráficos debajo.",
+    descripcion   = "Hasta tres cifras arriba y dos gráficos debajo. Con una cifra y un gráfico, van lado a lado.",
     icono_ui      = "LayoutGrid",
     categoria     = "2graficos",
     render_key    = "cifras_y_graficos",
@@ -830,7 +830,10 @@
       grafico_izquierda = list(role = "chart", label = "Gráfico izquierda"),
       grafico_derecha = list(role = "chart", label = "Gráfico derecha")
     ),
-    args = .args_slide_poblacion_basico(c("titulo", "base"))
+    args = c(.args_slide_poblacion_basico(c("titulo", "base")), list(
+      list(name = "subtitulo", label = "Subtítulo", tipo_input = "string", grupo = "textos",
+           descripcion = "Línea secundaria justo debajo del título de la lámina.")
+    ))
   ),
 
   p_slide_3_graficos_2mas1 = list(
@@ -1944,8 +1947,9 @@
       list(name = "regla", label = "Regla de preguntas", tipo_input = "regla_preguntas", grupo = "datos",
            descripcion = "Regla con que se eligen las preguntas de la escala con Sin información aparte: las de más Sin información, las extremas o a mano."),
       list(name = "direccion_escala", label = "Dirección de la escala", tipo_input = "choice", grupo = "datos",
-           default = "negativo_positivo",
+           default = "auto",
            choices = list(
+             list(value = "auto", label = "Según la escala", hint = "Cada respuesta va al lado que indican los extremos de su escala."),
              list(value = "negativo_positivo", label = "Negativo → positivo", hint = "Los primeros niveles son negativos y los últimos positivos."),
              list(value = "positivo_negativo", label = "Positivo → negativo", hint = "Los primeros niveles son positivos y los últimos negativos; no cambia el orden visible.")
            ),
@@ -2001,6 +2005,8 @@
            descripcion = "Las respuestas que forman el porcentaje (ej. Satisfecho y Muy satisfecho)."),
       list(name = "excluir_opciones", label = "Excluir del denominador", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Respuestas que no cuentan en el total (ej. No sabe); no pueden ser también respuestas que suman."),
+      list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Grupos de esa variable que no entran en el gráfico. Salen del dibujo y de la base, y el pie de la lámina lo dice. Los de menos de 5 casos salen solos."),
       list(name = "orden_grupos", label = "Orden completo de grupos", tipo_input = "codigos_list", grupo = "estilo",
            descripcion = "Opcional. Todos los grupos, en el orden en que deben salir; vacío conserva el orden del cuestionario.")
     ), .args_graf_comunes())

@@ -6,23 +6,30 @@
 # que cada categoría va en la suya, sobre el fondo gris de las demás categóricas, con su color de la escala y la de mayor
 # acuerdo arriba; la llave de la columna apilada (lamina_columna_llave.R) abarca las del Top Two Box y escribe su cifra.
 #
-# Solo en la lámina entera: achicada en un panel o junto a las tarjetas sigue su composición de siempre. La Sí/No tampoco
-# cambia: va como fila de escala (lamina_dicotomia_como_escala.R). `ppt.composicion.escala_unica.forma` la apaga
+# Solo en la lámina entera y junto a una cifra (lamina_cifras_graficos.R), que le deja casi todo el ancho: achicada en otro
+# panel o junto a las tarjetas sigue su composición de siempre. La Sí/No tampoco cambia: va como fila de escala (lamina_dicotomia_como_escala.R). `ppt.composicion.escala_unica.forma` la apaga
 # ("apilada").
 
 #' ¿La única fila de la escala se dibuja con una barra por categoría?
 #' @param espec Espec de escala. @param i Fila de la espec.
 #' @keywords internal
 .lam_escala_categorias_aplica <- function(espec, i = 1L) {
-  if (!identical(.std_comp("escala_unica", "forma"), "categorias") || .std_reserva_derecha() > 0 || length(getOption("prosecnur.lam_panel_titulo"))) return(FALSE)
-  propias <- !(espec$categorias$especial %in% TRUE)
-  is.null(espec$box2$unidades) && sum(propias) >= 3L && !isTRUE(.lam_dicotomia_es_sino(espec)) && !is.null(.lam_escala_categorias_geom(espec, i, strrep("Texto de prueba ", 14)))
+  if (.std_reserva_derecha() > 0 || length(getOption("prosecnur.lam_panel_titulo"))) return(FALSE)
+  .lam_escala_categorias_forma(espec) && !is.null(.lam_escala_categorias_geom(espec, i, strrep("Texto de prueba ", 14)))
+}
+
+#' ¿La escala admite una barra por categoría? (el estándar la pide, tres categorías o más, un solo box y no es Sí/No)
+#' @keywords internal
+.lam_escala_categorias_forma <- function(espec) {
+  identical(.std_comp("escala_unica", "forma"), "categorias") && is.null(espec$box2$unidades) &&
+    sum(!(espec$categorias$especial %in% TRUE)) >= 3L && !isTRUE(.lam_dicotomia_es_sino(espec))
 }
 
 #' Geometría de las barras por categoría: filas, columna de rótulos y largo de la barra
-#' @param texto La afirmación que va encima, o "". @return Lista, o `NULL` si las filas no caben.
+#' @param texto La afirmación que va encima, o "". @param caja Rectángulo de las filas en un panel (`x0`, `x1`, `y0`, `y1`); sin
+#'   él, el de la lámina entera. @return Lista, o `NULL` si las filas no caben.
 #' @keywords internal
-.lam_escala_categorias_geom <- function(espec, i, texto = "") {
+.lam_escala_categorias_geom <- function(espec, i, texto = "", caja = NULL) {
   E <- .std_comp("escala_unica"); g_ <- .std_geom; seg <- .lam_escala_seg(espec, i)
   propias <- !(espec$categorias$especial %in% TRUE)
   # Con Top Two Box, de mayor a menor acuerdo; sin él (una frecuencia), en su orden. Al final, las especiales con casos.
@@ -31,11 +38,12 @@
   if (con_box && mean(match(espec$box$cols, espec$categorias$col), na.rm = TRUE) > mean(k)) k <- rev(k)
   k <- c(k, which(!propias & seg$dibujar)); n <- length(k)
   pt <- .std_pt("rotulo_barra"); rot <- as.character(espec$categorias$rotulo)[k]
-  x0 <- g_("margen_izq") + .LAM_SANGRIA_TXT; x1 <- g_("ancho") - g_("margen_der")
+  x0 <- caja$x0 %||% (g_("margen_izq") + .LAM_SANGRIA_TXT); x1 <- caja$x1 %||% (g_("ancho") - g_("margen_der"))
   w_box <- if (!con_box) 0 else max(.lam_ancho_tinta(.lam_rotulo_box(espec$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX), .std_pt("rotulo_top_two_box"), TRUE), 1) + 0.25
   wlab <- min(E$columna_max * (x1 - x0), max(E$columna_min, max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3))
   h_txt <- if (nzchar(texto)) .lam_alto_txt(texto, x1 - g_("margen_izq"), E$texto_pt, TRUE) else 0
   y0 <- g_("zona_datos_y0") + (if (h_txt > 0) max(E$alto_texto, h_txt + 0.15 + (if (isTRUE(espec$mostrar_respuestas)) 0.26 else 0)) else 0.1); y1 <- g_("contenido_y1") - 0.05
+  if (!is.null(caja)) { y0 <- caja$y0; y1 <- caja$y1 }
   fila <- min(E$fila_max, (y1 - y0) / n); lin <- .lam_lineas_tinta(rot, wlab, pt, FALSE)
   if (fila < E$fila_min || any(lin > 2L) || any(lin * pt * 1.2 / 72 > fila - 0.05)) return(NULL)
   g <- min(.lam_reparto_grosor(1L), fila * E$barra_frac); xb <- x0 + wlab + 0.12
@@ -55,7 +63,15 @@
   if (nzchar(texto)) .lam_txt(lz, texto, G$x0 - .LAM_SANGRIA_TXT, y_txt, G$w_txt, G$h_txt, E$texto_pt, azul, bold = TRUE, nombre = "pregunta")
   casos <- isTRUE(espec$mostrar_respuestas)
   if (casos) .lam_txt(lz, .lam_n_respuestas(fl$valid), G$x0 - .LAM_SANGRIA_TXT, y_txt + max(0, G$h_txt - 0.04), 3, 0.26, .std_pt("n"), .std_color("texto_tenue"), nombre = "respuestas")
-  pt_c <- .std_pt("cifra"); hc <- pt_c * 1.25 / 72 + 0.05
+  .lam_escala_categorias_barras(lz, espec, i, G)
+  invisible(lz)
+}
+
+#' Las barras, sus cifras y la llave del box, con la geometría ya resuelta
+#' @return El `y` donde terminan las filas.
+#' @keywords internal
+.lam_escala_categorias_barras <- function(lz, espec, i, G) {
+  azul <- .std_color("azul"); pt_c <- .std_pt("cifra"); hc <- pt_c * 1.25 / 72 + 0.05
   for (j in seq_along(G$k)) {
     k <- G$k[j]; yc <- G$y0 + (j - 0.5) * G$fila; yb <- yc - G$g / 2; bw <- if (isTRUE(G$seg$dibujar[k])) G$wb * G$seg$ancho[k] else 0
     h <- G$lin[j] * G$pt * 1.2 / 72 + 0.1
@@ -67,7 +83,20 @@
   }
   filas <- which(G$k %in% match(espec$box$cols, espec$categorias$col))
   if (length(filas) && !is.null(espec$box$unidades)) .lam_escala_categorias_llave(lz, espec, i, G, G$y0 + (min(filas) - 0.5) * G$fila - G$g / 2, G$y0 + (max(filas) - 0.5) * G$fila + G$g / 2)
-  invisible(lz)
+  invisible(G$y0 + length(G$k) * G$fila)
+}
+
+#' La escala de una sola fila en el panel que va junto a una cifra: una barra por categoría en el alto y el ancho que tiene
+#' @param dy Lo que bajan las líneas de más de la pregunta.
+#' @return Geometría `escala_categorias` para `.lam_panel_mixto`, o `NULL` si no corresponde o no cabe.
+#' @keywords internal
+.lam_panel_escala_categorias <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, dy = 0) {
+  if (!identical(espec$tipo, "escala") || NROW(espec$filas) != 1L || .lam_escala_en_filas(espec) || !.lam_escala_categorias_forma(espec)) return(NULL)
+  con <- function(z) !is.null(z) && nzchar(z)
+  y0 <- y + (if (con(pregunta)) 0.4 + dy else 0) + (if (con(publico)) 0.26 else 0)
+  G <- .lam_escala_categorias_geom(espec, 1L, caja = list(x0 = x, x1 = x + w, y0 = y0, y1 = y + h - 0.05))
+  if (is.null(G) || G$wb < .std_comp("panel_escala", "barra_min")) return(NULL)
+  list(tipo = "escala_categorias", cabe = TRUE, G = G)
 }
 
 #' La llave del box a la derecha de sus barras, con su rótulo y su cifra

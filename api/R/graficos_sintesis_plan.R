@@ -244,15 +244,17 @@ p_sintesis_pendiente <- function(vars,
 }
 
 #' Datos de una síntesis: una fila por (público, pregunta) con su indicador 0 a 100, sus casos y el rótulo
+#'
+#' @param decimales Los que escribe el gráfico (`.sintesis_decimales`).
 #' @keywords internal
-.sintesis_datos <- function(el, sources, por_variable = TRUE) {
+.sintesis_datos <- function(el, sources, por_variable = TRUE, decimales = 0L) {
   el$vars <- .refs_con_su_base(el$vars, sources)
   # G12: si el informe declara los públicos por una variable y el gráfico usa una sola base, cada categoría es un público.
   pv <- if (isTRUE(por_variable)) .informe_publicos_por_variable(el$vars, sources) else NULL
   datos <- if (is.null(pv)) {
-    .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+    .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(), decimales = decimales)
   } else {
-    .informe_rotular_publicos(.panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list()), pv$rotulos)
+    .informe_rotular_publicos(.panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list(), decimales = decimales), pv$rotulos)
   }
   rot <- .sintesis_rotulos(el$vars, el$corte, sources)
   datos$rotulo <- unname(rot[as.character(datos$item)])
@@ -302,12 +304,19 @@ p_sintesis_pendiente <- function(vars,
   list(data_sources = data_sources, inst_sources = inst_sources)
 }
 
+#' Decimales que escribe la síntesis: los del gráfico o los de su preset
+#' @keywords internal
+.sintesis_decimales <- function(el, preset_args, forma) {
+  preset <- if (length(preset_args)) preset_args else .ola4_preset(paste0("sintesis_", forma))
+  (el$overrides %||% list())$valores_decimales %||% (preset %||% list())$valores_decimales %||% 0L
+}
+
 #' Llama al graficador de la forma con los datos, el preset y los overrides del elemento
 #' @keywords internal
 .sintesis_dibujar <- function(fun, nombre, el, datos, preset_args, extra = list()) {
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset(paste0("sintesis_", sub("^graficar_sintesis_", "", nombre)))
   args <- utils::modifyList(
-    c(list(data = datos, indicador = if (nzchar(el$corte_etiqueta %||% "")) el$corte_etiqueta else "Top Two Box",
+    c(list(data = datos, indicador = .corte_indicador(el, dynGet("instrument_sources", ifnotfound = list())),
            orden = el$orden %||% "mayor", titulo = el$title_slide %||% NULL), extra),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )
@@ -321,20 +330,20 @@ p_sintesis_pendiente <- function(vars,
 
 #' @keywords internal
 .render_sintesis_premisas <- function(el, preset_args = list()) {
-  datos <- .sintesis_datos(el, .sintesis_fuentes("premisas"))
+  datos <- .sintesis_datos(el, .sintesis_fuentes("premisas"), decimales = .sintesis_decimales(el, preset_args, "premisas"))
   .sintesis_dibujar(graficar_sintesis_premisas, "graficar_sintesis_premisas", el, datos, preset_args,
                     list(orden_por = el$orden_por %||% "primero"))
 }
 
 #' @keywords internal
 .render_sintesis_calor <- function(el, preset_args = list()) {
-  datos <- .sintesis_datos(el, .sintesis_fuentes("calor"))
+  datos <- .sintesis_datos(el, .sintesis_fuentes("calor"), decimales = .sintesis_decimales(el, preset_args, "calor"))
   .sintesis_dibujar(graficar_sintesis_calor, "graficar_sintesis_calor", el, datos, preset_args)
 }
 
 #' @keywords internal
 .render_sintesis_puntos <- function(el, preset_args = list()) {
-  datos <- .sintesis_datos(el, .sintesis_fuentes("puntos"))
+  datos <- .sintesis_datos(el, .sintesis_fuentes("puntos"), decimales = .sintesis_decimales(el, preset_args, "puntos"))
   .sintesis_dibujar(graficar_sintesis_puntos, "graficar_sintesis_puntos", el, datos, preset_args)
 }
 
@@ -347,14 +356,14 @@ p_sintesis_pendiente <- function(vars,
   datos <- NULL
   if (!con_anterior && length(bases) == 1L && !is.null(.informe_vigente()$medicion_anterior)) {
     # G8: las cifras escritas de la medición anterior del informe, para las preguntas de este gráfico.
-    datos <- .sintesis_datos(el, sources, por_variable = FALSE)
+    datos <- .sintesis_datos(el, sources, por_variable = FALSE, decimales = .sintesis_decimales(el, preset_args, "pendiente"))
     ant <- .informe_anterior_para(datos$item)
     el$anterior <- ant$cifras
     el$etiqueta_anterior <- el$etiqueta_anterior %||% ant$rotulo
     con_anterior <- TRUE
   }
   .sintesis_validar_mediciones(bases, con_anterior)
-  datos <- datos %||% .sintesis_datos(el, sources, por_variable = FALSE)
+  datos <- datos %||% .sintesis_datos(el, sources, por_variable = FALSE, decimales = .sintesis_decimales(el, preset_args, "pendiente"))
   if (con_anterior) {
     datos <- .sintesis_con_anterior(datos, el$anterior, bases[1],
                                     el$etiqueta_anterior %||% "Medición anterior", el$etiqueta_actual %||% "Medición actual")

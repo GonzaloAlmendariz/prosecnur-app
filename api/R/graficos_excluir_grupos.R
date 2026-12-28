@@ -4,8 +4,12 @@
 #
 # El inspector de la tarjeta muestra cada grupo del cruce con su n y marca «pocos casos» bajo 30 (I2, ítem 7). El
 # analista decide qué grupos entran: `excluir_grupos` (rótulos o códigos del cruce) en p_barras_apiladas,
-# p_barras_agrupadas, p_barras_multiapiladas (modos `cruce` y `var_cruce`), p_numerico, p_boxplot y p_media_rango. p_histograma tiene su propio
-# `excluir_grupos`, que filtra dentro del graficador (graficador_barras_numericas.R).
+# p_barras_agrupadas, p_barras_multiapiladas (modos `cruce` y `var_cruce`), p_numerico, p_boxplot, p_media_rango y
+# p_puntos_comparativos. p_histograma tiene su propio `excluir_grupos`, que filtra dentro del graficador
+# (graficador_barras_numericas.R). En otro tipo de gráfico, el pedido se avisa (`.clean_rebuild_args`, router_graficos.R).
+#
+# Los puntos comparativos comparan grupos: los que tienen menos de 5 casos salen solos, como en las diferencias entre
+# públicos y el mapa de calor (`.COMPARACION_PISO_CASOS`; Gonzalo, 2026-12-22), y el pie dice cuáles.
 #
 # Se aplica UNA vez, antes de renderizar (`.plan_excluir_grupos`, enganchado en `reporte_ppt_plan` junto al orden de
 # categorías): los grupos pedidos se traducen a los códigos de la columna del cruce y se agregan a los filtros del
@@ -47,7 +51,7 @@
 #     sin exclusión cuenta también las filas sin cruce; con la exclusión, el `notin` las deja fuera. Se deja así: es un
 #     caso de borde y la base con exclusión es la correcta.
 
-.EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas", "numerico", "boxplot", "media_rango")
+.EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas", "numerico", "boxplot", "media_rango", "puntos_comparativos")
 
 #' La referencia del cruce de un elemento que admite `excluir_grupos`, o `NULL`
 #' @keywords internal
@@ -63,6 +67,7 @@
                 barras_agrupadas = ov$cruces %||% el$cruces %||% ((presets %||% list())$barras_agrupadas %||% list())$args$cruces,
                 barras_apiladas = el$cruces %||% ov$cruces,    # el de `.render_barras_apiladas`
                 numerico = , boxplot = , media_rango = ov$cruce %||% el$cruce,
+                puntos_comparativos = el[["cruces"]],
                 NULL)
   ref <- trimws(as.character(unlist(ref, use.names = FALSE)))
   ref <- ref[!is.na(ref) & nzchar(ref)]
@@ -94,6 +99,13 @@
   rotulos <- unique(as.character(rotulos))
   if (!length(rotulos)) return("")
   sprintf("Excluye %s %s.", if (length(rotulos) == 1L) "el grupo" else "los grupos", .excluir_grupos_enumerar(rotulos))
+}
+
+#' La nota de los grupos que salen por tener pocos casos: "Se omite Autoridades (3 casos)."
+#' @keywords internal
+.excluir_grupos_nota_pocos <- function(pocos) {
+  if (!length(pocos)) return("")
+  sprintf("Se %s %s.", if (length(pocos) == 1L) "omite" else "omiten", .excluir_grupos_enumerar(pocos))
 }
 
 #' Clave de comparación de un rótulo: sin tildes, mayúsculas ni signos
@@ -251,8 +263,37 @@
     .pulso_aviso(sprintf("\"%s\": excluir %s deja el gráfico sin grupos; sale con todos.", col, .excluir_grupos_citar(res$rotulos)))
     return(el)
   }
-  el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(res$codigos, collapse = ","))))
-  el$.excluir_grupos_aplicado <- list(variable = col, codigos = res$codigos, rotulos = res$rotulos)
+  .excluir_grupos_poner(el, reglas, col, res$codigos, res$rotulos)
+}
+
+#' Saca unos grupos del elemento: la regla `notin`, el orden declarado de los que quedan y la marca para la nota
+#' @keywords internal
+.excluir_grupos_poner <- function(el, reglas, col, codigos, rotulos) {
+  el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(codigos, collapse = ","))))
+  if (length(el$orden_grupos)) el$orden_grupos <- setdiff(as.character(el$orden_grupos), codigos)   # pide los grupos exactos que se dibujan
+  el$.excluir_grupos_aplicado <- list(variable = col, codigos = codigos, rotulos = rotulos)
+  el
+}
+
+#' Puntos comparativos: los grupos con menos de `.COMPARACION_PISO_CASOS` casos salen, si quedan dos o más
+#'
+#' Se cuentan los casos que el gráfico rotula (respuestas válidas del indicador, con los filtros y las exclusiones del
+#' analista), con la misma función que lo dibuja. Si el cálculo falla, el render dirá por qué: aquí no se quita nada.
+#' @inheritParams .excluir_grupos_elemento
+#' @keywords internal
+.excluir_grupos_pocos_casos <- function(el, data_sources, inst_sources) {
+  ctx <- tryCatch(.puntos_comparativos_contextos(el, data_sources, inst_sources), error = function(e) NULL)
+  if (is.null(ctx)) return(el)
+  d <- tryCatch(suppressWarnings(.puntos_comparativos_calcular(ctx$data, ctx$instrumento, ctx$var, ctx$cruces, el$corte, filtros = el$filtros %||% list(),
+                                                               orden_grupos = el$orden_grupos, excluir_opciones = el$excluir_opciones)), error = function(e) NULL)
+  reglas <- .excluir_grupos_filtros_reglas(el$filtros)
+  if (!is.data.frame(d) || is.null(reglas)) return(el)
+  chico <- d$n < .COMPARACION_PISO_CASOS & !grepl(",", d$grupo_codigo, fixed = TRUE)
+  if (!any(chico) || sum(!chico) < 2L) return(el)
+  previo <- el$.excluir_grupos_aplicado
+  el <- .excluir_grupos_poner(el, reglas, ctx$cruces, d$grupo_codigo[chico], character(0))
+  el$.excluir_grupos_aplicado$rotulos <- previo$rotulos
+  el$.excluir_grupos_aplicado$pocos <- sprintf("%s (%s)", d$grupo[chico], ifelse(d$n[chico] == 1L, "1 caso", paste(d$n[chico], "casos")))
   el
 }
 
@@ -328,10 +369,10 @@
 #' @keywords internal
 .excluir_grupos_nota_al_grafico <- function(el, p) {
   ap <- if (is.list(el)) el$.excluir_grupos_aplicado else NULL
-  if (is.null(p) || is.null(ap) || !length(ap$rotulos)) return(p)
+  if (is.null(p) || is.null(ap) || !length(c(ap$rotulos, ap$pocos))) return(p)
   sig_al_pie <- .excluir_grupos_sig_al_pie(p)
   p <- .excluir_grupos_nota_sig(p, ap$variable)
-  nota <- .excluir_grupos_nota(ap$rotulos)
+  nota <- trimws(paste(.excluir_grupos_nota(ap$rotulos), .excluir_grupos_nota_pocos(ap$pocos)))
   if (sig_al_pie) nota <- paste(nota, .EXCLUIR_GRUPOS_NOTA_SIG)
   previa <- attr(p, "note_outside", exact = TRUE) %||% (el$overrides %||% list())$nota_pie %||% el$nota_pie
   previa <- trimws(as.character(previa %||% "")[1])
@@ -355,7 +396,8 @@
     if ((x$.element_type %||% "") %in% c("pie", "donut") && !is.null(x$excluir_opciones)) {
       return(.excluir_porciones_elemento(x, data_sources, inst_sources, default_source))
     }
-    if (is.null(x$excluir_grupos)) return(x)
-    .excluir_grupos_elemento(x, data_sources, inst_sources, default_source, presets)
+    if (!is.null(x$excluir_grupos)) x <- .excluir_grupos_elemento(x, data_sources, inst_sources, default_source, presets)
+    if (identical(x$.element_type, "puntos_comparativos")) x <- .excluir_grupos_pocos_casos(x, data_sources, inst_sources)
+    x
   })
 }

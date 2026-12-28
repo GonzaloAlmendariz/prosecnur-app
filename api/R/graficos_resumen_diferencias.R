@@ -201,7 +201,7 @@
   w <- ind$w %||% rep(1, length(y)); ok <- !is.na(y) & w > 0
   total <- if (any(ok)) 100 * sum(w[ok] * y[ok]) / sum(w[ok]) else NA_real_
   tipo <- if (identical(ind$tipo, "sm")) "multiple" else if (length(sust) == 2L) "dicotomica" else "opcion_unica"
-  list(var = var, key = key, sumar = sumar, y = y, ind = ind, tipo = tipo, n = sum(ok), total = total, excluir = NULL)
+  list(var = var, key = key, sumar = sumar, y = y, ind = ind, tipo = tipo, n = sum(ok), total = total, total_leido = .sig_pct_leido(ind, key, w), excluir = NULL)
 }
 
 #' Opción principal de una dicotómica: «Sí» si la hay; si no, la primera del instrumento
@@ -416,7 +416,7 @@
     }
     if (!is.null(fi$excluir)) { if (seleccion == "manual") aviso("la fila «", it$rotulo %||% it$var, "» queda fuera: ", fi$excluir, "."); return(NULL) }
     ev <- if (is.null(motivo)) .dif_evaluar(fuente, fi, cx$cruces, sig, tauto) else list(celdas = NULL, probados = character(0))
-    list(rotulo = .resumen_dif_rotulo(it, fi, n_lamina, fuente), var = fi$var, fila = fi$key, total = fi$total, n = fi$n,
+    list(rotulo = .resumen_dif_rotulo(it, fi, n_lamina, fuente), var = fi$var, fila = fi$key, total = fi$total_leido, n = fi$n,
          celdas = ev$celdas, marcas = ev$marcas, fuerza = .dif_fuerza(ev$celdas %||% data.frame(estado = character())))
   }
 

@@ -33,6 +33,11 @@
 #   columnas character NO se puentea ("01" != "1"): los codigos string se
 #   comparan literales, tal como los manda el catalogo de choices.
 #
+#   Opcion multiple: la base guarda una columna 0/1 por opcion (`pA.3`) y no la
+#   columna `pA`. Un filtro sobre `pA` toma los codigos de sus opciones: `eq`,
+#   `in` y `contains` dejan a quien marco alguna; `neq` y `notin`, a quien
+#   respondio la pregunta y no marco ninguna.
+#
 # ── Modos: columnas ausentes y filtros incompletos ───────────────────────────
 #
 #   modo      | columna ausente (valor real)             | filtro sin valores (todo NA/"")
@@ -80,6 +85,42 @@
 .filter_not_match <- function(x, vals) {
   xv_chr <- trimws(as.character(x))
   !is.na(xv_chr) & !.filter_values_match(x, vals)
+}
+
+#' Las columnas de una pregunta de opción múltiple: una por opción (`pA.3` o `pA/3`), con 1 en quien la marcó
+#'
+#' La base del informe no guarda la columna de la pregunta (reporte_data.R la quita al separar sus opciones).
+#' @return Vector con nombre: el código de la opción y, como valor, su columna. Vacío si la pregunta no es de ese tipo.
+#' @keywords internal
+.filter_columnas_multiple <- function(df, nm) {
+  if (nm %in% names(df)) return(character(0))
+  col <- names(df)[startsWith(names(df), paste0(nm, ".")) | startsWith(names(df), paste0(nm, "/"))]
+  stats::setNames(col, substring(col, nchar(nm) + 2L))
+}
+
+#' Quién marcó al menos una de las opciones, y quién respondió la pregunta
+#' @return `list(marco, respondio)`, o `NULL` si `nm` no es de opción múltiple en `df`.
+#' @keywords internal
+.filter_marcas_multiple <- function(df, nm, vals) {
+  col <- .filter_columnas_multiple(df, nm)
+  if (!length(col)) return(NULL)
+  marca <- function(v) { x <- trimws(as.character(df[[v]])); !is.na(x) & tolower(x) %in% c("1", "true") }
+  con_dato <- function(v) { x <- as.character(df[[v]]); !is.na(x) & nzchar(trimws(x)) }
+  alguna <- function(cols, f) Reduce(`|`, lapply(cols, f), rep(FALSE, nrow(df)))
+  list(marco = alguna(col[names(col) %in% as.character(vals)], marca), respondio = alguna(col, con_dato))
+}
+
+#' Una regla sobre una pregunta de opción múltiple: elegir una opción es haberla marcado, sola o con otras
+#' @keywords internal
+.filter_multiple_match <- function(df, nm, op, vals) {
+  m <- .filter_marcas_multiple(df, nm, vals)
+  if (is.null(m)) return(NULL)
+  if (op %in% c("neq", "notin")) return(m$respondio & !m$marco)
+  if (op %in% c("gt", "lt", "gte", "lte")) {
+    warning(sprintf("Filtro `%s` (op `%s`) sobre una pregunta de opción múltiple: ninguna fila lo satisface.", nm, op), call. = FALSE)
+    return(rep(FALSE, nrow(df)))
+  }
+  m$marco
 }
 
 #' `contains` canonico: OR de substring (tolower, fixed) sobre TODOS los
@@ -143,6 +184,11 @@
 
       # Mientras el usuario edita una fila incompleta, no debe romper el export.
       if (!nzchar(nm) || !length(vals)) next
+      multiple <- .filter_multiple_match(out, nm, op, vals)
+      if (!is.null(multiple)) {
+        out <- out[multiple, , drop = FALSE]
+        next
+      }
       if (!(nm %in% names(out))) {
         if (identical(mode, "lenient")) next
         .filter_abort_missing_column(nm, arg_name)
@@ -252,6 +298,11 @@
       next
     }
 
+    multiple <- .filter_multiple_match(out, nm, "in", vals)
+    if (!is.null(multiple)) {
+      out <- out[multiple, , drop = FALSE]
+      next
+    }
     if (!(nm %in% names(out))) {
       if (identical(mode, "lenient")) next
       .filter_abort_missing_column(nm, arg_name)

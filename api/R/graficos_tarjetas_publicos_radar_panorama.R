@@ -27,7 +27,8 @@
 #' @keywords internal
 .tpub_el_comun <- function(el, corte_etiqueta = el$corte_etiqueta) {
   list(vars = el$vars, corte = el$corte, filtros = el$filtros %||% list(), regla = el$regla, bases = NULL,
-       corte_etiqueta = .tpub_texto_o_null(corte_etiqueta), .element_type = el$.element_type)
+       corte_etiqueta = .tpub_texto_o_null(corte_etiqueta), overrides = el$overrides, decimales = el$decimales,
+       .element_type = el$.element_type)
 }
 
 #' Elemento del radar por públicos o del panorama de una lámina (slots ya construidos o payload del plan guardado)
@@ -50,7 +51,9 @@
       p_panorama(vars = a$vars, corte = a$corte, filtros = a$filtros %||% list(), regla = a$regla)
     }
   }, error = function(e) NULL)
-  if (is.null(el)) NULL else .tpub_el_comun(el, .tpub_texto_o_null(el$corte_etiqueta) %||% a$corte_etiqueta)
+  if (is.null(el)) return(NULL)
+  el$overrides <- a$overrides; el$decimales <- a$valores_decimales %||% a$decimales   # `p_radar` los llama `valores_decimales`
+  .tpub_el_comun(el, .tpub_texto_o_null(el$corte_etiqueta) %||% a$corte_etiqueta)
 }
 
 # --- Temas -------------------------------------------------------------------------------------------------------
@@ -182,9 +185,9 @@
 
 #' Cifras del panorama por el camino del gráfico (`.panorama_datos`), para el inspector
 #' @keywords internal
-.tpub_referencia_panorama_datos <- function(vars_render, corte, sources, filtros = list()) {
+.tpub_referencia_panorama_datos <- function(vars_render, corte, sources, filtros = list(), decimales = 0L) {
   refs <- unique(unlist(vars_render, use.names = FALSE))
-  d <- if (length(refs)) tryCatch(suppressWarnings(.panorama_datos(refs, corte, sources, filtros = filtros)), error = function(e) NULL)
+  d <- if (length(refs)) tryCatch(suppressWarnings(.panorama_datos(refs, corte, sources, filtros = filtros, decimales = decimales)), error = function(e) NULL)
   out <- list()
   if (is.null(d)) return(out)
   for (tema in names(vars_render)) {
@@ -219,13 +222,26 @@
          .tpub_referencia_pesas(espec, vars_render))
 }
 
+#' Decimales con que rotula el gráfico de una lámina entre públicos: los del elemento y luego los de su formato
+#'
+#' Los del contraste los gobierna «Cálculos»: el elemento solo los cambia con `calculos_propios`. El radar y el panorama
+#' quedan fuera de esa pestaña y su elemento manda siempre (graficos_calculos_gobernados.R).
+#' @param presets Formato del proyecto (`cfg$presets`).
+#' @keywords internal
+.tpub_decimales <- function(el, presets = list()) {
+  contraste <- identical(el$.element_type, "dumbbell")
+  propios <- if (contraste) .calculos_campos_propios(el$overrides) else el$overrides
+  formato <- if (identical(el$.element_type, "panorama")) NULL else as.list(presets)[[if (contraste) "dumbbell" else "radar_tabla"]]
+  .radar_mb_decimales(el$decimales %||% propios$valores_decimales %||% formato$valores_decimales)
+}
+
 #' Cifras del gráfico calculadas por su camino, para el inspector
 #' @keywords internal
-.tpub_referencia_inspector <- function(el, vars_render, sources) {
+.tpub_referencia_inspector <- function(el, vars_render, sources, decimales = 0L) {
   if (identical(el$.element_type, "panorama")) {
-    return(.tpub_referencia_panorama_datos(vars_render, el$corte, sources, el$filtros %||% list()))
+    return(.tpub_referencia_panorama_datos(vars_render, el$corte, sources, el$filtros %||% list(), decimales))
   }
-  .tpub_referencia_datos(vars_render, el$corte, sources, el$filtros %||% list())
+  .tpub_referencia_datos(vars_render, el$corte, sources, el$filtros %||% list(), decimales)
 }
 
 #' El radar con tarjetas cede la tabla de su costado al panel: no caben las dos

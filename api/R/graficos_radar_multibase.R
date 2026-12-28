@@ -28,7 +28,9 @@
 # total de filas—: un público con más no-respuesta saldría artificialmente bajo
 # y la comparación entre públicos, que es para lo que existe el radar, dejaría
 # de ser justa.
-.radar_mb_pct <- function(valores, codigos, pesos = NULL) {
+#
+# Con `decimales`, un corte de dos o tres respuestas es la suma de sus cifras rotuladas (graficos_corte_rotulado.R).
+.radar_mb_pct <- function(valores, codigos, pesos = NULL, decimales = NULL) {
   v <- as.character(valores)
   w <- if (is.null(pesos)) {
     rep(1, length(v))
@@ -48,8 +50,8 @@
   w <- w[validos]
   n <- sum(w)
   if (!is.finite(n) || n <= 0) return(list(valor = NA_real_, n = 0))
-  dentro <- sum(w[v %in% as.character(codigos)])
-  list(valor = 100 * dentro / n, n = n)
+  partes <- vapply(unique(as.character(codigos)), function(cd) sum(w[v == cd]), numeric(1))
+  list(valor = .pct_del_corte(partes, n, decimales), n = n)
 }
 
 # Adapta la declaracion publica del peso al contrato historico de `.peso_vec()`.
@@ -216,7 +218,8 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
 #'   `valor` en porcentaje 0–100. Los ejes salen en el orden declarado y los
 #'   grupos en el orden en que aparecen: un radar cuyo poligono cambia de forma
 #'   al reordenar las series seria ilegible entre laminas.
-.radar_mb_datos <- function(ejes, corte, sources, filtros = list()) {
+#' @param decimales Los que escribe el gráfico (graficos_corte_rotulado.R).
+.radar_mb_datos <- function(ejes, corte, sources, filtros = list(), decimales = NULL) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) {
     stop_api(400, "E_RADAR_SIN_CORTE",
@@ -310,7 +313,7 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
         mode = "strict"
       )
       pesos_ref <- .radar_mb_pesos(datos)
-      medida <- .radar_mb_pct(datos[[col]], codigos, pesos = pesos_ref)
+      medida <- .radar_mb_pct(datos[[col]], codigos, pesos = pesos_ref, decimales = decimales)
       # ADR 0134: los casos sin ponderar de cada celda, para la base `n (cobertura %)` del contraste.
       filas[[length(filas) + 1L]] <- data.frame(
         eje = titulo, grupo = ctx$source,
@@ -1072,7 +1075,8 @@ p_radar_publicos <- function(
   }
   sources <- list(data_sources = data_sources, inst_sources = inst_sources)
 
-  datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+  datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(),
+                           decimales = .radar_mb_resolver(el, preset_args)$decimales)
   invalidas <- which(
     !is.finite(datos$valor) | !is.finite(datos$n) | datos$n <= 0
   )
@@ -1187,8 +1191,8 @@ p_radar_publicos <- function(
 # ("Estudiantes_de_pregrado") y el panorama, el radar, el dumbbell, la cobertura y
 # el pie la escribían tal cual. El nombre del público va con espacios, como en la
 # app (`nombrePublico`, multiapiladas/temasPublicos.ts).
-.radar_mb_capitalizar <- function(x) {
-  x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
+.radar_mb_capitalizar <- function(x, declarado = TRUE) {
+  if (isTRUE(declarado)) x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
   x <- ifelse(is.na(x), x, trimws(gsub("_+", " ", x)))
   primera <- substr(x, 1, 1)
   hay <- !is.na(x) & nzchar(x) & primera != toupper(primera)

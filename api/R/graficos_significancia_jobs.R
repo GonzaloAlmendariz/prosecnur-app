@@ -21,6 +21,7 @@
     graficos_config = list(significancia = cfg$significancia %||% NULL, plan = plan %||% cfg$plan,
                            diseno_muestral = cfg$diseno_muestral %||% NULL,
                            informe = cfg$informe %||% NULL),   # G8 y G12: datos del informe (graficos_informe_datos.R)
+    decimales = .corte_decimales_informe(cfg$presets),   # con cuántos decimales se lee el Top Two Box (graficos_corte_rotulado.R)
     analitica_config = list(cruces_vars = ac$cruces_vars %||% list(), secciones = ac$secciones %||% list(),
                             cruces = list(cruces_vars = ac$cruces$cruces_vars %||% list(),
                                           significancia = ac$cruces$significancia %||% NULL))
@@ -82,6 +83,7 @@
   }
   # Las preguntas clave ya no deciden el resumen (Gonzalo, 2026-12-20): las guardadas no viajan al render.
   ctx_l <- .preguntas_clave_en_contexto(.sig_contexto_liviano(ctx), NULL, nombre)
+  ctx_l <- .corte_decimales_en_contexto(ctx_l, significancia$decimales)
   ctx_l <- .nombres_cortos_en_contexto(ctx_l, significancia$graficos_config$plan)   # E4 (graficos_nombres_cortos_plan.R)
   # ADR 0138: la matriz de equivalencias y la familia entre públicos (propia, nunca la de la base) viajan al render.
   .sig_informe_activar(.tpub_en_contexto(ctx_l, significancia$graficos_config$plan, list(data_sources = ds, inst_sources = is),
@@ -96,7 +98,7 @@
     sc <- .sig_contexto_sesion(sid)
     src <- if (length(sc$bases) > 1L) .graficos_processing_sources(sid) else NULL   # «Familia por base»
     if (!is.null(src)) sc$ctx <- .sig_contexto_con_familias(sc$ctx, src$data_sources, src$inst_sources, sc$cfg, sc$analitica, sc$base)
-    .tpub_en_contexto(.sig_contexto_liviano(sc$ctx), sc$cfg$plan, function() .graficos_processing_sources(sid), .tpub_equivalencias_sesion(sid))   # ADR 0138
+    .tpub_en_contexto(.corte_decimales_en_contexto(.sig_contexto_liviano(sc$ctx), .corte_decimales_informe(sc$cfg$presets)), sc$cfg$plan, function() .graficos_processing_sources(sid), .tpub_equivalencias_sesion(sid))   # ADR 0138
   }, error = function(e) NULL)
   opciones[["prosecnur.sig_informe"]] <- ctx
   opciones[["prosecnur.rotulos_base"]] <- tryCatch(.graficos_rotulos_bases_sesion(sid), error = function(e) NULL)

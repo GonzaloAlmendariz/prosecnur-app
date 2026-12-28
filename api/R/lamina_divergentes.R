@@ -45,9 +45,9 @@
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
-  .lam_txt(lz, "En desacuerdo", xc - 2.2, y0 - 0.4, 2.1, 0.26, 10.5, suave, bold = TRUE, align = "right", nombre = "divergentes:encabezado")
-  # «Top Two Box» sólo cuando el lado de acuerdo son exactamente dos categorías (lámina 19).
-  .lam_txt(lz, if (length(espec$orden_pos) == 2L) "De acuerdo (Top Two Box)" else "De acuerdo", xc + 0.1, y0 - 0.4, 3, 0.26, 10.5, suave,
+  enc <- .divergentes_encabezados(espec)
+  if (nzchar(enc[1])) .lam_txt(lz, enc[1], xc - 2.2, y0 - 0.4, 2.1, 0.26, 10.5, suave, bold = TRUE, align = "right", nombre = "divergentes:encabezado")
+  if (nzchar(enc[2])) .lam_txt(lz, enc[2], xc + 0.1, y0 - 0.4, 3, 0.26, 10.5, suave,
            bold = TRUE, nombre = "divergentes:encabezado")
   if (hay_si) {
     hsi <- .lam_divergentes_hsi(C$rotulo[C$lado == "sin_inf"][1])

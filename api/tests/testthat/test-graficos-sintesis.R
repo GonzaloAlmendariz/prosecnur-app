@@ -158,7 +158,7 @@ test_that("puntos por grupo: un punto por público, filas por el promedio, leyen
   expect_identical(p$theme$legend.position, "bottom")
   b <- ggplot2::ggplot_build(p)
   puntos <- Filter(function(l) all(c("x", "y", "shape") %in% names(l)), b$data)[[1]]
-  expect_equal(sort(puntos$x), sort(esp$valor))
+  expect_equal(sort(puntos$x), sort(round(esp$valor)))   # el punto va en la cifra que se escribe (graficos_corte_rotulado.R)
   expect_true(all(puntos$shape == 16))   # todos círculos, sin triángulos
 })
 

@@ -80,7 +80,10 @@ Word reusa el `ggplot` del PPT (`reporte_plan_ppt.R:4069-4084`), así que quedar
      (`top2box_labels`, emparejadas sin mayúsculas ni tildes); nunca SIN INF ni los códigos 90-99. Bottom Two
      Box igual con las dos inferiores. Un box sobre una escala igual o menor a su tamaño se apaga con motivo
      (`graficador_barras_apiladas.R:2642-2700`). Cambia respecto del motor anterior, que redondeaba la suma
-     exacta y podía diferir en un punto de la suma visible;
+     exacta y podía diferir en un punto de la suma visible. Rige también donde ese porcentaje se compara
+     entre públicos o preguntas (puntos, brecha, radar, panorama, síntesis, series, cuadrantes) y en las
+     tarjetas y los hallazgos (`.pct_del_corte()`, 2026-12-28). Las pruebas de significancia y las reglas que
+     eligen preguntas usan el valor exacto;
    - **SIN INF** va como último segmento gris de la barra y dentro de la base (láminas 216 y 221). Excluirlo
      sigue siendo una decisión explícita del analista (`excluir_opciones`), y entonces se excluye en
      segmentos, box, N y base a la vez;

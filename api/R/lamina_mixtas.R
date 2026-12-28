@@ -42,14 +42,8 @@
       filetes = list(list(tipo = "h", x0 = ml, x1 = W - g_("margen_der"), y = yt + 2.4))),
     # Tipo 22 (lámina 171): banda de tres cifras arriba, filete, y dos gráficos lado a lado. Las cifras se dibujan juntas
     # con `.lam_cifras_banda` (sus propios separadores); los paneles 1–3 sólo dan la franja que ocupan.
-    # K15, lo dibujado en la p171: cifras de 3.908 con calles de 0.4 desde 1.6 (la pieza `cifra()`, lamina_cifras_pieza.R),
-    # filete en 3.05 y los gráficos desde 3.25, sin filete entre ellos.
-    cifras_y_graficos = {
-      cf <- .std_tipo_lamina("p_slide_cifras_y_graficos")$cifras; ca <- cf$calle; w3 <- (ancho - 2 * ca) / 3; yb <- yt + 1.6
-      list(paneles = list(P(ml, yt - 0.05, w3, 1.8), P(ml + w3 + ca, yt - 0.05, w3, 1.8), P(ml + 2 * (w3 + ca), yt - 0.05, w3, 1.8),
-                          P(ml, yb, col2, yf - yb), P(xr, yb, col2, yf - yb)),
-           filetes = list(list(tipo = "h", x0 = ml, x1 = W - g_("margen_der"), y = yt + 1.4)), cifras = cf)
-    },
+    # Las ranuras sin llenar no reservan lugar (lamina_cifras_graficos.R).
+    cifras_y_graficos = .lam_cifras_graficos_geo(),
     # Tipo 21 (lámina 169): columna lateral con dos cifras apiladas, dos gráficos en la columna del medio y uno alto a la
     # derecha. Ranuras en el orden de `.SLIDES_COMPOSICION$poblacion_3_cifras`.
     poblacion_3_cifras = {
@@ -164,6 +158,9 @@
     return(.lam_rr_geo(espec, x, y_rr, w, fin - y_rr))
   }
   if (identical(espec$tipo, "ranking")) return(.lam_panel_ranking_geo(espec, x, y, w, h, dy))   # lamina_ranking_panel.R
+  # Junto a una cifra, la escala de una sola fila va con una barra por respuesta (lamina_escala_categorias.R).
+  por_categoria <- if (isTRUE(receta$escala_categorias)) .lam_panel_escala_categorias(espec, x, y, w, h, pregunta, publico, dy)
+  if (!is.null(por_categoria)) return(por_categoria)
   rd <- receta$dicotomia
   wd <- if (isTRUE(rd$ancho_pleno)) w else w - 0.8
   if (identical(espec$tipo, "categorica") && .lam_dicotomia_cabe(espec, wd, con_n = FALSE)) {
@@ -283,6 +280,7 @@
   geo <- .lam_panel_geo_dibujo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)   # lamina_panel_ajustado.R
   if (identical(geo$tipo, "resumen")) return(.lam_rr_dibujar(lz, espec, geo))
   if (identical(geo$tipo, "ranking")) return(.lam_panel_ranking(lz, espec, geo))
+  if (identical(geo$tipo, "escala_categorias")) return(.lam_escala_categorias_barras(lz, espec, 1L, geo$G))
   if (identical(geo$tipo, "dicotomia")) {
     d <- .lam_dicotomia_datos(espec)
     if (identical(.lam_estilo_dicotomia(espec), "barra_estandar")) {
@@ -328,7 +326,7 @@
   force(folio)
   geo <- .lam_mixta_geo(tipo)
   if (is.null(geo)) return(NULL)   # disposición sin geometría del recetario: quien llama sigue con la ruta anterior
-  especs <- .lam_mixta_sin_titulo_repetido(especs, c(titulo, sub))
+  especs <- .lam_mixta_sin_titulo_repetido(especs, c(titulo, sub), preguntas)
   geo <- .lam_mixta_geo_bajo_titulo(geo, titulo, sub)   # CCSS-25: un título de tres líneas no pisa los paneles (lamina_mixtas_titulo.R)
   .LAM_RR_PIE$notas <- NULL
   doc <- officer::add_slide(doc, layout = layout, master = master)
@@ -357,6 +355,7 @@
                            pieza = if (!is.null(geo$cifras)) .std_valor("ppt", "geometria", "cifra_pieza"), calle = geo$cifras$calle)
     iconos <- c(iconos, b$iconos); fines[fila] <- p1$y + b$alto
   }
+  n_cifras <- length(lz$formas)
   graficos <- list(); rangos <- vector("list", length(P))
   nativos <- setdiff(seq_along(P), c(cifras, which(lengths((respaldo %||% list())[seq_along(P)]) > 0L)))
   geo_de <- function(k) {
@@ -381,6 +380,7 @@
     rangos[[k]] <- .lam_piezas_desde(lz, n0)
   }
   fines <- .lam_mixta_centrar(lz, P, rangos, fines, fijos = vapply(seq_along(P), function(k) !is.null(especs[[k]]$pareja), TRUE))   # lamina_mixtas_centrado.R
+  if (isTRUE(geo$cifra_centrada) && !length(iconos)) .lam_cifra_centrar(lz, seq_len(n_cifras), unlist(rangos))   # lamina_cifras_graficos.R
   n0 <- length(lz$formas)
   if (any(compartida)) .lam_mixta_leyenda_compartida(lz, especs, P, compartida, respaldo, fines)   # G7 (ola 2)
   ley <- .lam_piezas_desde(lz, n0)
@@ -415,8 +415,8 @@
 #'
 #' La pregunta sale del título del gráfico o de la etiqueta de su variable; el público («178 respuestas») son
 #' los que respondieron (no las marcas de una selección múltiple) y se nombra sólo en un panel de un público.
-#' @param titulo Título de la lámina: con un solo gráfico (el que lleva su texto al lado), la pregunta que ya es el título no
-#'   se escribe otra vez sobre él. Con varios, cada panel conserva la suya: es lo que los distingue.
+#' @param titulo Título de la lámina, y su subtítulo si lleva: con un solo gráfico (el que va con su texto o con una cifra al
+#'   lado), la pregunta que ya es uno de los dos no se escribe otra vez sobre él. Con varios, cada panel conserva la suya: es lo que los distingue.
 #' @keywords internal
 .lam_mixta_encabezados <- function(especs, els = NULL, titulo_de_var = NULL, titulo = NULL) {
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
@@ -426,7 +426,8 @@
     .lam_panel_pregunta(especs[[k]], texto(el$overrides$titulo) %||% texto(el$title_slide) %||%   # sin título, su única afirmación (lamina_panel_grupos.R)
       (if (is.function(titulo_de_var) && !is.null(el$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% "")
   })
-  if (length(preguntas) == 1L && isTRUE(.lam_mismo_texto(preguntas[[1]], titulo))) preguntas <- list("")
+  solo <- which(!vapply(especs, .lam_es_cifra, TRUE))
+  if (length(solo) == 1L && .lam_mismo_texto_alguno(preguntas[[solo]], titulo)) preguntas[[solo]] <- ""
   publicos <- lapply(especs, function(e) {
     if (is.null(e) || .lam_es_cifra(e) || identical(e$tipo, "respaldo")) return(NULL)
     n <- .espec_n_base(e)
@@ -435,14 +436,18 @@
   list(preguntas = preguntas, publicos = publicos)
 }
 
-#' Con un solo gráfico, su única afirmación no se escribe junto a la barra si ya es el título o el subtítulo de la lámina
+#' La única afirmación de una escala no se escribe junto a su barra si ya se lee encima
 #'
-#' La barra toma el ancho de esa columna (`.lam_panel_escala_geo`), como en la lámina de la escala sola.
+#' Encima está la pregunta de su panel o, con un solo gráfico, el título o el subtítulo de la lámina. La barra toma el ancho de esa columna (`.lam_panel_escala_geo`), como en la lámina de la escala sola.
 #' @keywords internal
-.lam_mixta_sin_titulo_repetido <- function(especs, titulos) {
-  e <- if (length(especs) == 1L) especs[[1]]
-  if (is.null(e) || !identical(e$tipo, "escala") || NROW(e$filas) != 1L || !.lam_mismo_texto_alguno(e$filas$rotulo[1], titulos)) return(especs)
-  especs[[1]]$filas$rotulo <- ""
+.lam_mixta_sin_titulo_repetido <- function(especs, titulos, preguntas = NULL) {
+  solo <- sum(!vapply(especs, .lam_es_cifra, TRUE)) == 1L
+  for (k in seq_along(especs)) {
+    e <- especs[[k]]
+    if (!is.list(e) || !identical(e$tipo, "escala") || NROW(e$filas) != 1L) next
+    encima <- c(if (length(preguntas) >= k) preguntas[[k]], if (solo) titulos)
+    if (.lam_mismo_texto_alguno(e$filas$rotulo[1], encima)) especs[[k]]$filas$rotulo <- ""
+  }
   especs
 }
 
@@ -479,10 +484,10 @@
 #' @keywords internal
 .lam_mixta_caben <- function(especs, geo, els = NULL, titulo_de_var = NULL, enc = NULL, titulo = NULL, sub = NULL) {
   # `enc`: los encabezados que la lámina dibujará (sin el público que G9/D3 quitan); sin ellos, los de cada gráfico.
-  enc <- enc %||% .lam_mixta_encabezados(lapply(especs, function(e) e %||% list(tipo = "respaldo")), els, titulo_de_var, titulo)
+  enc <- enc %||% .lam_mixta_encabezados(lapply(especs, function(e) e %||% list(tipo = "respaldo")), els, titulo_de_var, c(titulo, sub))
   compartida <- .lam_mixta_compartida(lapply(especs, function(e) e %||% list(tipo = "respaldo")), geo$paneles)
   # Con el estilo y la geometría que dibujará la lámina (ítems 18–20, lamina_perfil_panel.R).
-  especs <- .lam_mixta_sin_titulo_repetido(especs, c(titulo, sub))
+  especs <- .lam_mixta_sin_titulo_repetido(especs, c(titulo, sub), enc$preguntas)
   # Con el título, la geometría que dibujará la lámina (bajo su título y, si hace falta, estirada: lamina_perfil_alto.R).
   if (!is.null(titulo)) geo <- .lam_mixta_geo_bajo_titulo(geo, titulo, sub)
   .lam_perfil_plan(especs, geo, enc$preguntas, enc$publicos, compartida, titulo = titulo, sub = sub)$caben
@@ -532,8 +537,8 @@
     bases <- .lam_mixta_solo_base_principal(bases, especs, els)   # v7.23, ítem 5 (lamina_mixtas_base_principal.R)
     base <- if (length(bases)) .lam_bases_unir(bases) else NULL   # Q5: «Base: 115 docentes y 279 estudiantes»
   }
-  titulo <- texto(slots$title %||% slide$title) %||% ""
-  enc <- .lam_mixta_encabezados(especs, els, titulo_de_var, titulo)
+  titulo <- texto(slots$title %||% slide$title) %||% ""; sub <- texto(slots$subtitle)
+  enc <- .lam_mixta_encabezados(especs, els, titulo_de_var, c(titulo, sub))
   # G9 (Gonzalo, 2026-10-13): si todos los gráficos son del mismo público con el mismo n, el n de cada panel repite lo
   # que ya dice la base de la lámina; basta con la de la esquina del documento.
   # Si el analista ocultó la base de la lámina, cada panel conserva la suya: sin ella no quedaría ninguna.
@@ -556,7 +561,7 @@
   base0 <- base
   base <- .lam_rr_pie(base, especs)   # ADR 0139: base por grupo, sentido y regla de los gráficos de resumen (lamina_resumen_ranura.R)
   # O1 (ola 3): el respaldo se dibuja con su cajón real y su nota de diferencias va al pie (lamina_mixtas_respaldo_alto.R).
-  r <- .lam_mixta_respaldos(especs, tipo, rendered, els, titulo_de_var, enc, titulo, redibujar, base_lamina = base)
+  r <- .lam_mixta_respaldos(especs, tipo, rendered, els, titulo_de_var, enc, titulo, redibujar, base_lamina = base, sub = sub)
   if (.lam_partir_hay_respaldo(r$respaldo)) {   # el panel que no cabe no va achicado: la lámina se parte (lamina_partir_composicion.R)
     partida <- .lam_partir_composicion(doc, tipo, rendered, els, slide, titulo_de_var, base = base0, declarada = base_declarada)
     if (!is.null(partida)) return(partida)
@@ -566,7 +571,7 @@
   viejo <- options(prosecnur.lam_reserva_pie = r$reserva,
                    prosecnur.lam_miniatura_ctx = list(rendered = rendered, els = els, slide = slide, titulo_de_var = titulo_de_var, titulo = titulo))
   on.exit(options(viejo), add = TRUE)
-  .lam_laminas_mixta(doc, especs, tipo, enc$preguntas, enc$publicos, respaldo = r$respaldo, titulo = titulo,
+  .lam_laminas_mixta(doc, especs, tipo, enc$preguntas, enc$publicos, respaldo = r$respaldo, titulo = titulo, sub = sub,
                      ante = texto((slide$meta %||% list())$antetitulo), base = base, folio = length(doc) + 1L,
                      por_lamina = if (is.null(r$nota)) function(d) d else function(d) .lam_nota_sig_dibujar(d, r$nota))$doc
 }

@@ -40,6 +40,8 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     var <- as.character(independiente$var %||% "")[1]
     if (is.na(var) || !nzchar(var)) .plan_spec_abort("El gráfico del que depende el otro necesita una sola pregunta.")
     subpregunta <- as.character(dependiente$var %||% unlist(dependiente$vars)[1] %||% "")[1]
+    # La base de la lámina es la del filtro: sin sus filtros, el pie decía 172 estudiantes con barras de 118.
+    if (!length(filtros)) filtros <- independiente$filtros %||% list()
   }
   for (nm in c("var", "subpregunta")) {
     v <- get(nm)
@@ -80,6 +82,19 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
   unique(cod[!is.na(cod) & nzchar(cod)])
 }
 
+#' Las respuestas del filtro, con su código: las de su lista o, en la columna de una opción (`pA.3`), sus etiquetas No y Sí
+#' @keywords internal
+.fsub_niveles <- function(ctx, lista) {
+  niveles <- .reporte_plan_choice_levels_for_list(lista, ctx$choices)
+  if (NROW(niveles)) return(niveles)
+  x <- ctx$data[[ctx$var]]; et <- attr(x, "labels", exact = TRUE)
+  if (is.null(names(et))) return(niveles)
+  # reporte_data.R guarda c(`0` = "No", `1` = "Sí"); haven, c(No = 0, Sí = 1).
+  por_codigo <- all(unique(as.character(x[!is.na(x)])) %in% names(et))
+  data.frame(code = as.character(if (por_codigo) names(et) else unname(et)),
+             label = as.character(if (por_codigo) unname(et) else names(et)), stringsAsFactors = FALSE)
+}
+
 #' F4: cuántos respondieron la subpregunta sin haber dado una respuesta que la habilita (el salto del formulario no cuadra)
 #' @param data La base donde viven el filtro y la subpregunta.
 #' @param var_filtro La columna del filtro. @param codigos Los códigos que habilitan. @param vars_sub Las columnas del dependiente.
@@ -88,13 +103,16 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
 #' @return El número de personas (0 si alguna columna no está en la base).
 #' @keywords internal
 .fsub_fuera_del_salto <- function(data, var_filtro, codigos, vars_sub, especiales = character(0)) {
-  if (!is.data.frame(data) || !(var_filtro %in% names(data)) || !length(vars_sub) || !all(vars_sub %in% names(data))) return(0L)
+  if (!is.data.frame(data) || !length(vars_sub) || !all(vars_sub %in% names(data))) return(0L)
+  multiple <- .filter_marcas_multiple(data, var_filtro, codigos)
+  if (is.null(multiple) && !(var_filtro %in% names(data))) return(0L)
   no_cuenta <- unique(c("90", trimws(as.character(unlist(especiales)))))
   lleno <- function(x) {
     x <- trimws(as.character(x))
     !is.na(x) & nzchar(x) & !(x %in% no_cuenta)
   }
   respondio <- Reduce(`|`, lapply(vars_sub, function(v) lleno(data[[v]])))
+  if (!is.null(multiple)) return(sum(respondio & !multiple$marco))
   f <- trimws(as.character(data[[var_filtro]]))
   habilita <- vapply(strsplit(ifelse(is.na(f), "", f), "\\s+"), function(t) any(t %in% codigos), TRUE)
   sum(respondio & !habilita)
@@ -109,8 +127,15 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
 }
 
 #' El enunciado de una pregunta en su instrumento (columna en español si la hay)
+#'
+#' La columna de una opción (`pA.3`) no está en el instrumento: lleva el enunciado de su pregunta y el texto de la opción.
 #' @keywords internal
 .fsub_enunciado <- function(ctx) {
+  opcion <- attr(ctx$data[[ctx$var]], "label", exact = TRUE); madre <- sub("[./][^./]+$", "", ctx$var)
+  if (!(ctx$var %in% ctx$survey$name) && madre %in% ctx$survey$name && length(opcion) == 1L && nzchar(trimws(opcion))) {
+    ctx$var <- madre
+    return(paste(.fsub_enunciado(ctx), trimws(opcion)))
+  }
   surv <- ctx$survey
   col <- .detect_label_es_col(surv)
   if (is.na(col)) col <- grep("^label", names(surv), value = TRUE)[1]
@@ -134,7 +159,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
   }
   ctx_f <- resolver(el$filtro, arg_name = "filtro")
   ctx_s <- resolver(el$subpregunta, arg_name = "subpregunta")
-  niveles <- .reporte_plan_choice_levels_for_list(lista_de(ctx_f), ctx_f$choices)
+  niveles <- .fsub_niveles(ctx_f, lista_de(ctx_f))
   codigos <- .fsub_codigos(niveles, el$habilita)
   if (!length(codigos)) {
     stop(sprintf("Filtro y subpregunta: «%s» no tiene las respuestas %s.", el$filtro,
@@ -147,7 +172,8 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
           else if (identical(gf, "torta")) p_pie(var = el$filtro, filtros = el$filtros, overrides = ov)
           else if (identical(gf, "dona")) p_donut(var = el$filtro, filtros = el$filtros, overrides = ov)
           else p_barras_agrupadas(var = el$filtro, filtros = el$filtros, overrides = ov)
-  filtros_sub <- el$filtros %||% list()
+  # Un filtro propio del dependiente manda sobre el de la lámina.
+  filtros_sub <- el$filtros[setdiff(names(el$filtros), names(el$dependiente$filtros))] %||% list()
   filtros_sub[[ctx_f$var]] <- codigos
   # La escala hereda del preset la columna Top Two Box; esta lámina no tiene dónde declarar sus respuestas, así que sin
   # ellas va apagada (si no, el motor la omite y avisa «elígelas en la pestaña Gráfico», un aviso sin salida).
@@ -166,7 +192,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     codigos2 <- .fsub_codigos(niveles, el$habilita2)
     if (!length(codigos2)) stop(sprintf("Filtro y subpregunta: «%s» no tiene las respuestas %s.", el$filtro,
                                         paste0("«", el$habilita2, "»", collapse = ", ")), call. = FALSE)
-    f2 <- el$filtros %||% list(); f2[[ctx_f$var]] <- codigos2
+    f2 <- el$filtros[setdiff(names(el$filtros), names(el$dependiente2$filtros))] %||% list(); f2[[ctx_f$var]] <- codigos2
     el_s2 <- el$dependiente2; if (!otra_base(el_s2)) el_s2$filtros <- utils::modifyList(el_s2$filtros %||% list(), f2)
   }
   list(el_f = el_f, el_s = el_s, el_s2 = el_s2, ctx_f = ctx_f, ctx_s = ctx_s, niveles = niveles, codigos = codigos, codigos2 = codigos2,

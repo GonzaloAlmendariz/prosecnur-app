@@ -35,14 +35,13 @@ p_barras_divergentes <- function(vars = NULL,
                                  filtros = list(),
                                  umbral_etiqueta_pct = 3,
                                  excluir_opciones = NULL,
-                                 direccion_escala = c("negativo_positivo", "positivo_negativo"),
+                                 direccion_escala = c("auto", "negativo_positivo", "positivo_negativo"),
                                  estilo = NULL,
                                  orden = NULL,
                                  regla = NULL,
                                  abreviaturas = NULL,
                                  continuar_desde = NULL,
                                  hasta = NULL) {
-  direccion_escala <- match.arg(direccion_escala)
   refs <- as.character(unlist(vars %||% var %||% character(0)))
   refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
   if (!length(refs)) {
@@ -56,7 +55,7 @@ p_barras_divergentes <- function(vars = NULL,
   ov$incluir_neutro <- isTRUE(incluir_neutro)
   ov$mostrar_saldo <- isTRUE(mostrar_saldo)
   ov$umbral_etiqueta_pct <- suppressWarnings(as.numeric(umbral_etiqueta_pct)[1])
-  ov$direccion_escala <- direccion_escala
+  ov$direccion_escala <- .divergentes_direccion_declarada(direccion_escala) %||% ov$direccion_escala   # sin declarar, la de la escala (graficos_divergentes_direccion.R)
   # ADR 0134: la escala del resumen ejecutivo y su orden; sólo lo que el slot declara (O7c).
   ov <- .ppt_slot_override(ov, "estilo", estilo, "opcion", opciones = c("recetario", "resumen"))
   ov <- .ppt_slot_override(ov, "orden", orden, "opcion", opciones = c("top_two_box", "sin_informacion", "declarado"))
@@ -296,9 +295,8 @@ p_barras_divergentes <- function(vars = NULL,
 .ola4_tabla_escala <- function(refs, filtros, excluir_opciones = NULL,
                                n_negativas = NULL,
                                incluir_neutro = TRUE,
-                               direccion_escala = c("negativo_positivo", "positivo_negativo"),
+                               direccion_escala = NULL,
                                firma_leyenda = NULL) {
-  direccion_escala <- match.arg(direccion_escala)
   filas <- list()
   opciones_visibles <- character(0)
   escala_original <- NULL
@@ -354,17 +352,14 @@ p_barras_divergentes <- function(vars = NULL,
       } else {
         escala_ref
       }
-      escala_reparto <- if (identical(direccion_escala, "positivo_negativo")) {
-        rev(escala_original)
-      } else {
-        escala_original
-      }
       # ADR 0135 §3: el reparto y el punto medio se fijan sobre las opciones SUSTANTIVAS. Las no sustantivas (el 9
       # «No tengo información suficiente» de una 1-5) van a su columna y no cuentan como un nivel más de la escala.
       codigos_escala <- if (!is.null(firma_ref) && length(opciones_ref)) {
         vapply(opciones_ref, function(x) as.character(x$codigo)[1], character(1))
       } else NULL
       meta_ns <- attr(tab, "ola4_meta_especiales", exact = TRUE) %||% list()
+      direccion_escala <- .divergentes_direccion(direccion_escala, escala_original, codigos_escala, meta_ns)
+      escala_reparto <- if (identical(direccion_escala, "positivo_negativo")) rev(escala_original) else escala_original
       es_ns <- .divergentes_especiales(escala_original, codigos_escala, especiales = meta_ns$especiales %||% character(0),
                                        sustantivos = meta_ns$sustantivos %||% character(0), direccion = direccion_escala)
       no_sustantivas <- escala_original[es_ns]
@@ -599,7 +594,7 @@ p_barras_divergentes <- function(vars = NULL,
     excluir_opciones = excluir_opciones,
     n_negativas = args_usuario$n_negativas,
     incluir_neutro = args_usuario$incluir_neutro %||% TRUE,
-    direccion_escala = args_usuario$direccion_escala %||% "negativo_positivo",
+    direccion_escala = args_usuario$direccion_escala,
     firma_leyenda = el$.firma_leyenda
   )
   for (av in .ola4_avisos_omitidas(tabla$omitidas)) .pulso_aviso(av)
@@ -610,7 +605,7 @@ p_barras_divergentes <- function(vars = NULL,
   tabla$data$categoria <- .divergentes_rotulos_publicos(.ola4_rotulos_preguntas(el$vars, refs_filas), refs_filas, el$abreviaturas)
 
   args_tabla <- list(filtros = el$filtros %||% list(), excluir_opciones = excluir_opciones, n_negativas = args_usuario$n_negativas,
-                     incluir_neutro = args_usuario$incluir_neutro %||% TRUE, direccion_escala = args_usuario$direccion_escala %||% "negativo_positivo",
+                     incluir_neutro = args_usuario$incluir_neutro %||% TRUE, direccion_escala = args_usuario$direccion_escala,
                      firma_leyenda = el$.firma_leyenda)   # S6: la serie se tabula igual (lamina_divergentes_serie.R)
   args_usuario$excluir_opciones <- NULL
   args_usuario$direccion_escala <- NULL
@@ -879,19 +874,20 @@ p_dumbbell <- function(vars = NULL,
   if (!is.null(sin_eq)) return(.dumbbell_lamina_sin_equivalencia(sin_eq))
   el <- .contraste_desde_en_ranura(el)   # C4: en una ranura no hay `continuar_desde`, y se dice (graficos_continuar_desde.R)
   ap <- .regla_preguntas_aplicar_render(el, "dumbbell", sources); el <- ap$el   # ADR 0135
+  base_preset <- if (length(preset_args)) preset_args else .ola4_preset("dumbbell")
+  args_usuario <- utils::modifyList(as.list(base_preset %||% list()),
+                                    as.list(el$overrides %||% list()))
+  decimales <- args_usuario$valores_decimales %||% 0L
   if (!is.null(el$cruce)) {
     temas <- .resumen_temas_cortos(.dumbbell_grupos_temas(el$vars, sources))   # nombre corto de la pregunta (lamina_rotulo_resumen.R)
-    datos <- .dumbbell_grupos_datos(temas, el$corte, el$cruce, el$grupos, sources, filtros = el$filtros %||% list())
+    datos <- .dumbbell_grupos_datos(temas, el$corte, el$cruce, el$grupos, sources, filtros = el$filtros %||% list(), decimales = decimales)
   } else {
     el$vars <- .resumen_temas_cortos(el$vars)   # nombre corto de la pregunta (lamina_rotulo_resumen.R)
-    datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+    datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(), decimales = decimales)
     fuentes <- .ola4_fuentes_de_refs(el$vars[[1]], "dumbbell", names(el$vars)[[1]])
     .ola4_validar_matriz_multibase(datos, names(el$vars), fuentes, "dumbbell")
   }
 
-  base_preset <- if (length(preset_args)) preset_args else .ola4_preset("dumbbell")
-  args_usuario <- utils::modifyList(as.list(base_preset %||% list()),
-                                    as.list(el$overrides %||% list()))
   # E3 (graficos_tope_espacio.R); en una ranura recorta la ranura con lo que de verdad cabe (P5).
   tope <- if (.tope_espacio_en_ranura(el)) list(datos = datos, texto = NULL) else .contraste_tope_espacio(datos, args_usuario$valores_decimales %||% 0L, desde = if (is.null(el$regla)) el$continuar_desde else 1L)
   datos <- tope$datos
@@ -903,14 +899,15 @@ p_dumbbell <- function(vars = NULL,
   )
   args <- utils::modifyList(base_args, args_usuario)
   args <- .dumbbell_estilo_por_grupos(args)   # tres o cuatro grupos: el dibujo del contraste (graficos_dumbbell_tres_grupos.R)
-  # ADR 0134: en el contraste del resumen los públicos se rotulan capitalizados («Docentes»), como la leyenda del radar;
-  # el padrón se empareja sin mayúsculas, así que «docentes: 123» sigue casando.
-  if (identical(args$estilo, "resumen") && is.null(el$cruce)) levels(args$data$grupo) <- .radar_mb_capitalizar(levels(args$data$grupo))
+  # ADR 0134: los públicos llevan su nombre («Docentes adm egresados», no la clave de la base), como la leyenda del radar; el
+  # padrón se empareja sin mayúsculas, así que «docentes: 123» sigue casando. Los colores declarados por clave la siguen.
+  if (is.null(el$cruce)) args <- .dumbbell_nombrar_publicos(args)
   args <- .regla_preguntas_orden_contraste(args, el$regla)   # «mayor diferencia»: la brecha absoluta más grande arriba
   args <- .keep_formals(graficar_dumbbell, args, contexto = "graficar_dumbbell")
   p <- .dumbbell_con_grupo_chico(do.call(graficar_dumbbell, args), el)   # «Grupo chico: 24 docentes TC.»
   if (!identical(args$estilo, "resumen")) p <- .tope_espacio_al_pie(p, el, tope$texto)   # el clásico no tiene nota de regla
   p <- .contraste_regla_en_espec(p, el, total = ap$total)   # para que una ranura que recorta reescriba la nota en una frase (P7)
+  p <- .corte_indicador_en_espec(p, el, inst_sources)   # lamina_pie_resumen.R
   p <- .contraste_serie_en_espec(p, el, ap$vars_serie, sources, args)   # S6: dos láminas que se continúan (lamina_contraste_grupos.R)
   .regla_preguntas_en_espec(p, .tope_espacio_unir(ap$texto, if (identical(args$estilo, "resumen")) tope$texto))
 }

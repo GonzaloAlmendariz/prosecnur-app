@@ -85,7 +85,7 @@ p_panorama <- function(vars,
 
 #' Datos del panorama: una fila por (público, pregunta) con su indicador en 0–100
 #' @keywords internal
-.panorama_datos <- function(refs, corte, sources, filtros = list()) {
+.panorama_datos <- function(refs, corte, sources, filtros = list(), decimales = NULL) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) stop_api(400, "E_RADAR_SIN_CORTE", "El panorama necesita un indicador: al menos un código de la escala.")
   refs <- .panorama_expandir(refs, codigos, sources)
@@ -97,7 +97,7 @@ p_panorama <- function(vars,
       stop("panorama: `", ref, "` no es una pregunta de escala con los códigos ", paste(codigos, collapse = ", "), ".", call. = FALSE)
     }
     datos <- .apply_named_filters_safe(sources$data_sources[[ctx$source]], filters = filtros, arg_name = "filtros del panorama", mode = "strict")
-    m <- .radar_mb_pct(datos[[ctx$resolved_variable]], codigos, pesos = .radar_mb_pesos(datos))
+    m <- .radar_mb_pct(datos[[ctx$resolved_variable]], codigos, pesos = .radar_mb_pesos(datos), decimales = decimales)
     if (!is.finite(m$valor)) next   # una pregunta sin respuestas en el filtro no es un punto
     filas[[length(filas) + 1L]] <- data.frame(publico = ctx$source, item = ctx$resolved_variable, valor = m$valor, n = m$n,
                                               stringsAsFactors = FALSE)
@@ -119,6 +119,10 @@ p_panorama <- function(vars,
   publico <- as.character(publico)
   es_default <- !is.na(publico) & tolower(trimws(publico)) == "default"
   out <- .radar_mb_capitalizar(publico)
+  # Dos bases con el mismo nombre serían una sola fila: cada una va con el de su clave.
+  par <- !duplicated(publico); repetido <- unique(out[par][duplicated(out[par])])
+  choca <- !is.na(out) & out %in% repetido
+  if (any(choca)) out[choca] <- .radar_mb_capitalizar(publico[choca], declarado = FALSE)
   out[es_default] <- if (length(unique(bases)) > 1L) "Base principal" else "Total"
   out
 }
@@ -131,11 +135,12 @@ p_panorama <- function(vars,
   sources <- list(data_sources = data_sources, inst_sources = inst_sources)
   ap <- .regla_preguntas_aplicar_render(el, "panorama", sources); el <- ap$el   # ADR 0135
   if (!is.null(ap$sin_equivalencia)) return(.dumbbell_lamina_sin_equivalencia(ap$sin_equivalencia))   # ADR 0138 §5
-  datos <- .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("panorama")
+  datos <- .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(),
+                           decimales = (el$overrides %||% list())$valores_decimales %||% base_preset$valores_decimales %||% 0L)
   args <- utils::modifyList(
     list(data = datos, var_publico = "publico", var_item = "item", var_valor = "valor",
-         indicador = if (nzchar(el$corte_etiqueta %||% "")) el$corte_etiqueta else "Top Two Box",
+         indicador = .corte_indicador(el, inst_sources),
          titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )

@@ -88,6 +88,28 @@ test_that("el cierre lee cada cifra de su lámina de origen, con el mismo texto 
   expect_identical(hs[[1]]$texto, "de los docentes respondió la encuesta")
 })
 
+test_that("la diferencia entre dos públicos también da sus cifras al cierre cuando va con la columna de brecha", {
+  skip_if_not_installed("ggplot2")
+  pesas <- function(...) p_slide_1_grafico(p_dumbbell(vars = .ch_vars, corte = c("4", "5"), ...), titulo = "Pesas", meta = list(lamina_id = "pes"))
+  cierre <- function(clave) p_slide_cierre_hallazgos(list(list(lamina = "pes", cifra = clave, texto = "Una frase.")), titulo = "Cierre")
+  r <- .ch_correr(p_plan(slides = list(pesas(mostrar_brecha = TRUE), cierre("diferencia:Reglamentos"), .ch_origenes()[[2]])))
+  esp <- attr(r$out$rendered[[1]], "pulso_espec")
+  expect_identical(esp$tipo, "pesas")   # la forma que no publicaba cifras
+  cs <- .ch_por(.cifras_clave(esp)); i <- match("Reglamentos", esp$rotulos)
+  expect_identical(cs[["valor:Reglamentos:Docentes"]]$texto, esp$cifras_a[i])
+  expect_identical(cs[["valor:Reglamentos:Estudiantes"]]$texto, esp$cifras_b[i])
+  h <- attr(r$out$rendered[[2]], "pulso_espec")$hallazgos[[1]]
+  expect_null(h$aviso); expect_identical(h$cifra, esp$textos_diferencia[i]); expect_identical(h$unidad, "pts")
+  # La misma cifra que publica el contraste: cambiar la forma de la lámina no la da por cambiada.
+  con <- .ch_por(.cifras_clave(attr(r$out$rendered[[3]], "pulso_espec")))
+  expect_identical(cs[["diferencia:Reglamentos"]]$texto, con[["diferencia:Reglamentos"]]$texto)
+  expect_identical(names(cs)[1:3], c("diferencia:Reglamentos", "valor:Reglamentos:Docentes", "valor:Reglamentos:Estudiantes"))
+  # Sin la columna, la diferencia no está en la lámina y el cierre no la toma.
+  sin <- .ch_correr(p_plan(slides = list(pesas(mostrar_brecha = FALSE), cierre("diferencia:Reglamentos"))))$out
+  h <- attr(sin$rendered[[2]], "pulso_espec")$hallazgos[[1]]
+  expect_null(h$cifra); expect_identical(h$aviso, .CIERRE_SIN_CIFRA)
+})
+
 test_that("sin lámina de origen o sin la cifra, el hallazgo avisa y no inventa; una cifra que cambió también avisa", {
   skip_if_not_installed("ggplot2")
   cierre <- p_slide_cierre_hallazgos(hallazgos = list(

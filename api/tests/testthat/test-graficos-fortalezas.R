@@ -59,7 +59,8 @@ test_that("en la ruta real las cifras son las de la regla y la nota lleva la bas
   e <- attr(salida$rendered[[1]], "pulso_espec")
   expect_identical(e$tipo, "fortalezas")
   expect_identical(e$columnas[[1]]$rotulos, c("Docentes", "Reglamentos"))
-  expect_identical(e$columnas[[1]]$cifras, c("90%", "75%"))
+  # Reglamentos: 37.5 % y 37.5 % se rotulan 38 % y 38 %, y su Top Two Box es la suma de lo rotulado (ADR 0093).
+  expect_identical(e$columnas[[1]]$cifras, c("90%", "76%"))
   # Biblioteca y Laboratorios empatan en 50: la regla toma la primera del instrumento entre las bajas.
   expect_identical(e$columnas[[2]]$rotulos, c("Salud", "Biblioteca"))
   expect_identical(e$nota_base, "Base: 40 docentes")                          # sólo n, sin cobertura (Gonzalo, 2026-11-10)
@@ -85,7 +86,7 @@ test_that("la lámina nativa: dos columnas, la cifra de cada barra y la base con
   expect_true("prosecnur:grafico:fortalezas" %in% grupos)
   texto <- paste(xml2::xml_text(xml2::xml_find_all(x, "//a:t")), collapse = " | ")
   expect_match(texto, "Más altas", fixed = TRUE); expect_match(texto, "Más bajas", fixed = TRUE)
-  expect_match(texto, "90%", fixed = TRUE); expect_match(texto, "25%", fixed = TRUE)
+  expect_match(texto, "90%", fixed = TRUE); expect_match(texto, "26%", fixed = TRUE)   # 12.5 % + 12.5 % rotulados
   # Al pie, sólo la base; cómo se eligieron, al analista (Gonzalo, 2026-11-09; lamina_pie_resumen.R).
   expect_match(texto, "Base: 40 docentes. Las cifras son el porcentaje que eligió las dos respuestas más favorables de la escala (Top Two Box). |", fixed = TRUE)
   expect_true(any(grepl("Se muestran las 3 más altas y las 3 más bajas, de 6 preguntas de escala", avisos, fixed = TRUE)))
