@@ -114,9 +114,9 @@ graficar_panorama <- function(
     p <- p + ggplot2::geom_vline(xintercept = espec$referencia, linetype = "dashed", colour = .std_color("texto_tenue"), linewidth = 0.4)
   }
   p <- p +
-    ggplot2::geom_point(ggplot2::aes(colour = .data$publico, shape = .data$publico), size = 2.4, show.legend = FALSE) +
     ggplot2::geom_segment(data = med, ggplot2::aes(x = .data$x, xend = .data$x, y = .data$y - 0.38, yend = .data$y + 0.38),
                           colour = .std_color("azul"), linewidth = 1.1) +
+    ggplot2::geom_point(ggplot2::aes(colour = .data$publico, shape = .data$publico), size = 2.4, show.legend = FALSE) +
     ggplot2::scale_colour_manual(values = stats::setNames(espec$colores, espec$publicos)) +
     ggplot2::scale_shape_manual(values = stats::setNames(unname(formas_gg), espec$publicos)) +
     ggplot2::scale_x_continuous(limits = c(eje[["lo"]], eje[["hi"]]), breaks = seq(eje[["lo"]], eje[["hi"]], by = eje[["paso"]]),

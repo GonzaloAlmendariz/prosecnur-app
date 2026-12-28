@@ -401,8 +401,8 @@
     .lam_txt(lz, espec$publicos[i], ge$x - 0.1, .lam_y_centrada(yc, ge$size_rot), ge$wrot + 0.1, 0.32, ge$size_rot, azul, bold = TRUE, align = "right",
              nombre = "puntos:rotulo")
     v <- espec$valores[[i]]; dy <- espec$desplazamientos[[i]]
+    if (is.finite(espec$medianas[i])) .lam_caja(lz, px(espec$medianas[i]) - 0.015, yc - h * 0.36, 0.03, h * 0.72, azul, nombre = "panorama:mediana")   # detrás de los puntos: ninguno queda tapado
     for (z in seq_along(v)) .lam_marca(lz, espec$formas[i], px(v[z]), yc + dy[z] * h * 0.62, 0.09, espec$colores[i], nombre = "panorama:punto")
-    if (is.finite(espec$medianas[i])) .lam_caja(lz, px(espec$medianas[i]) - 0.015, yc - h * 0.36, 0.03, h * 0.72, azul, nombre = "panorama:mediana")
     .lam_txt(lz, espec$textos_mediana[i], xm - ge$w_med / 2, .lam_y_centrada(yc, 12), ge$w_med, 0.3, 12, azul, bold = TRUE, align = "center",
              nombre = "puntos:diferencia")
     if (!isFALSE(ge$con_bajo)) {

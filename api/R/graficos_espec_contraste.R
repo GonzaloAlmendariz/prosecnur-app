@@ -25,6 +25,21 @@
 #' @keywords internal
 .contraste_formas <- function(k) rep_len(.CONTRASTE_FORMAS, k)
 
+#' `k` colores que se distinguen entre sí: los de `grupos` y, cuando se acaban, los de `lineas` que no se parecen a los usados
+#'
+#' La paleta `grupos` tiene cuatro colores, igual que las formas: el quinto público repetía el color y el marcador del
+#' primero (resumen de puntos por público, 2026-12-28).
+#' @keywords internal
+.contraste_colores_grupos <- function(k) {
+  out <- unname(.std_paleta("grupos"))
+  for (c in unlist(.std_valor("ppt", "paletas", "lineas")$colores)) {
+    if (length(out) >= k) break
+    if (!.contraste_colores_cercanos(c(out, c))) out <- c(out, c)
+  }
+  if (length(out) < k) out <- c(out, grDevices::colorRampPalette(out)(k - length(out)))
+  out[seq_len(k)]
+}
+
 #' Colores de los grupos: el del público por su nombre si todos lo tienen; si no, la paleta `grupos`
 #' @keywords internal
 .contraste_colores <- function(grupos, colores = NULL) {
@@ -36,8 +51,8 @@
   act <- .std_valor("ppt", "paletas", "actores")
   rot <- .contraste_clave(unlist(act$rotulos)); col <- unlist(act$colores)
   i <- match(.contraste_clave(grupos), rot)
-  gr <- unname(.std_paleta("grupos"))
-  if (anyNA(i)) return(rep_len(gr, k))
+  gr <- .contraste_colores_grupos(max(k, 4L))
+  if (anyNA(i)) return(gr[seq_len(k)])
   # Cada público conserva su color; si dos quedan casi iguales (Docentes y Administrativos son dos azules), el segundo
   # toma el primer color de `grupos` que se distinga de los ya usados.
   out <- col[i]

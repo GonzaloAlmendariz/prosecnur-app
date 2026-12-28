@@ -15,7 +15,7 @@
 # un radar de 16 ejes con rótulos largos (las propuestas de mejora) se adapta en vez de volver al gráfico de respaldo.
 
 .LAM_RADAR_NAT <- list(pt = c(12, 11.5, 11, 10.5, 10, 9.5, 9), rot_max = 3.4, rot_min = 0.9, anchos_ab = c(4.5, 3.6, 2.8, 2.2, 1.7, 1.4, 1.15),
-                       gap = 0.15, gana_linea = 1.08, r_legible = 1.45, r_min = 0.8, aire = c(0.12, 0.04), punto = 0.042)
+                       gap = 0.15, gana_linea = 1.08, r_parejo = 2.1, pt_parejo = 11, r_legible = 1.45, r_min = 0.8, aire = c(0.12, 0.04), punto = 0.042)
 
 #' Rótulos de los ejes del radar: el nombre entero del criterio cuando la espec lo trae
 #' @keywords internal
@@ -97,6 +97,13 @@
     for (r in ok$r + 0.02 * 1:4) { m <- sirve(r, pt, max_lineas); if (is.null(m)) break; ok <- m }
     ok
   }
+  # Con la tabla al costado, los radares de un informe miden lo mismo: el radio común con la letra más grande que lo deja
+  # (hasta 11 pt). Cada uno tomaba el mayor que cabía y tres láminas seguidas salían de tres tamaños según el largo de
+  # sus criterios (Acreditación, 2026-12-28).
+  if (isTRUE(espec$con_tabla)) for (pt in N$pt[N$pt >= N$pt_parejo]) {
+    m <- sirve(N$r_parejo, pt, 3L) %||% sirve(N$r_parejo, pt, 4L)
+    if (!is.null(m)) { m$legible <- m$cabe <- TRUE; return(m) }
+  }
   mejor <- NULL
   for (pt in N$pt) {
     m <- mayor(pt, 3L)
@@ -122,7 +129,7 @@
 
 #' Trazo cerrado (anillo o serie): `custGeom` con línea y sin relleno
 #' @keywords internal
-.lam_radar_nat_trazo <- function(lz, xs, ys, col, pt = 1, nombre = "radar:trazo", cerrar = TRUE) {
+.lam_radar_nat_trazo <- function(lz, xs, ys, col, pt = 1, nombre = "radar:trazo", cerrar = TRUE, discontinuo = FALSE) {
   l <- min(xs); t <- min(ys); w <- max(max(xs) - l, 0.001); h <- max(max(ys) - t, 0.001)
   W <- round(w * .EMU); H <- round(h * .EMU)
   pts <- sprintf('<a:pt x="%.0f" y="%.0f"/>', round((xs - l) * .EMU), round((ys - t) * .EMU))
@@ -134,7 +141,7 @@
     '<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/>',
     sprintf('<a:pathLst><a:path w="%.0f" h="%.0f">', W, H), camino, '</a:path></a:pathLst></a:custGeom>',
     '<a:noFill/><a:ln w="', as.integer(round(pt * 12700)), '" cap="rnd"><a:solidFill><a:srgbClr val="', .lam_hex(col),
-    '"/></a:solidFill><a:round/></a:ln></p:spPr>',
+    '"/></a:solidFill>', if (discontinuo) '<a:prstDash val="sysDash"/>' else '', '<a:round/></a:ln></p:spPr>',
     '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>')
   .lam_registrar(lz, xml, l, t, w, h)
 }
@@ -167,12 +174,12 @@
     x <- G$cx + niv$f * ((1 - s) * cos(a) + s * cos(b)); y <- G$cy - niv$f * ((1 - s) * sin(a) + s * sin(b))
     x <- if (k == 1L) x + 0.03 else x - niv$w / 2
     toca <- vapply(seq_along(x), function(i) any(trazos[, 1] > x[i] - m & trazos[, 1] < x[i] + niv$w[i] + m & abs(trazos[, 2] - y[i]) < h / 2 + m), TRUE)
-    data.frame(x = x, y = y, toca = toca, s = s, justo = m < 0.04)
+    data.frame(x = x, y = y, toca = toca, s = s, justo = m < 0.07)
   }
-  lado <- function(k, libre = TRUE) {
+  lado <- function(k, libre = TRUE, margenes = c(0.07, 0.045)) {
     # Con margen holgado en cualquier punto del tramo y, si no lo hay, con el justo: antes de omitirla.
     sitios <- c(0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74); d <- NULL
-    op <- c(lapply(sitios, en, k = k, m = 0.04), lapply(sitios, en, k = k, m = 0.02))
+    op <- unlist(lapply(margenes, function(m) lapply(sitios, en, k = k, m = m)), recursive = FALSE)
     for (i in seq_len(nrow(niv))) for (o in op) {
       if (libre && o$toca[i]) next
       if (!is.null(d) && any(o$x[i] < d$x + d$w + 0.12 & d$x < o$x[i] + niv$w[i] + 0.12 & abs(o$y[i] - d$y) < h + 0.03)) next
@@ -182,7 +189,12 @@
   }
   # Gana el lado que conserva más cifras; a igualdad, el que deja menos con el margen justo y, después, el de siempre
   # (entre los dos primeros ejes).
-  lados <- lapply(seq_len(K), lado); n <- vapply(lados, function(d) as.integer(NROW(d)), 0L)
+  # El margen se mide desde el eje del trazo, que con su grosor y su punto ocupa hasta 0.04 in: con 0.02 la cifra quedaba
+  # tocando dos series (Acreditación, 2026-12-28). Ese margen solo queda para no perder la escala entera.
+  for (margenes in list(c(0.07, 0.045), 0.02)) {
+    lados <- lapply(seq_len(K), lado, margenes = margenes); n <- vapply(lados, function(d) as.integer(NROW(d)), 0L)
+    if (max(n) >= min(2L, nrow(niv))) break
+  }
   if (max(n) < min(2L, nrow(niv))) return(lado(1L, FALSE))
   corre <- vapply(lados, function(d) if (is.null(d)) Inf else sum(abs(d$s - 0.5)), 0)
   justas <- vapply(lados, function(d) if (is.null(d)) Inf else sum(d$justo), 0)
@@ -209,6 +221,7 @@
   # Una serie única se rellena con un velo de su color: la forma del perfil se lee mejor.
   sintetica <- length(espec$grupos) == 1L
   pt_serie <- if (K > 10L) 1.75 else 2.25
+  disc <- stats::setNames(.lam_radar_discontinuos(espec$colores[espec$grupos]), espec$grupos)   # lamina_radar_trazos.R
   for (a in espec$grupos) {
     v <- 100 * as.numeric(espec$valores[, a]); v[!is.finite(v)] <- lo
     f <- rr(pmax(lo, v)); col <- unname(espec$colores[[a]] %||% .std_color("azul"))
@@ -216,10 +229,10 @@
     ok <- .radar_con_dato(espec, a); con_area <- diff(range(xs)) > 1e-4 || diff(range(ys)) > 1e-4
     if (con_area) {
       if (sintetica && all(ok)) .lam_ln_poligono(lz, xs, ys, col, alfa = 0.14, nombre = "radar:area")
-      if (all(ok)) .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie")
-      else for (i in .radar_tramos(ok)) if (length(i) > 1L) .lam_radar_nat_trazo(lz, xs[i], ys[i], col, pt = pt_serie, nombre = "radar:serie", cerrar = FALSE)
+      if (all(ok)) .lam_radar_nat_trazo(lz, xs, ys, col, pt = pt_serie, nombre = "radar:serie", discontinuo = disc[[a]])
+      else for (i in .radar_tramos(ok)) if (length(i) > 1L) .lam_radar_nat_trazo(lz, xs[i], ys[i], col, pt = pt_serie, nombre = "radar:serie", cerrar = FALSE, discontinuo = disc[[a]])
     }
-    for (k in which(ok)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, col, nombre = "radar:punto")
+    for (k in which(ok)) .lam_ln_circulo(lz, xs[k], ys[k], N$punto * if (K > 10L) 0.85 else 1, if (disc[[a]]) .std_color("fondo") else col, borde = if (disc[[a]]) col, pt = 1.5, nombre = "radar:punto")
   }
   # Cifras de los anillos, en gris y con el fondo de la lámina detrás (no las cruza una línea).
   pt_niv <- max(8, min(10, G$pt - 2))

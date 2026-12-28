@@ -58,7 +58,9 @@ test_that("con 6 públicos y 8 criterios largos la tabla va en la lámina siguie
   expect_identical(cuerpo[, 1], .mp_comp8)
   expect_identical(unname(cuerpo[, -1]), unname(e$cifras))
   nm <- xml2::xml_attr(xml2::xml_find_all(x[[2]], "//p:cNvPr"), "name")
-  expect_equal(sum(nm == "radar:franja"), 6L); expect_equal(sum(nm == "leyenda:texto"), 6L)
+  expect_equal(sum(nm == "leyenda:texto"), 6L)
+  # Una franja por público; la de uno con trazo discontinuo va en tres tramos (lamina_radar_trazos.R).
+  expect_equal(sum(nm == "radar:franja"), 6L + 2L * sum(.lam_radar_discontinuos(e$colores[e$grupos])))
   sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(x[[2]], "//a:tbl//a:rPr"), "sz"))
   expect_true(length(sz) > 0 && all(sz >= 1200))
   expect_true("Base: 51 docentes" %in% .mp_textos(x[[2]]))
