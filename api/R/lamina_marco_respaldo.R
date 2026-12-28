@@ -78,7 +78,7 @@
 .lam_titulo_fin <- function(titulo, sub = NULL) {
   g <- .std_geom
   hay_sub <- !is.null(sub) && length(sub) && !is.na(sub[1]) && nzchar(trimws(sub[1]))
-  if (hay_sub) g("titulo_y") + 0.55 + .lam_titulo_baja(titulo) + 0.32 else
+  if (hay_sub) g("titulo_y") + 0.55 + .lam_titulo_baja(titulo) + .lam_subtitulo_aire(titulo, sub[1]) + 0.32 else
     g("titulo_y") + 0.06 + max(1, .lam_titulo_lineas(titulo)) * .lam_titulo_pt(titulo) * 1.2 / 72 + 0.05
 }
 

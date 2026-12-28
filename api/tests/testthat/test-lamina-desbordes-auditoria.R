@@ -11,11 +11,11 @@ test_that("A: un título de tres líneas con subtítulo baja la zona de datos ba
   expect_equal(.lam_subtitulo_desplazo(titulo2, sub), 0)
   dy <- .lam_subtitulo_desplazo(titulo3, sub)
   expect_gt(dy, 0)
-  expect_gte(.std_valor("ppt", "geometria", "zona_datos_y0") + dy, .lam_titulo_fondo(titulo3, sub) + 0.1)
+  expect_gte(.std_valor("ppt", "geometria", "zona_datos_y0") + dy, .lam_titulo_fondo(titulo3, sub) + 0.1 - 1e-9)
   expect_equal(.lam_subtitulo_desplazo(titulo3, NULL), 0)
   # .lam_con_titulo aplica el desplazo y deja dicho el fondo del título para los encabezados sobre la zona
   .lam_con_titulo(titulo3, sub = sub, {
-    expect_gte(.std_geom("zona_datos_y0"), .lam_titulo_fondo(titulo3, sub) + 0.1)
+    expect_gte(.std_geom("zona_datos_y0"), .lam_titulo_fondo(titulo3, sub) + 0.1 - 1e-9)
     expect_equal(getOption("prosecnur.lam_titulo_fondo"), .lam_titulo_fondo(titulo3, sub))
     expect_gte(.lam_escala_y_bajo_titulo(0.35), .lam_titulo_fondo(titulo3, sub) + 0.35)
   })

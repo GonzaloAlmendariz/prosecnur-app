@@ -31,14 +31,15 @@
   # (`titulo_sube_dos_lineas`, la revisora lo subió entre 3 y 14 pt). Con antetítulo no sube: lo pisaría.
   sin_ante <- !length(leyenda) && !(!is.null(ante) && nzchar(ante))
   sube <- if (n_lin == 2L && sin_ante) .std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0 else 0
+  aire_sub <- .lam_subtitulo_aire(titulo, sub)   # lamina_titulo_alto.R
   if (hay_rotulo) {   # con tres líneas o más, la barra llega al fin del título
-    alto_barra <- max(if (is.null(sub)) 0.72 else 0.98, if (n_lin >= 3L) 0.23 + n_lin * tpt * 1.2 / 72 else 0)
+    alto_barra <- max(if (is.null(sub)) 0.72 else 0.98 + aire_sub, if (n_lin >= 3L) 0.23 + n_lin * tpt * 1.2 / 72 else 0)
     .lam_caja(lz, ml0, yt - 0.12, 0.05, alto_barra, .std_color("azul"), nombre = "titulo:barra")
   }
   .lam_txt(lz, titulo, ml, yt + 0.06 - sube, 10.4, 0.5, tpt, .lam_titulo_color(), bold = TRUE, nombre = "Titulo lamina")   # lamina_titulo_color.R
   # P8: un título de dos o más líneas empuja el subtítulo lo que miden las líneas de más (lamina_titulo_alto.R).
   baja <- (n_lin - 1L) * tpt * 1.2 / 72
-  if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja, 10.4, 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
+  if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja + aire_sub, 10.4, 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
   .lam_agrupar(doc, lz, nombre = "prosecnur:titulo")
 }
 
