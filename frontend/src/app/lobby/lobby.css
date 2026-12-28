@@ -356,7 +356,12 @@
   font-weight: 600;
 }
 
-.lobby-t-sub.is-error { color: var(--pulso-danger-fg); }
+/* La causa de un fallo se lee entera: recortada no servía para pedir ayuda. */
+.lobby-t-sub.is-error {
+  color: var(--pulso-danger-fg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 /* La ruta del que se prepara se recorta por el inicio: lo que distingue un .pulso es el final. */
 .lobby-t-ruta {

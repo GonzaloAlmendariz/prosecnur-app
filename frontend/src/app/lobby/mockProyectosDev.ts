@@ -8,13 +8,14 @@ import type { ProsecnurApi, ProyectoAbierto, ProyectosAbiertosApi, RecentProject
  *  - `preparando`: uno preparándose, desplegado;
  *  - `dos`: uno listo y otro preparándose;
  *  - `tope`: tres abiertos (listo, preparando y en espera);
+ *  - `fallo`: uno abierto cuya preparación falló y otro cuyo motor se detuvo;
  *  - `dentro`: la ventana aloja un proyecto listo y otro se prepara. Toma la sesión de `?qaSid=` o, si falta, de
  *    `/api/system/bootstrap` (que la entrega una sola vez), así que pide un backend con un proyecto abierto.
  * Los datos son de muestra para la captura, no de un estudio. Nunca se instala en producción.
  */
-export type EscenarioLobby = "vacio" | "recientes" | "preparando" | "dos" | "tope" | "dentro";
+export type EscenarioLobby = "vacio" | "recientes" | "preparando" | "dos" | "tope" | "fallo" | "dentro";
 
-const ESCENARIOS: readonly EscenarioLobby[] = ["vacio", "recientes", "preparando", "dos", "tope", "dentro"];
+const ESCENARIOS: readonly EscenarioLobby[] = ["vacio", "recientes", "preparando", "dos", "tope", "fallo", "dentro"];
 
 const AHORA = Date.now();
 const HORA = 3600_000;
@@ -102,6 +103,12 @@ function escenarioInicial(escenario: EscenarioLobby): ProyectoAbierto[] {
   if (escenario === "preparando") return [proyecto(c, "preparando", 58_000, 8787)];
   if (escenario === "dos") return [{ ...proyecto(a, "listo", 300_000, 8787), sinGuardar: true }, proyecto(b, "preparando", 9_000, 8788)];
   if (escenario === "tope") return [proyecto(a, "listo", 300_000, 8787), proyecto(c, "preparando", 141_000, 8788), proyecto(d, "espera", 0, 8789)];
+  if (escenario === "fallo") {
+    return [
+      { ...proyecto(a, "error", 0, 8787), error: "La lectura de las bases no terminó: el archivo de respuestas no se pudo leer.", motorActivo: true },
+      { ...proyecto(b, "error", 0, 8788), error: "El motor de este proyecto se detuvo.", motorActivo: false },
+    ];
+  }
   if (escenario === "dentro") return [proyecto(a, "listo", 300_000, 8787), proyecto(b, "preparando", 24_000, 8788)];
   return [];
 }

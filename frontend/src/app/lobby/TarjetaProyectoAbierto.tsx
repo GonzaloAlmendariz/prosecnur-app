@@ -106,9 +106,16 @@ export function TarjetaProyectoAbierto({
   } else if (estado === "error") {
     sub = <span className="lobby-t-sub is-error" title={proyecto.error ?? undefined}>{proyecto.error || "No se pudo preparar el proyecto"}</span>;
     derecha = (
-      <button type="button" className="lobby-icono-btn" onClick={onCerrar} aria-label={`Cerrar ${nombre}`} title="Cerrar proyecto">
-        <X size={16} aria-hidden="true" />
-      </button>
+      <>
+        {proyecto.motorActivo ? (
+          <button type="button" className="lobby-entrar" onClick={onEntrar} disabled={bloqueada}>
+            Entrar <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        ) : null}
+        <button type="button" className="lobby-icono-btn" onClick={onCerrar} aria-label={`Cerrar ${nombre}`} title="Cerrar proyecto">
+          <X size={16} aria-hidden="true" />
+        </button>
+      </>
     );
   } else {
     sub = desplegada

@@ -319,6 +319,23 @@ test("una apertura fallida devuelve E_APERTURA, no ocupa cupo y apaga el backend
   assert.equal(cancelled.code, "E_CANCELADO");
 });
 
+test("si falla la preparación, el proyecto queda abierto y se puede entrar", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/a.pulso");
+  await settle();
+  world.finishJob("/p/a.pulso", "error");
+  await world.tick();
+  const proyecto = byPath(hosts, "/p/a.pulso");
+  assert.equal(proyecto.estado, "error");
+  assert.equal(proyecto.motorActivo, true);
+  await hosts.enter(proyecto.id);
+  assert.equal(world.shown.at(-1), proyecto.id);
+
+  world.spawned.at(-1).onExit();
+  assert.equal(byPath(hosts, "/p/a.pulso").motorActivo, false);
+});
+
 test("un backend que se cae marca su proyecto en error y suelta la cola", async () => {
   const world = createFakeWorld();
   const hosts = createProjectHosts(world.deps);
