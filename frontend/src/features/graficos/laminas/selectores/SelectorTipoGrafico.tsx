@@ -18,6 +18,7 @@ import { graficadorDisplayName } from "../../graficadorDisplay";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../../store";
 import { useGraficosRegistry } from "../../useGraficosRegistry";
 import { esGraficadorRef } from "./cambioTipoLamina";
+import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
 import { faltaPregunta } from "../faltaLamina";
 import { DetalleTipoGrafico } from "./DetalleTipoGrafico";
 import { DialogoSelector } from "./DialogoSelector";
@@ -114,8 +115,9 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     return faltaParaPregunta(g.name, tipoPregunta);
   };
   // Sin pregunta la lámina saldría en blanco: el botón espera a que haya una. Los datos que la ranura ya trae valen.
+  // Los indicadores no están en la lista de preguntas: se agregan en la lámina.
   const esperaPregunta = (g: GraficadorMetadata): string | null =>
-    faltaPregunta({ graficador: g.name, args: pregunta ? { var: pregunta } : actual?.args ?? {} }, g) ? "Primero se elige la pregunta" : null;
+    !esSoloDeIndicadores(g.name) && faltaPregunta({ graficador: g.name, args: pregunta ? { var: pregunta } : actual?.args ?? {} }, g) ? "Primero se elige la pregunta" : null;
   // La versión que cada tarjeta muestra: la elegida, la actual de la ranura o, con una pregunta, la primera que la admite.
   const versionDe = (e: EntradaGrafico): string => {
     const v = versionDeEntrada(e, ui.candidatoGrafico, entradaActual);

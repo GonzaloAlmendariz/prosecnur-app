@@ -7,6 +7,8 @@
 import type { ArgMetadata, GraficadorMetadata, GraficadorRef } from "../../../../api/graficos";
 import type { InventarioPublico, TipoDePregunta } from "../../../../api/graficosInventario";
 import { CATALOGO_GRAFICOS } from "../../iconos/catalogoTipos.generated";
+import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
+import { esRefIndicador } from "../../refIndicador";
 import { parseVarRef } from "../../useVariables";
 
 /** La forma de fábrica de cada tipo de pregunta (propuesta aprobada, "Cada tipo de pregunta trae una forma de fábrica"). */
@@ -106,6 +108,8 @@ export function argDePregunta(
 export function conPregunta(grafico: GraficadorRef, meta: Pick<GraficadorMetadata, "args"> | null | undefined, ref: string): GraficadorRef {
   const arg = argDePregunta(meta, grafico.args);
   if (!arg || !ref) return grafico;
+  // Un gráfico de indicadores no lee preguntas ni columnas de la base, tampoco la que guarda un puntaje.
+  if (esSoloDeIndicadores(grafico.graficador) && !esRefIndicador(ref)) return grafico;
   const previo = (grafico.args ?? {})[arg.nombre];
   // Una lista que ya trae la pregunta se conserva entera: cambiar de forma no deja caer las demás preguntas.
   if (arg.lista && Array.isArray(previo) && previo.includes(ref)) return grafico;

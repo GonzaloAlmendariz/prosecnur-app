@@ -14,7 +14,8 @@ import { tituloQueSale } from "./laminas/tituloQueSale";
 import { citaCorta, notasEnTitulo } from "./laminas/notaEnTitulo";
 import { indicesSinCapitulos } from "./indice/requisitoIndice";
 import { avisaTtbSinRespuestas } from "./laminas/ttbSinRespuestas";
-import { FALTA_PREGUNTA, faltaEnLamina, faltaPregunta } from "./laminas/faltaLamina";
+import { esSoloDeIndicadores } from "./indicadoresEnLamina";
+import { faltaEnLamina, faltaPregunta, textoSinPregunta } from "./laminas/faltaLamina";
 import { cruceEnOtraBase, textoCruceEnOtraBase } from "./laminas/cruce/baseDelCruce";
 import { laBase, type RelacionBases } from "./relacionBases";
 import { PULSO_PUCP_COLORS, SUGERIDAS_PALETAS } from "./paletasSugeridas";
@@ -234,7 +235,7 @@ export function validarPlan(entrada: EntradaValidarPlan): ValidationSummary {
         }));
 
         if (faltaPregunta(graf, graficadoresById[graf.graficador])) {
-          const detalle = `${FALTA_PREGUNTA} Sin ella la lámina sale en blanco.`;
+          const detalle = `${textoSinPregunta(graf.graficador)} Sin ${esSoloDeIndicadores(graf.graficador) ? "ellos" : "ella"} la lámina sale en blanco.`;
           issues.push({
             severity: "warning",
             code: "sin-pregunta",

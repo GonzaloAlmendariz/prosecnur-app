@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import type { GraficadorMetadata, Slide } from "../../../api/graficos";
-import { faltaEnLamina, FALTA_PREGUNTA } from "../laminas/faltaLamina";
+import { faltaEnLamina, FALTA_PREGUNTA, FALTAN_INDICADORES } from "../laminas/faltaLamina";
 import { validarPlan, type EntradaValidarPlan } from "../usePlanValidator";
 
 // Un gráfico elegido sin su pregunta salía en blanco, con "0 por revisar" y sin aviso al exportar.
 const ficha = (...nombres: string[]) => ({ args: nombres.map((name) => ({ name })) }) as unknown as GraficadorMetadata;
-const fichas = { p_pie: ficha("var"), p_radar: ficha("var", "vars"), p_cobertura: ficha("titulo"), p_panorama: ficha("vars") };
+const fichas = { p_pie: ficha("var"), p_radar: ficha("var", "vars"), p_cobertura: ficha("titulo"), p_panorama: ficha("vars"), p_tabla_indicadores: ficha("vars") };
 const lamina = (graficador: string, args: Record<string, unknown>): Slide => ({
   id: "s", tipo: "p_slide_1_grafico", payload: { titulo: "Servicios", grafico: { graficador, args } },
 });
@@ -24,6 +24,12 @@ describe("gráfico sin pregunta", () => {
     expect(sinPregunta(s)[0].message).toContain("falta elegir la pregunta del gráfico. Sin ella la lámina sale en blanco.");
     expect(validarPlan(entrada(s)).canExport).toBe(true);
     expect(faltaEnLamina(s, fichas)).toBe(FALTA_PREGUNTA);
+  });
+
+  test("una tabla sin indicadores nombra los indicadores", () => {
+    const s = lamina("p_tabla_indicadores", {});
+    expect(sinPregunta(s)[0].message).toContain("faltan los indicadores del gráfico. Sin ellos la lámina sale en blanco.");
+    expect(faltaEnLamina(s, fichas)).toBe(FALTAN_INDICADORES);
   });
 
   test.each([

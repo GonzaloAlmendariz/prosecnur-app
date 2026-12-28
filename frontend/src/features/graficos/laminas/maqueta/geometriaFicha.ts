@@ -8,6 +8,7 @@
 
 import type { FichaInfo, FormaBarras, LeyendaFicha } from "./fichaModelo";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
 
 export type Caja = { x: number; y: number; w: number; h: number };
 export type TonoChip = "publico" | "ajuste" | "aviso";
@@ -213,7 +214,7 @@ export function escenaFicha(info: FichaInfo, w: number, h: number, clave = ""): 
   const { fsCab, nombre: [t1 = "", t2, t3] } = nombreEnCabecera(info.tipo, colW - cab - fs * 0.5, fs);
   const altoCab = cab + (t3 ? 2 : t2 ? 1 : 0) * fsCab * 1.2;
   const cabecera = (x: number, y: number): Pieza => ({ tipo: "cabecera", x, y, w: colW, h: altoCab, lado: cab, fs: fsCab, texto: t1, texto2: t2, texto3: t3 });
-  const info2: FichaInfo = info.faltaPregunta ? { ...info, avisos: ["Falta elegir la pregunta"] } : info;
+  const info2: FichaInfo = info.faltaPregunta ? { ...info, avisos: [esSoloDeIndicadores(info.graficador) ? "Faltan los indicadores" : "Falta elegir la pregunta"] } : info;
   const nivelQueCabe = (disp: number) => { for (let n = 0; n <= 8; n += 1) if (cuerpo(info2, 0, 0, colW, fs, n).h <= disp) return n; return 8; };
   const dibujo = (caja: Caja): Pieza[] => (info2.forma && !info2.faltaPregunta ? barrasDeForma(info2.forma, caja, clave) : [{ tipo: "glifo", ...caja, tenue: info2.faltaPregunta }]);
 

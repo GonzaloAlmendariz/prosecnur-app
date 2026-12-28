@@ -8,6 +8,7 @@
 import type { GraficadorMetadata, GraficadorRef, Slide } from "../../../api/graficos";
 import { hasConfiguredChartDataArgs } from "../slidePreviewModel";
 import { SLIDE_GRAF_SLOTS } from "../store";
+import { esSoloDeIndicadores } from "../indicadoresEnLamina";
 import { corteDe, esEntreGrupos, faltaEnBrecha } from "./brecha/modeloBrechaGrupos";
 
 /** Lo que dice la maqueta cuando falta el indicador: el mismo texto que la brecha entre grupos. */
@@ -15,6 +16,12 @@ export const FALTA_INDICADOR = "Faltan las respuestas que suman el indicador.";
 
 /** Un gráfico elegido sin su pregunta: el motor deja la lámina en blanco. */
 export const FALTA_PREGUNTA = "Falta elegir la pregunta del gráfico.";
+
+/** Lo mismo en los gráficos que solo toman indicadores. */
+export const FALTAN_INDICADORES = "Faltan los indicadores del gráfico.";
+
+/** Lo que se dice de un gráfico sin sus datos: su pregunta o sus indicadores. */
+export const textoSinPregunta = (graficador: string): string => (esSoloDeIndicadores(graficador) ? FALTAN_INDICADORES : FALTA_PREGUNTA);
 
 /** Los gráficos que no se dibujan sin indicador (`corte` sin valor por defecto en el motor). */
 const SUMAN_INDICADOR: ReadonlySet<string> = new Set(["p_panorama", "p_fortalezas", "p_dumbbell"]);
@@ -47,7 +54,7 @@ export function faltaEnLamina(slide: Slide, fichas?: Fichas): string | null {
   const payload = (slide.payload ?? {}) as Record<string, unknown>;
   for (const slot of SLIDE_GRAF_SLOTS[slide.tipo] ?? []) {
     const g = comoRef(payload[slot]);
-    const falta = g ? faltaEnGrafico(g) ?? (fichas && faltaPregunta(g, fichas[g.graficador]) ? FALTA_PREGUNTA : null) : null;
+    const falta = g ? faltaEnGrafico(g) ?? (fichas && faltaPregunta(g, fichas[g.graficador]) ? textoSinPregunta(g.graficador) : null) : null;
     if (falta) return falta;
   }
   return null;
