@@ -16,8 +16,8 @@
   list(d = d, inst = inst)
 }
 
-.fsm_lamina <- function(...) {
-  x <- .fsm_datos(); out <- tempfile(fileext = ".pptx"); avisos <- character()
+.fsm_lamina <- function(..., x = .fsm_datos()) {
+  out <- tempfile(fileext = ".pptx"); avisos <- character()
   withCallingHandlers(
     reporte_ppt_plan(data = x$d, instrumento = x$inst, path_ppt = out, mensajes_progreso = FALSE,
                      plan = list(p_slide_1_grafico(p_filtro_subpregunta(...), titulo = "Medios"))),
@@ -78,6 +78,21 @@ test_that("de ocho a trece respuestas el filtro va en barras si sus rótulos ent
   largo <- strrep("Reuniones con las autoridades de la facultad ", 3)
   expect_false(.lam_filtro_sub_cabe_filtro(espec(paste(largo, 1:12))))
   expect_true(.lam_filtro_sub_cabe_filtro(espec(paste(largo, 1:7))))   # hasta siete, como siempre
+})
+
+test_that("una opción de texto muy largo toma el alto que las demás no usan y no manda el filtro al gráfico de respaldo", {
+  # DCI, 2026-12-28: con el respaldo, las barras medían 82 % de su fila y el texto se salía de la lámina.
+  op <- c("Correo", "Página web", "Redes sociales", "Boletín", "Pantallas", "WhatsApp", "Afiches", "Radio",
+          "Reuniones informativas con las autoridades de la facultad, del departamento o de la escuela de posgrado", "Delegados", "Campus virtual", "Televisión")
+  col <- .lam_filtro_sub_col(); r <- .lam_filtro_sub_filas(list(rotulos = op), col, 3.7)
+  expect_equal(sum(r$fila), 3.7, tolerance = 1e-6); expect_identical(which.max(r$fila), 9L); expect_length(unique(round(r$fila[-9], 6)), 1L)
+  expect_true(all(r$fila >= .lam_barras_alto_rotulo(op, r$wlab, r$size) - 1e-6)); expect_lte(r$g, min(r$fila) * 0.6 + 1e-6); expect_gte(r$size, 10.5)
+  iguales <- .lam_filtro_sub_filas(list(rotulos = replace(op, 9, "Reuniones")), col, 3.7)   # sin texto largo, como siempre
+  expect_equal(iguales[c("g", "wlab", "size")], list(g = 3.7 / 12 * 0.6, wlab = min(2.5, col * 0.4), size = 12)); expect_equal(iguales$fila, rep(3.7 / 12, 12))
+  expect_null(.lam_filtro_sub_reparto(rep(0.5, 12), 3.7))
+  skip_if_not_installed("officer")
+  n <- .fsm_lamina("pA", habilita = "Redes sociales", subpregunta = "pD", x = .fsm_datos(op))$nombres
+  expect_true(all(c("llave", "barra") %in% n)); expect_false("filtro_sub:respaldo" %in% n)
 })
 
 test_that("el salto del formulario se revisa también con un filtro de opción múltiple", {

@@ -91,18 +91,41 @@
   .std_geom("contenido_y1") - .std_geom("zona_datos_y0") - 0.3 - 0.22 * (n - 1) - 0.55 - (if (isTRUE(espec$mostrar_respuestas)) 0.26 else 0)
 }
 
-#' Filas del filtro en su columna: alto de fila, grosor y columna de rótulos, que se ensancha antes de darse por vencida
-#' @return `list(fila, g, wlab)`, o `NULL` si los rótulos no entran.
+#' Filas del filtro en su columna: alto de fila, grosor, letra y columna de rótulos
+#'
+#' De ocho a trece respuestas: primero se ensancha la columna de rótulos, luego una fila de texto largo toma el alto que las
+#' demás no usan y al final baja la letra (ADR 0165). Sin esto, una sola opción de tres líneas mandaba el filtro al gráfico
+#' de respaldo: barras casi pegadas, el texto fuera de la lámina y ninguna opción resaltada (DCI, 2026-12-28).
+#' @return `list(fila, g, wlab, size)`, con un alto por fila, o `NULL` si los rótulos no entran.
 #' @keywords internal
 .lam_filtro_sub_filas <- function(f, col, alto, size = 12) {
-  k <- length(f$rotulos); fila <- min(.LAM_FILTRO_SUB_FILA_MAX, alto / k); g <- min(0.36, fila * 0.6)
-  corta <- min(2.5, col * 0.4)
-  if (k <= .LAM_FILTRO_SUB_SIEMPRE) return(list(fila = fila, g = g, wlab = corta))
+  k <- length(f$rotulos); fila <- min(.LAM_FILTRO_SUB_FILA_MAX, alto / k); corta <- min(2.5, col * 0.4)
+  sale <- function(filas, wlab, size) list(fila = rep_len(filas, k), g = min(0.36, min(filas) * 0.6), wlab = wlab, size = size)
+  if (k <= .LAM_FILTRO_SUB_SIEMPRE) return(sale(fila, corta, size))
   if (k > .LAM_FILTRO_SUB_TOPE) return(NULL)
-  for (wlab in c(corta, col * 0.5)) {
-    if (max(.lam_barras_fila_rotulo(f$rotulos, wlab, size)) <= fila + 1e-6) return(list(fila = fila, g = g, wlab = wlab))
+  anchos <- c(corta, col * c(0.5, 0.56))
+  for (pt in c(size, 11, 10.5)) {
+    for (wlab in anchos) if (max(.lam_barras_fila_rotulo(f$rotulos, wlab, pt)) <= fila + 1e-6) return(sale(fila, wlab, pt))
+    for (wlab in anchos[-1]) {
+      filas <- .lam_filtro_sub_reparto(.lam_barras_alto_rotulo(f$rotulos, wlab, pt), alto)
+      if (!is.null(filas)) return(sale(filas, wlab, pt))
+    }
   }
   NULL
+}
+
+#' Reparte `alto` entre las filas: cada una recibe lo que pide y las que piden menos quedan iguales; `NULL` si no alcanza
+#' @param minimo Alto (in) de la fila más baja: una barra de 0.4 cm con su aire.
+#' @keywords internal
+.lam_filtro_sub_reparto <- function(pide, alto, minimo = 0.26) {
+  altas <- rep(FALSE, length(pide))
+  repeat {
+    resto <- (alto - sum(pide[altas])) / max(1L, sum(!altas))
+    nuevas <- !altas & pide > resto
+    if (!any(nuevas)) break
+    altas <- altas | nuevas
+  }
+  if (all(altas) || resto < minimo) NULL else ifelse(altas, pide, resto)
 }
 
 #' Alto que pide una batería de preguntas en el likert compacto: encabezado, filas con aire para las cifras chicas y leyenda
@@ -282,11 +305,10 @@
       # p194: el filtro en barras, las que habilitan en azul y el resto tenue; la llave las abraza.
       f2 <- f; f2$realce <- FALSE
       f2$colores <- stats::setNames(ifelse(f$rotulos %in% espec$habilita, azul, tenue), f$rotulos)
-      ff <- .lam_filtro_sub_filas(f, col, yf - y0 - 0.3); fila <- ff$fila; g <- ff$g
-      .lam_barras_h(lz, f2, ml, y0, col - 0.45, wlab = ff$wlab, g = g, fila = fila, size = 12)
-      hab <- which(f$rotulos %in% espec$habilita)
-      .lam_llave_a_titulo(lz, ml + col - 0.35, y0 + (min(hab) - 1) * fila + (fila - g) / 2,
-                          y0 + (max(hab) - 1) * fila + (fila + g) / 2, xr, yt)
+      ff <- .lam_filtro_sub_filas(f, col, yf - y0 - 0.3)
+      .lam_barras_h(lz, f2, ml, y0, col - 0.45, wlab = ff$wlab, g = ff$g, fila = ff$fila, size = ff$size)
+      hab <- range(which(f$rotulos %in% espec$habilita)); medio <- y0 + cumsum(ff$fila) - ff$fila / 2
+      .lam_llave_a_titulo(lz, ml + col - 0.35, medio[hab[1]] - ff$g / 2, medio[hab[2]] + ff$g / 2, xr, yt)
     }
     ys <- .lam_panel_titulo(lz, xr, yt, col, espec$pregunta_sub, if (isTRUE(espec$base_en_titulo)) NULL else .lam_filtro_sub_base(espec)) + 0.25
     dibujar_sub(xr, ys, col, yf - ys - 0.3, yc = if (exists("circ", inherits = FALSE)) circ$cy)

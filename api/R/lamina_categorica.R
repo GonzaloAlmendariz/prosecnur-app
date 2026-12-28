@@ -41,7 +41,7 @@
 #' tenue cuando la especificación pide realce
 #' @keywords internal
 .lam_barras_h <- function(lz, espec, x, y, w, wlab, g, fila, size = .std_pt("rotulo_categoria"), escala = NULL) {
-  v <- espec$largos; et <- espec$rotulos
+  v <- espec$largos; et <- espec$rotulos; fila <- rep_len(fila, length(et))   # un alto para todas, o uno por fila
   # Las agrupadas van de 0 a 100 % por defecto (`escala_completa`); el resto, al máximo con aire, como el recetario.
   escala <- escala %||% (if (isTRUE(espec$escala_completa)) max(1, v) else max(v) * 1.12)
   pista <- .lam_barras_pista_activa(espec)   # v7.11, lámina 9: la barra sobre su pista hasta el 100% (lamina_barras_pista.R)
@@ -64,8 +64,8 @@
     nb <- .std_negrita_forzada("categorias") || isTRUE(st$bold)
     h <- .lam_alto_tinta(et[k], wlab, size, nb)   # tinta medida: la estimación por carácter subía el rótulo de una línea
     wr <- .lam_barras_ancho_parejo(et[k], wlab, size, nb || isTRUE(es_max))   # las dos líneas, de largo parecido
-    .lam_txt(lz, et[k], x + wlab - wr, yy + (fila - h) / 2, wr, h, size, st$color_rotulo %||% azul, bold = st$bold %||% es_max, align = "right", nombre = "rotulo")
-    yb <- yy + (fila - g) / 2; bw <- if (escala > 0) wbar * v[k] / escala else 0
+    .lam_txt(lz, et[k], x + wlab - wr, yy + (fila[k] - h) / 2, wr, h, size, st$color_rotulo %||% azul, bold = st$bold %||% es_max, align = "right", nombre = "rotulo")
+    yb <- yy + (fila[k] - g) / 2; bw <- if (escala > 0) wbar * v[k] / escala else 0
     fill <- st$fill %||% (if (isTRUE(espec[["residuales_gris"]]) && grepl(.CATEGORIAS_RESIDUALES, et[k], ignore.case = TRUE)) .graficos_no_sustantivo_color() else
       if (!is.null(cols) && !length(elegidas)) cols[k] else if ((isTRUE(espec$realce) || length(elegidas)) && !es_max) tenue else azul)
     if (pista) .lam_barras_pista(lz, x + wlab + 0.12, yb, wbar / escala, g)
@@ -80,7 +80,7 @@
     if (!afuera) .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
                                   x_tope = x_tope, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
                                   bold = st$cifra_bold %||% TRUE, nombre = "cifra")
-    yy <- yy + fila
+    yy <- yy + fila[k]
   }
   # Marcas 0-25-50-75-100 % bajo las barras, opcionales con la escala de 0 a 100 % (Gonzalo, 2026-10-09: «A,bas y en
   # ambos recetarios»): gris claro, centradas en su posición del eje, como la variante fiel del recetario.
