@@ -17,7 +17,7 @@
 #' @param sources `list(data_sources, inst_sources)`.
 #' @return `data.frame(eje, grupo, valor, n)`, una fila por (tema, grupo); `valor` en 0–100.
 #' @keywords internal
-.dumbbell_grupos_datos <- function(temas, corte, cruce, grupos, sources, filtros = list()) {
+.dumbbell_grupos_datos <- function(temas, corte, cruce, grupos, sources, filtros = list(), decimales = NULL) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) stop_api(400, "E_RADAR_SIN_CORTE", "La brecha necesita un indicador: al menos un código de la escala.")
   grupos <- as.character(unlist(grupos))
@@ -52,7 +52,7 @@
     for (k in seq_along(grupos)) {
       dentro <- !is.na(g) & g == grupos[k]
       v <- datos[[ctx$resolved_variable]][dentro]
-      m <- .radar_mb_pct(v, codigos, pesos = pesos[dentro])
+      m <- .radar_mb_pct(v, codigos, pesos = pesos[dentro], decimales = decimales)
       # L10-2: `n` es la suma de pesos (denominador del %); la leyenda escribe los casos que respondieron, sin ponderar.
       filas[[length(filas) + 1L]] <- data.frame(eje = tema, grupo = etiquetas[k], valor = m$valor, n = m$n,
                                                 n_casos = .dumbbell_casos(v, pesos[dentro]), stringsAsFactors = FALSE)

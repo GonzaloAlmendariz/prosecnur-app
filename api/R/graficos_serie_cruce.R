@@ -57,7 +57,7 @@
 #' @param grupos Códigos del cruce a mostrar, en orden; `NULL` = todos los del instrumento con respuestas.
 #' @return `data.frame(eje, grupo, valor, n, n_casos)` con `grupo` (el nivel) como factor en el orden del eje X.
 #' @keywords internal
-.serie_cruce_datos <- function(temas, corte, cruce, sources, filtros = list(), grupos = NULL) {
+.serie_cruce_datos <- function(temas, corte, cruce, sources, filtros = list(), grupos = NULL, decimales = NULL) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) stop_api(400, "E_RADAR_SIN_CORTE", "La serie necesita un indicador: al menos un código de la escala.")
   cruce <- .serie_cruce_ref(cruce, sources)
@@ -90,6 +90,7 @@
       v <- datos[[ctx$resolved_variable]][dentro]
       m <- .radar_mb_pct(v, codigos, pesos = pesos[dentro])
       filas[[length(filas) + 1L]] <- data.frame(eje = tema, grupo = etq[k], valor = m$valor, n = m$n,
+                                                rotulado = .radar_mb_pct(v, codigos, pesos = pesos[dentro], decimales = decimales)$valor,
                                                 n_casos = .dumbbell_casos(v, pesos[dentro]), stringsAsFactors = FALSE)
     }
   }
@@ -128,7 +129,8 @@
 .render_serie_cruce <- function(el, sources, preset_args = list()) {
   base_preset <- if (length(preset_args)) preset_args else .serie_temporal_preset()
   args_usuario <- utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
-  datos <- .serie_cruce_datos(el$vars, el$corte, el$cruce, sources, filtros = el$filtros %||% list(), grupos = el$grupos)
+  datos <- .serie_cruce_datos(el$vars, el$corte, el$cruce, sources, filtros = el$filtros %||% list(), grupos = el$grupos,
+                              decimales = args_usuario$valores_decimales %||% 0L)
   args_usuario$orden_periodos <- levels(datos$grupo)
   # L10-9: con una sola serie la leyenda repite el título; se apaga salvo que la lámina la pida.
   if (nlevels(datos$eje) == 1L && is.null((el$overrides %||% list())$mostrar_leyenda)) args_usuario$mostrar_leyenda <- FALSE
@@ -140,6 +142,7 @@
     datos$sufijo <- letras$sufijo
     if (is.null(args_usuario$nota_pie)) args_usuario$nota_pie <- .sig_nota_pie_del_grafico(letras$nota)
   }
+  datos$valor <- datos$rotulado   # la prueba ya usó el porcentaje exacto (graficos_corte_rotulado.R)
   base_args <- list(
     data = datos, var_eje = "eje", var_grupo = "grupo", var_valor = "valor", escala_valor = "proporcion_100",
     titulo = el$title_slide %||% NULL, subtitulo = el$corte_etiqueta %||% NULL,

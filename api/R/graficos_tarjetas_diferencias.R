@@ -100,11 +100,7 @@
 #' Proporción ponderada de cada fila en el total de casos de la base
 #' @keywords internal
 .tarjetas_total_filas <- function(ind, filas) {
-  w <- ind$w %||% rep(1, nrow(ind$Y))
-  vapply(filas, function(f) {
-    y <- ind$Y[, f]; ok <- !is.na(y) & w > 0
-    if (!any(ok)) NA_real_ else sum(w[ok] * y[ok]) / sum(w[ok])
-  }, numeric(1))
+  vapply(filas, function(f) .sig_pct_leido(ind, f) / 100, numeric(1))   # graficos_corte_rotulado.R
 }
 
 #' Evalúa una pregunta frente al resto por un cruce
@@ -174,6 +170,8 @@
   celdas <- data.frame(cruce = cruce, fila = renombrar(ce$fila), grupo = ce$grupo, p = 100 * ce$p, n = ce$n,
                        comparable = if (is.null(ce$comparable)) rep(TRUE, nrow(ce)) else ce$comparable %in% TRUE,
                        stringsAsFactors = FALSE)
+  # La cifra que se escribe de un Top Two Box es la de la barra; la prueba y `evaluacion` siguen con la exacta.
+  if (length(top2box)) celdas$p <- vapply(seq_len(nrow(ce)), function(k) .sig_pct_leido(ind, ce$fila[k], en = !is.na(gr$g) & gr$g == ce$grupo[k]), numeric(1))
   tot <- .tarjetas_total_filas(ind, filas)
   # `evaluacion`: la evaluación entera (todos los pares con su p, veredicto y marca), para la tarjeta de diferencias del
   # tablero (dashboard_tablero_diferencias.R), que muestra también los grupos sin diferencia.

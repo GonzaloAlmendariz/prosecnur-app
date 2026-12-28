@@ -40,7 +40,7 @@
 #' Cifras del contraste calculadas por el mismo camino que el gráfico (`.radar_mb_datos`), para el inspector
 #' @keywords internal
 .tpub_referencia_datos <- function(vars_render, corte, sources, filtros = list()) {
-  d <- tryCatch(suppressWarnings(.radar_mb_datos(vars_render, corte, sources, filtros = filtros)), error = function(e) NULL)
+  d <- tryCatch(suppressWarnings(.radar_mb_datos(vars_render, corte, sources, filtros = filtros, decimales = 0L)), error = function(e) NULL)
   if (is.null(d)) return(NULL)
   out <- list()
   for (tema in names(vars_render)) {

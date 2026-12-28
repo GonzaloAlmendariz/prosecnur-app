@@ -184,7 +184,7 @@
 #' @keywords internal
 .tpub_referencia_panorama_datos <- function(vars_render, corte, sources, filtros = list()) {
   refs <- unique(unlist(vars_render, use.names = FALSE))
-  d <- if (length(refs)) tryCatch(suppressWarnings(.panorama_datos(refs, corte, sources, filtros = filtros)), error = function(e) NULL)
+  d <- if (length(refs)) tryCatch(suppressWarnings(.panorama_datos(refs, corte, sources, filtros = filtros, decimales = 0L)), error = function(e) NULL)
   out <- list()
   if (is.null(d)) return(out)
   for (tema in names(vars_render)) {

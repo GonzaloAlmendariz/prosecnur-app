@@ -91,7 +91,7 @@ test_that("con 6 públicos y 8 criterios largos la tabla va en la lámina siguie
     avisos <<- c(avisos, conditionMessage(m)); invokeRestart("muffleMessage")
   })
   list(g = g, avisos = avisos[grepl(.PULSO_AVISO_SELLO, avisos, fixed = TRUE)],
-       datos = .radar_mb_datos(vars, "3,4", list(data_sources = data_sources, inst_sources = instrument_sources)))
+       datos = .radar_mb_datos(vars, "3,4", list(data_sources = data_sources, inst_sources = instrument_sources), decimales = 0L))
 }
 .mp_es_barras <- function(g) any(vapply(g$layers, function(l) inherits(l$geom, c("GeomBar", "GeomCol")), TRUE))
 

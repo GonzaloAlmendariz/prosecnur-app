@@ -254,7 +254,8 @@ p_serie_temporal <- function(
     el$vars,
     el$corte,
     sources,
-    filtros = el$filtros %||% list()
+    filtros = el$filtros %||% list(),
+    decimales = args_usuario$valores_decimales %||% 0L
   )
   .ola4_validar_matriz_multibase(
     datos,

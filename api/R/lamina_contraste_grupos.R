@@ -45,8 +45,8 @@
   es <- tryCatch({
     d <- if (!is.null(el$cruce)) {
       .dumbbell_grupos_datos(.resumen_temas_cortos(.dumbbell_grupos_temas(vars_serie, sources)), el$corte, el$cruce, el$grupos, sources,
-                             filtros = el$filtros %||% list())
-    } else .radar_mb_datos(.resumen_temas_cortos(vars_serie), el$corte, sources, filtros = el$filtros %||% list())
+                             filtros = el$filtros %||% list(), decimales = args$valores_decimales %||% 0L)
+    } else .radar_mb_datos(.resumen_temas_cortos(vars_serie), el$corte, sources, filtros = el$filtros %||% list(), decimales = args$valores_decimales %||% 0L)
     a2 <- args; a2$data <- d
     attr(suppressMessages(do.call(graficar_dumbbell, a2)), "pulso_espec")
   }, error = function(e) NULL)

@@ -874,19 +874,20 @@ p_dumbbell <- function(vars = NULL,
   if (!is.null(sin_eq)) return(.dumbbell_lamina_sin_equivalencia(sin_eq))
   el <- .contraste_desde_en_ranura(el)   # C4: en una ranura no hay `continuar_desde`, y se dice (graficos_continuar_desde.R)
   ap <- .regla_preguntas_aplicar_render(el, "dumbbell", sources); el <- ap$el   # ADR 0135
+  base_preset <- if (length(preset_args)) preset_args else .ola4_preset("dumbbell")
+  args_usuario <- utils::modifyList(as.list(base_preset %||% list()),
+                                    as.list(el$overrides %||% list()))
+  decimales <- args_usuario$valores_decimales %||% 0L
   if (!is.null(el$cruce)) {
     temas <- .resumen_temas_cortos(.dumbbell_grupos_temas(el$vars, sources))   # nombre corto de la pregunta (lamina_rotulo_resumen.R)
-    datos <- .dumbbell_grupos_datos(temas, el$corte, el$cruce, el$grupos, sources, filtros = el$filtros %||% list())
+    datos <- .dumbbell_grupos_datos(temas, el$corte, el$cruce, el$grupos, sources, filtros = el$filtros %||% list(), decimales = decimales)
   } else {
     el$vars <- .resumen_temas_cortos(el$vars)   # nombre corto de la pregunta (lamina_rotulo_resumen.R)
-    datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+    datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(), decimales = decimales)
     fuentes <- .ola4_fuentes_de_refs(el$vars[[1]], "dumbbell", names(el$vars)[[1]])
     .ola4_validar_matriz_multibase(datos, names(el$vars), fuentes, "dumbbell")
   }
 
-  base_preset <- if (length(preset_args)) preset_args else .ola4_preset("dumbbell")
-  args_usuario <- utils::modifyList(as.list(base_preset %||% list()),
-                                    as.list(el$overrides %||% list()))
   # E3 (graficos_tope_espacio.R); en una ranura recorta la ranura con lo que de verdad cabe (P5).
   tope <- if (.tope_espacio_en_ranura(el)) list(datos = datos, texto = NULL) else .contraste_tope_espacio(datos, args_usuario$valores_decimales %||% 0L, desde = if (is.null(el$regla)) el$continuar_desde else 1L)
   datos <- tope$datos

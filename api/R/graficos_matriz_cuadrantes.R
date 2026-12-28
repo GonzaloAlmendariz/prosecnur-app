@@ -75,7 +75,7 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
     if (!isTRUE(ctx$exists)) stop("matriz de cuadrantes: la pregunta `", ref, "` no existe en su base.", call. = FALSE)
     d <- (sources$data_sources %||% list())[[ctx$source]]
     d <- .apply_named_filters_safe(d, filters = filtros, arg_name = "filtros de la matriz", mode = "strict")
-    m <- .radar_mb_pct(d[[ctx$resolved_variable]], .radar_mb_codigos(corte), pesos = .radar_mb_pesos(d))
+    m <- .radar_mb_pct(d[[ctx$resolved_variable]], .radar_mb_codigos(corte), pesos = .radar_mb_pesos(d), decimales = 0L)   # la matriz escribe enteros
     m$base <- ctx$source
     m
   }

@@ -173,6 +173,15 @@ p_puntos_comparativos <- function(
     )
   }
   ctx <- .puntos_comparativos_contextos(el, data_sources, instrument_sources)
+  base_preset <- if (length(preset_args)) {
+    preset_args
+  } else {
+    .puntos_comparativos_preset()
+  }
+  args_usuario <- utils::modifyList(
+    as.list(base_preset %||% list()),
+    as.list(el$overrides %||% list())
+  )
   datos <- .puntos_comparativos_calcular(
     data = ctx$data,
     instrumento = ctx$instrumento,
@@ -181,7 +190,8 @@ p_puntos_comparativos <- function(
     corte = el$corte,
     filtros = el$filtros %||% list(),
     orden_grupos = el$orden_grupos %||% NULL,
-    excluir_opciones = el$excluir_opciones %||% NULL
+    excluir_opciones = el$excluir_opciones %||% NULL,
+    decimales = args_usuario$valores_decimales %||% 0L
   )
 
   pregunta <- attr(datos, "puntos_comparativos_pregunta", exact = TRUE)
@@ -197,15 +207,6 @@ p_puntos_comparativos <- function(
     "Porcentajes no ponderados. n = casos válidos después de filtros y exclusiones."
   }
 
-  base_preset <- if (length(preset_args)) {
-    preset_args
-  } else {
-    .puntos_comparativos_preset()
-  }
-  args_usuario <- utils::modifyList(
-    as.list(base_preset %||% list()),
-    as.list(el$overrides %||% list())
-  )
   nota_usuario <- as.character(args_usuario$nota_pie %||% character(0))
   nota_usuario <- trimws(nota_usuario[!is.na(nota_usuario)])
   nota_usuario <- nota_usuario[nzchar(nota_usuario)]
