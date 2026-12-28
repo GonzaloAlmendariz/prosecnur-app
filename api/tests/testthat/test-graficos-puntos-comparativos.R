@@ -119,7 +119,7 @@ test_that("p_puntos_comparativos conserva su firma y todos los codigos del corte
     names(formals(p_puntos_comparativos)),
     c(
       "var", "cruces", "corte", "titulo", "overrides", "base", "filtros",
-      "orden_grupos", "excluir_opciones"
+      "orden_grupos", "excluir_opciones", "excluir_grupos"
     )
   )
 

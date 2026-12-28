@@ -170,6 +170,16 @@
   args
 }
 
+# Un ajuste que cambia qué entra en el gráfico y que ese tipo no admite se descartaba sin decirlo: la lámina salía con el
+# grupo que el analista había quitado (mazo de propuestas de DCI, 2026-12-28).
+.GRAFICOS_AJUSTES_CON_AVISO <- c(excluir_grupos = "excluir grupos", reparto = "elegir a mano las respuestas de cada lado (se usa la dirección de la escala)")
+.graficos_avisar_no_admitidos <- function(args, fn) {
+  no <- setdiff(intersect(names(args), names(.GRAFICOS_AJUSTES_CON_AVISO)), names(formals(fn)))
+  no <- no[!vapply(args[no], .graficos_is_blank_json_value, TRUE)]
+  for (a in no) .pulso_aviso(sprintf("Este tipo de gráfico no permite %s; sale sin ese ajuste.", .GRAFICOS_AJUSTES_CON_AVISO[[a]]))
+  invisible(no)
+}
+
 .clean_rebuild_args <- function(args, fn) {
   args <- .graficos_normalize_rebuild_aliases(args, fn)
   if ("titulo" %in% names(args) && "overrides" %in% names(formals(fn))) {
@@ -198,6 +208,7 @@
       args$titulo <- NULL
     }
   }
+  .graficos_avisar_no_admitidos(args, fn)
   args <- args[names(args) %in% names(formals(fn))]
   args[!vapply(args, function(v) {
     is.null(v) ||

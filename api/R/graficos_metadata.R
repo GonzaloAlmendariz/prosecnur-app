@@ -2002,6 +2002,8 @@
            descripcion = "Las respuestas que forman el porcentaje (ej. Satisfecho y Muy satisfecho)."),
       list(name = "excluir_opciones", label = "Excluir del denominador", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Respuestas que no cuentan en el total (ej. No sabe); no pueden ser también respuestas que suman."),
+      list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Grupos de esa variable que no entran en el gráfico. Salen del dibujo y de la base, y el pie de la lámina lo dice. Los de menos de 5 casos salen solos."),
       list(name = "orden_grupos", label = "Orden completo de grupos", tipo_input = "codigos_list", grupo = "estilo",
            descripcion = "Opcional. Todos los grupos, en el orden en que deben salir; vacío conserva el orden del cuestionario.")
     ), .args_graf_comunes())

@@ -50,7 +50,7 @@ source("setup-load-all.R")
 
 test_that("registro: excluir_grupos con la forma de p_histograma y formal de cada constructor", {
   ref <- Filter(function(a) identical(a$name, "excluir_grupos"), .GRAFICADORES_META$p_histograma$args)[[1]]
-  for (g in c("p_barras_apiladas", "p_barras_agrupadas", "p_barras_multiapiladas", "p_numerico", "p_boxplot", "p_media_rango")) {
+  for (g in c("p_barras_apiladas", "p_barras_agrupadas", "p_barras_multiapiladas", "p_numerico", "p_boxplot", "p_media_rango", "p_puntos_comparativos")) {
     a <- Filter(function(a) identical(a$name, "excluir_grupos"), .GRAFICADORES_META[[g]]$args)
     expect_length(a, 1L)
     expect_identical(a[[1]]$tipo_input, ref$tipo_input, info = g)
@@ -394,4 +394,42 @@ test_that("torta y dona: la respuesta excluida sale del dibujo y de la base, por
   src <- .eg_fuentes()
   expect_null(suppressWarnings(.excluir_porciones_elemento(el, src$data_sources, src$inst_sources))$excluir_opciones)
   expect_length(suppressWarnings(.excluir_porciones_elemento(el, src$data_sources, src$inst_sources))$filtros, 0L)
+})
+
+# Mazo de propuestas de DCI (2026-12-28): en puntos comparativos `excluir_grupos` no hacía nada y no avisaba.
+.eg_src_puntos <- function() {
+  n <- c(a = 20L, b = 15L, c = 9L, d = 3L)
+  d <- data.frame(area = rep(names(n), n), q1 = rep_len(as.character(1:4), sum(n)), stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(name = c("q1", "area"), type = c("select_one e", "select_one ar"), list_name = c("e", "ar"), label = c("Satisfacción", "Área"), stringsAsFactors = FALSE),
+               choices = rbind(data.frame(list_name = "e", name = as.character(1:4), label = c("Muy satisfecho", "Satisfecho", "Insatisfecho", "Muy insatisfecho")),
+                               data.frame(list_name = "ar", name = names(n), label = c("Docentes", "Administrativos", "Egresados", "Autoridades"))), orders_list = NULL)
+  list(data_sources = list(doc = d), inst_sources = list(doc = inst))
+}
+.eg_puntos_render <- function(...) {
+  src <- .eg_src_puntos()
+  out <- suppressMessages(suppressWarnings(reporte_ppt_plan(data = src$data_sources, instrumento = src$inst_sources, solo_lista = TRUE, mensajes_progreso = FALSE,
+    plan = p_plan(slides = list(p_slide_1_grafico(p_puntos_comparativos("doc$q1", "doc$area", corte = c("1", "2"), ...), titulo = "Puntos"))))))
+  p <- out$rendered[[1]]; list(grupos = as.character(attr(p, "pulso_puntos_comparativos_datos")$grupo), nota = attr(p, "note_outside"))
+}
+
+test_that("puntos comparativos: los grupos excluidos salen del dibujo y de la base, y el pie lo dice", {
+  r <- .eg_puntos_render(excluir_grupos = "Egresados")
+  expect_identical(r$grupos, c("Docentes", "Administrativos"))
+  expect_match(r$nota, "Excluye el grupo Egresados. Se omite Autoridades (3 casos).", fixed = TRUE)
+  orden <- .eg_puntos_render(excluir_grupos = "c", orden_grupos = c("d", "c", "b", "a"))   # el orden declarado pierde solo los que salen
+  expect_identical(orden$grupos, c("Administrativos", "Docentes"))
+})
+
+test_that("puntos comparativos: un grupo con menos de cinco casos sale solo, si quedan dos o más", {
+  r <- .eg_puntos_render()
+  expect_identical(r$grupos, c("Docentes", "Administrativos", "Egresados"))
+  expect_match(r$nota, "Se omite Autoridades (3 casos).", fixed = TRUE)
+  dos <- .eg_puntos_render(filtros = list(area = c("a", "d")))
+  expect_identical(dos$grupos, c("Docentes", "Autoridades"))
+})
+
+test_that("un ajuste que el tipo de gráfico no admite se avisa", {
+  expect_message(.clean_rebuild_args(list(vars = "a$b", excluir_grupos = "X"), p_barras_divergentes), "no permite excluir grupos")
+  expect_message(.clean_rebuild_args(list(vars = "a$b", reparto = list(negativas = "4")), p_barras_divergentes), "respuestas de cada lado")
+  expect_no_message(.clean_rebuild_args(list(vars = "a$b", excluir_grupos = NULL, reparto = ""), p_barras_divergentes))
 })

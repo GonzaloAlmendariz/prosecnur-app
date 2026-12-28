@@ -40,6 +40,7 @@
 #' @param corte Uno o mas codigos objetivo de la escala de `var`.
 #' @param orden_grupos Permutacion exacta opcional de los grupos observados.
 #' @param excluir_opciones Codigos o etiquetas que salen del denominador.
+#' @param excluir_grupos Grupos de `cruces` (rótulos o códigos) que no entran en el gráfico ni en su base.
 #' @export
 p_puntos_comparativos <- function(
     var,
@@ -50,7 +51,8 @@ p_puntos_comparativos <- function(
     base = list(),
     filtros = list(),
     orden_grupos = NULL,
-    excluir_opciones = NULL
+    excluir_opciones = NULL,
+    excluir_grupos = NULL
 ) {
   var <- .puntos_comparativos_ref(var, "var")
   cruces <- .puntos_comparativos_ref(cruces, "cruces")
@@ -82,6 +84,7 @@ p_puntos_comparativos <- function(
     orden_grupos = orden,
     excluir_opciones = exclusiones
   )
+  el$excluir_grupos <- .ppt_norm_chr_vec_arg(excluir_grupos, "excluir_grupos")
   class(el) <- c("ppt_element", "list")
   el
 }
