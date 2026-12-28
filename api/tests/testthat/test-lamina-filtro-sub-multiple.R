@@ -52,6 +52,16 @@ test_that("el filtro de opción múltiple abre la subpregunta con la base de qui
   expect_true(all(c("Correo", "Televisión", "A diario") %in% r$textos))
 })
 
+test_that("el pie dice la base de la pregunta filtro con sus filtros, y la subpregunta sale de ese público", {
+  skip_if_not_installed("officer")
+  # 20 casos con pA.2; de ellos, 5 marcaron además Redes sociales. El pie decía 60.
+  con <- function(...) .fsm_lamina(independiente = p_barras_agrupadas("pA", filtros = list(pA.2 = "1")), dependiente = p_barras_agrupadas("pD", ...),
+                                   habilita = "Redes sociales")$textos
+  base <- function(t) grep("^Base:", t, value = TRUE)
+  t <- con(); expect_match(base(t), "^Base: 20\\b"); expect_match(base(t), "Sólo los 5\\b")
+  expect_match(base(con(filtros = list(pA.2 = "0"))), "Sólo los 10\\b")   # un filtro propio de la subpregunta manda
+})
+
 test_that("la columna de una opción sirve de filtro con su código, su etiqueta y el enunciado de su pregunta", {
   skip_if_not_installed("officer")
   for (h in c("1", "Sí")) {

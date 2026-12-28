@@ -40,6 +40,8 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     var <- as.character(independiente$var %||% "")[1]
     if (is.na(var) || !nzchar(var)) .plan_spec_abort("El gráfico del que depende el otro necesita una sola pregunta.")
     subpregunta <- as.character(dependiente$var %||% unlist(dependiente$vars)[1] %||% "")[1]
+    # La base de la lámina es la del filtro: sin sus filtros, el pie decía 172 estudiantes con barras de 118.
+    if (!length(filtros)) filtros <- independiente$filtros %||% list()
   }
   for (nm in c("var", "subpregunta")) {
     v <- get(nm)
@@ -170,7 +172,8 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
           else if (identical(gf, "torta")) p_pie(var = el$filtro, filtros = el$filtros, overrides = ov)
           else if (identical(gf, "dona")) p_donut(var = el$filtro, filtros = el$filtros, overrides = ov)
           else p_barras_agrupadas(var = el$filtro, filtros = el$filtros, overrides = ov)
-  filtros_sub <- el$filtros %||% list()
+  # Un filtro propio del dependiente manda sobre el de la lámina.
+  filtros_sub <- el$filtros[setdiff(names(el$filtros), names(el$dependiente$filtros))] %||% list()
   filtros_sub[[ctx_f$var]] <- codigos
   # La escala hereda del preset la columna Top Two Box; esta lámina no tiene dónde declarar sus respuestas, así que sin
   # ellas va apagada (si no, el motor la omite y avisa «elígelas en la pestaña Gráfico», un aviso sin salida).
@@ -189,7 +192,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     codigos2 <- .fsub_codigos(niveles, el$habilita2)
     if (!length(codigos2)) stop(sprintf("Filtro y subpregunta: «%s» no tiene las respuestas %s.", el$filtro,
                                         paste0("«", el$habilita2, "»", collapse = ", ")), call. = FALSE)
-    f2 <- el$filtros %||% list(); f2[[ctx_f$var]] <- codigos2
+    f2 <- el$filtros[setdiff(names(el$filtros), names(el$dependiente2$filtros))] %||% list(); f2[[ctx_f$var]] <- codigos2
     el_s2 <- el$dependiente2; if (!otra_base(el_s2)) el_s2$filtros <- utils::modifyList(el_s2$filtros %||% list(), f2)
   }
   list(el_f = el_f, el_s = el_s, el_s2 = el_s2, ctx_f = ctx_f, ctx_s = ctx_s, niveles = niveles, codigos = codigos, codigos2 = codigos2,
