@@ -6,6 +6,7 @@ import type { GraficadorMetadata, GraficadorDataRequirement } from "../../../../
 import { PulsoButton } from "../../../../components/PulsoButton";
 import type { AparienciaFormato } from "../../formato/modeloFormato";
 import { DibujoDelTipo } from "./TarjetaTipoGrafico";
+import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
 import { resolveGraficadorContract } from "../../slidePreviewModel";
 import { ETIQUETA_SALIDA, FAMILIAS_GRAFICO, familiaDe, salidaDe, type Encaje } from "./tiposGrafico";
 
@@ -53,7 +54,7 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
         {familia && (<><dt>Familia</dt><dd>{familia.label}</dd></>)}
         {version && (<><dt>Versión</dt><dd>{version}</dd></>)}
         <dt>Qué pide</dt>
-        <dd>{contrato.requirementLabel || PIDE[contrato.dataRequirement]}</dd>
+        <dd>{esSoloDeIndicadores(meta.name) ? "Uno o más indicadores, que se agregan en la lámina." : contrato.requirementLabel || PIDE[contrato.dataRequirement]}</dd>
         <dt>Cómo sale</dt>
         <dd>{ETIQUETA_SALIDA[salida].largo}</dd>
         <dt>En esta lámina</dt>

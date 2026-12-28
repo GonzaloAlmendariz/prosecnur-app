@@ -16,11 +16,12 @@
 
 /* Mientras se edita, la pantalla es la lámina: salen el menú del estudio, la cabecera de Láminas y el riel, y la mesa
    ocupa su lugar. "Láminas", en la barra, vuelve. */
-.pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-command-bar, .pulso-page-frame-toolbar, .pulso-adaptive-rail) { display: none; }
+.pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-command-bar, .pulso-page-frame-toolbar, .pulso-f6-barra-host, .pulso-adaptive-rail) { display: none; }
 .pulso-shell:has(.pulso-f6-laminas.is-editando) > .pulso-main.pulso-main--processing { padding: 0; }
-.pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-graficos-frame, .pulso-page-frame-body, .pulso-adaptive-split) { gap: 0; margin: 0; padding: 0; border-radius: 0; }
+.pulso-shell:has(.pulso-f6-laminas.is-editando) :is(.pulso-graficos-frame, .pulso-page-frame-body, .pulso-adaptive-split, .pulso-graficos-vista) { gap: 0; margin: 0; padding: 0; border-radius: 0; }
 .pulso-shell:has(.pulso-f6-laminas.is-editando) .pulso-adaptive-split.pulso-graficos-pestanas { border: 0; border-radius: 0; box-shadow: none; }
-.pulso-shell:has(.pulso-f6-laminas.is-editando) .pulso-adaptive-main.pulso-graficos-pestana { grid-column: 1 / -1; }
+.pulso-shell:has(.pulso-f6-laminas.is-editando) .pulso-graficos-pestanas > .pulso-adaptive-main { grid-column: 1 / -1; }
+.pulso-shell:has(.pulso-f6-laminas.is-editando) .pulso-graficos-vista > .pulso-graficos-pestana { border-top: 0; }
 
 .pulso-f6-laminas.is-editando > .pulso-f6-estructura { display: none; }
 /* La barra va sobre el mismo fondo que la lámina, sin franja propia: volver, el recorrido al centro y lo que se hace con
