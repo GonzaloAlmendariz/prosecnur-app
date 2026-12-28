@@ -66,12 +66,43 @@
 #' @keywords internal
 .lam_filtro_sub_cabe <- function(espec) isTRUE(.lam_filtro_sub_cabe_filtro(espec)) && isTRUE(.lam_filtro_sub_cabe_sub(espec$sub))
 
-#' ¿El gráfico del que depende tiene pieza nativa? Categórica de 2 a 7 respuestas o torta/dona de 2 a 5, con algo que habilita
+#' ¿El gráfico del que depende tiene pieza nativa? Categórica de 2 a 13 respuestas o torta/dona de 2 a 5, con algo que habilita
+#'
+#' Hasta siete caben siempre. De ocho a trece (una pregunta de opción múltiple), si sus rótulos entran en sus filas.
 #' @keywords internal
 .lam_filtro_sub_cabe_filtro <- function(espec) {
   f <- espec$filtro
   if (is.null(f) || !(f$tipo %in% c("categorica", "pie")) || !length(espec$habilita)) return(FALSE)
-  length(f$rotulos) >= 2L && length(f$rotulos) <= (if (identical(f$tipo, "pie")) 5L else 7L)
+  k <- length(f$rotulos)
+  if (identical(f$tipo, "pie")) return(k >= 2L && k <= 5L)
+  k >= 2L && (k <= .LAM_FILTRO_SUB_SIEMPRE || !is.null(.lam_filtro_sub_filas(f, .lam_filtro_sub_col(), .lam_filtro_sub_alto(espec))))
+}
+
+#' Respuestas del filtro que caben siempre, y tope con filas delgadas (como una categórica de una lámina)
+#' @keywords internal
+.LAM_FILTRO_SUB_SIEMPRE <- 7L
+.LAM_FILTRO_SUB_TOPE <- 13L
+
+#' Ancho de cada lado (el filtro y su subpregunta) y alto que le queda a las filas del filtro bajo su enunciado
+#' @keywords internal
+.lam_filtro_sub_col <- function() (.std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der") - 0.6) / 2
+.lam_filtro_sub_alto <- function(espec) {
+  n <- .lam_panel_lineas(espec$pregunta_filtro %||% "", .lam_filtro_sub_col(), .std_pt("pregunta"))
+  .std_geom("contenido_y1") - .std_geom("zona_datos_y0") - 0.3 - 0.22 * (n - 1) - 0.55 - (if (isTRUE(espec$mostrar_respuestas)) 0.26 else 0)
+}
+
+#' Filas del filtro en su columna: alto de fila, grosor y columna de rótulos, que se ensancha antes de darse por vencida
+#' @return `list(fila, g, wlab)`, o `NULL` si los rótulos no entran.
+#' @keywords internal
+.lam_filtro_sub_filas <- function(f, col, alto, size = 12) {
+  k <- length(f$rotulos); fila <- min(.LAM_FILTRO_SUB_FILA_MAX, alto / k); g <- min(0.36, fila * 0.6)
+  corta <- min(2.5, col * 0.4)
+  if (k <= .LAM_FILTRO_SUB_SIEMPRE) return(list(fila = fila, g = g, wlab = corta))
+  if (k > .LAM_FILTRO_SUB_TOPE) return(NULL)
+  for (wlab in c(corta, col * 0.5)) {
+    if (max(.lam_barras_fila_rotulo(f$rotulos, wlab, size)) <= fila + 1e-6) return(list(fila = fila, g = g, wlab = wlab))
+  }
+  NULL
 }
 
 #' Alto que pide una batería de preguntas en el likert compacto: encabezado, filas con aire para las cifras chicas y leyenda
@@ -251,8 +282,8 @@
       # p194: el filtro en barras, las que habilitan en azul y el resto tenue; la llave las abraza.
       f2 <- f; f2$realce <- FALSE
       f2$colores <- stats::setNames(ifelse(f$rotulos %in% espec$habilita, azul, tenue), f$rotulos)
-      k <- length(f$rotulos); fila <- min(.LAM_FILTRO_SUB_FILA_MAX, (yf - y0 - 0.3) / k); g <- min(0.36, fila * 0.6)
-      .lam_barras_h(lz, f2, ml, y0, col - 0.45, wlab = min(2.5, col * 0.4), g = g, fila = fila, size = 12)
+      ff <- .lam_filtro_sub_filas(f, col, yf - y0 - 0.3); fila <- ff$fila; g <- ff$g
+      .lam_barras_h(lz, f2, ml, y0, col - 0.45, wlab = ff$wlab, g = g, fila = fila, size = 12)
       hab <- which(f$rotulos %in% espec$habilita)
       .lam_llave_a_titulo(lz, ml + col - 0.35, y0 + (min(hab) - 1) * fila + (fila - g) / 2,
                           y0 + (max(hab) - 1) * fila + (fila + g) / 2, xr, yt)
@@ -339,6 +370,7 @@
     y2t <- yt + h + 0.5
     y2 <- .lam_panel_titulo(lz, ml, y2t, ancho, espec$pregunta_sub, .lam_filtro_sub_base(espec)) + 0.05
     cajas <- list(c(ml, y1, ancho, y2t - 0.3 - y1), c(ml, y2, ancho, yf - y2))
+    sub_en <- c(ml, y2 + 0.2, ancho, yf - y2 - 0.4)
     # El conector va por el margen y llega al título de abajo por su izquierda: no pisa el texto.
     xc <- ml - 0.2
     .lam_caja(lz, xc, y2t - 0.3, t, 0.46, azul, nombre = "conector"); .lam_caja(lz, xc, y2t + 0.16 - t / 2, 0.15, t, azul, nombre = "conector")
@@ -347,13 +379,19 @@
     y1 <- .lam_panel_titulo(lz, ml, yt, col, espec$pregunta_filtro) + 0.05
     y2 <- .lam_panel_titulo(lz, xr, yt, col, espec$pregunta_sub, .lam_filtro_sub_base(espec)) + 0.05
     cajas <- list(c(ml, y1, col, yf - y1), c(xr, y2, col, yf - y2))
+    sub_en <- c(xr, y2 + 0.2, col, yf - y2 - 0.5)
     xt <- xr - 0.22; ym <- y1 + (yf - y1) / 2; ytt <- yt + 0.16
     .lam_caja(lz, ml + col + 0.05, ym - t / 2, xt - (ml + col + 0.05) + t, t, azul, nombre = "conector")
     .lam_caja(lz, xt, ytt, t, ym - ytt + t, azul, nombre = "conector")
     .lam_caja(lz, xt, ytt - t / 2, xr - 0.06 - xt, t, azul, nombre = "conector")
   }
+  # El dependiente con pieza nativa se dibuja igual que en la otra ruta: solo el lado que no la tiene va con su gráfico.
+  s <- espec$sub
+  nativo <- isTRUE(.lam_filtro_sub_cabe_sub(s)) && !.lam_filtro_sub_es_mapa(s) &&
+    (!identical(s$tipo, "escala") || NROW(s$filas) == 1L || sub_en[4] >= .lam_filtro_sub_alto_bateria(s))
+  if (nativo) .lam_filtro_sub_dibujar_sub(lz, s, sub_en[1], sub_en[2], sub_en[3], sub_en[4], rotulo = espec$rotulo)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:filtro_sub")
-  for (k in 1:2) {
+  for (k in if (nativo) 1L else 1:2) {
     p <- if (k == 1L) espec$plot_filtro else espec$plot_sub; cj <- cajas[[k]]
     doc <- officer::ph_with(doc, rvg::dml(ggobj = limpio(p), bg = "transparent", fonts = list(sans = .std_pt("fuente"))),
                             location = officer::ph_location(left = cj[1], top = cj[2], width = cj[3], height = max(0.5, cj[4]), newlabel = "filtro_sub:respaldo"))
