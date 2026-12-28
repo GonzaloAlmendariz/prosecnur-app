@@ -82,3 +82,22 @@ test_that("un texto en una forma sin nombre se compara igual y no detiene la com
   expect_equal(nrow(.lam_comparar_mazos(antes, antes, choques = FALSE)), 0L)
   expect_identical(.lam_comparar_mazos(antes, sin_nombre(TRUE), choques = FALSE)$hallazgo, "texto_perdido")
 })
+
+test_that("un cambio en las viñetas de una lámina de texto se informa, y un espacio duro no", {
+  # Se quitó "Conclusión: " de tres viñetas y la comparación terminó en verde: el cuerpo de la lámina se descartaba como si
+  # fuera el folio (2026-12-28).
+  mazo <- function(vinetas) {
+    out <- tempfile(fileext = ".pptx")
+    suppressMessages(suppressWarnings(reporte_ppt_plan(data = data.frame(p = c("a", "b")), path_ppt = out, mensajes_progreso = FALSE,
+      instrumento = list(survey = data.frame(name = "p", type = "select_one l", list_name = "l", label = "P"),
+                         choices = data.frame(list_name = "l", name = c("a", "b"), label = c("Sí", "No")), orders_list = NULL),
+      plan = list(p_slide_texto("Conclusiones", bullets = vinetas)))))
+    out
+  }
+  v <- c("Conclusión: la mitad conoce la misión.", "El 38 % la consulta."); a <- mazo(v)
+  expect_equal(nrow(.lam_comparar_mazos(a, a, choques = FALSE)), 0L)
+  r <- .lam_comparar_mazos(a, mazo(c("La mitad conoce la misión.", v[2])), choques = FALSE)
+  expect_identical(r$hallazgo, "texto_perdido"); expect_true(r$grave); expect_match(r$antes, v[1], fixed = TRUE)
+  duro <- .cmp_mazo(.cmp_t, function(x) { n <- xml2::xml_find_first(.cmp_formas(x, "premisa")[[1]], ".//a:t"); xml2::xml_set_text(n, sub(" ", "\u00a0", xml2::xml_text(n))) })
+  expect_equal(nrow(.lam_comparar_mazos(.cmp_mazo(.cmp_t), duro, choques = FALSE)), 0L)
+})
