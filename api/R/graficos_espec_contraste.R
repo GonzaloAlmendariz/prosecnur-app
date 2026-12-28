@@ -128,8 +128,7 @@
   sigla <- regmatches(x, regexec("\\(([[:upper:][:digit:]]{2,})\\)\\s*$", x))[[1]]
   if (length(sigla) == 2L) return(sigla[2])
   if (grepl("^[[:upper:][:digit:]]{2,}$", x)) return(x)
-  if (!grepl("[[:upper:]]", substring(x, 2))) x <- paste0(tolower(substr(x, 1, 1)), substring(x, 2))
-  x
+  .base_rotulo_minuscula(x)
 }
 
 #' «a, b y c» («pregrado e intercambio»)

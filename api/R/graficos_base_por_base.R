@@ -236,10 +236,13 @@
   list(els = els, nota = nota)
 }
 
-#' Primera letra en minúscula, salvo una sigla o un rótulo con otra mayúscula dentro ("Docentes" -> "docentes")
+#' Primera letra en minúscula ("Docentes" -> "docentes"), también delante de una sigla ("Docentes CENTRUM" -> "docentes CENTRUM")
+#'
+#' Una sigla al comienzo ("UNSA") o un nombre con mayúsculas propias ("Departamento Académico") queda como se escribió.
 #' @keywords internal
 .base_rotulo_minuscula <- function(x) {
-  x <- trimws(x)
-  if (grepl("^[[:upper:]]{2}", x) || grepl("[[:upper:]]", substring(x, 2))) return(x)
+  x <- trimws(x); pal <- strsplit(x, "\\s+")[[1]]
+  propia <- grepl("[[:upper:]]", pal) & !grepl("^[[:punct:]]*[[:upper:]][[:upper:][:digit:].&-]+[[:punct:]]*$", pal)
+  if (!length(pal) || any(propia[-1]) || grepl("[[:upper:]]", substring(pal[1], 2))) return(x)
   paste0(tolower(substr(x, 1, 1)), substring(x, 2))
 }
