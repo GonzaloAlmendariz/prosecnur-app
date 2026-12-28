@@ -45,7 +45,7 @@ test_that("un título de dos líneas con subtítulo baja la zona para que la cab
   uno <- "Las autoridades reúnen el mayor acuerdo"
   sub <- "¿Qué tan de acuerdo está con las siguientes afirmaciones sobre la gestión de la Unidad?"
   expect_gt(.lam_cabecera_desplazo(dos, sub), 0.2)
-  expect_identical(.lam_cabecera_desplazo(uno, sub), 0)   # con una línea el subtítulo termina hacia 1.25 in: hay aire
+  expect_lt(.lam_cabecera_desplazo(uno, sub), 0.1)   # con una línea el subtítulo termina hacia 1.35 in: casi no se mueve
   expect_identical(.lam_cabecera_desplazo(dos, NULL), 0)
   # La escala y la multilista no lo toman: planean sus partes con el alto que queda.
   op <- options(prosecnur.lam_desplazo_cabecera = 0.4); on.exit(options(op), add = TRUE)

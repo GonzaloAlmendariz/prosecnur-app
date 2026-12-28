@@ -400,9 +400,9 @@
     yc <- y0 + (i - 0.5) * h
     .lam_txt(lz, espec$publicos[i], ge$x - 0.1, .lam_y_centrada(yc, ge$size_rot), ge$wrot + 0.1, 0.32, ge$size_rot, azul, bold = TRUE, align = "right",
              nombre = "puntos:rotulo")
-    v <- espec$valores[[i]]; dy <- espec$desplazamientos[[i]]
-    for (z in seq_along(v)) .lam_marca(lz, espec$formas[i], px(v[z]), yc + dy[z] * h * 0.62, 0.09, espec$colores[i], nombre = "panorama:punto")
-    if (is.finite(espec$medianas[i])) .lam_caja(lz, px(espec$medianas[i]) - 0.015, yc - h * 0.36, 0.03, h * 0.72, azul, nombre = "panorama:mediana")
+    v <- espec$valores[[i]]; xm_ <- px(espec$medianas[i]); fi <- .panorama_fila(espec$desplazamientos[[i]], px(v), xm_, h, 0.09)
+    for (z in seq_along(v)) .lam_marca(lz, espec$formas[i], px(v[z]), yc + fi$dy[z], 0.09, espec$colores[i], nombre = "panorama:punto")
+    if (is.finite(xm_)) .lam_caja(lz, xm_ - .PANORAMA_MEDIANA / 2, yc - fi$media, .PANORAMA_MEDIANA, 2 * fi$media, azul, nombre = "panorama:mediana")
     .lam_txt(lz, espec$textos_mediana[i], xm - ge$w_med / 2, .lam_y_centrada(yc, 12), ge$w_med, 0.3, 12, azul, bold = TRUE, align = "center",
              nombre = "puntos:diferencia")
     if (!isFALSE(ge$con_bajo)) {

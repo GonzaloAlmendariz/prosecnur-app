@@ -50,7 +50,11 @@
     .lam_txt(lz, enc, x + M$relleno - 0.1, yt - 0.3, ws[1] - M$relleno + 0.1, 0.26, .std_pt("actor"), azul, bold = TRUE, nombre = paste0(nombre, ":tabla_encabezado"))
   xs <- x + cumsum(ws)[seq_len(k)]
   if (nl) {
-    for (j in seq_len(k)) .lam_caja(lz, xs[j] + 0.06, y, ws[j + 1L] - 0.12, M$franja, unname(espec$colores[[j]]), nombre = paste0(nombre, ":franja"), borde = NA)
+    disc <- attr(espec$colores, "hueco", exact = TRUE) %||% rep(FALSE, k)   # el de línea discontinua en el radar lleva la franja en tres trazos
+    for (j in seq_len(k)) {
+      w <- ws[j + 1L] - 0.12; n <- if (isTRUE(disc[j])) 3L else 1L; wt <- (w - 0.05 * (n - 1L)) / n
+      for (t in seq_len(n)) .lam_caja(lz, xs[j] + 0.06 + (t - 1) * (wt + 0.05), y, wt, M$franja, unname(espec$colores[[j]]), nombre = paste0(nombre, ":franja"), borde = NA)
+    }
     .lam_leyenda_panel(lz, yt + K * fila + M$sobre_leyenda, espec$grupos, unname(espec$colores), x + ancho / 2, x, x + ancho)
   }
   doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:", nombre, ":leyenda"))

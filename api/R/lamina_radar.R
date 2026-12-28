@@ -259,6 +259,7 @@
 .lam_laminas_radar <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL,
                                layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
+  espec$colores <- .lam_radar_colores_leyenda(espec$colores)   # dos públicos de color parecido se distinguen por su trazo
   espec$ante_leyenda <- ante   # para saber si la leyenda cabe en el antetítulo (lamina_antetitulo_leyenda.R)
   # G11: con 6 públicos o más (o si no cabe al costado) la tabla va debajo del radar o en la lámina siguiente.
   disp <- .lam_radar_disposicion(espec)

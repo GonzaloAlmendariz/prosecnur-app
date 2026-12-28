@@ -27,7 +27,7 @@
   for (k in unique(claves)) {
     ii <- idx[claves == k]
     texto <- if (con_actor) (f$grupo_titulo[ii[1]] %||% f$grupo_id[ii[1]]) else f$rotulo[ii[1]]
-    # Una fila marcada con `n_nota` (salto de cuestionario, lo decide quien compone: hoy la multilista) lleva su «N = 80»
+    # Una fila marcada con `n_nota` (salto de cuestionario: `.n_barra_marcar_filas` y, en la multilista, la base de toda la lámina) lleva su «N = 80»
     # en azul, encima del extremo derecho de su barra (G16, como la lámina de filtro: Gonzalo, 2026-10-29). No cuando la
     # barra ya dice sus respuestas («Respuestas por público»).
     n_de <- function(i) if (isTRUE(f$n_nota[i]) && !isTRUE(espec$mostrar_respuestas)) .n_barra_texto(.espec_casos(f)[i]) else NULL
@@ -136,7 +136,8 @@
   for (r in seq_along(plan$filas)) {
     x <- .leyenda_x_fila(plan$totales[r], centro, x0, x1)
     for (i in plan$filas[[r]]) {
-      .lam_caja(lz, x, y + 0.07, 0.15, 0.15, cols[i], nombre = "leyenda:cuadro")
+      if (.lam_color_hueco(cols, i)) .lam_caja(lz, x + 0.01, y + 0.08, 0.13, 0.13, .std_color("fondo"), nombre = "leyenda:cuadro", borde = cols[i], borde_pt = 1.75) else   # lamina_radar_trazos.R
+        .lam_caja(lz, x, y + 0.07, 0.15, 0.15, cols[i], nombre = "leyenda:cuadro")
       .lam_txt(lz, labels[i], x + 0.12, y, plan$anchos[i] + 0.3, 0.3, plan$size, .std_color("azul"), nombre = "leyenda:texto")
       x <- x + plan$items[i] + plan$gaps[r]
     }

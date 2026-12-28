@@ -129,3 +129,16 @@ test_that("la revisión reconoce los defectos que llegaron a los informes", {
   expect_match(con(function(f) { s <- f$nombre == "premisa"; f$w[s] <- 0.9; f }), "se parte en su cuadro", all = FALSE)            # "Administrativo / s"
   expect_match(con(function(f) { s <- f$nombre == "cifra_fuera"; f$y[s] <- f$y[s] - 0.12; f }), "más cerca de la barra de arriba", all = FALSE)   # nueve públicos
 })
+
+test_that("una afirmación de dos líneas comparada por públicos no pisa la cifra chica de la primera barra", {
+  # La afirmación encabeza la escala y crece hacia arriba: su segunda línea caía sobre la cifra (2026-12-28).
+  for (p in c(2L, 4L)) {
+    r <- .nor_correr(1L, p, largo = TRUE); f <- r$laminas[[length(r$laminas)]]; tema <- f[f$nombre == "premisa", ]
+    expect_identical(r$mal, character(0), info = p); expect_equal(nrow(tema), 1L)
+    lin <- .lam_lineas_tinta(tema$texto, tema$w, .std_pt("enunciado"), TRUE); expect_gte(lin, 2L)
+    fin <- tema$y + 0.05 + lin * .std_pt("enunciado") * 1.2 / 72
+    barra <- f[f$nombre == "segmento", ]; barra <- barra[barra$y == min(barra$y), ]
+    chica <- f[grepl("^[0-9]+%$", f$texto) & f$y + f$h <= min(barra$y) + 0.1 & f$x >= min(barra$x) - 0.4, ]
+    expect_gt(nrow(chica), 0L); expect_lte(fin, min(chica$y) + 0.06)
+  }
+})

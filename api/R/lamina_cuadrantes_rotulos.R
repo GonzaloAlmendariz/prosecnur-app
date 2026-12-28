@@ -31,7 +31,8 @@
 #'
 #' Hasta dos líneas en `wmax` in (2.4 con la lista, 3.2 sin ella). Pesan, en este orden: no pisar otro rótulo, un punto ni
 #' el rótulo de una línea de corte; quedar dentro del área; no ir tachado por una línea ni al otro lado de ella; que el punto más cercano sea el
-#' propio (o llevar guía); y la cercanía, con preferencia por la derecha.
+#' propio, también con guía (un nombre a 0.3 cm de otro punto se lee como suyo aunque una línea fina lo una con el propio);
+#' y la cercanía, con preferencia por la derecha.
 #' @return Lista por tema: caja (`l`, `t`, `w`, `h`), `align`, `choques` y, si va lejos, `guia` = c(x1, y1, x2, y2).
 #' @keywords internal
 .lam_cuadrantes_rotulos <- function(espec, px, py, xl, wl, yt, hy, size = 11, obstaculos = NULL, wmax = 2.4) {
@@ -39,11 +40,14 @@
   cortes <- obstaculos %||% list(c(xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24))   # los rótulos de las líneas ("Promedio 76%")
   cortes <- do.call(rbind, lapply(unname(cortes), function(o) c(o[1] + 0.1, o[2] + 0.04, o[1] + o[3] - 0.1, o[2] + o[4] - 0.04)))
   lx <- px(espec$cx); ly <- py(espec$cy)
-  toca <- function(L, x0, y0, x1, y1) L$x0 - m < x1 & x0 < L$x1 + m & L$y0 - m < y1 & y0 < L$y1 + m
+  toca <- function(L, x0, y0, x1, y1, mx = m) L$x0 - mx < x1 & x0 < L$x1 + mx & L$y0 - m < y1 & y0 < L$y1 + m
   med <- lapply(seq_len(n), function(i) {
     neg <- identical(espec$cuadrante[i], espec$destacado)   # los del destacado van en negrita y son más anchos
     # El cuadro deja 0.1 in de margen por lado y algo de holgura; el alto se mide en el ancho real del cuadro.
     w <- min(wmax, .lam_ancho_tinta(espec$temas[i], size, neg) + 0.4); lin <- .lam_lineas_tinta(espec$temas[i], w, size, neg)
+    # Un nombre partido ocupa lo que mide su línea más larga, no el ancho máximo: con el máximo no cabía junto a su punto
+    # y se alejaba o quedaba tachado por una línea de corte.
+    if (lin > 1L) while (w - 0.1 >= 1.2 && .lam_lineas_tinta(espec$temas[i], w - 0.1, size, neg) <= lin) w <- w - 0.1
     list(w = w, h = lin * size * 1.2 / 72 + 0.08, tw = if (lin > 1L) w - 0.2 else w - 0.4, th = lin * size * 1.2 / 72)
   })
   L <- lapply(seq_len(n), function(i) {
@@ -56,11 +60,11 @@
     }
     for (j in seq_len(NROW(cortes))) duro <- duro + toca(C, cortes[j, 1], cortes[j, 2], cortes[j, 3], cortes[j, 4])
     fuera <- C$x0 < xl - 0.02 | C$x1 > xl + wl + 0.02 | C$y0 < yt - 0.02 | C$y1 > yt + hy + 0.02
-    cruza <- (C$x0 < lx & lx < C$x1) + (C$y0 < ly & ly < C$y1)
+    cruza <- (C$x0 < lx & lx < C$x1) + (C$y0 - 0.02 < ly & ly < C$y1 + 0.02)   # pegado a la línea se lee subrayado
     # Al otro lado de una línea de corte, el nombre se lee en otro cuadrante que su punto.
     otro <- (sign((C$x0 + C$x1) / 2 - lx) * sign(X[i] - lx) < 0) + (sign((C$y0 + C$y1) / 2 - ly) * sign(Y[i] - ly) < 0)
     C$gx <- pmin(pmax(X[i], C$x0 - 0.03), C$x1 + 0.03); C$gy <- pmin(pmax(Y[i], C$y0), C$y1)   # donde termina la guía
-    C$duro <- duro; C$fijo <- 100 * duro + 60 * fuera + 30 * cruza + 45 * otro + ifelse(ajeno & !C$guia, 12, 0) + C$costo
+    C$duro <- duro; C$fijo <- 100 * duro + 60 * fuera + 30 * cruza + 80 * otro + ifelse(ajeno, ifelse(C$guia, 14, 12), 0) + C$costo
     if (any(C$guia)) {   # la guía no pasa sobre otro punto
       for (q in which(C$guia)) { b <- .lam_cuadrantes_borde(X[i], Y[i], C[q, ]); tt <- seq(0, 1, length.out = 12); gx <- X[i] + tt * (b[1] - X[i]); gy <- Y[i] + tt * (b[2] - Y[i])
         if (n > 1L && any(outer(gx, X[-i], "-")^2 + outer(gy, Y[-i], "-")^2 < (r + 0.03)^2)) C$fijo[q] <- C$fijo[q] + 40 }
@@ -77,18 +81,23 @@
   }
   # Cada lugar como lista de vectores: indexar un data.frame en cada vuelta tomaba casi todo el tiempo.
   P <- lapply(L, as.list)
+  pasos <- seq(0.1, 1, length.out = 12)   # la guía de cada lugar, por puntos: se mira contra los nombres ya puestos
+  G <- lapply(seq_len(n), function(i) list(x = X[i] + outer(P[[i]]$gx - X[i], pasos), y = Y[i] + outer(P[[i]]$gy - Y[i], pasos)))
   costo <- function(i, el) {   # costo de cada lugar de `i` con los demás ya puestos
     C <- P[[i]]; tot <- C$fijo; ch <- C$duro
-    for (j in seq_len(n)[-i]) if (!is.na(k <- el[j])) {
-      o <- P[[j]]; t <- toca(C, o$x0[k], o$y0[k], o$x1[k], o$y1[k]); tot <- tot + 100 * t; ch <- ch + t
-      if (o$guia[k]) tot <- tot + 50 * corta(c(X[j], Y[j], o$gx[k], o$gy[k]), C) + 40 * (C$guia & cruzan(X[i], Y[i], C$gx, C$gy, X[j], Y[j], o$gx[k], o$gy[k]))   # dos líneas guía que se cruzan
+    for (j in seq_len(n)[-i]) if (!is.na(k <- el[j])) {   # dos nombres en un renglón, a menos de 0.12 in, se leen como uno
+      o <- P[[j]]; t <- toca(C, o$x0[k], o$y0[k], o$x1[k], o$y1[k], 0.12); tot <- tot + 100 * t; ch <- ch + t
+      tot <- tot + 60 * (C$guia & rowSums(G[[i]]$x > o$x0[k] & G[[i]]$x < o$x1[k] & G[[i]]$y > o$y0[k] & G[[i]]$y < o$y1[k]) > 0)   # su guía sobre otro nombre
+      if (o$guia[k]) tot <- tot + 60 * corta(c(X[j], Y[j], o$gx[k], o$gy[k]), C) + 40 * (C$guia & cruzan(X[i], Y[i], C$gx, C$gy, X[j], Y[j], o$gx[k], o$gy[k]))   # dos líneas guía que se cruzan
     }
     list(tot = tot, ch = ch)
   }
   # Se ubican uno por uno y después se repasa cada rótulo con los demás en su sitio hasta que ninguno mejora. El primero
-  # condiciona a los demás: se prueban cuatro órdenes (los más rodeados primero, y por posición) y queda el de menor costo.
+  # condiciona a los demás: se prueban varios órdenes (los más rodeados primero, por posición y con cada uno de los más rodeados por delante) y
+  # queda el de menor costo.
   cerca <- vapply(seq_len(n), function(i) sum(sqrt((X - X[i])^2 + (Y - Y[i])^2) < 0.7), 0)
-  pruebas <- lapply(list(order(-cerca, Y), order(X), order(-X), order(Y)), function(orden) {
+  ordenes <- c(list(order(-cerca, Y), order(X), order(-X), order(Y), order(-Y)), lapply(utils::head(order(-cerca, Y), 6L), function(i) unique(c(i, order(-cerca, Y)))))
+  pruebas <- lapply(ordenes, function(orden) {
     el <- rep(NA_integer_, n)
     for (i in orden) el[i] <- which.min(costo(i, el)$tot)
     for (v in seq_len(8L)) { antes <- el; for (i in orden) el[i] <- which.min(costo(i, el)$tot); if (identical(antes, el)) break }

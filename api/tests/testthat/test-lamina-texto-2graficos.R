@@ -104,7 +104,7 @@ test_that("la lámina sale en nativo: gráficos en su ranura, texto en su column
     # El texto en su columna, con su filete.
     tx <- fs[fs$nombre == "narrativa:texto", ]
     expect_equal(nrow(tx), 1L)
-    expect_match(tx$texto, "52 %", fixed = TRUE)
+    expect_match(tx$texto, "52\u00a0%", fixed = TRUE)   # con espacio duro: el signo no pasa solo a otra línea
     expect_true(tx$x >= geo$texto$x - 0.01 && tx$x + tx$w <= geo$texto$x + geo$texto$w + 0.01)
     # La base: una sola, la de la lámina, en su pie (los dos gráficos comparten n); ninguna suelta junto a un gráfico.
     bases <- fs[grepl("^Base", fs$texto), ]

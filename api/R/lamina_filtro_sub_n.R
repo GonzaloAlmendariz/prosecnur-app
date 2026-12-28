@@ -33,7 +33,10 @@
   h <- size * 1.2 / 72 + 0.1; w <- max(1, .lam_ancho_tinta(texto, size, FALSE) + 0.3)
   l <- x_der - w + 0.1; t <- yb - h + 0.02   # la caja lleva 0,1 in de margen interno: la tinta acaba en el borde de la barra
   cajas <- if (length(lz$cajas) > desde) lz$cajas[(desde + 1L):length(lz$cajas)] else list()
-  pisa_de <- function(l) Filter(function(b) b[1] < l + w - 0.1 && b[3] > l + 0.1 && b[2] < t + h && b[4] > t && b[4] <= yb + 1e-6, cajas)
+  # Tinta contra tinta: la caja de una cifra también lleva 0,1 in de margen por lado. Contra el borde de la caja nunca
+  # quedaba libre y el N subía siempre, lejos de su barra (frecuencia por medio, 2026-12-28).
+  pisa_de <- function(l) Filter(function(b) { m <- if (b[3] - b[1] > 0.3) 0.1 else 0
+    b[1] + m < l + w - 0.1 && b[3] - m > l + 0.1 && b[2] < t + h && b[4] > t && b[4] <= yb + 1e-6 }, cajas)
   # Gonzalo, 2026-10-29: si una cifra sale justo al final, el N se corre a la izquierda a su misma altura, sin ir encima.
   for (i in 1:3) {
     pisa <- pisa_de(l); if (!length(pisa)) break

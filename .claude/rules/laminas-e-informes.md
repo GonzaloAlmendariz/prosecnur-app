@@ -15,6 +15,8 @@ paths:
 
 **Composición.** Cada pieza se ubica desde el borde medido de su vecina, no desde una constante. El texto se mide con `.lam_lineas_tinta()`. Ninguna cifra ni categoría se pierde. En una lámina de escala, cuando algo no cabe cede el aire y después se parte la lámina: la letra no baja y el grosor lo fija el número de barras (ADR 0164). En las demás, primero más ancho, luego la letra hasta su mínimo, después otra forma con los mismos datos y al final otra lámina con el mismo eje; un tope de cantidad no la manda al gráfico de respaldo (ADR 0165).
 
+**Varios públicos y varias bases.** El color de un público es el mismo en todo el informe; en el radar, si dos se parecen, el segundo va con línea discontinua. El pie dice la base mayor, y la fila que contestó bastante menos gente que las demás de su público lleva su "N = ". La pregunta que comparten dos gráficos de una lámina se escribe una vez.
+
 **Cambio en el motor.** Antes de proponerlo, `Rscript api/scripts/comparar_informes_ppt.R` genera los informes con las dos versiones y termina con código 1 si se pierde una cifra o un texto.
 
 **Estilo aprobado por Gonzalo:**

@@ -38,6 +38,8 @@
     x_act <- L$x_premisa; w_act <- max(1.3, max(.lam_ancho_tinta(actores, .std_pt("actor"), TRUE), 0) + 0.35)
     w_bar <- w_bar + (x_bar - (L$x_premisa + w_act + 0.2)); x_bar <- L$x_premisa + w_act + 0.2
   }
+  # La afirmación que encabeza crece hacia arriba: con dos líneas, la segunda pisaba la cifra chica de la primera barra (2026-12-28).
+  tema_w <- L$x_top_two_box - L$x_premisa - 0.2; tema_sobre <- if (un_tema) (max(1L, .lam_lineas_tinta(premisas[[1]]$texto %||% "", tema_w, .std_pt("enunciado"), !isFALSE(premisas[[1]]$negrita))) - 1L) * .std_pt("enunciado") * 1.2 / 72 else 0
   con_n <- isTRUE(espec$mostrar_respuestas); hay_chica <- con_n && .lam_base_chica(espec)
   lineas <- function(a) if (.lam_ancho_tinta(a, .std_pt("actor"), TRUE) <= w_act - 0.2) 1L else max(1L, .lam_lineas_tinta(a, w_act, .std_pt("actor"), TRUE))
   lado <- function(fl) {   # paso mínimo de una barra por lo que lleva al lado: público, sus respuestas y los casos bajo la cifra
@@ -49,7 +51,7 @@
     chica = vapply(p$filas, function(fl) !is.null(fl$n) || .lam_tiene_peq(.lam_escala_seg(espec, fl$i), w_bar), TRUE),
     lab = max(vapply(p$filas, lado, 0))))
   list(x_premisa = L$x_premisa, wp = wp, x_act = x_act, w_act = w_act, x_bar = x_bar, w_bar = w_bar, x_box = L$x_top_two_box, cb = cb,
-       un_tema = un_tema, con_n = con_n, hay_chica = hay_chica, lineas = lineas, temas = temas)
+       un_tema = un_tema, tema_w = tema_w, tema_sobre = tema_sobre, con_n = con_n, hay_chica = hay_chica, lineas = lineas, temas = temas)
 }
 
 #' Ancho del rótulo del público (in): el del estándar o, si una palabra no cabe en él, lo que mida esa palabra
@@ -74,7 +76,7 @@
   rb <- lapply(seq_len(m), function(k) list(titulo_alto = .lam_multilista_alto_titulo(bloques[[k]]), con_box = length(medidas[[k]]$cb$cols) > 0L,
                                             leyenda_filas = if (unica || k == m) 0L else filas_ley[k], temas = medidas[[k]]$temas))
   y0 <- .std_geom("zona_datos_y0") + (if (hay_titulo(bloques[[1]])) 0 else 0.1)
-  y0 <- max(y0, .lam_escala_y_bajo_titulo(if (medidas[[1]]$un_tema) 0.08 + .std_comp("escala", "rotulo_box_sobre") else .std_rep("bajo_cabecera")))
+  y0 <- max(y0, .lam_escala_y_bajo_titulo(if (medidas[[1]]$un_tema) 0.08 + .std_comp("escala", "rotulo_box_sobre") else .std_rep("bajo_cabecera"))) + medidas[[1]]$tema_sobre
   rep <- .lam_reparto_decidir(rb, y0, .lam_piso_leyenda(filas_ley[m]), comprime = .std_evitar_cont())
   # Más de seis barras no se aprietan: la lámina se parte (la de una sola afirmación por públicos admite nueve).
   temas <- unlist(lapply(rb, `[[`, "temas"), recursive = FALSE); nb <- sum(vapply(temas, `[[`, 0, "nf"))
@@ -181,7 +183,7 @@
     }
     if (med$un_tema) {
       if (nzchar(p$texto %||% "") && !.lam_mismo_texto_alguno(p$texto, titulo_lamina))
-        .lam_txt(lz, p$texto, x_txt, r$y_base - sobre, med$x_box - x_txt - 0.2, 0.3, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa")
+        .lam_txt(lz, p$texto, x_txt, r$y_base - sobre - med$tema_sobre, med$tema_w, 0.3 + med$tema_sobre, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa")
     } else {
       w <- .lam_premisa_ancho_de(p, med$wp); hp <- .lam_alto_premisa_txt(p$texto, w, p$negrita); hn <- .lam_premisa_alto(p, med$wp)
       .lam_txt(lz, p$texto, x_txt, t$y + (t$alto - hn) / 2, w, hp, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa",

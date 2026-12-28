@@ -94,7 +94,8 @@
                 '<a:latin typeface="', fuente, '"/><a:ea typeface="', fuente, '"/><a:cs typeface="', fuente, '"/></a:rPr>')
   # Un "\n" es un salto de verdad también en un cuadro que parte el texto: dentro de <a:t> PowerPoint y LibreOffice lo
   # leen como un espacio y el texto de la lámina perdía sus saltos (prueba con Acreditación, 2026-12-20).
-  corridas <- unlist(lapply(strsplit(gsub("\r\n?", "\n", as.character(s)), "\n", fixed = TRUE), function(x) if (length(x)) x else ""),
+  s <- .texto_espacio_duro(as.character(s))   # en todo texto de la lámina la cifra no se separa de su "%" (texto_espacio_duro.R)
+  corridas <- unlist(lapply(strsplit(gsub("\r\n?", "\n", s), "\n", fixed = TRUE), function(x) if (length(x)) x else ""),
                      use.names = FALSE)
   if (!length(corridas)) corridas <- ""
   cuerpo <- paste0('<a:r>', rpr, '<a:t>', .lam_xml_esc(corridas), '</a:t></a:r>', collapse = paste0('<a:br>', rpr, '</a:br>'))
@@ -123,7 +124,7 @@
   # Un salto de línea dentro de un tramo es un salto de verdad (<a:br>), con el formato de su tramo; el formato se arma
   # directo y no se recorta con un regex (que no cruzaba el «\n» y anidaba un run dentro de otro: verificador de N7).
   runs <- vapply(tramos, function(tr) {
-    texto <- as.character(tr[[1]]); negrita <- isTRUE(tr[[2]])
+    texto <- .texto_espacio_duro(as.character(tr[[1]])); negrita <- isTRUE(tr[[2]])
     partes <- strsplit(texto, "\n", fixed = TRUE)[[1]]
     if (!length(partes)) partes <- ""
     if (endsWith(texto, "\n")) partes <- c(partes, "")                       # «Uno.\n» guarda su salto

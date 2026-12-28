@@ -14,19 +14,31 @@ source("setup-load-all.R")
   suppressMessages(reporte_instrumento(x))
 }
 
-test_that("dos bases con el mismo nombre se nombran por los grupos de su cruce, sin los excluidos", {
-  set.seed(4)
-  est <- data.frame(q1 = sample(as.character(1:5), 125, TRUE), pub = c(rep(c("2", "1"), c(40, 80)), rep(NA, 5)), stringsAsFactors = FALSE)
-  doc <- data.frame(q1 = sample(as.character(1:5), 90, TRUE), pub = rep(c("3", "2"), c(60, 30)), stringsAsFactors = FALSE)
+.dm_pie <- function(est, doc, excluir) {
   graf <- function(src, excluir = NULL) .rebuild_graf(list(graficador = "p_barras_multiapiladas",
     args = c(list(modo = "cruce", var = paste0(src, "$q1"), cruces = paste0(src, "$pub")), if (length(excluir)) list(excluir_grupos = excluir))))
   withr::local_options(prosecnur.rotulos_base = list(est = "Encuesta de medios", doc = "Encuesta de medios"))
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(
     data = list(est = est, doc = doc), instrumento = list(est = .dm_inst(), doc = .dm_inst()), mensajes_progreso = FALSE, path_ppt = out,
-    plan = p_plan(slides = list(p_slide_2_graficos(graf("est"), graf("doc", list("2")), titulo = "Reglamentos"))))))
-  txt <- paste(xml2::xml_text(xml2::xml_find_all(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")), "//a:t")), collapse = " ")
-  expect_match(txt, "Base: 120 estudiantes de pregrado y posgrado y 60 docentes (sin estudiantes de posgrado)", fixed = TRUE)
-  expect_false(grepl("Excluye el grupo", txt, fixed = TRUE))   # la exclusión va pegada a su lado, no a toda la lámina
+    plan = p_plan(slides = list(p_slide_2_graficos(graf("est"), graf("doc", excluir), titulo = "Reglamentos"))))))
+  paste(xml2::xml_text(xml2::xml_find_all(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")), "//a:t")), collapse = " ")
+}
+.dm_doc <- function() data.frame(q1 = rep(as.character(1:5), 18), pub = rep(c("3", "2"), c(60, 30)), stringsAsFactors = FALSE)
+
+test_that("dos bases con el mismo nombre se nombran por los grupos de su cruce, sin los excluidos", {
+  est <- data.frame(q1 = rep(as.character(1:5), 25), pub = c(rep(c("2", "1"), c(40, 80)), rep(NA, 5)), stringsAsFactors = FALSE)
+  txt <- .dm_pie(est, .dm_doc(), list("2"))
+  # El otro gráfico muestra a los estudiantes de posgrado: decir "sin estudiantes de posgrado" contradecía la misma frase
+  # (DCI, lámina 77, 2026-12-28).
+  expect_match(txt, "Base: 120 estudiantes de pregrado y posgrado y 60 docentes", fixed = TRUE)
+  expect_false(grepl("(sin ", txt, fixed = TRUE))
+  expect_false(grepl("Excluye el grupo", txt, fixed = TRUE))
   expect_false(grepl("Encuesta de medios", txt, fixed = TRUE))
+})
+
+test_that("si ningún gráfico de la lámina muestra al grupo excluido, el pie lo dice", {
+  est <- data.frame(q1 = rep(as.character(1:5), 16), pub = "1", stringsAsFactors = FALSE)
+  txt <- .dm_pie(est, .dm_doc(), list("2"))
+  expect_match(txt, "60 docentes (sin estudiantes de posgrado)", fixed = TRUE)
 })

@@ -157,7 +157,7 @@
   # Misma cuenta que `.lam_titulo`: el subtítulo baja lo que miden las líneas de más del título.
   pt <- .lam_titulo_pt(titulo); g_ <- .std_geom
   baja <- (max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), 10.4, pt, TRUE)) - 1L) * pt * 1.2 / 72
-  y_sub <- g_("titulo_y") + 0.55 + baja; y_enc <- g_("zona_datos_y0") - 0.25
+  y_sub <- g_("titulo_y") + 0.55 + baja + .lam_subtitulo_aire(titulo, sub); y_enc <- g_("zona_datos_y0") - 0.25
   if (y_sub + 0.32 <= y_enc || y_enc + 0.26 <= y_sub) return(x)   # no comparten franja
   fin_sub <- .std_geom("margen_izq") + 0.1 + max(.lam_ancho_tinta(as.character(sub)[1], 12.5))
   max(x, fin_sub + 0.3)

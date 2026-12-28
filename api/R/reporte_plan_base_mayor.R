@@ -22,3 +22,16 @@
   if (all(is.na(n))) return(refs[1])
   refs[which.max(n)]
 }
+
+#' Las preguntas de un gráfico para la base de una lámina de varios gráficos: `var` o, si compara varias, `vars` y las de
+#' sus bloques
+#'
+#' Solo se miraba `var`: un gráfico de públicos (`vars`, una pregunta por base) no aportaba ninguno y el pie nombraba solo a
+#' los del primer gráfico (láminas de dos gráficos, 2026-12-28).
+#' @keywords internal
+.base_vars_de_elemento <- function(el) {
+  v <- as.character(el[["var"]] %||% "")[1]   # con `$`, un elemento sin `var` devolvía el primero de sus `vars`
+  if (!is.na(v) && nzchar(trimws(v))) return(v)
+  v <- as.character(unlist(c(el[["vars"]], lapply(el$bloques, function(b) c(b[["var"]], b[["vars"]]))), use.names = FALSE))
+  unique(v[!is.na(v) & nzchar(trimws(v))])
+}

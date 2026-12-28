@@ -45,9 +45,11 @@
     tx <- f[f$tipo == "texto", , drop = FALSE]; seg <- f[f$nombre == "segmento", , drop = FALSE]
     titulo <- tx$texto[tx$nombre == "Titulo lamina"][1]
     if (is.na(titulo)) titulo <- if (nrow(tx)) tx$texto[which.max(tx$pt)] else ""
-    # El folio cambia cuando una lámina se parte: no es una cifra del informe.
-    tx <- tx[!(grepl("folio|numero|slide", tx$nombre, ignore.case = TRUE) | (tx$y >= 6.95 & grepl("^[0-9]+$", trimws(tx$texto)))), , drop = FALSE]
+    # El folio cambia cuando una lámina se parte: no es una cifra del informe. Se busca por su nombre entero: con "slide" a
+    # secas salía también el cuerpo de la lámina de texto ("prosecnur:text_slide:text") y no se comparaban sus viñetas.
+    tx <- tx[!(grepl("folio|numero|slide ?num", tx$nombre, ignore.case = TRUE) | (tx$y >= 6.95 & grepl("^[0-9]+$", trimws(tx$texto)))), , drop = FALSE]
     todo <- rbind(tx[tx$nombre != "Titulo lamina", c("nombre", "texto", "pt")], .lam_cmp_celdas(x))
+    todo$texto <- gsub("\u00a0", " ", todo$texto, fixed = TRUE)   # un espacio duro no es otro texto
     es_cifra <- grepl("^[0-9][0-9.,]*\\s*%?( de [0-9]+)?$", trimws(todo$texto))
     # Sin rol: las formas de rvg y las que la plantilla dejó sin nombre.
     con_rol <- todo[!is.na(todo$pt) & !is.na(todo$nombre) & nzchar(trimws(todo$nombre)) & !grepl("^(tx|pg|rc|pt|ln|pl)[0-9]+$", todo$nombre), , drop = FALSE]
@@ -82,7 +84,7 @@
     falta <- names(ca)[as.integer(ca) > ifelse(is.na(cd[names(ca)]), 0L, as.integer(cd[names(ca)]))]
     if (length(falta)) anotar("cifra_perdida", tit, paste(falta, collapse = ", "), "")
     # Un texto se busca sin espacios ni saltos: partirlo en otra línea no es perderlo.
-    junto <- function(x) gsub("\\s+", "", x); ta <- unique(unlist(a$textos)); falta <- ta[!junto(ta) %in% junto(unlist(d$textos))]
+    junto <- function(x) gsub("\\s+", "", x); ta <- unique(unlist(a$textos)); falta <- ta[!junto(ta) %in% junto(c(unlist(d$textos), d$titulo))]
     if (length(falta)) anotar("texto_perdido", tit, paste(falta, collapse = " | "), "")
     ga <- menor(a$grosor_min); gd <- menor(d$grosor_min)
     if (!is.na(gd) && gd < minimo_cm - 0.01 && (is.na(ga) || gd < ga - 0.01)) anotar("barra_bajo_minimo", tit, cm(ga), cm(gd)) else

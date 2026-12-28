@@ -60,7 +60,7 @@ test_that("G1: la portada de plantilla pone «Informe consolidado» a 20 pt", {
   expect_identical(.lam_portada_rotulo_plantilla_pt(), 20)
 })
 
-test_that("G16: «N = 77» en cursiva, alineado al extremo derecho de la barra y encima; sube si una cifra chica ocupa su lugar", {
+test_that("G16: «N = 77» en cursiva, alineado al extremo derecho de la barra y encima; con una cifra chica en su lugar se corre a la izquierda y solo sube si no hay sitio", {
   expect_identical(.lam_filtro_sub_n_texto(list(n_sub = 77)), "N = 77")
   expect_identical(.lam_filtro_sub_n_texto(list(n_sub = 1234)), "N = 1,234")
   expect_null(.lam_filtro_sub_n_texto(list(n_sub = NA)))
@@ -74,7 +74,11 @@ test_that("G16: «N = 77» en cursiva, alineado al extremo derecho de la barra y
   lz2 <- .lam_lienzo()
   .lam_registrar(lz2, "<p:sp/>", 9.5, 3.72, 0.64, 0.22)   # una cifra chica sobre el último segmento
   .lam_n_encima_barra(lz2, "N = 77", x_der = 10, yb = 4, desde = 0L)
-  expect_lte(lz2$cajas[[2]][4], 3.72 + 1e-9)
+  # Gonzalo, 2026-10-29: a la izquierda de la cifra y a su misma altura (la tinta va 0.1 in dentro de cada caja).
+  expect_equal(lz2$cajas[[2]][2], b[2]); expect_lte(lz2$cajas[[2]][3] - 0.1, 9.6)
+  lz3 <- .lam_lienzo(); for (x in seq(6, 9.5, 0.5)) .lam_registrar(lz3, "<p:sp/>", x, 3.72, 0.64, 0.22)   # cifras a todo lo largo
+  .lam_n_encima_barra(lz3, "N = 77", x_der = 10, yb = 4, desde = 0L)
+  expect_lte(lz3$cajas[[9]][4], 3.72 + 1e-9)
 })
 
 test_that("G15/G16 de punta a punta: la dicotomía partida con escala debajo sale sin llave y con «N = n» sobre la barra dependiente", {

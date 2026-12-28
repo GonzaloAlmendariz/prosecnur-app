@@ -58,7 +58,24 @@
   s <- trimws(as.character(sub %||% "")[1])
   if (is.na(s) || !nzchar(s)) return(yt + 0.06 + 0.05 + nt * tp * 1.2 / 72)
   ns <- max(1L, .lam_lineas_tinta(s, 10.4, .std_pt("subtitulo"), FALSE))
-  yt + 0.55 + (nt - 1L) * tp * 1.2 / 72 + 0.05 + ns * .std_pt("subtitulo") * 1.2 / 72
+  yt + 0.55 + (nt - 1L) * tp * 1.2 / 72 + 0.05 + ns * .std_pt("subtitulo") * 1.2 / 72 + .lam_subtitulo_aire(t, s)
+}
+
+#' Lo que baja el subtítulo para no quedar pegado al título (pulgadas)
+#'
+#' El título de dos líneas sube `titulo_sube_dos_lineas` y por eso deja aire sobre su subtítulo. El de una línea no sube y el
+#' subtítulo quedaba a 0.09 in, casi tocando su última línea (revisión de aspecto de dos informes, 2026-12-28). Con una línea,
+#' el subtítulo baja lo mismo que sube el otro, sin entrar en la zona de datos. Con tres líneas o más no se separa: la zona ya
+#' baja con el título y ese aire saldría del gráfico (barra más delgada y letra más chica en el catálogo con textos largos).
+#' @keywords internal
+.lam_subtitulo_aire <- function(titulo, sub) {
+  s <- trimws(as.character(sub %||% "")[1]); if (is.na(s) || !nzchar(s)) return(0)
+  t <- trimws(as.character(titulo %||% "")[1]); if (is.na(t)) t <- ""
+  n <- max(1L, .lam_lineas_tinta(t, 10.4, .lam_titulo_pt(t), TRUE))
+  if (n >= 2L) return(0)
+  yt <- .std_valor("ppt", "geometria", "titulo_y"); pt <- .std_pt("subtitulo")
+  fondo <- yt + 0.6 + max(1L, .lam_lineas_tinta(s, 10.4, pt, FALSE)) * pt * 1.2 / 72
+  max(0, min(.std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0, .std_valor("ppt", "geometria", "zona_datos_y0") - fondo))
 }
 
 

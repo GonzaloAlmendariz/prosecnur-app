@@ -228,7 +228,8 @@ test_that("con actores «N respuestas» no sale por defecto (N3b) y sí con most
   )
   .txt <- function(out) unlist(lapply(seq_along(.pptx_slide_paths(out)), function(i) .mlt_textos(.mlt_xml(out, i))))
   textos <- .txt(.mlt_generar(bloques = bloques, data = data, inst = inst))
-  expect_false(any(grepl("^N = ", textos)))
+  # La fila que contestó menos gente que las demás de su público lleva su N; las otras tres, no (2026-12-28).
+  expect_identical(grep("^N = ", textos, value = TRUE), "N = 80")
   expect_false(any(grepl(" respuestas$", textos)))   # N3b: apagado por defecto
   textos <- .txt(.mlt_generar(bloques = bloques, data = data, inst = inst, mostrar_respuestas = TRUE))
   expect_true("80 respuestas" %in% textos)

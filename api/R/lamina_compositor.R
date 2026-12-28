@@ -31,14 +31,15 @@
   # (`titulo_sube_dos_lineas`, la revisora lo subió entre 3 y 14 pt). Con antetítulo no sube: lo pisaría.
   sin_ante <- !length(leyenda) && !(!is.null(ante) && nzchar(ante))
   sube <- if (n_lin == 2L && sin_ante) .std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0 else 0
+  aire_sub <- .lam_subtitulo_aire(titulo, sub)   # lamina_titulo_alto.R
   if (hay_rotulo) {   # con tres líneas o más, la barra llega al fin del título
-    alto_barra <- max(if (is.null(sub)) 0.72 else 0.98, if (n_lin >= 3L) 0.23 + n_lin * tpt * 1.2 / 72 else 0)
+    alto_barra <- max(if (is.null(sub)) 0.72 else 0.98 + aire_sub, if (n_lin >= 3L) 0.23 + n_lin * tpt * 1.2 / 72 else 0)
     .lam_caja(lz, ml0, yt - 0.12, 0.05, alto_barra, .std_color("azul"), nombre = "titulo:barra")
   }
   .lam_txt(lz, titulo, ml, yt + 0.06 - sube, 10.4, 0.5, tpt, .lam_titulo_color(), bold = TRUE, nombre = "Titulo lamina")   # lamina_titulo_color.R
   # P8: un título de dos o más líneas empuja el subtítulo lo que miden las líneas de más (lamina_titulo_alto.R).
   baja <- (n_lin - 1L) * tpt * 1.2 / 72
-  if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja, 10.4, 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
+  if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja + aire_sub, 10.4, 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
   .lam_agrupar(doc, lz, nombre = "prosecnur:titulo")
 }
 
@@ -518,15 +519,18 @@
   como_texto <- function(x) if (inherits(x, "ppt_element_text")) x$text else if (is.character(x)) x else NULL
   base <- como_texto(slots$base)
   migrada <- .base_por_grafico_migrada(slide)
+  mostrados <- lapply(ps, function(p) as.character(attr(p, "pulso_espec")$filas$rotulo))
+  els_base <- .base_exclusiones_de_lamina(els, mostrados)$els   # la exclusión de un panel que el otro muestra no es de la lámina
   # Población migrada: el panel nativo no lleva la base de su gráfico, así que el pie nombra la de cada uno (la nota
   # al pie que le puso `.base_por_grafico_si`), sin repetir la misma.
   if (is.null(base) && migrada) base <- paste(.lam_bases_sin_repetir(unlist(lapply(els, function(el) el$overrides$nota_pie))), collapse = ". ")
-  if (is.null(base)) base <- base_auto(els = els, sufijo_auto = presets$base$args$sufijo_auto %||% NULL,
+  if (is.null(base)) base <- base_auto(els = els_base, sufijo_auto = presets$base$args$sufijo_auto %||% NULL,
                                         formato = presets$base$args$formato %||% "Base: %s")
   nota <- como_texto(slots$right_text)
   if ((is.null(nota) || !nzchar(trimws(nota[1]))) && !migrada) {
     nota <- nota_de(ps[[1]], els[[1]]$overrides$nota_pie %||% els[[1]]$nota_pie %||%
                       nota_de(ps[[2]], els[[2]]$overrides$nota_pie %||% els[[2]]$nota_pie %||% NULL))
+    nota <- .base_exclusiones_de_lamina(els, mostrados, nota)$nota
   }
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
   if (grepl("(sin ", texto(base) %||% "", fixed = TRUE)) nota <- sub("Excluye (el|los) grupos? [^.]*\\.?", "", texto(nota) %||% "")   # ya va pegada a su lado (.base_rotulo_de_elemento)

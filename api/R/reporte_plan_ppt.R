@@ -3148,8 +3148,7 @@ reporte_ppt_plan <- function(
     refs <- character(0); rotulos <- list(); filtros_ref <- list()
     for (el in els) {
       if (!inherits(el, "ppt_element")) next
-      ref <- tryCatch({
-        v <- as.character(el$var %||% "")[1]
+      for (v in .base_vars_de_elemento(el)) { ref <- tryCatch({   # todas las preguntas del gráfico: cada una puede ser de otro público
         if (is.na(v) || !nzchar(trimws(v))) NA_character_
         else if (grepl("$", v, fixed = TRUE)) v
         else {
@@ -3162,7 +3161,7 @@ reporte_ppt_plan <- function(
         rot <- .base_rotulo_de_elemento(el, ref, .tab_freq, presets, instrument_sources[[sub("\\$.*$", "", ref)]])   # graficos_base_por_base.R
         if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
         if (is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, ref)   # lo que el gráfico muestra
-      }
+      } }
     }
     refs <- unique(refs)
     srcs <- unique(vapply(refs, function(r) {
@@ -6977,7 +6976,7 @@ reporte_ppt_plan <- function(
         .plan_input_abort("La plantilla NO tiene layout requerido para `top_two_box`: 'Title and Content' o 'General Objective'.")
       }
 
-      if (!isTRUE(solo_lista) && !identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_top_two_box_cabe(slots)) doc <- .lam_laminas_top_two_box(doc, slots, folio = length(doc) + 1L, ante = (slide$meta %||% list())$antetitulo %||% "Cómo leer este informe", layout = contract$layout, master = master, por_lamina = .add_partner_footer_logo)$doc
+      if (!isTRUE(solo_lista) && !identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_top_two_box_cabe(slots)) doc <- .lam_laminas_top_two_box(doc, slots, env = env_diapos, folio = length(doc) + 1L, ante = (slide$meta %||% list())$antetitulo %||% "Cómo leer este informe", layout = contract$layout, master = master, por_lamina = .add_partner_footer_logo)$doc
       if (!isTRUE(solo_lista) && (identical((slide$meta %||% list())$motor_nativo, FALSE) || !.lam_top_two_box_cabe(slots))) {
         doc <- .add_slide_strict(doc, contract$layout)
 
@@ -7131,33 +7130,8 @@ reporte_ppt_plan <- function(
         body_size <- suppressWarnings(as.numeric(base_args$size_cuerpo_slide %||% 14)[1])
         if (!is.finite(body_size) || is.na(body_size) || body_size <= 0) body_size <- 14
 
-        if (!is.null(title_slide) && nzchar(trimws(as.character(title_slide)[1]))) {
-          title_value <- officer::fpar(
-            officer::ftext(
-              as.character(title_slide)[1],
-              prop = officer::fp_text(
-                color = base_args$color_titulo_slide %||% .std_color("coral"),
-                font.size = title_size,
-                bold = TRUE,
-                font.family = font_family
-              )
-            ),
-            fp_p = officer::fp_par(text.align = "left", line_spacing = 1)
-          )
-          # R7: el placeholder de este layout vive a 0.57 cm del borde. Si queda
-          # bajo el piso se emite por coordenadas; si ya cumple, `NULL` y sigue
-          # la via del placeholder. Ver `reporte_ppt_titulo_piso.R`.
-          loc_piso <- .ppt_titulo_loc_con_piso(
-            doc, contract$layout, contract$slots$title
-          )
-          if (is.null(loc_piso)) {
-            doc <- .ph_with_strict(doc, title_value, contract$slots$title)
-          } else {
-            doc <- officer::ph_with(doc, value = title_value, location = loc_piso)
-          }
-        } else {
-          .plan_input_abort("text_slide requiere `title` no vacío.")
-        }
+        if (is.null(title_slide) || !nzchar(trimws(as.character(title_slide)[1]))) .plan_input_abort("text_slide requiere `title` no vacío.")
+        doc <- .lam_texto_marco(doc, title_slide, ante = slide$meta$antetitulo, pt = title_size)   # lamina_texto.R
 
         if (is.null(txt) || !nzchar(trimws(as.character(txt)[1]))) txt <- " "
         # Multilinea y a la IZQUIERDA. El cuerpo se emitia en un solo run, donde
@@ -7166,7 +7140,7 @@ reporte_ppt_plan <- function(
         # correspondiente.• Los porcentajes están redondeados...». Y justificado
         # cuando el resto del mazo, y el entregable aprobado, van a la izquierda.
         body_value <- .ppt_fpar_multilinea(
-          as.character(txt)[1],
+          .texto_espacio_duro(as.character(txt)[1]),
           prop = officer::fp_text(
             color = base_args$color_nota_pie %||% .std_color("azul"),
             font.size = body_size,
@@ -7176,7 +7150,7 @@ reporte_ppt_plan <- function(
           align = as.character(.style_value(slide$style %||% list(), "text_align", "left"))[1]
         )
 
-        doc <- .ppt_texto_cuerpo(doc, body_value, contract$slots$text, .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
+        doc <- .ppt_texto_cuerpo(doc, body_value, .lam_texto_cuerpo_lugar(contract$slots$text, title_slide, title_size), .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
       }
 
       # Diagrama opcional bajo el texto (`reporte_ppt_numero_respuestas.R`):
