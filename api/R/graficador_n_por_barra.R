@@ -245,3 +245,26 @@
   out[!is.finite(out)] <- NA_real_
   out
 }
+
+
+#' Las filas de una escala que llevan su N: las de una pregunta que contesto bastante menos gente que las demas
+#'
+#' "Frecuencia de uso de cada medio" la responde solo quien usa ese medio: cada fila tiene su base y el pie decia una sola,
+#' la mayor (DCI, lamina 15, 2026-12-28). La base de un publico es el mayor numero de casos entre sus filas, igual que en
+#' el pie. Se anota desde 5 % de diferencia: por debajo es falta de respuesta y no un salto del cuestionario.
+#'
+#' No se anota si las filas son los grupos de una misma pregunta (un cruce): ahi cada N es el tamano del grupo.
+#' @param filas `espec$filas` de `preparar_escala()`. Con publicos por afirmacion (`grupo_id`), el publico es el rotulo de la
+#'   fila; sin ellos, la base de su pregunta (`ref`).
+#' @return `filas`, con `n_nota` si alguna procede.
+#' @keywords internal
+.n_barra_marcar_filas <- function(filas) {
+  if (nrow(filas) < 2L || any(filas$es_total %in% TRUE)) return(filas)
+  con_publico <- !anyNA(filas$grupo_id); ref <- filas$ref
+  if (!con_publico && (is.null(ref) || anyNA(ref) || anyDuplicated(ref))) return(filas)
+  publico <- if (con_publico) filas$rotulo else ifelse(grepl("$", ref, fixed = TRUE), sub("\\$.*$", "", ref), "-")
+  n <- .espec_casos(filas); base <- .n_barra_base_por_publico(n, publico)
+  nota <- vapply(seq_along(n), function(i) .n_barra_procede(n[i], base[i], max(.N_BARRA_TOLERANCIA, 0.05 * base[i])), TRUE)
+  if (any(nota)) filas$n_nota <- nota
+  filas
+}

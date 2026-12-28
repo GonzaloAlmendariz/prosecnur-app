@@ -27,7 +27,7 @@
   for (k in unique(claves)) {
     ii <- idx[claves == k]
     texto <- if (con_actor) (f$grupo_titulo[ii[1]] %||% f$grupo_id[ii[1]]) else f$rotulo[ii[1]]
-    # Una fila marcada con `n_nota` (salto de cuestionario, lo decide quien compone: hoy la multilista) lleva su «N = 80»
+    # Una fila marcada con `n_nota` (salto de cuestionario: `.n_barra_marcar_filas` y, en la multilista, la base de toda la lámina) lleva su «N = 80»
     # en azul, encima del extremo derecho de su barra (G16, como la lámina de filtro: Gonzalo, 2026-10-29). No cuando la
     # barra ya dice sus respuestas («Respuestas por público»).
     n_de <- function(i) if (isTRUE(f$n_nota[i]) && !isTRUE(espec$mostrar_respuestas)) .n_barra_texto(.espec_casos(f)[i]) else NULL
