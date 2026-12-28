@@ -39,12 +39,15 @@
   !(is.character(propio) && length(propio) == 1L && nzchar(propio))
 }
 
-#' El nombre de la base de un gráfico tal como puede verse en la lámina: "" para "default" y para una tabla repetida
+#' El público de un gráfico tal como se escribe en la lámina: "" para "default" y para una tabla repetida
+#'
+#' El mismo nombre que en el pie (`.base_sufijo_de_fuente`): "93 estudiantes de pregrado que respondieron", no la clave
+#' "Estudiantes_de_pregrado" (Acreditación, 2026-12-28).
 #' @keywords internal
 .lam_base_visible <- function(el_plot) {
   base <- sub("\\$.*$", "", as.character((el_plot %||% list())$var %||% "")[1])
   if (.base_fuente_sin_nombre(base)) return("")
-  .base_nombre_visible(base)
+  if (nzchar(.base_nombre_visible(base))) .base_sufijo_de_fuente(base) else ""
 }
 
 #' Enunciado de una pregunta para un título, sin marcadores `${...}` de XLSForm; NULL se conserva
