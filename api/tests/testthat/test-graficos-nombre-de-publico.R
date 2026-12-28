@@ -85,6 +85,25 @@ test_that("el pie del contraste no repite el público que sus grupos ya nombran"
   expect_identical(.base_frase(c("Tiempo completo (TC)", "Tiempo parcial (TPA)"), N, "docentes"), "Base: 9 a 27 docentes de TC y 23 a 83 de TPA")
 })
 
+test_that("un corte sin nombre se llama Top Two Box solo si son dos respuestas de una escala con lado favorable", {
+  inst <- function(op) list(survey = data.frame(name = "q", type = "select_one l", list_name = "l", stringsAsFactors = FALSE),
+                            choices = data.frame(list_name = "l", name = as.character(seq_along(op)), label = op, stringsAsFactors = FALSE))
+  ind <- function(op, corte, etiqueta = NULL) .corte_indicador(list(vars = "b$q", corte = corte, corte_etiqueta = etiqueta), list(b = inst(op)))
+  frecuencia <- c("Diariamente", "Varias veces por semana", "Una vez al mes", "Ocasionalmente"); acuerdo <- c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo")
+  expect_identical(ind(frecuencia, "1,2"), "Diariamente o varias veces por semana")
+  expect_identical(ind(frecuencia, "4"), "Ocasionalmente")
+  expect_identical(ind(acuerdo, c("3", "4")), "Top Two Box")
+  expect_identical(ind(c("Muy bueno", "Bueno", "Regular", "Malo", "No sabe"), "1,2"), "Top Two Box")
+  expect_identical(ind(acuerdo, "1,2"), "Totalmente en desacuerdo o en desacuerdo")   # el extremo desfavorable
+  expect_identical(ind(acuerdo, "2,3"), "En desacuerdo o de acuerdo")
+  expect_identical(ind(acuerdo, "2,3,4"), "En desacuerdo, de acuerdo o totalmente de acuerdo")
+  expect_identical(ind(frecuencia, "1,2", "Uso semanal"), "Uso semanal")
+  expect_identical(.corte_indicador(list(vars = "b$otra", corte = "1,2"), list(b = inst(acuerdo))), "Top Two Box")   # sin lista que leer, como antes
+  varias <- function(otra) .corte_indicador(list(vars = c("b$q", "c$q"), corte = "1,2"), list(b = inst(frecuencia), c = inst(otra)))
+  expect_identical(varias(frecuencia), "Diariamente o varias veces por semana")
+  expect_identical(varias(c("Muy satisfecho", "Satisfecho", "Insatisfecho")), "Top Two Box")   # las respuestas de una no nombran las de la otra
+})
+
 test_that("una opción marcada va entre paréntesis en el pie y no ocupa el lugar del público", {
   inst <- list(survey = data.frame(name = c("pA", "pub"), type = c("select_multiple med", "select_one pb"), list_name = c("med", "pb"), stringsAsFactors = FALSE),
                choices = data.frame(list_name = c("med", "pb"), name = c("3", "1"), label = c("Redes sociales", "Estudiantes de pregrado"), stringsAsFactors = FALSE))

@@ -98,7 +98,7 @@ p_fortalezas <- function(vars,
     list(data = d$filas, var_rotulo = "rotulo", var_valor = "valor", var_orden = "orden",
          n = if (identical(el$regla$tipo, "extremos")) el$regla$n else el$n %||% 5L,
          publico = d$publico, nota_base = .fortalezas_nota_base(d$publico, d$filas$n, el$universos),
-         indicador = if (nzchar(el$corte_etiqueta %||% "")) el$corte_etiqueta else "Top Two Box",
+         indicador = .corte_indicador(el, inst_sources),
          titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )

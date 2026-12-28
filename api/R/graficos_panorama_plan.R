@@ -140,7 +140,7 @@ p_panorama <- function(vars,
                            decimales = (el$overrides %||% list())$valores_decimales %||% base_preset$valores_decimales %||% 0L)
   args <- utils::modifyList(
     list(data = datos, var_publico = "publico", var_item = "item", var_valor = "valor",
-         indicador = if (nzchar(el$corte_etiqueta %||% "")) el$corte_etiqueta else "Top Two Box",
+         indicador = .corte_indicador(el, inst_sources),
          titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )

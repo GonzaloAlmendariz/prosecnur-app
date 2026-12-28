@@ -316,7 +316,7 @@ p_sintesis_pendiente <- function(vars,
 .sintesis_dibujar <- function(fun, nombre, el, datos, preset_args, extra = list()) {
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset(paste0("sintesis_", sub("^graficar_sintesis_", "", nombre)))
   args <- utils::modifyList(
-    c(list(data = datos, indicador = if (nzchar(el$corte_etiqueta %||% "")) el$corte_etiqueta else "Top Two Box",
+    c(list(data = datos, indicador = .corte_indicador(el, dynGet("instrument_sources", ifnotfound = list())),
            orden = el$orden %||% "mayor", titulo = el$title_slide %||% NULL), extra),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )

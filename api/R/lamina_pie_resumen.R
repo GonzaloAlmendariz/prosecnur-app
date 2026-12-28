@@ -49,6 +49,46 @@
   paste0("Las cifras son ", que)
 }
 
+#' El nombre del indicador de un corte: el que escribió el analista, "Top Two Box" o las respuestas que suma
+#'
+#' Sin nombre, un corte iba siempre como "Top Two Box", "las dos respuestas más favorables", también en una pregunta de
+#' frecuencia ("Diariamente", "Varias veces por semana"; DCI, 2026-12-28). Solo lo es el de las dos respuestas del extremo
+#' favorable de una escala: la que tiene un extremo negativo o, sin él, una de tema conocido (acuerdo, satisfacción).
+#' Otro corte se llama por sus respuestas.
+#' @param el Elemento con `corte`, `corte_etiqueta` y `vars`.
+#' @param inst_sources Instrumentos por base.
+#' @keywords internal
+.corte_indicador <- function(el, inst_sources) {
+  dicho <- trimws(as.character(el$corte_etiqueta %||% "")[1])
+  if (!is.na(dicho) && nzchar(dicho)) return(dicho)
+  tryCatch({
+    corte <- .radar_mb_codigos(el$corte)
+    listas <- unique(lapply(as.character(unlist(el$vars)), function(v) {
+      r <- .graficos_ref_parts(v); .explorar_map_choices(r$name, inst_sources[[if (nzchar(r$source)) r$source else 1L]])
+    }))
+    op <- listas[[1]]
+    # Con preguntas que llaman distinto a las mismas respuestas no hay un nombre que valga para todas.
+    if (!length(corte) || !length(op) || !all(corte %in% names(op)) ||
+        !all(vapply(listas, function(o) identical(unname(o[corte]), unname(op[corte])), TRUE))) return("Top Two Box")
+    escala <- op[!.divergentes_especiales(unname(op), names(op))]; sentido <- .escala_arm_sentido(unname(escala))
+    dos <- list(positivo_negativo = utils::head(names(escala), 2L), negativo_positivo = utils::tail(names(escala), 2L))
+    if (!is.na(sentido)) dos <- dos[sentido] else if (is.na(.escala_arm_tema(unname(escala)))) dos <- list()
+    if (any(vapply(dos, setequal, TRUE, as.character(corte)))) return("Top Two Box")
+    rot <- unname(op[names(op) %in% corte]); rot[-1] <- vapply(rot[-1], .base_rotulo_minuscula, "")
+    n <- length(rot); if (n < 2L) rot else paste(paste(rot[-n], collapse = ", "), if (grepl("^h?[oó]", rot[n], ignore.case = TRUE)) "u" else "o", rot[n])
+  }, error = function(e) "Top Two Box")
+}
+
+#' El contraste sin nombre de indicador lleva en su pie el de `.corte_indicador()`
+#' @keywords internal
+.corte_indicador_en_espec <- function(p, el, inst_sources) {
+  espec <- attr(p, "pulso_espec")
+  if (is.list(espec) && identical(espec$tipo, "contraste") && !nzchar(trimws(as.character(espec$indicador %||% "")[1]))) {
+    espec$indicador <- .corte_indicador(el, inst_sources); attr(p, "pulso_espec") <- espec
+  }
+  p
+}
+
 #' Las notas que no van al pie, como aviso al analista (una vez cada una)
 #' @keywords internal
 .lam_pie_resumen_avisar <- function(notas) {
