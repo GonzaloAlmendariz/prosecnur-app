@@ -13,7 +13,7 @@
 # Identidad del código de `api/`. No incluye fechas ni rutas: se compara entre el equipo que arma el
 # instalador y el que instala.
 .motor_identidad <- function(api_dir) {
-  codigo <- sort(list.files(file.path(api_dir, "R"), pattern = "\\.[Rr]$", full.names = TRUE), method = "radix")
+  codigo <- sort(enc2utf8(list.files(file.path(api_dir, "R"), pattern = "\\.[Rr]$", full.names = TRUE)), method = "radix")
   archivos <- c(codigo, file.path(api_dir, "DESCRIPTION"), file.path(api_dir, "NAMESPACE"))
   if (!length(codigo) || !all(file.exists(archivos))) return(NA_character_)
   tmp <- tempfile()

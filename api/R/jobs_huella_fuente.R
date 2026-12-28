@@ -19,13 +19,14 @@
     return(NA_character_)
   }
   # Orden radix: igual en cualquier locale (testthat corre con LC_COLLATE=C y el launcher con el del sistema).
-  codigo <- sort(list.files(file.path(api_dir, "R"), pattern = "\\.[Rr]$", full.names = TRUE), method = "radix")
+  # Con una tilde en la ruta (C:/Users/María), radix rechaza un texto sin codificación declarada: enc2utf8 la declara.
+  codigo <- sort(enc2utf8(list.files(file.path(api_dir, "R"), pattern = "\\.[Rr]$", full.names = TRUE)), method = "radix")
   meta <- file.path(api_dir, c("DESCRIPTION", "NAMESPACE"))
   archivos <- c(codigo, meta[file.exists(meta)])
   lineas <- paste(basename(archivos), unname(tools::md5sum(archivos)))
   inst <- file.path(api_dir, "inst")
   if (dir.exists(inst)) {
-    rel <- sort(list.files(inst, recursive = TRUE), method = "radix")
+    rel <- sort(enc2utf8(list.files(inst, recursive = TRUE)), method = "radix")
     info <- file.info(file.path(inst, rel), extra_cols = FALSE)
     lineas <- c(lineas, paste(rel, info$size, format(as.numeric(info$mtime), digits = 15)))
   }
