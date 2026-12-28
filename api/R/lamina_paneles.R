@@ -100,28 +100,24 @@
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante)
   lz <- .lam_lienzo()
-  y0 <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   preguntas <- lapply(seq_along(especs), function(k) .lam_panel_pregunta(especs[[k]], preguntas[[k]]))   # lamina_panel_grupos.R
-  # Una pregunta de más de una línea baja los dos paneles por igual.
-  baja <- 0.22 * (max(1, vapply(seq_along(especs), function(k) .lam_panel_lineas(preguntas[[k]] %||% "", ranuras[[k]]$w), 0)) - 1)
+  pr <- .lam_paneles_preguntas(preguntas, titulo); w <- vapply(ranuras, function(r) r$w, 0)[seq_along(especs)]
+  # La pregunta común va una vez y el alto se reparte (lamina_paneles_reparto.R).
+  R <- .lam_paneles_reparto(vapply(especs, function(e) length(e$orden$aplicado), 0L), pr, w)
+  if (!is.null(pr$comun)) .lam_panel_titulo(lz, ranuras[[1]]$x, R$y0, g_("ancho") - ranuras[[1]]$x - g_("margen_der"), pr$comun)
   for (k in seq_along(especs)) {
     r <- ranuras[[k]]; e <- especs[[k]]
-    .lam_panel_titulo(lz, r$x, y0, r$w, preguntas[[k]])
-    filas <- e$orden$aplicado
-    # Recetario: g 0.46 y fila 0.9 con cuatro públicos; con más filas la fila se acorta para caber sobre la
-    # leyenda, y la barra nunca baja del piso de panel (`ppt.grosor.piso_panel_cm`, 0,66 cm como Contabilidad).
-    disp <- (g_("leyenda_y") - 0.1) - (y0 + baja + 0.5 + 0.3)
-    fila <- min(0.9, disp / max(1L, length(filas))); g <- max(.std_piso_panel_in(), min(0.46, fila - .std_geom("aire_cifra_chica")))
-    .lam_likert_panel(lz, e, r$x, y0 + baja + 0.5, r$w, filas, g = g, fila = fila)
+    if (nzchar(pr$preguntas[[k]])) .lam_panel_titulo(lz, r$x, R$y0, r$w, pr$preguntas[[k]])
+    .lam_likert_panel(lz, e, r$x, R$y, r$w, e$orden$aplicado, g = R$g, fila = R$fila[k], cab = R$cab[k])
   }
   if (length(ranuras) >= 2L) {
     for (k in seq_len(length(ranuras) - 1L)) {
       xm <- (ranuras[[k]]$x + ranuras[[k]]$w + ranuras[[k + 1L]]$x) / 2
-      .lam_separador_v(lz, xm, y0, yf - 0.3)
+      .lam_separador_v(lz, xm, if (is.null(pr$comun)) R$y0 else R$y, R$y_fin)
     }
   }
   e1 <- especs[[1]]; ley <- e1$leyenda
-  .lam_leyenda(lz, g_("leyenda_y") - 0.04, e1$categorias$rotulo[ley], e1$categorias$color[ley], centrar_en = g_("ancho") / 2)
+  .lam_leyenda(lz, R$y_leyenda, e1$categorias$rotulo[ley], e1$categorias$color[ley], centrar_en = g_("ancho") / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:paneles")
   doc <- .lam_pie(doc, base, folio)
   por_lamina(doc)
@@ -141,6 +137,8 @@
   lz <- .lam_lienzo()
   # G1/G2 (ola 2): el alto libre se reparte y cada fila mide al menos su rótulo (lamina_paneles_vertical_alto.R).
   preguntas <- lapply(seq_along(especs), function(k) .lam_panel_pregunta(especs[[k]], preguntas[[k]]))   # lamina_panel_grupos.R
+  pr <- .lam_paneles_preguntas(preguntas, titulo); preguntas <- as.list(pr$preguntas)   # una sola vez (lamina_paneles_reparto.R)
+  if (!is.null(pr$comun)) preguntas[[1]] <- pr$comun
   pl <- .lam_vertical_plan(especs, preguntas)
   y <- pl$y0
   for (k in seq_along(especs)) {

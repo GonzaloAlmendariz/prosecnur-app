@@ -3148,8 +3148,7 @@ reporte_ppt_plan <- function(
     refs <- character(0); rotulos <- list(); filtros_ref <- list()
     for (el in els) {
       if (!inherits(el, "ppt_element")) next
-      ref <- tryCatch({
-        v <- as.character(el$var %||% "")[1]
+      for (v in .base_vars_de_elemento(el)) { ref <- tryCatch({   # todas las preguntas del gráfico: cada una puede ser de otro público
         if (is.na(v) || !nzchar(trimws(v))) NA_character_
         else if (grepl("$", v, fixed = TRUE)) v
         else {
@@ -3162,7 +3161,7 @@ reporte_ppt_plan <- function(
         rot <- .base_rotulo_de_elemento(el, ref, .tab_freq, presets, instrument_sources[[sub("\\$.*$", "", ref)]])   # graficos_base_por_base.R
         if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
         if (is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, ref)   # lo que el gráfico muestra
-      }
+      } }
     }
     refs <- unique(refs)
     srcs <- unique(vapply(refs, function(r) {

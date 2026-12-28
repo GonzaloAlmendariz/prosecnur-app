@@ -169,6 +169,28 @@
   rot
 }
 
+#' Las exclusiones que la lámina de varios gráficos tiene que decir: sin los grupos que otro de sus gráficos muestra
+#'
+#' "Excluye el grupo Estudiantes de posgrado" era de un solo panel y el pie es de toda la lámina, que en el otro panel sí
+#' los muestra (DCI, lámina 77, 2026-12-28). Cada panel ya escribe los grupos que compara.
+#' @param els Elementos de la lámina. @param mostrados Rótulos de las filas de cada gráfico (lista, en el orden de `els`).
+#' @param nota Nota del pie que puede traer la frase de exclusión.
+#' @return `list(els, nota)`.
+#' @keywords internal
+.base_exclusiones_de_lamina <- function(els, mostrados, nota = NULL) {
+  clave <- function(x) .excluir_grupos_clave(unlist(x)); resto <- character(0); hubo <- FALSE
+  for (k in seq_along(els)) {
+    ex <- as.character(unlist((els[[k]]$.excluir_grupos_aplicado %||% list())$rotulos)); if (!length(ex)) next
+    otros <- ex[clave(ex) %in% clave(mostrados[-k])]; if (length(otros)) hubo <- TRUE
+    els[[k]]$.excluir_grupos_aplicado$rotulos <- setdiff(ex, otros); resto <- c(resto, setdiff(ex, otros))
+  }
+  if (hubo && length(nota)) {
+    nota <- trimws(sub("Excluye (el|los) grupos? [^.]*\\.?", if (length(resto)) .excluir_grupos_nota(resto) else "", as.character(nota)[1]))
+    if (is.na(nota) || !nzchar(nota)) nota <- NULL
+  }
+  list(els = els, nota = nota)
+}
+
 #' Primera letra en minúscula, salvo una sigla o un rótulo con otra mayúscula dentro ("Docentes" -> "docentes")
 #' @keywords internal
 .base_rotulo_minuscula <- function(x) {
