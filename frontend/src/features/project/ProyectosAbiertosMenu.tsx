@@ -162,7 +162,7 @@ export function ProyectosAbiertosMenu({
             <div className="proy-menu-lista" data-qa-geometry-group="proy-menu-lista" data-qa-geometry-contract="equal">
               {lista.map((p) => {
                 const esEste = p.id === actualId;
-                const listo = p.estado === "listo" && !esEste;
+                const listo = (p.estado === "listo" || (p.estado === "error" && p.motorActivo === true)) && !esEste;
                 const icono =
                   p.estado === "espera" ? (
                     <span className="proy-fila-iso is-espera" aria-hidden="true"><Clock size={16} /></span>

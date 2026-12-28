@@ -86,6 +86,8 @@ export type ProyectoAbierto = {
     estimacion: unknown | null;
   };
   error: string | null;
+  /** El proyecto está abierto en su motor: se puede entrar aunque la preparación haya fallado. Ausente con un shell anterior. */
+  motorActivo?: boolean;
   /** Regla 8 del ADR: la app entra sola al terminar de prepararse. */
   autoEntrar: boolean;
   /** Cambios sin guardar según la última lectura; `null` si no se sabe. Ausente con un shell anterior. */
