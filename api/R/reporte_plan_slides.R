@@ -1580,10 +1580,12 @@ p_slide_3_graficos_poblacion_cifras <- function(
 
 #' Banda de cifras + dos gráficos
 #'
-#' Tres cifras destacadas arriba y dos gráficos debajo, para láminas de cierre donde el titular es un número.
+#' Tres cifras destacadas arriba y dos gráficos debajo, para láminas de cierre donde el titular es un número. Las ranuras
+#' que quedan en blanco no reservan lugar: con una cifra y un gráfico, la cifra va a la izquierda y el gráfico a su lado.
 #'
 #' @param cifra_izquierda,cifra_centro,cifra_derecha,grafico_izquierda,grafico_derecha Los paneles, en el orden de los huecos del layout.
 #' @param titulo Título de la lámina.
+#' @param subtitulo Subtítulo opcional: con el hallazgo de título, la pregunta.
 #' @param base Nota de base, texto o elemento.
 #' @param meta Metadatos de la lámina.
 #'
@@ -1596,6 +1598,7 @@ p_slide_cifras_y_graficos <- function(
     grafico_izquierda,
     grafico_derecha,
     titulo = NULL,
+    subtitulo = NULL,
     base = NULL,
     meta = list()
 ) {
@@ -1607,6 +1610,7 @@ p_slide_cifras_y_graficos <- function(
   .ppt_chk_meta(meta)
 
   titulo <- .ppt_norm_text1(titulo, blank = NULL)
+  subtitulo <- .ppt_norm_text1(subtitulo, blank = NULL)
   if (!is.null(base)) {
     .ppt_chk_element_or_text(base, "base")
     if (is.character(base)) base <- .ppt_norm_text1(base, blank = NULL)
@@ -1617,6 +1621,7 @@ p_slide_cifras_y_graficos <- function(
     title       = titulo,
     slots       = list(
       title                = titulo,
+      subtitle             = subtitulo,
       cifra_izquierda      = cifra_izquierda,
       cifra_centro         = cifra_centro,
       cifra_derecha        = cifra_derecha,

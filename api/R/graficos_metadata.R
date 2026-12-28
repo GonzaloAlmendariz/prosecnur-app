@@ -818,7 +818,7 @@
 
   p_slide_cifras_y_graficos = list(
     titulo_humano = "Cifras y dos gráficos",
-    descripcion   = "Una banda de tres cifras arriba y dos gráficos debajo.",
+    descripcion   = "Hasta tres cifras arriba y dos gráficos debajo. Con una cifra y un gráfico, van lado a lado.",
     icono_ui      = "LayoutGrid",
     categoria     = "2graficos",
     render_key    = "cifras_y_graficos",
@@ -830,7 +830,10 @@
       grafico_izquierda = list(role = "chart", label = "Gráfico izquierda"),
       grafico_derecha = list(role = "chart", label = "Gráfico derecha")
     ),
-    args = .args_slide_poblacion_basico(c("titulo", "base"))
+    args = c(.args_slide_poblacion_basico(c("titulo", "base")), list(
+      list(name = "subtitulo", label = "Subtítulo", tipo_input = "string", grupo = "textos",
+           descripcion = "Línea secundaria justo debajo del título de la lámina.")
+    ))
   ),
 
   p_slide_3_graficos_2mas1 = list(

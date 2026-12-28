@@ -61,6 +61,8 @@
   if (is.null(nombres)) {
     nombres <- setdiff(names(contract$slots), c("title", "base", "icon"))
   }
+  nombres <- .composicion_ranuras_usadas(slide, stype, nombres)   # lamina_cifras_graficos.R
+  op_cifras <- .lam_cifras_graficos_fijar(stype, nombres); on.exit(options(op_cifras), add = TRUE)
 
   els <- list(); els0 <- list()   # els0: sin la base por gráfico (la plantilla de dos gráficos con texto la lleva al pie)
   for (nm in nombres) {
@@ -125,9 +127,10 @@
     especs_c <- lapply(unname(rendered), .lam_espec_de)
     tit_c <- slots$title %||% slide$title; if (inherits(tit_c, "ppt_element_text")) tit_c <- tit_c$text
     tit_c <- if (is.character(tit_c) && length(tit_c) && !is.na(tit_c[1])) tit_c[1] else NULL
-    caben <- .lam_mixta_caben(especs_c, .lam_mixta_geo(stype), unname(els), helpers$title_of_var, titulo = tit_c)
+    sub_c <- if (is.character(slots$subtitle)) slots$subtitle[1]
+    caben <- .lam_mixta_caben(especs_c, .lam_mixta_geo(stype), unname(els), helpers$title_of_var, titulo = tit_c, sub = sub_c)
     para_lamina <- rendered
-    enc_c <- if (any(!caben)) .lam_mixta_encabezados(especs_c, unname(els), helpers$title_of_var, tit_c)
+    enc_c <- if (any(!caben)) .lam_mixta_encabezados(especs_c, unname(els), helpers$title_of_var, c(tit_c, sub_c))
     for (i in which(!caben)) {
       # G6/A12: sin título ni subtítulo (el panel tiene su encabezado) y con el alto real de su cajón (lamina_titulo_lienzo.R).
       alto_i <- .composicion_alto_respaldo(stype, i, enc_c$preguntas[[i]] %||% NULL, (enc_c$publicos %||% list())[i][[1]] %||% NULL)

@@ -1076,7 +1076,9 @@
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
     stop("Se requiere el paquete 'ggplot2' para crear placeholders de gráficos vacíos.", call. = FALSE)
   }
-  p_ggplot_raw(ggplot2::ggplot() + ggplot2::theme_void())
+  el <- p_ggplot_raw(ggplot2::ggplot() + ggplot2::theme_void())
+  el[[".en_blanco"]] <- TRUE   # la lámina de cifras con gráficos no le reserva lugar (lamina_cifras_graficos.R)
+  el
 }
 
 .rebuild_graf <- function(g) {
