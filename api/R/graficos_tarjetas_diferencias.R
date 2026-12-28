@@ -113,7 +113,7 @@
   # Dentro de un pedido memorizado (graficos_memo_evaluacion.R) la misma prueba no se repite.
   if (.gmemo_activa()) {
     return(.gmemo_obtener("tarjetas", list(fuente$data, fuente$survey, fuente$orders_list, fuente$choices, regla, familia),
-                          .gmemo_llave(var, cruce, filas, top2box, fila_como),
+                          .gmemo_llave(var, cruce, filas, top2box, fila_como, .corte_decimales_vigentes()),
                           function() .tarjetas_evaluar_cruce_calcular(fuente, var, cruce, regla, familia, filas, top2box, fila_como)))
   }
   .tarjetas_evaluar_cruce_calcular(fuente, var, cruce, regla, familia, filas, top2box, fila_como)
