@@ -11,7 +11,7 @@ LAM_TITULO_PT_MIN <- 16
 #' El cuerpo del título de la lámina, en puntos
 #' @keywords internal
 .lam_titulo_pt <- function(titulo, ancho = 10.4) {
-  base <- .std_pt("titulo")
+  base <- getOption("prosecnur.lam_titulo_pt") %||% .std_pt("titulo")   # la lámina de texto trae el suyo (lamina_texto.R)
   t <- trimws(as.character(titulo %||% "")[1])
   if (is.na(t) || !nzchar(t)) return(base)
   pt <- base

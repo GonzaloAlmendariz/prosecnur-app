@@ -7131,33 +7131,8 @@ reporte_ppt_plan <- function(
         body_size <- suppressWarnings(as.numeric(base_args$size_cuerpo_slide %||% 14)[1])
         if (!is.finite(body_size) || is.na(body_size) || body_size <= 0) body_size <- 14
 
-        if (!is.null(title_slide) && nzchar(trimws(as.character(title_slide)[1]))) {
-          title_value <- officer::fpar(
-            officer::ftext(
-              as.character(title_slide)[1],
-              prop = officer::fp_text(
-                color = base_args$color_titulo_slide %||% .std_color("coral"),
-                font.size = title_size,
-                bold = TRUE,
-                font.family = font_family
-              )
-            ),
-            fp_p = officer::fp_par(text.align = "left", line_spacing = 1)
-          )
-          # R7: el placeholder de este layout vive a 0.57 cm del borde. Si queda
-          # bajo el piso se emite por coordenadas; si ya cumple, `NULL` y sigue
-          # la via del placeholder. Ver `reporte_ppt_titulo_piso.R`.
-          loc_piso <- .ppt_titulo_loc_con_piso(
-            doc, contract$layout, contract$slots$title
-          )
-          if (is.null(loc_piso)) {
-            doc <- .ph_with_strict(doc, title_value, contract$slots$title)
-          } else {
-            doc <- officer::ph_with(doc, value = title_value, location = loc_piso)
-          }
-        } else {
-          .plan_input_abort("text_slide requiere `title` no vacío.")
-        }
+        if (is.null(title_slide) || !nzchar(trimws(as.character(title_slide)[1]))) .plan_input_abort("text_slide requiere `title` no vacío.")
+        doc <- .lam_texto_marco(doc, title_slide, ante = slide$meta$antetitulo, pt = title_size)   # lamina_texto.R
 
         if (is.null(txt) || !nzchar(trimws(as.character(txt)[1]))) txt <- " "
         # Multilinea y a la IZQUIERDA. El cuerpo se emitia en un solo run, donde
@@ -7166,7 +7141,7 @@ reporte_ppt_plan <- function(
         # correspondiente.• Los porcentajes están redondeados...». Y justificado
         # cuando el resto del mazo, y el entregable aprobado, van a la izquierda.
         body_value <- .ppt_fpar_multilinea(
-          as.character(txt)[1],
+          .texto_espacio_duro(as.character(txt)[1]),
           prop = officer::fp_text(
             color = base_args$color_nota_pie %||% .std_color("azul"),
             font.size = body_size,
@@ -7176,7 +7151,7 @@ reporte_ppt_plan <- function(
           align = as.character(.style_value(slide$style %||% list(), "text_align", "left"))[1]
         )
 
-        doc <- .ppt_texto_cuerpo(doc, body_value, contract$slots$text, .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
+        doc <- .ppt_texto_cuerpo(doc, body_value, .lam_texto_cuerpo_lugar(contract$slots$text, title_slide, title_size), .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
       }
 
       # Diagrama opcional bajo el texto (`reporte_ppt_numero_respuestas.R`):

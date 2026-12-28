@@ -22,7 +22,7 @@
   ps <- xml2::xml_find_all(doc, paste0(de(":text"), "//a:p"), ns)
   ps <- ps[nzchar(trimws(xml2::xml_text(ps)))]
   if (!length(ps)) return(0L)
-  titulo <- paste(xml2::xml_text(xml2::xml_find_all(doc, de(":title"), ns)), collapse = " ")
+  titulo <- paste(xml2::xml_text(xml2::xml_find_all(doc, paste(de(":title"), "|", de("Titulo lamina")), ns)), collapse = " ")
   tiene <- function(p, ruta) !inherits(xml2::xml_find_first(p, ruta, ns), "xml_missing")
   solo_vinetas <- all(vapply(ps, tiene, TRUE, "./a:pPr/a:buChar"))
   if (!.ppt_texto_es_cierre(titulo) && !solo_vinetas) return(0L)
