@@ -13,6 +13,7 @@ const { createHfPublishBroker } = require("./hf-publish-broker.cjs");
 const { crearHandlersEntregable, esMotivoPropio, instalarDescargas } = require("./descargas.cjs");
 const { createProjectHosts } = require("./project-hosts.cjs");
 const { crearPreferencias } = require("./preferencias.cjs");
+const { entornoCarpetaPersonal } = require("./carpeta-r.cjs");
 const { crearAvisos, recienListos } = require("./avisos.cjs");
 const {
   buildContentSecurityPolicy,
@@ -1693,6 +1694,7 @@ function launchRProcess(rscript, launchScript, root, port, logPrefix = "[prosecn
     cwd: root,
     env: {
       ...backendEnv,
+      ...entornoCarpetaPersonal({ env: backendEnv, documentos: () => app.getPath("documents") }),
       PULSO_HOST: HOST,
       PULSO_PORT: String(port),
       PULSO_OPEN_BROWSER: "false",

@@ -138,6 +138,8 @@ function createProjectHosts({
         estimacion: entry.warmup.estimacion,
       },
       error: entry.error,
+      // Con la sesión abierta y el motor en marcha se puede entrar aunque la preparación haya fallado.
+      motorActivo: Boolean(entry.sid) && !motorCaido(entry),
       autoEntrar: entry.autoEntrar,
       sinGuardar: entry.sinGuardar,
       guardando: entry.guardando,

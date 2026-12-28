@@ -84,6 +84,7 @@
       "descargas.cjs",
       "avisos.cjs",
       "preferencias.cjs",
+      "carpeta-r.cjs",
       "project-hosts.cjs",
       "preload.cjs",
       "auto-updater.cjs",
