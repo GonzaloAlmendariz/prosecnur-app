@@ -1,5 +1,6 @@
 # Públicos que se confundían (Acreditación, 2026-12-28): el quinto del resumen de puntos repetía color y marcador, y dos azules
-# del radar se reconocían solo donde sus líneas iban separadas. Además, la mediana tapaba el punto que caía sobre ella.
+# del radar se reconocían solo donde sus líneas iban separadas. Además, la mediana tapaba el punto
+# que caía sobre ella.
 
 .pd_doc <- function() officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
 .pd_nombres <- function(xml) xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp/p:nvSpPr/p:cNvPr"), "name")
@@ -12,12 +13,23 @@ test_that("con cinco y seis públicos ninguno repite el color de otro", {
   expect_false(anyDuplicated(unname(.contraste_colores(paste("Público", 1:6)))) > 0L)
 })
 
-test_that("la mediana se dibuja detrás de los puntos", {
+test_that("la mediana es fina y va delante: no tapa el punto que cae sobre ella ni se pierde entre varios", {
   pub <- c("Estudiantes", "Docentes")
   d <- data.frame(publico = factor(rep(pub, c(5, 4)), levels = pub), item = paste0("p", 1:9), valor = c(84, 90, 58, 77, 95, 73, 40, 59.6, 80))
   o <- .lam_laminas_panorama(.pd_doc(), attr(graficar_panorama(d), "pulso_espec"), "Panorama", folio = 1)
   n <- .pd_nombres(.pd_xml(if (inherits(o, "rpptx")) o else o$doc)); med <- which(n == "panorama:mediana"); pt <- which(n == "panorama:punto")
-  expect_length(med, 2L); expect_lt(med[1], pt[1]); expect_true(med[2] < pt[6] && med[2] > pt[5])
+  expect_length(med, 2L); expect_true(med[1] > pt[5] && med[1] < pt[6]); expect_gt(med[2], pt[9])
+  expect_lte(.PANORAMA_MEDIANA, 0.09 / 4)
+})
+
+test_that("la mediana asoma arriba y abajo de los puntos que caen sobre ella, también en filas bajas", {
+  for (h in c(0.32, 0.34, 0.5, 1.4)) for (n in c(1L, 5L, 12L, 21L)) {
+    dy <- .panorama_desplazamientos(rep(83, n)); f <- .panorama_fila(dy, rep(5, n), 5, h, 0.11)
+    expect_gte(f$media - (max(abs(f$dy)) + 0.055), 0.03)
+    expect_lte(f$media, h / 2)                                                       # no llega a la fila vecina
+  }
+  dy <- .panorama_desplazamientos(1:12)
+  expect_equal(.panorama_fila(dy, seq(1, 4, length.out = 12), 9, 0.34, 0.11)$dy, dy * 0.62 * 0.34)   # sin puntos encima, como siempre
 })
 
 .pd_radar <- function(colores, valores = NULL, criterios = c("Finanzas", "Costos", "Auditoría", "Tributación", "Visión empresarial", "Ética"), con_tabla = TRUE) {
