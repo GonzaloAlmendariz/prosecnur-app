@@ -20,19 +20,40 @@
   if (length(u) && is.finite(u) && u > 0) u else .sig_regla_fabrica()$umbral_puntos
 }
 
-#' La lista de respuestas de la pregunta de un gráfico, según el formulario
-#' @return Clave de la lista o `NA`.
+#' La pregunta de un gráfico en su formulario, o `NULL`
 #' @keywords internal
-.lam_lista_de_pregunta <- function(var, env) {
-  if (!is.character(var) || length(var) != 1L || is.na(var)) return(NA_character_)
+.lam_lista_ctx <- function(var, env) {
+  if (!is.character(var) || length(var) != 1L || is.na(var)) return(NULL)
   fuente <- function(...) { for (nm in c(...)) { v <- get0(nm, envir = env, inherits = TRUE); if (is.list(v) && length(v)) return(v) }; NULL }
   inst <- fuente("inst_sources", "instrument_sources"); datos <- fuente("data_sources")
   ref <- .graficos_ref_parts(var); if (!nzchar(ref$source) && length(inst) == 1L) var <- paste0(names(inst)[1], "$", ref$name)
   ctx <- tryCatch(.graficos_consolidado_ref_context(var, list(data_sources = datos, inst_sources = inst)), error = function(e) NULL)
-  if (is.null(ctx) || is.na(ctx$row_idx)) return(NA_character_)
+  if (is.null(ctx) || is.na(ctx$row_idx)) NULL else ctx
+}
+
+#' La lista de respuestas de la pregunta de un gráfico, según el formulario
+#' @return Clave de la lista o `NA`.
+#' @keywords internal
+.lam_lista_de_pregunta <- function(var, env) {
+  ctx <- .lam_lista_ctx(var, env); if (is.null(ctx)) return(NA_character_)
   esc <- tryCatch(.graficos_consolidado_scale_spec(ctx), error = function(e) NULL)
   firma <- as.character(esc$signature %||% "")[1]   # códigos y rótulos: dos bases con la misma lista coinciden
   if (is.na(firma) || !nzchar(firma)) NA_character_ else firma
+}
+
+#' El nombre de cada gráfico cuando los dos muestran la misma pregunta de una base y solo cambia la respuesta de un filtro
+#' @return Los rótulos de esas dos respuestas, o `NULL`.
+#' @keywords internal
+.lam_lista_nombres_de_filtro <- function(els, env) {
+  f <- lapply(els, function(e) lapply(e$filtros %||% list(), function(v) as.character(unlist(v))))
+  if (!identical(els[[1]]$var, els[[2]]$var) || !length(f[[1]]) || !setequal(names(f[[1]]), names(f[[2]]))) return(NULL)
+  cambia <- Filter(function(k) !setequal(f[[1]][[k]], f[[2]][[k]]), names(f[[1]]))
+  if (length(cambia) != 1L || length(f[[1]][[cambia]]) != 1L || length(f[[2]][[cambia]]) != 1L) return(NULL)
+  fuente <- .graficos_ref_parts(els[[1]]$var)$source
+  ctx <- .lam_lista_ctx(if (nzchar(fuente) && !grepl("$", cambia, fixed = TRUE)) paste0(fuente, "$", cambia) else cambia, env); if (is.null(ctx)) return(NULL)
+  op <- .reporte_plan_choice_levels_for_list(.graficos_list_name_for_row(ctx$survey, ctx$row_idx), (ctx$inst %||% list())$choices %||% (ctx$inst %||% list())$choices_raw)
+  r <- as.character(op$label)[match(c(f[[1]][[cambia]], f[[2]][[cambia]]), as.character(op$code))]
+  if (!anyNA(r) && all(nzchar(trimws(r)))) trimws(r)
 }
 
 #' Color de cada columna: el del público por su nombre o, si no lo tiene, los dos primeros de la paleta de públicos
@@ -73,7 +94,10 @@
   listas <- vapply(els, function(e) .lam_lista_de_pregunta(e$var, env), "")
   if (anyNA(listas) || listas[1] != listas[2] || length(intersect(especs[[1]]$rotulos, especs[[2]]$rotulos)) < 2L) return(NULL)
   nombres <- trimws(vapply(.lam_mixta_encabezados(especs, els, titulo_de_var)$preguntas, function(x) as.character(x %||% "")[1], ""))
-  if (any(!nzchar(nombres)) || identical(tolower(nombres[1]), tolower(nombres[2]))) {   # la misma pregunta en dos bases: las distingue su público
+  repetidos <- any(!nzchar(nombres)) || identical(tolower(nombres[1]), tolower(nombres[2]))
+  grupos <- if (repetidos) .lam_lista_nombres_de_filtro(els, env)   # la misma pregunta en dos grupos: los distingue su filtro
+  if (!is.null(grupos)) nombres <- grupos
+  else if (repetidos) {   # la misma pregunta en dos bases: las distingue su público
     fuentes <- vapply(els, function(e) .graficos_ref_parts(e$var)$source, "")
     nombres <- vapply(fuentes, function(f) if (nzchar(.base_nombre_visible(f))) .crc_mayuscula_inicial(.base_sufijo_de_fuente(f)) else "", "", USE.NAMES = FALSE)
     if (any(!nzchar(nombres)) || nombres[1] == nombres[2]) return(NULL)

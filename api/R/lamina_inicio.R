@@ -41,6 +41,16 @@
   list(x = pasos[i], w = anchos[i], comun = i == 1L && any(ok), cabe = cabe)
 }
 
+#' El inicio de un gráfico con eje (cajas, rangos, puntos, divergentes), llevado al inicio común o a su escalón
+#'
+#' @param x Donde empezaría por el ancho de sus rótulos (in). @param x_fin Donde termina (in). @param ancho_min Ancho que
+#'   necesita: con menos, el gráfico se queda donde lo dejan sus rótulos.
+#' @keywords internal
+.lam_inicio_eje <- function(x, x_fin, ancho_min = 4.5) {
+  pasos <- .lam_inicio_pasos(); ok <- pasos >= x - 0.02 & x_fin - pasos >= ancho_min
+  if (any(ok)) min(pasos[ok]) else x
+}
+
 #' La geometría de la escala con otro inicio: las columnas de enunciado y de público ceden o ganan, y la barra lo contrario
 #' @param v `geometria.likert`. @param x Inicio de la barra (in).
 #' @keywords internal

@@ -39,6 +39,13 @@ test_that("dos gráficos con las mismas respuestas van en una lista, salvo que l
   expect_true(all(c("Docentes", "Egresados") %in% unlist(lapply(ba_textos(x[1]), trimws))) || all(vapply(c("Docentes", "Egresados"), grepl, TRUE, x = x[1])))
 })
 
+test_that("dos gráficos de la misma pregunta sin título se unen con el nombre de sus grupos, tomado del filtro", {
+  g <- function(q) p_barras_agrupadas("m", filtros = list(pub = q))
+  x <- ba_plan(p_slide_2_graficos(g("Docentes"), g("Egresados"), titulo = "Medios"))
+  t <- trimws(ba_textos(x[1])); expect_identical(sum(grepl("Correo", t)), 1L)
+  expect_true(all(c("Docentes", "Egresados") %in% t)); expect_true(any(grepl("Base: 50 y 50|Base: 50", t)))
+})
+
 test_that("las diferencias de 10 puntos o más se resaltan solo si se pide", {
   s <- preparar_barras_series(c("A", "B"), c("Docentes", "Egresados"), cbind(c(.60, .40), c(.45, .38)), cbind(c("60%", "40%"), c("45%", "38%")),
                               c(Docentes = "#123456", Egresados = "#654321"))
@@ -142,4 +149,36 @@ test_that("un grupo con menos casos que los de la regla no enciende una diferenc
   expect_null(.lam_diferencia_filas(s)); expect_match(.lam_diferencia_aviso(s), "ninguna respuesta llega a 10 puntos", fixed = TRUE)
   s$casos[3] <- 90; expect_identical(.lam_diferencia_filas(s), c(TRUE, TRUE)); expect_null(.lam_diferencia_aviso(s))
   s$casos <- c(300, 12, 19); expect_match(.lam_diferencia_aviso(s), "menos de dos grupos llegan a 30 casos", fixed = TRUE)
+})
+
+test_that("un gráfico con eje empieza en el inicio común o en su escalón, y se queda donde está si no le alcanza el ancho", {
+  comun <- .lam_inicio_x()
+  expect_equal(.lam_inicio_eje(2, 11), comun)
+  expect_equal(.lam_inicio_eje(comun + 0.3, 12), .lam_inicio_pasos()[2])
+  expect_equal(.lam_inicio_eje(2, comun + 3), 2)          # la tabla al costado le deja menos de lo que necesita
+  expect_equal(.lam_inicio_eje(comun + 3, 13), comun + 3)  # un rótulo más largo que el último escalón
+})
+
+test_that("dos gráficos de barras uno sobre otro empiezan en el inicio común aunque sus rótulos midan distinto", {
+  g <- .std_geom; x <- g("margen_izq"); w <- g("ancho") - g("margen_der") - x
+  wlab <- function(rot) .lam_perfil_barras_geo(list(rotulos = rot, largos = rep(0.3, length(rot)), cifras = rep("30%", length(rot))), x, 2, w, 2.4, 0, FALSE, NULL,
+                                               list(rotulo_pt = 13))$wlab
+  expect_equal(x + wlab(c("Sí", "No")) + 0.12, .lam_inicio_x())
+  expect_equal(wlab(c("Sí", "No")), wlab(c("Totalmente de acuerdo", "En desacuerdo")))
+})
+
+test_that("con enunciados de tres líneas la fila de la lista crece y una línea fina separa las filas", {
+  lar <- paste("Que el personal del establecimiento explique el tratamiento con palabras sencillas y confirme que se entendió", 1:3)
+  e <- preparar_barras_series(lar, c("A", "B"), matrix(c(.5, .3, .2, .4, .4, .2), 3), matrix("30%", 3, 2), c(A = "#081F5C", B = "#2A9D8F"))
+  caja <- c(.std_geom("margen_izq"), 1.7, .std_geom("ancho") - .std_geom("margen_der") - .std_geom("margen_izq"), 5)
+  geo <- .lam_bs_paneles_geom(e, caja)
+  expect_true(geo$cabe)
+  expect_gte(geo$fila, max(geo$n) * geo$pt * 1.2 / 72 + 0.2)
+})
+
+test_that("la base de dos líneas deja aire hasta el borde de la lámina y no pisa el gráfico", {
+  dos <- .lam_pie_caja(strrep("Base: 412 hogares de zonas urbanas y rurales de los seis distritos. ", 3))
+  expect_lte(dos$y + dos$h, .std_valor("ppt", "geometria", "alto") - 0.1)
+  expect_gte(dos$y, .std_geom("contenido_y1"))
+  expect_equal(.lam_pie_caja("Base: 412 hogares")$y, .std_comp("pie", "base_y"))
 })

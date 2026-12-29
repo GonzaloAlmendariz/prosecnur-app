@@ -76,7 +76,7 @@ test_that("los presets literales del motor no se apartan del estándar", {
   expect_equal(base$size_leyenda, .std_pt("leyenda"))
   expect_equal(base$font_family, .std_pt("fuente"))
   expect_equal(base$color_titulo, .std_color("coral"))
-  expect_equal(base$color_nota_pie, .std_color("texto_suave"))
+  expect_equal(base$color_nota_pie, .std_color("azul"))   # es también el texto de las conclusiones
   expect_equal(.PULSO_PPT_COLORS$azul, .std_color("azul"))
   expect_equal(.PULSO_PPT_COLORS$rojo, .std_color("coral"))
   # Literales del suelo (código de primer nivel, no puede leer el JSON al

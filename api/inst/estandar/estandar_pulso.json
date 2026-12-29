@@ -475,6 +475,7 @@
         "entre": 0.22,
         "sep_rotulo": 0.08,
         "fila_max": 0.8,
+        "aire_fila": 0.24,
         "barra_max": 0.44,
         "barra_frac": 0.6
       },

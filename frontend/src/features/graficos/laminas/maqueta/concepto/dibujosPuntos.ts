@@ -48,6 +48,7 @@ export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
   });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5);
+    if (conColor && i) t.marco(c.x, y0 + paso * i - 0.5, c.w, 1, TINTA.linea);
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
     d.columnas.forEach((_, j) => {
       const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null, base = conColor ? d.colores![j] : TINTA.principal, largo = (w - wc) * Math.min(1, Math.max(0, v ?? 0));
