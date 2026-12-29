@@ -59,7 +59,8 @@ export function GruposRespuestas({ id, etiqueta, rotulo, valor, onCambio, opcion
     if (!mismasPartes(valor, nuevas, "grupos")) onCambio(filasAPartes(nuevas, "grupos"));
   };
   const orden = opciones.map((o) => o.codigo);
-  const elecciones = [{ value: SIN_GRUPO, label: "Sin grupo" }, ...filas.map((f, i) => ({ value: f.clave, label: nombreDeGrupo(f, i) }))];
+  const cosa = /^tipos/i.test(rotulo) ? "tipo" : "grupo";   // como se llama el control
+  const elecciones = [{ value: SIN_GRUPO, label: `Sin ${cosa}` }, ...filas.map((f, i) => ({ value: f.clave, label: nombreDeGrupo(f, i) }))];
 
   return (
     <Marco etiqueta={etiqueta}>
@@ -70,11 +71,11 @@ export function GruposRespuestas({ id, etiqueta, rotulo, valor, onCambio, opcion
               const aviso = avisoGrupoRespuestas(f);
               return (
                 <li key={f.clave}>
-                  <input className="pulso-f6-input" value={f.rotulo} placeholder="Nombre del grupo" aria-label={`Nombre del grupo ${i + 1}`}
+                  <input className="pulso-f6-input" value={f.rotulo} placeholder={`Nombre del ${cosa}`} aria-label={`Nombre del ${cosa} ${i + 1}`}
                     aria-describedby={aviso ? `${uid}-${f.clave}` : undefined}
                     ref={(el) => { if (el && porEnfocar.current === f.clave) { porEnfocar.current = null; el.focus(); } }}
                     onChange={(e) => aplicar(filas.map((x) => (x.clave === f.clave ? { ...x, rotulo: e.target.value } : x)))} />
-                  <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" aria-label={`Quitar el grupo ${nombreDeGrupo(f, i)}`}
+                  <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" aria-label={`Quitar el ${cosa} ${nombreDeGrupo(f, i)}`}
                     onClick={() => aplicar(filas.filter((x) => x.clave !== f.clave))}>
                     <X aria-hidden="true" />
                   </PulsoButton>
@@ -91,10 +92,10 @@ export function GruposRespuestas({ id, etiqueta, rotulo, valor, onCambio, opcion
             porEnfocar.current = clave;
             aplicar([...filas, { clave, rotulo: "", codigos: [], resto: {} }]);
           }}>
-          <Plus size={14} aria-hidden="true" /> Agregar grupo
+          <Plus size={14} aria-hidden="true" /> Agregar {cosa}
         </PulsoButton>
         {filas.length > 0 && (
-          <ul className="pulso-gr-opciones" aria-label={`${nombreOpcion} y su grupo`}>
+          <ul className="pulso-gr-opciones" aria-label={`${nombreOpcion} y su ${cosa}`}>
             {opciones.map((o, k) => (
               <li key={o.codigo}>
                 <label htmlFor={`${uid}-o${k}`}>{o.etiqueta}</label>

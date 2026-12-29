@@ -391,3 +391,16 @@ describe("las tablas con casos y leyenda, y la segunda columna de cifras", () =>
     for (const x of ["79%", "31%", "12%"]) expect(t).toContain(x);
   });
 });
+
+describe("los títulos de columna completos", () => {
+  it("una palabra que no entra se parte por sílabas y ninguna se recorta", async () => {
+    const { partirPalabras } = await import("./medirTexto");
+    expect(partirPalabras("Laboratorio", 62, 13, 700)).toBe("Labora- torio");
+    expect(partirPalabras("Ecografía", 50, 13, 700)).toBe("Eco- grafía");
+    expect(partirPalabras("Agua", 60, 13, 700)).toBe("Agua");
+    const columnas = ["Consulta externa", "Farmacia", "Laboratorio", "Vacunación", "Emergencia", "Rayos X y ecografía", "Odontología", "Psicología", "Terapia física", "Control prenatal"];
+    const fila = { rotulo: "Centro de salud Oeste", n: "62", cifras: columnas.map(() => "+3"), colores: [], textos: [] };
+    const t = textos(escenaConcepto(entrada(normalizarDibujo({ forma: "calor", columnas, casos: "N", filas: Array.from({ length: 11 }, () => fila) }), 900, 340))).map((x) => x.texto);
+    expect(t.filter((x) => x.endsWith("…"))).toEqual([]);
+  });
+});

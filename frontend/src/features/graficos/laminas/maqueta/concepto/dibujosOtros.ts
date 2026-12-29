@@ -2,7 +2,7 @@
 
 import type { DibujoCalor, LeyendaCalor, DibujoCifra, DibujoCuadrantes, DibujoMapa, DibujoNube, DibujoRadar, DibujoSerie, DibujoTabla, DibujoTorta } from "../../../../../api/graficosMaqueta";
 import { repartirFilas } from "./dibujosBarras";
-import { medirTexto } from "./medirTexto";
+import { medirTexto, partirPalabras, renglones } from "./medirTexto";
 import { altoLeyenda, figura, LETRA_MINIMA, mayores, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
@@ -62,8 +62,9 @@ export function dibujarCalor(t: Trazador, d: DibujoCalor, c: Caja): void {
   const wRot = Math.min(c.w * 0.32, Math.max(80, Math.max(...d.filas.map((f) => t.ancho(f.rotulo, z))) + 14));
   const wN = d.casos && c.w >= 420 ? 46 : 0, x0 = c.x + wRot + wN, hl = d.leyenda && c.h >= 180 ? (d.leyenda.escala ? 34 : 22) : 0;
   const libre = c.w - wRot - wN - wCaja, nc = Math.max(1, Math.min(d.columnas.length, Math.floor(libre / 46))), cw = libre / nc;
-  const dos = d.columnas.slice(0, nc).some((r) => t.ancho(r, LETRA_MINIMA, 700) > cw - 8), cab = dos ? 36 : 21, y0 = c.y + cab;
-  d.columnas.slice(0, nc).forEach((r, j) => t.bloque(x0 + cw * (j + 0.5), c.y + cab / 2 - 2, r, cw - 8, cab, LETRA_MINIMA, { ancla: "middle", peso: 700 }));
+  const titulos = d.columnas.slice(0, nc).map((r) => partirPalabras(r, cw - 6, LETRA_MINIMA, 700, t.familia));
+  const lineas = Math.max(...titulos.map((r) => renglones(r, cw - 6, LETRA_MINIMA, 700, c.h >= 260 ? 3 : 2, t.familia).length)), cab = [21, 36, 56][lineas - 1] ?? 21, y0 = c.y + cab;
+  titulos.forEach((r, j) => t.bloque(x0 + cw * (j + 0.5), c.y + cab / 2 - 2, r, cw - 6, cab, LETRA_MINIMA, { ancla: "middle", peso: 700 }));
   if (d.caja) t.texto(c.x + c.w, c.y + cab / 2 + 3, d.caja, LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: wCaja - 6 });
   if (wN) t.texto(x0 - 10, c.y + cab / 2 + 3, d.casos ?? "", LETRA_MINIMA, { ancla: "end", color: TINTA.suave, max: wN - 6 });
   // Las filas de una tabla se leen más apretadas que las barras.
