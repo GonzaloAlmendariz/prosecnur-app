@@ -225,7 +225,7 @@ test_that("las síntesis llegan con la forma de su lámina: calor, puntos, panel
   calor <- .maqueta_dibujo(e)
   expect_identical(calor$forma, "calor")
   expect_identical(unlist(calor$filas[[1]]$cifras), c("20%", "90%"))
-  expect_identical(unlist(calor$filas[[1]]$colores), .sintesis_tonos(c(20, 90))$fill)
+  expect_identical(unlist(calor$filas[[1]]$colores), .lam_calor_color(c(20, 90), 0, 100))
   expect_identical(calor$filas[[2]]$cifras[[2]], "")
   de <- function(t) { e$tipo <- paste0("sintesis_", t); .maqueta_dibujo(e) }
   puntos <- de("puntos"); expect_identical(puntos$forma, "brecha"); expect_equal(unlist(puntos$filas[[1]]$v), c(20, 90)); expect_equal(unlist(puntos$eje), c(0, 100))

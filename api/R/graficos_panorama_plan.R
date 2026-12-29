@@ -100,14 +100,21 @@ p_panorama <- function(vars,
     m <- .radar_mb_pct(datos[[ctx$resolved_variable]], codigos, pesos = .radar_mb_pesos(datos), decimales = decimales)
     if (!is.finite(m$valor)) next   # una pregunta sin respuestas en el filtro no es un punto
     filas[[length(filas) + 1L]] <- data.frame(publico = ctx$source, item = ctx$resolved_variable, valor = m$valor, n = m$n,
+                                              n_casos = .panorama_casos(datos[[ctx$resolved_variable]]),   # sin ponderar; `n` es la suma de pesos
                                               stringsAsFactors = FALSE)
   }
   if (!length(filas)) stop_api(400, "E_RADAR_SIN_DATOS", "Ninguna pregunta del panorama tiene respuestas.")
   out <- do.call(rbind, filas)
   rotulos <- .panorama_rotulo_publico(out$publico, names(sources$data_sources %||% list()))
+  claves <- as.character(out$publico)[!duplicated(rotulos)]
   out$publico <- factor(rotulos, levels = unique(rotulos))
+  attr(out, "claves_publico") <- claves
   out
 }
+
+#' Personas con respuesta en una pregunta, sin ponderar
+#' @keywords internal
+.panorama_casos <- function(x) { v <- as.character(x); sum(!is.na(v) & nzchar(trimws(v))) }
 
 #' Rótulo de la fila de un público en el panorama
 #'

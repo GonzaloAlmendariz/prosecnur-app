@@ -141,19 +141,18 @@ test_that("un reparto que deja un lado vacio se rechaza", {
   )
 }
 
-# P6 (2026-11-09): este contrato decía «exactamente dos bases». Desde 33da8b4a2 el dumbbell acepta de dos a cuatro
-# grupos: con tres o cuatro va al estilo resumen (una sub-fila por grupo, graficos_dumbbell_tres_grupos.R). Uno solo o
-# cinco o más siguen siendo un error, y el mensaje dice el rango que sí acepta.
-test_that("acepta de dos a cuatro grupos (tres y cuatro van al estilo resumen) y rechaza uno o cinco con el rango", {
+# Gonzalo, 2026-12-29: de dos a seis grupos, todos en una sola línea por pregunta desde tres. Uno solo o siete siguen
+# siendo un error, y el mensaje dice el rango que sí acepta.
+test_that("acepta de dos a seis grupos (desde tres, en una línea por pregunta) y rechaza uno o siete con el rango", {
   grupos <- function(k) data.frame(eje = rep(c("a", "b"), each = k), grupo = rep(letters[seq_len(k)], 2),
                                    valor = seq(10, by = 5, length.out = 2 * k), stringsAsFactors = FALSE)
-  for (k in 3:4) {
+  for (k in 3:6) {
     p <- graficar_dumbbell(grupos(k))
     expect_identical(attr(p, "pulso_espec")$tipo, "contraste", label = k)
-    expect_identical(attr(p, "pulso_espec")$modo, "subfilas", label = k)
+    expect_identical(attr(p, "pulso_espec")$modo, "linea", label = k)
   }
   expect_identical(attr(graficar_dumbbell(grupos(2)), "pulso_espec")$tipo, "pesas")
-  expect_error(graficar_dumbbell(grupos(5)), "de dos a 4 grupos y llegaron 5")
+  expect_error(graficar_dumbbell(grupos(7)), "de dos a 6 grupos y llegaron 7")
   expect_error(graficar_dumbbell(data.frame(eje = "a", grupo = "x", valor = 1)), "llegaron 1")
 })
 
@@ -547,7 +546,7 @@ test_that("el dispatcher encuentra los tres renderers por convencion", {
 test_that("los constructores rechazan una declaracion incompleta", {
   expect_error(p_barras_divergentes(vars = character(0)), "al menos una pregunta")
   expect_error(p_dumbbell(vars = list(), corte = "3"), "los dos públicos en `bases`", fixed = TRUE)   # ADR 0135: sin temas, `bases`
-  expect_error(p_dumbbell(vars = list("a$b", "c$d"), corte = "3"), "de dos a cuatro referencias")   # H2: el par sin nombre se admite; una sola ref no
+  expect_error(p_dumbbell(vars = list("a$b", "c$d"), corte = "3"), "de dos a seis referencias")   # H2: el par sin nombre se admite; una sola ref no
   expect_error(p_dumbbell(vars = list("T" = "a$b"), corte = ""), "al menos un código")
   expect_error(p_lollipop(var = ""), "character\\(1\\)")
 })

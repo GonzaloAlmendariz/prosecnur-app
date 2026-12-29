@@ -62,6 +62,7 @@
   # Síntesis (D3): preguntas de escala con su indicador, por público (graficos_sintesis_plan.R)
   p_sintesis_premisas         = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_calor            = list(pregunta = "escala",       publicos = "uno_o_varios"),
+  p_sintesis_columnas         = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_puntos           = list(pregunta = "escala",       publicos = "varios"),
   p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios")   # dos bases, o una con `anterior`
 )

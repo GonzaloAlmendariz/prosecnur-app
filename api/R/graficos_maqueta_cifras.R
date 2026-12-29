@@ -335,16 +335,21 @@
   list(forma = "partes", apiladas = TRUE, partes = lapply(b, function(k) list(titulo = .mq_t(k$titulo %||% ""), dibujo = .mq_escala(k$espec))))
 }
 .mq_sintesis <- function(e, el = NULL) {
+  if (identical(e$tipo, "sintesis_columnas")) {   # las respuestas en filas y los públicos en paneles
+    return(list(forma = "paneles", columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))), filas = lapply(seq_len(nrow(e$categorias)), function(i)
+      list(rotulo = .mq_t(e$categorias$rotulo[i]), v = .mq_l(.mq_n(e$valores[, i] / 100)), cifras = .mq_l(.mq_t(e$cifras[, i]))))))
+  }
   d <- e$celdas; V <- matrix(NA_real_, length(e$items), length(e$publicos)); C <- matrix("", nrow(V), ncol(V))
   ij <- cbind(match(as.character(d$item), e$items), match(as.character(d$publico), e$publicos)); ok <- !is.na(ij[, 1]) & !is.na(ij[, 2])
   V[ij[ok, , drop = FALSE]] <- d$valor[ok] / 100; C[ij[ok, , drop = FALSE]] <- d$texto[ok]
   filas <- function() lapply(seq_along(e$rotulos), function(i) list(rotulo = .mq_t(e$rotulos[i]), v = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(.mq_t(C[i, ]))))
   switch(sub("^sintesis_", "", e$tipo),
-    calor = list(forma = "calor", columnas = .mq_l(.mq_t(e$publicos)), caja = NA_character_, filas = lapply(seq_along(e$rotulos), function(i) {
-      tono <- .sintesis_tonos(V[i, ] * 100); vacia <- !is.finite(V[i, ])
-      list(rotulo = .mq_t(e$rotulos[i]), cifras = .mq_l(.mq_t(C[i, ])), colores = .mq_l(ifelse(vacia, .std_color("cebra"), tono$fill)),
-           textos = .mq_l(ifelse(vacia, .std_color("azul"), tono$texto)), caja = NA_character_)
-    })),
+    calor = {
+      r <- .cgr_calor_rejilla(e); aparte <- r$poco | r$vacia
+      list(forma = "calor", columnas = .mq_l(.mq_t(r$columnas)), caja = NA_character_, filas = lapply(seq_along(r$filas), function(i)
+        list(rotulo = .mq_t(r$filas[i]), cifras = .mq_l(.mq_t(ifelse(r$vacia[i, ], "", r$texto[i, ]))), colores = .mq_l(ifelse(aparte[i, ], .std_color("cebra"), r$fondo[i, ])),
+             textos = .mq_l(ifelse(aparte[i, ], .std_color("azul"), r$letra[i, ])), caja = NA_character_)))
+    },
     puntos = .mq_brecha(e$publicos, e$colores %||% .sintesis_colores(e$publicos), e$rotulos, V * 100, C, NULL, c(0, 100), ""),
     pendiente = if (ncol(V) == 2L) list(forma = "pendiente", mediciones = .mq_l(.mq_t(e$mediciones %||% e$publicos)), color = .std_color("azul"), filas = filas()),
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)

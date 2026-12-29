@@ -35,6 +35,10 @@
 # "base_config"      → editor de la base automática/manual (avanzado)
 # "resumen_capitulos" → capítulos {titulo, filas: [{var, fila, rotulo}]} del resumen de diferencias
 # "hallazgos_capitulos" → capítulos {titulo, titular, cifras: [{var, fila, texto, comparacion}]} del resumen ejecutivo
+# "color"            → un color con selector y "Automático"
+# "base_labels"      → {base: texto}; "base_colors", {base: color}: una fila por público del gráfico
+# "publico"          → uno de los públicos del gráfico
+# "secciones_filas"  → [{desde, texto}]: títulos que el analista escribe entre las filas de un gráfico
 # "partes"           → filas {rotulo, codigos} de la pregunta elegida (líneas por nivel); conserva `y` y `color`
 # "cierre_hallazgos" → hallazgos {lamina, cifra, texto, cifra_al_escribir?} del cierre (ADR 0135); las cifras de cada
 #                      lámina salen de POST /api/graficos/resumenes/cifras
@@ -2197,11 +2201,11 @@
   # =========================================================================
   p_dumbbell = list(
     titulo_humano = "Brecha entre grupos",
-    descripcion   = "La distancia entre dos a cuatro grupos o públicos en cada pregunta: grupos de una base (mujeres y hombres) o bases con preguntas equivalentes (docentes y estudiantes). Con dos, la diferencia es el primero menos el segundo; con tres o cuatro, el mayor menos el menor.",
+    descripcion   = "La distancia entre dos y seis grupos o públicos en cada pregunta: grupos de una base (mujeres y hombres) o bases con preguntas equivalentes (docentes y estudiantes). Con dos, la diferencia es el primero menos el segundo; con más, el mayor menos el menor.",
     icono_ui      = "MoveHorizontal",
     categoria     = "comparison",
     blueprint     = "dumbbell",
-    requisito     = "Entre grupos de una base: una pregunta que define de dos a cuatro grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a cuatro públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
+    requisito     = "Entre grupos de una base: una pregunta que define de dos a seis grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a seis públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
     args = c(list(
       # G17 (Gonzalo, 2026-10-13): la brecha también entre dos grupos de una base (lámina 250 del diseño).
       list(name = "cruce", label = "Comparar dos grupos de", tipo_input = "variable_opt", grupo = "datos",
@@ -2216,7 +2220,7 @@
            descripcion = "Regla con que se eligen los temas del contraste de públicos: las comunes, las de mayor diferencia, las de diferencia mínima o a mano."),
       # ADR 0135 (graficos_dumbbell_auto.R): el par del contraste entre públicos; los temas son sus preguntas comunes.
       list(name = "bases", label = "Públicos que se comparan", tipo_input = "codigos_list", grupo = "datos",
-           descripcion = "De dos a cuatro bases. Con dos, la diferencia es la primera menos la segunda; con más, el mayor menos el menor."),
+           descripcion = "De dos a seis bases. Con dos, la diferencia es la primera menos la segunda; con más, el mayor menos el menor."),
       list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "estilo",
            default = "brecha",
            choices = list(
@@ -2239,7 +2243,7 @@
            default = "recetario",
            choices = list(
              list(value = "recetario", label = "Estándar", hint = "Láminas 85 y 86: dos grupos y la diferencia al margen."),
-             list(value = "resumen", label = "Contraste de públicos", hint = "La del resumen ejecutivo: una forma por grupo, bandas alternas, la diferencia fuera del gráfico y la base en la nota, sólo con los casos. Con un cruce admite hasta cuatro grupos.")
+             list(value = "resumen", label = "Contraste de públicos", hint = "La del resumen ejecutivo: una forma por grupo, bandas alternas, la diferencia fuera del gráfico y la base en la nota, sólo con los casos. Con un cruce admite hasta seis grupos.")
            ),
            descripcion = "Cómo se compone la lámina. La diferencia se calcula igual."),
       list(name = "universos", label = "Padrón de cada grupo", tipo_input = "string", grupo = "datos",
@@ -2255,13 +2259,13 @@
            ),
            descripcion = "Por defecto la base va en la nota, abajo a la izquierda, y la tabla lleva sólo la diferencia."),
       # Gonzalo, 2026-11-09: el n en la leyenda es una opción del analista (graficos_dumbbell_tres_grupos.R). Sin declarar:
-      # con tres o cuatro grupos va; con dos, como el dumbbell de siempre.
+      # con tres grupos o más va; con dos, como el dumbbell de siempre.
       list(name = "leyenda_con_n", label = "N en la leyenda", tipo_input = "bool", grupo = "estilo",
-           descripcion = "Escribe junto a cada grupo sus casos sin ponderar: TC (24). Sin elegir, va con tres o cuatro grupos."),
+           descripcion = "Escribe junto a cada grupo sus casos sin ponderar: TC (24). Sin elegir, va con tres grupos o más."),
       list(name = "separar_tras", label = "Separador después de la fila", tipo_input = "number", grupo = "estilo",
            default = 0, min = 0, max = 30, step = 1,
            descripcion = "Una línea punteada entre dos grupos de preguntas (competencias de salida y genéricas). 0: sin separador. Fija el orden declarado.")
-    ), .args_graf_comunes())
+    ), .args_comparacion(.CGR_OPCIONES_DIFERENCIAS), .args_graf_comunes())
   ),
 
   # =========================================================================
@@ -2841,11 +2845,11 @@
       list(name = "orden_por", label = "Cifra que ordena", tipo_input = "choice", grupo = "datos", default = "primero",
            choices = list(list(value = "primero", label = "La del primer público"), list(value = "promedio", label = "El promedio de los públicos")),
            descripcion = "Con varios públicos, las filas siguen el mismo orden en todos los paneles.")
-    ), .args_graf_comunes())
+    ), .args_comparacion(.CGR_OPCIONES_PREMISAS), .args_graf_comunes())
   ),
   p_sintesis_calor = list(
     titulo_humano = "Mapa de calor",
-    descripcion   = "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+    descripcion   = "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y su tono. La paleta, la escala del color, las filas y los textos se eligen.",
     icono_ui      = "LayoutGrid",
     categoria     = "comparison",
     blueprint     = "dimension-heatmap",
@@ -2858,9 +2862,24 @@
       list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
       list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
            choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "diferencia", label = "Por diferencia", hint = "Arriba, la pregunta donde más se apartan el público más alto y el más bajo."),
                           list(value = "declarado", label = "Orden declarado")),
            descripcion = "Por el promedio de los públicos.")
-    ), .args_graf_comunes())
+    ), .args_comparacion(.CGR_OPCIONES_CALOR), .args_graf_comunes())
+  ),
+  p_sintesis_columnas = list(
+    titulo_humano = "Columnas por público",
+    descripcion   = "Una pregunta de escala con un panel por público y una columna por respuesta, con los mismos colores y cifras de la barra apilada.",
+    icono_ui      = "BarChart3",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "La misma pregunta de escala en uno a cinco públicos.",
+    args = c(list(
+      list(name = "vars", label = "Pregunta de cada público", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Una pregunta por público, en el orden de los paneles."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Respuestas que suman la cifra bajo cada panel. Vacío, sin esa cifra.")
+    ), .args_comparacion(.CGR_OPCIONES_COLUMNAS), .args_graf_comunes())
   ),
   p_sintesis_puntos = list(
     titulo_humano = "Puntos por grupo",
@@ -2956,6 +2975,7 @@
   # Síntesis (D3): sin pieza nativa del recetario; el dibujo ggplot va dentro del marco de la lámina.
   p_sintesis_premisas = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_calor = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
+  p_sintesis_columnas = list("sintesis", "nativa", condicion = "Si las columnas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_puntos = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella.")
 )
@@ -3011,6 +3031,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_lineas_nivel = "",
   p_sintesis_premisas = "",   # Síntesis (D3): no leen presets; tamaños propios de graficador_sintesis.R
   p_sintesis_calor = "",
+  p_sintesis_columnas = "barras_apiladas",
   p_sintesis_puntos = "",
   p_sintesis_pendiente = ""
 )

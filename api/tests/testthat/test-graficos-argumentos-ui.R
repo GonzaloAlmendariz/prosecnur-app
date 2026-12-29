@@ -152,7 +152,10 @@ test_that("metadata de graficadores expone controles claros y sin duplicados", {
     #   `cierre_hallazgos`    — hallazgos del cierre: lámina de origen, cifra y frase (ADR 0135)
     "cierre_hallazgos",
     #   `universo_categorias` — universo por base y categoría de la cobertura por categorías (ADR 0140)
-    "universo_categorias"
+    "universo_categorias",
+    #   `color` / `base_colors` / `publico` / `secciones_filas`: comparación entre públicos (Gonzalo, 2026-12-29): color de
+    #   un extremo de la escala, color de cada público, público resaltado y títulos que separan las filas
+    "color", "base_colors", "publico", "secciones_filas"
   )
   ui_grupo_soportado <- c(
     "datos", "lectura", "valores", "leyenda", "espacio", "tabla",

@@ -1,5 +1,5 @@
 # =============================================================================
-# lamina_sintesis.R — las cuatro síntesis (D3) con piezas nativas
+# lamina_sintesis.R — las síntesis (D3) con piezas nativas
 # =============================================================================
 #
 # Pedido de Gonzalo (2026-12-20): todos los gráficos del PPT en piezas nativas. Las cuatro formas de "Síntesis"
@@ -8,7 +8,9 @@
 # dibujarlas con barras, celdas, puntos, líneas y textos de PowerPoint:
 #
 #   premisas   una barra por pregunta; con varios públicos, un panel por público con las preguntas en las mismas filas
-#   calor      preguntas en filas, públicos en columnas, cada celda con su tono de la escala de calor y su cifra
+#              (lamina_premisas_publicos.R)
+#   columnas   una pregunta: un panel por público y una columna por respuesta (lamina_columnas_publicos.R)
+#   calor      preguntas y públicos, cada celda con su tono y su cifra (lamina_calor_publicos.R)
 #   puntos     una fila por pregunta sobre un eje de 0 a 100 %, un punto por público, la leyenda abajo
 #   pendiente  dos columnas (medición anterior y actual), una línea por pregunta, las cifras a los lados y el rótulo a
 #              la derecha, separado para que ninguno pise al vecino
@@ -47,7 +49,7 @@
   if (identical(campo, "valor") && !is.finite(v)) NA_real_ else v
 }
 
-#' Geometría de filas común (premisas, calor y puntos)
+#' Filas de los puntos por grupo
 #'
 #' @param enc Alto del encabezado (nombres de público) sobre las filas.
 #' @param pie Alto reservado bajo las filas (eje y leyenda de los puntos).
@@ -71,35 +73,14 @@
   list(z = z, n = n, wr = wr, h = h, size = r$size, y0 = y0, yf = y0 + enc)
 }
 
-#' Ancho máximo (in) de una celda del mapa de calor: con dos o tres públicos la tabla llena la lámina sin volverse una franja
-#' @keywords internal
-.LAM_SINT_CELDA_MAX <- 2.4
-
 #' Geometría de cada forma, o `NULL` si no cabe
+#' @param titulo,sub Los de la lámina: el mapa de calor empieza bajo ellos. Sin título (la consulta de si cabe), en la zona de datos.
 #' @keywords internal
-.lam_sint_geom <- function(espec) {
-  k <- length(espec$publicos)
+.lam_sint_geom <- function(espec, titulo = NULL, sub = NULL) {
   switch(sub("^sintesis_", "", espec$tipo %||% ""),
-    premisas = {
-      g <- .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0, w_resto = 2.4 * k + 0.3 * (k - 1))
-      # Cada público lleva su panel con pista y cifra: con muchos públicos la barra no tendría ancho para comparar.
-      if (!is.null(g)) {
-        g$wp <- (g$z$x1 - (g$z$x0 + g$wr + 0.2) - 0.3 * (k - 1)) / max(1L, k)
-        if (g$wp - 0.7 < 1.0) g <- NULL
-      }
-      g
-    },
-    calor = {
-      g <- .lam_sint_filas(espec, 0.42, enc = 0.55, h_max = 0.5, w_resto = 1.1 * k)
-      if (!is.null(g)) {
-        # La columna de rótulos mide lo que su texto: el ancho que sobra va a las celdas y la tabla queda centrada de verdad.
-        g$wr <- min(g$wr, max(.lam_ancho_tinta(espec$rotulos, g$size, FALSE)) + 0.25)
-        g$wc <- min(.LAM_SINT_CELDA_MAX, (g$z$x1 - g$z$x0 - g$wr - 0.15) / max(1L, k))
-        if (g$wc < 0.6) g <- NULL
-        else { libre <- g$z$x1 - g$z$x0 - g$wr - 0.15 - g$wc * k; g$z$x0 <- g$z$x0 + max(0, libre) / 2 }
-      }
-      g
-    },
+    premisas = .lam_sint_premisas_geom(espec, titulo, sub),
+    calor = .cgr_calor_geom(espec, titulo, sub),
+    columnas = .lam_columnas_geom(espec, titulo, sub),
     puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, w_resto = 6),
     pendiente = .lam_sint_pendiente_geom(espec),
     NULL)
@@ -115,14 +96,16 @@
                                   layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
   forma <- sub("^sintesis_", "", espec$tipo)
-  ge <- .lam_sint_geom(espec)
+  ge <- .lam_sint_geom(espec, titulo, sub) %||% .lam_sint_geom(espec)
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
-  switch(forma, premisas = .lam_sint_premisas(lz, espec, ge), calor = .lam_sint_calor(lz, espec, ge),
+  switch(forma, premisas = .lam_sint_premisas(lz, espec, ge), calor = .cgr_calor_dibujar(lz, espec, ge),
+         columnas = .lam_columnas_dibujar(lz, espec, ge),
          puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge))
   doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:sintesis_", forma))
-  nota <- .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, tipo = if (identical(forma, "puntos")) "puntos_grupo" else "cifras")
+  nota <- switch(forma, calor = .cgr_calor_nota(espec), columnas = .cgr_nota(espec$opciones %||% list(), espec$nota),
+                 premisas = .lam_sint_premisas_nota(espec), .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, tipo = if (identical(forma, "puntos")) "puntos_grupo" else "cifras"))
   doc <- .lam_pie(doc, .lam_unir_base(base, nota), folio)
   list(doc = por_lamina(doc), partes = 1L)
 }
@@ -132,63 +115,6 @@
 .lam_sint_rotulo <- function(lz, espec, ge, i) {
   .lam_txt(lz, espec$rotulos[i], ge$z$x0 - 0.1, ge$yf + (i - 1) * ge$h, ge$wr + 0.1, ge$h, ge$size, .std_color("azul"),
            align = "right", nombre = "sintesis:rotulo", anclaje = "ctr")
-}
-
-# --- premisas ---------------------------------------------------------------------------------------------------------
-
-#' @keywords internal
-.lam_sint_premisas <- function(lz, espec, ge) {
-  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); pista <- .std_color("banda_clara")
-  k <- length(espec$publicos); x0 <- ge$z$x0 + ge$wr + 0.2; gap <- 0.3
-  wp <- ge$wp; wb <- wp - 0.7; g <- min(0.3, ge$h * 0.6)
-  for (j in seq_len(k)) {
-    xp <- x0 + (j - 1) * (wp + gap)
-    if (k > 1L) .lam_txt(lz, espec$publicos[j], xp - 0.1, ge$y0, wp, 0.4, 12, azul, bold = TRUE, nombre = "sintesis:publico")
-    for (i in seq_along(espec$items)) {
-      yc <- ge$yf + (i - 0.5) * ge$h
-      if (j == 1L) .lam_sint_rotulo(lz, espec, ge, i)
-      v <- .lam_sint_celda(espec, espec$publicos[j], espec$items[i])
-      if (!is.finite(v)) {
-        .lam_txt(lz, "Sin cifra", xp - 0.1, .lam_y_centrada(yc, 10), 1.2, 0.3, 10, suave, nombre = "sintesis:sin_cifra")
-        next
-      }
-      .lam_caja(lz, xp, yc - g / 2, wb, g, pista, nombre = "sintesis:pista", borde = NA)
-      lb <- max(0.01, wb * max(0, min(100, v)) / 100)
-      .lam_caja(lz, xp, yc - g / 2, lb, g, azul, nombre = "sintesis:barra", borde = NA)
-      .lam_txt(lz, .lam_sint_celda(espec, espec$publicos[j], espec$items[i], "texto"), xp + wb + 0.02, .lam_y_centrada(yc, 12),
-               0.68, 0.3, 12, azul, bold = TRUE, nombre = "sintesis:cifra")
-    }
-  }
-  invisible(lz)
-}
-
-# --- calor ------------------------------------------------------------------------------------------------------------
-
-#' @keywords internal
-.lam_sint_calor <- function(lz, espec, ge) {
-  azul <- .std_color("azul"); suave <- .std_color("texto_suave")
-  k <- length(espec$publicos); x0 <- ge$z$x0 + ge$wr + 0.15
-  enc_pt <- if (all(.lam_lineas_tinta(espec$publicos, ge$wc - 0.05, 11, TRUE) <= 2L)) 11 else 10
-  for (j in seq_len(k)) {
-    xc <- x0 + (j - 1) * ge$wc
-    .lam_txt(lz, espec$publicos[j], xc, ge$y0, ge$wc, 0.5, enc_pt, azul, bold = TRUE, align = "center", nombre = "sintesis:publico",
-             anclaje = "ctr")
-    for (i in seq_along(espec$items)) {
-      yt <- ge$yf + (i - 1) * ge$h
-      if (j == 1L) .lam_sint_rotulo(lz, espec, ge, i)
-      v <- .lam_sint_celda(espec, espec$publicos[j], espec$items[i])
-      if (!is.finite(v)) {
-        .lam_caja(lz, xc + 0.03, yt + 0.03, ge$wc - 0.06, ge$h - 0.06, .std_color("banda_clara"), nombre = "sintesis:celda", borde = NA)
-        .lam_txt(lz, "Sin cifra", xc, yt, ge$wc, ge$h, 9, suave, align = "center", nombre = "sintesis:sin_cifra", anclaje = "ctr")
-        next
-      }
-      tono <- .sintesis_tonos(v)
-      .lam_caja(lz, xc + 0.03, yt + 0.03, ge$wc - 0.06, ge$h - 0.06, tono$fill, nombre = "sintesis:celda", borde = NA)
-      .lam_txt(lz, .lam_sint_celda(espec, espec$publicos[j], espec$items[i], "texto"), xc, yt, ge$wc, ge$h, 12, tono$texto,
-               bold = TRUE, align = "center", nombre = "sintesis:cifra", anclaje = "ctr")
-    }
-  }
-  invisible(lz)
 }
 
 # --- puntos -----------------------------------------------------------------------------------------------------------

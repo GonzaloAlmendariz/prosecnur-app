@@ -31,8 +31,10 @@
   item <- as.character(data[[var_item]])
   rot <- if (var_rotulo %in% names(data)) as.character(data[[var_rotulo]]) else item
   rot[is.na(rot) | !nzchar(rot)] <- item[is.na(rot) | !nzchar(rot)]
+  # Casos sin ponderar de cada celda, si vienen: los usan el "N =" de cada público y el trato de los públicos con pocos casos.
+  casos <- data[["n_casos"]] %||% rep(NA_real_, nrow(data))
   d <- data.frame(publico = factor(as.character(pub), levels = niveles), item = item, rotulo = rot,
-                  valor = suppressWarnings(as.numeric(data[[var_valor]])), stringsAsFactors = FALSE)
+                  valor = suppressWarnings(as.numeric(data[[var_valor]])), n = suppressWarnings(as.numeric(casos)), stringsAsFactors = FALSE)
   d <- d[!is.na(d$publico) & !is.na(d$item), , drop = FALSE]
   dup <- duplicated(d[, c("publico", "item")])
   if (any(dup)) {
@@ -127,7 +129,7 @@
   celdas$texto <- .pulso_fmt_pct_half_up(celdas$valor, dec, escala = 1)
   c(list(version = paste0("sintesis_", forma, "/1"), tipo = paste0("sintesis_", forma),
          publicos = levels(d$publico), items = items, rotulos = unname(rotulos[items]),
-         celdas = celdas[, c("publico", "item", "valor", "texto")], indicador = indicador, decimales = dec,
+         celdas = celdas[, c("publico", "item", "valor", "texto", "n")], indicador = indicador, decimales = dec,
          vacios = .sintesis_vacios(d, items)), extra)
 }
 
@@ -148,13 +150,15 @@
 #' @param ancho_rotulo Caracteres por línea del rótulo de la pregunta.
 #' @param ancho,alto Medidas de la ranura en pulgadas (las pone el render): los rótulos se parten y achican hasta 8 pt
 #'   para que ninguna fila pise a la vecina; si ni así caben, se avisa.
+#' @param opciones,claves Opciones de la comparación (graficos_comparacion_opciones.R) y clave de la base de cada público.
 #' @family graficador
 #' @export
 graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item = "item", var_rotulo = "rotulo",
                                        var_valor = "valor", orden = "mayor", orden_por = "primero",
                                        indicador = "Top Two Box", valores_decimales = 0L, color_barra = NULL,
                                        ancho_rotulo = 42L, titulo = NULL, subtitulo = NULL, nota_pie = NULL,
-                                       font_family = "Arial", ancho = NULL, alto = NULL) {
+                                       font_family = "Arial", ancho = NULL, alto = NULL,
+                                       opciones = list(), claves = NULL) {
   d <- .sintesis_normalizar(data, var_publico, var_item, var_rotulo, var_valor, "graficar_sintesis_premisas")
   dec <- .sintesis_dec(valores_decimales)
   publicos <- levels(d$publico)
@@ -162,7 +166,9 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
   ref <- tapply(ref_d$valor, ref_d$item, function(v) if (any(is.finite(v))) mean(v[is.finite(v)]) else NA_real_)
   items <- .sintesis_orden_items(d$item, ref, orden)
   rot <- .sintesis_rotulo_de(d)
-  espec <- .sintesis_espec("premisas", d, items, rot, indicador, dec, list(orden = orden, orden_por = orden_por))
+  espec <- .sintesis_espec("premisas", d, items, rot, indicador, dec, list(orden = orden, orden_por = orden_por, color_barra = color_barra,
+                                                                                       opciones = opciones, claves = claves))
+  r <- .lam_sint_premisas_resolver(espec)
 
   dd <- d[is.finite(d$valor), , drop = FALSE]
   dd$texto <- .pulso_fmt_pct_half_up(dd$valor, dec, escala = 1)
@@ -170,9 +176,14 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
   vac <- espec$vacios
   vac$y <- factor(vac$item, levels = rev(items))
   vac$publico <- factor(vac$publico, levels = publicos)
-  azul <- color_barra %||% .std_color("azul")
+  at <- cbind(match(dd$item, items), match(as.character(dd$publico), publicos)); dd <- dd[!(r$poco[at] & r$ocultar), , drop = FALSE]
+  at <- cbind(match(dd$item, items), match(as.character(dd$publico), publicos))
+  dd$col <- ifelse(r$poco[at], .std_color("tenue"), r$colores[at[, 2]])
+  # Nombre y casos del panel.
+  panel <- ifelse(nzchar(r$casos), paste0(r$nombres, "\n", r$casos), r$nombres); if (anyDuplicated(panel)) panel <- publicos
+  levels(dd$publico) <- panel[match(levels(dd$publico), publicos)]; levels(vac$publico) <- panel
   p <- ggplot2::ggplot(dd, ggplot2::aes(x = .data$valor, y = .data$y)) +
-    ggplot2::geom_col(fill = azul, width = 0.62) +
+    ggplot2::geom_col(ggplot2::aes(fill = .data$col), width = 0.62) + ggplot2::scale_fill_identity() +
     ggplot2::geom_text(ggplot2::aes(label = .data$texto), hjust = -0.15, size = .sintesis_pt(.SINTESIS_PT_CIFRA),
                        colour = .std_color("azul"), family = font_family)
   if (nrow(vac)) {
@@ -184,7 +195,7 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
     ggplot2::scale_y_discrete(limits = rev(items), labels = stringr::str_wrap(unname(rot[rev(items)]), ancho_rotulo),
                               drop = FALSE) +
     ggplot2::labs(title = titulo, subtitle = subtitulo,
-                  caption = .sintesis_nota_partida(.sintesis_nota(indicador, vac, nota_pie), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
+                  caption = .sintesis_nota_partida(.cgr_nota(opciones, .sintesis_nota(indicador, vac, nota_pie)), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
     .sintesis_tema(font_family) +
     ggplot2::theme(axis.text.x = ggplot2::element_blank())
   if (length(publicos) > 1L) {
@@ -215,54 +226,32 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
 
 #' Mapa de calor: preguntas en filas, públicos en columnas, cada celda con su cifra
 #'
-#' Un solo color, de claro a oscuro (la escala de calor de la casa); el texto de la celda pasa a blanco sobre los tonos
-#' oscuros. Las columnas llevan el nombre del público arriba y no hay leyenda.
+#' La paleta, la escala del color, los ejes, el orden y los textos salen de `opciones` (graficos_comparacion_opciones.R); sin
+#' opciones, un solo color de claro a oscuro. El dibujo es el de `.cgr_calor_gg()` (lamina_calor_publicos.R).
 #'
 #' @inheritParams graficar_sintesis_premisas
-#' @param orden Orden de las filas por el promedio de los públicos.
+#' @param orden "mayor" o "menor" por el promedio de los públicos, "diferencia" (la mayor arriba) o "declarado".
+#' @param opciones Opciones de la comparación, como las devuelve `.cgr_opciones()`.
+#' @param claves Clave de la base de cada público, en el orden de los públicos.
 #' @family graficador
 #' @export
 graficar_sintesis_calor <- function(data, var_publico = "publico", var_item = "item", var_rotulo = "rotulo",
                                     var_valor = "valor", orden = "mayor", indicador = "Top Two Box",
-                                    valores_decimales = 0L, colores_escala = NULL, ancho_rotulo = 50L,
+                                    valores_decimales = 0L, ancho_rotulo = 50L,
                                     titulo = NULL, subtitulo = NULL, nota_pie = NULL, font_family = "Arial",
-                                    ancho = NULL, alto = NULL) {
+                                    ancho = NULL, alto = NULL, opciones = list(), claves = NULL) {
   d <- .sintesis_normalizar(data, var_publico, var_item, var_rotulo, var_valor, "graficar_sintesis_calor")
   dec <- .sintesis_dec(valores_decimales)
-  ref <- tapply(d$valor, d$item, function(v) if (any(is.finite(v))) mean(v[is.finite(v)]) else NA_real_)
+  aparte <- is.finite(d$n) & d$n < .cgr_valor(opciones, "casos_minimos") & !identical(.cgr_valor(opciones, "pocos_casos"), "igual")
+  ref <- tapply(ifelse(aparte, NA, d$valor), d$item, function(v) {
+    v <- v[is.finite(v)]
+    if (!length(v)) NA_real_ else if (identical(orden, "diferencia")) diff(range(.pulso_round_half_up(v, dec))) else mean(v)
+  })
   items <- .sintesis_orden_items(d$item, ref, orden)
   rot <- .sintesis_rotulo_de(d)
-  espec <- .sintesis_espec("calor", d, items, rot, indicador, dec, list(orden = orden))
-
-  dd <- d[is.finite(d$valor), , drop = FALSE]
-  tonos <- .sintesis_tonos(dd$valor, colores_escala)
-  dd$fill <- tonos$fill; dd$color_texto <- tonos$texto
-  dd$texto <- .pulso_fmt_pct_half_up(dd$valor, dec, escala = 1)
-  vac <- espec$vacios
-  p <- ggplot2::ggplot(dd, ggplot2::aes(x = .data$publico, y = .data$item)) +
-    ggplot2::geom_tile(ggplot2::aes(fill = .data$fill), colour = "#FFFFFF", linewidth = 1.2) +
-    ggplot2::geom_text(ggplot2::aes(label = .data$texto, colour = .data$color_texto),
-                       size = .sintesis_pt(.SINTESIS_PT_CIFRA + 1), family = font_family)
-  if (nrow(vac)) {
-    p <- p +
-      ggplot2::geom_tile(data = vac, ggplot2::aes(x = .data$publico, y = .data$item), fill = "#FFFFFF",
-                         colour = .std_color("filete"), linewidth = 0.4, inherit.aes = FALSE) +
-      ggplot2::geom_text(data = vac, ggplot2::aes(x = .data$publico, y = .data$item), label = "Sin cifra",
-                         size = .sintesis_pt(.SINTESIS_PT_CIFRA), colour = .std_color("texto_suave"), family = font_family,
-                         inherit.aes = FALSE)
-  }
-  p <- p +
-    ggplot2::scale_fill_identity() + ggplot2::scale_colour_identity() +
-    ggplot2::scale_x_discrete(limits = levels(d$publico), position = "top", expand = c(0, 0)) +
-    ggplot2::scale_y_discrete(limits = rev(items), labels = stringr::str_wrap(unname(rot[rev(items)]), ancho_rotulo),
-                              expand = c(0, 0)) +
-    ggplot2::labs(title = titulo, subtitle = subtitulo,
-                  caption = .sintesis_nota_partida(.sintesis_nota(indicador, vac, nota_pie), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
-    .sintesis_tema(font_family) +
-    ggplot2::theme(axis.text.x.top = ggplot2::element_text(colour = .std_color("azul"), face = "bold", size = 11),
-                   legend.position = "none")
-  p <- .sintesis_ajustar_filas(p, rev(items), rot, ancho_rotulo, ancho, alto, titulo, expandir = 0,
-                               extra_escala = list(expand = c(0, 0)))
+  espec <- .sintesis_espec("calor", d, items, rot, indicador, dec, list(orden = orden, opciones = opciones, claves = claves))
+  p <- .cgr_calor_gg(espec, font_family, ancho_rotulo, titulo, subtitulo,
+                     .sintesis_nota_partida(nota_pie %||% .cgr_calor_nota(espec), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN)))
   attr(p, "pulso_espec") <- espec
   p
 }

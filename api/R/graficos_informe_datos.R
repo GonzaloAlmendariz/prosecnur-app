@@ -292,6 +292,7 @@
   forma <- function(x) tolower(trimws(gsub("_+", " ", x)))
   pos <- match(forma(actual), forma(ids))
   datos$publico <- factor(unname(rotulos[pos]), levels = unname(rotulos[ids[ids %in% ids[pos]]]))
+  attr(datos, "claves_publico") <- ids[ids %in% ids[pos]]
   datos
 }
 

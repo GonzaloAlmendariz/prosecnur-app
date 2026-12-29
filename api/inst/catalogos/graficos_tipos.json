@@ -1168,6 +1168,19 @@
       }
     },
     {
+      "name": "p_sintesis_columnas",
+      "titulo_humano": "Columnas por público",
+      "familia_editor": "sintesis",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
       "name": "p_sintesis_puntos",
       "titulo_humano": "Puntos por grupo",
       "familia_editor": "sintesis",
@@ -1240,7 +1253,7 @@
       "nombre_version": "Contraste de públicos",
       "familia": "comparadas",
       "icono": "MoveHorizontal",
-      "descripcion": "La misma pregunta en 2 a 4 públicos y su diferencia, ordenadas por diferencia.",
+      "descripcion": "La misma pregunta en 2 a 6 públicos y su diferencia, ordenadas por diferencia.",
       "args_fijos": {
         "estilo": "resumen",
         "cruce": null
@@ -1548,11 +1561,23 @@
       "id": "mapa_calor",
       "familia": "sintesis",
       "nombre": "Mapa de calor",
-      "descripcion": "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+      "descripcion": "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y su tono.",
       "versiones": [
         {
           "graficador": "p_sintesis_calor",
           "nombre": "Mapa de calor"
+        }
+      ]
+    },
+    {
+      "id": "columnas_publico",
+      "familia": "sintesis",
+      "nombre": "Columnas por público",
+      "descripcion": "Una pregunta de escala con un panel por público y una columna por respuesta.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_columnas",
+          "nombre": "Columnas por público"
         }
       ]
     },

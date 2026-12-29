@@ -1,5 +1,5 @@
 # =============================================================================
-# graficos_sintesis_plan.R: constructores y render de las cuatro formas de "Síntesis"
+# graficos_sintesis_plan.R: constructores y render de las formas de "Síntesis"
 # =============================================================================
 #
 # Decisión D3 del revamp de Gráficos (Gonzalo): gráficos de patrones y tendencias entre variables, opcionales y
@@ -22,6 +22,7 @@
 # por la ruta de imagen ggplot (graficador_sintesis.R).
 
 .SINTESIS_ORDENES <- c("mayor", "menor", "declarado")
+.SINTESIS_ORDENES_CALOR <- c("mayor", "menor", "diferencia", "declarado")
 .SINTESIS_ORDEN_POR <- c("primero", "promedio")
 
 #' Valida lo común de los cuatro constructores y arma el elemento
@@ -72,6 +73,9 @@
 #' @param corte_etiqueta Nombre del indicador para el pie ("Top Two Box").
 #' @param orden "mayor" (mayor a menor, por defecto), "menor" o "declarado" (el orden de `vars`).
 #' @param orden_por Con varios públicos, qué cifra ordena las filas: "primero" (el primer público) o "promedio".
+#' @param publico_resaltado Base del público que conserva el color; los demás van en un tono claro. `NULL`: ninguno.
+#' @param colores_publicos,nombres_publicos Color y nombre de cada público, con la clave de su base como nombre.
+#' @param casos_publico,secciones,pocos_casos,casos_minimos,nota_grafico,texto_nota Los de `p_sintesis_calor()`.
 #' @export
 p_sintesis_premisas <- function(vars,
                                 corte,
@@ -81,20 +85,32 @@ p_sintesis_premisas <- function(vars,
                                 titulo = NULL,
                                 overrides = list(),
                                 base = list(),
-                                filtros = list()) {
+                                filtros = list(),
+                                publico_resaltado = NULL, colores_publicos = NULL, nombres_publicos = NULL, casos_publico = NULL,
+                                secciones = NULL, pocos_casos = NULL, casos_minimos = NULL, nota_grafico = NULL, texto_nota = NULL) {
   fn <- "p_sintesis_premisas()"
   .sintesis_elemento("premisas", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, list(
     orden = .sintesis_opcion(orden, .SINTESIS_ORDENES, "orden", fn),
-    orden_por = .sintesis_opcion(orden_por, .SINTESIS_ORDEN_POR, "orden_por", fn)
+    orden_por = .sintesis_opcion(orden_por, .SINTESIS_ORDEN_POR, "orden_por", fn),
+    opciones = .cgr_opciones(.CGR_OPCIONES_PREMISAS, environment(), fn)
   ))
 }
 
-#' Mapa de calor: preguntas en filas, públicos en columnas
+#' Mapa de calor: preguntas y públicos en una tabla de color
 #'
-#' Cada celda lleva la cifra del indicador y un tono de un solo color, del claro al oscuro.
+#' Cada celda lleva la cifra del indicador y su tono. Las opciones de color, eje, orden y textos, con su valor de fábrica, están en
+#' graficos_comparacion_opciones.R; `NULL` es el valor de fábrica.
 #'
 #' @inheritParams p_sintesis_premisas
-#' @param orden Orden de las filas por el promedio de los públicos: "mayor", "menor" o "declarado".
+#' @param orden Orden de las filas: "mayor" o "menor" por el promedio de los públicos, "diferencia" (mayor menos menor, la más
+#'   grande arriba) o "declarado".
+#' @param paleta_calor,color_bajo,color_alto,color_calor,cortes_calor,medida_color,escala_calor,escala_min,escala_max Color de las celdas.
+#' @param ejes_calor Qué va en las filas: "preguntas" o "publicos".
+#' @param mostrar_cifras,casos_publico,columna_diferencia,leyenda_calor `TRUE` o `FALSE`.
+#' @param familias,nombres_publicos Texto por público, con la clave de su base como nombre.
+#' @param secciones Títulos entre las filas: `list(list(desde = 1, texto = "..."))`.
+#' @param titulo_leyenda,titulo_diferencia,nota_grafico,texto_nota Textos del analista.
+#' @param pocos_casos,casos_minimos Trato de los públicos con pocos casos: "igual", "gris" u "ocultar", y desde cuántos.
 #' @export
 p_sintesis_calor <- function(vars,
                              corte,
@@ -103,10 +119,16 @@ p_sintesis_calor <- function(vars,
                              titulo = NULL,
                              overrides = list(),
                              base = list(),
-                             filtros = list()) {
+                             filtros = list(),
+                             paleta_calor = NULL, color_bajo = NULL, color_alto = NULL, color_calor = NULL, cortes_calor = NULL,
+                             medida_color = NULL, escala_calor = NULL, escala_min = NULL, escala_max = NULL, ejes_calor = NULL,
+                             mostrar_cifras = NULL, familias = NULL, leyenda_calor = NULL, titulo_leyenda = NULL,
+                             columna_diferencia = NULL, titulo_diferencia = NULL, casos_publico = NULL, nombres_publicos = NULL,
+                             secciones = NULL, pocos_casos = NULL, casos_minimos = NULL, nota_grafico = NULL, texto_nota = NULL) {
   fn <- "p_sintesis_calor()"
   .sintesis_elemento("calor", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, list(
-    orden = .sintesis_opcion(orden, .SINTESIS_ORDENES, "orden", fn)
+    orden = .sintesis_opcion(orden, .SINTESIS_ORDENES_CALOR, "orden", fn),
+    opciones = .cgr_opciones(.CGR_OPCIONES_CALOR, environment(), fn)
   ))
 }
 
@@ -332,13 +354,14 @@ p_sintesis_pendiente <- function(vars,
 .render_sintesis_premisas <- function(el, preset_args = list()) {
   datos <- .sintesis_datos(el, .sintesis_fuentes("premisas"), decimales = .sintesis_decimales(el, preset_args, "premisas"))
   .sintesis_dibujar(graficar_sintesis_premisas, "graficar_sintesis_premisas", el, datos, preset_args,
-                    list(orden_por = el$orden_por %||% "primero"))
+                    list(orden_por = el$orden_por %||% "primero", opciones = el$opciones %||% list(), claves = attr(datos, "claves_publico")))
 }
 
 #' @keywords internal
 .render_sintesis_calor <- function(el, preset_args = list()) {
   datos <- .sintesis_datos(el, .sintesis_fuentes("calor"), decimales = .sintesis_decimales(el, preset_args, "calor"))
-  .sintesis_dibujar(graficar_sintesis_calor, "graficar_sintesis_calor", el, datos, preset_args)
+  .sintesis_dibujar(graficar_sintesis_calor, "graficar_sintesis_calor", el, datos, preset_args,
+                    list(opciones = el$opciones %||% list(), claves = attr(datos, "claves_publico")))
 }
 
 #' @keywords internal

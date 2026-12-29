@@ -10,6 +10,9 @@
 .CALOR_PALETAS <- c(azul = "calor", likert = "calor_likert")
 .CALOR_COLORES <- c("continuo", "tramos")
 .CALOR_FABRICA <- list(paleta = "azul", color = "continuo")
+# 2026-12-29: dos opciones más para toda tabla de calor, por ahora ofrecidas en el mapa de públicos (`p_sintesis_calor`):
+# `paleta = "propia"` con `colores` (el de la cifra más baja y el de la más alta) y `cortes`, los límites de los tramos que
+# escribe el analista. Quien dibuje otra tabla de calor llama a `.lam_calor_modo()` y `.lam_calor_color()`, no a otra paleta.
 
 #' Paleta y color del mapa de calor de una especificación, validados contra lo de fábrica
 #' @keywords internal
@@ -18,23 +21,47 @@
     x <- if (is.null(x)) "" else tolower(trimws(as.character(unlist(x))[1]))
     if (length(x) && !is.na(x) && x %in% validos) x else defecto
   }
-  list(paleta = uno(espec$paleta, names(.CALOR_PALETAS), .CALOR_FABRICA$paleta),
-       color = uno(espec$color, .CALOR_COLORES, .CALOR_FABRICA$color))
+  modo <- list(paleta = uno(espec$paleta, names(.CALOR_PALETAS), .CALOR_FABRICA$paleta),
+               color = uno(espec$color, .CALOR_COLORES, .CALOR_FABRICA$color))
+  if (identical(tolower(as.character(espec$paleta %||% "")[1]), "propia") && length(espec$colores) %in% 2:3) {
+    modo$paleta <- "propia"; modo$colores <- as.character(espec$colores)
+  }
+  if (length(espec$cortes)) modo$cortes <- sort(as.numeric(espec$cortes))
+  modo
 }
 
 #' Los cinco colores de la paleta del mapa de calor
+#' @param colores Con la paleta "propia", el color de la cifra más baja y el de la más alta (con tres, también el del medio).
 #' @keywords internal
-.lam_calor_tramos <- function(paleta = "azul") {
+.lam_calor_tramos <- function(paleta = "azul", colores = NULL) {
+  if (identical(paleta, "propia") && length(colores) %in% 2:3) return(.lam_calor_interpolar(colores, 5L))
   unlist(.std_paleta(.CALOR_PALETAS[[paleta %||% "azul"]] %||% "calor")$tramos)
 }
+
+#' `m` colores repartidos por igual entre los de una rampa, con los extremos exactos
+#' @keywords internal
+.lam_calor_interpolar <- function(colores, m) {
+  if (m == 1L) return(colores[ceiling(length(colores) / 2)])
+  if (m == length(colores)) return(colores)
+  out <- grDevices::colorRampPalette(colores, space = "Lab")(m)
+  out[c(1L, m)] <- colores[c(1L, length(colores))]
+  out
+}
+
+#' Un color por cada tramo que separan los límites del analista
+#' @keywords internal
+.lam_calor_colores_cortes <- function(modo) .lam_calor_interpolar(.lam_calor_tramos(modo$paleta, modo$colores), length(modo$cortes) + 1L)
 
 #' Color de cada valor: por tramos o continuo entre los cinco colores de la paleta
 #' @keywords internal
 .lam_calor_color <- function(v, lo, hi, modo = .lam_calor_modo()) {
-  tramos <- .lam_calor_tramos(modo$paleta)
+  if (identical(modo$color, "tramos") && length(modo$cortes)) return(.lam_calor_colores_cortes(modo)[findInterval(v, modo$cortes) + 1L])
+  tramos <- .lam_calor_tramos(modo$paleta, modo$colores)
   t <- (v - lo) / max(hi - lo, 1e-9)
   if (identical(modo$color, "tramos")) return(tramos[pmin(5L, pmax(1L, floor(t * 5) + 1L))])
-  t <- pmin(1, pmax(0, t)); m <- grDevices::colorRamp(tramos, space = "Lab")(t)
+  t <- pmin(1, pmax(0, t))
+  # `colorRamp` en Lab no admite un solo valor: se le da uno más y se descarta.
+  m <- grDevices::colorRamp(tramos, space = "Lab")(c(t, 0))[seq_along(t), , drop = FALSE]
   out <- grDevices::rgb(round(m[, 1]), round(m[, 2]), round(m[, 3]), maxColorValue = 255)
   # Lab va y vuelve con un redondeo: los cinco colores de la paleta salen exactos en sus puntos.
   k <- t * 4; exacto <- abs(k - round(k)) < 1e-9

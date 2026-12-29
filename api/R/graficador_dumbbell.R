@@ -18,8 +18,8 @@
 #
 # EL RECETARIO COMPARA DOS GRUPOS. Con tres, el "segmento" ya no es una brecha sino
 # un rango, y esa es otra afirmacion: con tres o cuatro grupos se dibuja como el
-# contraste (una sub-fila por grupo, graficos_dumbbell_tres_grupos.R); con cinco
-# o mas el motor lo dice en vez de dibujar algo ambiguo.
+# contraste (todos en una linea por tema, lamina_diferencias.R); con siete o mas el
+# motor lo dice en vez de dibujar algo ambiguo.
 #
 # RECETARIO (ADR 0092, F2.7a; recetario_m3c.R:29-41). El eje se acerca al rango
 # de los datos (antes 0 a 120 %, con los puntos aplastados contra la derecha),
@@ -32,7 +32,7 @@
 #'
 #' @param data Data frame tidy con una fila por (tema, base).
 #' @param var_eje Columna con el tema (una fila del gráfico).
-#' @param var_grupo Columna con el grupo: de dos a cuatro valores (con tres o cuatro, el estilo resumen).
+#' @param var_grupo Columna con el grupo: de dos a seis valores (con tres o más, el estilo resumen).
 #' @param var_valor Columna con el valor.
 #' @param umbral_brecha_pct Solo se rotulan las brechas de al menos este tamano,
 #'   en puntos porcentuales. El sufijo `_pct` evita que el patch de UI lo acote
@@ -50,6 +50,9 @@
 #'   ranking—; `valor` por el valor del primer grupo; `declarado` respeta el
 #'   orden de entrada. `brecha_absoluta` ordena por la diferencia sin signo, la mayor arriba: la usa el contraste del
 #'   resumen cuando su regla elige las preguntas de mayor diferencia (ADR 0135).
+#'
+#' @param opciones,claves Opciones de la comparación (`.cgr_opciones()`) y clave de la base, o código del grupo, de cada nivel de
+#'   `var_grupo`.
 #'
 #' @family graficador
 #' @export
@@ -100,24 +103,30 @@ graficar_dumbbell <- function(
     universos = NULL,
     separar_tras = NULL,
     base_en = c("auto", "tabla", "leyenda", "nota"),
-    leyenda_con_n = NULL
+    leyenda_con_n = NULL,
+    opciones = list(),
+    claves = NULL
 ) {
   escala_valor <- match.arg(escala_valor)
   orden <- match.arg(orden)
   estilo <- match.arg(estilo)
-  estilo <- .dumbbell_estilo_por_grupos(list(data = data, var_grupo = var_grupo, estilo = estilo))$estilo   # 3 o 4 grupos
+  pedido <- estilo
+  estilo <- .dumbbell_estilo_por_grupos(list(data = data, var_grupo = var_grupo, estilo = estilo, opciones = opciones))$estilo   # tres grupos o más
   # ADR 0134: el contraste del resumen ejecutivo (dos o más grupos, formas por grupo y tabla de base) tiene su propia
   # especificación (graficos_espec_contraste.R); el recetario (láminas 85 y 86) sigue abajo sin cambios.
   if (identical(estilo, "resumen")) {
     d <- data
     if (identical(escala_valor, "proporcion_1")) d[[var_valor]] <- suppressWarnings(as.numeric(d[[var_valor]])) * 100
     col_casos <- .dumbbell_col_casos(d, var_n, var_n_casos)
+    d[[var_grupo]] <- .dif_renombrar(d[[var_grupo]], opciones, claves)
     om <- .comparacion_omitir_pocos_casos(d, var_eje, var_grupo, col_casos); d <- om$data   # piso de 5 casos (graficos_dumbbell_grupo_chico.R)
     espec <- .espec_contraste(d, var_eje, var_grupo, var_valor, var_n_casos = col_casos, universos = universos,
                               separar_tras = separar_tras, orden = orden, decimales = valores_decimales,
                               colores = colores_grupos, encabezado_diferencia = encabezado_brecha, limite_x = limite_x,
                               titulo_eje = titulo_eje, base_en = match.arg(base_en), leyenda_con_n = leyenda_con_n,
                               publico = attr(data, "dumbbell_publico", exact = TRUE))   # aperturas: «24 docentes de TC y 91 de TPA»
+    espec <- .dif_en_espec(espec, opciones, data[[var_grupo]], claves, colores_grupos %||% attr(data, "dumbbell_colores", exact = TRUE),
+                           mostrar_brecha, etiqueta_brecha, formas = identical(pedido, "resumen") && length(espec$grupos) == 2L, orden = orden)
     espec$indicador <- subtitulo                      # el nombre del indicador (corte_etiqueta) para el pie de las cifras
     espec$nota_omitidas <- om$nota
     return(.graficar_contraste_gg(espec, titulo = titulo, subtitulo = subtitulo, nota_pie = nota_pie, font_family = font_family))
@@ -148,11 +157,11 @@ graficar_dumbbell <- function(
   } else {
     unique(df$.grupo)
   }
-  # Con tres o cuatro grupos ya se fue al estilo resumen (arriba); aquí sólo llegan uno o cinco o más.
+  # Con tres a seis grupos ya se fue al estilo resumen (arriba); aquí sólo llegan uno o siete o más.
   if (length(niveles_grupo) != 2L) {
     stop(
       "El dumbbell compara de dos a ", .DUMBBELL_GRUPOS_MAX, " grupos y llegaron ", length(niveles_grupo),
-      ". Con más, las sub-filas de cada pregunta ya no se leen: divide los grupos en dos láminas.",
+      ". Con más, usa el mapa de calor.",
       call. = FALSE
     )
   }
