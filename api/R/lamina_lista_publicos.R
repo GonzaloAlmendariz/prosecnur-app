@@ -83,9 +83,21 @@
   s
 }
 
+#' ¿Qué le falta a un gráfico de barras? Un recorte ("las primeras 5", el máximo de categorías) o respuestas ocultas
+#'
+#' Se leen donde los lee cada graficador: el gráfico, sus `overrides` y los ajustes de su tipo en el informe.
+#' @param n_visibles Cuántas respuestas dibuja: por debajo del límite no hubo recorte.
+#' @return `list(recortada, oculta)`.
+#' @keywords internal
+.lam_lista_faltantes <- function(el, n_visibles, presets = NULL) {
+  de_fabrica <- as.list(((presets %||% list())[[el$.element_type]] %||% list())$args); ov <- as.list(el$overrides)
+  limite <- suppressWarnings(as.numeric(unlist(lapply(c("top_n", "max_categorias"), function(k) (ov[[k]] %||% el[[k]] %||% de_fabrica[[k]])[1]))))
+  list(recortada = any(is.finite(limite) & limite > 0 & n_visibles >= limite), oculta = length(.reporte_plan_excluir_cascada(de_fabrica, ov, el)) > 0L)
+}
+
 #' ¿Una lámina de dos gráficos va en una sola lista? Devuelve su especificación o `NULL`
 #' @keywords internal
-.lam_lista_publicos_de <- function(ps, els, slide, titulo_de_var, env, n = NULL) {
+.lam_lista_publicos_de <- function(ps, els, slide, titulo_de_var, env, n = NULL, presets = NULL) {
   if (identical((slide$meta %||% list())$lista_unica, FALSE)) return(NULL)
   especs <- lapply(ps, .lam_espec_de)
   if (length(especs) != 2L || !all(vapply(especs, function(e) is.list(e) && identical(e$tipo, "categorica") && !identical(e$forma, "lollipop") &&
@@ -103,7 +115,10 @@
     if (any(!nzchar(nombres)) || nombres[1] == nombres[2]) return(NULL)
   }
   casos <- if (length(n) == 2L) n else vapply(especs, .espec_n_base, 0)
-  completas <- vapply(els, function(e) !length(e$excluir_opciones) && is.null((e$overrides %||% list())$max_categorias), TRUE)
+  falta <- Map(function(e, x) .lam_lista_faltantes(e, length(x$rotulos), presets), els, especs)
+  # Con "las primeras 3" en cada gráfico, la respuesta que solo está en uno tuvo casos en el otro: van en dos gráficos.
+  if (any(vapply(falta, `[[`, NA, "recortada")) && !setequal(especs[[1]]$rotulos, especs[[2]]$rotulos)) return(NULL)
+  completas <- !vapply(falta, `[[`, NA, "oculta")
   s <- .espec_lista_publicos(especs, nombres, casos, completas = completas)
   if (isTRUE(.lam_bs_paneles_geom(s, .lam_barras_series_caja(FALSE))$cabe)) s
 }
@@ -115,7 +130,7 @@
   texto <- function(x) { x <- if (inherits(x, "ppt_element_text")) x$text else x; if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1]) }
   auto <- function(e) base_auto(els = e, sufijo_auto = presets$base$args$sufijo_auto %||% NULL, formato = presets$base$args$formato %||% "Base: %s")
   pg <- .lam_grilla_bases_por_grafico(els, lapply(ps, .lam_espec_de), auto)
-  s <- .lam_lista_publicos_de(ps, els, slide, titulo_de_var, env, pg$n); if (is.null(s)) return(NULL)
+  s <- .lam_lista_publicos_de(ps, els, slide, titulo_de_var, env, pg$n, presets); if (is.null(s)) return(NULL)
   oye <- getOption("prosecnur.maqueta_lista"); if (is.environment(oye)) oye$espec <- s   # la maqueta de Láminas dibuja la misma lista
   frases <- unique(pg$frase[!is.na(pg$frase)])
   base <- texto(slots$base) %||% (if (length(frases)) .lam_unir_base(.lam_bases_unir(.lam_bases_sin_repetir(frases)), .lam_grilla_notas_exclusion(ps)))
