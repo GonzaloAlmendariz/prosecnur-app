@@ -13,8 +13,8 @@ export type ControlMediciones = {
   error: string;
   guardando: boolean;
   recargar: () => void;
-  /** Aplica un cambio y lo guarda. `aviso` se muestra al terminar, con "Deshacer". */
-  cambiar: (f: (m: Mediciones) => Mediciones, aviso?: string) => Promise<boolean>;
+  /** Aplica un cambio y lo guarda. `aviso` se muestra al terminar, con "Deshacer", que se retira con el cambio siguiente. */
+  cambiar: (f: (m: Mediciones) => Mediciones, aviso?: string | (() => string | undefined)) => Promise<boolean>;
   /** La respuesta de una acción que ya guardó en el motor (agregar una medición leída). */
   recibir: (v: VistaMediciones) => void;
 };
@@ -26,8 +26,11 @@ export function useMediciones(): ControlMediciones {
   const ultimas = useRef<Mediciones | null>(null);
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const vivo = useRef(true);
+  /** El aviso con "Deshacer" a la vista: vuelve a un estado completo, así que otro cambio lo deja sin efecto. */
+  const deshacer = useRef("");
 
   const recibir = useCallback((v: VistaMediciones) => {
+    toast.cerrar(deshacer.current);
     ultimas.current = guardables(v);
     setVista(v);
     // Las vistas previas de las láminas dependen de estas cifras.
@@ -47,18 +50,22 @@ export function useMediciones(): ControlMediciones {
     return () => { vivo.current = false; };
   }, [recargar]);
 
-  const cambiar = useCallback((f: (m: Mediciones) => Mediciones, aviso?: string): Promise<boolean> => {
+  const cambiar = useCallback((f: (m: Mediciones) => Mediciones, aviso?: string | (() => string | undefined)): Promise<boolean> => {
     const antes = ultimas.current;
     if (!antes) return Promise.resolve(false);
     const siguiente = f(antes);
     ultimas.current = siguiente;
+    toast.cerrar(deshacer.current);
     setEnCurso((n) => n + 1);
     const envio = fila.current.then(async () => {
       try {
         const v = await guardarMediciones(siguiente);
         // Si mientras tanto hubo otro cambio, su respuesta trae los dos.
-        if (ultimas.current === siguiente) recibir(v);
-        if (aviso) toast.info(aviso, { accion: { label: "Deshacer", onSelect: () => { void cambiarRef.current(() => antes); } }, duracion: 10_000 });
+        const ultimo = ultimas.current === siguiente;
+        if (ultimo) recibir(v);
+        const texto = typeof aviso === "function" ? aviso() : aviso;
+        if (texto && !ultimo) toast.info(texto);
+        else if (texto) deshacer.current = toast.info(texto, { accion: { label: "Deshacer", onSelect: () => { void cambiarRef.current(() => antes); } }, duracion: 10_000 });
         return true;
       } catch (e: unknown) {
         toast.error("No se guardó el cambio", { detalle: mensaje(e) });

@@ -86,9 +86,13 @@ export function MedicionesAnteriores() {
   const hayAnteriores = vista.anteriores.some((m) => tieneCifras(m, q.id));
   const elegirRespuesta = (codigo: string) => {
     if (!candidata) return;
-    const nuevos = alternarRespuesta(candidata, q.corte, codigo);
-    const n = conCorte({ ...vista, publicos: {} }, q.id, nuevos).retiradas;
-    void cambiar((m) => conCorte(m, q.id, nuevos).mediciones, n ? `${n === 1 ? "Se retiró 1 cifra escrita" : `Se retiraron ${n} cifras escritas`}: correspondían a otras respuestas` : undefined);
+    // Se calcula sobre lo último pedido: dos respuestas pulsadas seguidas cuentan las dos.
+    let n = 0;
+    void cambiar((m) => {
+      const r = conCorte(m, q.id, alternarRespuesta(candidata, m.preguntas.find((p) => p.id === q.id)?.corte ?? "", codigo));
+      n = r.retiradas;
+      return r.mediciones;
+    }, () => n ? `${n === 1 ? "Se retiró 1 cifra escrita" : `Se retiraron ${n} cifras escritas`}: correspondían a otras respuestas` : undefined);
   };
   const crearLamina = () => {
     if (!candidata) return;

@@ -10,6 +10,7 @@ vi.mock("../../../../api/graficosMediciones", async (original) => ({ ...(await o
 
 import { MedicionesAnteriores } from "./MedicionesAnteriores";
 import { usePlanStore } from "../../store";
+import { useToasterStore } from "../../../../components/toasterStore";
 
 const base = (): VistaMediciones => ({
   rotulo_actual: "2026",
@@ -36,6 +37,7 @@ beforeEach(() => {
   caja = document.body.appendChild(document.createElement("div"));
   raiz = createRoot(caja);
   vi.clearAllMocks();
+  useToasterStore.getState().limpiar();
 });
 afterEach(() => { act(() => raiz.unmount()); caja.remove(); });
 
@@ -85,6 +87,23 @@ describe("Mediciones anteriores", () => {
     // Se agregó "Satisfecho" y, sobre lo guardado, se cambió "Muy satisfecho": ninguna petición vuelve a la escala inicial con la cifra escrita.
     expect(api.guardar).toHaveBeenCalledTimes(2);
     expect(enviado().anteriores[0].cifras).toEqual([]);
+  });
+
+  it("dos respuestas pulsadas antes de guardar cuentan las dos", async () => {
+    await montar(base());
+    const [satisfecho, muySatisfecho] = [...caja.querySelectorAll<HTMLButtonElement>(".pulso-mediciones-respuestas [role=switch]")];
+    await act(async () => { satisfecho.click(); muySatisfecho.click(); });
+    expect(enviado().preguntas[0].corte).toBe("3");
+  });
+
+  it("Deshacer deja de ofrecerse cuando hay otro cambio, para no borrarlo", async () => {
+    await montar(base());
+    const deshacer = () => useToasterStore.getState().toasts.filter((t) => t.accion);
+    const respuesta = () => caja.querySelector<HTMLButtonElement>(".pulso-mediciones-respuestas [role=switch]")!;
+    await act(async () => { respuesta().click(); });
+    expect(deshacer()).toHaveLength(1);
+    await act(async () => { caja.querySelector<HTMLButtonElement>(".pulso-mediciones-aviso [role=switch]")!.click(); });
+    expect(deshacer()).toHaveLength(0);
   });
 
   it("crea la lámina con la pregunta y sus respuestas", async () => {
