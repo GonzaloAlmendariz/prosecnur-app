@@ -147,3 +147,10 @@ test_that("una base ponderada da el porcentaje ponderado de la tabla de frecuenc
   expect_equal(unname(V), t$n[match(c("Correo", "Página web", "Redes sociales"), t$Opciones)] / sum(d$peso))
   expect_gt(max(abs(V - c(0.6, 0.3, 0.25))), 0.001)
 })
+
+test_that("la nota de base suma los grupos de una misma base", {
+  f <- .pub_fabrica()
+  p <- .gn_leer_publicos(p_opciones_publico(list("Estudiantes$medios", "Docentes$medios"), cruce = list("Estudiantes$sede")), f)$publicos
+  expect_length(p, 3L)
+  expect_identical(.gn_nota_base(p), "Base: 200 estudiantes y 80 docentes.")
+})

@@ -198,12 +198,16 @@
 #' @keywords internal
 .gn_signo <- function(d) ifelse(!is.finite(d), "", ifelse(d > 0, paste0("+", d), as.character(d)))
 
-#' Nota de base: los casos de cada público
+#' Nota de base: los casos de cada base
+#'
+#' Los grupos de una misma base suman en ella: sus casos ya van junto a su nombre y la etiqueta de una respuesta no sirve
+#' de sustantivo ("214 18 a 29").
 #' @keywords internal
 .gn_nota_base <- function(publicos) {
   if (!length(publicos)) return("")
-  n <- vapply(publicos, function(p) as.character(.dumbbell_fmt_casos(p$n)), "")
-  nom <- vapply(publicos, function(p) if (nzchar(p$nombre)) .base_rotulo(p$nombre) else "respuestas", "")
+  base <- vapply(publicos, function(p) as.character(p$base %||% ""), ""); uno <- publicos[!duplicated(base)]
+  n <- vapply(unique(base), function(b) as.character(.dumbbell_fmt_casos(sum(vapply(publicos[base == b], function(p) as.numeric(p$n), 0)))), "")
+  nom <- vapply(uno, function(p) if (nzchar(p$nombre_base %||% "")) .base_rotulo(p$nombre_base) else "respuestas", "")
   paste0("Base: ", .base_lista(paste(n, nom)), ".")
 }
 
