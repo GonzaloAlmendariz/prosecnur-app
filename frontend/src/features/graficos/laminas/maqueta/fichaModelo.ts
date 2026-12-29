@@ -185,6 +185,7 @@ export function ajustesDelGlifo(graficador: string, args: Readonly<Record<string
       if (n) { glifo.topN = n; ajustes.push(`Primeras ${n}`); }
       const destacadas = lista(v("resaltar"));
       if (destacadas.length) { glifo.resaltar = true; ajustes.push(`Destacada: ${destacadas.join(", ")}`); }
+      if (v("dibujo") === "puntos") ajustes.push("Líneas y círculos");
       break;
     }
     case "p_barras_divergentes": {

@@ -68,6 +68,20 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
     bottom2box: <>{[3, 13, 23].map((y, i) => [...apilada(0, y, 46, MEZCLA[i], 6), R(51, y + 1.6, 9, 2.8, "c")])}</>,
     conteos: <>{[3, 13, 23].map((y, i) => [...apilada(0, y, 46, MEZCLA[i], 6), R(51, y + 1.6, 7, 2.8, "t")])}</>,
   },
+  dibujo: {
+    barras: <>{[4, 14, 24].map((y, i) => R(4, y, [48, 32, 18][i], 6, 1))}</>,
+    puntos: <>{L("M4 7 H48 M4 17 H34 M4 27 H20")}{[[48, 7], [34, 17], [20, 27]].map(([x, y]) => <circle key={y} cx={x} cy={y} r={3.4} className="od-1" />)}</>,
+  },
+  series_en: {
+    auto: <>{[2, 19].map((y, i) => [R(18, y, [38, 22][i], 5, 1), R(18, y + 6, [28, 32][i], 5, 2), R(2, y + 4, 12, 2.4, "t")])}</>,
+    grupos: <>{[2, 19].map((y, i) => [R(18, y, [38, 22][i], 5, 1), R(18, y + 6, [28, 32][i], 5, 2), R(2, y + 4, 12, 2.4, "t")])}</>,
+    columnas: <>{[4, 14, 24].map((y, i) => [R(1, y + 1.8, 11, 2.4, "t"), R(16, y, [18, 12, 7][i], 6, 1), R(39, y, [12, 19, 9][i], 6, 2)])}</>,
+  },
+  rotulo_niveles: {
+    auto: <>{[4, 19].map((y, i) => [R(2, y, 14, 3, "t"), R(2, y + 5, 22, 2, "n"), R(29, y, [28, 16][i], 8, 1)])}</>,
+    si: <>{[4, 19].map((y, i) => [R(2, y, 14, 3, "t"), R(2, y + 5, 22, 2, "n"), R(29, y, [28, 16][i], 8, 1)])}</>,
+    no: <>{[4, 19].map((y, i) => [R(2, y + 2.5, 23, 3, "t"), R(29, y, [28, 16][i], 8, 1)])}</>,
+  },
   referencia_barra: {
     "": <>{[4, 14, 24].map((y, i) => R(4, y, [44, 30, 18][i], 5, 1))}</>,
     pista: <>{[4, 14, 24].map((y, i) => [R(4, y, 52, 5, "n"), R(4, y, [44, 30, 18][i], 5, 1)])}</>,
@@ -173,7 +187,7 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
 const CORTOS: Readonly<Record<string, string>> = {
   "premisa_posicion.arriba": "Encima", "forma.auto": "Automática", "forma.barras": "Barras", "fallback_pocos.barras": "Barras",
   "tabla.auto": "Automática", "tabla.si": "Siempre", "tabla.no": "Sin tabla", "encuadre.datos": "Áreas con datos", "paleta_calor.likert": "Naranja a verde",
-  "disposicion.abajo": "Abajo", "orden_barras.manual": "A mano", "referencia_barra.pista": "Con fondo", "referencia_barra.eje": "Sin fondo", "realce.coral": "Puesto en coral", "tipo_rango.iqr": "50 % central", "p_barras_divergentes.estilo.resumen": "Sin información aparte",
+  "disposicion.abajo": "Abajo", "series_en.auto": "Automático", "series_en.grupos": "Juntos", "series_en.columnas": "En columnas", "rotulo_niveles.auto": "Automático", "rotulo_niveles.si": "Dos niveles", "rotulo_niveles.no": "Un nivel", "orden_barras.manual": "A mano", "referencia_barra.pista": "Con fondo", "referencia_barra.eje": "Sin fondo", "realce.coral": "Puesto en coral", "tipo_rango.iqr": "50 % central", "p_barras_divergentes.estilo.resumen": "Sin información aparte",
   "linea.promedio": "Promedio", "linea.total": "Total", "linea.valor": "Un valor", "base_en.auto": "Nota de la base", "base_en.leyenda": "Leyenda", "base_en.tabla": "Columnas",
   "orden.valor": "Por el primer grupo", "orden_por.primero": "Primer público", "orden_por.promedio": "Promedio", "orden.declarado": "Declarado", "orden.instrumento": "Instrumento", "orden_barras.instrumento": "Instrumento",
   "realce.insignias": "Puesto en azul", "realce.llave": "Llave", "realce.contorno": "Contorno", "realce.banda": "Tarjeta", "realce.filete": "Filete", "realce.ninguno": "Sin realce",
