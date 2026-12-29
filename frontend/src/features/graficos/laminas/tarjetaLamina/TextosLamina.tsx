@@ -4,6 +4,7 @@
 
 import { useId, useMemo } from "react";
 import { History, Lock } from "../../../../vendor/lucide-react";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import type { Slide, SlideType } from "../../../../api/graficos";
 import { EditorIndice } from "../../indice/EditorIndice";
 import { ARGS_FIJADOS_INDICE } from "../../indice/fijadosIndiceModel";
@@ -152,6 +153,17 @@ export function TextosLamina({ slide, lamina, contenido, especial, parte = "text
 
       {!esLaminaFija(slide.tipo) && [...contenido.campos].filter((c) => !CAMPOS_BASE.has(c.name))
         .sort((a, b) => ordenTexto(a.name) - ordenTexto(b.name)).map(campoDe)}
+
+      {slide.tipo === "p_slide_texto" && (
+        <div className="pulso-f6-dato" data-campo="tema_izquierda">
+          <span className="pulso-f6-dato-rotulo" id={`${idAnte}-tema`}>Tema a la izquierda</span>
+          <PulsoSwitch size="sm" ariaLabel="Tema a la izquierda" checked={payload.tema_izquierda === true}
+            onCheckedChange={(v) => updatePayload(slide.id, { tema_izquierda: v })} />
+          {payload.tema_izquierda === true && (
+            <span className="pulso-f6-dato-ayuda">El tema es lo que va antes de los dos puntos en cada viñeta: "Canales: el correo es el medio más usado".</span>
+          )}
+        </div>
+      )}
 
       <ContenidoEspecialLamina slide={slide} especial={especial} />
 

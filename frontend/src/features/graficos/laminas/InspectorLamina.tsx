@@ -32,6 +32,11 @@ import { estadoDeLamina, motivoDeEstado, type LaminaVisor } from "./estadoLamina
 import type { LaminaEnEstructura } from "./modeloEstructura";
 import { useLaminasUi } from "./laminasStore";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
+import { LAMINA_RESUMEN_PUBLICO } from "./resumenPublico/modeloResumenPublico";
+import { ResumenPublico } from "./resumenPublico/ResumenPublico";
+import { llevaSugerencias } from "./sugerencia/modeloSugerencia";
+import { SugerenciaGrafico, SugerenciaSiNo } from "./sugerencia/SugerenciaGrafico";
+import { useInventarioPublicos } from "./sugerencia/useInventarioPublicos";
 import "./inspectorLamina.css";
 import "./panelGrafico.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -185,7 +190,8 @@ export function InspectorLamina({
       >
         {activo === null && (
           <PestanaLamina slide={slide} lamina={lamina} ranura={ranura}
-            graficos={conGraficos ? <GraficosDeLaLamina slide={slide} slots={slots} onElegir={verGrafico} onCambiarGrafico={onCambiarGrafico} /> : null} />
+            graficos={slide.tipo === LAMINA_RESUMEN_PUBLICO ? <ResumenPublico slide={slide} onElegir={verGrafico} onCambiarGrafico={onCambiarGrafico} />
+              : conGraficos ? <GraficosDeLaLamina slide={slide} slots={slots} onElegir={verGrafico} onCambiarGrafico={onCambiarGrafico} /> : null} />
         )}
         {activo !== null && (
           <>
@@ -234,6 +240,9 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
 }) {
   const { registry, graficadoresById, slidesById } = useGraficosRegistry();
   const payload = slide.payload as Record<string, unknown>;
+  // Láminas de perfil: bajo cada gráfico, el que se sugiere para su pregunta. Nada cambia sin Aplicar.
+  const sugiere = llevaSugerencias(slide.tipo);
+  const inventario = useInventarioPublicos(sugiere, useVariables().scope);
   return (
     <div className="pulso-f6-graficos-lamina" role="group" aria-label="Gráficos de la lámina"
       data-qa-geometry-group="graficos/f6-graficos-lamina" data-qa-geometry-contract="intrinsic">
@@ -258,10 +267,12 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
                 aria-label={tecnico ? `Ajustar el gráfico ${lugarSlot.toLowerCase()}` : `Elegir el gráfico ${lugarSlot.toLowerCase()}`}>
                 {tecnico ? "Ajustar" : "Elegir"}
               </PulsoButton>
+              {sugiere && <SugerenciaGrafico slide={slide} slot={slot} inventario={inventario} />}
             </li>
           );
         })}
       </ul>
+      {sugiere && <SugerenciaSiNo slide={slide} />}
     </div>
   );
 }
