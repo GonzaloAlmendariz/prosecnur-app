@@ -175,3 +175,10 @@ test_that("con enunciados de tres líneas la fila de la lista crece y una línea
   expect_true(geo$cabe)
   expect_gte(geo$fila, max(geo$n) * geo$pt * 1.2 / 72 + 0.2)
 })
+
+test_that("la base de dos líneas deja aire hasta el borde de la lámina y no pisa el gráfico", {
+  dos <- .lam_pie_caja(strrep("Base: 412 hogares de zonas urbanas y rurales de los seis distritos. ", 3))
+  expect_lte(dos$y + dos$h, .std_valor("ppt", "geometria", "alto") - 0.1)
+  expect_gte(dos$y, .std_geom("contenido_y1"))
+  expect_equal(.lam_pie_caja("Base: 412 hogares")$y, .std_comp("pie", "base_y"))
+})
