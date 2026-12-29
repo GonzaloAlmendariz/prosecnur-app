@@ -44,7 +44,8 @@ test_that("un rótulo largo se parte en hasta cuatro líneas y el área de punto
 test_that("con rótulos cortos o medianos el gráfico empieza en el mismo punto, y el área de puntos llega hasta la tabla", {
   # Gonzalo, 2026-12-29: de una lámina a otra el gráfico no cambia de lugar; solo se corre por un texto que no cabe.
   ge <- .lam_contraste_geom(.lca_espec(c("Servicio de salud", "Biblioteca")), titulo = "Contraste de públicos")
-  otra <- .lam_contraste_geom(.lca_espec(c("Las autoridades son accesibles para cualquier consulta", "Biblioteca")), titulo = "Contraste de públicos")
-  expect_equal(ge$m$xl, otra$m$xl)
+  x_de <- function(r) .lam_contraste_geom(.lca_espec(c(r, "Biblioteca")), titulo = "Contraste de públicos")$m$xl
+  expect_equal(ge$m$xl, .lam_inicio_corto()); expect_equal(x_de("Grupos de mensajería"), ge$m$xl)
+  expect_equal(x_de("Las autoridades son accesibles para cualquier consulta"), .lam_inicio_x())   # no entra en una línea: el inicio común
   expect_gt(ge$m$xr - ge$m$xl, 5)
 })

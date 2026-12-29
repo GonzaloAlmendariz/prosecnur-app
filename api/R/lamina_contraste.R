@@ -115,7 +115,7 @@
   if (barras) m$xr <- m$fin
   # El gráfico empieza en el inicio común (lamina_inicio.R) y solo pasa al escalón siguiente si algún rótulo no cabe en su fila.
   # Con más filas largas de las que admite el último escalón, el gráfico cede hasta 3.5 in antes de dejar filas fuera.
-  x_max <- m$xr - 3.5; pasos <- .lam_inicio_pasos(); pasos <- c(pasos[pasos < x_max - 1e-6], x_max); w_min <- pasos[1] - 0.25 - m$ml
+  x_max <- m$xr - 3.5; pasos <- .lam_inicio_pasos(c(espec$rotulos, espec$serie$rotulos), 12); pasos <- c(pasos[pasos < x_max - 1e-6], x_max); w_min <- pasos[1] - 0.25 - m$ml
   b <- if (barras) .dif_barras_geom(espec, m$ml + w_min + 0.25, m$fin)
   # La leyenda (izquierda) y el encabezado «Diferencia» (derecha) no se cruzan: sin columnas de base comparten franja.
   cab <- if (barras) b$cab else if (con_base) 0.95 else 0.6

@@ -133,9 +133,9 @@ test_that("las láminas de comparación empiezan en el inicio común", {
   skip_if_not_installed("officer")
   b <- c("docentes", "estudiantes")
   x <- .gcg_xml(p_sintesis_calor(.gcg_v(b), "4,5"), p_sintesis_premisas(.gcg_v(b), "4,5"), .gcg_d(b, estilo = "resumen"))
-  expect_equal(min(.gcg_piezas(x[[1]], "sintesis:celda")$x), .lam_inicio_x(), tolerance = 0.01)
-  expect_equal(min(.gcg_piezas(x[[2]], "sintesis:barra")$x), .lam_inicio_x(), tolerance = 0.01)
-  expect_equal(min(.gcg_piezas(x[[3]], "puntos:guia")$x), .lam_inicio_x(), tolerance = 0.01)
+  expect_equal(min(.gcg_piezas(x[[1]], "sintesis:celda")$x), .lam_inicio_corto(), tolerance = 0.01)
+  expect_equal(min(.gcg_piezas(x[[2]], "sintesis:barra")$x), .lam_inicio_corto(), tolerance = 0.01)
+  expect_equal(min(.gcg_piezas(x[[3]], "puntos:guia")$x), .lam_inicio_corto(), tolerance = 0.01)
 })
 
 # --- Grupos de una pregunta (Gonzalo, 2026-12-29: que sirva para cualquier estudio) ---------------------------------------
@@ -260,4 +260,20 @@ test_that("la vista del editor lleva la marca, los casos, el Top Two Box y el pi
   expect_match(unlist(v$resumen)[1], "84%"); expect_match(v$color_resumen, "^#")
   p <- .gcg_dibujo("p_sintesis_premisas", list(vars = q, corte = "1,2", cruce = "vecinos$zona", grupos = g))
   expect_identical(p$filas_de, "preguntas")
+})
+
+test_that("con rótulos que entran en una línea corta, los tres gráficos empiezan más a la izquierda y en el mismo lugar", {
+  x_de <- function(rot) {
+    v <- stats::setNames(c("vecinos$q1", "vecinos$q2"), rot); n <- c("n", "s"); b <- .gcg_uno; b$inst_sources$vecinos$survey$label[1:2] <- rot
+    f <- tempfile(fileext = ".pptx"); on.exit(unlink(f))
+    p <- list(p_sintesis_calor(unname(v), "1,2", cruce = "vecinos$zona"), p_sintesis_premisas(unname(v), "1,2", cruce = "vecinos$zona"),
+              p_dumbbell(unname(v), "1,2", cruce = "vecinos$zona", grupos = n, estilo = "resumen"))
+    suppressMessages(suppressWarnings(reporte_ppt_plan(data = b$data_sources, instrumento = b$inst_sources, path_ppt = f, mensajes_progreso = FALSE,
+                                                       plan = p_plan(slides = lapply(p, p_slide_1_grafico, titulo = "Ejemplo")))))
+    x <- lapply(.pptx_slide_paths(f), function(q) xml2::read_xml(.pptx_leer_parte(f, q)))
+    c(min(.gcg_piezas(x[[1]], "sintesis:celda")$x), min(.gcg_piezas(x[[2]], "sintesis:pista")$x), min(.gcg_piezas(x[[3]], "puntos:guia")$x))
+  }
+  expect_equal(x_de(c("Limpieza", "Grupos de mensajería")), rep(.lam_inicio_corto(), 3), tolerance = 0.02)
+  largo <- "Limpieza de las calles, los parques y las demás áreas públicas del distrito"   # uno solo que no entra devuelve a todos al común
+  expect_equal(x_de(c(largo, "Transporte")), rep(.lam_inicio_x(), 3), tolerance = 0.02)
 })

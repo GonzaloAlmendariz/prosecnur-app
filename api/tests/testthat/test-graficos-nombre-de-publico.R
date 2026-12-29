@@ -140,6 +140,8 @@ test_that("la enumeración del pie usa \"e\" delante de i", {
 test_that("el mapa de calor de la síntesis empieza en el inicio común y sus celdas llegan al margen derecho", {
   espec <- list(tipo = "sintesis_calor", publicos = c("Estudiantes", "Docentes"), items = letters[1:4], rotulos = c("Redes sociales", "Correo", "Radio", "Afiches"))
   g <- .lam_sint_geom(espec)
-  expect_equal(g$ini$x, .lam_inicio_x())
+  expect_equal(g$ini$x, .lam_inicio_corto())   # con rótulos cortos; el común, con uno que no entra en una línea
+  largo <- espec; largo$rotulos[2] <- "Correo electrónico de la oficina de comunicaciones de la facultad"
+  expect_equal(.lam_sint_geom(largo)$ini$x, .lam_inicio_x())
   expect_equal(g$ini$x + 2 * g$wc, .std_geom("ancho") - .std_geom("margen_der"))
 })

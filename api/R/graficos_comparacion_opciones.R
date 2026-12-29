@@ -268,7 +268,7 @@
 
 #' Dónde empieza el gráfico en las láminas de comparación, con la letra de sus rótulos
 #'
-#' El inicio es el de todos los gráficos (`.lam_inicio_pasos`, lamina_inicio.R): el común y, si un rótulo no entra ni a 10 pt,
+#' El inicio es el de todos los gráficos (`.lam_inicio_pasos`, lamina_inicio.R): el corto si todos los rótulos entran en una línea, el común y, si un rótulo no entra ni a 10 pt,
 #' el escalón siguiente.
 #' @param altos Alto disponible de cada fila (in). @param w_grafico Ancho mínimo (in) que necesita el gráfico.
 #' @param angosta Ancho máximo de la columna cuando las columnas del gráfico no admiten sus nombres con el inicio común.
@@ -278,7 +278,7 @@
   ml <- .std_geom("margen_izq"); aire <- .std_comp("inicio", "aire")
   x_max <- min(.std_geom("ancho") - .std_geom("margen_der") - w_grafico, ml + aire + angosta)
   if (x_max - ml - aire < 1.4) return(NULL)
-  pasos <- .lam_inicio_pasos(); pasos <- if (any(pasos <= x_max + 1e-6)) pasos[pasos <= x_max + 1e-6] else x_max
+  pasos <- .lam_inicio_pasos(rotulos, max(cuerpos)); pasos <- if (any(pasos <= x_max + 1e-6)) pasos[pasos <= x_max + 1e-6] else x_max
   for (minimo in c(10, 0)) for (x in pasos) for (s in cuerpos[cuerpos >= minimo]) {   # antes de achicar más la letra, se corre el gráfico
     w <- x - aire - ml
     nl <- .lam_lineas_tinta(rotulos, w + 0.1, s, FALSE)
