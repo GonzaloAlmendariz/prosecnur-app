@@ -235,7 +235,7 @@
   op <- espec$opciones %||% list()
   auto <- .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, quien = .cgr_quien(op))
   if (identical(.cgr_valor(op, "medida_color"), "promedio_fila")) auto <- .lam_unir_base(auto, sprintf("El color es la distancia al promedio simple de los %s en cada pregunta, en puntos", .cgr_quien(op, TRUE)))
-  .lam_unir_base(.cgr_nota(op, auto), .cgr_nota_pocos(op, r$hay_pocos))
+  .lam_unir_base(.cgr_nota(op, auto), .cgr_nota_pocos(op, r$hay_pocos, !is.null(r$diferencia)))
 }
 
 #' El mismo mapa en ggplot, para el Word y para lo que no entra en una lámina nativa

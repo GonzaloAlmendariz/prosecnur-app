@@ -342,7 +342,7 @@
         "Contraste con separador entre grupos de ítems", "las preguntas forman dos bloques (de salida y genéricas) y la base va en la nota (ADR 0134)"),
     uno("Diferencia de acuerdo entre docentes y estudiantes", Q_COMP,
         .cr_g("p_dumbbell", vars = stats::setNames(lapply(seq_along(.CR_COMPETENCIAS), function(i) pub(paste0("comp_", i), c("docentes", "estudiantes"))), .CR_COMPETENCIAS),
-              corte = "3,4", dibujo = "barras"),
+              corte = "3,4", forma_diferencia = "barras"),
         "Barras de diferencia entre dos públicos", "comparas dos públicos y el tamaño de la diferencia es lo que se lee"),
     uno("Acuerdo por competencia en los tres públicos", Q_COMP,
         .cr_g("p_dumbbell", vars = stats::setNames(lapply(seq_along(.CR_COMPETENCIAS), function(i) pub(paste0("comp_", i), c("docentes", "estudiantes", "egresados"))), .CR_COMPETENCIAS),

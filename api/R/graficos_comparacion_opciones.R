@@ -257,10 +257,11 @@
 
 #' Aviso neutro de los públicos con pocos casos, para el pie; vacío si no se pidió tratarlos aparte
 #' @keywords internal
-.cgr_nota_pocos <- function(op, hay) {
+.cgr_nota_pocos <- function(op, hay, con_diferencia = FALSE) {
   if (!hay) return(NULL)
   como <- switch(.cgr_valor(op, "pocos_casos"), gris = "En gris", ocultar = "Sin cifra", NULL)
-  if (is.null(como)) NULL else sprintf("%s: menos de %s casos.", como, format(.cgr_valor(op, "casos_minimos"), trim = TRUE))
+  if (is.null(como)) NULL else sprintf("%s: menos de %s casos%s.", como, format(.cgr_valor(op, "casos_minimos"), trim = TRUE),
+                                      if (isTRUE(con_diferencia)) ", que no entran en la diferencia" else "")
 }
 
 # --- Geometría común de estas láminas --------------------------------------------------------------------------------

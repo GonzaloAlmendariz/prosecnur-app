@@ -201,3 +201,21 @@ test_that("los casos mínimos y la diferencia mínima salen de la regla del estu
   expect_identical(marca(), 1L)                         # 34 puntos se marca y 3 no
   expect_identical(marca(umbral_diferencia = 40), 0L); expect_identical(marca(umbral_diferencia = 2), 2L)
 })
+
+test_that("la base por sexo se lee en español y la base que ya viene en la nota no se repite", {
+  N <- cbind(447, 453)
+  expect_identical(.base_frase(c("Mujer", "Hombre"), N, "vecinos"), "Base: 447 mujeres y 453 hombres")
+  expect_identical(.base_frase(c("Femenino", "Masculino"), N, "vecinos"), "Base: 447 vecinos de sexo femenino y 453 de sexo masculino")
+  expect_identical(.base_frase(c("TC", "TPA"), N, "docentes"), "Base: 447 docentes de TC y 453 de TPA")
+  expect_identical(.lam_unir_base("Base: 640 docentes", "Base: 640 docentes. Las cifras son un porcentaje"), "Base: 640 docentes. Las cifras son un porcentaje.")
+  expect_identical(.lam_unir_base("Base: 64", "Base: 640 docentes"), "Base: 64. Base: 640 docentes.")
+})
+
+test_that("una escala con texto solo en los extremos tiene una fila por respuesta aunque la columna traiga sus etiquetas", {
+  cod <- as.character(1:7); lab <- c("Totalmente en desacuerdo", 2:6, "Totalmente de acuerdo")
+  d <- data.frame(p1 = rep(cod, 1:7), stringsAsFactors = FALSE); attr(d$p1, "labels") <- stats::setNames(lab, cod)
+  t <- freq_table_spss(d, "p1", orders_list = list(p1 = list(names = cod, labels = lab)), mostrar_todo = TRUE)
+  t <- t[t$Opciones != "Total", ]
+  expect_identical(as.character(t$Opciones), cod)   # antes: "7" con cero casos y "Totalmente de acuerdo" aparte
+  expect_equal(t$n, 1:7)
+})

@@ -337,3 +337,27 @@ describe("la llave de la pregunta con filtro", () => {
     expect(t.find((x) => x.texto === "Sólo quienes trabajan")!.y).toBeLessThan(60);
   });
 });
+
+describe("la comparación de muchos públicos", () => {
+  const NOMBRES = ["Docentes", "Administrativos", "Estudiantes de pregrado", "Estudiantes de posgrado", "Egresados de pregrado", "Egresados de posgrado"];
+  const brecha = (extra: object, n = 6) => normalizarDibujo({ forma: "brecha", eje: [40, 100], encabezado: "Diferencia", grupos: NOMBRES.slice(0, n).map((rotulo, i) => ({ rotulo, color: `#00000${i}` })),
+    filas: [{ rotulo: "Tema", v: [60, 70, 60, 65, 80, 75].slice(0, n), cifras: ["60", "70", "60", "65", "80", "75"].slice(0, n), diferencia: "20" }], ...extra });
+  const escena = (d: DibujoMaqueta) => escenaConcepto(entrada(d, 731, 320));
+  it("ningún nombre se corta: la leyenda pasa a otro renglón y las columnas del mapa bajan la letra", () => {
+    const leyenda = textos(escena(brecha({}))).map((t) => t.texto);
+    for (const n of NOMBRES) expect(leyenda).toContain(n);
+    const columnas = [...NOMBRES, "Egresados de la escuela"];
+    const calor = normalizarDibujo({ forma: "calor", columnas, caja: null, filas: [{ rotulo: "Tema", cifras: columnas.map(() => "50%"), colores: columnas.map(() => "#fff"), textos: columnas.map(() => "#000"), caja: null }] });
+    expect(textos(escena(calor)).map((t) => t.texto).filter((t) => t.endsWith("…"))).toEqual([]);
+  });
+  it("dos públicos con la misma cifra se ven los dos", () => {
+    const puntos = escena(brecha({})).filter((p): p is Extract<Pieza, { tipo: "punto" }> => p.tipo === "punto").slice(6);
+    expect(new Set(puntos.map((p) => `${p.x.toFixed(1)}|${p.y.toFixed(1)}`)).size).toBe(6);
+  });
+  it("con el más alto y el más bajo, solo esos llevan nombre y color; en barras van las cifras de los dos", () => {
+    const ext = textos(escena(brecha({ extremos: true }, 5))).map((t) => t.texto);
+    expect(ext).toContain("Egresados de pregrado"); expect(ext).not.toContain("Administrativos");
+    const bar = textos(escena(brecha({ barras: true, con_cifras: true, lados: ["Izquierda", "Derecha"] }, 2))).map((t) => t.texto);
+    expect(bar).toEqual(expect.arrayContaining(["60", "70", "Izquierda", "Derecha"]));
+  });
+});

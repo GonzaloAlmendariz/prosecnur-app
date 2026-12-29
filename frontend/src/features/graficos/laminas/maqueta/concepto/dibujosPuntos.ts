@@ -3,7 +3,7 @@
 
 import type { DibujoPaneles, DibujoPendiente, DibujoPuntos } from "../../../../../api/graficosMaqueta";
 import { columnaRotulos, letraFila, repartirFilas, rotulosDistintivos } from "./dibujosBarras";
-import { LETRA_MINIMA, plural, TINTA, type Caja, type Trazador } from "./piezas";
+import { enjambre, LETRA_MINIMA, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 const resto = (t: Trazador, c: Caja, n: number, uno: string, varios: string): void => {
   if (n) t.texto(c.x, c.y + c.h - 4, plural(n, uno, varios), LETRA_MINIMA, { color: TINTA.suave });
@@ -12,15 +12,17 @@ const resto = (t: Trazador, c: Caja, n: number, uno: string, varios: string): vo
 /** Una columna por respuesta en cada panel, con su número debajo. */
 function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
   const k = Math.max(1, d.columnas.length), n = Math.max(1, d.filas.length), sep = 24, w = (c.w - sep * (k - 1)) / k, paso = w / n, ancho = paso * 0.84;
-  const tope = Math.max(0.01, ...d.filas.flatMap((f) => f.v.map((v) => v ?? 0))), y0 = c.y + 44, y1 = c.y + c.h - 22;
-  const conCifra = Math.max(...d.filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, LETRA_MINIMA, 700)))) <= paso + 2;
+  const tope = Math.max(0.01, ...d.filas.flatMap((f) => f.v.map((v) => v ?? 0))), y0 = c.y + (d.casos ? 56 : 44), y1 = c.y + c.h - 22;
+  const mayor = (f: (s: string) => string) => Math.max(...d.filas.flatMap((r) => r.cifras.map((s) => t.ancho(f(s), LETRA_MINIMA, 700)))) <= paso + 2;
+  const sinSigno = (s: string) => s.replace("%", ""), entera = mayor((s) => s), conCifra = entera || mayor(sinSigno);   // en columnas angostas, sin el signo
   d.columnas.forEach((s, j) => {
     const x0 = c.x + j * (w + sep);
-    t.texto(x0 + w / 2, c.y + 12, s, LETRA_MINIMA, { ancla: "middle", peso: 700, max: w });
+    t.texto(x0 + w / 2, c.y + 12, s, LETRA_MINIMA, { ancla: "middle", peso: 700, max: w + sep - 4 });
+    if (d.casos) t.texto(x0 + w / 2, c.y + 28, d.casos[j] ?? "", LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: w });
     d.filas.forEach((f, i) => {
       const v = Math.max(0, f.v[j] ?? 0), h = (y1 - y0) * (v / tope), xc = x0 + paso * (i + 0.5);
       if (h > 0) t.datos("y", xc, y1, i, [{ x: xc - ancho / 2, y: y1 - h, w: ancho, h, color: f.color || TINTA.principal }]);
-      if (conCifra) t.texto(xc, y1 - h - 5, f.cifras[j] ?? "", LETRA_MINIMA, { ancla: "middle", peso: 700, cifra: true });
+      if (conCifra) t.texto(xc, y1 - h - 5, entera ? f.cifras[j] ?? "" : sinSigno(f.cifras[j] ?? ""), LETRA_MINIMA, { ancla: "middle", peso: 700, cifra: true });
       t.texto(xc, y1 + 17, String(i + 1), LETRA_MINIMA, { ancla: "middle", color: TINTA.suave });
     });
     t.marco(x0, y1, w, 1, TINTA.linea);
@@ -29,12 +31,15 @@ function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
 
 export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
   if (d.vertical) { dibujarColumnas(t, d, c); return; }
-  const k = Math.max(1, d.columnas.length), y0 = c.y + 22, r = repartirFilas(d.filas.length, c.h - 22, t.maxFilas), filas = d.filas.slice(0, r.filas);
+  const k = Math.max(1, d.columnas.length), cab = d.casos ? 38 : 22, y0 = c.y + cab, r = repartirFilas(d.filas.length, c.h - cab, t.maxFilas), filas = d.filas.slice(0, r.filas);
   const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, paso * 0.56);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), sep = 14, w = (c.w - wRot - sep * (k - 1)) / k;
   // En un panel angosto la cifra ocupa todo el ancho: la barra se retira antes que montarse con ella.
   const wc = Math.max(...filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, 14, 700)))) + 6, conBarra = w - wc >= 18;
-  d.columnas.forEach((s, j) => t.texto(c.x + wRot + j * (w + sep), c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w }));
+  d.columnas.forEach((s, j) => {
+    t.texto(c.x + wRot + j * (w + sep), c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w + sep - 4 });
+    if (d.casos) t.texto(c.x + wRot + j * (w + sep), c.y + 28, d.casos[j] ?? "", LETRA_MINIMA, { color: TINTA.suave, max: w });
+  });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5);
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
@@ -42,7 +47,7 @@ export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
       const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null;
       if (conBarra) {
         t.marco(x, y - h / 2, w - wc, h, TINTA.pista);
-        if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: (w - wc) * Math.min(1, Math.max(0, v)), h, color: TINTA.principal }]);
+        if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: (w - wc) * Math.min(1, Math.max(0, v)), h, color: d.colores?.[j] || TINTA.principal }]);
       }
       t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
     });
@@ -90,18 +95,6 @@ export function dibujarPendiente(t: Trazador, d: DibujoPendiente, c: Caja): void
     t.texto(xb + 21 + wc, der[i] + 5, rotulos[i], LETRA_MINIMA, { max: wRot });
   });
   resto(t, c, falta, "pregunta", "preguntas");
-}
-
-/** Dónde va cada punto a lo alto: al centro y, si pisa a otro, al sitio libre más cercano dentro de la fila. */
-export function enjambre(xs: readonly number[], d: number, tope: number): number[] {
-  const puestos: { x: number; y: number }[] = [];
-  return xs.map((x) => {
-    const opciones = [0];
-    for (let q = d; q <= tope; q += d) opciones.push(-q, q);
-    const y = opciones.find((o) => !puestos.some((p) => Math.abs(p.x - x) < d && Math.abs(p.y - o) < d)) ?? 0;
-    puestos.push({ x, y });
-    return y;
-  });
 }
 
 export function dibujarPuntos(t: Trazador, d: DibujoPuntos, c: Caja): void {

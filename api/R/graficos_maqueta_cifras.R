@@ -169,7 +169,11 @@
                                                if (isTRUE(e$mostrar_diferencia %||% TRUE)) e$textos_diferencia, e$eje, e$encabezado_diferencia)
 .mq_contraste <- function(e, el = NULL) {
   d <- .mq_brecha(.cgr_nombres(e$opciones, e$grupos, e$claves) %||% e$grupos, e$colores, e$rotulos, e$valores, e$cifras, e$textos_diferencia, e$eje, e$encabezado_diferencia)
-  if (identical(.dif_dibujo(e), "barras")) d$barras <- TRUE   # la diferencia en barras desde el cero
+  if (identical(.dif_dibujo(e), "extremos")) d$extremos <- TRUE   # solo el más alto y el más bajo llevan color y nombre
+  if (identical(.dif_dibujo(e), "barras")) {   # la diferencia en barras desde el cero
+    d$barras <- TRUE; d$con_cifras <- isTRUE(.dif_op(e, "cifras_publicos"))
+    l <- .dif_barras_lados(e); if (length(l) == 2L) d$lados <- .mq_l(.mq_t(l))
+  }
   d
 }
 
@@ -339,7 +343,8 @@
 }
 .mq_sintesis <- function(e, el = NULL) {
   if (identical(e$tipo, "sintesis_columnas")) {   # las respuestas en filas y los públicos en paneles
-    return(list(forma = "paneles", vertical = TRUE, columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))), filas = lapply(seq_len(nrow(e$categorias)), function(i)
+    return(list(forma = "paneles", vertical = TRUE, columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))),
+                casos = .mq_l(if (isTRUE(.cgr_valor(e$opciones %||% list(), "casos_publico"))) paste0("N = ", vapply(e$casos, .base_n, "")) else ""), filas = lapply(seq_len(nrow(e$categorias)), function(i)
       list(rotulo = .mq_t(e$categorias$rotulo[i]), color = unname(e$categorias$color[i]), v = .mq_l(.mq_n(e$valores[, i] / 100)), cifras = .mq_l(.mq_t(e$cifras[, i]))))))
   }
   d <- e$celdas; V <- matrix(NA_real_, length(e$items), length(e$publicos)); C <- matrix("", nrow(V), ncol(V))
@@ -349,14 +354,19 @@
   switch(sub("^sintesis_", "", e$tipo),
     calor = {
       r <- .cgr_calor_rejilla(e); aparte <- r$poco | r$vacia
-      list(forma = "calor", columnas = .mq_l(.mq_t(r$columnas)), caja = NA_character_, filas = lapply(seq_along(r$filas), function(i)
+      list(forma = "calor", columnas = .mq_l(.mq_t(r$columnas)), casos = .mq_l(.mq_t(r$casos_columna)), neutra = TRUE,
+           caja = if (r$transpuesta || is.null(r$diferencia)) NA_character_ else .mq_t(r$encabezado_diferencia), filas = lapply(seq_along(r$filas), function(i)
         list(rotulo = .mq_t(r$filas[i]), cifras = .mq_l(.mq_t(ifelse(r$vacia[i, ], "", r$texto[i, ]))), colores = .mq_l(ifelse(aparte[i, ], .std_color("cebra"), r$fondo[i, ])),
-             textos = .mq_l(ifelse(aparte[i, ], .std_color("azul"), r$letra[i, ])), caja = NA_character_)))
+             textos = .mq_l(ifelse(aparte[i, ], .std_color("azul"), r$letra[i, ])),
+             caja = if (r$transpuesta || is.null(r$diferencia)) NA_character_ else .mq_t(r$diferencia[i]))))
     },
     puntos = .mq_brecha(e$publicos, e$colores %||% .sintesis_colores(e$publicos), e$rotulos, V * 100, C, NULL, c(0, 100), ""),
     pendiente = if (ncol(V) == 2L) list(forma = "pendiente", mediciones = .mq_l(.mq_t(e$mediciones %||% e$publicos)), color = .std_color("azul"), filas = filas()),
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
-    else list(forma = "paneles", columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))), filas = filas()))
+    else {
+      r <- .lam_sint_premisas_resolver(e)
+      list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), colores = .mq_l(unname(r$colores)), filas = filas())
+    })
 }
 
 #' La especificación que la lámina dibuja de un gráfico ya renderizado, con los ajustes del compositor

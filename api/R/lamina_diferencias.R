@@ -217,7 +217,7 @@
   op <- espec$opciones %||% list()
   hay <- any(.dif_pocos(espec))
   # Con "Más alto y más bajo" los demás públicos ya van en gris: se dice qué cambia, no el color.
-  pocos <- if (hay && identical(.dif_dibujo(espec), "extremos")) sprintf("Un %s con menos de %s casos no entra en la diferencia.", .cgr_quien(op), format(.dif_op(espec, "casos_minimos"), trim = TRUE)) else .cgr_nota_pocos(op, hay)
+  pocos <- if (hay && identical(.dif_dibujo(espec), "extremos")) sprintf("Un %s con menos de %s casos no entra en la diferencia.", .cgr_quien(op), format(.dif_op(espec, "casos_minimos"), trim = TRUE)) else .cgr_nota_pocos(op, hay, isTRUE(espec$mostrar_diferencia %||% TRUE))
   marca <- if (isTRUE(.dif_op(espec, "marcar_diferencias")) && isTRUE(espec$mostrar_diferencia %||% TRUE)) {
     gris <- identical(.dif_dibujo(espec), "barras"); minimo <- format(.dif_op(espec, "umbral_diferencia"), trim = TRUE)   # las barras no llevan recuadro: las demás van en gris
     if (is.null(op$.marcas)) sprintf(if (gris) "En gris: diferencias de menos de %s puntos." else "En recuadro: diferencias de %s puntos o más.", minimo)

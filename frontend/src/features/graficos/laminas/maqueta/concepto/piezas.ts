@@ -137,3 +137,15 @@ export function figura(t: Trazador, x: number, c: Caja, cifra: string, rotulo: s
   t.texto(x, y + z * 0.12, cifra, z, { peso: 700, cifra: true });
   t.bloque(x, y + z * 0.12 + 19, rotulo, w, c.h / 2 - 12, 14, { color: TINTA.suave });
 }
+
+/** Dónde va cada punto a lo alto: al centro y, si pisa a otro, al sitio libre más cercano dentro de la fila. */
+export function enjambre(xs: readonly number[], d: number, tope: number): number[] {
+  const puestos: { x: number; y: number }[] = [];
+  return xs.map((x) => {
+    const opciones = [0];
+    for (let q = d; q <= tope; q += d) opciones.push(-q, q);
+    const y = opciones.find((o) => !puestos.some((p) => Math.abs(p.x - x) < d && Math.abs(p.y - o) < d)) ?? 0;
+    puestos.push({ x, y });
+    return y;
+  });
+}

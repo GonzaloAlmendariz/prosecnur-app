@@ -2,7 +2,7 @@
 
 import type { DibujoCalor, DibujoCifra, DibujoCuadrantes, DibujoMapa, DibujoNube, DibujoRadar, DibujoSerie, DibujoTabla, DibujoTorta } from "../../../../../api/graficosMaqueta";
 import { repartirFilas } from "./dibujosBarras";
-import { medirTexto } from "./medirTexto";
+import { medirTexto, renglones } from "./medirTexto";
 import { altoLeyenda, figura, LETRA_MINIMA, mayores, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
@@ -57,13 +57,28 @@ export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
   if (f.resto) t.texto(x, c.y + c.h - 4, plural(f.resto, "opción", "opciones"), LETRA_MINIMA, { color: TINTA.suave });
 }
 
+/** La letra más grande con la que ningún nombre de columna se corta, hasta tres renglones. Con ocho o nueve públicos baja de
+    LETRA_MINIMA, como en la lámina: tres columnas que dicen "Posgr…" no se distinguen. */
+function nombresDeColumna(t: Trazador, nombres: readonly string[], w: number, muchas: boolean): { z: number; lineas: number } {
+  for (let z = LETRA_MINIMA; z >= (muchas ? 8.5 : LETRA_MINIMA); z -= 0.5) {
+    const filas = nombres.map((s) => renglones(s, w, z, 700, 4, t.familia));
+    if (filas.every((f) => f.length <= 3 && !f.some((l) => l.endsWith("…")))) return { z, lineas: Math.max(1, ...filas.map((f) => f.length)) };
+  }
+  return { z: LETRA_MINIMA, lineas: 2 };
+}
+
 export function dibujarCalor(t: Trazador, d: DibujoCalor, c: Caja): void {
   const wCaja = d.caja ? 88 : 0, z = 14;
   const wRot = Math.min(c.w * 0.32, Math.max(80, Math.max(...d.filas.map((f) => t.ancho(f.rotulo, z))) + 14));
   const libre = c.w - wRot - wCaja, nc = Math.max(1, Math.min(d.columnas.length, Math.floor(libre / 46))), cw = libre / nc;
-  const dos = d.columnas.slice(0, nc).some((r) => t.ancho(r, LETRA_MINIMA, 700) > cw - 8), cab = dos ? 36 : 21, y0 = c.y + cab;
-  d.columnas.slice(0, nc).forEach((r, j) => t.bloque(c.x + wRot + cw * (j + 0.5), c.y + cab / 2 - 2, r, cw - 8, cab, LETRA_MINIMA, { ancla: "middle", peso: 700 }));
-  if (d.caja) t.texto(c.x + c.w, c.y + cab / 2 + 3, d.caja, LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: wCaja - 6 });
+  const { z: zn, lineas } = nombresDeColumna(t, d.columnas.slice(0, nc), cw - 5, nc > 6), conN = !!d.casos?.every((n) => t.ancho(n, zn) <= cw - 2), wn = conN ? 15 : 0;
+  const cab = Math.max(21, lineas * zn * 1.2 + 6) + wn, y0 = c.y + cab;
+  d.columnas.slice(0, nc).forEach((r, j) => {
+    const x = c.x + wRot + cw * (j + 0.5);
+    t.bloque(x, c.y + (cab - wn) / 2 - 2, r, cw - 5, cab - wn + 4, zn, { ancla: "middle", peso: 700 });
+    if (conN) t.texto(x, y0 - 5, d.casos?.[j] ?? "", zn, { ancla: "middle", color: TINTA.suave, max: cw - 2 });
+  });
+  if (d.caja) t.texto(c.x + c.w, c.y + cab / 2 + 3, d.caja, LETRA_MINIMA, { ancla: "end", peso: 700, color: d.neutra ? TINTA.suave : TINTA.mejor, max: wCaja - 6 });
   // Las filas de una tabla se leen más apretadas que las barras.
   const r = repartirFilas(d.filas.length, c.h - cab, 8), paso = Math.min(44, r.alto / r.filas);
   d.filas.slice(0, r.filas).forEach((f, i) => {
@@ -73,7 +88,7 @@ export function dibujarCalor(t: Trazador, d: DibujoCalor, c: Caja): void {
       t.marco(c.x + wRot + cw * j + 1, y + 1, cw - 2, paso - 2, f.colores[j] || TINTA.pista);
       t.texto(c.x + wRot + cw * (j + 0.5), y + paso / 2 + 5, f.cifras[j] ?? "", z, { ancla: "middle", color: f.textos[j] || TINTA.texto, peso: 700, cifra: true });
     }
-    if (f.caja) t.texto(c.x + c.w, y + paso / 2 + 5, f.caja, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
+    if (f.caja) t.texto(c.x + c.w, y + paso / 2 + 5, f.caja, z, { ancla: "end", peso: 700, color: d.neutra ? TINTA.texto : TINTA.mejor, cifra: true });
   });
   const sobran = [r.resto ? plural(r.resto, "fila", "filas") : "", d.columnas.length > nc ? plural(d.columnas.length - nc, "columna", "columnas") : ""].filter(Boolean);
   if (sobran.length) t.texto(c.x, c.y + c.h - 4, sobran.join(" "), LETRA_MINIMA, { color: TINTA.suave });

@@ -721,7 +721,7 @@ p_barras_divergentes <- function(vars = NULL,
 #'   cuatro grupos va; con dos, como el dumbbell de siempre (graficos_dumbbell_tres_grupos.R).
 #' @param universos_no_confiables Lo tecleado como padrón de un grupo con «Padrón confiable» apagado («Docentes TC:
 #'   24»): se conserva en el elemento y no entra a ningún cálculo (graficos_padron_confiable.R).
-#' @param dibujo "auto" (puntos en una línea por tema), "extremos" (el más alto y el más bajo con su nombre) o "barras" (dos públicos).
+#' @param forma_diferencia "auto" (puntos en una línea por tema), "extremos" (el más alto y el más bajo con su nombre) o "barras" (dos públicos).
 #' @param titulo_diferencia,secciones,nombres_publicos,colores_publicos,pocos_casos,casos_minimos,marcar_diferencias,umbral_diferencia,lados_diferencia,texto_lado_izquierdo,texto_lado_derecho,cifras_publicos,casos_publico,signo_diferencia,color_diferencia,color_barra_diferencia,banda_diferencia,filas_alternas,grosor_diferencia,limite_diferencia,nota_grafico,texto_nota
 #'   Opciones de la comparación, con su valor de fábrica en graficos_comparacion_opciones.R; `NULL` no opina.
 #' @export
@@ -749,7 +749,7 @@ p_dumbbell <- function(vars = NULL,
                        leyenda_con_n = NULL,
                        continuar_desde = NULL,
                        hasta = NULL,
-                       dibujo = NULL, titulo_diferencia = NULL, secciones = NULL, nombres_publicos = NULL, colores_publicos = NULL,
+                       forma_diferencia = NULL, titulo_diferencia = NULL, secciones = NULL, nombres_publicos = NULL, colores_publicos = NULL,
                        pocos_casos = NULL, casos_minimos = NULL, marcar_diferencias = NULL, umbral_diferencia = NULL,
                        lados_diferencia = NULL, texto_lado_izquierdo = NULL, texto_lado_derecho = NULL, cifras_publicos = NULL,
                        casos_publico = NULL, signo_diferencia = NULL, color_diferencia = NULL, color_barra_diferencia = NULL,
