@@ -900,7 +900,7 @@
 
   p_slide_resumen_publico = list(
     titulo_humano = "Resumen de un público",
-    descripcion   = "Cuatro preguntas de un público: una a lo ancho arriba y tres debajo.",
+    descripcion   = "Cuatro preguntas de un público, una a lo ancho arriba.",
     icono_ui      = "LayoutGrid",
     categoria     = "4graficos",
     render_key    = "resumen_publico",

@@ -1,0 +1,16 @@
+/* Grupos de respuestas (GruposRespuestas.tsx): los nombres arriba y, debajo, una fila por respuesta con su grupo. */
+.pulso-gr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pulso-space-2); min-width: 0; }
+.pulso-gr-grupos, .pulso-gr-opciones { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.pulso-gr-grupos { gap: var(--pulso-space-2); }
+.pulso-gr-grupos > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--pulso-space-1) var(--pulso-space-2); align-items: center; }
+.pulso-gr-grupos > li > .pulso-f6-dato-ayuda { grid-column: 1 / -1; }
+.pulso-gr-opciones { border-top: 1px solid var(--pulso-border); }
+.pulso-gr-opciones > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+  gap: var(--pulso-space-3);
+  align-items: center;
+  padding: var(--pulso-space-1) 0;
+  border-bottom: 1px solid var(--pulso-border);
+}
+.pulso-gr-opciones > li > label { min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.35; }

@@ -49,12 +49,15 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   area: DATOS, nivel: DATOS, recorte: DATOS, por_zonas: DATOS, juntar: DATOS, agrupar_lista: DATOS, medida: DATOS, unidad: DATOS, otra_respuesta: DATOS,
   cruces: DATOS, cruce: DATOS, grupos: DATOS, grupo: DATOS, excluir_opciones: DATOS, excluir_grupos: DATOS,
   series: DATOS, total_arriba: DATOS, segmentos_total: DATOS, tabla_encabezados: DATOS,
+  frecuencias: DATOS, bases: DATOS, opcion_aparte: DATOS, suma: DATOS,
   categoria: DATOS, universos: DATOS, variable: DATOS, universo_categorias: DATOS, tolerancia_pts: DATOS,
   // Forma: la forma elegida y lo que cuenta
   estilo: FORMA, forma: FORMA, fallback_pocos: FORMA, disposicion: FORMA, grafico_sub: FORMA,
   corte: FORMA, corte_etiqueta: FORMA, metrica: FORMA, direccion_escala: FORMA, n_negativas: FORMA,
   incluir_neutro: FORMA, referencia: FORMA, tipo_rango: FORMA, mostrar_significancia: FORMA, cortes: FORMA, cortes_chip: FORMA,
   min_n: FORMA, sm_omit_na: FORMA, paleta_calor: FORMA, color_calor: FORMA,
+  combinaciones: FORMA, valor: FORMA, color: FORMA, umbral: FORMA, color_puestos: FORMA, porcentaje: FORMA, total_grupo: FORMA,
+  resaltar_mayor: FORMA, ocultar_pocos: FORMA, minimo_casos: FORMA,
   // Detalle de la forma
   decimales_promedio: DETALLE, valores_decimales: DETALLE, decimales: DETALLE,
   primeros: DETALLE, cifra_derecha: DETALLE, realce: DETALLE, realce_n: DETALLE, mostrar_sin_ubicar: DETALLE, centro: DETALLE,
@@ -73,6 +76,8 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
+  maximo: DETALLE, encabezado_filas: DETALLE, encabezado_casos: DETALLE, leyenda: DETALLE, titulo_leyenda: DETALLE,
+  encabezados: DETALLE, titulo_total: DETALLE, titulo_suma: DETALLE, rotulo_varios: DETALLE, rotulo_resto: DETALLE,
 };
 
 /**
@@ -85,6 +90,8 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "mostrar_leyenda", "casos_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
+  "maximo", "encabezado_filas", "encabezado_casos", "leyenda", "titulo_leyenda", "encabezados", "titulo_total", "titulo_suma",
+  "rotulo_varios", "rotulo_resto",
 ]);
 
 /** ¿El campo del Detalle va a la vista o plegado en "Más ajustes"? */

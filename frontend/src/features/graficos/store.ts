@@ -358,6 +358,11 @@ const DEFAULT_PAYLOADS: Record<SlideType, Record<string, unknown>> = {
     inferior_izquierda: null, inferior_derecha: null,
   },
 
+  p_slide_resumen_publico: {
+    titulo: "", base: "",
+    superior: null, inferior_izquierda: null, inferior_centro: null, inferior_derecha: null,
+  },
+
   // ---- Población (con ícono central) ----------------------------------
   p_slide_3_graficos_poblacion_tira: { titulo: "", base: "", icono: null, superior: null, medio: null, inferior: null },
   p_slide_3_graficos_poblacion_corona: {
@@ -1025,6 +1030,7 @@ export const SLIDE_LABELS: Record<SlideType, string> = {
   p_slide_3_graficos_fila:              "Tres gráficos en fila",
   p_slide_3_graficos_1arriba:           "Tres gráficos: uno ancho arriba",
   p_slide_4_graficos:                   "Cuatro gráficos",
+  p_slide_resumen_publico:              "Resumen de un público",
   p_slide_3_graficos_poblacion_tira:    "Tres franjas",
   p_slide_3_graficos_poblacion_corona:  "Tres gráficos: dos arriba y uno ancho",
   p_slide_3_graficos_poblacion_cifras:  "Tres gráficos con cifras",

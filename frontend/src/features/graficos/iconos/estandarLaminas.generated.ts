@@ -24,6 +24,7 @@ export const ESTANDAR_LAMINAS: Readonly<Record<string, LaminaEstandar>> = {
   "p_slide_3_graficos_fila": { uso: "Tres gráficos del mismo ancho en fila", layout: "graficos_3_fila", familia: { escala: 0.4, cifra_pt: 12, rotulo_pt: 11, barra_in: 0.26 }, cifra_valor_pt: null },
   "p_slide_3_graficos_poblacion_tira": { uso: "Tres gráficos anchos, uno sobre otro", layout: "poblacion_3_tira", familia: { escala: 1, cifra_pt: 14, rotulo_pt: 12, barra_in: 0.3 }, cifra_valor_pt: null },
   "p_slide_3_graficos_poblacion_corona": { uso: "Dos arriba y uno a lo ancho debajo", layout: "poblacion_3_corona", familia: { escala: 0.4, cifra_pt: 12, rotulo_pt: 11, barra_in: 0.26 }, cifra_valor_pt: null },
+  "p_slide_resumen_publico": { uso: "Cuatro preguntas de un público, una a lo ancho arriba", layout: "4_paneles", familia: { escala: 0.4, cifra_pt: 12, rotulo_pt: 11, barra_in: 0.26 }, cifra_valor_pt: null },
   "p_slide_4_graficos": { uso: "Cuatro gráficos en dos filas de dos", layout: "4_paneles", familia: { escala: 0.4, cifra_pt: 12, rotulo_pt: 11, barra_in: 0.26 }, cifra_valor_pt: null },
   "p_slide_5_graficos_poblacion": { uso: "Tres gráficos arriba y dos debajo", layout: "poblacion_5", familia: { escala: 0.3, cifra_pt: 12, rotulo_pt: 10.5, barra_in: 0.22 }, cifra_valor_pt: null },
   "p_slide_6_graficos_poblacion": { uso: "Seis gráficos en dos filas de tres", layout: "poblacion_6", familia: { escala: 0.3, cifra_pt: 12, rotulo_pt: 10.5, barra_in: 0.22 }, cifra_valor_pt: null },

@@ -61,6 +61,7 @@ export type SlideType =
   | "p_slide_3_graficos_1arriba"
   // Grid 4
   | "p_slide_4_graficos"
+  | "p_slide_resumen_publico"
   // Población
   | "p_slide_3_graficos_poblacion_tira"
   | "p_slide_3_graficos_poblacion_corona"

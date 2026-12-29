@@ -103,9 +103,9 @@ describe("tarjetas del catálogo: una por forma, con sus versiones (G15; las var
     }
   });
 
-  it("la forma «Barras» junta Barras, Lollipop y Dicotómica; «Puntos» trae la brecha con sus variantes detrás", () => {
+  it("la forma «Barras» junta Barras, Lollipop, Dicotómica y Por tipo; «Puntos» trae la brecha con sus variantes detrás", () => {
     const barras = ofrecidos.find((e) => e.id === "barras");
-    expect(barras?.versiones.map((v) => v.graficador)).toEqual(["p_barras_categoricas", "p_lollipop", "p_dicotomica"]);
+    expect(barras?.versiones.map((v) => v.graficador)).toEqual(["p_barras_categoricas", "p_lollipop", "p_dicotomica", "p_opciones_tipo"]);
     expect(barras?.nombre).toBe("Barras");
     expect(barras?.descripcion).toBe(formaDe("p_lollipop")?.descripcion);
     const puntos = ofrecidos.find((e) => e.id === "puntos");
