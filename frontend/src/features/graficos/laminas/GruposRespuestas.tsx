@@ -13,7 +13,7 @@ import "./gruposRespuestas.css";
 type Comunes = {
   id: string;
   etiqueta: ReactNode;
-  /** Rótulo del campo, para el lector de pantalla ("Tipos", "Estamentos"). */
+  /** Rótulo del campo, para el lector de pantalla ("Tipos", "Grupos de públicos"). */
   rotulo: string;
   valor: unknown;
   onCambio: (v: Record<string, unknown>[] | null) => void;

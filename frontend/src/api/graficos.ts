@@ -362,6 +362,7 @@ export type SlideMetadata = {
   // manda; sólo ausente permite compatibilidad con `slots` legacy.
   slot_specs?: SlideSlotSpec[];
   slots: string[];
+  guia?: GuiaDeUso;
   /** FALSE: no se ofrece al insertar (p. ej. láminas de población antiguas); los planes que ya la usan la editan. */
   en_selector?: boolean;
   args: ArgMetadata[];
@@ -369,6 +370,9 @@ export type SlideMetadata = {
   // (el backend los usa con defaults; el frontend normalmente no los expone)
   args_extra: string[];
 };
+
+/** Para qué sirve un gráfico o una lámina (api/R/graficos_guia_uso.R), en palabras que valen para cualquier estudio. */
+export type GuiaDeUso = { responde: string; compara: string; medida: string; no_conviene: string };
 
 export type GraficadorMetadata = {
   name: string;
@@ -379,6 +383,7 @@ export type GraficadorMetadata = {
   blueprint?: GraficadorBlueprintKind;
   // "dimensiones" indica que requiere reporte_dimensiones() ejecutado primero
   requisito?: string;
+  guia?: GuiaDeUso;
   feature_kind?: string;
   available?: boolean;
   /** FALSE: no se ofrece en el selector de gráficos (p. ej. FODA); los planes que ya lo usan lo conservan. */

@@ -49,6 +49,8 @@ import { useFormatoVigente } from "../formato/useFormatos";
 import { nBaseDeLamina } from "./modeloMaqueta";
 import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
 import { useVariables } from "../useVariables";
+import { AyudaGlobo } from "./AyudaGlobo";
+import { guiaEnTexto } from "./selectores/GuiaDeUsoFilas";
 
 type Props = {
   slide: Slide;
@@ -305,6 +307,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   const presentacion = tecnico && !retirado ? presentacionDeGrafico(tecnico, (valor?.args ?? {}) as Record<string, unknown>) : null;
   const nombre = retirado ? retirado.titulo_humano
     : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+  const guia = retirado ? "" : guiaEnTexto(graficadoresById[tecnico]?.guia);
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
   // En la mesa de edición el tipo encabeza el panel, sobre sus pestañas.
@@ -312,7 +315,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     <EnZona zona="tipo">
       {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
       <span className="pulso-mesa-tipo-texto">
-        <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}</strong>
+        <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}<AyudaGlobo rotulo={nombre} detalle={guia} /></strong>
         <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
       </span>
       <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"
@@ -325,7 +328,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
       <div className="pulso-f6-ranura-cabeza">
         {tecnico && <span className="pulso-f6-ranura-miniatura"><GlifoGrafico tipo={tecnico} /></span>}
         <span className="pulso-f6-ranura-texto">
-          <strong>{nombre}</strong>
+          <strong>{nombre}<AyudaGlobo rotulo={nombre} detalle={guia} /></strong>
           {/* En el panel de un gráfico, "Gráfico" no dice nada nuevo: la clase solo se nombra cuando es otra (una lámina). */}
           {presentacion && presentacion.clase !== "grafico" && (
             <span className="pulso-f6-ranura-clase" data-clase-tarjeta={presentacion.clase}>{ROTULO_CLASE[presentacion.clase]}</span>

@@ -1,6 +1,6 @@
 /* Sugerencia de gráfico (SugerenciaGrafico.tsx): una línea discreta bajo el gráfico, con su acción a la derecha. */
 .pulso-sugerencia { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--pulso-space-2); align-items: center; min-width: 0; }
 .pulso-sugerencia > span { display: grid; gap: 2px; min-width: 0; }
-.pulso-sugerencia-texto { font-size: 13px; line-height: 1.35; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.pulso-sugerencia-texto { font-size: var(--pulso-type-body-size); line-height: 1.35; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
 .pulso-f6-graficos-item > .pulso-sugerencia { grid-column: 2 / -1; }
 .pulso-f6-graficos-lista + .pulso-sugerencia { padding-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); }

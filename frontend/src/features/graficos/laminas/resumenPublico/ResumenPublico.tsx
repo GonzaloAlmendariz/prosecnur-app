@@ -19,6 +19,7 @@ import { nombreBase } from "../modeloMaqueta";
 import { insertarCopias } from "../repetir/repetirLamina";
 import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import { nombreSlot } from "../selectores/etiquetas";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { presentacionDeGrafico } from "../selectores/intencionesContar";
 import { conPregunta, faltaParaPregunta, formaDeFabrica, tipoDePregunta } from "../selectores/preguntaPrimero";
 import { aplicarSugerencia, buscarVariable, preguntaUnica, sugerenciaDePregunta } from "../sugerencia/modeloSugerencia";
@@ -114,7 +115,7 @@ export function ResumenPublico({ slide, onElegir, onCambiarGrafico }: Props) {
     const nuevas = pendientes.map((p) => { const cambio = pasarA(p.value); return { nombre: p.label, faltan: cambio.faltan, slide: laminaParaPublico(slide, cambio, { desde: nombreDe(actual), hacia: p.label }, nuevoIdLamina()) }; });
     transformarLaminas((ls) => insertarCopias(ls, slide.id, nuevas.map((n) => n.slide)));
     const conFalta = nuevas.filter((n) => n.faltan.length).map((n) => n.nombre);
-    toast.exito(nuevas.length === 1 ? "1 lámina agregada" : `${nuevas.length} láminas agregadas`, {
+    toast.exito(nuevas.length === 1 ? "1 lámina agregada" : `${formatoConteo(nuevas.length)} láminas agregadas`, {
       detalle: conFalta.length ? `Falta elegir alguna pregunta en: ${enLista(conFalta)}` : enLista(nuevas.map((n) => n.nombre)),
       accion: deshacer,
     });
@@ -188,7 +189,7 @@ export function ResumenPublico({ slide, onElegir, onCambiarGrafico }: Props) {
       {publicos.length > 1 && conPreguntas && (pendientes.length ? (
         <PulsoButton variant="secondary" size="sm" className="pulso-rp-demas" disabled={esperando} title={esperando ? "Leyendo las preguntas equivalentes" : undefined} onClick={agregarDemas}>
           <CopyPlus size={14} aria-hidden="true" />
-          {pendientes.length === 1 ? `Agregar la lámina de ${pendientes[0].label}` : `Agregar las láminas de los otros ${pendientes.length} públicos`}
+          {pendientes.length === 1 ? `Agregar la lámina de ${pendientes[0].label}` : `Agregar las láminas de los otros ${formatoConteo(pendientes.length)} públicos`}
         </PulsoButton>
       ) : <p className="pulso-f6-dato-ayuda" role="note">Todos los públicos tienen esta lámina.</p>)}
     </div>

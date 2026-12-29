@@ -13,4 +13,4 @@
   padding: var(--pulso-space-1) 0;
   border-bottom: 1px solid var(--pulso-border);
 }
-.pulso-gr-opciones > li > label { min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.35; }
+.pulso-gr-opciones > li > label { min-width: 0; overflow-wrap: anywhere; font-size: var(--pulso-type-body-size); line-height: 1.35; }

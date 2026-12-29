@@ -76,7 +76,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
-  maximo: DETALLE, encabezado_filas: DETALLE, encabezado_casos: DETALLE, leyenda: DETALLE, titulo_leyenda: DETALLE,
+  maximo: DETALLE, encabezado_filas: DETALLE, encabezado_casos: DETALLE, leyenda: DETALLE, titulo_leyenda: DETALLE, nota_opciones: DETALLE,
   encabezados: DETALLE, titulo_total: DETALLE, titulo_suma: DETALLE, rotulo_varios: DETALLE, rotulo_resto: DETALLE,
 };
 
@@ -90,7 +90,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "mostrar_leyenda", "casos_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
-  "maximo", "encabezado_filas", "encabezado_casos", "leyenda", "titulo_leyenda", "encabezados", "titulo_total", "titulo_suma",
+  "maximo", "encabezado_filas", "encabezado_casos", "leyenda", "titulo_leyenda", "nota_opciones", "rotulo_total", "encabezados", "titulo_total", "titulo_suma",
   "rotulo_varios", "rotulo_resto",
 ]);
 

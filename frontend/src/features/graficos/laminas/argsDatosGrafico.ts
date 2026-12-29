@@ -112,7 +112,7 @@ const ROTULO_GRUPOS: Readonly<Record<string, Pick<Entrada, "rotulo" | "ayuda">>>
   p_opciones_tipo: { rotulo: "Tipos" },
   p_tipos_respuesta: { rotulo: "Tipos" },
   p_opcion_frecuencia: { rotulo: "Respuestas agrupadas", ayuda: "Opcional." },
-  p_casos_publico: { rotulo: "Estamentos", ayuda: "Opcional." },
+  p_casos_publico: { rotulo: "Grupos de públicos", ayuda: "Opcional." },
 };
 /** ¿Hay al menos un grupo completo guardado? */
 const conGrupos = (v: Valores) => partesAFilas(v.grupos).some(filaCompleta);
@@ -262,7 +262,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     porGraficador: { p_dumbbell: { cuando: resumenOConRegla }, p_barras_divergentes: { cuando: resumenOConRegla } },
   },
   // Gráficos por público y por opción (2026-12-29): la frecuencia de cada opción y las bases que son públicos.
-  frecuencias: { rotulo: "Preguntas de frecuencia", soloEn: ["p_opcion_frecuencia"] },
+  frecuencias: { rotulo: "Pregunta de cada opción", soloEn: ["p_opcion_frecuencia"] },
   bases: { rotulo: "Públicos", soloEn: ["p_casos_publico"] },
   // En multiapiladas el modo se elige en «Bloques» (G12/U2, 2026-10-13): una fila «Modo» aparte era un segundo camino.
   modo: { rotulo: "Modo", excepto: ["p_barras_multiapiladas"] },
@@ -368,19 +368,21 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   combinaciones: { rotulo: "Separar las combinaciones", soloEn: ["p_tipos_respuesta"], cuando: (v) => v.lectura !== "alguna" },
   valor: { rotulo: "Cifra de la celda", soloEn: ["p_diferencias_total"] },
   color: { rotulo: "Color de las celdas", soloEn: ["p_opciones_juntas"] },
-  umbral: { rotulo: "Puntos de diferencia", soloEn: ["p_opciones_juntas"], cuando: (v) => v.color === "diferencia" },
+  umbral: { rotulo: "Puntos de diferencia", placeholder: "Regla del estudio", soloEn: ["p_opciones_juntas", "p_diferencias_total"],
+    porGraficador: { p_diferencias_total: {} }, cuando: (v) => v.color === "diferencia" },
   color_puestos: { rotulo: "Color en los tres primeros puestos", soloEn: ["p_puestos"] },
   porcentaje: { rotulo: "Porcentaje junto al puesto", soloEn: ["p_puestos"] },
   total_grupo: { rotulo: "Porcentaje de cada tipo", soloEn: ["p_opciones_tipo"], cuando: conGrupos },
   resaltar_mayor: { rotulo: "Resaltar la opción mayor", soloEn: ["p_opciones_publico"] },
   ocultar_pocos: { rotulo: "Ocultar grupos con pocos casos", soloEn: ["p_diferencias_total", "p_opciones_juntas"] },
-  minimo_casos: { rotulo: "Mínimo de casos", soloEn: ["p_diferencias_total", "p_opciones_juntas"], siActivo: "ocultar_pocos" },
+  minimo_casos: { rotulo: "Mínimo de casos", placeholder: "Regla del estudio", soloEn: ["p_diferencias_total", "p_opciones_juntas"], siActivo: "ocultar_pocos" },
   // Gonzalo (2026-11-04): las líneas y las partes de la franja del total se escribían a mano en el plan. Filas
   // { rotulo, codigos } sobre las respuestas de la pregunta (PartesLineas.tsx); `y` y `color` se conservan sin editarse.
   series: { rotulo: "Líneas", ayuda: "Hasta tres.", soloEn: ["p_lineas_nivel"] },
   total_arriba: { rotulo: "Total arriba", ayuda: "La franja con el total de la pregunta.", soloEn: ["p_lineas_nivel"] },
   rotulo_total: {
-    rotulo: "Título del total", control: "texto", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba", placeholder: "Total",
+    rotulo: "Título del total", control: "texto", soloEn: ["p_lineas_nivel", "p_diferencias_total", "p_opciones_juntas"], siActivo: "total_arriba", placeholder: "Total",
+    porGraficador: { p_diferencias_total: {}, p_opciones_juntas: {} },
   },
   segmentos_total: {
     rotulo: "Partes del total", ayuda: "Vacío, la franja se arma sola.", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba",
@@ -576,10 +578,20 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Título de las filas", placeholder: "El nombre de la pregunta", soloEn: ["p_diferencias_total", "p_opciones_juntas"],
     textosEn: { p_opciones_juntas: () => ({ rotulo: "Título de las filas", placeholder: "Opción marcada" }) },
   },
-  encabezado_casos: { rotulo: "Título de los casos", placeholder: "N", soloEn: ["p_diferencias_total"] },
-  leyenda: { rotulo: "Escala de colores", soloEn: ["p_diferencias_total"] },
+  encabezado_casos: { rotulo: "Título de los casos", placeholder: "N", soloEn: ["p_diferencias_total", "p_opciones_juntas"] },
+  leyenda: {
+    rotulo: "Leyenda de colores", soloEn: ["p_diferencias_total", "p_opciones_juntas", "p_puestos"],
+    porGraficador: {
+      p_opciones_juntas: { cuando: (v) => v.color !== "ninguno" }, p_puestos: { cuando: (v) => v.color_puestos !== false },
+    },
+  },
   titulo_leyenda: {
-    rotulo: "Título de la escala", placeholder: "Diferencia con el total, en puntos", soloEn: ["p_diferencias_total"], siActivo: "leyenda",
+    rotulo: "Título de la leyenda", placeholder: "Diferencia con el total, en puntos", soloEn: ["p_diferencias_total", "p_opciones_juntas"], siActivo: "leyenda",
+    textosEn: { p_opciones_juntas: () => ({ rotulo: "Título de la leyenda", placeholder: "Porcentaje" }) },
+    porGraficador: { p_opciones_juntas: { cuando: (v) => v.leyenda !== false && (v.color ?? "porcentaje") === "porcentaje" } },
+  },
+  nota_opciones: {
+    rotulo: "Cuántas opciones se muestran, al pie", soloEn: ["p_opciones_publico", "p_puestos", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas"],
   },
   encabezados: { rotulo: "Títulos de las columnas", soloEn: ["p_opcion_frecuencia"] },
   titulo_total: { rotulo: "Primera columna", placeholder: "Total", soloEn: ["p_opcion_frecuencia"], siActivo: "encabezados" },

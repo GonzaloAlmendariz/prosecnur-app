@@ -160,7 +160,7 @@ export function TextosLamina({ slide, lamina, contenido, especial, parte = "text
           <PulsoSwitch size="sm" ariaLabel="Tema a la izquierda" checked={payload.tema_izquierda === true}
             onCheckedChange={(v) => updatePayload(slide.id, { tema_izquierda: v })} />
           {payload.tema_izquierda === true && (
-            <span className="pulso-f6-dato-ayuda">El tema es lo que va antes de los dos puntos en cada viñeta: "Canales: el correo es el medio más usado".</span>
+            <span className="pulso-f6-dato-ayuda">El tema es lo que va antes de los dos puntos en cada viñeta: "Horario: la mayoría prefiere la mañana".</span>
           )}
         </div>
       )}

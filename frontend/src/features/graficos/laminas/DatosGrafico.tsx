@@ -247,7 +247,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   // Excluir respuestas y Corte usan las categorías de la pregunta; Excluir grupos, las de la variable de grupo.
   const grupoVar = variableQueExcluye(valor.graficador, args);
   const categoriasDe = (name: string): CategoriasFila | undefined => {
-    // "Opción y frecuencia": lo que se agrupa y se suma son las respuestas de la pregunta de frecuencia.
+    // "Opciones y su detalle": lo que se agrupa y se suma son las respuestas de la pregunta que abre cada opción.
     if (valor.graficador === "p_opcion_frecuencia" && (name === "grupos" || name === "suma")) {
       const frecuencia = preguntaDeFrecuencia(args, variables, baseActiva ?? null);
       return { variable: frecuencia ? varCalificada(frecuencia, baseActiva, scope) : "", scope, modo: "elegir", nota: "Las marcadas se suman en una columna a la derecha." };
@@ -771,7 +771,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
       opciones={[...new Set(variables.map((v) => v.source ?? ""))].filter(Boolean).map((b) => ({ codigo: b, etiqueta: nombreBase(b) }))} />;
     return <GruposDePregunta id={id} etiqueta={etiqueta} rotulo={rotulo} valor={valor} onCambio={onCambio} variable={categorias?.variable ?? ""}
       scope={categorias?.scope ?? "active"} graficador={graficador}
-      falta={graficador === "p_opcion_frecuencia" && args.var ? "Falta elegir las preguntas de frecuencia." : "Falta elegir la pregunta."} />;
+      falta={graficador === "p_opcion_frecuencia" && args.var ? "Falta elegir la pregunta de cada opción." : "Falta elegir la pregunta."} />;
   }
   if (arg.name === "bases" && graficador === "p_casos_publico") return <PublicosDeCasos etiqueta={etiqueta} rotulo={rotulo} args={args} onCambio={onCambio} />;
   if (control === "partes") {

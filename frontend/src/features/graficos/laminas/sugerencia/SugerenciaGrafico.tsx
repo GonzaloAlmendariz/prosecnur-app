@@ -8,6 +8,7 @@ import { graficadorDisplayName } from "../../graficadorDisplay";
 import { usePlanStore } from "../../store";
 import { useGraficosRegistry } from "../../useGraficosRegistry";
 import { useVariables } from "../../useVariables";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { presentacionDeGrafico } from "../selectores/intencionesContar";
 import { tipoDePregunta } from "../selectores/preguntaPrimero";
 import { aplicarSugerencia, buscarVariable, preguntaUnica, reunirSiNo, sugerenciaDePregunta, sugerenciaSiNo, yaEsElSugerido } from "./modeloSugerencia";
@@ -45,7 +46,7 @@ export function SugerenciaSiNo({ slide }: { slide: Slide }) {
   const cambio = s ? reunirSiNo(slide, s) : null;
   if (!s || !cambio || cambio.sobrantes.length || !graficadoresById.p_sintesis_premisas) return null;
   return (
-    <Linea texto={`Sugerencia: ${s.slots.length} preguntas de Sí o No en un solo gráfico`} motivo={'Una fila por pregunta con el porcentaje de "Sí"'}
+    <Linea texto={`Sugerencia: ${formatoConteo(s.slots.length)} preguntas de Sí o No en un solo gráfico`} motivo={'Una fila por pregunta con el porcentaje de "Sí"'}
       etiqueta="Reunir las preguntas de Sí o No"
       onAplicar={() => {
         setSlideTipo(slide.id, cambio.tipo, cambio.payload);

@@ -5,6 +5,7 @@ import { AlertTriangle } from "../../../../vendor/lucide-react";
 import type { GraficadorMetadata, GraficadorDataRequirement } from "../../../../api/graficos";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import type { AparienciaFormato } from "../../formato/modeloFormato";
+import { GuiaDeUsoFilas } from "./GuiaDeUsoFilas";
 import { DibujoDelTipo } from "./TarjetaTipoGrafico";
 import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
 import { resolveGraficadorContract } from "../../slidePreviewModel";
@@ -51,6 +52,7 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
         {(descripcion ?? meta.descripcion) && <p>{descripcion ?? meta.descripcion}</p>}
       </div>
       <dl className="pulso-f6-ficha">
+        <GuiaDeUsoFilas guia={meta.guia} />
         {familia && (<><dt>Familia</dt><dd>{familia.label}</dd></>)}
         {version && (<><dt>Versión</dt><dd>{version}</dd></>)}
         <dt>Qué pide</dt>
