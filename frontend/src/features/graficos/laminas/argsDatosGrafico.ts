@@ -418,7 +418,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   casos_medicion: { rotulo: "Casos de cada medición", soloEn: ANIOS },
   rotulo_panel: { rotulo: "Encabezado con un solo público", placeholder: "Nombre del público", control: "texto", soloEn: ANIOS },
   nota_mediciones: { rotulo: "Nota sobre las mediciones en el pie", soloEn: ANIOS },
-  texto_nota: { rotulo: "Texto de la nota", placeholder: "Casos y causa registrada", control: "texto", soloEn: ANIOS, cuando: (v) => v.nota_mediciones !== false },
+  texto_nota_mediciones: { rotulo: "Texto de la nota", placeholder: "Casos y causa registrada", control: "texto", soloEn: ANIOS, cuando: (v) => v.nota_mediciones !== false },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.

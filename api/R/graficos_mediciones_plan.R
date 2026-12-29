@@ -16,7 +16,7 @@
 #' @param texto_sin_dato,texto_no_compara Lo que se escribe en ese lugar.
 #' @param casos_medicion `TRUE`: los casos de cada medición bajo su año, en lugar de los de la actual bajo el público.
 #' @param nota_mediciones `TRUE`: el pie dice los casos de cada medición, cuál no se compara y por qué.
-#' @param texto_nota Texto que reemplaza esa nota.
+#' @param texto_nota_mediciones Texto que reemplaza esa nota.
 #' @param rotulo_panel Encabezado cuando el gráfico tiene un solo panel. Vacío: el nombre del público, y ninguno si es el total.
 #' @export
 p_sintesis_anios <- function(vars,
@@ -27,7 +27,7 @@ p_sintesis_anios <- function(vars,
                              texto_no_compara = NULL,
                              casos_medicion = FALSE,
                              nota_mediciones = TRUE,
-                             texto_nota = NULL,
+                             texto_nota_mediciones = NULL,
                              rotulo_panel = NULL,
                              titulo = NULL,
                              overrides = list(),
@@ -40,7 +40,7 @@ p_sintesis_anios <- function(vars,
   .sintesis_elemento("anios", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, list(
     espacios_vacios = !isFALSE(espacios_vacios), texto_sin_dato = .sintesis_texto(texto_sin_dato),
     texto_no_compara = .sintesis_texto(texto_no_compara), casos_medicion = isTRUE(casos_medicion),
-    nota_mediciones = !isFALSE(nota_mediciones), texto_nota = .sintesis_texto(texto_nota),
+    nota_mediciones = !isFALSE(nota_mediciones), texto_nota_mediciones = .sintesis_texto(texto_nota_mediciones),
     rotulo_panel = .sintesis_texto(rotulo_panel)
   ))
 }
@@ -104,7 +104,7 @@ p_sintesis_anios <- function(vars,
     datos <- datos[as.character(datos$medicion) %in% con, , drop = FALSE]
     datos$medicion <- droplevels(datos$medicion)
   }
-  nota <- if (isFALSE(el$nota_mediciones)) "" else el$texto_nota %||%
+  nota <- if (isFALSE(el$nota_mediciones)) "" else el$texto_nota_mediciones %||%
     trimws(paste(if (!isTRUE(el$casos_medicion)) .med_nota_casos(datos), .med_nota(variables, el$corte, sources, informe, levels(datos$medicion))))
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("sintesis_anios")
   args <- utils::modifyList(

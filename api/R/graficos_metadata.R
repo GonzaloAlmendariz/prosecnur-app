@@ -2927,7 +2927,7 @@
            descripcion = "Los casos van bajo cada año, en lugar de los de la medición actual bajo el público."),
       list(name = "nota_mediciones", label = "Nota sobre las mediciones", tipo_input = "bool", grupo = "textos", default = TRUE,
            descripcion = "El pie dice los casos de cada medición, cuál no se compara y la causa registrada."),
-      list(name = "texto_nota", label = "Texto de la nota", tipo_input = "string", grupo = "textos",
+      list(name = "texto_nota_mediciones", label = "Texto de la nota", tipo_input = "string", grupo = "textos",
            descripcion = "Reemplaza la nota del pie. Vacío: los casos y la causa registrada."),
       list(name = "rotulo_panel", label = "Encabezado del panel", tipo_input = "string", grupo = "textos",
            descripcion = "Solo con un público. Vacío: el nombre del público, y ninguno si es el total del estudio."),

@@ -155,7 +155,7 @@ test_that("el gráfico lleva una columna por medición y dice en el pie lo que n
   expect_identical(e$publicos, c("Docentes", "Egresados")); expect_identical(e$casos, c("N = 5", "N = 4"))
   expect_identical(e$pie_mediciones, "N corresponde a 2026. 2023: la escala tenía 5 opciones.")
   expect_identical(attr(.me_render(p_sintesis_anios("p1", "3,4", nota_mediciones = FALSE), inf), "pulso_espec")$pie_mediciones, "")
-  expect_identical(attr(.me_render(p_sintesis_anios("p1", "3,4", texto_nota = "Otra escala en 2023."), inf), "pulso_espec")$pie_mediciones, "Otra escala en 2023.")
+  expect_identical(attr(.me_render(p_sintesis_anios("p1", "3,4", texto_nota_mediciones = "Otra escala en 2023."), inf), "pulso_espec")$pie_mediciones, "Otra escala en 2023.")
   sin <- attr(.me_render(p_sintesis_anios("p1", "3,4", espacios_vacios = FALSE), inf), "pulso_espec")
   expect_identical(sin$items, c("2025", "2026")); expect_identical(sin$pie_mediciones, "N corresponde a 2026. 2023 no se incluye: la escala tenía 5 opciones.")
   expect_error(p_sintesis_anios("p1", "3,4", filtros = list(publico = "1")), "no admite filtros", class = "pulso_plan_spec_error")
