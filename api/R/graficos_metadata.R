@@ -2257,26 +2257,26 @@
       list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "estilo",
            default = "brecha",
            choices = list(
-             list(value = "brecha", label = "Por brecha", hint = "La lectura de ranking: la diferencia mayor, con su signo, arriba."),
+             list(value = "brecha", label = "Por diferencia", hint = "La diferencia mayor, con su signo, arriba."),
              list(value = "valor", label = "Por valor del primer grupo"),
              list(value = "declarado", label = "Orden declarado")
            )),
-      list(name = "mostrar_brecha", label = "Mostrar la brecha", tipo_input = "bool", grupo = "valores",
+      list(name = "mostrar_brecha", label = "Mostrar la diferencia", tipo_input = "bool", grupo = "valores",
            default = TRUE,
            descripcion = "Escribe al margen el primer grupo menos el segundo (+6 pts si el primero está 6 puntos arriba). En antes y después, va primero la medición más reciente."),
-      list(name = "umbral_brecha_pct", label = "Umbral de brecha (pp)", tipo_input = "number", grupo = "valores",
+      list(name = "umbral_brecha_pct", label = "Umbral de diferencia (pp)", tipo_input = "number", grupo = "valores",
            default = 0, min = 0, max = 50, step = 1, unidad = "pp",
-           descripcion = "Sólo se rotulan las brechas de al menos este tamaño."),
+           descripcion = "Solo se escriben las diferencias de al menos este tamaño."),
       # D6: vacía por defecto («+6»; el pie dice «en puntos»). Quien quiere «pts», la escribe.
-      list(name = "etiqueta_brecha", label = "Unidad de la brecha", tipo_input = "string", grupo = "valores",
+      list(name = "etiqueta_brecha", label = "Unidad de la diferencia", tipo_input = "string", grupo = "valores",
            default = "",
            descripcion = "Texto opcional junto a la diferencia, por ejemplo \"pts\"."),
       # ADR 0134: el contraste del resumen ejecutivo (Arte y Diseño FG 2026): formas por grupo y tabla de base.
       list(name = "estilo", label = "Estilo", tipo_input = "choice", grupo = "estilo",
            default = "recetario",
            choices = list(
-             list(value = "recetario", label = "Estándar", hint = "Láminas 85 y 86: dos grupos y la diferencia al margen."),
-             list(value = "resumen", label = "Contraste de públicos", hint = "La del resumen ejecutivo: una forma por grupo, bandas alternas, la diferencia fuera del gráfico y la base en la nota, sólo con los casos. Con un cruce admite hasta seis grupos.")
+             list(value = "recetario", label = "Estándar", hint = "Dos grupos y la diferencia al margen."),
+             list(value = "resumen", label = "Contraste de públicos", hint = "De dos a seis grupos en una línea por pregunta, con la base de cada uno en la nota.")
            ),
            descripcion = "Cómo se compone la lámina. La diferencia se calcula igual."),
       list(name = "universos", label = "Padrón de cada grupo", tipo_input = "string", grupo = "datos",
@@ -4390,7 +4390,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       list(name = "size_valores", label = "Tamaño de las cifras", tipo_input = "number", grupo = "valores",
            default = 3.0, min = 1.5, max = 8, step = 0.1),
       # D6: vacía por defecto, como el motor (`graficar_dumbbell()`); el pie dice «en puntos».
-      list(name = "etiqueta_brecha", label = "Unidad de la brecha", tipo_input = "string", grupo = "valores",
+      list(name = "etiqueta_brecha", label = "Unidad de la diferencia", tipo_input = "string", grupo = "valores",
            default = "",
            descripcion = "Texto opcional junto a la diferencia, por ejemplo \"pts\"."),
       list(name = "mostrar_leyenda", label = "Mostrar leyenda", tipo_input = "bool", grupo = "estilo",

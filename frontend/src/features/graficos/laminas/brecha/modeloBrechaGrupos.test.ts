@@ -31,7 +31,7 @@ describe("la brecha entre dos grupos de una base (G17)", () => {
     a = { ...a, ...conCruce(vars, "p3") };
     expect(a.cruce).toBe("docentes$p3");                       // la ref lleva su base aunque el picker la dé sin ella
     expect(opcionesDe(vars, a.cruce as string).map((o) => o.etiqueta)).toEqual(["Masculino", "Femenino"]);
-    expect(faltaEnBrecha(a)).toMatch(/dos grupos/);
+    expect(faltaEnBrecha(a)).toBe(FALTAN_GRUPOS);
     a = { ...a, ...conGrupo(a, 0, "2") }; a = { ...a, ...conGrupo(a, 1, "1") };
     expect(a.grupos).toEqual(["2", "1"]);
     expect(faltaEnBrecha(a)).toMatch(/al menos una pregunta/);
@@ -62,11 +62,11 @@ describe("la brecha entre grupos con el contraste del resumen ejecutivo (ADR 013
   const listo = { cruce: "docentes$ciclo", vars: ["docentes$p12_1"], corte: "4,5" };
   const opciones = ["1", "2", "3", "4", "5"].map((codigo) => ({ codigo, etiqueta: `Ciclo ${codigo}` }));
 
-  it("el recetario son exactamente dos casillas; el resumen abre una más mientras quepa, hasta seis", () => {
-    expect(maxGrupos({})).toBe(2);
-    expect(maxGrupos({ estilo: "recetario" })).toBe(2);
+  it("entre dos bases, el estilo Estándar son dos; entre grupos se abre una casilla más mientras quepa, hasta seis", () => {
+    expect(maxGrupos({ vars: { tema_1: ["docentes$p12_1", "estudiantes$p12_1"] } })).toBe(2);
+    expect(maxGrupos({ ...listo, estilo: "recetario" })).toBe(6);
     expect(maxGrupos({ estilo: "resumen" })).toBe(6);
-    expect(gruposDe({ ...listo, grupos: ["1", "2"] })).toEqual(["1", "2"]);
+    expect(gruposDe({ ...listo, grupos: ["1", "2"] })).toEqual(["1", "2", ""]);
     expect(gruposDe({ ...listo, estilo: "resumen", grupos: [] })).toEqual(["", ""]);
     expect(gruposDe({ ...listo, estilo: "resumen", grupos: ["1", "2"] })).toEqual(["1", "2", ""]);
     expect(gruposDe({ ...listo, estilo: "resumen", grupos: ["1", "2", "3"] })).toEqual(["1", "2", "3", ""]);
@@ -86,12 +86,13 @@ describe("la brecha entre grupos con el contraste del resumen ejecutivo (ADR 013
     expect(opcionesDeGrupo(opciones, { ...a, grupos: ["1", "2", "3"] }, 2).map((o) => o.codigo)).toEqual(["3", "4", "5"]);
   });
 
-  it("con dos grupos vacíos pide los dos primeros; un recetario con más de dos lo avisa sin recortarlos", () => {
+  it("con dos grupos vacíos pide los dos primeros; en Estándar, un tercer grupo cambia el estilo al que compara hasta seis", () => {
     expect(faltaEnBrecha({ ...listo, estilo: "resumen", grupos: ["1"] })).toBe(FALTAN_GRUPOS);
-    const sobrante = { ...listo, estilo: "recetario", grupos: ["1", "2", "3"] };
-    expect(gruposDe(sobrante)).toEqual(["1", "2", "3"]);
-    expect(faltaEnBrecha(sobrante)).toMatch(/Recetario compara dos grupos/);
-    expect(conGrupo(sobrante, 2, "")).toEqual({ grupos: ["1", "2"] });
+    const estandar = { ...listo, estilo: "recetario", grupos: ["1", "2"] };
+    expect(gruposDe(estandar)).toEqual(["1", "2", ""]);
+    expect(conGrupo(estandar, 2, "3")).toEqual({ grupos: ["1", "2", "3"], estilo: "resumen" });
+    expect(conGrupo(estandar, 1, "3")).toEqual({ grupos: ["1", "3"] });
+    expect(faltaEnBrecha({ ...estandar, grupos: ["1", "2", "3"] })).toBeNull();
   });
 });
 

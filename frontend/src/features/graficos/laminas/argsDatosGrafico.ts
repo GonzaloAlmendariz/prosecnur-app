@@ -548,9 +548,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   casos_leyenda: {
     rotulo: "Casos en la leyenda", ayuda: 'Por ejemplo, "150 de 178 egresados". Solo en láminas de un gráfico con leyenda.', soloEn: ["p_pie", "p_donut"],
   },
-  mostrar_brecha: { rotulo: "Mostrar la brecha", ayuda: AYUDA_BRECHA, soloEn: ["p_dumbbell"], cuando: (v) => !enBarras(v) },
+  mostrar_brecha: { rotulo: "Mostrar la diferencia", ayuda: AYUDA_BRECHA, soloEn: ["p_dumbbell"], cuando: (v) => !enBarras(v) },
   // Formal de p_dumbbell (e93c51d): sólo se escribe junto a la brecha, así que sin brecha no hay qué rotular.
-  etiqueta_brecha: { rotulo: "Unidad de la brecha", placeholder: "pts", siActivo: "mostrar_brecha", soloEn: ["p_dumbbell"] },
+  etiqueta_brecha: { rotulo: "Unidad de la diferencia", placeholder: "pts", siActivo: "mostrar_brecha", soloEn: ["p_dumbbell"] },
   // Ronda 18 (Gonzalo, 2026-11-09): «TC (24)». Sin default en el registro: NULL es «Automático» (con tres o cuatro grupos
   // va el n; con dos, como el dumbbell de siempre), así que va en tres estados y no en un interruptor (tarjetaGrafico/triestado.ts).
   leyenda_con_n: {

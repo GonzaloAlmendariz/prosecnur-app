@@ -21,7 +21,7 @@ import { usaPublicos } from "../publicosGrafico/modeloPublicos";
 import { cargarCategorias } from "../useCategoriasGrafico";
 import {
   aEntreBases, aEntreGrupos, baseDelCruce, brechaSinPreguntas, comodinDelCruce, conCorte, conCruce, conGrupo, conPreguntas, corteDe,
-  esEntreGrupos, FALTA_CRUCE, faltaEnBrecha, gruposDe, gruposPorDefecto, maxGrupos, mismaBase, opcionesDe, opcionesDeGrupo, preguntasDeclaradas,
+  esEntreGrupos, FALTA_CRUCE, faltaEnBrecha, gruposDe, gruposPorDefecto, mismaBase, opcionesDe, opcionesDeGrupo, preguntasDeclaradas,
   preguntasPorRegla, soloComodinDelCruce,
 } from "./modeloBrechaGrupos";
 import "./brechaEntreGrupos.css";
@@ -48,7 +48,6 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   const preguntas = preguntasDeclaradas(args);
   const opcionesCruce = cruce ? opcionesDe(variables, cruce) : [];
   const casillas = gruposDe(args);
-  const varios = maxGrupos(args) > 2;
   const escala = grupos && preguntas.length ? opcionesDe(variables, preguntas[0]) : [];
   const corte = new Set(corteDe(args));
   // R9-16: sin «Dividir por» y con regla, la falta la dice la regla (con su camino a «Dividir por», R8-7); aquí se decía
@@ -111,8 +110,8 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
           {cruce && !resumen && (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">
-                {varios ? "Los grupos (hasta seis)" : "Los dos grupos"}
-                <AyudaGlobo rotulo={varios ? "Los grupos" : "Los dos grupos"} detalle="La brecha es el primero menos el segundo." />
+                Grupos
+                <AyudaGlobo rotulo="Grupos" detalle="Con dos, la diferencia es el primero menos el segundo. Desde el tercero, hasta seis, el mayor menos el menor." />
               </span>
               <div className="pulso-f6-brecha-grupos" data-grupos={casillas.length}>
                 {casillas.map((g, k) => (

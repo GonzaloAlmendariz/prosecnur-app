@@ -137,12 +137,14 @@ function lista(xs: readonly string[]): string {
 
 /**
  * La línea «Base:» que irá en la nota, o `null` si no hay dos grupos con conteo (la vista previa no inventa una base).
- * Con el público del cruce: «Base: 24 docentes de TC y 91 de TPA»; sin él: «Base: 24 de TC y 91 de TPA».
+ * Con el público del cruce: «Base: 24 docentes de TC y 91 de TPA»; sin él: "Base: Mujer 384 y Hombre 236", o "113 de 18 a 29 años" si el nombre trae cifras.
  */
 export function lineaBase(incluidos: readonly FilaGrupo[], publico: string | null = null): string | null {
   if (incluidos.length < 2 || incluidos.some((f) => f.n === null)) return null;
+  const sinCifras = !incluidos.some((f) => /\d/.test(f.etiqueta));
   const piezas = incluidos.map((f, i) => {
     const n = formatoConteo(f.n as number), r = rotuloEnBase(f.etiqueta);
+    if (!publico && sinCifras) return `${f.etiqueta} ${n}`;
     return i === 0 && publico ? `${n} ${publico} de ${r}` : `${n} de ${r}`;
   });
   return `Base: ${lista(piezas)}`;
@@ -151,7 +153,7 @@ export function lineaBase(incluidos: readonly FilaGrupo[], publico: string | nul
 /** Cómo nombra el motor a los casos del cruce: la base en minúscula («docentes»); sin base, «casos». */
 export function unidadDeCruce(cruce: string): string {
   const base = baseDeCruce(cruce);
-  return base ? base.toLowerCase() : "casos";
+  return base && base.toLowerCase() !== "default" ? base.toLowerCase() : "casos";
 }
 
 /** El aviso del grupo chico con el texto del pie del motor, o `null` si ningún grupo incluido queda bajo 30. */

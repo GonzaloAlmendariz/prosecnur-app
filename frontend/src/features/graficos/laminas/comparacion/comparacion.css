@@ -27,8 +27,14 @@
 
 .pulso-f6-que-compara-grupo .pulso-lg-fila {
   flex: 1;
+  flex-wrap: wrap;
+  row-gap: 0;
   width: auto;
+  min-width: 0;
 }
+
+.pulso-f6-que-compara-grupo .pulso-lg-rotulo { flex: 1 1 96px; }
+.pulso-f6-que-compara-grupo .pulso-f6-grupos-orden { flex: none; }
 
 /* El nombre de un público se lee entero: en dos líneas si hace falta. */
 .pulso-f6-nombres-publico .pulso-f6-nombres-base-clave {

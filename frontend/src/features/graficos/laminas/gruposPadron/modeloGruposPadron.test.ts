@@ -36,7 +36,7 @@ describe("lineaBase", () => {
     const args = { grupos: ["1", "2"], universos: "TP: 103", universos_no_confiables: "TC: 30" };
     const inc = incluidosEnOrden(filasGrupos(OPCIONES, CONTEOS, args), args);
     expect(lineaBase(inc, "docentes")).toBe("Base: 24 docentes de TC y 91 de TP");
-    expect(lineaBase(inc)).toBe("Base: 24 de TC y 91 de TP");
+    expect(lineaBase(inc)).toBe("Base: TC 24 y TP 91");
     const tres = { grupos: ["3", "4", "1"] };
     expect(lineaBase(incluidosEnOrden(filasGrupos(OPCIONES, CONTEOS, tres), tres), "docentes"))
       .toBe("Base: 139 docentes de contratado, 115 de visitante y 24 de TC");
