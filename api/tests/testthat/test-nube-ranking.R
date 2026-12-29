@@ -30,6 +30,7 @@ test_that("la lámina dibuja el ranking en piezas editables; sin él, la nube so
   txt <- function(k, n) xml2::xml_text(xml2::xml_find_all(xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k))),
                                                           sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
   expect_length(txt(1, "ranking:palabra"), 10L)
+  expect_length(xml2::xml_find_all(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")), "//p:sp[p:nvSpPr/p:cNvPr[@name='ranking:barra']]"), 10L)   # barras, no líneas con punto
   expect_identical(txt(1, "ranking:respuestas"), "131 respuestas abiertas")
   expect_length(txt(2, "ranking:palabra"), 0L)
   expect_identical(vapply(.preview_partes(out)$partes, `[[`, "", "estado"), c("nativa", "nativa"))   # la nube sola también es nativa (lamina_nube.R)
