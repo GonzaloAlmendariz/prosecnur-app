@@ -264,6 +264,7 @@
 #' @keywords internal
 .lam_rr_nota_partes <- function(espec) {
   clase <- .lam_rr_tipo(espec)
+  if (identical(espec$tipo, "sintesis_premisas")) return(sub("^Las", "las", .lam_pie_valores(espec$indicador)))
   if (is.na(clase)) return(character(0))
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else sub("\\.$", "", trimws(as.character(x)[1]))
   p <- switch(clase,

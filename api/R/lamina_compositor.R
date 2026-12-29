@@ -542,7 +542,7 @@
   base_txt <- paste(c(texto(base), texto(nota)), collapse = ". ")
   preguntas <- lapply(els, function(el) {
     texto(el$overrides$titulo) %||% texto(el$title_slide) %||%
-      (if (is.function(titulo_de_var) && !is.null(el$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% ""
+      (if (is.function(titulo_de_var) && !is.null((el <- .gn_con_pregunta(el))$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% ""
   })
   especs <- lapply(seq_along(ps), function(k) {
     e <- .lam_con_estilo_dicotomia(attr(ps[[k]], "pulso_espec"), els[[k]])
@@ -579,7 +579,7 @@
   }
   preguntas <- lapply(els, function(el) {
     texto(el$overrides$titulo) %||% texto(el$title_slide) %||%
-      (if (is.function(titulo_de_var) && !is.null(el$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% ""
+      (if (is.function(titulo_de_var) && !is.null((el <- .gn_con_pregunta(el))$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% ""
   })
   especs <- lapply(seq_along(rendered), function(k) {
     e <- attr(rendered[[k]], "pulso_espec")

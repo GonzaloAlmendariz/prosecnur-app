@@ -158,7 +158,8 @@
     y_rr <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.3 + dy + (if (con_pub) 0.26 else 0) + 0.08 else y
     return(.lam_rr_geo(espec, x, y_rr, w, fin - y_rr))
   }
-  if (.gn_es(espec)) return(.gn_panel_geo(espec, x, y, w, fin, pregunta, dy, con_pub))   # lamina_nuevos_piezas.R
+  gn <- if (.gn_es(espec)) espec else .gn_de_premisas(espec)   # lamina_nuevos_piezas.R
+  if (!is.null(gn)) return(.gn_panel_geo(gn, x, y, w, fin, pregunta, dy, con_pub))
   if (identical(espec$tipo, "ranking")) return(.lam_panel_ranking_geo(espec, x, y, w, h, dy))   # lamina_ranking_panel.R
   # Junto a una cifra, la escala de una sola fila va con una barra por respuesta (lamina_escala_categorias.R).
   por_categoria <- if (isTRUE(receta$escala_categorias)) .lam_panel_escala_categorias(espec, x, y, w, h, pregunta, publico, dy)
@@ -281,7 +282,7 @@
   }
   geo <- .lam_panel_geo_dibujo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)   # lamina_panel_ajustado.R
   if (identical(geo$tipo, "resumen")) return(.lam_rr_dibujar(lz, espec, geo))
-  if (identical(geo$tipo, "gn")) return(.gn_dibujar(.gn_lienzo_nativo(lz), espec, geo$caja))
+  if (identical(geo$tipo, "gn")) return(.gn_dibujar(.gn_lienzo_nativo(lz), geo$espec, geo$caja))
   if (identical(geo$tipo, "ranking")) return(.lam_panel_ranking(lz, espec, geo))
   if (identical(geo$tipo, "escala_categorias")) return(.lam_escala_categorias_barras(lz, espec, 1L, geo$G))
   if (identical(geo$tipo, "dicotomia")) {
@@ -427,7 +428,7 @@
     el <- if (length(els) >= k) els[[k]] else NULL
     if (is.null(el) || .lam_es_cifra(especs[[k]])) return(NULL)
     .lam_panel_pregunta(especs[[k]], texto(el$overrides$titulo) %||% texto(el$title_slide) %||%   # sin título, su única afirmación (lamina_panel_grupos.R)
-      (if (is.function(titulo_de_var) && !is.null(el$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% "")
+      (if (is.function(titulo_de_var) && !is.null((el <- .gn_con_pregunta(el))$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% "")
   })
   solo <- which(!vapply(especs, .lam_es_cifra, TRUE))
   if (length(solo) == 1L && .lam_mismo_texto_alguno(preguntas[[solo]], titulo)) preguntas[[solo]] <- ""

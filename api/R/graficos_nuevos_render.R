@@ -102,7 +102,7 @@
        filas = data.frame(rotulo = op$etiqueta[match(o$codigos, op$codigo)], n = NA_real_, seccion = 1L,
                           separada = seq_len(nf) == match(TRUE, rownames(V) %in% aparte, nomatch = 0L) & length(aparte) < nf,
                           stringsAsFactors = FALSE),
-       secciones = NULL, paneles = col, valores = lapply(seq_along(pub), function(j) V[, j, drop = FALSE]), colores = colores,
+       secciones = NULL, paneles = col, tramos = lapply(seq_along(pub), function(j) V[, j, drop = FALSE]), colores = colores,
        cifra = if (length(pub) == 1L) "dentro" else "derecha", derecha = NULL, leyenda = NULL,
        nota_base = .gn_nota(.gn_nota_base(pub), r$nota, o$nota))
 }
@@ -132,7 +132,7 @@
        filas = data.frame(rotulo = niv$etiqueta[match(filas$codigo, niv$codigo)], n = NA_real_, seccion = filas$seccion, separada = FALSE,
                           stringsAsFactors = FALSE),
        secciones = if (!sin_grupos) data.frame(titulo = vapply(todos, `[[`, "", "rotulo"), detalle = detalle, stringsAsFactors = FALSE),
-       paneles = NULL, valores = list(matrix(v[filas$codigo], ncol = 1L)),
+       paneles = NULL, tramos = list(matrix(v[filas$codigo], ncol = 1L)),
        colores = list(matrix(.std_color("azul"), nrow(filas), 1L)), cifra = "dentro", derecha = NULL, leyenda = NULL,
        nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota))
 }
@@ -183,7 +183,7 @@
   nom <- vapply(pub, `[[`, "", "nombre")
   list(tipo = "gn_barras", variante = "tipos_respuesta",
        filas = data.frame(rotulo = nom, n = vapply(pub, function(p) as.numeric(p$n), 0), seccion = 1L, separada = FALSE, stringsAsFactors = FALSE),
-       secciones = NULL, paneles = NULL, valores = list(V), colores = list(matrix(col, nrow(V), length(col), byrow = TRUE)), cifra = "dentro",
+       secciones = NULL, paneles = NULL, tramos = list(V), colores = list(matrix(col, nrow(V), length(col), byrow = TRUE)), cifra = "dentro",
        derecha = NULL, leyenda = list(tipo = "claves", rotulos = rotulo, colores = col), nota_base = .gn_nota(.gn_nota_base(pub), r$nota))
 }
 
@@ -309,7 +309,7 @@
     textos = .gn_pct(vapply(cd, function(a) parte(a, suma), 0)), negrita = FALSE, suave = TRUE)
   list(tipo = "gn_barras", variante = "opcion_frecuencia",
        filas = data.frame(rotulo = p$niveles$etiqueta[match(cd, p$niveles$codigo)], n = NA_real_, seccion = 1L, separada = FALSE, stringsAsFactors = FALSE),
-       secciones = NULL, paneles = NULL, valores = list(V), colores = list(matrix(col, nrow(V), length(col), byrow = TRUE)), cifra = "dentro",
+       secciones = NULL, paneles = NULL, tramos = list(V), colores = list(matrix(col, nrow(V), length(col), byrow = TRUE)), cifra = "dentro",
        derecha = derecha, leyenda = list(tipo = "claves", rotulos = rot, colores = col), nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, o$nota))
 }
 
@@ -410,7 +410,7 @@
                           separada = FALSE, stringsAsFactors = FALSE),
        secciones = if (con_secciones) data.frame(titulo = titulo[match(seq_along(orden_sec), s)],
                                                  detalle = ifelse(tabulate(s, length(orden_sec)) > 1L, texto(subt), ""), stringsAsFactors = FALSE),
-       paneles = NULL, valores = list(matrix(filas$n / N, ncol = 1L)), colores = list(matrix(.std_color("azul"), nrow(filas), 1L)), cifra = "ninguna",
+       paneles = NULL, tramos = list(matrix(filas$n / N, ncol = 1L)), colores = list(matrix(.std_color("azul"), nrow(filas), 1L)), cifra = "ninguna",
        derecha = list(list(titulo = "", textos = texto(filas$n), negrita = TRUE, suave = FALSE, alinear = "left")), leyenda = NULL,
        nota_base = sprintf("Base: %s personas.", .dumbbell_fmt_casos(N)))
 }

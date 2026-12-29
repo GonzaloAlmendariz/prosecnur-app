@@ -238,7 +238,7 @@ makeContent.gn_grob <- function(x) {
 
 #' @keywords internal
 .gn_barras_geo <- function(espec, w, h) {
-  nf <- nrow(espec$filas); P <- length(espec$valores)
+  nf <- nrow(espec$filas); P <- length(espec$tramos)
   sec <- espec$secciones; con_sec <- !is.null(sec); con_n <- any(is.finite(espec$filas$n))
   vacias <- all(!nzchar(espec$filas$rotulo))
   # Con grupos hay dos columnas a la izquierda; el gráfico empieza en su propio punto fijo.
@@ -284,7 +284,7 @@ makeContent.gn_grob <- function(x) {
 
 #' @keywords internal
 .gn_barras_dibujar <- function(d, espec, caja, forzar = FALSE) {
-  x <- caja[1]; w <- caja[3]; G <- .gn_barras_geo(espec, w, caja[4]); F <- espec$filas; nf <- nrow(F); P <- length(espec$valores)
+  x <- caja[1]; w <- caja[3]; G <- .gn_barras_geo(espec, w, caja[4]); F <- espec$filas; nf <- nrow(F); P <- length(espec$tramos)
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); filete <- .std_color("filete"); pista <- .gn_color_pista()
   y <- caja[2] + max(0, caja[4] - G$alto) / 2
   xp <- x + G$x0 + (seq_len(P) - 1) * (G$wp + G$entre); largo <- G$wp - G$w_cif; xd <- x + w - G$w_der + 0.15
@@ -324,7 +324,7 @@ makeContent.gn_grob <- function(x) {
     if (nzchar(F$rotulo[i])) d$texto(G$ini$txt[i], x + G$ws, y, G$ini$w, G$fila, pt_rot, azul, G$con_n, nombre = "rotulo", cola = n_fila[i], cola_pt = min(10, pt_rot),
                                      cola_col = suave, cola_italica = TRUE, debajo = TRUE)
     for (j in seq_len(P)) {
-      v <- espec$valores[[j]][i, ]; col <- espec$colores[[j]][i, ]
+      v <- espec$tramos[[j]][i, ]; col <- espec$colores[[j]][i, ]
       if (all(!is.finite(v))) { d$texto("Sin la opción", xp[j], y, G$wp, G$fila, 10, suave, nombre = "sin_opcion"); next }
       v[!is.finite(v)] <- 0
       d$caja(xp[j], yb, largo, b, pista, "pista"); xx <- xp[j]
@@ -369,7 +369,7 @@ makeContent.gn_grob <- function(x) {
 .gn_geo <- function(espec, w, h) if (identical(espec$tipo, "gn_tabla")) .gn_tabla_geo(espec, w, h) else .gn_barras_geo(espec, w, h)
 #' @keywords internal
 .gn_cabe <- function(espec, w, h) {
-  G <- .gn_geo(espec, w, h); ancho <- if (identical(espec$tipo, "gn_tabla")) G$wc >= 0.72 else G$wp >= (if (length(espec$valores) > 1L) 1.2 else 2)
+  G <- .gn_geo(espec, w, h); ancho <- if (identical(espec$tipo, "gn_tabla")) G$wc >= 0.72 else G$wp >= (if (length(espec$tramos) > 1L) 1.2 else 2)
   isTRUE(ancho) && G$fila >= G$minima - 1e-6
 }
 
@@ -380,7 +380,7 @@ makeContent.gn_grob <- function(x) {
   if (identical(espec$tipo, "gn_tabla")) {
     for (k in c("texto", "cola", "fondo", "negrita")) if (!is.null(espec[[k]])) espec[[k]] <- espec[[k]][i, , drop = FALSE]
   } else {
-    espec$valores <- lapply(espec$valores, function(m) m[i, , drop = FALSE]); espec$colores <- lapply(espec$colores, function(m) m[i, , drop = FALSE])
+    espec$tramos <- lapply(espec$tramos, function(m) m[i, , drop = FALSE]); espec$colores <- lapply(espec$colores, function(m) m[i, , drop = FALSE])
     if (length(espec$derecha)) espec$derecha <- lapply(espec$derecha, function(k) { k$textos <- k$textos[i]; k })
     if (!is.null(espec$secciones)) { u <- unique(espec$filas$seccion); espec$secciones <- espec$secciones[u, , drop = FALSE]; espec$filas$seccion <- match(espec$filas$seccion, u) }
   }
@@ -391,7 +391,7 @@ makeContent.gn_grob <- function(x) {
   if (identical(espec$tipo, "gn_tabla")) {
     espec$columnas <- lapply(espec$columnas, `[`, j)
     for (k in c("texto", "cola", "fondo", "negrita")) if (!is.null(espec[[k]])) espec[[k]] <- espec[[k]][, j, drop = FALSE]
-  } else { espec$paneles <- lapply(espec$paneles, `[`, j); espec$valores <- espec$valores[j]; espec$colores <- espec$colores[j] }
+  } else { espec$paneles <- lapply(espec$paneles, `[`, j); espec$tramos <- espec$tramos[j]; espec$colores <- espec$colores[j] }
   espec
 }
 
@@ -400,7 +400,7 @@ makeContent.gn_grob <- function(x) {
 .gn_paginas <- function(espec, w, h) {
   if (.gn_cabe(espec, w, h)) return(list(espec))
   reparte <- function(n, k) unname(split(seq_len(n), ceiling(seq_len(n) / ceiling(n / k))))
-  nc <- if (identical(espec$tipo, "gn_tabla")) length(espec$columnas$rotulo) else length(espec$valores)
+  nc <- if (identical(espec$tipo, "gn_tabla")) length(espec$columnas$rotulo) else length(espec$tramos)
   fijas <- which(espec$filas$total %||% rep(FALSE, nrow(espec$filas))); otras <- setdiff(seq_len(nrow(espec$filas)), fijas)
   for (kf in seq_along(otras)) for (kc in seq_len(min(nc, 4L))) {
     if (nc > 1L && kc > 1L && nc / kc < 2) next
@@ -434,5 +434,24 @@ makeContent.gn_grob <- function(x) {
 #' @keywords internal
 .gn_panel_geo <- function(espec, x, y, w, fin, pregunta, dy, con_pub) {
   y0 <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.38 + dy + (if (con_pub) 0.26 else 0) else y
-  list(tipo = "gn", caja = c(x, y0, w, fin - y0), cabe = .gn_cabe(espec, w, fin - y0))
+  list(tipo = "gn", espec = espec, caja = c(x, y0, w, fin - y0), cabe = .gn_cabe(espec, w, fin - y0))
+}
+
+#' El elemento con su pregunta donde la busca el título de un panel; sirve solo para leer su enunciado
+#' @keywords internal
+.gn_con_pregunta <- function(el) {
+  if (is.list(el) && is.null(el$var) && !is.null(el$pregunta %||% el$preguntas)) el$var <- as.character(unlist(el$pregunta %||% el$preguntas))[1]
+  el
+}
+
+#' Una fila por pregunta ("Premisas ordenadas") en un panel: las mismas barras de los gráficos por opción. Con varios
+#' públicos, o si no es esa síntesis, `NULL`.
+#' @keywords internal
+.gn_de_premisas <- function(espec) {
+  if (!identical(espec$tipo, "sintesis_premisas") || length(espec$publicos) != 1L) return(NULL)
+  v <- vapply(espec$items, function(it) as.numeric(.lam_sint_celda(espec, espec$publicos[1], it)), 0) / 100; nf <- length(v)
+  list(tipo = "gn_barras", variante = "premisas",
+       filas = data.frame(rotulo = unname(espec$rotulos), n = NA_real_, seccion = 1L, separada = FALSE, stringsAsFactors = FALSE),
+       secciones = NULL, paneles = data.frame(rotulo = espec$publicos[1], n = NA_real_, color = .std_color("azul"), stringsAsFactors = FALSE),
+       tramos = list(matrix(v, ncol = 1L)), colores = list(matrix(.std_color("azul"), nf, 1L)), cifra = "dentro", derecha = NULL, leyenda = NULL)
 }
