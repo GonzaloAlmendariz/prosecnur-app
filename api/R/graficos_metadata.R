@@ -114,8 +114,8 @@
 #' Marca de las diferencias entre dos públicos (lamina_lista_publicos.R); opcional y apagada de fábrica
 #' @keywords internal
 .args_resaltar_diferencias <- function() list(
-  list(name = "resaltar_diferencias", label = "Resaltar diferencias", tipo_input = "bool", grupo = "estilo", default = FALSE, via_overrides = TRUE,
-       descripcion = "Con dos públicos, el color intenso queda solo en las respuestas cuya diferencia llega a los puntos de la regla del estudio. La nota al pie lo indica."))
+  list(name = "resaltar_diferencias", label = "Color según la diferencia", tipo_input = "bool", grupo = "estilo", default = FALSE, via_overrides = TRUE,
+       descripcion = "El color intenso queda en las respuestas donde los grupos se separan los puntos de la regla del estudio o más, sin prueba estadística. La nota al pie lo indica."))
 
 #' Barras o puntos en las listas ordenadas (lamina_lollipop.R)
 #' @keywords internal
@@ -1357,11 +1357,11 @@
       # B8 (Gonzalo, 2026-11-09): fondo gris hasta el 100% o eje sobrio abajo. Manda sobre `pista_barras`; vacío, lo de
       # siempre (lamina_referencia_barra.R).
       .args_rotulo_niveles()[[1]], .args_resaltar_diferencias()[[1]],
-      list(name = "series_en", label = "Públicos", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
+      list(name = "series_en", label = "Grupos", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
            choices = list(list(value = "auto", label = "Automático", hint = "Juntos en cada respuesta mientras las barras no queden muy delgadas."),
-                          list(value = "grupos", label = "Juntos en cada respuesta", hint = "Las barras de todos los públicos, una bajo otra."),
-                          list(value = "columnas", label = "Una columna por público", hint = "Las respuestas se escriben una sola vez.")),
-           descripcion = "Con una variable de grupo: las barras de cada respuesta juntas, o cada público en su columna."),
+                          list(value = "grupos", label = "Juntos en cada respuesta", hint = "Las barras de todos los grupos, una bajo otra. Si no entran en la lámina, salen en columnas."),
+                          list(value = "columnas", label = "Una columna por grupo", hint = "Las respuestas se escriben una sola vez.")),
+           descripcion = "Con una variable de grupo: las barras de cada respuesta juntas, o cada grupo en su columna."),
       list(name = "referencia_barra", label = "Barra de fondo", tipo_input = "choice", grupo = "estilo",
            via_overrides = TRUE, choices = .args_referencia_barra(),
            descripcion = "Una barra gris hasta el 100 % detrás de cada barra, o la barra sola con un eje abajo. Sin elegir, sigue la barra de fondo del informe (Formato)."),

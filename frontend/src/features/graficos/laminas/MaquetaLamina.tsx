@@ -26,7 +26,7 @@ import { FichaRanura } from "./maqueta/FichaRanura";
 import { ConceptoRanura } from "./maqueta/concepto/ConceptoRanura";
 import { tieneDibujo } from "./maqueta/concepto/escenaConcepto";
 import { faltaEnGrafico } from "./faltaLamina";
-import { avisoSinCifras, dibujaLaCaja, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
+import { avisoDeDisposicion, avisoSinCifras, dibujaLaCaja, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
 import { useAnchoHoja } from "./maqueta/concepto/useAnchoHoja";
 import { usePublicarDibujos } from "./editorGrafico/graficoEnEdicion";
 import { useCifrasMaqueta } from "./maqueta/concepto/useCifrasMaqueta";
@@ -50,7 +50,7 @@ import { disposicionDe } from "./disposicion/modeloDisposicion";
 import { useFormatoVigente } from "../formato/useFormatos";
 import { LaminaDeFormato } from "../formato/LaminaDeFormato";
 import { estructuraDelFormato } from "./maqueta/estructuraDelFormato";
-import { textoBase, type AparienciaFormato, type LogoFormato } from "../formato/modeloFormato";
+import { textoBase, TINTA_SECUNDARIA, type AparienciaFormato, type LogoFormato } from "../formato/modeloFormato";
 import "../plantillas/marcasPlantilla.css";
 import "./maquetaLamina.css";
 
@@ -71,7 +71,7 @@ function varsMarco(f: AparienciaFormato): CSSProperties {
     "--maqueta-titulo-barra": t.barra ?? "transparent",
     "--maqueta-principal": f.graf.principal,
     "--maqueta-tinta": f.graf.cifras,
-    "--maqueta-base-color": f.lamina.base.modelo === "corto" ? f.graf.cifras : "var(--plantilla-marca-lamina-texto)",
+    "--maqueta-base-color": f.lamina.base.modelo === "corto" ? TINTA_SECUNDARIA : "var(--plantilla-marca-lamina-texto)",
   } as CSSProperties;
 }
 
@@ -188,6 +188,8 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   // Lo que decide el motor al componer: en cuántas láminas sale y su pie. Con un gráfico viene con sus cifras.
   const solo = conGrafico === 1 && unico?.slot ? cifras.get(unico.slot)?.dibujo ?? null : null;
   const laminas = solo?.laminas ?? composicion?.laminas ?? 1, avisoLaminas = laminas > 1 ? `Sale en ${formatoConteo(laminas)} láminas` : null;
+  // Dos gráficos con las mismas respuestas salen en una sola lista: se dibuja una vez, sobre las dos ranuras.
+  const lista = composicion?.lista ?? null, zonaLista = lista ? unionDeRects(ranuras.map((r) => r.rect)) : undefined;
   const baseDelMotor = solo?.base || (composicion && composicion.laminas > 1 ? "Cada lámina lleva su base" : composicion?.base);
   const nombrePie = !pieLibre || !conRanura.some((r) => conDibujo(r.slot)) ? null : unico?.graficador
     ? nombreTipoEnFicha(slide, nombreGraficoEnFicha(unico.graficador, unico.args, graficadorDisplayName(unico.graficador, graficadoresById[unico.graficador])), conGrafico)
@@ -268,7 +270,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         const retirada = r.graficador ? fichaRetirado(r.graficador, registry) : null;
         const ficha = retirada
           ? { ...conDependencia, tipo: retirada.titulo_humano, preguntas: [], publicos: [], leyendas: [], ajustes: [], faltaPregunta: false, avisos: ["Tipo retirado: sale en blanco"], retirada: true }
-          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !(a.startsWith("Sale en ") || (a === TTB_SIN_RESPUESTAS && dibujaLaCaja(cifra.dibujo)))), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta, r.graficador ? faltaEnGrafico({ graficador: r.graficador, args: r.args ?? {} }) : null)] };
+          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !(a.startsWith("Sale en ") || (a === TTB_SIN_RESPUESTAS && dibujaLaCaja(cifra.dibujo)))), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta, r.graficador ? faltaEnGrafico({ graficador: r.graficador, args: r.args ?? {} }) : null), ...avisoDeDisposicion(cifra?.dibujo)] };
         // El dibujo conceptual con las cifras, o sus pistas mientras llegan. Sin gráfico, sin pregunta, retirado o sin dibujo
         // propio, la ficha del tipo.
         const dibujo = cifra?.dibujo ?? null;
@@ -286,7 +288,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
             onClick={() => (r.graficador ? onRanura(r.k as number) : onCambiar(r.k as number))}
             onDoubleClick={() => onCambiar(r.k as number)}
           >
-            {conceptual ? (
+            {conceptual && zonaLista ? null : conceptual ? (
               <ConceptoRanura key={slide.id} clave={`${slide.id}|${r.slot}`} dibujo={dibujo} enEdicion={activa} recalculando={cifra?.estado === "recalculando"}
                 titulo={conGrafico === 1
                   ? lineaDelGrafico({ subtitulo, dibujo, pregunta: ficha.preguntas.length === 1 ? ficha.preguntas[0] : r.tituloPanel, conTitulo: !!tituloDeLamina(slide.payload) })
@@ -303,6 +305,12 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
           </button>
         );
       })}
+
+      {lista && zonaLista && (
+        <span className="pulso-f6-maqueta-lista" aria-hidden="true" style={{ left: `${zonaLista.x * 100}%`, top: `${zonaLista.y * 100}%`, width: `${zonaLista.w * 100}%`, height: `${zonaLista.h * 100}%` }}>
+          <ConceptoRanura key={slide.id} clave={`${slide.id}|lista`} dibujo={lista} titulo={subtitulo} nota={null} filas={lista.forma === "paneles" ? lista.filas.length : 1} circular={false} {...medidas(zonaLista)} />
+        </span>
+      )}
 
       {rectDe && rectA && !filasFiltro && <LlaveDependencia de={rectDe} a={rectA} />}
 

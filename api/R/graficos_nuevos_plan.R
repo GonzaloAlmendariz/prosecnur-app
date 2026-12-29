@@ -14,6 +14,8 @@
 .GN_TIPOS <- c("puestos", "opciones_publico", "opciones_tipo", "tipos_respuesta", "opciones_juntas", "opcion_frecuencia",
                "diferencias_total", "casos_publico")
 .GN_ORDENES <- c("promedio", "primero", "declarado")
+# "automatico": el orden del cuestionario si las opciones son una escala, y en las demás el promedio de los públicos.
+.GN_ORDENES_OPCIONES <- c("automatico", .GN_ORDENES)
 
 #' @keywords internal
 .gn_elemento <- function(tipo, titulo, overrides, base, filtros, campos) {
@@ -57,17 +59,18 @@ p_puestos <- function(vars, cruce = NULL, orden = "promedio", maximo = 10, color
 #' para cualquier pregunta de varias opciones.
 #'
 #' @inheritParams p_puestos
+#' @param orden "automatico" (el del cuestionario en una escala, el promedio en el resto), "promedio", "primero" o "declarado".
 #' @param opcion_aparte Opciones que van al final, bajo una línea ("Ninguna de las anteriores").
 #' @param grupos Grupos de opciones: `list(list(rotulo = , codigos = ))`. Una persona cuenta una vez en cada grupo.
 #' @param resaltar_mayor La barra mayor de cada público en su color y las demás en un tono claro.
 #' @export
-p_opciones_publico <- function(vars, cruce = NULL, opcion_aparte = NULL, grupos = NULL, orden = "promedio", maximo = 12,
+p_opciones_publico <- function(vars, cruce = NULL, opcion_aparte = NULL, grupos = NULL, orden = "automatico", maximo = 12,
                                resaltar_mayor = FALSE, nota_opciones = TRUE, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(),
                                filtros = list()) {
   fn <- "p_opciones_publico()"
   .gn_elemento("opciones_publico", titulo, overrides, base, filtros, list(
     preguntas = .gn_refs(vars, fn, "vars"), cruce = .gn_codigos(cruce), opcion_aparte = .gn_codigos(opcion_aparte),
-    grupos = grupos, orden = .sintesis_opcion(orden, .GN_ORDENES, "orden", fn), maximo = .gn_entero(maximo, 12L),
+    grupos = grupos, orden = .sintesis_opcion(orden, .GN_ORDENES_OPCIONES, "orden", fn), maximo = .gn_entero(maximo, 12L),
     resaltar_mayor = isTRUE(resaltar_mayor), nota_opciones = !identical(nota_opciones, FALSE),
     excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }

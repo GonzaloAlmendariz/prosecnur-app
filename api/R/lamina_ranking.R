@@ -28,10 +28,12 @@
   w_rot <- x_barra - 0.25 - x_rot
   y0 <- g_("zona_datos_y0") + 0.38; y1 <- g_("leyenda_y") - 0.18
   fl <- min(0.74, (y1 - y0) / max(1L, k))
+  baja <- max(0, y1 - y0 - k * fl) / 2   # con pocas opciones el bloque se centra y la leyenda va junto a sus barras, como en los demás gráficos
+  y0 <- y0 + baja; y1 <- y0 + k * fl
   list(ml = ml, x_badge = ml, w_badge = min(0.34, round(fl - 0.04, 2)), x_rot = x_rot, w_rot = w_rot,
        x_barra = x_barra, w_barra = fin_barra - x_barra, x_col = fin_barra + 0.12,
-       w_col = W - mr - (fin_barra + 0.12), y_cab = g_("zona_datos_y0"), y0 = y0, fl = fl,
-       h_barra = min(0.46, fl * 0.62), ley_y = g_("leyenda_y"), panel = NULL)
+       w_col = W - mr - (fin_barra + 0.12), y_cab = g_("zona_datos_y0") + baja, y0 = y0, fl = fl,
+       h_barra = min(0.46, fl * 0.62), ley_y = y1 + 0.18, panel = NULL)
 }
 
 #' La geometría con las columnas de los dos tonos: la barra cede el lugar de la segunda

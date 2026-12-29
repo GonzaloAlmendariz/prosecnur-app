@@ -21,6 +21,9 @@ source("setup-load-all.R")
 test_that("la base de cada serie sale de sus casos (opción única) o de casos / proporción (opción múltiple)", {
   d <- data.frame(.col_pct = rep(c("a", "b"), each = 2), .valor_raw_plot = c(.5, .5, .6, .3), .n_label_val = c(3, 3, 12, 6))
   expect_equal(.casos_junto_base_por_serie(d), c(a = 6, b = 20))
+  # Con la proporción redondeada, la base sigue siendo la contada: 384 y no 383.
+  n <- c(275, 243, 149, 127, 107, 72, 40, 21, 12, 5)
+  expect_equal(unname(.casos_junto_base_por_serie(data.frame(.col_pct = "a", .valor_raw_plot = round(n / 384, 3), .n_label_val = n))), 384)
 })
 
 test_that("un grupo chico lleva sus casos y los grupos grandes no", {

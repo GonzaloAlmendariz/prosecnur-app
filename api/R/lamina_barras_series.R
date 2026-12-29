@@ -44,7 +44,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
 #' cifra. Sólo la orientación horizontal.
 #' @keywords internal
 .espec_barras_series_agrupadas <- function(df, var_categoria, orden_categorias, colores, escala_completa = TRUE,
-                                           marcas_eje = FALSE, orientacion = "horizontal") {
+                                           marcas_eje = FALSE, orientacion = "horizontal", df_base = df) {
   if (!identical(orientacion, "horizontal") || !is.data.frame(df) || !nrow(df) || !".serie" %in% names(df)) return(NULL)
   tryCatch({
     limpiar <- function(x) trimws(gsub("\\s+", " ", as.character(x)))
@@ -58,7 +58,14 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     if (all(c("lab", ".cifra_corta") %in% names(df))) df$lab <- ifelse(nzchar(df$lab), df$lab, df$.cifra_corta)
     if ("lab" %in% names(df)) C[cbind(i[ok], j[ok])] <- as.character(df$lab[ok])
     if (".sig_txt" %in% names(df)) L[cbind(i[ok], j[ok])] <- as.character(df$.sig_txt[ok])
-    preparar_barras_series(cats, series, V, C, colores, letras = L, escala_completa = escala_completa, marcas_eje = marcas_eje)
+    # Los casos de cada grupo; con ellos, una respuesta sin casos dice 0 % en vez de dejar su lugar en blanco (2026-12-29).
+    base <- .casos_junto_base_por_serie(df_base)
+    casos <- if (length(base)) unname(base[as.character(df_base$.col_pct)[match(series, as.character(df_base$.serie))]]) else rep(NA_real_, length(series))
+    if ("lab" %in% names(df) && any(nzchar(C))) {
+      vacia <- !nzchar(C) & (is.na(V) | V <= 0) & rep(is.finite(casos) & casos > 0, each = nrow(V))
+      V[vacia] <- 0; C[vacia] <- "0%"
+    }
+    c(preparar_barras_series(cats, series, V, C, colores, letras = L, escala_completa = escala_completa, marcas_eje = marcas_eje), list(casos = casos))
   }, error = function(e) { message("[espec barras_series] ", conditionMessage(e)); NULL })
 }
 
@@ -239,7 +246,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     doc <- if (en_tabla) .lam_barras_series_publicos_emitir(doc, ct, G) else .lam_barras_series_tabla_emitir(doc, p, ct$tabla)
     if (!en_tabla) {
       lz <- .lam_lienzo()
-      .lam_leyenda(lz, caja[2] + caja[4] + 0.12, espec$series, unname(espec$colores), centrar_en = ((G$xb0 %||% caja[1]) + (G$xb1 %||% (caja[1] + caja[3]))) / 2)
+      .lam_leyenda(lz, min(caja[2] + caja[4] + 0.12, G$y1 + G$alto_eje + 0.2), espec$series, unname(espec$colores), centrar_en = ((G$xb0 %||% caja[1]) + (G$xb1 %||% (caja[1] + caja[3]))) / 2)
       doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:barras_series:leyenda")
     }
     doc <- .lam_pie(doc, base, folio)

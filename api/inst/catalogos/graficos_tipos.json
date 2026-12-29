@@ -1441,7 +1441,7 @@
         },
         {
           "graficador": "p_opciones_tipo",
-          "nombre": "Por tipo"
+          "nombre": "Opciones por tipo"
         }
       ]
     },
@@ -1481,7 +1481,7 @@
         },
         {
           "graficador": "p_tipos_respuesta",
-          "nombre": "Combinación"
+          "nombre": "Combinación de respuestas"
         },
         {
           "graficador": "p_opcion_frecuencia",
@@ -1505,7 +1505,7 @@
         },
         {
           "graficador": "p_opciones_publico",
-          "nombre": "Por público"
+          "nombre": "Opciones por público"
         }
       ]
     },

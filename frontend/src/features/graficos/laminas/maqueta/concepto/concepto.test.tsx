@@ -1,5 +1,5 @@
 // La maqueta conceptual: cifras del motor tal cual, letra de 13 px o más, hasta seis filas y nada fuera de su ranura.
-import { avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./textosMaqueta";
+import { avisoDeDisposicion, avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./textosMaqueta";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { normalizarCifrasMaqueta, normalizarDibujo, type DibujoEscala, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
@@ -88,6 +88,30 @@ describe("escena conceptual", () => {
       }
     });
   }
+
+  it("en columnas, cada grupo lleva su franja, sus casos y su cifra dentro de la barra", () => {
+    const d = normalizarDibujo({ forma: "paneles", columnas: ["Mujer", "Hombre"], colores: ["#081F5C", "#8E9BBE"], casos: ["N = 384", "N = 236"], dentro: true, aviso: "Sale en columnas: 2 grupos y 9 respuestas no entran juntos",
+      filas: [{ rotulo: "Farmacia", v: [0.64, 0.6], cifras: ["64%", "60%"] }, { rotulo: "Emergencia", v: [0.3, 0], cifras: ["30%", "0%"], tenue: true }] });
+    const p = escenaConcepto(entrada(d)), t = textos(p);
+    expect(t.map((x) => x.texto)).toEqual(expect.arrayContaining(["N = 384", "N = 236", "0%"]));
+    const [blanca, azul] = ["64%", "60%"].map((c) => t.find((x) => x.texto === c));
+    expect(blanca?.ancla).toBe("end"); expect(azul?.ancla).toBe("end");
+    expect(blanca?.color).not.toBe(azul?.color);   // sobre el azul grisáceo la blanca no se lee
+    expect(avisoDeDisposicion(d).join()).toContain("no entran juntos");
+  });
+
+  it("los casos bajan de línea cuando no entran junto al nombre", () => {
+    const d = normalizarDibujo({ forma: "paneles", columnas: ["18 a 29 años", "30 a 44 años", "45 a 59 años", "60 años o más"], colores, casos: ["N = 113", "N = 173", "N = 171", "N = 163"], dentro: true,
+      filas: [{ rotulo: "Farmacia", v: [0.6, 0.6, 0.6, 0.6], cifras: ["60%", "60%", "60%", "60%"] }] });
+    const t = textos(escenaConcepto(entrada(d, 480, 267))), y = (s: string) => t.find((x) => x.texto === s)?.y ?? 0;
+    expect(y("N = 113")).toBeGreaterThan(y("18 a 29 años") + 10);
+  });
+
+  it("las barras empiezan en el inicio común aunque sus rótulos sean cortos", () => {
+    const corto = { forma: "barras", orientacion: "barras", tope: 1, inicio: 0.36, filas: ["Sí", "No"].map((rotulo) => ({ rotulo, v: 0.5, cifra: "50%", color: null })) };
+    const x = escenaConcepto(entrada(normalizarDibujo(corto))).flatMap((p) => (p.tipo === "datos" ? p.rects.map((r) => r.x) : []));
+    expect(Math.min(...x)).toBeCloseTo(731 * 0.36, 0);
+  });
 
   it("las cifras salen con el texto del motor y las filas que no caben se cuentan", () => {
     const p = dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.barras))));
@@ -352,5 +376,18 @@ describe("la llave de la pregunta con filtro", () => {
   it("quiénes responden va bajo la pregunta", () => {
     const t = textos(escenaConcepto({ ...entrada(normalizarDibujo(barras(3)), 350, 267), quienes: "Sólo quienes trabajan" }));
     expect(t.find((x) => x.texto === "Sólo quienes trabajan")!.y).toBeLessThan(60);
+  });
+});
+
+describe("las tablas con casos y leyenda, y la segunda columna de cifras", () => {
+  const leer = (d: unknown) => textos(escenaConcepto(entrada(normalizarDibujo(d), 900, 340))).map((t) => t.texto);
+  const fila = (i: number) => ({ rotulo: `Zona ${i}`, n: `${100 + i}`, cifras: ["+3", "-12"], colores: ["#DCE6F3", "#F3B796"], textos: ["#081F5C", "#081F5C"] });
+  it("la tabla lleva su columna N, sus doce filas y los cortes de la escala", () => {
+    const t = leer({ forma: "calor", columnas: ["A", "B"], casos: "N", leyenda: { titulo: "Diferencia", escala: true, colores: ["#E98A5B", "#5B84B8"], rotulos: ["-10", "0", "+10"] }, filas: Array.from({ length: 12 }, (_, i) => fila(i)) });
+    for (const x of ["N", "100", "111", "Diferencia", "-10", "+10"]) expect(t).toContain(x);
+  });
+  it("la suma de respuestas va en su columna, además del total", () => {
+    const t = leer({ ...(CRUDOS.escala as object), suma: "Satisfechos", filas: [{ ...filaEscala("Biblioteca"), suma: "31%" }, { ...filaEscala("Tutoría"), suma: "12%" }] });
+    for (const x of ["79%", "31%", "12%"]) expect(t).toContain(x);
   });
 });

@@ -207,8 +207,8 @@
   if (!length(publicos)) return("")
   base <- vapply(publicos, function(p) as.character(p$base %||% ""), ""); uno <- publicos[!duplicated(base)]
   n <- vapply(unique(base), function(b) as.character(.dumbbell_fmt_casos(sum(vapply(publicos[base == b], function(p) as.numeric(p$n), 0)))), "")
-  nom <- vapply(uno, function(p) if (nzchar(p$nombre_base %||% "")) .base_rotulo(p$nombre_base) else "respuestas", "")
-  paste0("Base: ", .base_lista(paste(n, nom)), ".")
+  nom <- vapply(uno, function(p) if (nzchar(p$nombre_base %||% "")) .base_rotulo(p$nombre_base) else "", "")
+  paste0("Base: ", .base_lista(trimws(paste(n, nom))), ".")
 }
 
 #' Orden de las filas y recorte a las primeras `maximo`
@@ -244,3 +244,24 @@
 #' La pregunta que nombra a uno de estos gráficos en el Word, donde cada figura lleva su título; `NULL` en los demás
 #' @keywords internal
 .gn_pregunta_titulo <- function(el) if (isTRUE(el$.element_type %in% .GN_TIPOS)) (unlist(el[["pregunta"]] %||% el[["vars"]] %||% el[["preguntas"]]) %||% NULL)[1]
+
+#' ¿Las opciones forman una escala con un lado desfavorable? Se lee de sus extremos, como en las escalas de la lámina
+#' @keywords internal
+.gn_sentido <- function(etiquetas) {
+  especial <- grepl(.DIVERGENTES_ESPECIAL, etiquetas, ignore.case = TRUE)
+  if (sum(!especial) < 3L) NA_character_ else .escala_arm_sentido(etiquetas[!especial])
+}
+
+#' Colores de las respuestas de un detalle: los que el analista dio a su lista; en una escala con lado favorable y
+#' desfavorable, los de escala del informe; en el resto (una frecuencia), tonos de azul
+#' @param lista Nombre de la lista de opciones. @param paleta `.paleta_auto` del render, si lo hay.
+#' @return Vector de colores en el orden de `etiquetas`, o `NULL` si van en azul.
+#' @keywords internal
+.gn_colores_detalle <- function(etiquetas, lista = "", paleta = NULL) {
+  pal <- if (is.function(paleta)) paleta(lista, opciones = etiquetas)
+  polar <- !is.na(.gn_sentido(etiquetas)) && !identical(.escala_arm_tema(etiquetas), "frecuencia")
+  if (!polar && !.paleta_es_de_usuario(pal)) return(NULL)
+  base <- unname(.paleta_likert_recetario(etiquetas))
+  i <- match(.paleta_norm_etiqueta(etiquetas), .paleta_norm_etiqueta(names(pal)))
+  ifelse(is.na(i), base, unname(as.character(pal))[i])
+}

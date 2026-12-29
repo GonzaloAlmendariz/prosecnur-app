@@ -372,7 +372,7 @@ export type SlideMetadata = {
 };
 
 /** Para qué sirve un gráfico o una lámina (api/R/graficos_guia_uso.R), en palabras que valen para cualquier estudio. */
-export type GuiaDeUso = { responde: string; compara: string; medida: string; no_conviene: string };
+export type GuiaDeUso = { responde: string; compara: string; /** Solo si el nombre del gráfico no la deja clara. */ medida?: string; no_conviene: string };
 
 export type GraficadorMetadata = {
   name: string;

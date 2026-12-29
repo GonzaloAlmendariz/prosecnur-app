@@ -2,33 +2,43 @@
 // dos mediciones y puntos por pregunta con su mediana.
 
 import type { DibujoPaneles, DibujoPendiente, DibujoPuntos } from "../../../../../api/graficosMaqueta";
-import { columnaRotulos, letraFila, repartirFilas, rotulosDistintivos } from "./dibujosBarras";
+import { cifraDeBarra, colorTenue, columnaRotulos, letraFila, repartirFilas, rotulosDistintivos } from "./dibujosBarras";
 import { LETRA_MINIMA, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 const resto = (t: Trazador, c: Caja, n: number, uno: string, varios: string): void => {
   if (n) t.texto(c.x, c.y + c.h - 4, plural(n, uno, varios), LETRA_MINIMA, { color: TINTA.suave });
 };
 
+/** Una columna de barras por grupo, encabezada por su nombre, sus casos y la franja de su color si los trae. */
 export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
-  const k = Math.max(1, d.columnas.length), y0 = c.y + 22, r = repartirFilas(d.filas.length, c.h - 22, t.maxFilas), filas = d.filas.slice(0, r.filas);
+  const k = Math.max(1, d.columnas.length), conColor = d.colores?.length === k;
+  // Los casos van junto al nombre si entran en todas las columnas; si no, debajo de él.
+  const wMenor = (c.w * 0.6) / k - 14, bajo = d.columnas.some((s, j) => !!d.casos?.[j] && t.ancho(s, LETRA_MINIMA, 700) + 8 + t.ancho(d.casos[j], LETRA_MINIMA) > wMenor);
+  const cab = (conColor ? 28 : 22) + (bajo ? 17 : 0), y0 = c.y + cab, r = repartirFilas(d.filas.length, c.h - cab, t.maxFilas), filas = d.filas.slice(0, r.filas);
   const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, paso * 0.56);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), sep = 14, w = (c.w - wRot - sep * (k - 1)) / k;
   // En un panel angosto la cifra ocupa todo el ancho: la barra se retira antes que montarse con ella.
-  const wc = Math.max(...filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, 14, 700)))) + 6, conBarra = w - wc >= 18;
-  d.columnas.forEach((s, j) => t.texto(c.x + wRot + j * (w + sep), c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w }));
+  const mayor = Math.max(...filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, 14, 700)))) + 6, dentro = !!d.dentro && w >= mayor * 2, wc = dentro ? 0 : mayor, conBarra = w - wc >= 18;
+  d.columnas.forEach((s, j) => {
+    const x = c.x + wRot + j * (w + sep), casos = d.casos?.[j] ?? "", al = bajo ? 0 : t.ancho(s, LETRA_MINIMA, 700) + 8;
+    t.texto(x, c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w });
+    if (casos) t.texto(x + al, c.y + (bajo ? 29 : 12), casos, LETRA_MINIMA, { color: TINTA.suave, cifra: true, max: w - al });
+    if (conColor) t.marco(x, y0 - 10, w, 3, d.colores![j]);
+  });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5);
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
     d.columnas.forEach((_, j) => {
-      const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null;
+      const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null, base = conColor ? d.colores![j] : TINTA.principal, largo = (w - wc) * Math.min(1, Math.max(0, v ?? 0));
       if (conBarra) {
         t.marco(x, y - h / 2, w - wc, h, TINTA.pista);
-        if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: (w - wc) * Math.min(1, Math.max(0, v)), h, color: TINTA.principal }]);
+        if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: largo, h, color: f.tenue ? colorTenue(base) : base }]);
       }
-      t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
+      if (dentro) cifraDeBarra(t, f.cifras[j] ?? "", x, y, largo, h, f.tenue ? "#ffffff" : base, x + w);
+      else t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
     });
   });
-  resto(t, c, r.resto, d.opciones ? "opción" : "pregunta", d.opciones ? "opciones" : "preguntas");
+  resto(t, c, r.resto, conColor ? "opción" : "pregunta", conColor ? "opciones" : "preguntas");
 }
 
 /** Separa los rótulos lo justo para que no se pisen, sin salir de [arriba, abajo]. */

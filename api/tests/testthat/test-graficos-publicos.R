@@ -99,7 +99,7 @@ test_that("cada gráfico nuevo y su lámina dicen qué responden, qué comparan,
     expect_true(all(nzchar(unlist(g[[n]]))), info = n)
   }
   textos <- tolower(unlist(.GRAFICOS_GUIA_USO))   # valen para cualquier estudio: sin temas ni públicos de uno
-  expect_false(any(grepl("medio|canal|estudiant|docent|egresad|facultad|universi", textos)))
+  expect_false(any(grepl("\\bmedios?\\b|canal|estudiant|docent|egresad|facultad|universi", textos)))
 })
 
 test_that("los textos de la tabla se cambian y la leyenda y la nota se quitan", {
@@ -191,4 +191,33 @@ test_that("la leyenda de opciones juntas y el pie de los tipos nombran solo lo q
   pie <- "al menos una de sus opciones"
   t <- function(x) .pub_ppt(list(p_slide_1_grafico(p_opciones_tipo(E, .pub_grupos(), total_grupo = x), titulo = "Tipos")))$text
   expect_true(any(grepl(pie, t(TRUE)))); expect_false(any(grepl(pie, t(FALSE))))
+})
+
+test_that("una escala lleva sus colores, su orden y la suma de sus cifras rotuladas", {
+  sat <- c("Muy insatisfecho", "Insatisfecho", "Ni satisfecho ni insatisfecho", "Satisfecho", "Muy satisfecho")
+  col <- .gn_colores_detalle(sat)
+  expect_length(unique(col), 5L); expect_false(col[2] == col[4])
+  expect_null(.gn_colores_detalle(c("Diario", "Semanal", "Mensual"))); expect_null(.gn_colores_detalle(c("Nunca", "A veces", "Siempre")))
+  propia <- function(l, opciones) structure(stats::setNames(c("#111111", "#222222"), opciones[1:2]), paleta_usuario = TRUE)
+  expect_identical(.gn_colores_detalle(c("Diario", "Semanal"), "fre", propia), c("#111111", "#222222"))
+  # 10 % y 21 % se leen como 31 % aunque la suma exacta sea 30.
+  expect_identical(.gn_pct(.pct_del_corte(c(0.095, 0.205), 1, 0) / 100), "31%")
+  d <- .pub_datos()$Estudiantes; i <- .pub_inst()
+  d$sat <- rep(1:5, c(10, 20, 100, 60, 10)); i$survey <- rbind(i$survey, data.frame(name = "sat", type = "select_one sat", list_name = "sat", label = "Satisfacción", relevant = ""))
+  i$choices <- rbind(i$choices, data.frame(list_name = "sat", name = as.character(1:5), label = sat))
+  i$orders_list$sat <- list(names = as.character(1:5), labels = sat, label = "Satisfacción")
+  f <- .gn_fuentes(function(ref, ...) list(var = "sat", source = "Base", instrumento = i, survey = i$survey), function(filtros, source, ...) d)
+  filas <- function(orden) .gn_espec_opciones_publico(p_opciones_publico("sat", orden = orden), f)$filas$rotulo
+  expect_identical(filas("automatico"), sat); expect_identical(filas("promedio")[1], sat[3])
+})
+
+test_that("con menos casos que el mínimo del estudio una diferencia no lleva color y el pie lo dice", {
+  t <- function(m) .pub_ppt(list(p_slide_1_grafico(p_diferencias_total("Estudiantes$medios", "sede", minimo_casos = m), titulo = "Dif")))$text
+  expect_true(any(grepl("Sin color las filas con menos de 150 casos", t(150)))); expect_false(any(grepl("Sin color", t(30))))
+})
+
+test_that("la guía de uso trae sus líneas completas y no nombra un estudio", {
+  expect_true(all(names(.GRAFICOS_GUIA_USO) %in% c(names(.GRAFICADORES_META), "p_slide_resumen_publico")))
+  for (g in .GRAFICOS_GUIA_USO) { expect_match(g[["responde"]], "^¿.*\\?$"); expect_true(all(grepl("[^.]\\.$", g[setdiff(names(g), "responde")]))) }
+  expect_false(any(grepl("docente|estudiante|egresado|carrera|acreditaci", unlist(.GRAFICOS_GUIA_USO), ignore.case = TRUE)))
 })

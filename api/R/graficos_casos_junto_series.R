@@ -7,7 +7,7 @@
 #' Base en casos de cada serie de un `df_long` de barras agrupadas (`.col_pct`, `.valor_raw_plot`, `.n_label_val`)
 #'
 #' En opción única los porcentajes de una serie suman 1 y la base es la suma de sus casos. En opción múltiple no suman
-#' 1 y la base se despeja de una categoría con casos: casos / proporción.
+#' 1 y la base se despeja de las categorías con casos: suma de casos / suma de proporciones.
 #' @return Vector con nombre (`.col_pct`) de bases; `NA` donde no se puede leer.
 #' @keywords internal
 .casos_junto_base_por_serie <- function(df_long) {
@@ -21,7 +21,7 @@
     if (abs(sum(p[ok]) - 1) <= 0.02) return(sum(n[ok]))
     k <- ok & p > 0 & n > 0
     if (!any(k)) return(NA_real_)
-    round(stats::median(n[k] / p[k]))
+    round(sum(n[k]) / sum(p[k]))   # la proporción llega redondeada: sumar antes de dividir no pierde un caso
   }, numeric(1)), series)
 }
 

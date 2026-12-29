@@ -359,7 +359,7 @@ function guiaDeUso(value: unknown): { guia?: GuiaDeUso } {
   const g = asRecord(value);
   if (!g) return {};
   const [responde, compara, medida, no_conviene] = [g.responde, g.compara, g.medida, g.no_conviene].map((x) => safeText(x).trim());
-  return responde && compara && medida && no_conviene ? { guia: { responde, compara, medida, no_conviene } } : {};
+  return responde && compara && no_conviene ? { guia: { responde, compara, ...(medida ? { medida } : {}), no_conviene } } : {};
 }
 
 function normalizeSlideMetadata(value: unknown): SlideMetadata {

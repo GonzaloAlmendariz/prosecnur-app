@@ -12,12 +12,14 @@
   }
   op <- function(...) { x <- c(...); lapply(seq_along(x), function(i) list(value = names(x)[i], label = unname(x[i]))) }
   vars <- arg("vars", "Pregunta en cada base", "variables_list", "La misma pregunta en una o más bases. Cada base es un público.")
-  cruce <- arg("cruce", "División de los públicos", "variables_list",
+  cruce <- arg("cruce", "Comparar por", "variables_list",
                "Pregunta de respuesta única que divide a una base en varios públicos (ej. Sexo: mujer y hombre). Una por base.")
   excluir <- arg("excluir_opciones", "Opciones que no se muestran", "codigos_list",
                  "En respuesta única, quienes las eligieron salen de la base. En respuesta múltiple la base no cambia.")
   orden_pub <- arg("orden", "Orden de las opciones", "choice", default = "promedio",
                    choices = op(promedio = "Promedio de los públicos", primero = "Primer público", declarado = "Orden del formulario"))
+  orden_opc <- arg("orden", "Orden de las opciones", "choice", "Según la pregunta usa el orden del formulario en una escala y el promedio de los públicos en las demás.",
+                   default = "automatico", choices = op(automatico = "Según la pregunta", promedio = "Promedio de los públicos", primero = "Primer público", declarado = "Orden del formulario"))
   orden_uno <- arg("orden", "Orden de las opciones", "choice", default = "mayor", choices = op(mayor = "Mayor a menor", declarado = "Orden del formulario"))
   maximo <- function(n) arg("maximo", "Máximo de opciones", "number", "Las de mayor porcentaje. El pie dice cuántas hay en total.", default = n)
   pocos <- list(
@@ -39,7 +41,7 @@
       "Las opciones de una pregunta a la izquierda y una columna de barras por público.", "Rows3", "bars-grouped", por_publico,
       vars, cruce, grupos("Grupos de opciones", "Reúne opciones en una sola barra. Quien marcó varias del mismo grupo cuenta una vez."),
       arg("opcion_aparte", "Opciones al final", "codigos_list", "Van bajo una línea, fuera del orden y del máximo (ej. Ninguna de las anteriores)."),
-      orden_pub, maximo(12), nota, arg("resaltar_mayor", "Resaltar la opción mayor", "bool", "La barra mayor de cada público en azul y las demás en gris.", default = FALSE),
+      orden_opc, maximo(12), nota, arg("resaltar_mayor", "Resaltar la opción mayor", "bool", "La barra mayor de cada público en azul y las demás en gris.", default = FALSE),
       excluir),
     p_opciones_tipo = ficha("Opciones por tipo",
       "Una barra por opción, reunidas en grupos con su nombre a la izquierda.", "ListTree", "bars-categorical", "Una pregunta con varias opciones y sus grupos.",

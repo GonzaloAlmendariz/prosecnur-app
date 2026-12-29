@@ -336,8 +336,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
       p_lineas_nivel: () => ({ rotulo: "Niveles del eje", ayuda: "Un punto por nivel, de menor a mayor." }),
       // ADR 0137: en el mapa de calor por cruce el cruce no es opcional; sus grupos son las filas de la tabla.
       p_heatmap_cruce: () => ({ rotulo: "Cruce", ayuda: "Sus grupos van en las filas, después del Total." }),
-      p_diferencias_total: () => ({ rotulo: "Grupos", ayuda: "Cada respuesta es una fila de la tabla." }),
-      ...Object.fromEntries([...POR_PUBLICO, "p_casos_publico"].map((g) => [g, () => ({ rotulo: "División de los públicos" })])),
+      p_diferencias_total: () => ({ rotulo: "Comparar por", ayuda: "Cada respuesta es una fila de la tabla." }),
+      ...Object.fromEntries([...POR_PUBLICO, "p_casos_publico"].map((g) => [g, () => ({ rotulo: "Comparar por" })])),
     },
   },
   // U5 del checklist del mazo (2026-11-05): los textos y los niveles de la línea por nivel se escribían a mano en el plan.
@@ -410,7 +410,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   },
   centro: {
     rotulo: "Centro de los lugares", soloEn: ["p_ranking"],
-    cuando: (v) => v.estilo !== "primeros" && v.estilo !== "pares",
+    cuando: (v) => v.estilo !== "primeros" && v.estilo !== "pares" && v.estilo !== "dos_tonos",
   },
   universos: {
     rotulo: "Padrón de cada grupo", ayuda: AYUDA_UNIVERSOS, placeholder: "Docentes: 123; Estudiantes: 327",
@@ -676,9 +676,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     rotulo: "Un color por opción", ayuda: "Con una sola serie, cada barra con el color de su respuesta.", soloEn: ["p_barras_agrupadas"],
   },
   // Aprobados el 2026-12-29. Los tres primeros viajan por `overrides` (mandosPorOverrides.ts); `dibujo` es formal.
-  series_en: { rotulo: "Públicos", ayuda: "En columnas, las respuestas se escriben una sola vez y cada público se compara en la misma fila.", soloEn: ["p_barras_agrupadas"], cuando: (v) => primerTexto(v.cruces) !== "" },
+  series_en: { rotulo: "Grupos", ayuda: "En columnas, cada grupo tiene su propia columna de barras. Si los grupos juntos no entran en la lámina, salen en columnas.", soloEn: ["p_barras_agrupadas"], cuando: (v) => primerTexto(v.cruces) !== "" },
   resaltar_diferencias: {
-    rotulo: "Resaltar diferencias", ayuda: "Con dos públicos. El color intenso queda solo donde la diferencia llega a los puntos de la regla del estudio, y la nota al pie lo indica.",
+    rotulo: "Color según la diferencia", ayuda: "El color intenso queda en las respuestas donde los grupos se separan los puntos de la regla del estudio o más, sin prueba estadística. La nota al pie lo indica.",
     soloEn: ["p_barras_agrupadas", "p_barras_categoricas"],
   },
   mostrar_encabezado_barras: { rotulo: "Encabezado de las barras", soloEn: ["p_puntos_comparativos"] },

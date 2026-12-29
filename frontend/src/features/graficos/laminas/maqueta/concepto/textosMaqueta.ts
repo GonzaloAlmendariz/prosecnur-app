@@ -25,6 +25,11 @@ export function dibujaLaCaja(dibujo: DibujoMaqueta | null | undefined): boolean 
   return escalas.length > 0 && escalas.every((d) => d.filas.some((f) => f.caja !== null));
 }
 
+/** Por qué la lámina no sigue la disposición elegida para las barras. */
+export function avisoDeDisposicion(dibujo: DibujoMaqueta | null | undefined): string[] {
+  return dibujo && "aviso" in dibujo && dibujo.aviso ? [dibujo.aviso] : [];
+}
+
 /** Por qué la ficha no trae cifras, cuando la causa no está ya a la vista. `falta`: el dato que aún no se eligió. */
 export function avisoSinCifras(dibujo: DibujoMaqueta | null | undefined, faltaPregunta: boolean, falta: string | null = null): string[] {
   if (!dibujo || faltaPregunta) return [];
