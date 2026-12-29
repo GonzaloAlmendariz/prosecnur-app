@@ -101,20 +101,24 @@ makeContent.gn_grob <- function(x) {
 
 #' Dónde empieza el gráfico y con qué letra van sus rótulos
 #'
-#' El inicio es el mismo en todas las láminas (`fijo`). Se corre solo si algún rótulo pasa de dos líneas o tiene una
-#' palabra más ancha que su columna. Único lugar donde se decide el inicio de estos gráficos.
+#' A todo el ancho de la lámina rige el inicio común y sus escalones (lamina_inicio.R): se corre solo si algún rótulo pasa
+#' de dos líneas o tiene una palabra más ancha que su columna. En una caja más angosta (dos o más gráficos por lámina,
+#' Word) la columna es una fracción de su ancho.
+#' @param max_x Hasta dónde puede llegar el inicio para que las columnas o los paneles conserven su ancho mínimo.
 #' @param reserva Ancho que ocupa otra columna entre el rótulo y el gráfico (los casos, el nombre del grupo).
 #' @return `list(w, pt, txt)`: ancho de la columna de rótulos (sin la reserva), letra y rótulos ya partidos.
 #' @keywords internal
 .gn_inicio <- function(rotulos, ancho, reserva = 0, negrita = FALSE, fijo = min(3, 0.3 * ancho), tope = 0.42 * ancho, lineas = 2L,
-                       pts = c(13, 12, 11, 10)) {
+                       pts = c(13, 12, 11, 10), comun = .gn_a_lo_ancho(ancho), max_x = Inf) {
   negrita <- rep_len(negrita, length(rotulos))
   mide <- function(w, pt) {
     txt <- vapply(seq_along(rotulos), function(i) .gn_partir(rotulos[i], w, pt, negrita[i]), "")
     lin <- unlist(strsplit(paste0(txt, ""), "\n", fixed = TRUE))
     list(w = w, pt = pt, txt = txt, ok = max(.gn_nlin(txt)) <= lineas && (!length(lin) || max(.lam_ancho_tinta(lin, pt, any(negrita))) <= w + 0.01))
   }
-  for (w in unique(c(fijo, seq(fijo, max(fijo, tope), length.out = 6L)))) for (pt in if (w == fijo) pts[pts >= 12 | ancho < 7] else pts) {
+  pasos <- if (comun) .lam_inicio_pasos() - .std_geom("margen_izq") else unique(seq(fijo, max(fijo, tope), length.out = 6L))
+  if (any(pasos > max_x)) pasos <- c(pasos[pasos < max_x], max_x)
+  for (w in pasos) for (pt in if (w == pasos[1] && length(pasos) > 1L) pts[pts >= 12 | ancho < 7] else pts) {
     m <- mide(max(0.4, w - reserva - 0.15), pt)
     if (m$ok) return(m)
   }
@@ -175,14 +179,14 @@ makeContent.gn_grob <- function(x) {
 .gn_tabla_geo <- function(espec, w, h) {
   nc <- length(espec$columnas$rotulo); nf <- nrow(espec$filas)
   wn <- if (isTRUE(espec$con_n)) 0.62 else 0
-  ini <- .gn_inicio(espec$filas$rotulo, w, reserva = wn, negrita = espec$filas$total, lineas = if (nf > 12L) 1L else 2L)
+  ini <- .gn_inicio(espec$filas$rotulo, w, reserva = wn, negrita = espec$filas$total, lineas = if (nf > 12L) 1L else 2L, max_x = max(0.24 * w, w - 0.95 * nc))
   x0 <- ini$w + 0.15 + wn; wc <- (w - x0) / nc
   for (pt in c(12, 11, 10, 9, 8)) {
     enc <- .gn_partir(espec$columnas$rotulo, wc - 0.06, pt, TRUE)
     if (max(.gn_nlin(enc)) <= (if (pt > 10) 3L else 5L) && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02) break
   }
   con_casos <- any(is.finite(espec$columnas$n)); con_franja <- any(!is.na(espec$columnas$color))
-  h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt) + (if (con_casos) .gn_alto_lin(1, 10) else 0) + (if (con_franja) 0.13 else 0.06)
+  h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt) + (if (con_casos) .gn_alto_lin(1, .lam_secundario()$pt) else 0) + (if (con_franja) 0.13 else 0.06)
   ley <- .gn_leyenda_geo(espec$leyenda, w); h_ley <- if (ley$h > 0) ley$h + 0.2 else 0
   hueco <- if (any(espec$filas$total)) 0.08 else 0
   fila <- min(0.54, (h - h_enc - h_ley - hueco) / nf)
@@ -198,18 +202,18 @@ makeContent.gn_grob <- function(x) {
   xc <- x + G$x0 + (seq_len(nc) - 1) * G$wc; h_txt <- G$h_enc - (if (G$con_franja) 0.13 else 0.06)
   n_txt <- .lam_n_texto(espec$columnas$n)
   for (j in seq_len(nc)) {
-    ht <- .gn_alto_lin(.gn_nlin(G$enc[j]), G$pt_enc) + if (G$con_casos) .gn_alto_lin(1, 10) else 0
-    d$texto(G$enc[j], xc[j], y + h_txt - ht, G$wc, ht, G$pt_enc, azul, TRUE, "center", "columna", cola = n_txt[j], cola_pt = 10, cola_col = suave,
+    ht <- .gn_alto_lin(.gn_nlin(G$enc[j]), G$pt_enc) + if (G$con_casos) .gn_alto_lin(1, .lam_secundario()$pt) else 0
+    d$texto(G$enc[j], xc[j], y + h_txt - ht, G$wc, ht, G$pt_enc, azul, TRUE, "center", "columna", cola = n_txt[j], cola_pt = .lam_secundario()$pt, cola_col = suave,
             cola_italica = TRUE, debajo = TRUE)
     if (G$con_franja) d$caja(xc[j] + 0.02, y + h_txt + 0.04, G$wc - 0.04, 0.05, espec$columnas$color[j], "franja")
   }
   if (nzchar(espec$enc_filas %||% "")) {
     e <- .gn_partir(espec$enc_filas, G$ini$w, 11); he <- .gn_alto_lin(.gn_nlin(e), 11)
-    d$texto(e, x, y + h_txt - he, G$ini$w, he, 11, suave, nombre = "encabezado_filas")
+    d$texto(e, x, y + h_txt - he, G$ini$w, he, 11, suave, FALSE, "right", "encabezado_filas")
   }
   if (G$wn > 0) d$texto(espec$enc_n %||% "N", x + G$ini$w + 0.05, y + h_txt - .gn_alto_lin(1, 11), G$wn, .gn_alto_lin(1, 11), 11, suave, FALSE, "center", "encabezado_casos")
   y <- y + G$h_enc
-  pt <- max(7, min(13, floor((G$fila - 0.06) * 72 / 1.2))); hay_cola <- !is.null(espec$cola)
+  pt <- max(7, min(13, floor((G$fila - 0.03) * 72 / 1.2))); hay_cola <- !is.null(espec$cola)
   muestra <- if (hay_cola) paste0(espec$texto, "  ", espec$cola) else espec$texto
   while (pt > 7 && max(.lam_ancho_tinta(muestra, pt, TRUE)) > G$wc - 0.08) pt <- pt - 0.5
   pt_rot <- min(G$ini$pt, max(7, floor((G$fila - 0.02) * 72 / 1.2 / max(.gn_nlin(G$ini$txt)))))
@@ -218,7 +222,7 @@ makeContent.gn_grob <- function(x) {
     tot <- espec$filas$total[i]; lleno <- tot && isTRUE(espec$total_lleno)
     if (lleno) d$caja(x, y + sep / 2, G$x0 + sep / 2, G$fila - sep, azul, "fila_total")
     tinta <- if (lleno) "#FFFFFF" else azul; dx <- if (isTRUE(espec$total_lleno)) 0.08 else 0
-    d$texto(G$ini$txt[i], x + dx, y, G$ini$w, G$fila, pt_rot, tinta, tot, nombre = "fila")
+    d$texto(G$ini$txt[i], x + dx, y, G$ini$w - dx, G$fila, pt_rot, tinta, tot, "right", "fila")
     if (G$wn > 0) d$texto(.dumbbell_fmt_casos(espec$filas$n[i]), x + G$ini$w + 0.05, y, G$wn, G$fila, min(11, pt), if (lleno) "#FFFFFF" else suave, FALSE, "center", "casos")
     for (j in seq_len(nc)) {
       col <- espec$fondo[i, j]
@@ -234,6 +238,10 @@ makeContent.gn_grob <- function(x) {
   invisible(y + G$h_ley)
 }
 
+#' ¿El gráfico ocupa la lámina de margen a margen?
+#' @keywords internal
+.gn_a_lo_ancho <- function(ancho) .lam_inicio_rige(.std_geom("margen_izq"), ancho)
+
 # --- Barras ----------------------------------------------------------------------------------------------------------
 
 #' @keywords internal
@@ -241,15 +249,6 @@ makeContent.gn_grob <- function(x) {
   nf <- nrow(espec$filas); P <- length(espec$tramos)
   sec <- espec$secciones; con_sec <- !is.null(sec); con_n <- any(is.finite(espec$filas$n))
   vacias <- all(!nzchar(espec$filas$rotulo))
-  # Con grupos hay dos columnas a la izquierda; el gráfico empieza en su propio punto fijo.
-  ws <- 0; sec_txt <- NULL
-  if (con_sec) {
-    sm <- .gn_inicio(sec$titulo, w, negrita = TRUE, fijo = if (vacias) min(3, 0.3 * w) else 0.17 * w, tope = 0.24 * w, lineas = 3L)
-    ws <- sm$w + 0.15; sec_txt <- sm
-  }
-  ini <- .gn_inicio(espec$filas$rotulo, w, negrita = con_n, fijo = if (con_sec) 0.19 * w else min(3, 0.3 * w), tope = (if (con_sec) 0.3 else 0.42) * w)
-  if (con_sec && vacias) ini$w <- 0
-  x0 <- ws + ini$w + 0.15
   der <- espec$derecha; w_der <- 0; enc_der <- NULL
   if (length(der)) {
     enc_der <- lapply(der, function(k) {
@@ -259,7 +258,20 @@ makeContent.gn_grob <- function(x) {
     })
     w_der <- sum(vapply(enc_der, `[[`, 0, "w")) + 0.15
   }
-  entre <- 0.22; wp <- (w - x0 - w_der - (P - 1) * entre) / P
+  entre <- 0.22; max_x <- max(0.24 * w, w - w_der - (P - 1) * entre - P * (if (P > 1L) 1.35 else 2))
+  # Con grupos hay dos columnas a la izquierda.
+  ws <- 0; sec_txt <- NULL
+  if (con_sec) {
+    # Sin rótulos de fila, el nombre del grupo ocupa toda la columna; con ellos, las dos suman la del inicio común.
+    sm <- .gn_inicio(sec$titulo, w, reserva = if (vacias) 0.15 else 0, negrita = TRUE, fijo = if (vacias) min(3, 0.3 * w) else 0.17 * w,
+                     tope = 0.24 * w, lineas = 3L, comun = vacias && .gn_a_lo_ancho(w), max_x = if (vacias) max_x else Inf)
+    ws <- sm$w + 0.15; sec_txt <- sm
+  }
+  ini <- .gn_inicio(espec$filas$rotulo, w, reserva = ws, negrita = con_n, fijo = if (con_sec) ws + 0.19 * w else min(3, 0.3 * w),
+                    tope = if (con_sec) ws + 0.3 * w else 0.42 * w, max_x = max_x)
+  if (con_sec && vacias) ini$w <- 0
+  x0 <- ws + ini$w + 0.15
+  wp <- (w - x0 - w_der - (P - 1) * entre) / P
   w_cif <- if (identical(espec$cifra, "derecha")) 0.56 else 0
   h_enc <- 0; enc <- NULL; pt_enc <- 13
   if (P > 1L) {
@@ -267,7 +279,7 @@ makeContent.gn_grob <- function(x) {
       enc <- .gn_partir(espec$paneles$rotulo, wp, pt_enc, TRUE)
       if (max(.gn_nlin(enc)) <= 3L && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt_enc, TRUE)) <= wp + 0.02) break
     }
-    h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt_enc) + .gn_alto_lin(1, 10) + 0.2
+    h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt_enc) + .gn_alto_lin(1, .lam_secundario()$pt) + 0.2
   } else if (length(der) && any(nzchar(vapply(enc_der, `[[`, "", "txt")))) {
     h_enc <- .gn_alto_lin(max(.gn_nlin(vapply(enc_der, `[[`, "", "txt"))), 11) + 0.08
   }
@@ -276,7 +288,7 @@ makeContent.gn_grob <- function(x) {
   # Una sección de una fila con el nombre en dos líneas o con subtotal necesita alto para su texto.
   fila_max <- if (con_n) 0.82 else if (P > 1L) 0.7 else 0.66
   fila <- min(fila_max, (h - h_enc - h_ley - saltos * hueco) / nf)
-  minima <- max(max(.gn_nlin(ini$txt)) * min(11, ini$pt) * 1.2 / 72 + (if (con_n) .gn_alto_lin(1, 10) else 0) + 0.04, 0.24)
+  minima <- max(max(.gn_nlin(ini$txt)) * min(11, ini$pt) * 1.2 / 72 + (if (con_n) .gn_alto_lin(1, .lam_secundario()$pt) else 0) + 0.04, 0.24)
   list(ini = ini, ws = ws, sec = sec_txt, x0 = x0, der = enc_der, w_der = w_der, wp = wp, entre = entre, w_cif = w_cif, enc = enc, pt_enc = pt_enc,
        h_enc = h_enc, h_ley = h_ley, hueco = hueco, fila = fila, con_n = con_n, con_sec = con_sec, minima = minima,
        alto = h_enc + nf * fila + saltos * hueco + h_ley)
@@ -291,8 +303,8 @@ makeContent.gn_grob <- function(x) {
   if (P > 1L) {
     n_txt <- .lam_n_texto(espec$paneles$n)
     for (j in seq_len(P)) {
-      ht <- .gn_alto_lin(.gn_nlin(G$enc[j]), G$pt_enc) + .gn_alto_lin(1, 10)
-      d$texto(G$enc[j], xp[j], y + G$h_enc - 0.2 - ht, G$wp, ht, G$pt_enc, azul, TRUE, "left", "panel", cola = n_txt[j], cola_pt = 10, cola_col = suave,
+      ht <- .gn_alto_lin(.gn_nlin(G$enc[j]), G$pt_enc) + .gn_alto_lin(1, .lam_secundario()$pt)
+      d$texto(G$enc[j], xp[j], y + G$h_enc - 0.2 - ht, G$wp, ht, G$pt_enc, azul, TRUE, "left", "panel", cola = n_txt[j], cola_pt = .lam_secundario()$pt, cola_col = suave,
               cola_italica = TRUE, debajo = TRUE)
       d$caja(xp[j], y + G$h_enc - 0.15, G$wp, 0.05, espec$paneles$color[j], "franja")
     }
@@ -321,7 +333,7 @@ makeContent.gn_grob <- function(x) {
       }
     }
     yb <- y + (G$fila - b) / 2
-    if (nzchar(F$rotulo[i])) d$texto(G$ini$txt[i], x + G$ws, y, G$ini$w, G$fila, pt_rot, azul, G$con_n, nombre = "rotulo", cola = n_fila[i], cola_pt = min(10, pt_rot),
+    if (nzchar(F$rotulo[i])) d$texto(G$ini$txt[i], x + G$ws, y, G$ini$w, G$fila, pt_rot, azul, G$con_n, "right", "rotulo", cola = n_fila[i], cola_pt = min(.lam_secundario()$pt, pt_rot),
                                      cola_col = suave, cola_italica = TRUE, debajo = TRUE)
     for (j in seq_len(P)) {
       v <- espec$tramos[[j]][i, ]; col <- espec$colores[[j]][i, ]
@@ -341,7 +353,8 @@ makeContent.gn_grob <- function(x) {
       if (length(v) == 1L && !identical(espec$cifra, "ninguna")) {
         t <- .gn_pct(v); wt <- .lam_ancho_tinta(t, pt_c, TRUE); a <- largo * min(1, v)
         if (identical(espec$cifra, "derecha")) d$texto(t, xp[j] + largo, y, G$w_cif, G$fila, pt_c, azul, FALSE, "right", "cifra")
-        else if (wt + 0.2 <= a) d$texto(t, xp[j], yb, a - 0.1, b, pt_c, .lam_texto_sobre(col), TRUE, "right", "cifra")   # dentro, al final de la barra
+        else if (.lam_cifra_entra(a, t, pt_c) && (.lam_cifra_va_dentro() || a + 0.08 + wt > largo))   # la regla de toda barra (lamina_inicio.R)
+          d$texto(t, xp[j], yb, a - 0.07, b, pt_c, .lam_cifra_dentro_color(col), TRUE, "right", "cifra")
         else d$texto(t, xp[j] + a + 0.08, yb, wt, b, pt_c, azul, TRUE, "left", "cifra")
       }
     }
