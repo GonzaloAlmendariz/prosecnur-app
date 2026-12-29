@@ -104,24 +104,49 @@
   por_lamina(.lam_pie(doc, base, folio))
 }
 
+#' Los casos que pide un grupo para que su diferencia cuente: los de la regla del estudio o, sin ella, los de fábrica
+#' @keywords internal
+.lam_diferencia_casos_min <- function() {
+  n <- suppressWarnings(as.numeric((.sig_informe_vigente() %||% list())$regla$base_minima)[1])
+  if (length(n) && is.finite(n) && n > 0) n else .sig_regla_fabrica()$base_minima
+}
+
+#' Los grupos que entran a la comparación: los que llegan al mínimo de casos, o todos si no se conocen sus casos
+#' @keywords internal
+.lam_diferencia_grupos <- function(espec) {
+  n <- suppressWarnings(as.numeric(espec$casos)); if (length(n) != length(espec$series)) return(rep(TRUE, length(espec$series)))
+  !is.finite(n) | n >= .lam_diferencia_casos_min()
+}
+
 #' Las respuestas con diferencia marcada entre los grupos, sobre las cifras rotuladas
 #'
-#' Con tres grupos o más cuenta la distancia entre el más alto y el más bajo.
-#' @return Lógico por categoría, o `NULL` si el analista no lo pidió.
+#' Con tres grupos o más cuenta la distancia entre el más alto y el más bajo, sin los grupos de pocos casos.
+#' @return Lógico por categoría, o `NULL` si el analista no lo pidió o ninguna llega.
 #' @keywords internal
 .lam_diferencia_filas <- function(espec) {
   if (!isTRUE(espec[["resaltar_diferencias"]]) || length(espec$series) < 2L) return(NULL)
+  con <- .lam_diferencia_grupos(espec); if (sum(con) < 2L) return(NULL)
   leer <- function(j) { r <- suppressWarnings(as.numeric(sub("\\s*%.*$", "", trimws(espec$cifras[, j])))); ifelse(is.finite(r), r, 100 * espec$valores[, j]) }
   V <- vapply(seq_along(espec$series), leer, numeric(length(espec$categorias))); dim(V) <- c(length(espec$categorias), length(espec$series))
-  d <- apply(V, 1L, function(v) { v <- v[is.finite(v)]; if (length(v) > 1L) max(v) - min(v) else NA_real_ }); m <- is.finite(d) & d >= .lam_diferencia_umbral() - 1e-9
+  d <- apply(V[, con, drop = FALSE], 1L, function(v) { v <- v[is.finite(v)]; if (length(v) > 1L) max(v) - min(v) else NA_real_ }); m <- is.finite(d) & d >= .lam_diferencia_umbral() - 1e-9
   if (any(m)) m   # sin ninguna que llegue, cada barra conserva su color
 }
 
 #' La nota que dice qué significa el color intenso; `NULL` si ninguna respuesta lo lleva
 #' @keywords internal
 .lam_diferencia_nota <- function(espec) {
-  if (isTRUE(any(.lam_diferencia_filas(espec)))) paste0(sprintf("En color intenso, diferencia de %s puntos o más", .sig_num(.lam_diferencia_umbral())),
-                                                       if (length(espec$series) > 2L) " entre el grupo más alto y el más bajo")
+  if (!isTRUE(any(.lam_diferencia_filas(espec)))) return(NULL)
+  con <- .lam_diferencia_grupos(espec)
+  paste0(sprintf("En color intenso, diferencia de %s puntos o más", .sig_num(.lam_diferencia_umbral())),
+         if (sum(con) > 2L) " entre el grupo más alto y el más bajo", if (!all(con)) sprintf(", sin los grupos de menos de %s casos", .sig_num(.lam_diferencia_casos_min())))
+}
+
+#' La causa, para el lienzo, cuando el analista pidió el color y ninguna respuesta lo lleva
+#' @keywords internal
+.lam_diferencia_aviso <- function(espec) {
+  if (!isTRUE(espec[["resaltar_diferencias"]]) || length(espec$series) < 2L || !is.null(.lam_diferencia_filas(espec))) return(NULL)
+  if (sum(.lam_diferencia_grupos(espec)) < 2L) return(sprintf("Color según la diferencia: menos de dos grupos llegan a %s casos", .sig_num(.lam_diferencia_casos_min())))
+  sprintf("Color según la diferencia: ninguna respuesta llega a %s puntos", .sig_num(.lam_diferencia_umbral()))
 }
 
 #' Color de la barra de una fila: el de su serie, o uno más claro donde la diferencia no llega a la marca

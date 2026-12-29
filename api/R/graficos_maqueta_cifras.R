@@ -195,7 +195,7 @@
   marcadas <- .lam_diferencia_filas(e)   # NULL: ninguna fila cede su color
   filas <- lapply(seq_along(e$categorias), function(i) list(rotulo = .mq_t(e$categorias[i]), v = .mq_l(.mq_n(e$valores[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])),
                                                             tenue = !is.null(marcadas) && !marcadas[i]))
-  aviso <- .lam_barras_series_aviso(e, forma) %||% NA_character_
+  aviso <- c(.lam_barras_series_aviso(e, forma), .lam_diferencia_aviso(e)); aviso <- if (length(aviso)) paste(aviso, collapse = ". ") else NA_character_
   if (identical(forma, "paneles")) return(list(forma = "paneles", columnas = .mq_l(.mq_t(e$series)), colores = .mq_l(unname(e$colores[e$series])),
                                                casos = .mq_l(.lam_bs_casos(e)), filas = filas, dentro = .lam_cifra_va_dentro(), aviso = aviso))
   list(forma = "grupos", series = .mq_grupos(e$series, e$colores[e$series]), tope = if (isTRUE(e$escala_completa)) 1 else .mq_n(max(e$valores, na.rm = TRUE)),
