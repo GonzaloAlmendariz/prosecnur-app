@@ -1,0 +1,175 @@
+# =============================================================================
+# graficos_mediciones_plan.R: "Resultado por medición" (ADR 0171), la quinta forma de Síntesis
+# =============================================================================
+#
+# Columnas por medición, un panel por público (o por pregunta, si el gráfico muestra un solo público). Las mediciones
+# anteriores van en un tono claro y la actual en el azul de la casa. Los datos salen de `.med_tabla()`; el dibujo nativo
+# está en lamina_mediciones.R y el de respaldo, que usa el Word, en `graficar_sintesis_anios()`.
+
+#' Resultado por medición: columnas por medición y un panel por público
+#'
+#' Las mediciones anteriores se agregan en Informe, "Mediciones anteriores". Una pregunta con varios públicos lleva un
+#' panel por público; varias preguntas con un solo público, un panel por pregunta.
+#'
+#' @inheritParams p_sintesis_premisas
+#' @param espacios_vacios `TRUE`: una medición sin dato o que no se compara conserva su lugar y lo dice.
+#' @param texto_sin_dato,texto_no_compara Lo que se escribe en ese lugar.
+#' @param casos_medicion `TRUE`: los casos de cada medición bajo su año, en lugar de los de la actual bajo el público.
+#' @param nota_mediciones `TRUE`: el pie dice qué medición no se compara y por qué.
+#' @param texto_nota Texto que reemplaza esa nota.
+#' @export
+p_sintesis_anios <- function(vars,
+                             corte,
+                             corte_etiqueta = NULL,
+                             espacios_vacios = TRUE,
+                             texto_sin_dato = NULL,
+                             texto_no_compara = NULL,
+                             casos_medicion = FALSE,
+                             nota_mediciones = TRUE,
+                             texto_nota = NULL,
+                             titulo = NULL,
+                             overrides = list(),
+                             base = list(),
+                             filtros = list()) {
+  fn <- "p_sintesis_anios()"
+  if (length(.ppt_norm_filters(filtros))) {
+    .plan_spec_abort(fn, ": no admite filtros, porque las mediciones anteriores son de todos los casos de cada público.")
+  }
+  .sintesis_elemento("anios", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, list(
+    espacios_vacios = !isFALSE(espacios_vacios), texto_sin_dato = .sintesis_texto(texto_sin_dato),
+    texto_no_compara = .sintesis_texto(texto_no_compara), casos_medicion = isTRUE(casos_medicion),
+    nota_mediciones = !isFALSE(nota_mediciones), texto_nota = .sintesis_texto(texto_nota)
+  ))
+}
+
+#' Nota de las mediciones que no se comparan: el año y la causa registrada, sin interpretar el resultado
+#' @param dibujadas Mediciones con lugar en el gráfico: de otra, la nota dice que no se incluye.
+#' @keywords internal
+.med_nota <- function(variables, corte, sources, informe, dibujadas = NULL) {
+  med <- informe$mediciones; preg <- .med_preguntas(sources, .med_bases_anteriores(med)); out <- character(0)
+  for (a in med$anteriores) for (v in variables) {
+    q <- Filter(function(q) identical(q$variable, v), med$preguntas)
+    if (!length(q) || is.null(preg[[v]])) next
+    q <- q[[1]]; q$corte <- corte; d <- (a$detalles %||% list())[[q$id]]
+    cel <- Filter(function(c_) identical(c_$pregunta, q$id), a$cifras)
+    if (!length(cel)) next
+    n_act <- sum(preg[[v]]$opciones$sustantiva)
+    if (!identical(.med_comparabilidad(q, preg[[v]], d, cel)$estado, "no_comparable")) next
+    causa <- if (!is.null(d$opciones) && d$opciones != n_act) sprintf("la escala tenía %d opciones", d$opciones) else "las respuestas no son equivalentes"
+    # Con varias preguntas, la nota dice de cuál es.
+    de <- if (length(variables) > 1L) sprintf(", \"%s\"", if (nzchar(q$rotulo)) q$rotulo else preg[[v]]$rotulo) else ""
+    out <- c(out, sprintf("%s%s%s: %s.", a$rotulo, de, if (is.null(dibujadas) || a$rotulo %in% dibujadas) "" else " no se incluye", causa))
+  }
+  paste(unique(out), collapse = " ")
+}
+
+#' @keywords internal
+.render_sintesis_anios <- function(el, preset_args = list()) {
+  sources <- .sintesis_fuentes("anios"); informe <- .informe_vigente() %||% list()
+  el$vars <- .refs_con_su_base(el$vars, sources)
+  variables <- unique(vapply(el$vars, function(r) .graficos_ref_parts(r)$name, ""))
+  if ("*" %in% variables) stop_api(400, "E_MEDICIONES_PREGUNTA", "El resultado por medición necesita la pregunta: no admite todas las de una base.")
+  preg <- .med_preguntas(sources, .med_bases_anteriores(informe$mediciones))
+  for (r in as.list(el$vars)) {
+    p <- .graficos_ref_parts(r); q <- preg[[p$name]]
+    if (nzchar(p$source %||% "") && !is.null(q) && !p$source %in% q$bases) {
+      stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("%s es otra pregunta en la base \"%s\": no se compara con la de las demás.", p$name, p$source))
+    }
+  }
+  datos <- .med_tabla(variables, el$corte, sources, informe, .sintesis_decimales(el, preset_args, "anios"))
+  n_pub <- length(unique(datos$clave)); n_preg <- length(unique(datos$item))
+  if (n_pub > 1L && n_preg > 1L) {
+    stop_api(400, "E_MEDICIONES_PANELES",
+             sprintf("El gráfico tiene %d preguntas y %d públicos: va una pregunta con varios públicos, o varias preguntas con un público.", n_preg, n_pub),
+             details = list(preguntas = n_preg, publicos = n_pub))
+  }
+  datos$panel <- factor(if (n_preg > 1L) datos$rotulo else datos$publico, levels = unique(if (n_preg > 1L) datos$rotulo else datos$publico))
+  if (isFALSE(el$espacios_vacios)) {
+    con <- unique(as.character(datos$medicion[datos$estado == "cifra"]))
+    datos <- datos[as.character(datos$medicion) %in% con, , drop = FALSE]
+    datos$medicion <- droplevels(datos$medicion)
+  }
+  nota <- if (isFALSE(el$nota_mediciones)) "" else el$texto_nota %||% .med_nota(variables, el$corte, sources, informe, levels(datos$medicion))
+  base_preset <- if (length(preset_args)) preset_args else .ola4_preset("sintesis_anios")
+  args <- utils::modifyList(
+    list(data = datos, indicador = .corte_indicador(el, sources$inst_sources), texto_sin_dato = el$texto_sin_dato %||% "Sin dato",
+         texto_no_compara = el$texto_no_compara %||% "No se compara", casos_medicion = isTRUE(el$casos_medicion), nota = nota,
+         titulo = el$title_slide),
+    utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list())))
+  p <- do.call(graficar_sintesis_anios, .keep_formals(graficar_sintesis_anios, args, contexto = "graficar_sintesis_anios"))
+  # En la lámina la nota va en el pie; en el Word, bajo la figura: ahí se dibuja sin su texto inferior.
+  if (isTRUE(el$.word_render) && nzchar(nota)) attr(p, "note_outside") <- nota
+  p
+}
+
+#' Resultado por medición: columnas por medición, un panel por público
+#'
+#' @param data Una fila por (panel, medicion) con `panel`, `medicion` (factor, en orden), `actual`, `valor` (0 a 100), `n` y
+#'   `estado` ("cifra", "sin_dato" o "no_se_compara").
+#' @param color_actual,color_anterior Colores de la medición actual y de las anteriores.
+#' @inheritParams graficar_sintesis_premisas
+#' @param texto_sin_dato,texto_no_compara Lo que se escribe donde no hay columna.
+#' @param casos_medicion `TRUE` pone los casos bajo cada medición.
+#' @param nota Nota de las mediciones, para el pie.
+#' @family graficador
+#' @export
+graficar_sintesis_anios <- function(data, indicador = "Top Two Box", valores_decimales = 0L, color_actual = NULL,
+                                    color_anterior = NULL, texto_sin_dato = "Sin dato", texto_no_compara = "No se compara",
+                                    casos_medicion = FALSE, nota = "", titulo = NULL, subtitulo = NULL, nota_pie = NULL,
+                                    font_family = "Arial", ancho = NULL, alto = NULL) {
+  d <- data; dec <- .sintesis_dec(valores_decimales); paneles <- levels(d$panel); med <- levels(d$medicion)
+  d$texto <- ifelse(d$estado == "cifra", .pulso_fmt_pct_half_up(d$valor, dec, escala = 1), ifelse(d$estado == "sin_dato", texto_sin_dato, texto_no_compara))
+  azul <- color_actual %||% .std_color("azul"); claro <- color_anterior %||% .med_color_anterior()
+  casos <- .lam_n_texto
+  act <- d[d$actual, , drop = FALSE]; n_panel <- act$n[match(paneles, act$panel)]
+  d$casos <- casos(d$n)
+  espec <- list(version = "sintesis_anios/1", tipo = "sintesis_anios", publicos = paneles, items = med, rotulos = med,
+                celdas = data.frame(publico = as.character(d$panel), item = as.character(d$medicion), valor = d$valor, texto = d$texto,
+                                    estado = d$estado, actual = d$actual, casos = d$casos, stringsAsFactors = FALSE),
+                casos = casos(n_panel), casos_medicion = isTRUE(casos_medicion), colores = c(actual = azul, anterior = claro),
+                indicador = indicador, decimales = dec, vacios = data.frame(), pie_mediciones = nota %||% "")
+  # En el Word los paneles van más juntos que en la lámina: con cinco mediciones, dos por fila.
+  filas <- .med_filas(length(paneles), length(med), columnas = if (isTRUE(casos_medicion)) 8 else 14)
+  cab <- stringr::str_wrap(paneles, max(14, floor(76 / ceiling(length(paneles) / filas))))
+  if (!isTRUE(casos_medicion)) cab <- ifelse(nzchar(espec$casos), paste0(cab, "\n", espec$casos), cab)
+  d$cab <- factor(cab[as.integer(d$panel)], levels = cab)
+  # Cada columna tiene su propio rótulo de eje: así lleva los casos de su medición y todas las filas dicen el año.
+  d <- d[order(d$panel, d$medicion), , drop = FALSE]; eje <- paste(as.integer(d$panel), d$medicion, sep = "\r")
+  d$eje <- factor(eje, levels = eje)
+  rotulos <- stats::setNames(if (isTRUE(casos_medicion)) trimws(paste0(d$medicion, "\n", d$casos)) else as.character(d$medicion), eje)
+  hay <- d[d$estado == "cifra", , drop = FALSE]; falta <- d[d$estado != "cifra", , drop = FALSE]
+  pie <- paste(c(.sintesis_nota(indicador, data.frame(), nota_pie), if (nzchar(espec$pie_mediciones)) espec$pie_mediciones), collapse = " ")
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$eje, y = .data$valor)) +
+    ggplot2::geom_blank(ggplot2::aes(y = 0)) +
+    ggplot2::geom_col(data = hay, ggplot2::aes(fill = .data$actual), width = 0.84) +
+    ggplot2::geom_text(data = hay, ggplot2::aes(label = .data$texto, fontface = ifelse(.data$actual, "bold", "plain")), vjust = -0.5,
+                       size = .sintesis_pt(.SINTESIS_PT_CIFRA), colour = .std_color("azul"), family = font_family) +
+    ggplot2::scale_fill_manual(values = c(`TRUE` = azul, `FALSE` = claro), guide = "none") +
+    ggplot2::scale_x_discrete(labels = function(x) unname(rotulos[x])) +
+    ggplot2::scale_y_continuous(limits = c(0, 118), expand = c(0, 0)) +
+    ggplot2::facet_wrap(ggplot2::vars(.data$cab), nrow = filas, drop = FALSE, scales = "free_x") +
+    ggplot2::labs(title = titulo, subtitle = subtitulo, caption = .sintesis_nota_partida(pie, .sintesis_medida(ancho, .SINTESIS_ANCHO_IN))) +
+    .sintesis_tema(font_family) +
+    ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.text.x = ggplot2::element_text(colour = .std_color("azul"), size = 10),
+                   strip.text = ggplot2::element_text(colour = .std_color("azul"), face = "bold", size = 11, hjust = 0, vjust = 1),
+                   panel.spacing.x = grid::unit(16, "pt"))
+  if (nrow(falta)) {
+    falta$texto <- stringr::str_wrap(falta$texto, 9)
+    p <- p + ggplot2::geom_text(data = falta, ggplot2::aes(y = 2, label = .data$texto), vjust = 0, lineheight = 0.9,
+                                size = .sintesis_pt(8.5), colour = .std_color("texto_suave"), family = font_family, fontface = "italic")
+  }
+  attr(p, "pulso_espec") <- espec
+  attr(p, "alto_word") <- 0.3 + filas * if (isTRUE(casos_medicion)) 1.9 else 1.7
+  p + ggplot2::coord_cartesian(clip = "off")   # la cifra de una columna de 100 % no se corta
+}
+
+#' Tono claro de las mediciones anteriores
+#' @keywords internal
+.med_color_anterior <- function() .lam_aclarar(.std_color("azul"), 0.7)
+
+#' Filas de paneles: una mientras cada columna tenga ancho para su cifra; si no, dos o más
+#' @keywords internal
+.med_filas <- function(paneles, mediciones, columnas = 22) {
+  por_fila <- max(1L, min(6L, floor(columnas / max(1L, mediciones))))
+  as.integer(ceiling(paneles / por_fila))
+}

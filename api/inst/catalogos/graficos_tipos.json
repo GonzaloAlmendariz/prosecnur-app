@@ -1192,6 +1192,19 @@
         "padron": false,
         "cruce": false
       }
+    },
+    {
+      "name": "p_sintesis_anios",
+      "titulo_humano": "Resultado por medición",
+      "familia_editor": "sintesis",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala", "opcion_unica", "multiple"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
     }
   ],
   "familias_editor": [
@@ -1577,6 +1590,18 @@
         {
           "graficador": "p_sintesis_pendiente",
           "nombre": "Pendiente entre mediciones"
+        }
+      ]
+    },
+    {
+      "id": "anios",
+      "familia": "sintesis",
+      "nombre": "Resultado por medición",
+      "descripcion": "Una columna por medición y un panel por público, con el resultado actual en azul y los anteriores en un tono claro.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_anios",
+          "nombre": "Resultado por medición"
         }
       ]
     },

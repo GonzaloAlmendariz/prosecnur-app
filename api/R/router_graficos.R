@@ -3154,7 +3154,7 @@ mount_graficos <- function(pr) {
       # Enriquecer presets con canvas-always + debug_ph global antes de
       # pasarlos al worker (invariantes Pulso).
       cfg <- .graficos_effective_config(sid, config)
-      ed <- .informe_edicion(cfg$informe, edicion)   # G13: una edición por actor sale del mismo plan con sus datos filtrados
+      ed <- .informe_edicion(cfg$informe, edicion); cfg$informe$edicion <- ed   # G13: una edición por actor sale del mismo plan con sus datos filtrados
       scoped_sources <- .informe_filtrar_fuentes(scoped_sources, ed)
       # Los argumentos del worker se arman donde también los arma el arnés de QA (graficos_ppt_job_args.R).
       # El worker vive en graficos_jobs.R como función top-level del paquete: el bootstrap de job_submit() carga el
@@ -3333,7 +3333,7 @@ mount_graficos <- function(pr) {
       # Mismas invariantes que en /ppt.
       cfg <- .graficos_effective_config(sid, config)
       presets <- .enriquecer_presets(presets, NULL)  # D17: las guías de depuración nunca llegan al entregable
-      ed <- .informe_edicion(cfg$informe, edicion)   # G13, como en /ppt
+      ed <- .informe_edicion(cfg$informe, edicion); cfg$informe$edicion <- ed   # G13, como en /ppt
       scoped_sources <- .informe_filtrar_fuentes(scoped_sources, ed)
       # Serializamos las LISTAS NOMBRADAS (multi-base) a RDS para el
       # worker. Cuando hay 1 sola base, la lista tiene 1 sola entrada

@@ -63,7 +63,8 @@
   p_sintesis_premisas         = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_calor            = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_puntos           = list(pregunta = "escala",       publicos = "varios"),
-  p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios")   # dos bases, o una con `anterior`
+  p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios"),   # dos bases, o una con `anterior`
+  p_sintesis_anios            = list(pregunta = c("escala", "opcion_unica", "multiple"), publicos = "uno_o_varios")   # ADR 0171
 )
 
 .GRAFICOS_USA_PREGUNTAS <- c("escala", "opcion_unica", "multiple", "orden", "numerica", "abierta", "cualquiera")

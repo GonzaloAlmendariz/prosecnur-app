@@ -102,6 +102,7 @@
     },
     puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, w_resto = 6),
     pendiente = .lam_sint_pendiente_geom(espec),
+    anios = .lam_anios_geom(espec),   # ADR 0171 (lamina_mediciones.R)
     NULL)
 }
 
@@ -120,10 +121,11 @@
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
   switch(forma, premisas = .lam_sint_premisas(lz, espec, ge), calor = .lam_sint_calor(lz, espec, ge),
-         puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge))
+         puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge),
+         anios = .lam_sint_anios(lz, espec, ge))
   doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:sintesis_", forma))
   nota <- .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, tipo = if (identical(forma, "puntos")) "puntos_grupo" else "cifras")
-  doc <- .lam_pie(doc, .lam_unir_base(base, nota), folio)
+  doc <- .lam_pie(doc, .lam_unir_base(base, nota, if (nzchar(espec$pie_mediciones %||% "")) espec$pie_mediciones), folio)
   list(doc = por_lamina(doc), partes = 1L)
 }
 

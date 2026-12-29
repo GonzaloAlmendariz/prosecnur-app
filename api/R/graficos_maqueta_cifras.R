@@ -22,6 +22,7 @@
 #   brecha       grupos [{rotulo, color}], filas [{rotulo, v, cifras, diferencia}], eje, encabezado
 #   serie        periodos, series [{rotulo, color, v, cifras, diferencia}], eje, eje_fijo
 #   paneles      columnas, filas [{rotulo, v, cifras}]: una columna de barras por público
+#   anios        mediciones, color, color_anterior, paneles [{rotulo, casos, v, cifras, actual}]: columnas por medición
 #   pendiente    mediciones (dos), filas [{rotulo, v, cifras}], color
 #   puntos       filas [{rotulo, color, v, centro, cifra, detalle}], eje, referencia, encabezado, encabezado_detalle
 #   radar        ejes, grupos [{rotulo, color, v, cifras}], lo, hi
@@ -335,6 +336,7 @@
   list(forma = "partes", apiladas = TRUE, partes = lapply(b, function(k) list(titulo = .mq_t(k$titulo %||% ""), dibujo = .mq_escala(k$espec))))
 }
 .mq_sintesis <- function(e, el = NULL) {
+  if (identical(e$tipo, "sintesis_anios")) return(.mq_anios(e))
   d <- e$celdas; V <- matrix(NA_real_, length(e$items), length(e$publicos)); C <- matrix("", nrow(V), ncol(V))
   ij <- cbind(match(as.character(d$item), e$items), match(as.character(d$publico), e$publicos)); ok <- !is.na(ij[, 1]) & !is.na(ij[, 2])
   V[ij[ok, , drop = FALSE]] <- d$valor[ok] / 100; C[ij[ok, , drop = FALSE]] <- d$texto[ok]
@@ -349,6 +351,18 @@
     pendiente = if (ncol(V) == 2L) list(forma = "pendiente", mediciones = .mq_l(.mq_t(e$mediciones %||% e$publicos)), color = .std_color("azul"), filas = filas()),
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
     else list(forma = "paneles", columnas = .mq_l(.mq_t(e$publicos)), filas = filas()))
+}
+
+#' Resultado por medición: los mismos paneles y colores de la lámina
+#' @keywords internal
+.mq_anios <- function(e) {
+  d <- e$celdas
+  list(forma = "anios", mediciones = .mq_l(.mq_t(e$items)), color = unname(e$colores[["actual"]]), color_anterior = unname(e$colores[["anterior"]]),
+       paneles = lapply(seq_along(e$publicos), function(j) {
+         k <- match(e$items, ifelse(d$publico == e$publicos[j], as.character(d$item), NA_character_))
+         list(rotulo = .mq_t(e$publicos[j]), casos = if (isTRUE(e$casos_medicion)) "" else .mq_t(e$casos[j]), v = .mq_l(.mq_n(d$valor[k] / 100)),
+              cifras = .mq_l(.mq_t(d$texto[k])), actual = .mq_l(d$actual[k] %in% TRUE))
+       }))
 }
 
 #' La especificación que la lámina dibuja de un gráfico ya renderizado, con los ajustes del compositor
@@ -402,8 +416,9 @@
 .maqueta_grafico <- function(ctx, g, presets) {
   r <- .maqueta_render(ctx, g, presets)
   if (!is.null(r$ausente)) return(r$ausente)
-  e <- .maqueta_espec(r$p, r$el)
-  c(.maqueta_dibujo(e, r$el), list(laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(attr(r$p, "pulso_pie", exact = TRUE)), subtitulo = .mq_t(e$subtitulo)))
+  e <- .maqueta_espec(r$p, r$el); pie <- attr(r$p, "pulso_pie", exact = TRUE)
+  if (identical(e$tipo, "sintesis_anios")) pie <- .lam_unir_base(pie, .sintesis_nota(e$indicador, data.frame(), NULL), e$pie_mediciones)
+  c(.maqueta_dibujo(e, r$el), list(laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(pie), subtitulo = .mq_t(e$subtitulo)))
 }
 
 #' En cuántas láminas sale un gráfico solo, con el mismo reparto que lo compone

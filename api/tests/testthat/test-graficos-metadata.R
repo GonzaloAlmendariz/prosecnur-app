@@ -231,7 +231,8 @@ source("setup-load-all.R")
   p_sintesis_premisas = c(categoria = "comparison", blueprint = "bars-categorical"),
   p_sintesis_calor = c(categoria = "comparison", blueprint = "dimension-heatmap"),
   p_sintesis_puntos = c(categoria = "comparison", blueprint = "comparison-dots"),
-  p_sintesis_pendiente = c(categoria = "comparison", blueprint = "line-series")
+  p_sintesis_pendiente = c(categoria = "comparison", blueprint = "line-series"),
+  p_sintesis_anios = c(categoria = "comparison", blueprint = "bars-categorical")
 )
 
 .gm_preset_keys <- c(
@@ -273,7 +274,8 @@ source("setup-load-all.R")
   p_sintesis_premisas = "",
   p_sintesis_calor = "",
   p_sintesis_puntos = "",
-  p_sintesis_pendiente = ""
+  p_sintesis_pendiente = "",
+  p_sintesis_anios = ""
 )
 
 .gm_slide_kinds <- c(
@@ -302,7 +304,7 @@ test_that("registry: cada slide y graficador expone el shape completo con nombre
   # `familias_editor` (K4, plan F6 §5.2): el orden de las familias del selector «Tipo de gráfico».
   expect_setequal(names(reg), c("slides", "graficadores", "familias_editor", "retirados", "variantes"))   # `retirados`: ADR 0137
   expect_length(reg$slides, 37L)
-  expect_length(reg$graficadores, 39L)   # + las cuatro de Síntesis (D3); + p_ranking (preguntas de ordenamiento); ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
+  expect_length(reg$graficadores, 40L)   # + las cinco de Síntesis (D3 y ADR 0171); + p_ranking (preguntas de ordenamiento); ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
 
   slide_names <- vapply(reg$slides, function(s) s$name, character(1))
   graf_names <- vapply(reg$graficadores, function(g) g$name, character(1))
@@ -415,12 +417,12 @@ test_that("registry G2-L1: los 37 graficadores publican contrato operativo cerra
   expect_true(all(vapply(direct, `[[`, character(1), "data_requirement") == "var_or_vars"))
 })
 
-test_that("registry G2-L1: getExportedValue acredita los 39 constructores públicos", {
+test_that("registry G2-L1: getExportedValue acredita los 40 constructores públicos", {
   exported <- lapply(.graf_names(), function(name) {
     tryCatch(getExportedValue("prosecnurapp", name), error = identity)
   })
   names(exported) <- .graf_names()
-  expect_length(exported, 39L)   # + las cuatro de Síntesis (D3)
+  expect_length(exported, 40L)   # + las cinco de Síntesis (D3 y ADR 0171)
   for (name in names(exported)) {
     expect_true(is.function(exported[[name]]), label = name)
   }

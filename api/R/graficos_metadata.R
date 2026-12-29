@@ -2905,6 +2905,33 @@
       list(name = "etiqueta_actual", label = "Nombre de la medición actual", tipo_input = "string", grupo = "textos",
            descripcion = "Va sobre la columna derecha (ej. 2025). Vacío: el nombre de la base.")
     ), .args_graf_comunes())
+  ),
+  # ADR 0171 (graficos_mediciones_plan.R)
+  p_sintesis_anios = list(
+    titulo_humano = "Resultado por medición",
+    descripcion   = "Una columna por medición y un panel por público, con el resultado actual en azul y los anteriores en un tono claro.",
+    icono_ui      = "BarChart3",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "Una pregunta con resultados de una o más mediciones anteriores, que se agregan en Informe, Mediciones anteriores.",
+    sin_filtros   = TRUE,   # las cifras anteriores son de todos los casos de cada público
+    args = c(list(
+      list(name = "vars", label = "Pregunta", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "La pregunta que se compara. Con un solo público van varias preguntas, una por panel."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Las respuestas que suman el porcentaje, las mismas de Mediciones anteriores."),
+      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "espacios_vacios", label = "Espacio de las mediciones sin cifra", tipo_input = "bool", grupo = "datos", default = TRUE,
+           descripcion = "Apagado, la medición que ningún público tiene no ocupa lugar."),
+      list(name = "casos_medicion", label = "Casos de cada medición", tipo_input = "bool", grupo = "datos", default = FALSE,
+           descripcion = "Los casos van bajo cada año, en lugar de los de la medición actual bajo el público."),
+      list(name = "nota_mediciones", label = "Nota sobre las mediciones", tipo_input = "bool", grupo = "textos", default = TRUE,
+           descripcion = "El pie dice qué medición no se compara y la causa registrada."),
+      list(name = "texto_nota", label = "Texto de la nota", tipo_input = "string", grupo = "textos",
+           descripcion = "Reemplaza la nota del pie. Vacío: la causa registrada."),
+      list(name = "texto_sin_dato", label = "Texto donde falta la cifra", tipo_input = "string", grupo = "textos", descripcion = "Vacío: Sin dato."),
+      list(name = "texto_no_compara", label = "Texto donde no se compara", tipo_input = "string", grupo = "textos", descripcion = "Vacío: No se compara.")
+    ), Filter(function(a) !identical(a$name, "filtros"), .args_graf_comunes()))
   )
 )
 
@@ -2957,7 +2984,8 @@
   p_sintesis_premisas = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_calor = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_puntos = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
-  p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella.")
+  p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
+  p_sintesis_anios = list("sintesis", "nativa", condicion = "Si los paneles no caben en la lámina, sale como imagen dentro de ella.")
 )
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {
@@ -3012,7 +3040,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_sintesis_premisas = "",   # Síntesis (D3): no leen presets; tamaños propios de graficador_sintesis.R
   p_sintesis_calor = "",
   p_sintesis_puntos = "",
-  p_sintesis_pendiente = ""
+  p_sintesis_pendiente = "",
+  p_sintesis_anios = ""
 )
 
 .graf_operational_contract <- function(name, meta) {
@@ -6393,7 +6422,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       args_extra    = as.list(args_extra),
       # `filtros` no viaja en `args` (tiene su panel propio, "Filtrar respuestas"): sin esta marca el inspector no sabía
       # que el gráfico se puede filtrar y el botón no salía nunca (18-12).
-      admite_filtros = "filtros" %in% c(curated_names, formals_names)
+      admite_filtros = !isTRUE(meta$sin_filtros) && "filtros" %in% c(curated_names, formals_names)
     )
   })
   familias_editor <- lapply(names(.GRAFICOS_FAMILIAS_EDITOR), function(id) list(id = id, label = .GRAFICOS_FAMILIAS_EDITOR[[id]]))
