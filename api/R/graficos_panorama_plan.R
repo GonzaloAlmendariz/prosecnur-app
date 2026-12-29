@@ -83,9 +83,17 @@ p_panorama <- function(vars,
   unique(out)
 }
 
+#' ¿Pregunta de respuesta única con esas respuestas en su lista? Vale para una escala de tres puntos o un Sí y No escritos
+#' uno por uno; `base$*` sigue tomando solo las de escala.
+#' @keywords internal
+.panorama_tiene_respuestas <- function(ctx, codigos) {
+  tipo <- trimws(as.character((ctx$inst$survey$type)[ctx$row_idx]))
+  isTRUE(grepl("^select_one(?:\\s|$)", tipo, perl = TRUE)) && all(codigos %in% .regla_preguntas_escala(ctx$inst, ctx$resolved_variable)$codigos)
+}
+
 #' Datos del panorama: una fila por (público, pregunta) con su indicador en 0–100
 #' @keywords internal
-.panorama_datos <- function(refs, corte, sources, filtros = list(), decimales = NULL) {
+.panorama_datos <- function(refs, corte, sources, filtros = list(), decimales = NULL, solo_escala = TRUE) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) stop_api(400, "E_RADAR_SIN_CORTE", "El panorama necesita un indicador: al menos un código de la escala.")
   refs <- .panorama_expandir(refs, codigos, sources)
@@ -93,7 +101,8 @@ p_panorama <- function(vars,
   for (ref in refs) {
     ctx <- .graficos_consolidado_ref_context(ref, sources)
     if (!isTRUE(ctx$exists)) stop("panorama: la pregunta `", ref, "` no existe en su base.", call. = FALSE)
-    if (!isTRUE(.panorama_es_escala(ctx$inst, ctx$resolved_variable, codigos))) {
+    if (!isTRUE(if (solo_escala) .panorama_es_escala(ctx$inst, ctx$resolved_variable, codigos) else .panorama_tiene_respuestas(ctx, codigos))) {
+      if (!solo_escala) stop_api(400, "E_INFORME_PREGUNTA", sprintf("La pregunta %s no es de respuesta única o no tiene las respuestas %s.", ctx$resolved_variable, paste(codigos, collapse = ", ")), details = list(variable = ref))
       stop("panorama: `", ref, "` no es una pregunta de escala con los códigos ", paste(codigos, collapse = ", "), ".", call. = FALSE)
     }
     datos <- .apply_named_filters_safe(sources$data_sources[[ctx$source]], filters = filtros, arg_name = "filtros del panorama", mode = "strict")

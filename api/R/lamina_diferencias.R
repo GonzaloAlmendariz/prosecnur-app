@@ -43,7 +43,11 @@
 
 #' ¿La diferencia de la fila llega al mínimo? Sin la opción encendida, todas se tratan igual
 #' @keywords internal
-.dif_grande <- function(espec, i) !isTRUE(.dif_op(espec, "marcar_diferencias")) || isTRUE(abs(espec$diferencia[i]) >= .dif_op(espec, "umbral_diferencia"))
+.dif_grande <- function(espec, i) {
+  if (!isTRUE(.dif_op(espec, "marcar_diferencias"))) return(TRUE)
+  m <- espec$opciones$.marcas   # con prueba estadística en la regla del estudio, su resultado (graficos_diferencias_regla.R)
+  if (is.null(m)) isTRUE(abs(espec$diferencia[i]) >= .dif_op(espec, "umbral_diferencia")) else isTRUE(unname(m[espec$rotulos[i]]))
+}
 
 #' Desplazamiento vertical de los puntos que se pisan, para que se vean todos
 #' @keywords internal
@@ -213,8 +217,13 @@
   op <- espec$opciones %||% list()
   hay <- any(.dif_pocos(espec))
   # Con "Más alto y más bajo" los demás públicos ya van en gris: se dice qué cambia, no el color.
-  pocos <- if (hay && identical(.dif_dibujo(espec), "extremos")) sprintf("Un público con menos de %s casos no entra en la diferencia.", format(.dif_op(espec, "casos_minimos"), trim = TRUE)) else .cgr_nota_pocos(op, hay)
-  .lam_unir_base(.cgr_nota(op, automatica), pocos)
+  pocos <- if (hay && identical(.dif_dibujo(espec), "extremos")) sprintf("Un %s con menos de %s casos no entra en la diferencia.", .cgr_quien(op), format(.dif_op(espec, "casos_minimos"), trim = TRUE)) else .cgr_nota_pocos(op, hay)
+  marca <- if (isTRUE(.dif_op(espec, "marcar_diferencias")) && isTRUE(espec$mostrar_diferencia %||% TRUE)) {
+    gris <- identical(.dif_dibujo(espec), "barras"); minimo <- format(.dif_op(espec, "umbral_diferencia"), trim = TRUE)   # las barras no llevan recuadro: las demás van en gris
+    if (is.null(op$.marcas)) sprintf(if (gris) "En gris: diferencias de menos de %s puntos." else "En recuadro: diferencias de %s puntos o más.", minimo)
+    else sprintf(if (gris) "En gris: diferencias no significativas al %s %% de confianza." else "En recuadro: diferencias significativas al %s %% de confianza.", format(100 * (1 - attr(op$.marcas, "alfa"))))
+  }
+  .lam_unir_base(.cgr_nota(op, .lam_unir_base(automatica, marca)), pocos)
 }
 
 #' ¿Caben, uno al lado del otro, los nombres del más alto y el más bajo de cada fila en `w` pulgadas?
@@ -230,7 +239,7 @@
 #' @keywords internal
 .dif_leyenda <- function(espec, ley = espec$leyenda %||% espec$grupos) {
   switch(.dif_dibujo(espec), barras = list(textos = character(0), colores = character(0), formas = character(0), nombres = character(0)),
-         extremos = list(textos = "Los demás públicos", colores = .std_color("no_sustantivo"), formas = "ellipse", nombres = "Los demás públicos"),
+         extremos = { resto <- paste("Los demás", .cgr_quien(espec$opciones, TRUE)); list(textos = resto, colores = .std_color("no_sustantivo"), formas = "ellipse", nombres = resto) },
          list(textos = ley, colores = espec$colores, formas = espec$formas, nombres = espec$grupos))
 }
 
@@ -241,7 +250,7 @@
   niv <- if (is.factor(g)) levels(g) else unique(as.character(g))
   nuevo <- .cgr_nombres(op, niv, if (length(claves) == length(niv)) claves)
   if (anyDuplicated(nuevo)) {
-    .pulso_aviso(.aviso_en_lamina("Dos públicos quedaron con el mismo nombre: el gráfico conserva los del estudio."))
+    .pulso_aviso(.aviso_en_lamina(sprintf("Dos %s quedaron con el mismo nombre: el gráfico conserva los del estudio.", .cgr_quien(op, TRUE))))
     return(g)
   }
   factor(nuevo[match(as.character(g), niv)], levels = nuevo)
@@ -283,7 +292,7 @@
   espec$encabezado_diferencia <- .cgr_encabezado_diferencia(op, espec$encabezado_diferencia)
   if (nzchar(.dumbbell_unidad_brecha(unidad))) espec$textos_diferencia <- paste0(espec$textos_diferencia, .dumbbell_unidad_brecha(unidad))
   if (identical(op$dibujo, "barras") && length(espec$grupos) != 2L) {
-    .pulso_aviso(.aviso_en_lamina("Las barras de diferencia comparan dos públicos; con más, van los puntos."))
+    .pulso_aviso(.aviso_en_lamina(sprintf("Las barras de diferencia comparan dos %s. Con más, van los puntos.", .cgr_quien(op, TRUE))))
   }
   espec
 }

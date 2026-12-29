@@ -74,7 +74,7 @@
 
 #' Nota del pie: qué es cada cifra y, si falta alguna, por qué
 #' @keywords internal
-.sintesis_nota <- function(indicador, vacios, nota_pie = NULL, tipo = "cifras") {
+.sintesis_nota <- function(indicador, vacios, nota_pie = NULL, tipo = "cifras", quien = "público") {
   if (!is.null(nota_pie)) return(nota_pie)
   # La frase del indicador es la del resto de las láminas de resumen (lamina_pie_resumen.R); las comillas del
   # indicador propio van rectas, como pide la redacción de la casa. En los puntos por grupo no hay cifras escritas:
@@ -83,7 +83,7 @@
   if (identical(tipo, "puntos_grupo")) que <- sub("^Las cifras son ", "Cada punto es un público y marca ", que)
   partes <- paste0(que, ".")
   if (nrow(vacios)) {
-    partes <- c(partes, "Sin cifra: la pregunta no tiene respuestas en ese público con los filtros del gráfico.")
+    partes <- c(partes, sprintf("Sin cifra: la pregunta no tiene respuestas en ese %s con los filtros del gráfico.", quien))
   }
   paste(partes, collapse = " ")
 }

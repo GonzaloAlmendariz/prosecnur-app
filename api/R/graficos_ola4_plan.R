@@ -908,7 +908,7 @@ p_dumbbell <- function(vars = NULL,
     subtitulo = el$corte_etiqueta %||% NULL
   )
   args <- utils::modifyList(base_args, args_usuario)
-  args$opciones <- el$opciones %||% list()
+  args$opciones <- .dif_opciones_de_la_regla(el, datos, sources)   # la regla de diferencias del estudio (graficos_diferencias_regla.R)
   args$claves <- if (is.null(el$cruce)) levels(datos$grupo) %||% unique(as.character(datos$grupo)) else as.character(unlist(el$grupos))
   args <- .dumbbell_estilo_por_grupos(args)   # tres o cuatro grupos: el dibujo del contraste (graficos_dumbbell_tres_grupos.R)
   # ADR 0134: los públicos llevan su nombre («Docentes adm egresados», no la clave de la base), como la leyenda del radar; el

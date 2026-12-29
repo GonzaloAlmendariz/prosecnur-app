@@ -175,8 +175,6 @@
   eje <- espec$serie$eje %||% espec$eje   # S6: el eje de la serie (lamina_contraste_grupos.R)
   px <- function(v) m$xl + (m$xr - m$xl) * (v - eje[["lo"]]) / (eje[["hi"]] - eje[["lo"]])
   dibujo <- .dif_dibujo(espec); barras <- identical(dibujo, "barras")
-  # Con los nombres junto a los extremos, los puntos dejan aire a los dos lados.
-  if (identical(dibujo, "extremos")) { xl <- m$xl + 0.9; xr <- m$xr - 0.9; px <- function(v) xl + (xr - xl) * (v - eje[["lo"]]) / (eje[["hi"]] - eje[["lo"]]) }
   cab <- ge$cab; alturas <- ge$alturas
   .lam_rotulos_largos_aviso(ge$largos)   # S4: ningún rótulo se corta (lamina_rotulos_columna.R)
   .lam_contraste_grupos_aviso(espec)      # con tres públicos o más y más de ocho preguntas (lamina_contraste_grupos.R)

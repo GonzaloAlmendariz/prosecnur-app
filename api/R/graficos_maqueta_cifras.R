@@ -167,8 +167,11 @@
 }
 .mq_pesas <- function(e, el = NULL) .mq_brecha(e$leyenda %||% e$grupos, e$colores, e$rotulos, cbind(e$a, e$b), cbind(e$cifras_a, e$cifras_b),
                                                if (isTRUE(e$mostrar_diferencia %||% TRUE)) e$textos_diferencia, e$eje, e$encabezado_diferencia)
-.mq_contraste <- function(e, el = NULL) .mq_brecha(e$leyenda %||% e$grupos, e$colores, e$rotulos, e$valores, e$cifras, e$textos_diferencia,
-                                                   e$eje, e$encabezado_diferencia)
+.mq_contraste <- function(e, el = NULL) {
+  d <- .mq_brecha(.cgr_nombres(e$opciones, e$grupos, e$claves) %||% e$grupos, e$colores, e$rotulos, e$valores, e$cifras, e$textos_diferencia, e$eje, e$encabezado_diferencia)
+  if (identical(.dif_dibujo(e), "barras")) d$barras <- TRUE   # la diferencia en barras desde el cero
+  d
+}
 
 .mq_serie_de <- function(periodos, series, colores, V, C, eje, dif = NULL) {
   list(forma = "serie", periodos = .mq_l(.mq_t(periodos)), eje = .mq_l(.mq_n(eje[1:2])),
@@ -336,8 +339,8 @@
 }
 .mq_sintesis <- function(e, el = NULL) {
   if (identical(e$tipo, "sintesis_columnas")) {   # las respuestas en filas y los públicos en paneles
-    return(list(forma = "paneles", columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))), filas = lapply(seq_len(nrow(e$categorias)), function(i)
-      list(rotulo = .mq_t(e$categorias$rotulo[i]), v = .mq_l(.mq_n(e$valores[, i] / 100)), cifras = .mq_l(.mq_t(e$cifras[, i]))))))
+    return(list(forma = "paneles", vertical = TRUE, columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))), filas = lapply(seq_len(nrow(e$categorias)), function(i)
+      list(rotulo = .mq_t(e$categorias$rotulo[i]), color = unname(e$categorias$color[i]), v = .mq_l(.mq_n(e$valores[, i] / 100)), cifras = .mq_l(.mq_t(e$cifras[, i]))))))
   }
   d <- e$celdas; V <- matrix(NA_real_, length(e$items), length(e$publicos)); C <- matrix("", nrow(V), ncol(V))
   ij <- cbind(match(as.character(d$item), e$items), match(as.character(d$publico), e$publicos)); ok <- !is.na(ij[, 1]) & !is.na(ij[, 2])
@@ -353,7 +356,7 @@
     puntos = .mq_brecha(e$publicos, e$colores %||% .sintesis_colores(e$publicos), e$rotulos, V * 100, C, NULL, c(0, 100), ""),
     pendiente = if (ncol(V) == 2L) list(forma = "pendiente", mediciones = .mq_l(.mq_t(e$mediciones %||% e$publicos)), color = .std_color("azul"), filas = filas()),
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
-    else list(forma = "paneles", columnas = .mq_l(.mq_t(e$publicos)), filas = filas()))
+    else list(forma = "paneles", columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))), filas = filas()))
 }
 
 #' La especificación que la lámina dibuja de un gráfico ya renderizado, con los ajustes del compositor

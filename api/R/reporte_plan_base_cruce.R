@@ -28,6 +28,8 @@
     col <- tryCatch(resolver_ref(cr, source = fuente, arg_name = "cruce")$var, error = function(e) NULL)
     if (is.null(col) || !(col %in% names(df))) next
     v <- as.character(df[[col]]); v <- unique(trimws(v[!is.na(v)])); v <- v[nzchar(v)]
+    # En las láminas de síntesis solo entran los grupos elegidos (graficos_sintesis_plan.R).
+    if (length(el$grupos) && startsWith(as.character(el$.element_type %||% "")[1], "sintesis_")) v <- intersect(v, as.character(unlist(el$grupos)))
     if (!length(v) || any(grepl(",", v, fixed = TRUE))) next   # la regla separa por comas: no se arriesga un valor que las lleve
     reglas[[length(reglas) + 1L]] <- list(variable = col, op = "in", value = paste(v, collapse = ","))
   }

@@ -2206,6 +2206,8 @@
     categoria     = "comparison",
     blueprint     = "dumbbell",
     requisito     = "Entre grupos de una base: una pregunta que define de dos a seis grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a seis públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
+    uso           = list(responde = "En qué preguntas se diferencian más dos o más públicos o grupos.",
+                         no_conviene = "Para ordenar las respuestas de una pregunta, que van en barras, ni con más de 8 preguntas y tres o más grupos, que se leen mejor en un mapa de calor."),
     args = c(list(
       # G17 (Gonzalo, 2026-10-13): la brecha también entre dos grupos de una base (lámina 250 del diseño).
       list(name = "cruce", label = "Comparar dos grupos de", tipo_input = "variable_opt", grupo = "datos",
@@ -2827,14 +2829,20 @@
   # =========================================================================
   p_sintesis_premisas = list(
     titulo_humano = "Premisas ordenadas",
-    descripcion   = "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+    descripcion   = "Una barra horizontal por pregunta con su porcentaje, ordenadas. Con varios públicos o grupos, un panel para cada uno con las preguntas en las mismas filas.",
     icono_ui      = "ArrowUpDown",
     categoria     = "comparison",
     blueprint     = "bars-categorical",
     requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    uso           = list(responde = "Qué preguntas tienen el porcentaje más alto y el más bajo, en total o en cada público.",
+                         no_conviene = "Para medir la distancia entre públicos, que se ve en la brecha entre grupos."),
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
+      list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los códigos de los grupos, en su orden. Vacío, todos los que tienen casos."),
       list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
       list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
@@ -2849,14 +2857,20 @@
   ),
   p_sintesis_calor = list(
     titulo_humano = "Mapa de calor",
-    descripcion   = "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y su tono. La paleta, la escala del color, las filas y los textos se eligen.",
+    descripcion   = "Preguntas en filas y públicos o grupos en columnas. Cada celda lleva su porcentaje y su tono. La paleta, la escala del color, las filas y los textos se eligen.",
     icono_ui      = "LayoutGrid",
     categoria     = "comparison",
     blueprint     = "dimension-heatmap",
     requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    uso           = list(responde = "Cómo cambian varias preguntas entre muchos públicos o grupos a la vez.",
+                         no_conviene = "Con una sola pregunta, que va en barras apiladas, ni con dos grupos, que van en la brecha entre grupos."),
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
+      list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los códigos de los grupos, en su orden. Vacío, todos los que tienen casos."),
       list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
       list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
@@ -2868,15 +2882,21 @@
     ), .args_comparacion(.CGR_OPCIONES_CALOR), .args_graf_comunes())
   ),
   p_sintesis_columnas = list(
-    titulo_humano = "Columnas por público",
-    descripcion   = "Una pregunta de escala con un panel por público y una columna por respuesta, con los mismos colores y cifras de la barra apilada.",
+    titulo_humano = "Respuestas en columnas",
+    descripcion   = "Una pregunta de escala con una columna por respuesta y un panel por público o por grupo, con los mismos colores y cifras de la barra apilada.",
     icono_ui      = "BarChart3",
     categoria     = "comparison",
     blueprint     = "bars-categorical",
-    requisito     = "La misma pregunta de escala en uno a cinco públicos.",
+    requisito     = "La misma pregunta de escala en uno a cinco públicos, o una pregunta y la que divide a su base en grupos.",
+    uso           = list(responde = "Cómo se reparten las respuestas de una pregunta de escala en cada público o grupo.",
+                         no_conviene = "Con más de cinco grupos ni con varias preguntas a la vez."),
     args = c(list(
       list(name = "vars", label = "Pregunta de cada público", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Una pregunta por público, en el orden de los paneles."),
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
+      list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los códigos de los grupos, en su orden. Vacío, todos los que tienen casos."),
       list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Respuestas que suman la cifra bajo cada panel. Vacío, sin esa cifra.")
     ), .args_comparacion(.CGR_OPCIONES_COLUMNAS), .args_graf_comunes())
@@ -6396,6 +6416,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       categoria     = as.character(meta$categoria),
       blueprint     = as.character(meta$blueprint),
       requisito     = requisito,
+      uso           = meta$uso,                   # qué pregunta responde y cuándo no conviene; sin declarar, no viaja
       feature_kind  = feature_kind,
       capability_key = operational$capability_key,
       requirement_label = operational$requirement_label,

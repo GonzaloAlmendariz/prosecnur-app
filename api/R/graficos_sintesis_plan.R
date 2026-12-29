@@ -76,6 +76,8 @@
 #' @param publico_resaltado Base del público que conserva el color; los demás van en un tono claro. `NULL`: ninguno.
 #' @param colores_publicos,nombres_publicos Color y nombre de cada público, con la clave de su base como nombre.
 #' @param casos_publico,secciones,pocos_casos,casos_minimos,nota_grafico,texto_nota Los de `p_sintesis_calor()`.
+#' @param cruce,grupos Para comparar grupos de una misma base: la pregunta que los divide (`base$sexo`) y los códigos que entran, en su
+#'   orden. Sin `grupos`, todos los que tienen casos. Sin `cruce`, cada base es un público.
 #' @export
 p_sintesis_premisas <- function(vars,
                                 corte,
@@ -87,13 +89,14 @@ p_sintesis_premisas <- function(vars,
                                 base = list(),
                                 filtros = list(),
                                 publico_resaltado = NULL, colores_publicos = NULL, nombres_publicos = NULL, casos_publico = NULL,
-                                secciones = NULL, pocos_casos = NULL, casos_minimos = NULL, nota_grafico = NULL, texto_nota = NULL) {
+                                secciones = NULL, pocos_casos = NULL, casos_minimos = NULL, nota_grafico = NULL, texto_nota = NULL,
+                                cruce = NULL, grupos = NULL) {
   fn <- "p_sintesis_premisas()"
-  .sintesis_elemento("premisas", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, list(
+  .sintesis_elemento("premisas", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, c(list(
     orden = .sintesis_opcion(orden, .SINTESIS_ORDENES, "orden", fn),
     orden_por = .sintesis_opcion(orden_por, .SINTESIS_ORDEN_POR, "orden_por", fn),
     opciones = .cgr_opciones(.CGR_OPCIONES_PREMISAS, environment(), fn)
-  ))
+  ), .sintesis_cruce(cruce, grupos)))
 }
 
 #' Mapa de calor: preguntas y públicos en una tabla de color
@@ -124,12 +127,13 @@ p_sintesis_calor <- function(vars,
                              medida_color = NULL, escala_calor = NULL, escala_min = NULL, escala_max = NULL, ejes_calor = NULL,
                              mostrar_cifras = NULL, familias = NULL, leyenda_calor = NULL, titulo_leyenda = NULL,
                              columna_diferencia = NULL, titulo_diferencia = NULL, casos_publico = NULL, nombres_publicos = NULL,
-                             secciones = NULL, pocos_casos = NULL, casos_minimos = NULL, nota_grafico = NULL, texto_nota = NULL) {
+                             secciones = NULL, pocos_casos = NULL, casos_minimos = NULL, nota_grafico = NULL, texto_nota = NULL,
+                                cruce = NULL, grupos = NULL) {
   fn <- "p_sintesis_calor()"
-  .sintesis_elemento("calor", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, list(
+  .sintesis_elemento("calor", fn, vars, corte, corte_etiqueta, titulo, overrides, base, filtros, c(list(
     orden = .sintesis_opcion(orden, .SINTESIS_ORDENES_CALOR, "orden", fn),
     opciones = .cgr_opciones(.CGR_OPCIONES_CALOR, environment(), fn)
-  ))
+  ), .sintesis_cruce(cruce, grupos)))
 }
 
 #' Puntos por grupo: preguntas en filas y un punto por público en el eje de 0 a 100
@@ -272,11 +276,12 @@ p_sintesis_pendiente <- function(vars,
 .sintesis_datos <- function(el, sources, por_variable = TRUE, decimales = 0L) {
   el$vars <- .refs_con_su_base(el$vars, sources)
   # G12: si el informe declara los públicos por una variable y el gráfico usa una sola base, cada categoría es un público.
-  pv <- if (isTRUE(por_variable)) .informe_publicos_por_variable(el$vars, sources) else NULL
+  # Con `cruce`, los que se comparan son los grupos de esa pregunta; lo elegido en el gráfico manda sobre lo del informe.
+  pv <- if (!isTRUE(por_variable)) NULL else if (!is.null(el$cruce)) .sintesis_grupos(el, sources) else .informe_publicos_por_variable(el$vars, sources)
   datos <- if (is.null(pv)) {
-    .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(), decimales = decimales)
+    .panorama_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(), decimales = decimales, solo_escala = FALSE)
   } else {
-    .informe_rotular_publicos(.panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list(), decimales = decimales), pv$rotulos)
+    .informe_rotular_publicos(.panorama_datos(pv$refs, el$corte, pv$sources, filtros = el$filtros %||% list(), decimales = decimales, solo_escala = FALSE), pv$rotulos, pv$codigos)
   }
   rot <- .sintesis_rotulos(el$vars, el$corte, sources)
   datos$rotulo <- unname(rot[as.character(datos$item)])
@@ -284,6 +289,27 @@ p_sintesis_pendiente <- function(vars,
   datos$rotulo[sin] <- as.character(datos$item[sin])
   attr(datos, "rotulos_distintos") <- attr(rot, "rotulos_distintos")
   datos
+}
+
+#' Los grupos de la pregunta `cruce` como públicos: todas las preguntas del gráfico tienen que ser de su base
+#' @keywords internal
+.sintesis_grupos <- function(el, sources) {
+  cx <- .graficos_consolidado_ref_context(el$cruce, sources)
+  if (!isTRUE(cx$exists)) stop_api(400, "E_INFORME_PUBLICO", sprintf("La pregunta que divide los grupos (%s) no está en las bases del estudio.", .graficos_ref_parts(el$cruce)$name), details = list(variable = el$cruce))
+  otras <- setdiff(.sintesis_bases_de_refs(el$vars), cx$source)
+  if (length(otras)) {
+    stop_api(400, "E_INFORME_PUBLICO", sprintf("Los grupos de %s se comparan dentro de su base. El gráfico trae además preguntas de: %s.", cx$resolved_variable, paste(otras, collapse = ", ")),
+             details = list(variable = el$cruce, bases = as.list(otras)))
+  }
+  .grupos_como_fuentes(el$vars, sources, cx$resolved_variable, cx$source, el$grupos)
+}
+
+#' Pregunta que divide los grupos y los grupos elegidos, para el elemento; vacíos si el gráfico compara bases
+#' @keywords internal
+.sintesis_cruce <- function(cruce, grupos) {
+  cruce <- .sintesis_texto(cruce); if (is.null(cruce)) return(list())
+  g <- trimws(as.character(unlist(grupos))); g <- unique(g[!is.na(g) & nzchar(g)])
+  c(list(cruce = cruce), if (length(g)) list(grupos = g))
 }
 
 #' Agrega las filas de la medición anterior escrita (G8) delante de las de la base actual
@@ -337,6 +363,7 @@ p_sintesis_pendiente <- function(vars,
 #' @keywords internal
 .sintesis_dibujar <- function(fun, nombre, el, datos, preset_args, extra = list()) {
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset(paste0("sintesis_", sub("^graficar_sintesis_", "", nombre)))
+  if (isTRUE(attr(datos, "de_grupos")) && "opciones" %in% names(extra)) extra$opciones$.grupos <- TRUE   # "grupo" y no "público" en los textos
   args <- utils::modifyList(
     c(list(data = datos, indicador = .corte_indicador(el, dynGet("instrument_sources", ifnotfound = list())),
            orden = el$orden %||% "mayor", titulo = el$title_slide %||% NULL), extra),

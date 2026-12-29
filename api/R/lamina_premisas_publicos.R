@@ -71,5 +71,5 @@
 #' @keywords internal
 .lam_sint_premisas_nota <- function(espec, r = .lam_sint_premisas_resolver(espec)) {
   op <- espec$opciones %||% list()
-  .lam_unir_base(.cgr_nota(op, .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL)), .cgr_nota_pocos(op, any(r$poco)))
+  .lam_unir_base(.cgr_nota(op, .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, quien = .cgr_quien(op))), .cgr_nota_pocos(op, any(r$poco)))
 }

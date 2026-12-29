@@ -10,8 +10,8 @@
 # en el registro que lee la interfaz (`.args_comparacion`). Los constructores que las usan (`p_sintesis_calor`,
 # `p_sintesis_premisas`, `p_dumbbell`, `p_sintesis_columnas`) las guardan en `el$opciones`, sin las que nadie declaró.
 
-.CGR_CASOS_MINIMOS <- 50
-.CGR_UMBRAL_DIFERENCIA <- 10
+# La diferencia mínima y los casos mínimos sin escribir son los de la regla de diferencias del estudio (ADR 0128), no un número del
+# gráfico: `.cgr_de_la_regla`.
 
 .cgr_op <- function(label, tipo, default = NULL, choices = NULL, descripcion = NULL, min = NULL, max = NULL, step = NULL,
                     unidad = NULL, grupo = "estilo") {
@@ -36,14 +36,14 @@
   escala_calor = .cgr_op("Escala del color", "choice", "cien", .cgr_ch(cien = "De 0 a 100 %", datos = "Según los datos", propia = "Límites propios")),
   escala_min = .cgr_op("Color más bajo en", "number", min = -100, max = 100, step = 5),
   escala_max = .cgr_op("Color más alto en", "number", min = -100, max = 100, step = 5),
-  ejes_calor = .cgr_op("Filas del mapa", "choice", "preguntas", .cgr_ch(preguntas = "Preguntas", publicos = "Públicos")),
+  ejes_calor = .cgr_op("Filas del mapa", "choice", "preguntas", .cgr_ch(preguntas = "Preguntas", publicos = "Públicos o grupos")),
   mostrar_cifras = .cgr_op("Cifras en las celdas", "bool", TRUE, grupo = "valores"),
   familias = .cgr_op("Encabezado sobre los públicos", "base_labels", grupo = "textos",
     descripcion = "Los públicos seguidos con el mismo texto comparten un encabezado."),
   leyenda_calor = .cgr_op("Leyenda del color", "bool", FALSE),
   titulo_leyenda = .cgr_op("Título de la leyenda", "string", grupo = "textos"),
   columna_diferencia = .cgr_op("Columna de diferencia", "bool", FALSE, grupo = "valores",
-    descripcion = "El público con la cifra mayor menos el de la menor, en puntos."),
+    descripcion = "La cifra mayor menos la menor de cada pregunta, en puntos."),
   # --- comunes ---
   titulo_diferencia = .cgr_op("Encabezado de la diferencia", "string", grupo = "textos", descripcion = "Un guion (-) la deja sin encabezado."),
   casos_publico = .cgr_op("Casos de cada público", "bool", TRUE, grupo = "valores"),
@@ -53,23 +53,24 @@
   pocos_casos = .cgr_op("Públicos con pocos casos", "choice", "igual",
     .cgr_ch(igual = "Como los demás", gris = "En gris", ocultar = "Sin cifra"), grupo = "valores",
     descripcion = "En gris o sin cifra, no entran en la diferencia."),
-  casos_minimos = .cgr_op("Casos mínimos", "number", .CGR_CASOS_MINIMOS, min = 2, max = 1000, step = 5, grupo = "valores"),
-  nota_grafico = .cgr_op("Nota del pie", "choice", "auto", .cgr_ch(auto = "Definición de la cifra", propia = "Texto propio", ninguna = "Sin nota"),
-    "La base se conserva en los tres casos.", grupo = "textos"),
+  casos_minimos = .cgr_op("Casos mínimos", "number", min = 2, max = 1000, step = 5, grupo = "valores", descripcion = "Vacío: los de la regla de diferencias del estudio."),
+  nota_grafico = .cgr_op("Nota del pie", "choice", "auto", .cgr_ch(auto = "Definición", propia = "Texto propio", ninguna = "Sin nota"),
+    "\"Definición\" dice qué respuestas suma la cifra. La base se conserva en los tres casos.", grupo = "textos"),
   texto_nota = .cgr_op("Texto de la nota", "string", grupo = "textos"),
   # --- diferencias ---
   dibujo = .cgr_op("Dibujo", "choice", "auto",
     .cgr_ch(auto = "Puntos en una línea", extremos = "Más alto y más bajo", barras = "Barras de diferencia"),
     "Las barras comparan dos públicos. Con cinco o seis se marcan el más alto y el más bajo."),
   marcar_diferencias = .cgr_op("Marcar diferencias grandes", "bool", FALSE, grupo = "valores",
-    descripcion = "Las que llegan al mínimo van en un recuadro y las demás en gris."),
-  umbral_diferencia = .cgr_op("Diferencia mínima", "number", .CGR_UMBRAL_DIFERENCIA, min = 1, max = 50, step = 1, unidad = "pts", grupo = "valores"),
+    descripcion = "Las que cumplen la regla van en un recuadro y las demás en gris."),
+  umbral_diferencia = .cgr_op("Diferencia mínima", "number", min = 1, max = 50, step = 1, unidad = "pts", grupo = "valores",
+    descripcion = "Vacío: la regla de diferencias del estudio, que puede ser una prueba estadística o una cantidad de puntos."),
   lados_diferencia = .cgr_op("Encabezados de los lados", "bool", TRUE, grupo = "textos"),
   texto_lado_izquierdo = .cgr_op("Texto del lado izquierdo", "string", grupo = "textos"),
   texto_lado_derecho = .cgr_op("Texto del lado derecho", "string", grupo = "textos"),
   cifras_publicos = .cgr_op("Cifras de los dos públicos", "bool", TRUE, grupo = "valores"),
-  signo_diferencia = .cgr_op("Signo en la diferencia", "bool", FALSE, grupo = "valores", descripcion = "Positivo si el primer público tiene la cifra mayor."),
-  color_diferencia = .cgr_op("Color de las barras", "choice", "publico", .cgr_ch(publico = "El del público con la cifra mayor", unico = "Un solo color")),
+  signo_diferencia = .cgr_op("Signo en la diferencia", "bool", FALSE, grupo = "valores", descripcion = "Positivo si el primero tiene la cifra mayor."),
+  color_diferencia = .cgr_op("Color de las barras", "choice", "publico", .cgr_ch(publico = "El de la cifra mayor", unico = "Un solo color")),
   color_barra_diferencia = .cgr_op("Color único", "color"),
   banda_diferencia = .cgr_op("Franja de diferencias pequeñas", "bool", FALSE, descripcion = "Un fondo gris a ambos lados del cero, hasta la diferencia mínima."),
   filas_alternas = .cgr_op("Filas alternas", "bool", FALSE),
@@ -78,7 +79,7 @@
   # --- premisas y columnas por público ---
   publico_resaltado = .cgr_op("Público resaltado", "publico", descripcion = "Los demás van en un tono claro."),
   neutras_etiquetas = .cgr_op("Texto bajo las columnas", "choice", "codigo", .cgr_ch(codigo = "Número de la respuesta", texto = "Respuesta"), grupo = "textos"),
-  mostrar_corte = .cgr_op("Top Two Box bajo cada panel", "bool", TRUE, grupo = "valores"),
+  mostrar_corte = .cgr_op("Indicador bajo cada panel", "bool", TRUE, grupo = "valores"),
   mostrar_extremos = .cgr_op("Significado de los extremos", "bool", TRUE, grupo = "textos")
 )
 
@@ -196,7 +197,22 @@
 
 #' Valor de una opción: el declarado o el de fábrica
 #' @keywords internal
-.cgr_valor <- function(op, nm) { v <- op[[nm]]; if (is.null(v)) .CGR_OPCIONES[[nm]]$default else v }
+.cgr_valor <- function(op, nm) {
+  v <- op[[nm]]
+  if (is.null(v)) v <- .CGR_OPCIONES[[nm]]$default
+  if (is.null(v) && nm %in% c("casos_minimos", "umbral_diferencia")) .cgr_de_la_regla(nm) else v
+}
+
+#' Diferencia mínima o casos mínimos de la regla de diferencias del estudio (ADR 0128), o de la que se propone sin declararla
+#' @keywords internal
+.cgr_de_la_regla <- function(nm) {
+  r <- (.sig_informe_vigente() %||% list())$regla %||% .sig_regla_propuesta(NULL)
+  if (identical(nm, "casos_minimos")) r$base_minima else max(1, r$umbral_puntos)
+}
+
+#' Cómo se llama a los que compara el gráfico: "público" si cada uno es una base, "grupo" si salen de una pregunta
+#' @keywords internal
+.cgr_quien <- function(op, plural = FALSE) paste0(if (isTRUE(op$.grupos)) "grupo" else "público", if (plural) "s" else "")
 
 #' Valor por público de una opción declarada por base (o por el nombre visible), en el orden de `publicos`
 #' @param claves Clave de la base o código del grupo de cada público, en el mismo orden.

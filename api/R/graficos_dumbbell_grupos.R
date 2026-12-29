@@ -209,7 +209,7 @@
   op <- .equiv_escala_opciones(cx$inst, cx$resolved_variable)
   cod <- vapply(op, function(o) as.character(o$codigo %||% "")[1], ""); etq <- vapply(op, function(o) as.character(o$etiqueta %||% "")[1], "")
   g <- as.character(unlist(el$grupos))
-  if (length(g) < 2L || length(g) > 4L || anyDuplicated(g) || length(setdiff(g, cod))) .dumbbell_grupos_fallar(.dumbbell_grupos_explicar(el$cruce, g, cod, etq))
+  if (length(g) < 2L || length(g) > .DUMBBELL_GRUPOS_MAX || anyDuplicated(g) || length(setdiff(g, cod))) .dumbbell_grupos_fallar(.dumbbell_grupos_explicar(el$cruce, g, cod, etq))
   invisible(TRUE)
 }
 

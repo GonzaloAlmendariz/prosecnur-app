@@ -26,7 +26,7 @@
 # Mandos del espejo que en algún graficador son formales del constructor: ahí van sólo en `args` y el constructor los pasa
 # él a `overrides` (`p_cobertura` con `referencia_barra`, graficos_cobertura_plan.R). La misma excepción que la tarjeta
 # (`FORMAL_EN`, laminas/mandosPorOverrides.ts).
-.GRAFICOS_ARGS_ESPEJO_FORMAL_EN <- list(referencia_barra = "p_cobertura")
+.GRAFICOS_ARGS_ESPEJO_FORMAL_EN <- list(referencia_barra = "p_cobertura", paleta_calor = "p_sintesis_calor", color_calor = "p_sintesis_calor")
 
 #' Copia a `overrides` los mandos de presentación que vienen sueltos en `args`
 #' @keywords internal

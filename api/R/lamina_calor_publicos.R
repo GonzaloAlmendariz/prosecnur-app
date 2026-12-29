@@ -233,8 +233,8 @@
 #' @keywords internal
 .cgr_calor_nota <- function(espec, r = .cgr_calor_rejilla(espec)) {
   op <- espec$opciones %||% list()
-  auto <- .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL)
-  if (identical(.cgr_valor(op, "medida_color"), "promedio_fila")) auto <- .lam_unir_base(auto, "El color es la distancia al promedio simple de los públicos en cada pregunta, en puntos")
+  auto <- .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, quien = .cgr_quien(op))
+  if (identical(.cgr_valor(op, "medida_color"), "promedio_fila")) auto <- .lam_unir_base(auto, sprintf("El color es la distancia al promedio simple de los %s en cada pregunta, en puntos", .cgr_quien(op, TRUE)))
   .lam_unir_base(.cgr_nota(op, auto), .cgr_nota_pocos(op, r$hay_pocos))
 }
 

@@ -10,13 +10,17 @@
 .COLUMNAS_MAX_PUBLICOS <- 5L
 
 #' Lo que se dibuja de cada público, desde la especificación de la barra apilada
+#' @param niveles Respuestas de la pregunta: `code` y `label`.
 #' @param nombres,claves Nombre visible y clave de la base de cada fila.
 #' @keywords internal
-.espec_columnas <- function(e, nombres, claves, opciones = list(), nota = "") {
-  o <- seq_len(nrow(e$filas)); cat <- e$categorias; esp <- cat$especial %in% TRUE; dec <- e$redondeo$decimales %||% 0L
+.espec_columnas <- function(e, nombres, claves, opciones = list(), nota = "", filas = NULL, niveles = NULL) {
+  o <- if (is.null(filas)) seq_len(nrow(e$filas)) else filas; cat <- e$categorias; esp <- cat$especial %in% TRUE; dec <- e$redondeo$decimales %||% 0L
   pct <- e$unidades / 10^dec
   # Número de la respuesta: el código con que está en la base; si no es un número, su lugar en la escala.
-  cod <- sub("^.*_", "", sub("^pct_", "", cat$col)); if (!all(grepl("^[0-9]+$", cod[!esp]))) cod[!esp] <- as.character(seq_len(sum(!esp)))
+  # Sale de la lista de la pregunta: una respuesta que nadie eligió no corre el número de las siguientes.
+  cod <- as.character(niveles$code)[match(.contraste_clave(cat$rotulo), .contraste_clave(niveles$label))]
+  if (anyNA(cod[!esp])) cod <- sub("^.*_", "", sub("^pct_", "", cat$col))
+  if (!all(grepl("^[0-9]+$", cod[!esp]))) cod[!esp] <- as.character(seq_len(sum(!esp)))
   num <- suppressWarnings(as.numeric(cat$rotulo[!esp])); if (!anyNA(num)) cod[!esp] <- cat$rotulo[!esp]
   list(version = "sintesis_columnas/1", tipo = "sintesis_columnas", publicos = nombres, claves = claves, items = "", opciones = opciones, nota = nota,
        categorias = data.frame(rotulo = cat$rotulo[!esp], codigo = cod[!esp], color = cat$color[!esp], stringsAsFactors = FALSE),
