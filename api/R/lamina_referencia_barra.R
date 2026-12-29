@@ -40,13 +40,13 @@
   (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }
 
-#' Color de la cifra dentro de una barra: blanco si alcanza 4,5:1 sobre el relleno; si no, el azul del estándar o el
-#' negro, el que más contraste dé (un gris medio no alcanza 4,5:1 ni con blanco ni con azul)
+#' Color de la cifra dentro de una barra: blanco si alcanza 4,5:1 sobre el relleno; si no, el azul del estándar y,
+#' en un tono medio donde ninguno alcanza, el negro
 #' @keywords internal
 .lam_cifra_dentro_color <- function(fill) {
   if (isTRUE(.lam_contraste_ratio("#FFFFFF", fill) >= 4.5)) return("#FFFFFF")
-  cand <- c(.std_color("azul"), "#FFFFFF")   # en un tono medio, la que más contrasta; nunca una tercera tinta
-  cand[which.max(vapply(cand, function(c) .lam_contraste_ratio(c, fill), 0))]
+  if (isTRUE(.lam_contraste_ratio(.std_color("azul"), fill) >= 4.5)) return(.std_color("azul"))
+  "#000000"   # un tono medio donde ni el blanco ni el azul alcanzan 4,5:1: el negro sí
 }
 
 #' ¿La cifra cabe a la derecha de la barra sin pasar el borde del área?
