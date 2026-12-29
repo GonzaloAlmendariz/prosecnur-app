@@ -143,6 +143,7 @@ describe("tarjetas del catálogo: una por forma, con sus versiones (G15; las var
     expect(nombreEnCatalogo("p_barras_divergentes")).toBe("Barras apiladas al 100 % (Divergente)");
     expect(nombreEnCatalogo("p_cobertura")).toBe("Cobertura de la muestra");
     expect(nombreEnCatalogo("p_barras_categoricas")).toBe("Barras");
+    expect(nombreEnCatalogo("p_lollipop")).toBe("Barras");   // una forma de dibujo, no otro tipo
     expect(nombreEnCatalogo("p_no_existe")).toBeNull();
   });
 });

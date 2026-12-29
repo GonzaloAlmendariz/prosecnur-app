@@ -65,15 +65,15 @@
 
 #' Las dos especificaciones de una serie, juntas en una lista
 #' @param especs Dos categóricas. @param nombres Encabezado de cada columna. @param colores Uno por columna.
-#' @param completas ¿Cada gráfico muestra todas sus respuestas? Entonces la que falta tuvo 0 casos y se dice.
+#' @param ocultas Por gráfico, las respuestas que el analista ocultó: su celda queda vacía. Cualquier otra que falte tuvo 0 casos y se dice.
 #' @return Especificación `barras_series/1` con `casos` por serie.
 #' @keywords internal
-.espec_lista_publicos <- function(especs, nombres, casos = rep(NA_real_, 2L), colores = NULL, completas = c(FALSE, FALSE)) {
+.espec_lista_publicos <- function(especs, nombres, casos = rep(NA_real_, 2L), colores = NULL, ocultas = list(NULL, NULL)) {
   cats <- unique(unlist(lapply(especs, `[[`, "rotulos")))
   resid <- grepl(.CATEGORIAS_RESIDUALES, cats, ignore.case = TRUE); cats <- c(cats[!resid], cats[resid])
   V <- C <- NULL
   for (k in seq_along(especs)) {
-    e <- especs[[k]]; i <- match(cats, e$rotulos); cero <- is.na(i) & (cats %in% e$ceros | isTRUE(completas[k]))
+    e <- especs[[k]]; i <- match(cats, e$rotulos); cero <- is.na(i) & (cats %in% e$ceros | !cats %in% ocultas[[k]])
     V <- cbind(V, ifelse(cero, 0, e$largos[i])); C <- cbind(C, ifelse(cero, "0%", ifelse(is.na(i), "", e$cifras[i])))
   }
   nombres <- as.character(nombres)
@@ -87,12 +87,26 @@
 #'
 #' Se leen donde los lee cada graficador: el gráfico, sus `overrides` y los ajustes de su tipo en el informe.
 #' @param n_visibles Cuántas respuestas dibuja: por debajo del límite no hubo recorte.
-#' @return `list(recortada, oculta)`.
+#' @return `list(recortada, excluidas)`: códigos o rótulos que se excluyen, con los del informe y los de fábrica.
 #' @keywords internal
 .lam_lista_faltantes <- function(el, n_visibles, presets = NULL) {
   de_fabrica <- as.list(((presets %||% list())[[el$.element_type]] %||% list())$args); ov <- as.list(el$overrides)
   limite <- suppressWarnings(as.numeric(unlist(lapply(c("top_n", "max_categorias"), function(k) (ov[[k]] %||% el[[k]] %||% de_fabrica[[k]])[1]))))
-  list(recortada = any(is.finite(limite) & limite > 0 & n_visibles >= limite), oculta = length(.reporte_plan_excluir_cascada(de_fabrica, ov, el)) > 0L)
+  list(recortada = any(is.finite(limite) & limite > 0 & n_visibles >= limite), excluidas = .reporte_plan_excluir_cascada(de_fabrica, ov, el))
+}
+
+#' De unas respuestas, las que un gráfico oculta. Una exclusión que no es de su pregunta no oculta nada
+#'
+#' La exclusión puede venir como código o como rótulo. Si la pregunta sí tiene una respuesta excluida y un rótulo no está en
+#' el formulario (el analista lo cambió), no se sabe cuál es: se cuenta como oculta para no anotar un 0 % falso.
+#' @param cats Rótulos de la lista. @param excluidas Las de `.lam_lista_faltantes()`. @param ctx La pregunta (`.lam_lista_ctx()`).
+#' @keywords internal
+.lam_lista_ocultas <- function(cats, excluidas, ctx) {
+  if (!length(excluidas)) return(character(0))
+  norma <- .reporte_plan_norm_option_alias; inst <- ctx$inst %||% list()
+  op <- .reporte_plan_choice_levels_for_list(.graficos_list_name_for_row(ctx$survey, ctx$row_idx), inst$choices %||% inst$choices_raw)
+  fuera <- norma(excluidas); suya <- norma(op$label) %in% fuera | norma(op$code) %in% fuera
+  cats[norma(cats) %in% c(fuera, norma(op$label[suya]), norma(op$code[suya])) | (any(suya) & !norma(cats) %in% norma(c(op$label, op$code)))]
 }
 
 #' ¿Una lámina de dos gráficos va en una sola lista? Devuelve su especificación o `NULL`
@@ -118,8 +132,9 @@
   falta <- Map(function(e, x) .lam_lista_faltantes(e, length(x$rotulos), presets), els, especs)
   # Con "las primeras 3" en cada gráfico, la respuesta que solo está en uno tuvo casos en el otro: van en dos gráficos.
   if (any(vapply(falta, `[[`, NA, "recortada")) && !setequal(especs[[1]]$rotulos, especs[[2]]$rotulos)) return(NULL)
-  completas <- !vapply(falta, `[[`, NA, "oculta")
-  s <- .espec_lista_publicos(especs, nombres, casos, completas = completas)
+  cats <- unique(unlist(lapply(especs, `[[`, "rotulos")))
+  ocultas <- Map(function(e, f) .lam_lista_ocultas(cats, f$excluidas, .lam_lista_ctx(e$var, env)), els, falta)
+  s <- .espec_lista_publicos(especs, nombres, casos, ocultas = unname(ocultas))
   if (isTRUE(.lam_bs_paneles_geom(s, .lam_barras_series_caja(FALSE))$cabe)) s
 }
 

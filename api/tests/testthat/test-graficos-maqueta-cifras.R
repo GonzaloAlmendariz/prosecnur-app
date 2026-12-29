@@ -301,10 +301,33 @@ test_that("con las primeras respuestas de cada grupo, una que se recortó no se 
 
 test_that("lo que recorta u oculta un gráfico se lee del gráfico, de sus ajustes y del informe", {
   el <- function(...) utils::modifyList(list(.element_type = "lollipop", overrides = list()), list(...))
-  expect_identical(.lam_lista_faltantes(el(), 3L), list(recortada = FALSE, oculta = FALSE))
+  expect_identical(.lam_lista_faltantes(el(), 3L), list(recortada = FALSE, excluidas = NULL))
   expect_true(.lam_lista_faltantes(el(overrides = list(top_n = 3L)), 3L)$recortada)
-  expect_true(.lam_lista_faltantes(el(overrides = list(excluir_opciones = "Otro")), 3L)$oculta)
+  expect_identical(.lam_lista_faltantes(el(overrides = list(excluir_opciones = "Otro")), 3L)$excluidas, "Otro")
   informe <- list(lollipop = list(args = list(max_categorias = 12, excluir_opciones = "Otro")))
-  expect_identical(.lam_lista_faltantes(el(), 3L, informe), list(recortada = FALSE, oculta = TRUE))
+  expect_identical(.lam_lista_faltantes(el(), 3L, informe), list(recortada = FALSE, excluidas = "Otro"))
   expect_true(.lam_lista_faltantes(el(), 12L, informe)$recortada)
+})
+
+test_that("en la lista de dos públicos, un cero real se dice aunque el informe excluya respuestas de otras preguntas", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  celda <- function(presets = NULL, ...) {
+    g <- function(q, t, ...) list(graficador = "p_lollipop", args = list(var = "s1", titulo = t, filtros = list(sexo = q), ...))
+    x <- .maq_ctx(list(titulo = "A", izquierda = g("1", "Mujeres"), derecha = g("2", "Hombres", ...)), presets = presets)
+    x$data_sources$base <- data.frame(sexo = rep(c("1", "2"), each = 50L), s1 = c(rep(c("1", "2", "3"), c(25, 15, 10)), rep(c("1", "2"), c(30, 20))), stringsAsFactors = FALSE)
+    f <- suppressMessages(.maqueta_composicion(x))$lista$filas
+    unlist(f[[which(vapply(f, `[[`, "", "rotulo") == "De acuerdo")]]$cifras)[2]
+  }
+  expect_identical(celda(), "0%")
+  expect_identical(celda(list(lollipop = list(excluir_opciones = "Egresados sin grado"))), "0%")
+  expect_identical(celda(excluir_opciones = list("De acuerdo")), "")   # la 3, oculta en ese gráfico
+})
+
+test_that("una exclusión oculta su respuesta por código o por rótulo, y ninguna si no es de la pregunta", {
+  ctx <- list(survey = .maq_fuentes()$inst_sources$base$survey, row_idx = 2L, inst = .maq_fuentes()$inst_sources$base)
+  cats <- c("Muy en desacuerdo", "De acuerdo")
+  expect_identical(.lam_lista_ocultas(cats, "Egresados sin grado", ctx), character(0))
+  expect_identical(.lam_lista_ocultas(cats, "3", ctx), "De acuerdo")
+  expect_identical(.lam_lista_ocultas(cats, "de acuerdo", ctx), "De acuerdo")
+  expect_identical(.lam_lista_ocultas(c(cats, "Acuerdo total"), "3", ctx), c("De acuerdo", "Acuerdo total"))   # rótulo cambiado
 })
