@@ -23,7 +23,10 @@ test_that("L10-1: el dumbbell con rótulos largos cabe en su lámina nativa ensa
   expect_gt(w, 2.8); expect_lte(w, 4.4)
   xml <- .l10n_xml(.lam_laminas_pesas(.l10n_doc(), e, "Participación", folio = 1)$doc)
   rot <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='pesas:rotulo']]/p:spPr/a:xfrm/a:ext")
-  expect_equal(as.numeric(xml2::xml_attr(rot, "cx"))[1] / 914400, w, tolerance = 1e-3)
+  # La columna tiene al menos lo que piden sus rótulos y termina donde el gráfico empieza en un inicio común.
+  ancho <- as.numeric(xml2::xml_attr(rot, "cx"))[1] / 914400
+  expect_gte(ancho, w - 1e-3)
+  expect_lt(min(abs(.std_geom("margen_izq") + ancho + 0.2 - .lam_inicio_pasos())), 1e-3)
   # Rótulos cortos: la columna del recetario, sin cambios.
   expect_identical(.lam_pesas_ancho_rotulo(c("ChatGPT", "Gemini"), TRUE), 2.8)
 })
