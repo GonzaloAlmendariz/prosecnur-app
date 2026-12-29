@@ -2939,7 +2939,7 @@ reporte_ppt_plan <- function(
     if (!is.null(title)) return(title)
 
     refs <- c(
-      .extract_ref_values(el$var %||% NULL),
+      .extract_ref_values(el$var %||% .gn_pregunta_titulo(el)),
       .extract_ref_values(el$vars %||% NULL)
     )
     refs <- unique(refs[!is.na(refs) & nzchar(trimws(refs))])

@@ -170,3 +170,16 @@ test_that("la maqueta de Láminas dibuja los ocho con las cifras de su especific
     if (identical(g, "p_opciones_tipo")) expect_identical(unique(vapply(d$filas, `[[`, "", "tema"))[1:2], c("Medios digitales", "Correo"))
   }
 })
+
+test_that("en una columna angosta la palabra más larga baja de letra y no se corta", {
+  for (w in c(4.2, 5, 6.2)) {
+    ini <- .gn_inicio(c("Inseguridad", "Falta de áreas verdes"), w, reserva = 0.62, max_x = 0.24 * w)
+    expect_lte(max(.lam_ancho_tinta(unlist(strsplit(ini$txt, "\n", fixed = TRUE)), ini$pt)), ini$w + 0.02)
+  }
+})
+
+test_that("en el Word cada figura lleva su pregunta de título", {
+  expect_identical(.gn_pregunta_titulo(p_opciones_tipo("Estudiantes$medios")), "Estudiantes$medios")
+  expect_identical(.gn_pregunta_titulo(p_puestos(list("Estudiantes$medios", "Docentes$medios"))), "Estudiantes$medios")
+  expect_null(.gn_pregunta_titulo(p_casos_publico())); expect_null(.gn_pregunta_titulo(p_pie("sexo")))
+})

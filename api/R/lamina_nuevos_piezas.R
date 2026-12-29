@@ -122,6 +122,11 @@ makeContent.gn_grob <- function(x) {
     m <- mide(max(0.4, w - reserva - 0.15), pt)
     if (m$ok) return(m)
   }
+  # Ni en su columna más ancha: la letra baja y, si aun así una palabra no entra, la columna cede lo que le falta.
+  lineas <- max(lineas, 3L)
+  for (pt in c(9, 8, 7)) { m <- mide(m$w, pt); if (m$ok) return(m) }
+  largo <- unlist(strsplit(as.character(rotulos), "[[:space:]]+"))
+  if (length(largo)) m <- mide(max(m$w, max(.lam_ancho_tinta(largo, 8, any(negrita))) + 0.02), 8)
   m
 }
 

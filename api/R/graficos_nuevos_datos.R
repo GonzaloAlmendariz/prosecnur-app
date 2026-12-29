@@ -240,3 +240,7 @@
   quien <- vapply(publicos[chico], function(p) sprintf("%s (%d %s)", p$nombre, as.integer(p$n), if (p$n == 1) "caso" else "casos"), "")
   list(publicos = publicos[!chico], nota = sprintf("No se %s %s.", if (sum(chico) == 1L) "muestra" else "muestran", .base_lista(quien)))
 }
+
+#' La pregunta que nombra a uno de estos gráficos en el Word, donde cada figura lleva su título; `NULL` en los demás
+#' @keywords internal
+.gn_pregunta_titulo <- function(el) if (isTRUE(el$.element_type %in% .GN_TIPOS)) (unlist(el[["pregunta"]] %||% el[["vars"]] %||% el[["preguntas"]]) %||% NULL)[1]
