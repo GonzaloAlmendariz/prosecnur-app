@@ -89,7 +89,7 @@ get_pesos <- function(data, weight_col = "peso") {
 .has_var_or_dummies <- function(data, var) {
   if (!is.data.frame(data)) return(FALSE)
   if (var %in% names(data)) return(TRUE)
-  var_esc <- gsub("([\\W])", "\\\\\\1", var)
+  var_esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   any(grepl(paste0("^", var_esc, "[/\\.]"), names(data)))
 }
 

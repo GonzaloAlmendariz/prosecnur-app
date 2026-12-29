@@ -249,6 +249,12 @@ describe("C40 · ASIGNAR", () => {
     expect(nombres(boxplot, {}, "p_boxplot")).toEqual(["var", "cruce"]);
     expect(nombres(mediaRango, {}, "p_boxplot")).not.toContain("tipo_rango");
   });
+  it("respuestas en otra lámina: solo si la pregunta está partida, guardada en args o en overrides", () => {
+    const barras = [a("var", "variable"), a("excluir_opciones", "codigos_list"), a("opciones_otra_lamina", "codigos_list")];
+    expect(nombres(barras, {}, "p_barras_agrupadas")).toEqual(["var", "excluir_opciones"]);
+    expect(nombres(barras, { opciones_otra_lamina: ["7"] }, "p_barras_agrupadas")).toContain("opciones_otra_lamina");
+    expect(campo(barras, { overrides: { opciones_otra_lamina: ["7"] } }, "p_barras_agrupadas", "opciones_otra_lamina")?.control).toBe("codigos");
+  });
   it("apiladas y multiapiladas: categorías en 0 % con la guarda de 90–99; en ningún otro graficador", () => {
     expect(nombres(apiladas, {}, "p_barras_apiladas")).toEqual(["var", "cruces", "mostrar_categorias_en_cero", "excluir_opciones"]);
     expect(campo(apiladas, {}, "p_barras_apiladas", "mostrar_categorias_en_cero")?.ayuda).toBe(AYUDA_CEROS);

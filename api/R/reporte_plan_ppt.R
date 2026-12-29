@@ -5206,7 +5206,8 @@ reporte_ppt_plan <- function(
 
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
-    if (!is.finite(N_total) || N_total <= 0) return(.blank_canvas(preset_args, overrides))
+    tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) .exclusion_for_ctx(ctx_var, x))   # después de la base: graficos_opciones_otra_lamina.R
+    if (!is.finite(N_total) || N_total <= 0 || !nrow(tab)) return(.blank_canvas(preset_args, overrides))
 
     # ----------------------------
     # LONG: 1 fila por opcion
@@ -5454,7 +5455,8 @@ reporte_ppt_plan <- function(
     tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
-    if (!is.finite(N_total) || N_total <= 0) return(.blank_canvas(preset_args, overrides))
+    tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) if (is.null(ctx)) x else .exclusion_for_ctx(ctx, x))   # después de la base: graficos_opciones_otra_lamina.R
+    if (!is.finite(N_total) || N_total <= 0 || !nrow(tab)) return(.blank_canvas(preset_args, overrides))
 
     df_cat <- tibble::tibble(
       categoria = as.character(tab$Opciones),

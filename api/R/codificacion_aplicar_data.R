@@ -851,7 +851,7 @@ resolve_child_recod_col <- function(parent, colnames_tpl, text_col = NULL){
 
 .text_matrix_sm_cols <- function(parent, cols) {
   if (!length(cols)) return(character(0))
-  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent), "/[^/]+_(?i:recod)$")
+  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "/[^/]+_(?i:recod)$")
   out <- cols[grepl(rx, cols, perl = TRUE)]
   out <- out[!.ppra_is_sm_example_col(parent, out)]
   out
