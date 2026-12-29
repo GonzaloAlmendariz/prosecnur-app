@@ -153,7 +153,8 @@ export function nombreEnCatalogo(graficador: string): string | null {
   const forma = formaDe(graficador);
   if (!forma) return null;
   const version = forma.versiones.find((v) => v.graficador === graficador);
-  if (!version || forma.versiones.length < 2 || version.nombre === forma.nombre) return forma.nombre;
+  // Una forma de dibujo se elige en los ajustes: el gráfico se nombra por su forma del catálogo.
+  if (!version || version.en_ajustes || forma.versiones.length < 2 || version.nombre === forma.nombre) return forma.nombre;
   return `${forma.nombre} (${version.nombre})`;
 }
 
