@@ -856,6 +856,48 @@
         "uso": "Dos gráficos y el texto a la derecha"
       },
       {
+        "id": "p_slide_resumen_publico",
+        "nombre": "Resumen de un público",
+        "layout": "4_paneles",
+        "ranuras": [
+          {
+            "tipo": "grafico",
+            "x": 0.495,
+            "y": 1.6,
+            "w": 12.523,
+            "h": 1.85
+          },
+          {
+            "tipo": "grafico",
+            "x": 0.495,
+            "y": 3.75,
+            "w": 3.874,
+            "h": 2.5
+          },
+          {
+            "tipo": "grafico",
+            "x": 4.819,
+            "y": 3.75,
+            "w": 3.875,
+            "h": 2.5
+          },
+          {
+            "tipo": "grafico",
+            "x": 9.144,
+            "y": 3.75,
+            "w": 3.874,
+            "h": 2.5
+          }
+        ],
+        "familia": {
+          "escala": 0.4,
+          "cifra_pt": 12,
+          "rotulo_pt": 11,
+          "barra_in": 0.26
+        },
+        "uso": "Cuatro preguntas de un público: una a lo ancho arriba y tres debajo"
+      },
+      {
         "id": "p_slide_2_graficos_vertical",
         "nombre": "Dos gráficos apilados",
         "layout": "graficos_2_vertical",

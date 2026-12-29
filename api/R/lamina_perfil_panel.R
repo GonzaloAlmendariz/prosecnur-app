@@ -25,7 +25,7 @@
 #' @keywords internal
 .lam_perfil_dy <- function(pregunta, w, estilo) {
   size <- estilo$titulo_pt; k <- size / .std_pt("pregunta")
-  nl <- .lam_panel_lineas(pregunta, w, size)
+  nl <- max(.lam_panel_lineas(pregunta, w, size), if (w <= (estilo$fila_w %||% 0)) estilo$fila_lineas)
   (0.3 + 0.22 * (nl - 1)) * k - 0.3
 }
 
@@ -113,7 +113,7 @@
   tamanos <- unlist(.std_comp("perfil", "rotulo_pt"))
   if (.lam_reserva_inferior() > 0) tamanos <- c(tamanos, unlist(.std_comp("perfil", "rotulo_pt_con_tarjetas")))
   for (s in tamanos) {
-    est <- .lam_perfil_estilo(s)
+    est <- .lam_resumen_publico_estilo(.lam_perfil_estilo(s), geo, preguntas)   # títulos alineados (lamina_resumen_publico.R)
     gs <- geos(est, geo); g <- geo
     t0 <- vapply(gs, tipo, "")
     # Primero el reparto en el alto del recetario; si algún panel sigue sin caber, el bloque estirado al alto libre de la

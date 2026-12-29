@@ -179,7 +179,7 @@ makeContent.gn_grob <- function(x) {
   x0 <- ini$w + 0.15 + wn; wc <- (w - x0) / nc
   for (pt in c(12, 11, 10, 9, 8)) {
     enc <- .gn_partir(espec$columnas$rotulo, wc - 0.06, pt, TRUE)
-    if (max(.gn_nlin(enc)) <= 3L && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02) break
+    if (max(.gn_nlin(enc)) <= (if (pt > 10) 3L else 5L) && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02) break
   }
   con_casos <- any(is.finite(espec$columnas$n)); con_franja <- any(!is.na(espec$columnas$color))
   h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt) + (if (con_casos) .gn_alto_lin(1, 10) else 0) + (if (con_franja) 0.13 else 0.06)

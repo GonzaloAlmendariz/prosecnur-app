@@ -1,0 +1,46 @@
+# =============================================================================
+# lamina_resumen_publico.R — "Resumen de un público": un gráfico a lo ancho y tres debajo
+# =============================================================================
+#
+# Es una composición más (reporte_slides_composicion.R): aquí solo están sus rectángulos, leídos del estándar, y el
+# contrato con la plantilla, que usa la lámina de cuatro gráficos y coloca cada marcador en su sitio.
+
+#' @keywords internal
+.resumen_publico_ranuras <- function() tryCatch(.std_tipo_lamina("p_slide_resumen_publico")$ranuras, error = function(e) NULL)
+
+#' @keywords internal
+.lam_resumen_publico_geo <- function() {
+  r <- .resumen_publico_ranuras()
+  if (length(r) != 4L) return(NULL)
+  yf <- .std_geom("contenido_y1"); a <- r[[1]]; b <- r[-1]
+  y_h <- (a$y + a$h + b[[1]]$y) / 2
+  list(titulos_en_fila = TRUE, paneles = c(list(list(x = a$x, y = a$y, w = a$w, h = a$h)), lapply(b, function(q) list(x = q$x, y = q$y, w = q$w, h = yf - q$y))),
+       filetes = c(list(list(tipo = "h", x0 = a$x, x1 = a$x + a$w, y = y_h)),
+                   lapply(1:2, function(k) list(tipo = "v", x = (b[[k]]$x + b[[k]]$w + b[[k + 1L]]$x) / 2, y0 = b[[k]]$y, y1 = yf))))
+}
+
+#' El estilo de los paneles: títulos desde el margen y, en la fila de abajo, los tres gráficos a la misma altura aunque una
+#' pregunta ocupe dos líneas. Las demás disposiciones no cambian.
+#' @keywords internal
+.lam_resumen_publico_estilo <- function(estilo, geo, preguntas) {
+  if (!isTRUE(geo$titulos_en_fila)) return(estilo)
+  estilo$titulo_align <- "left"; w <- vapply(geo$paneles, `[[`, 0, "w"); k <- which(w < max(w))
+  q <- vapply(preguntas[k], function(p) as.character(p %||% "")[1], ""); q <- q[!is.na(q) & nzchar(q)]
+  estilo$fila_w <- max(w[k]); estilo$fila_lineas <- if (length(q)) max(vapply(q, function(p) as.numeric(.lam_panel_lineas(p, estilo$fila_w, estilo$titulo_pt)), 0)) else 0
+  estilo
+}
+
+#' Contrato con la plantilla. Se evalúa al cargar el paquete, antes de poder leer el estándar: los rectángulos van escritos y
+#' test-lamina-resumen-publico.R comprueba que son los del estándar.
+#' @keywords internal
+.resumen_publico_contrato <- function() {
+  caja <- function(k, x, y, w, h) list(type = "pic", type_idx = k, loc = list(left = x, top = y, width = w, height = h))
+  list(layout = "4_paneles", slots = list(
+    title              = list(type = "title", type_idx = 1),
+    superior           = caja(2, 0.495, 1.6, 12.523, 1.85),
+    inferior_izquierda = caja(1, 0.495, 3.75, 3.874, 2.5),
+    inferior_centro    = caja(4, 4.819, 3.75, 3.875, 2.5),
+    inferior_derecha   = caja(3, 9.144, 3.75, 3.874, 2.5),
+    base               = list(type = "body", type_idx = 2, loc = list(left = 0.50, top = 7.04, width = 6.40, height = 0.25), align = "left")
+  ))
+}

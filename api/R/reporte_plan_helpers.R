@@ -1141,6 +1141,8 @@
     )
   ),
 
+  resumen_publico = .resumen_publico_contrato(),   # lamina_resumen_publico.R
+
   graficos_2_vertical = list(
     layout = "graficos_2_vertical",
     slots  = list(

@@ -136,7 +136,7 @@ test_that("matriz ACNUR v2 acredita 37 tipos, 18 layouts y wire path-free", {
   expect_identical(matrix$template$id, "acnur_16_9")
   expect_identical(matrix$template$identity_source, "template_id")
   expect_match(matrix$template$fingerprint, "^[0-9a-f]{64}$")
-  expect_identical(length(matrix$slides), 37L)
+  expect_identical(length(matrix$slides), 38L)
   expect_identical(length(unique(vapply(matrix$slides, `[[`, character(1), "layout"))), 30L)
 
   tipos <- vapply(matrix$slides, `[[`, character(1), "tipo")
@@ -270,7 +270,7 @@ test_that("aliases compatibles resuelven 37 de 37 dentro del mismo master", {
     master = "Target Master"
   )
   diagnostics <- ifelse(is.na(selected), "layout_missing", "")
-  expect_identical(length(selected), 37L)
+  expect_identical(length(selected), 38L)
   expect_false(any(diagnostics == "layout_missing"))
   expect_identical(unname(selected[["p_slide_1_grafico"]]), "Graficos")
   expect_true(all(selected[preferred == "Title and Content"] == "General Objective"))
@@ -383,10 +383,10 @@ test_that("objetivo ACNUR usa body 1 texto y body 2 icono del resolver", {
   expect_identical(contract$slots$icon$type_idx, 2L)
 })
 
-test_that("registry serializa render_key declarativo para los 37 tipos", {
+test_that("registry serializa render_key declarativo para los 38 tipos", {
   registry <- .graficos_registry_payload()
   slides <- registry$slides
-  expect_identical(length(slides), 37L)
+  expect_identical(length(slides), 38L)
   keys <- vapply(slides, `[[`, character(1), "render_key")
   expect_identical(
     keys,
@@ -417,7 +417,7 @@ test_that("GET slide-layout-matrix monta y sirve el contrato v2 explícito", {
   expect_identical(payload$contract_version, 2L)
   expect_identical(payload$template$id, "acnur_16_9")
   expect_identical(payload$template$identity_source, "template_id")
-  expect_identical(length(payload$slides), 37L)
+  expect_identical(length(payload$slides), 38L)
 })
 
 test_that("HTTP real absorbe query params y conserva req$argsQuery como autoridad", {
@@ -434,7 +434,7 @@ test_that("HTTP real absorbe query params y conserva req$argsQuery como autorida
   expect_identical(matrix$status, 200L)
   expect_null(matrix$json$error)
   expect_identical(matrix$json$schema, "graficos.slide_layout_matrix/v2")
-  expect_identical(length(matrix$json$slides), 37L)
+  expect_identical(length(matrix$json$slides), 38L)
   expect_identical(matrix$json$template$id, "acnur_16_9")
   expect_identical(matrix$json$template$identity_source, "template_id")
 
@@ -598,32 +598,33 @@ test_that("GET matrix separa scope efectivo, identidad y precedencia de query", 
     p_slide_3_graficos_1arriba(
       blank, blank, blank, "L7-S26-graficos-1arriba"
     ),
+    p_slide_resumen_publico(blank, blank, blank, blank, "L7-S27-resumen-publico"),
     p_slide_2_graficos_vertical(
-      blank, blank, "L7-S27-graficos-vertical"
+      blank, blank, "L7-S28-graficos-vertical"
     ),
     p_slide_2_graficos_asimetrico(
-      blank, blank, "L7-S28-graficos-asimetrico"
+      blank, blank, "L7-S29-graficos-asimetrico"
     ),
     p_slide_3_graficos_poblacion(
-      blank, blank, blank, "L7-S29-poblacion-tres", icon
+      blank, blank, blank, "L7-S30-poblacion-tres", icon
     ),
     p_slide_4_graficos_poblacion(
-      blank, blank, blank, blank, "L7-S30-poblacion-cuatro", icon
+      blank, blank, blank, blank, "L7-S31-poblacion-cuatro", icon
     ),
     p_slide_5_graficos_poblacion(
-      blank, blank, blank, blank, blank, "L7-S31-poblacion-cinco", icono = icon
+      blank, blank, blank, blank, blank, "L7-S32-poblacion-cinco", icono = icon
     ),
     p_slide_6_graficos_poblacion(
       blank, blank, blank, blank, blank, blank,
-      "L7-S32-poblacion-seis", icono = icon
+      "L7-S33-poblacion-seis", icono = icon
     ),
     p_slide_cierre(),
     p_slide_estandar(),
     # Las láminas de diferencias (2026-11-04) se componen como un gráfico: con una base sin cruces salen vacías y avisan.
-    p_slide_resumen_diferencias(seleccion = "auto", titulo = "L7-S35-resumen-diferencias"),
-    p_slide_hallazgos(cifras = list(list(var = "x", fila = "1", texto = "x")), titulo = "L7-S36-hallazgos"),
+    p_slide_resumen_diferencias(seleccion = "auto", titulo = "L7-S36-resumen-diferencias"),
+    p_slide_hallazgos(cifras = list(list(var = "x", fila = "1", texto = "x")), titulo = "L7-S37-hallazgos"),
     # ADR 0135: el cierre con hallazgos; sin su lámina de origen en el plan, la tarjeta avisa.
-    p_slide_cierre_hallazgos(hallazgos = list(list(lamina = "no-esta", cifra = "x", texto = "x")), titulo = "L7-S37-cierre-hallazgos")
+    p_slide_cierre_hallazgos(hallazgos = list(list(lamina = "no-esta", cifra = "x", texto = "x")), titulo = "L7-S38-cierre-hallazgos")
   )
 }
 
@@ -667,9 +668,9 @@ test_that("renderer ACNUR consume el mismo objeto v2 en un deck de 37 sentinelas
   )
 
   doc <- officer::read_pptx(output)
-  expect_identical(length(doc$slide$names()), 37L)
+  expect_identical(length(doc$slide$names()), 38L)
   layout_meta <- doc$slideLayouts$get_metadata()
-  actual_layouts <- vapply(seq_len(37L), function(i) {
+  actual_layouts <- vapply(seq_len(38L), function(i) {
     rel <- doc$slide$get_slide(i)$get_metadata()$layout_file[[1]]
     filename <- basename(rel)
     as.character(layout_meta$name[match(filename, layout_meta$filename)])
@@ -677,7 +678,7 @@ test_that("renderer ACNUR consume el mismo objeto v2 en un deck de 37 sentinelas
   expect_identical(actual_layouts, vapply(matrix$slides, `[[`, character(1), "layout"))
 
   summary <- officer::pptx_summary(doc)
-  sentinels <- sprintf("L7-S%02d-", seq_len(37L))
+  sentinels <- sprintf("L7-S%02d-", seq_len(38L))
   for (i in seq_len(21L)) {
     slide_text <- paste(summary$text[summary$slide_id == i], collapse = " ")
     expect_match(slide_text, sentinels[[i]], fixed = TRUE, label = paste("slide", i))

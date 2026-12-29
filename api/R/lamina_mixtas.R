@@ -40,6 +40,7 @@
     graficos_3_1arriba = list(
       paneles = list(P(ml, yt - 0.05, ancho, 2.45), P(ml, yt + 2.55, col2, yf - yt - 2.55), P(xr, yt + 2.55, col2, yf - yt - 2.55)),
       filetes = list(list(tipo = "h", x0 = ml, x1 = W - g_("margen_der"), y = yt + 2.4))),
+    resumen_publico = .lam_resumen_publico_geo(),   # uno ancho arriba y tres debajo (lamina_resumen_publico.R)
     # Tipo 22 (lámina 171): banda de tres cifras arriba, filete, y dos gráficos lado a lado. Las cifras se dibujan juntas
     # con `.lam_cifras_banda` (sus propios separadores); los paneles 1–3 sólo dan la franja que ocupan.
     # Las ranuras sin llenar no reservan lugar (lamina_cifras_graficos.R).

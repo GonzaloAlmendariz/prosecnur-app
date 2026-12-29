@@ -531,6 +531,8 @@
            descripcion = "Texto principal, típicamente 1-3 párrafos."),
       list(name = "bullets", label = "Bullets",    tipo_input = "textarea", grupo = "textos",
            descripcion = "Lista de puntos, uno por línea. Se renderiza con viñetas."),
+      list(name = "tema_izquierda", label = "Tema a la izquierda", tipo_input = "bool", grupo = "textos", default = FALSE,
+           descripcion = "Cada punto escrito como \"Tema: conclusión\" lleva su tema en una columna a la izquierda."),
       list(name = "base",    label = "Base",       tipo_input = "string",   grupo = "textos",
            descripcion = "Texto pequeño al pie (ej. 'Base: 350 encuestados').")
     )
@@ -891,6 +893,22 @@
     slot_specs    = list(
       superior = list(role = "chart", label = "Superior"),
       inferior_izquierda = list(role = "chart", label = "Inferior izquierda"),
+      inferior_derecha = list(role = "chart", label = "Inferior derecha")
+    ),
+    args = .args_slide_poblacion_basico(c("titulo", "base"))
+  ),
+
+  p_slide_resumen_publico = list(
+    titulo_humano = "Resumen de un público",
+    descripcion   = "Cuatro preguntas de un público: una a lo ancho arriba y tres debajo.",
+    icono_ui      = "LayoutGrid",
+    categoria     = "4graficos",
+    render_key    = "resumen_publico",
+    blueprint     = list(kind = "grid4_1up", ppt_layout = "4_paneles", structure_label = "Uno ancho + tres abajo"),
+    slot_specs    = list(
+      superior = list(role = "chart", label = "Superior"),
+      inferior_izquierda = list(role = "chart", label = "Inferior izquierda"),
+      inferior_centro = list(role = "chart", label = "Inferior centro"),
       inferior_derecha = list(role = "chart", label = "Inferior derecha")
     ),
     args = .args_slide_poblacion_basico(c("titulo", "base"))

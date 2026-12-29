@@ -202,3 +202,31 @@ p_casos_publico <- function(bases = NULL, cruce = NULL, grupos = NULL, orden = "
     bases = .gn_codigos(bases), cruce = .gn_codigos(cruce), grupos = grupos,
     orden = .sintesis_opcion(orden, c("declarado", "mayor"), "orden", fn)))
 }
+
+#' Resumen de un público
+#'
+#' Cuatro preguntas de un público en una lámina: una a lo ancho arriba y tres debajo.
+#'
+#' @param superior,inferior_izquierda,inferior_centro,inferior_derecha Los gráficos, en el orden en que se leen.
+#' @param titulo Título de la lámina.
+#' @param base Nota de base, texto o elemento. Vacía, sale de los gráficos.
+#' @param meta Metadatos de la lámina.
+#'
+#' @family reporte
+#' @export
+p_slide_resumen_publico <- function(superior, inferior_izquierda, inferior_centro, inferior_derecha, titulo = NULL, base = NULL, meta = list()) {
+  .ppt_chk_element(superior, "superior"); .ppt_chk_element(inferior_izquierda, "inferior_izquierda")
+  .ppt_chk_element(inferior_centro, "inferior_centro"); .ppt_chk_element(inferior_derecha, "inferior_derecha")
+  .ppt_chk_meta(meta)
+  titulo <- .ppt_norm_text1(titulo, blank = NULL)
+  if (!is.null(base)) {
+    .ppt_chk_element_or_text(base, "base")
+    if (is.character(base)) base <- .ppt_norm_text1(base, blank = NULL)
+  }
+  .ppt_as_slide(list(
+    .slide_type = "resumen_publico", title = titulo,
+    slots = list(title = titulo, superior = superior, inferior_izquierda = inferior_izquierda, inferior_centro = inferior_centro,
+                 inferior_derecha = inferior_derecha, base = base),
+    meta = meta
+  ))
+}

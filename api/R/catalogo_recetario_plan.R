@@ -85,6 +85,8 @@
   Q_GESTION <- "¿Qué tan de acuerdo está con las siguientes afirmaciones sobre la gestión de la Unidad?"
   Q_COMP <- "¿Qué tan de acuerdo está en que la formación desarrolla cada competencia?"
   Q_SERV <- "¿Qué tan de acuerdo está en que cada servicio responde a las necesidades?"
+  Q_CANALES <- "¿Por qué canales conoce la misión y la visión?"
+  CANALES_TIPO <- list(list(rotulo = "Canales digitales", codigos = list("1", "3", "4")), list(rotulo = "Canales presenciales", codigos = list("2", "5", "6")))
   Q_MEJORAS <- "¿Qué podría mejorar la carrera?"
   CIERRE <- list(correo = "pulsopucp@pucp.edu.pe", web = "pulso.pucp.edu.pe")
   DIR <- "Av. Universitaria 1801, San Miguel"
@@ -447,6 +449,31 @@
         .cr_g("p_radar", modo = "sm", var = "egresados$mejoras"),
         "Radar de opción múltiple", "importa la forma del perfil de respuestas más que cada cifra", 93),
 
+    # ---- Canales y públicos: opción múltiple entre varias bases o cruzada con otra pregunta ------------------------------
+    subcap("Canales y públicos"),
+    uno("El correo institucional es el canal más marcado en los tres públicos", Q_CANALES, .cr_g("p_opciones_publico", vars = pub("canales"), opcion_aparte = "7"),
+        "Barras por público", "comparas las mismas opciones entre públicos y cada público se lee como una columna"),
+    uno("El correo y la página web ocupan los dos primeros puestos en los tres públicos", Q_CANALES, .cr_g("p_puestos", vars = pub("canales")),
+        "Puestos por público", "importa el orden de las opciones en cada público más que la diferencia entre porcentajes"),
+    uno("El correo institucional encabeza los canales digitales y la inducción, los presenciales", Q_CANALES, .cr_g("p_opciones_tipo", var = "estudiantes$canales", grupos = CANALES_TIPO),
+        "Opciones por tipo", "las opciones pertenecen a categorías que el lector reconoce"),
+    uno("Seis de cada diez personas de cada público combinan canales digitales y presenciales", Q_CANALES, .cr_g("p_tipos_respuesta", vars = pub("canales"), grupos = CANALES_TIPO, rotulo_resto = "Ninguno"),
+        "Tipos de respuesta por público", "importa si las personas combinan categorías de respuesta"),
+    uno("El 27 % de los estudiantes se informa cada semana por el correo institucional", Q_CANALES, .cr_g("p_opcion_frecuencia", var = "estudiantes$canales", suma = list("1"), titulo_total = "Marcaron el canal"),
+        "Opción y frecuencia", "cada opción marcada abre una pregunta de frecuencia"),
+    uno("El 54 % de quienes marcaron la inducción marcó también las redes sociales", Q_CANALES, .cr_g("p_opciones_juntas", var = "estudiantes$canales", maximo = 6),
+        "Opciones que se eligen juntas", "quieres saber qué más marcan quienes eligieron una opción"),
+    uno("En décimo ciclo, las redes sociales superan en 16 puntos al total de estudiantes", Q_CANALES, .cr_g("p_diferencias_total", var = "estudiantes$canales", cruce = "estudiantes$ciclo"),
+        "Diferencias con el total", "comparas muchos segmentos de una base contra su total"),
+    lam("p_slide_resumen_publico", titulo = "Resumen de los estudiantes",
+        superior = .cr_g("p_barras_apiladas", var = "estudiantes$satisf_general", overrides = list(top2box_labels = sat)),
+        inferior_izquierda = .cr_g("p_barras_agrupadas", var = "estudiantes$canales"),
+        inferior_centro = .cr_g("p_barras_agrupadas", var = "estudiantes$ciclo"),
+        inferior_derecha = .cr_g("p_barras_agrupadas", var = "estudiantes$tutoria"),
+        estilo = "Resumen de un público", uso = "abres el capítulo de un público con sus preguntas principales"),
+    uno("Casos por público", "Casos y porcentaje sobre el total de encuestados", .cr_g("p_casos_publico", bases = list("docentes", "estudiantes", "egresados")),
+        "Casos por público", "presentas la composición de la muestra"),
+
     # ---- 9. Comentarios abiertos -------------------------------------------------------------------------------------
     cap("Comentarios abiertos", "fondo", 9, "Lo que los egresados escribieron con sus palabras", "Capítulo con número de fondo", "abres un capítulo del informe"),
     uno("«Laboral» es la palabra más repetida en los comentarios, con 48 menciones", "¿Qué cambiaría de la carrera?",
@@ -490,6 +517,11 @@
                     "La información de las autoridades obtiene el mayor acuerdo (79 %) y la biblioteca, el menor (64 %).",
                     "El 76 % de los egresados trabaja y el 68 % de ellos, en algo relacionado con la carrera."),
         estilo = "Texto corrido", uso = "el contenido es prosa o viñetas: conclusiones, recomendaciones"),
+    lam("p_slide_texto", titulo = "Conclusiones por tema", tema_izquierda = TRUE,
+        bullets = c("Misión y propósitos: El 59 % de los estudiantes conoce la misión de la Facultad y el 75 % sabe dónde consultarla.",
+                    "Gestión de la Unidad: La información de las autoridades obtiene el mayor acuerdo (79 %) y la biblioteca, el menor (64 %).",
+                    "Inserción laboral: El 76 % de los egresados trabaja y el 68 % de ellos, en algo relacionado con la carrera."),
+        estilo = "Conclusiones con el tema a la izquierda", uso = "cada conclusión responde a un tema del informe", opciones = "tema_izquierda = TRUE"),
 
     # ---- Anexo: otras formas de las láminas de estructura -----------------------------------------------------------
     cap("Anexo", NULL, 12, "Otras formas de portada, índice, objetivo y cierre", "Capítulo con rótulo", "abres los anexos del informe"),

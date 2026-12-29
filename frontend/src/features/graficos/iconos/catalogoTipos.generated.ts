@@ -166,6 +166,13 @@ export const CATALOGO_LAMINAS: readonly TipoLaminaCatalogo[] = [
       { name: "inferior_izquierda", role: "chart", label: "Inferior izquierda" },
       { name: "inferior_derecha", role: "chart", label: "Inferior derecha" },
     ] },
+  { name: "p_slide_resumen_publico", titulo_humano: "Resumen de un público", categoria: "4graficos", estandar: "p_slide_resumen_publico", en_selector: true,
+    ranuras: [
+      { name: "superior", role: "chart", label: "Superior" },
+      { name: "inferior_izquierda", role: "chart", label: "Inferior izquierda" },
+      { name: "inferior_centro", role: "chart", label: "Inferior centro" },
+      { name: "inferior_derecha", role: "chart", label: "Inferior derecha" },
+    ] },
   { name: "p_slide_2_graficos_vertical", titulo_humano: "Dos gráficos apilados", categoria: "2graficos", estandar: "p_slide_2_graficos_vertical", en_selector: true,
     ranuras: [
       { name: "superior", role: "chart", label: "Superior" },
