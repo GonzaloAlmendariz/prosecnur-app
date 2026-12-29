@@ -100,6 +100,14 @@ describe("escena conceptual", () => {
     expect(avisoDeDisposicion(d).join()).toContain("no entran juntos");
   });
 
+  it("una lista única a toda la lámina muestra las diez respuestas, como el PPT, y cuenta las que no entran en una baja", () => {
+    const d = normalizarDibujo({ forma: "paneles", columnas: ["Mujer", "Hombre"], colores: ["#081F5C", "#8E9BBE"], casos: ["N = 384", "N = 236"], dentro: true,
+      filas: Array.from({ length: 10 }, (_, i) => ({ rotulo: `Servicio ${i + 1}`, v: [0.6, 0.4], cifras: ["60%", "40%"] })) });
+    const t = dichos(escenaConcepto(entrada(d)));
+    expect(t).toContain("Servicio 10"); expect(t.join()).not.toContain("más");
+    expect(dichos(escenaConcepto(entrada(d, 731, 150))).join()).toMatch(/y \d opciones más/);
+  });
+
   it("los casos bajan de línea cuando no entran junto al nombre", () => {
     const d = normalizarDibujo({ forma: "paneles", columnas: ["18 a 29 años", "30 a 44 años", "45 a 59 años", "60 años o más"], colores, casos: ["N = 113", "N = 173", "N = 171", "N = 163"], dentro: true,
       filas: [{ rotulo: "Farmacia", v: [0.6, 0.6, 0.6, 0.6], cifras: ["60%", "60%", "60%", "60%"] }] });
