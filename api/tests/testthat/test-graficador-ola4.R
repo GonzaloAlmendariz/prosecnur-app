@@ -568,16 +568,16 @@ test_that("la brecha es primera menos segunda como la página 29 del recetario, 
   if (!is.null(pesas$textos_diferencia)) expect_setequal(gsub("[^0-9+-]", "", pesas$textos_diferencia), c("+6", "-3"))
 })
 
-test_that("la brecha se resta entre las cifras que se leen, el cero lleva signo y una base sin valor no deja fila NA", {
+test_that("la brecha se resta entre las cifras que se leen, el cero va sin signo y una base sin valor no deja fila NA", {
   skip_if_not_installed("ggplot2")
   df <- data.frame(eje = c("T", "T", "U", "U"), grupo = factor(c("a", "b", "a", "b"), levels = c("a", "b")),
                    valor = c(20.4, 18.5, 50, 50), stringsAsFactors = FALSE)
   p <- graficar_dumbbell(df, mostrar_brecha = TRUE)
   labs <- unlist(lapply(.capas(p, "GeomText"), function(l) as.character(l$data$.lab)))
   expect_true("+1" %in% labs)                    # se leen 20 y 19: +1, no +2
-  expect_true("+0" %in% labs)                    # «%+d» del recetario
+  expect_true("0" %in% labs); expect_false("+0" %in% labs)
   pes <- attr(p, "pulso_espec")
-  expect_setequal(pes$textos_diferencia, c("+1", "+0"))   # las pesas dicen lo mismo
+  expect_setequal(pes$textos_diferencia, c("+1", "0"))   # las pesas dicen lo mismo
   df2 <- data.frame(eje = c("T", "T"), grupo = factor(c("a", "b"), levels = c("a", "b")), valor = c(20.44, 18.51))
   p2 <- graficar_dumbbell(df2, mostrar_brecha = TRUE, valores_decimales = 1)
   l2 <- unlist(lapply(.capas(p2, "GeomText"), function(l) as.character(l$data$.lab)))
