@@ -60,7 +60,7 @@
   palabras <- strsplit(texto, " ", fixed = TRUE)[[1]]
   for (k in rev(seq_along(palabras)[-1]) - 1L) {
     t <- paste0(sub("[,;:.]+$", "", paste(palabras[seq_len(k)], collapse = " ")), "\u2026")
-    if (ancho(t) <= w) return(if (k >= 2L) t)
+    if (ancho(t) <= w) return(if (k >= 2L && nchar(t) >= nchar(texto) / 2) t)   # menos de la mitad ya no identifica al capítulo
   }
   NULL
 }

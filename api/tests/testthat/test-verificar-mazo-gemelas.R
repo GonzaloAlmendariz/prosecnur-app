@@ -111,6 +111,8 @@ test_that("la barra de ejemplo de la lamina Top Two Box no se mide como un resul
   e <- preparar_escala(data.frame(item = c("a", "b"), N = 90, t1 = 0.1, t2 = 0.2, t3 = 0.3, t4 = 0.4, rotulo = c("Docentes", "Estudiantes")), "item", "N",
                        paste0("t", 1:4), c(t1 = "Totalmente en desacuerdo", t2 = "En desacuerdo", t3 = "De acuerdo", t4 = "Totalmente de acuerdo"),
                        var_etiqueta_categoria = "rotulo", colores_grupos = as.list(setNames(.std_paleta("likert")[1:4], c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo"))))
+  # El caso se da cuando la llave lleva el verde de la escala (editable; el de fábrica es más oscuro desde el 2026-12-29).
+  withr::local_options(prosecnur.color_top_two_box = "#70AD47")
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
   doc <- .lam_laminas_top_two_box(doc, list(valores = c(5, 5, 35, 55)))$doc
   doc <- suppressMessages(.lam_laminas_escala(doc, e, "Gestión", folio = 2))$doc

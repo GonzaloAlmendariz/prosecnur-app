@@ -116,12 +116,12 @@
 #' subtítulo de la lámina, que puede caer en la misma franja (CCSS lámina 57: con la columna acotada el encabezado se corrió
 #' a la izquierda y pisaba «Uno de cada tres trabaja para ayudar...»). Se corre a la derecha de la tinta del subtítulo.
 #' @keywords internal
-.lam_barras_ancho_x_encabezado <- function(x, sub = NULL, titulo = NULL) {
+.lam_barras_ancho_x_encabezado <- function(x, sub = NULL, titulo = NULL, y_enc = .std_geom("zona_datos_y0") - 0.25) {
   if (is.null(sub) || !nzchar(sub %||% "")) return(x)
   # Misma cuenta que `.lam_titulo`: el subtítulo baja lo que miden las líneas de más del título.
   pt <- .lam_titulo_pt(titulo); g_ <- .std_geom
   baja <- (max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), .lam_titulo_ancho(), pt, TRUE)) - 1L) * pt * 1.2 / 72
-  y_sub <- g_("titulo_y") + 0.55 + baja + .lam_subtitulo_aire(titulo, sub); y_enc <- g_("zona_datos_y0") - 0.25
+  y_sub <- g_("titulo_y") + 0.55 + baja + .lam_subtitulo_aire(titulo, sub)
   if (y_sub + 0.32 <= y_enc || y_enc + 0.26 <= y_sub) return(x)   # no comparten franja
   fin_sub <- .std_geom("margen_izq") + 0.1 + max(.lam_ancho_tinta(as.character(sub)[1], 12.5))
   max(x, fin_sub + 0.3)
