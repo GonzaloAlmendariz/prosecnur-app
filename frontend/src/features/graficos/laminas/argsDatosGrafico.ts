@@ -348,8 +348,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   segmentos_total: {
     rotulo: "Partes del total", ayuda: "Vacío, la franja se arma sola.", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba",
   },
-  corte: { rotulo: "Corte", excepto: ["p_dumbbell"] },
-  corte_etiqueta: { rotulo: "Rótulo del corte" },
+  corte: { rotulo: "Corte", excepto: ["p_dumbbell"], textosEn: { p_sintesis_anios: () => ({ rotulo: "Respuestas que suman" }) } },
+  corte_etiqueta: { rotulo: "Rótulo del corte", textosEn: { p_sintesis_anios: () => ({ rotulo: "Nombre de la suma en el pie" }) } },
   // ADR 0134: la composición del resumen ejecutivo; el padrón sólo lo escribe el contraste con tabla de base.
   // En el ranking de una pregunta de ordenamiento `estilo` es la lectura (graficador_ranking.R), no el del resumen.
   estilo: {
@@ -416,8 +416,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   texto_sin_dato: { rotulo: "Texto donde falta la cifra", placeholder: "Sin dato", control: "texto", soloEn: ANIOS, cuando: (v) => v.espacios_vacios !== false },
   texto_no_compara: { rotulo: "Texto donde no se compara", placeholder: "No se compara", control: "texto", soloEn: ANIOS, cuando: (v) => v.espacios_vacios !== false },
   casos_medicion: { rotulo: "Casos de cada medición", soloEn: ANIOS },
+  rotulo_panel: { rotulo: "Encabezado con un solo público", placeholder: "Nombre del público", control: "texto", soloEn: ANIOS },
   nota_mediciones: { rotulo: "Nota sobre las mediciones en el pie", soloEn: ANIOS },
-  texto_nota: { rotulo: "Texto de la nota", placeholder: "La causa registrada", control: "texto", soloEn: ANIOS, cuando: (v) => v.nota_mediciones !== false },
+  texto_nota: { rotulo: "Texto de la nota", placeholder: "Casos y causa registrada", control: "texto", soloEn: ANIOS, cuando: (v) => v.nota_mediciones !== false },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.

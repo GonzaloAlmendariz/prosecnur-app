@@ -153,11 +153,11 @@ test_that("el gráfico lleva una columna por medición y dice en el pie lo que n
   inf <- .me_informe(list(.me_med("2023", 74, 55, detalles = list(q1 = list(opciones = 5))), .me_med("2025", 70)))
   e <- attr(.me_render(p_sintesis_anios("p1", "3,4"), inf), "pulso_espec")
   expect_identical(e$publicos, c("Docentes", "Egresados")); expect_identical(e$casos, c("N = 5", "N = 4"))
-  expect_identical(e$pie_mediciones, "2023: la escala tenía 5 opciones.")
+  expect_identical(e$pie_mediciones, "N corresponde a 2026. 2023: la escala tenía 5 opciones.")
   expect_identical(attr(.me_render(p_sintesis_anios("p1", "3,4", nota_mediciones = FALSE), inf), "pulso_espec")$pie_mediciones, "")
   expect_identical(attr(.me_render(p_sintesis_anios("p1", "3,4", texto_nota = "Otra escala en 2023."), inf), "pulso_espec")$pie_mediciones, "Otra escala en 2023.")
   sin <- attr(.me_render(p_sintesis_anios("p1", "3,4", espacios_vacios = FALSE), inf), "pulso_espec")
-  expect_identical(sin$items, c("2025", "2026")); expect_identical(sin$pie_mediciones, "2023 no se incluye: la escala tenía 5 opciones.")
+  expect_identical(sin$items, c("2025", "2026")); expect_identical(sin$pie_mediciones, "N corresponde a 2026. 2023 no se incluye: la escala tenía 5 opciones.")
   expect_error(p_sintesis_anios("p1", "3,4", filtros = list(publico = "1")), "no admite filtros", class = "pulso_plan_spec_error")
 })
 
@@ -290,4 +290,20 @@ test_that("una múltiple da lo mismo que su gráfico de barras, con y sin column
   for (x in list(d, conpropia, stats::setNames(d, c("s/a", "s/b")))) {
     r <- .med_resultado(x, "s", "a"); expect_equal(r$n, 3L); expect_equal(r$valor, 200 / 3, tolerance = 0.01)
   }
+})
+
+test_that("un solo público va sin el encabezado Total, con los casos de cada medición en el pie y la palabra entera", {
+  uno <- list(data_sources = list(default = .me_data()["p1"]), inst_sources = list(default = .me_inst()))
+  inf <- .graficos_informe_normalizar(list(mediciones = list(rotulo_actual = "Cierre", preguntas = list(list(id = "q1", variable = "p1", corte = "3")),
+    anteriores = list(list(id = "a", rotulo = "Línea de base", cifras = list(list(pregunta = "q1", publico = "default", valor = 40, n = 480)))))))
+  e <- function(...) attr(.me_render(p_sintesis_anios("p1", "3", ...), inf, uno), "pulso_espec")
+  expect_identical(e()$nombres, ""); expect_identical(e(rotulo_panel = "Usuarios")$nombres, "Usuarios")
+  n <- .med_actual(.med_preguntas(uno)$p1, .med_publicos(uno)[[1]], uno$data_sources$default, "3")$n
+  expect_match(e()$pie_mediciones, sprintf("Casos: 480 en Línea de base y %d en Cierre.", n), fixed = TRUE)
+  expect_false(grepl("Casos:", e(casos_medicion = TRUE)$pie_mediciones))
+  v <- .med_vista(inf, uno)$preguntas[[1]]$actuales[[1]]$valor
+  expect_identical(v, round(v))
+  largo <- list(publicos = letters[1:4], items = c("Línea de base", "Marzo 2024", "Octubre 2024", "Abril 2025", "Cierre"), casos = rep("N = 40", 4), casos_medicion = FALSE)
+  ge <- .lam_anios_geom(largo)
+  expect_lte(max(.lam_ancho_tinta(c("Octubre", "Línea"), ge$pt_med, TRUE)), ge$paso)
 })

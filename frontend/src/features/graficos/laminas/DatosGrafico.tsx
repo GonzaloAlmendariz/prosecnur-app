@@ -11,6 +11,7 @@ import { ArrowUpRight, Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
 import { ContextoGrafico, useEdicionUi } from "./editorGrafico/graficoEnEdicion";
+import { IrAMediciones } from "../informe/mediciones/IrAMediciones";
 import { DatosDePregunta } from "./editorGrafico/DatosDePregunta";
 import type { GraficadorRef } from "../../../api/graficos";
 import { Switch } from "../../../components/Switch";
@@ -398,6 +399,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
           {camposLista.map((c) => <div key={c.arg.name} className="pulso-mesa-campos">{filaDe(c)}</div>)}
           {cifra && <CifraGrafico args={args} variable={conPregunta} scope={scope} onCambio={set} />}
           {citas && <CitasAprobadas args={args} variable={conPregunta} onCambio={set} />}
+          {valor.graficador === "p_sintesis_anios" && <IrAMediciones />}
           {!esMulti && filtro}
         </EnZona>
       </GrupoFijo>

@@ -14,7 +14,7 @@ export const TEMA_DE_CAMPO: Readonly<Record<string, TemaDeAjuste>> = Object.from
   ...deTema("orden", "orden_barras orden orden_por orden_periodos max_categorias top_k top_n primeros agrupar_resto_en_otros etiqueta_otros otros_al_final mostrar_ceros mostrar_categorias_en_cero invertir_barras mostrar_sin_ubicar sm_omit_na limite_superior"),
   ...deTema("cifras", "corte corte_etiqueta metrica min_n mostrar_significancia decimales_promedio valores_decimales decimales cifra_derecha base_en mostrar_respuestas mostrar_brecha etiqueta_brecha leyenda_con_n casos_leyenda mostrar_bajo_umbral mostrar_valores max_series_con_cifras mostrar_frecuencia espacios_vacios casos_medicion"),
   ...deTema("ejes", "eje_pocos eje_pocos_min eje_pocos_max eje_min eje_x eje_y linea linea_x linea_y marcas_eje referencia"),
-  ...deTema("textos", "tabla_titulo encabezado mostrar_leyenda normalizar_etiquetas titulo_seccion publico nombre_nivel lectura rotulo_total otra_respuesta_rotulo limites rotulo prefijo_grupos etiqueta_anterior etiqueta_actual nota_mediciones texto_nota texto_sin_dato texto_no_compara"),
+  ...deTema("textos", "tabla_titulo encabezado mostrar_leyenda normalizar_etiquetas titulo_seccion publico nombre_nivel lectura rotulo_total otra_respuesta_rotulo limites rotulo prefijo_grupos etiqueta_anterior etiqueta_actual rotulo_panel nota_mediciones texto_nota texto_sin_dato texto_no_compara"),
 ]);
 
 export const TITULO_TEMA: Readonly<Record<Exclude<TemaDeAjuste, "dibujo">, string>> = {

@@ -2918,17 +2918,19 @@
     args = c(list(
       list(name = "vars", label = "Pregunta", tipo_input = "variables_list", grupo = "datos",
            descripcion = "La pregunta que se compara. Con un solo público van varias preguntas, una por panel."),
-      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+      list(name = "corte", label = "Respuestas que suman", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que suman el porcentaje, las mismas de Mediciones anteriores."),
-      list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
+      list(name = "corte_etiqueta", label = "Nombre de la suma en el pie", tipo_input = "string", grupo = "datos"),
       list(name = "espacios_vacios", label = "Espacio de las mediciones sin cifra", tipo_input = "bool", grupo = "datos", default = TRUE,
            descripcion = "Apagado, la medición que ningún público tiene no ocupa lugar."),
       list(name = "casos_medicion", label = "Casos de cada medición", tipo_input = "bool", grupo = "datos", default = FALSE,
            descripcion = "Los casos van bajo cada año, en lugar de los de la medición actual bajo el público."),
       list(name = "nota_mediciones", label = "Nota sobre las mediciones", tipo_input = "bool", grupo = "textos", default = TRUE,
-           descripcion = "El pie dice qué medición no se compara y la causa registrada."),
+           descripcion = "El pie dice los casos de cada medición, cuál no se compara y la causa registrada."),
       list(name = "texto_nota", label = "Texto de la nota", tipo_input = "string", grupo = "textos",
-           descripcion = "Reemplaza la nota del pie. Vacío: la causa registrada."),
+           descripcion = "Reemplaza la nota del pie. Vacío: los casos y la causa registrada."),
+      list(name = "rotulo_panel", label = "Encabezado del panel", tipo_input = "string", grupo = "textos",
+           descripcion = "Solo con un público. Vacío: el nombre del público, y ninguno si es el total del estudio."),
       list(name = "texto_sin_dato", label = "Texto donde falta la cifra", tipo_input = "string", grupo = "textos", descripcion = "Vacío: Sin dato."),
       list(name = "texto_no_compara", label = "Texto donde no se compara", tipo_input = "string", grupo = "textos", descripcion = "Vacío: No se compara.")
     ), Filter(function(a) !identical(a$name, "filtros"), .args_graf_comunes()))

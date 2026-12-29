@@ -149,6 +149,12 @@ export function MedicionesAnteriores() {
               {codigos.length > 0 && !vista.anteriores.length && (
                 <p className="pulso-salida-nota">Todavía no hay mediciones anteriores.</p>
               )}
+              {vista.publicos.length === 1 && (
+                <p className="pulso-mediciones-un-publico">
+                  <span>El estudio va como un solo público.</span>
+                  <PulsoButton variant="link" size="sm" className="pulso-mediciones-registrar" onClick={() => navigate({ pathname, search: conNivel(search, "foco", "compara") })}>Separar por grupos</PulsoButton>
+                </p>
+              )}
               {hayAnteriores && <TextosPorMedicion vista={vista} pregunta={q} actual={candidata} onDetalle={setDetalle} />}
               {avisos.map(({ m, e }) => (
                 <div key={m.id} className="pulso-mediciones-aviso" data-estado={e.estado} role="note">

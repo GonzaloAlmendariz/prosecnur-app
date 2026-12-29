@@ -55,6 +55,9 @@ público admite varias preguntas, una por panel. La medición actual va en azul 
 no hay cifra se conserva el lugar, con "Sin dato" o "No se compara". Los textos se editan o se quitan. El gráfico no
 escribe diferencias entre años ni conclusiones.
 
+Los casos de cada medición van en el pie. Con varios paneles el pie dice a qué medición corresponde el N de cada uno. Un
+solo panel no lleva encabezado si es el total del estudio.
+
 Sale con piezas nativas en PowerPoint y como imagen en Word, donde la nota va bajo la figura.
 
 ### 6. Sirve para cualquier estudio que se repite

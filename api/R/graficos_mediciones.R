@@ -406,7 +406,7 @@
     codigos <- .radar_mb_codigos(q$corte)
     c(q, list(existe = !is.null(preg[[q$variable]]), actuales = I(lapply(claves, function(k) {
       r <- if (length(codigos)) .med_actual(preg[[q$variable]], pubs[[match(k, claves)]], datos[[k]], codigos, 0L) else list(valor = NA_real_, n = 0L)
-      list(publico = k, valor = if (is.finite(r$valor)) r$valor else NULL, n = r$n)
+      list(publico = k, valor = if (is.finite(r$valor)) .pulso_round_half_up(r$valor, 0) else NULL, n = r$n)
     }))))
   })
   anteriores <- lapply(med$anteriores %||% list(), function(a) {
@@ -418,7 +418,7 @@
     a$leidas <- I(lapply(Filter(function(c_) length(c_$opciones), a$cifras), function(c_) {
       q <- Filter(function(q) identical(q$id, c_$pregunta), med$preguntas)[[1]]
       v <- .med_valor_guardado(c_, q$corte, 0L)
-      list(pregunta = c_$pregunta, publico = c_$publico, valor = if (is.finite(v)) v else NULL)
+      list(pregunta = c_$pregunta, publico = c_$publico, valor = if (is.finite(v)) .pulso_round_half_up(v, 0) else NULL)
     }))
     # Cifras de un público que el informe ya no compara (cambió la variable o la base): se conservan y se dice.
     a$sin_publico <- sum(!vapply(a$cifras, `[[`, "", "publico") %in% claves)
@@ -502,7 +502,7 @@
                                                 estado = if (is.finite(r$valor)) "cifra" else "sin_dato", stringsAsFactors = FALSE)
       s <- do.call(rbind, suyas)
       if (!any(s$estado == "cifra")) next   # una pregunta que ese público no responde no ocupa un panel vacío
-      filas[[length(filas) + 1L]] <- cbind(data.frame(item = v, rotulo = rotulo, clave = pu$clave, publico = pu$rotulo, stringsAsFactors = FALSE), s)
+      filas[[length(filas) + 1L]] <- cbind(data.frame(item = v, rotulo = rotulo, clave = pu$clave, publico = pu$rotulo, total = isTRUE(pu$total) || (!nzchar(pu$variable) && length(pubs) == 1L), stringsAsFactors = FALSE), s)
     }
   }
   if (!length(filas)) stop_api(400, "E_MEDICIONES_SIN_DATOS", "Ningún público tiene respuestas en estas preguntas.")

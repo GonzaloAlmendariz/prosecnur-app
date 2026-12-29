@@ -49,7 +49,8 @@
 .pulso-mediciones-comparadas :is(dt, dd) { margin: 0; padding: var(--pulso-space-2) var(--pulso-space-4) var(--pulso-space-2) 0; border-top: 1px solid var(--pulso-border); }
 .pulso-mediciones-comparadas dt { font-weight: var(--pulso-weight-semibold); }
 .pulso-mediciones-comparadas small { display: block; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.pulso-mediciones-comparadas .pulso-mediciones-registrar { min-height: 0; padding: 0; }
+.pulso-mediciones-un-publico { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+:is(.pulso-mediciones-comparadas, .pulso-mediciones-un-publico) .pulso-mediciones-registrar { min-height: 0; padding: 0; }
 
 /* Diálogos */
 .pulso-mediciones-detalle-pregunta { align-items: start; }
