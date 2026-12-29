@@ -1,0 +1,104 @@
+/* Informe, Mediciones anteriores: lista de preguntas y tabla de públicos por medición. Solo tokens de app/. */
+
+.pulso-mediciones-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
+
+.pulso-mediciones-rejilla { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--pulso-space-6); align-items: start; }
+.pulso-mediciones-selector { display: none; }
+
+.pulso-mediciones-pregunta { display: grid; gap: var(--pulso-space-4); min-width: 0; }
+.pulso-mediciones-pregunta > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--pulso-space-3) var(--pulso-space-5); }
+.pulso-mediciones-pregunta > header h3 { flex: 1 1 240px; min-width: 0; margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); line-height: 1.4; }
+.pulso-mediciones-pregunta > header .pulso-mediciones-acciones { flex-wrap: nowrap; }
+
+.pulso-mediciones-respuestas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
+.pulso-mediciones-respuestas > span:first-child { flex-basis: 100%; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); }
+
+.pulso-mediciones-tabla-marco { min-width: 0; overflow-x: auto; }
+.pulso-mediciones-tabla { width: 100%; border-collapse: collapse; font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; }
+.pulso-mediciones-tabla th,
+.pulso-mediciones-tabla td { padding: var(--pulso-space-2) var(--pulso-space-1); text-align: center; vertical-align: top; }
+.pulso-mediciones-tabla tbody :is(th, td) { border-top: 1px solid var(--pulso-border); }
+.pulso-mediciones-tabla th:first-child { position: sticky; left: 0; z-index: 1; min-width: 148px; padding-left: 0; background: var(--pulso-surface); text-align: left; }
+.pulso-mediciones-tabla thead th { min-width: 92px; font-weight: var(--pulso-weight-semibold); }
+.pulso-mediciones-tabla tbody th { font-weight: var(--pulso-weight-medium); padding-top: var(--pulso-space-3); }
+.pulso-mediciones-tabla small { display: block; margin-top: 2px; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-type-caption-weight); white-space: nowrap; }
+.pulso-mediciones-tabla td .pulso-input { display: block; width: 72px; margin-inline: auto; text-align: center; }
+.pulso-mediciones-tabla td .pulso-input.is-fuera { color: var(--pulso-text-soft); text-decoration: line-through; }
+/* La medición actual queda a la vista aunque haya más años que los que caben. */
+.pulso-mediciones-tabla .is-actual { position: sticky; right: 0; z-index: 1; border-left: 1px solid var(--pulso-border); background: var(--pulso-surface-2); }
+.pulso-mediciones-tabla td.is-actual strong { display: block; line-height: 30px; font-weight: var(--pulso-weight-semibold); }
+.pulso-mediciones-tabla .pulso-mediciones-nombre { display: block; width: 88px; margin-inline: auto; text-align: center; font-weight: var(--pulso-weight-semibold); }
+.pulso-mediciones-tabla tr.is-oculto td:not(.is-actual) { opacity: 0.6; }
+
+.pulso-mediciones-medicion { display: inline-flex; align-items: center; justify-content: center; gap: var(--pulso-space-1); min-height: 30px; padding: 0 var(--pulso-space-2); border: 0; border-radius: var(--pulso-radius-chip); background: transparent; color: var(--pulso-text); font: inherit; cursor: pointer; }
+.pulso-mediciones-medicion:hover { background: var(--module-accent-soft, var(--pulso-surface-2)); }
+.pulso-mediciones-medicion:focus-visible { outline: 2px solid var(--module-accent, var(--pulso-primary)); outline-offset: 1px; }
+.pulso-mediciones-medicion svg { color: var(--pulso-text-soft); }
+
+.pulso-mediciones-estado { display: inline-block; margin-top: var(--pulso-space-1); padding: 1px var(--pulso-space-2); border-radius: var(--pulso-radius-chip); background: var(--pulso-surface-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); white-space: nowrap; }
+.pulso-mediciones-estado[data-estado="comparable"] { background: var(--pulso-success-bg); color: var(--pulso-success-fg); }
+.pulso-mediciones-estado[data-estado="revisar"],
+.pulso-mediciones-estado[data-estado="no_comparable"] { background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); }
+
+.pulso-mediciones-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2) var(--pulso-space-5); padding: var(--pulso-space-3) var(--pulso-space-4); border-radius: var(--pulso-radius-card); background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); line-height: 1.45; }
+.pulso-mediciones-aviso > p { flex: 1 1 260px; margin: 0; }
+
+/* Cómo se preguntó en cada medición */
+.pulso-mediciones-comparadas h4 { margin: 0 0 var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-mediciones-comparadas dl { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); margin: 0; font-size: var(--pulso-type-body-size); line-height: 1.45; }
+.pulso-mediciones-comparadas :is(dt, dd) { margin: 0; padding: var(--pulso-space-2) var(--pulso-space-4) var(--pulso-space-2) 0; border-top: 1px solid var(--pulso-border); }
+.pulso-mediciones-comparadas dt { font-weight: var(--pulso-weight-semibold); }
+.pulso-mediciones-comparadas small { display: block; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.pulso-mediciones-comparadas .pulso-mediciones-registrar { min-height: 0; padding: 0; }
+
+/* Diálogos */
+.pulso-mediciones-detalle-pregunta { align-items: start; }
+.pulso-mediciones-elegir,
+.pulso-mediciones-pegar,
+.pulso-mediciones-detalle,
+.pulso-mediciones-agregar { display: grid; gap: var(--pulso-space-4); align-content: start; }
+.pulso-mediciones-elegir ul { margin: 0; padding: 0; list-style: none; }
+.pulso-mediciones-elegir li { padding: var(--pulso-space-3) 0; }
+.pulso-mediciones-elegir li + li { box-shadow: inset 0 1px 0 var(--pulso-border); }
+.pulso-mediciones-pegar { gap: var(--pulso-space-2); }
+.pulso-mediciones-pegar > label { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); }
+.pulso-mediciones-pegar > textarea { width: 100%; height: auto; padding: var(--pulso-space-3); resize: vertical; tab-size: 18; font-variant-numeric: tabular-nums; }
+.pulso-mediciones-detalle h3 { margin: var(--pulso-space-2) 0 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); line-height: 1.4; }
+.pulso-mediciones-detalle-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--pulso-space-3); }
+.pulso-mediciones-casos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--pulso-space-3); margin: 0; padding: 0; border: 0; }
+.pulso-mediciones-casos legend { margin-bottom: var(--pulso-space-2); padding: 0; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+
+.pulso-mediciones-agregar-nombre { max-width: 220px; }
+.pulso-mediciones-origen { display: grid; gap: var(--pulso-space-5); }
+.pulso-mediciones-origen h3 { margin: 0 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-mediciones-origen ul { margin: 0; padding: 0; list-style: none; }
+.pulso-mediciones-origen li + li { box-shadow: inset 0 1px 0 var(--pulso-border); }
+.pulso-mediciones-origen li button { display: flex; align-items: center; justify-content: flex-start; gap: var(--pulso-space-3); width: 100%; min-height: 54px; padding: var(--pulso-space-2) var(--pulso-space-3); border: 0; border-radius: var(--pulso-radius-chip); background: transparent; color: var(--pulso-text); font: inherit; text-align: left; cursor: pointer; }
+.pulso-mediciones-origen li button:hover { background: var(--module-accent-soft, var(--pulso-surface-2)); }
+.pulso-mediciones-origen li button:focus-visible { outline: 2px solid var(--module-accent, var(--pulso-primary)); outline-offset: -2px; }
+.pulso-mediciones-origen li button > span:first-child { display: inline-flex; color: var(--module-accent, var(--pulso-primary)); }
+.pulso-mediciones-origen li button > span:last-child { display: grid; min-width: 0; }
+.pulso-mediciones-origen b { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); overflow-wrap: anywhere; }
+.pulso-mediciones-origen small { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.pulso-mediciones-origen form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--pulso-space-3); }
+
+.pulso-mediciones-emparejar { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: var(--pulso-space-5); align-items: start; }
+.pulso-mediciones-emparejar > section { display: grid; gap: var(--pulso-space-4); min-width: 0; }
+.pulso-mediciones-textos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--pulso-space-4); margin: 0; }
+.pulso-mediciones-textos dt { margin-bottom: var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
+.pulso-mediciones-textos dd { margin: 0; font-size: var(--pulso-type-body-size); line-height: 1.45; }
+.pulso-mediciones-sin-par { color: var(--pulso-text-soft); }
+
+/* Angosto: la lista de preguntas pasa a un selector y la tabla usa todo el ancho. */
+@media (max-width: 1280px) {
+  .pulso-mediciones-rejilla { grid-template-columns: minmax(0, 1fr); gap: var(--pulso-space-4); }
+  .pulso-mediciones-lista { display: none; }
+  .pulso-mediciones-selector { display: block; flex: 1 1 200px; min-width: 0; }
+  .pulso-mediciones-respuestas > span:first-child { flex-basis: auto; }
+  .pulso-mediciones-pregunta > header { align-items: center; }
+  .pulso-mediciones-pregunta > header h3 { display: none; }
+}
+@media (max-width: 760px) {
+  .pulso-mediciones-emparejar,
+  .pulso-mediciones-textos { grid-template-columns: minmax(0, 1fr); }
+}
