@@ -121,6 +121,13 @@ describe("escena conceptual", () => {
     expect(Math.min(...x)).toBeCloseTo(731 * 0.36, 0);
   });
 
+  it("con todos los rótulos cortos empiezan en el inicio corto; uno largo las devuelve al común", () => {
+    const x = (rotulos: string[]) => Math.min(...escenaConcepto(entrada(normalizarDibujo({ forma: "barras", orientacion: "barras", tope: 1, inicio: 0.36, inicio_corto: 0.24,
+      filas: rotulos.map((rotulo) => ({ rotulo, v: 0.5, cifra: "50%", color: null })) }))).flatMap((p) => (p.tipo === "datos" ? p.rects.map((r) => r.x) : [])));
+    expect(x(["Agua", "Grupos de WhatsApp"])).toBeCloseTo(731 * 0.24, 0);
+    expect(x(["Agua", "Página web del establecimiento de salud"])).toBeCloseTo(731 * 0.36, 0);
+  });
+
   it("las cifras salen con el texto del motor y las filas que no caben se cuentan", () => {
     const p = dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.barras))));
     expect(p).toEqual(expect.arrayContaining(["40%", "37%", "34%", "31%", "28%", "25%", "y 3 opciones más"]));

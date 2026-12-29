@@ -41,7 +41,7 @@
   x0 <- caja$x0 %||% (g_("margen_izq") + .LAM_SANGRIA_TXT); x1 <- caja$x1 %||% (g_("ancho") - g_("margen_der"))
   w_box <- if (!con_box) 0 else max(.lam_ancho_tinta(.lam_rotulo_box(espec$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX), .std_pt("rotulo_top_two_box"), TRUE), 1) + 0.25
   # En la lámina entera, la columna del inicio común de los gráficos (lamina_inicio.R).
-  wlab <- if (is.null(caja)) .lam_inicio_columna(max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3, x0)$w else
+  wlab <- if (is.null(caja)) .lam_inicio_columna(max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3, x0, 0.12, rotulos = rot, pt = pt)$w else
     min(E$columna_max * (x1 - x0), max(E$columna_min, max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3))
   h_txt <- if (nzchar(texto)) .lam_alto_txt(texto, x1 - g_("margen_izq"), E$texto_pt, TRUE) else 0
   y0 <- g_("zona_datos_y0") + (if (h_txt > 0) max(E$alto_texto, h_txt + 0.15 + (if (isTRUE(espec$mostrar_respuestas)) 0.26 else 0)) else 0.1); y1 <- g_("contenido_y1") - 0.05

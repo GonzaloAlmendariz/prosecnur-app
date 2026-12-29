@@ -36,7 +36,7 @@
 #
 # Cada dibujo suma, si la lámina lleva un solo gráfico: `laminas` (en cuántas sale), `base` (el pie que escribe el motor),
 # `subtitulo` (el que pone el gráfico si la lámina no trae uno) y `con_pregunta` (la lámina escribe su pregunta).
-# También `inicio` (dónde empieza el gráfico, de 0 a 1) y, en las barras, `dentro` (la cifra va dentro si cabe) y `aviso`.
+# También `inicio` (dónde empieza el gráfico, de 0 a 1), `inicio_corto` (dónde, si todos sus rótulos entran en una línea) y, en las barras, `dentro` (la cifra va dentro si cabe) y `aviso`.
 # Con varios gráficos lo dice `.maqueta_composicion()`, que se pide aparte porque compone la lámina entera.
 
 .MAQUETA_PALABRAS <- 28L
@@ -410,7 +410,7 @@
 
 #' Dónde empieza el gráfico, como parte del ancho útil de la lámina (lamina_inicio.R)
 #' @keywords internal
-.maqueta_inicio <- function() .mq_n((.lam_inicio_pasos()[1] - .std_geom("margen_izq")) / (.std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")))
+.maqueta_inicio <- function(x = .lam_inicio_x()) .mq_n(if (is.null(x)) NA_real_ else (x - .std_geom("margen_izq")) / (.std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")))
 
 #' Un gráfico de la lámina leído como dibujo conceptual
 #' @keywords internal
@@ -418,7 +418,7 @@
   r <- .maqueta_render(ctx, g, presets)
   if (!is.null(r$ausente)) return(r$ausente)
   e <- .maqueta_espec(r$p, r$el)
-  c(.maqueta_dibujo(e, r$el), list(inicio = if (identical(ctx$slide$tipo, "p_slide_1_grafico")) .maqueta_inicio() else NA_real_, laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(attr(r$p, "pulso_pie", exact = TRUE)), subtitulo = .mq_t(e$subtitulo)))
+  c(.maqueta_dibujo(e, r$el), list(inicio = if (identical(ctx$slide$tipo, "p_slide_1_grafico")) .maqueta_inicio() else NA_real_, inicio_corto = .maqueta_inicio(.lam_inicio_corto()), laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(attr(r$p, "pulso_pie", exact = TRUE)), subtitulo = .mq_t(e$subtitulo)))
 }
 
 #' En cuántas láminas sale un gráfico solo, con el mismo reparto que lo compone
@@ -470,7 +470,7 @@
   forma <- grep('name="Base lamina"', regmatches(xml, gregexpr("(?s)<p:sp>.*?</p:sp>", xml, perl = TRUE))[[1]], fixed = TRUE, value = TRUE)
   base <- if (length(forma)) regmatches(forma[1], gregexpr("(?<=<a:t>)[^<]*", forma[1], perl = TRUE))[[1]] else ""
   base <- gsub("&amp;", "&", gsub("&gt;", ">", gsub("&lt;", "<", paste(base, collapse = ""), fixed = TRUE), fixed = TRUE), fixed = TRUE)
-  lista <- if (!is.null(oye$espec)) c(.mq_series(oye$espec), list(inicio = .maqueta_inicio())) else NA
+  lista <- if (!is.null(oye$espec)) c(.mq_series(oye$espec), list(inicio = .maqueta_inicio(), inicio_corto = .maqueta_inicio(.lam_inicio_corto()))) else NA
   list(ok = TRUE, laminas = max(1L, length(laminas)), base = .mq_t(base), lista = lista)
 }
 

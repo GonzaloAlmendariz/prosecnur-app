@@ -56,8 +56,8 @@ export type DibujoPartes = { forma: "partes"; apiladas: boolean; partes: { titul
 /** `sin_dibujo`: su tipo no tiene dibujo conceptual; `sin_datos`: el motor lo dejaría en blanco; `error`: falló su cálculo. */
 export type DibujoAusente = { forma: "sin_dibujo" | "sin_datos" | "error" };
 /** Lo que la lámina hace con un gráfico que va solo: en cuántas láminas sale, su pie, su subtítulo propio y si escribe la pregunta. */
-/** `inicio`: dónde empieza el gráfico, como parte del ancho útil (0 a 1). */
-export type EnLaLamina = { inicio?: number; laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
+/** `inicio`: dónde empieza el gráfico, como parte del ancho útil (0 a 1). `inicioCorto`: dónde, si todos sus rótulos entran en una línea. */
+export type EnLaLamina = { inicio?: number; inicioCorto?: number; laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
 export type DibujoMaqueta = EnLaLamina & (
   | DibujoEscala | DibujoDivergente | DibujoBarras | DibujoTorta | DibujoCalor | DibujoCuadrantes | DibujoBrecha | DibujoSerie | DibujoRadar
   | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoPaneles | DibujoPendiente | DibujoPuntos | DibujoCifra | DibujoPartes | DibujoAusente);
@@ -82,9 +82,9 @@ const AUSENTE: DibujoAusente = { forma: "sin_dibujo" };
 const conFilas = <T extends DibujoMaqueta>(d: T, n: number): DibujoMaqueta => (n > 0 ? d : { forma: "sin_datos" });
 
 export function normalizarDibujo(raw: unknown): DibujoMaqueta {
-  const r = obj(raw), laminas = numero(r.laminas), base = texto(r.base), subtitulo = texto(r.subtitulo), inicio = numero(r.inicio);
+  const r = obj(raw), laminas = numero(r.laminas), base = texto(r.base), subtitulo = texto(r.subtitulo), inicio = numero(r.inicio), corto = numero(r.inicio_corto);
   return {
-    ...normalizarForma(r), ...(inicio !== null && inicio > 0.1 && inicio < 0.7 ? { inicio } : {}), ...(laminas !== null && laminas > 1 ? { laminas } : {}), ...(base ? { base } : {}), ...(subtitulo ? { subtitulo } : {}),
+    ...normalizarForma(r), ...(inicio !== null && inicio > 0.1 && inicio < 0.7 ? { inicio, ...(corto !== null && corto > 0.1 && corto < inicio ? { inicioCorto: corto } : {}) } : {}), ...(laminas !== null && laminas > 1 ? { laminas } : {}), ...(base ? { base } : {}), ...(subtitulo ? { subtitulo } : {}),
     ...(uno(r.con_pregunta) === true ? { conPregunta: true } : {}),
   };
 }

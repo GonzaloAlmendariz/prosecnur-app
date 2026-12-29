@@ -26,7 +26,7 @@ paths:
 - En tortas y donas el porcentaje va grande sobre la figura y la leyenda lleva solo la categoría. Los casos bajo cada una ("150 de 178 egresados") van apagados de fábrica y se encienden en el panel del gráfico. Una categoría en 0 % conserva su cifra.
 - En líneas por nivel, la leyenda va abajo y el gráfico usa todo el ancho.
 - El gráfico empieza en el margen de la lámina, también si lleva una tabla debajo: la tabla se acomoda al gráfico. En una línea, la primera y la última medición van cerca de los bordes.
-- Todos los gráficos empiezan en el mismo lugar de una lámina a otra y ocupan todo el ancho a su derecha. Solo un rótulo que no entra lo corre, a un escalón fijo. La columna sale de `.lam_inicio_columna()` (ADR 0172).
+- Todos los gráficos empiezan en el mismo lugar de una lámina a otra y ocupan todo el ancho a su derecha. Hay dos inicios: el corto, si todos los rótulos entran en una línea ("Agua", "Grupos de mensajería"), y el común. Solo un rótulo que no entra corre el común, a un escalón fijo. La columna sale de `.lam_inicio_columna()` o `.lam_inicio_pasos()`, con los rótulos del gráfico entero (ADR 0172).
 - El porcentaje de una barra va dentro de ella y sale solo si no entra. Las barras agrupadas no llevan tabla de fábrica.
 - Una lista ordenada va en barras. Las líneas y círculos son para mostrar diferencias entre grupos.
 - Marcar diferencias, resaltar un público y atenuar grupos con pocos casos son opciones apagadas de fábrica. Lo que el motor rotula es neutro y se edita o se quita desde el panel.

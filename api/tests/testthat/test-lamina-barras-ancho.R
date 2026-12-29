@@ -42,7 +42,7 @@ test_that("con el eje libre la mayor mide 80-87 % del área de barras y el bloqu
   k <- which.max(b$w)
   expect_lte(cf$x[k] + cf$w[k], b$x[k] + b$w[k] + 0.06)   # la cifra de la mayor va dentro de su barra (2026-12-29)
   expect_lte(cf$x[k] + cf$w[k], u$x0 + u$ancho + 1e-6)
-  expect_equal(unique(round(b$x, 3)), 5.2)               # rótulos cortos: la barra no se mueve del inicio común
+  expect_equal(unique(round(b$x, 3)), 3.6)               # rótulos cortos: el inicio corto (lamina_inicio.R)
   expect_identical(cf$txt, c("45.2%", "22.5%", "16.5%", "10.9%", "3%", "2%"))   # cifras y orden sin tocar
 })
 

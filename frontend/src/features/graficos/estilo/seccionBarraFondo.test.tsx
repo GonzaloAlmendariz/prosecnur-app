@@ -10,7 +10,7 @@ describe("Barras de los gráficos del informe", () => {
     const html = renderToStaticMarkup(<SeccionBarraFondo estilo={{}} onCambiar={() => {}} />);
     expect(html).toContain("Dentro de la barra");
     expect(html).toContain("Inicio de los gráficos (cm)");
-    expect(html).toContain('placeholder="13.2"');
+    expect(html).toContain('placeholder="9.1 o 13.2"');
   });
   it("guarda el inicio, también si el motor lo devuelve como número, y restablecer la portada lo conserva", () => {
     expect(leerFormatoInforme({ formato_informe: { inicio_grafico: 12 } } as never).inicio_grafico).toBe("12");

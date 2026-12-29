@@ -21,6 +21,11 @@ El gráfico empieza donde empieza la barra de escala y ocupa todo el ancho a su 
 informe entero en Formato. La única excepción es un rótulo que no entra: pasa a uno de dos escalones fijos, iguales para todos
 los tipos de lámina. Un tipo nuevo toma su columna de `.lam_inicio_columna()` y no fija la suya.
 
+Con rótulos cortos, como "Agua" o "Grupos de mensajería", ese lugar dejaba un tercio de la lámina vacío. Gonzalo pidió, al ver
+los ejemplos, un inicio más a la izquierda para esos gráficos. Es uno solo, a 9.1 cm del borde, y se usa cuando todos los
+rótulos del gráfico entran en una línea. En una lámina con un gráfico sobre otro, se usa si los dos son de rótulos cortos. Si el
+informe elige su inicio en Formato, ese vale para todos.
+
 ### 2. Cifra dentro de la barra
 
 La cifra va dentro de su barra, junto al extremo, y sale solo cuando no entra a lo largo o a lo alto. El informe puede pedirla

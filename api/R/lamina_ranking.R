@@ -24,7 +24,7 @@
   g_ <- .std_geom; lk <- .std_geom("likert")
   ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der"); k <- length(rotulos)
   x_rot <- ml + 0.46; fin_barra <- lk$x_barra + lk$ancho_barra
-  x_barra <- lk$x_barra
+  x_barra <- if (.lam_inicio_es_corto(rotulos, 12, TRUE, x_rot, 0.45)) .lam_inicio_corto() else lk$x_barra
   w_rot <- x_barra - 0.25 - x_rot
   y0 <- g_("zona_datos_y0") + 0.38; y1 <- g_("leyenda_y") - 0.18
   fl <- min(0.74, (y1 - y0) / max(1L, k))

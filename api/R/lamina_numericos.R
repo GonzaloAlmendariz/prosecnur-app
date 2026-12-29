@@ -99,7 +99,7 @@
   paso <- .lam_paso_guias(lo, hi)
   if (paso >= 5) { lo <- floor(lo / paso) * paso; hi <- ceiling(hi / paso) * paso; paso <- .lam_paso_guias(lo, hi) }
   wr <- .lam_num_ancho_rotulo((espec$todo %||% G)$rotulo, 1.75, 12)   # rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
-  xl <- .lam_inicio_eje(ml + wr + 0.15, W - mr - 1.7); wr <- xl - ml - 0.15; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
+  xl <- .lam_inicio_eje(ml + wr + 0.15, W - mr - 1.7, rotulos = (espec$todo %||% G)$rotulo, pt = 12, bold = TRUE); wr <- xl - ml - 0.15; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
@@ -168,7 +168,7 @@
   if (dom[1] <= lo && (lo - paso >= 0 || dom[1] < 0)) lo <- lo - paso
   dn <- if (isTRUE(espec$denso)) .lam_numericos_denso(espec)   # muchos grupos: filas juntas (lamina_numericos_muchos.R)
   wr <- dn$w %||% .lam_num_ancho_rotulo((espec$todo %||% espec)$rotulos, 2.05, 13)   # al cuerpo mayor que puede tocarle; rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
-  xl <- .lam_inicio_eje(ml + wr + 0.15, W - mr - 1.8); wr <- xl - ml - 0.15; wl <- W - mr - xl - 1.8
+  xl <- .lam_inicio_eje(ml + wr + 0.15, W - mr - 1.8, rotulos = (espec$todo %||% espec)$rotulos, pt = 13, bold = TRUE); wr <- xl - ml - 0.15; wl <- W - mr - xl - 1.8
   # Si el mínimo sigue en el borde (el eje no baja de cero), el eje se corre a la derecha lo que mide ese número, que
   # así se escribe a su costado como los demás en vez de subirse encima de la barra.
   if (dom[1] <= lo) { corre <- .lam_ancho_tinta(.lam_num(lo), 10.5) + 0.3; xl <- xl + corre; wl <- wl - corre }
@@ -252,7 +252,7 @@
   dn <- if (isTRUE(espec$denso)) .lam_numericos_denso(espec)   # muchas filas: juntas, con la columna más ancha (lamina_numericos_muchos.R)
   if (!is.null(dn)) con_n <- FALSE else espec$rotulos <- .lam_pesas_rotulos(espec$rotulos, con_dif, avisar = TRUE)   # R3: completos; recorte con aviso sólo si no caben en 3 líneas
   wrot0 <- dn$w %||% .lam_pesas_ancho_rotulo(if (is.null(espec$todo)) espec$rotulos else .lam_pesas_rotulos(espec$todo$rotulos, con_dif), con_dif); if (!is.finite(wrot0)) wrot0 <- if (con_dif) 2.8 else 2.2   # L10-1
-  xl <- .lam_inicio_eje(ml + wrot0 + 0.2, x_der - (if (con_dif) 2.4 else 1.0)); wrot0 <- xl - ml - 0.2; wl <- x_der - xl - (if (con_dif) 2.4 else 1.0)
+  xl <- .lam_inicio_eje(ml + wrot0 + 0.2, x_der - (if (con_dif) 2.4 else 1.0), rotulos = (espec$todo %||% espec)$rotulos, pt = 13, bold = TRUE); wrot0 <- xl - ml - 0.2; wl <- x_der - xl - (if (con_dif) 2.4 else 1.0)
   yb <- yt + 0.75; fila <- (yf - yb - 0.6) / k
   tp <- .lam_pesas_tabla_alinear(tp, yb, fila)   # la tabla al costado ocupa el alto del gráfico, fila con fila (lamina_tabla_costado.R)
   lo <- espec$eje[["lo"]]; hi <- espec$eje[["hi"]]; paso <- espec$eje[["paso"]]

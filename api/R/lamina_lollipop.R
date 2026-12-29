@@ -63,7 +63,8 @@
   # Con los casos de cada público (`n_rotulo`), el nombre va solo y ellos en su propia letra (lamina_rotulo_casos.R).
   nom <- espec$nombres %||% lab; casos <- if (is.null(espec$n_rotulo)) rep("", k) else .lam_n_texto(espec$n_rotulo)
   debajo <- espec$casos_debajo %||% .lam_lollipop_casos_debajo(espec, pt)
-  wl <- .lam_lollipop_columna(espec$rotulos_todos %||% .lam_lollipop_textos(espec, debajo), pt); xs <- .lam_inicio_eje(ml + wl + 0.25, W - mr - 0.7); wl <- xs - ml - 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
+  rot_todos <- espec$rotulos_todos %||% .lam_lollipop_textos(espec, debajo); wl <- .lam_lollipop_columna(rot_todos, pt)
+  xs <- .lam_inicio_eje(ml + wl + 0.25, W - mr - 0.7, rotulos = rot_todos, pt = pt, bold = TRUE); wl <- xs - ml - 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
   esc <- max(10, ceiling(max(pc, (espec$tope_largo %||% 0) * 100) / 10) * 10)   # repartido, el eje es el mismo en todas las láminas
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)

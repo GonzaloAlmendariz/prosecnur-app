@@ -54,6 +54,8 @@ export class Trazador {
   filete = false;
   /** Dónde empieza el gráfico, como parte del ancho (lamina_inicio.R): el mismo en todas las láminas de un gráfico. */
   inicio: number | null = null;
+  /** Dónde empieza si todos sus rótulos entran ahí en una línea. */
+  inicioCorto: number | null = null;
   constructor(readonly familia: string, readonly maxFilas: number = MAX_FILAS) {}
 
   zona(fila: string, c: Caja): void { this.piezas.push({ tipo: "zona", fila, ...c }); }

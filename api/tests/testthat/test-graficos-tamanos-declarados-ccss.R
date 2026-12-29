@@ -74,8 +74,8 @@ test_that("2: los grupos de la apilada nativa quedan junto a sus barras y `canva
     c(prem = min(prem$x), barra = min(seg$x))
   }
   auto <- arranque(list())
-  # Desde el 2026-12-29 la barra empieza donde la de todas las láminas y el rótulo ocupa la columna de su izquierda.
-  expect_equal(auto[["barra"]], .lam_inicio_x(), tolerance = 0.02)
+  # Desde el 2026-12-29 la barra empieza donde la de todas las láminas de rótulos cortos ("Nivel 1").
+  expect_equal(auto[["barra"]], .lam_inicio_corto(), tolerance = 0.02)
   ancha <- arranque(list(canvas_w_etiquetas = 0.45)); angosta <- arranque(list(canvas_w_etiquetas = 0.30))
   expect_gt(ancha[["barra"]] - angosta[["barra"]], 1.5)
 })
