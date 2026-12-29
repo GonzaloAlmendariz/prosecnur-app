@@ -451,14 +451,15 @@
 
 #' Resultado por medición, público y pregunta de un gráfico
 #'
-#' @param variables Preguntas del gráfico. @param corte Respuestas que se suman.
+#' @param variables Preguntas del gráfico. @param corte Respuestas que se suman. @param bases Bases cuyos públicos llevan panel; vacío, todas.
 #' @return data.frame con `item`, `rotulo`, `clave`, `publico`, `medicion`, `actual`, `valor` (0 a 100), `n` y `estado`
 #'   ("cifra", "sin_dato" o "no_se_compara").
 #' @keywords internal
-.med_tabla <- function(variables, corte, sources, informe, decimales = 0L) {
+.med_tabla <- function(variables, corte, sources, informe, decimales = 0L, bases = NULL) {
   med <- informe$mediciones; codigos <- .radar_mb_codigos(corte)
   fuera <- .med_bases_anteriores(med)
   pubs <- Filter(function(p) .med_publico_visible(p, med), .med_publicos(sources, informe$publicos, fuera, if (length(informe$edicion)) 1L else 2L))
+  if (length(bases)) pubs <- Filter(function(p) p$base %in% bases, pubs)
   preg <- .med_preguntas(sources, fuera)
   if (!length(med$anteriores)) {
     stop_api(400, "E_MEDICIONES_SIN_DATOS", "El informe no tiene mediciones anteriores: se agregan en Informe, Mediciones anteriores.")
@@ -502,7 +503,7 @@
                                                 estado = if (is.finite(r$valor)) "cifra" else "sin_dato", stringsAsFactors = FALSE)
       s <- do.call(rbind, suyas)
       if (!any(s$estado == "cifra")) next   # una pregunta que ese público no responde no ocupa un panel vacío
-      filas[[length(filas) + 1L]] <- cbind(data.frame(item = v, rotulo = rotulo, clave = pu$clave, publico = pu$rotulo, total = isTRUE(pu$total) || (!nzchar(pu$variable) && length(pubs) == 1L), stringsAsFactors = FALSE), s)
+      filas[[length(filas) + 1L]] <- cbind(data.frame(item = v, rotulo = rotulo, clave = pu$clave, publico = pu$rotulo, total = isTRUE(pu$total) || (!nzchar(pu$variable) && length(setdiff(names(sources$data_sources), fuera)) == 1L), stringsAsFactors = FALSE), s)
     }
   }
   if (!length(filas)) stop_api(400, "E_MEDICIONES_SIN_DATOS", "Ningún público tiene respuestas en estas preguntas.")

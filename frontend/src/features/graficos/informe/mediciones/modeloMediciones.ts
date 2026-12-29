@@ -193,6 +193,6 @@ export function conPegado(med: Mediciones, pregunta: string, p: Pegado): Medicio
 
 /** La lámina de una pregunta comparada: el tipo "Resultado por medición" con sus respuestas ya elegidas. */
 export function laminaDe(p: PreguntaElegible, corte: string, variasBases: boolean): Record<string, unknown> {
-  const ref = variasBases && p.bases[0] ? `${p.bases[0]}$${p.variable}` : p.variable;
-  return { titulo: p.rotulo, grafico: { graficador: "p_sintesis_anios", args: { vars: [ref], corte } } };
+  const vars = variasBases && p.bases.length ? p.bases.map((b) => `${b}$${p.variable}`) : [p.variable];
+  return { titulo: p.rotulo, grafico: { graficador: "p_sintesis_anios", args: { vars, corte } } };
 }

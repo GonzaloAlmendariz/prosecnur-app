@@ -58,6 +58,15 @@ catalogo_recetario_dir <- function() {
   lapply(stats::setNames(nm = c("acuerdo", "acuerdo_eg", "utilidad", "satisf", "acuerdo5", "relacion", "si_no", "sexo", "modalidad")), pintar)
 }
 
+#' Mediciones anteriores inventadas de una pregunta, para la lámina "Resultado por medición" (ADR 0171)
+#' @keywords internal
+.cr_mediciones <- function() {
+  de <- function(id, rotulo, valores, casos) list(id = id, rotulo = rotulo, cifras = lapply(seq_along(valores), function(i)
+    list(pregunta = "comp_1", publico = c("estudiantes", "docentes", "egresados")[i], valor = valores[i], n = casos[i])))
+  list(rotulo_actual = "2026", preguntas = list(list(id = "comp_1", variable = "comp_1", corte = "3,4")),
+       anteriores = list(de("m2022", "2022", c(70, 82, 74), c(210, 48, 130)), de("m2024", "2024", c(74, 79, 77), c(236, 51, 142))))
+}
+
 #' Siembra la sesión del catálogo: bases, estudio y plan
 #' @param dir Carpeta donde se escriben los formularios y datos de entrada.
 #' @return `sid`.
@@ -101,6 +110,7 @@ catalogo_recetario_dir <- function() {
   cfg <- .graficos_default_config(sid)
   cfg$plan$slides <- .catalogo_recetario_plan()
   cfg$paletas <- .cr_paletas()
+  cfg$informe <- .graficos_informe_normalizar(list(mediciones = .cr_mediciones()))
   cfg$selected_slide_id <- cfg$plan$slides[[1]]$id
   .graficos_config_set(sid, cfg)
   sid

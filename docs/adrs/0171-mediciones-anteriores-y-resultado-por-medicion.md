@@ -65,7 +65,8 @@ Sale con piezas nativas en PowerPoint y como imagen en Word, donde la nota va ba
 Una medición lleva el nombre que ponga el analista: un año, "Línea de base", "Ronda 2" o "2025-I". Si todas se llaman con
 un año se ordenan por él. Con otros nombres el orden se elige en los detalles de cada medición.
 
-Los paneles salen de los públicos del informe: bases, grupos de una pregunta (sexo, región) o el estudio completo en un
+Cada lámina lleva los públicos de las bases que nombra, y "Crear lámina" las pone todas. Los paneles salen de los
+públicos del informe: bases, grupos de una pregunta (sexo, región) o el estudio completo en un
 solo panel. La respuesta que se compara puede ser la suma de las dos favorables, el "Sí" de una pregunta o una opción de
 una múltiple.
 

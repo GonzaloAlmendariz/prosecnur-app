@@ -90,7 +90,8 @@ p_sintesis_anios <- function(vars,
       stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("%s es otra pregunta en la base \"%s\": no se compara con la de las demás.", p$name, p$source))
     }
   }
-  datos <- .med_tabla(variables, el$corte, sources, informe, .sintesis_decimales(el, preset_args, "anios"))
+  # Los paneles son los públicos de las bases que nombra la lámina: los mismos que cuenta la base del pie.
+  datos <- .med_tabla(variables, el$corte, sources, informe, .sintesis_decimales(el, preset_args, "anios"), .refs_bases_nombradas(el$vars))
   n_pub <- length(unique(datos$clave)); n_preg <- length(unique(datos$item))
   if (n_pub > 1L && n_preg > 1L) {
     stop_api(400, "E_MEDICIONES_PANELES",

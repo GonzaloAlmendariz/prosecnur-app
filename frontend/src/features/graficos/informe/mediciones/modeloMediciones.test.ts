@@ -86,6 +86,7 @@ describe("preguntas y nombres", () => {
   it("la lámina lleva la base solo si hay más de una", () => {
     const p = vista().candidatas[0];
     expect(laminaDe(p, "3,4", true)).toEqual({ titulo: "Satisfacción", grafico: { graficador: "p_sintesis_anios", args: { vars: ["b$p1"], corte: "3,4" } } });
+    expect(laminaDe({ ...p, bases: ["b", "c"] }, "3,4", true)).toMatchObject({ grafico: { args: { vars: ["b$p1", "c$p1"] } } });
     expect(laminaDe(p, "3,4", false)).toMatchObject({ grafico: { args: { vars: ["p1"] } } });
   });
 });

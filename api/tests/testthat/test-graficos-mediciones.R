@@ -307,3 +307,11 @@ test_that("un solo público va sin el encabezado Total, con los casos de cada me
   ge <- .lam_anios_geom(largo)
   expect_lte(max(.lam_ancho_tinta(c("Octubre", "Línea"), ge$pt_med, TRUE)), ge$paso)
 })
+
+test_that("la lámina lleva solo los públicos de las bases que nombra, y una base elegida conserva su nombre", {
+  src <- list(data_sources = list(docentes = .me_data()["p1"], estudiantes = .me_data()["p1"]), inst_sources = list(docentes = .me_inst(), estudiantes = .me_inst()))
+  inf <- .graficos_informe_normalizar(list(mediciones = list(preguntas = list(list(id = "q1", variable = "p1", corte = "3,4")),
+    anteriores = list(list(id = "a", rotulo = "2024", cifras = lapply(c("docentes", "estudiantes"), function(b) list(pregunta = "q1", publico = b, valor = 50)))))))
+  e <- function(v) attr(.me_render(p_sintesis_anios(v, "3,4"), inf, src), "pulso_espec")$nombres
+  expect_identical(e("docentes$p1"), "Docentes"); expect_identical(e(c("docentes$p1", "estudiantes$p1")), c("Docentes", "Estudiantes"))
+})
