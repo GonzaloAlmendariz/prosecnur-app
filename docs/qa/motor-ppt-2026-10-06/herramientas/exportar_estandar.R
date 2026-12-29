@@ -191,7 +191,7 @@ composicion <- list(unidad = "in",
     cifra_fuera_hasta = 0.5,         # con esta fracción del ancho de la lámina o menos, la cifra va a la derecha del fondo
     cifra_fuera_junto = 0.65,        # y hasta esta, si otro gráfico de barras de la misma lámina ya la lleva ahí
     aire_cifra = 0.1),               # del fin del fondo a la columna de cifras (in)
-  inicio = list(                     # dónde empieza el gráfico, el mismo en todas las láminas (lamina_inicio.R; Gonzalo, 2026-12-29)
+  inicio = list(corto = 3.6,         # dónde empieza el gráfico, el mismo en todas las láminas (lamina_inicio.R; Gonzalo, 2026-12-29)
     minimo = 3.9, maximo = 6.5,      # lo que puede elegir el informe (in desde el borde de la lámina)
     pasos = c(0, 0.6, 1.2),          # cuánto se corre si un rótulo no entra
     aire = 0.12),                    # entre los rótulos y el gráfico

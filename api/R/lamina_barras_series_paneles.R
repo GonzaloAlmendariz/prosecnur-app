@@ -64,7 +64,7 @@
   mejor <- NULL
   # A todo el ancho, el primer panel empieza donde los demás gráficos del informe (lamina_inicio.R) mientras las barras tengan
   # lugar; si no, la letra más grande que cabe y, con ella, la columna más angosta.
-  comunes <- if (.lam_inicio_rige(caja[1], caja[3])) .lam_inicio_pasos() - P$sep_rotulo - caja[1]; comunes <- comunes[comunes <= tope]
+  comunes <- if (.lam_inicio_rige(caja[1], caja[3])) .lam_inicio_pasos(espec$categorias, unlist(P$rotulo_pt)) - P$sep_rotulo - caja[1]; comunes <- comunes[comunes <= tope]
   opciones <- rbind(expand.grid(pt = unlist(P$rotulo_pt), w = comunes), expand.grid(w = pmin(tope, unlist(P$columna) * caja[3]), pt = unlist(P$rotulo_pt))[, c("pt", "w")])
   niv <- .lam_niveles_de(espec, espec$categorias); casos <- .lam_bs_casos(espec)
   for (dos in if (is.null(niv)) FALSE else c(TRUE, FALSE)) for (z in seq_len(nrow(opciones))) if (is.null(mejor)) {

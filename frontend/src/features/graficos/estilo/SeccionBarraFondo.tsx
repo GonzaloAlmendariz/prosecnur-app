@@ -30,7 +30,7 @@ export function SeccionBarraFondo({ estilo, onCambiar }: { estilo: EstiloCliente
   );
 }
 
-/** Todos los gráficos con rótulos a la izquierda empiezan aquí; un rótulo que no entra corre el suyo. */
+/** Sin valor hay dos inicios: 9.1 cm si los rótulos entran en una línea y 13.2 cm si no. Con valor, todos empiezan ahí. */
 function InicioGrafico({ estilo, onCambiar }: { estilo: EstiloCliente; onCambiar: Cambiar }) {
   const guardado = leerFormatoInforme(estilo).inicio_grafico;
   return (
@@ -38,7 +38,7 @@ function InicioGrafico({ estilo, onCambiar }: { estilo: EstiloCliente; onCambiar
       <label htmlFor="f6-fi-inicio-grafico" className="pulso-f6-fi-fila-rotulo">Inicio de los gráficos (cm)</label>
       <NumeroAcotado id="f6-fi-inicio-grafico" rotulo="Inicio de los gráficos"
         arg={{ name: "inicio_grafico", label: "Inicio de los gráficos", tipo_input: "number", min: INICIO_GRAFICO.min, max: INICIO_GRAFICO.max, step: 0.1 } as never}
-        valor={guardado === undefined ? null : Number(guardado)} placeholder={String(INICIO_GRAFICO.defecto)}
+        valor={guardado === undefined ? null : Number(guardado)} placeholder={`${INICIO_GRAFICO.corto} o ${INICIO_GRAFICO.defecto}`}
         onCambio={(v) => onCambiar((e) => conFormatoInforme(e, "inicio_grafico", v === null ? undefined : String(v)))} />
     </div>
   );

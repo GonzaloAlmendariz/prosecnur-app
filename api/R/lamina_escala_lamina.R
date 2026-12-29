@@ -34,6 +34,8 @@
     w2 <- .lam_escala_columna_premisa(premisas, wp, espec, auto = isTRUE(solo))
     x_bar <- x_bar - (wp - w2); w_bar <- w_bar + (wp - w2); wp <- w2
   }
+  corto <- if (isTRUE(b$inicio_corto)) .lam_inicio_corto()   # rótulos cortos: la barra empieza más a la izquierda (lamina_inicio.R)
+  if (!is.null(corto) && x_bar > corto) { w_bar <- w_bar + x_bar - corto; x_bar <- corto; wp <- corto - L$x_premisa - 0.25 }
   actores <- unlist(lapply(premisas, function(p) vapply(p$filas, function(fl) fl$actor, "")))
   w_act <- .lam_actor_ancho(actores, L$ancho_actor); x_act <- L$x_actor - (w_act - L$ancho_actor)   # crece hacia el enunciado, que ya le deja su tinta
   if (un_tema) { x_act <- L$x_premisa; w_act <- x_bar - 0.2 - x_act }   # el tema va arriba: los públicos usan todo el ancho hasta la barra, que no se mueve (lamina_inicio.R)
@@ -63,12 +65,30 @@
   max(w, max(.lam_ancho_tinta(palabras, .std_pt("actor"), TRUE)) + 0.22)
 }
 
+#' Marca los bloques cuyos rótulos entran en el inicio corto (lamina_inicio.R): o todos los de la escala, o ninguno
+#'
+#' Rótulos son las afirmaciones, o los públicos si la única afirmación va encima. Con una columna de afirmaciones y otra de
+#' públicos, o con un ancho declarado, la barra sigue en su lugar.
+#' @keywords internal
+.lam_escala_marcar_corto <- function(bloques, encabezar = FALSE) {
+  if (!length(bloques) || !is.null(bloques[[1]]$inicio_corto)) return(bloques)
+  de <- function(b) {
+    if (!is.null((b$espec$tamanos %||% list())$w_etiquetas) || .std_enunciado_extra_in() > 0) return(FALSE)
+    uno <- isTRUE(encabezar) && length(bloques) == 1L && length(b$premisas) == 1L
+    actores <- unlist(lapply(b$premisas, function(p) vapply(p$filas, function(f) f$actor, "")))
+    if (.lam_escala_sin_actor(b$premisas)) !uno && .lam_inicio_es_corto(vapply(b$premisas, function(p) as.character(p$texto %||% "")[1], ""), .std_pt("enunciado"), TRUE, aire = 0.45)
+    else uno && .lam_inicio_es_corto(actores, .std_pt("actor"), TRUE, aire = 0.45)
+  }
+  corto <- all(vapply(bloques, de, NA))
+  lapply(bloques, function(b) { b$inicio_corto <- corto; b })
+}
+
 #' Plan de una lámina de escala: sus medidas y su reparto
 #' @param bloques Bloques de la lámina. @param encabezar Ver `.lam_escala_medir`.
 #' @return `list(cabe, leyenda_unica, medidas, reparto)`.
 #' @keywords internal
 .lam_escala_plan <- function(bloques, encabezar = FALSE) {
-  unica <- .lam_escala_leyenda_unica(bloques); m <- length(bloques)
+  unica <- .lam_escala_leyenda_unica(bloques); m <- length(bloques); bloques <- .lam_escala_marcar_corto(bloques, encabezar)
   medidas <- lapply(bloques, .lam_escala_medir, encabezar = encabezar && m == 1L, solo = m == 1L)
   filas_ley <- vapply(bloques, function(b) .lam_escala_filas_leyenda(b$espec), 1L)
   hay_titulo <- function(b) nzchar(b$titulo %||% "") || nzchar(b$subtitulo %||% "")
@@ -93,7 +113,7 @@
   cabe <- function(bs) .lam_escala_plan(bs, encabezar)$cabe
   alto <- function(bs) .lam_escala_plan(bs, encabezar)$reparto$alto
   con <- function(b, ps) { b$premisas <- ps; b }
-  trozos <- list()
+  bloques <- .lam_escala_marcar_corto(bloques, encabezar); trozos <- list()   # todas las partes empiezan igual
   for (b in bloques) {
     if (cabe(list(b))) { trozos[[length(trozos) + 1L]] <- b; next }
     ps <- unlist(lapply(b$premisas, function(p) if (cabe(list(con(b, list(p))))) list(p) else .lam_escala_partir_publicos(p, function(q) cabe(list(con(b, list(q)))))), recursive = FALSE)

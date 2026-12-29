@@ -1,7 +1,8 @@
 source("setup-load-all.R")
 
 # Gonzalo, 2026-12-29: "todos deben tener el mismo inicio, cosa que cuando pases de lámina en lámina veas que todos inician
-# igual; la única excepción es cuando el texto es muy largo y no entra". lamina_inicio.R, lamina_pie_capitulo.R.
+# igual; la única excepción es cuando el texto es muy largo y no entra". Al ver "Agua" y "Luz" eligió otro inicio, más a la
+# izquierda y también uno solo, para los rótulos cortos. lamina_inicio.R, lamina_pie_capitulo.R.
 
 .ic_plan <- function(presets = NULL, slides = NULL) {
   set.seed(7); n <- 200
@@ -32,10 +33,10 @@ source("setup-load-all.R")
 .ic_barras <- c("barra", "barra:pista", "barras:barra", "segmento")
 .ic_texto <- function(xml, nombre) xml2::xml_text(xml2::xml_find_all(xml, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", nombre)))
 
-test_that("todo gráfico con rótulos cortos empieza en el mismo lugar, el de la barra de escala", {
+test_that("todo gráfico con rótulos cortos empieza en el mismo lugar, el inicio corto", {
   skip_if_not_installed("officer")
   m <- .ic_plan()
-  expect_equal(vapply(m[-1], .ic_x, 0, nombres = .ic_barras), rep(.std_valor("ppt", "geometria", "likert")$x_barra, 6L), tolerance = 0.002)
+  expect_equal(vapply(m[-1], .ic_x, 0, nombres = .ic_barras), rep(.std_comp("inicio", "corto"), 6L), tolerance = 0.002)
   expect_length(.ic_texto(m[[2]], "Capitulo lamina"), 0L)   # el capítulo al pie viene apagado
 })
 

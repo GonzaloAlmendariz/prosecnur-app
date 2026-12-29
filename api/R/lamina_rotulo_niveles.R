@@ -71,7 +71,7 @@
 #' @keywords internal
 .lam_niveles_barras <- function(espec, ancho, size, fila, fila_max = fila, declarada = NULL) {
   p <- .lam_niveles_de(espec); if (is.null(p)) return(NULL)
-  pasos <- if (is.null(declarada)) .lam_inicio_pasos() - .LAM_BARRAS_ANCHO$sep_barra - .std_geom("margen_izq") else declarada
+  pasos <- if (is.null(declarada)) .lam_inicio_pasos(espec$rotulos, size, TRUE) - .LAM_BARRAS_ANCHO$sep_barra - .std_geom("margen_izq") else declarada
   for (w in pasos[pasos <= 0.6 * ancho]) for (f in unique(c(fila, max(fila, fila_max)))) {
     m <- .lam_niveles_en(p, w, f, size)
     if (!is.null(m)) return(list(niveles = m, wlab = w, fila = f))

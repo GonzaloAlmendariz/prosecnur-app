@@ -125,7 +125,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   # Rótulos: a todo el ancho, en la columna del inicio común o su escalón (lamina_inicio.R); con una tabla al lado, la que
   # pide su tinta. En ella, el cuerpo más grande con el que cada rótulo cabe en el alto de su grupo, en hasta tres líneas.
   comun <- .lam_inicio_rige(caja[1], caja[3]); aire <- if (comun) .std_comp("inicio", "aire") else 0.1
-  columnas <- if (comun) .lam_inicio_pasos() - aire - caja[1] else NA_real_
+  columnas <- if (comun) .lam_inicio_pasos(espec$categorias, B$pt_rot[1], TRUE) - aire - caja[1] else NA_real_
   rot <- NULL
   p <- .lam_niveles_de(espec, espec$categorias)   # el nombre y debajo su explicación (lamina_rotulo_niveles.R)
   if (!is.null(p)) for (col in if (comun) columnas else min(B$rot_max, B$rot_frac * caja[3])) if (is.null(rot)) {

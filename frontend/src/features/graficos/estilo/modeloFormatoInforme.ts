@@ -35,8 +35,8 @@ export const OPCIONES_FORMATO = {
   ],
 } as const;
 
-/** Dónde empiezan las barras de todas las láminas, en cm desde el borde izquierdo (`.FORMATO_INFORME_NUMEROS` del motor). */
-export const INICIO_GRAFICO = { min: 9.9, max: 16.5, defecto: 13.2 } as const;
+/** Dónde empiezan los gráficos de todas las láminas (`corto`: con rótulos de una línea), en cm desde el borde izquierdo (`.FORMATO_INFORME_NUMEROS` del motor). */
+export const INICIO_GRAFICO = { min: 9.9, max: 16.5, corto: 9.1, defecto: 13.2 } as const;
 
 export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: string; defecto: string }[] = [
   { clave: "pie_linea_color", rotulo: "Línea", defecto: "#D5D9DF" },
