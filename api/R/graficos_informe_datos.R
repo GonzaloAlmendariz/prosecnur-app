@@ -17,7 +17,8 @@
 #   list(
 #     publicos = list(origen = "bases" | "variable", variable = "carrera", base = "estudiantes"),
 #     medicion_anterior = list(rotulo = "2024", cifras = list(p1 = 52, p2 = 61)),
-#     ediciones = list(list(id = "ing-civil", rotulo = "Ingeniería civil", filtro = list(carrera = "3")))
+#     ediciones = list(list(id = "ing-civil", rotulo = "Ingeniería civil", filtro = list(carrera = "3"))),
+#     mediciones = ...   # resultados de otras mediciones por público (ADR 0171, graficos_mediciones.R)
 #   )
 #
 # El render lo lee de la opción `prosecnur.informe` (`.informe_vigente`), que fijan el worker del export y la vista
@@ -103,6 +104,7 @@
     })
   }
 
+  out$mediciones <- .med_normalizar(x$mediciones)   # ADR 0171 (graficos_mediciones.R)
   if (length(out)) out else NULL
 }
 
