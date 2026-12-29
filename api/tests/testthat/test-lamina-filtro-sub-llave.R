@@ -31,24 +31,40 @@ test_that("la respuesta que habilita conserva su barra aunque sea de las menos f
   expect_identical(.otros_se_quedan(1:6, f, r, 0L, visibles = "Televisión"), integer(0))
 })
 
-test_that("de punta a punta: la llave queda en el centro de la barra que habilita, también con una escala de filtro", {
-  skip_if_not_installed("officer")
-  n <- 120; lab <- c("Muy satisfecho", "Satisfecho", "Regular", "Insatisfecho", "Muy insatisfecho")
-  filtro <- rep_len(rep(1:5, c(8, 6, 4, 3, 1)), n)
-  d <- data.frame(pB = as.character(filtro), pF = ifelse(filtro == 4, rep_len(1:3, n), NA), stringsAsFactors = FALSE)
+.fll_estudio <- function() {
+  n <- 120; lab <- c("Muy satisfecho", "Satisfecho", "Regular", "Insatisfecho", "Muy insatisfecho", "No aplica")
+  filtro <- rep_len(rep(1:6, c(6, 6, 4, 2, 1, 1)), n)
   inst <- list(survey = data.frame(type = c("select_one sat", "select_one fre"), name = c("pB", "pF"), list_name = c("sat", "fre"),
                                    label = c("¿Qué tan satisfecho está?", "¿Con qué frecuencia?"), stringsAsFactors = FALSE),
-               choices = data.frame(list_name = rep(c("sat", "fre"), c(5, 3)), name = as.character(c(1:5, 1:3)), label = c(lab, "Diario", "Semanal", "Mensual"),
+               choices = data.frame(list_name = rep(c("sat", "fre"), c(6, 3)), name = as.character(c(1:6, 1:3)), label = c(lab, "Diario", "Semanal", "Mensual"),
                                     stringsAsFactors = FALSE), orders_list = NULL)
   inst$orders_list <- .amb_orders_list(inst)
+  list(d = data.frame(pB = as.character(filtro), pF = ifelse(filtro == 4, rep_len(1:3, n), NA), stringsAsFactors = FALSE), inst = inst)
+}
+.fll_formas <- function(filtro, habilita = "Insatisfecho", x = .fll_estudio()) {
+  out <- tempfile(fileext = ".pptx")
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = x$d, instrumento = x$inst, path_ppt = out, mensajes_progreso = FALSE,
+    plan = list(p_slide_1_grafico(p_filtro_subpregunta(independiente = filtro, dependiente = p_barras_apiladas("pF"), habilita = habilita), titulo = "Satisfacción")))))
+  .lam_geom_formas(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")))
+}
+
+test_that("de punta a punta: la llave queda en el centro de la barra que habilita, también con una escala de filtro", {
+  skip_if_not_installed("officer")
   for (g in list(p_barras_agrupadas("pB"), p_barras_apiladas("pB"))) {
-    out <- tempfile(fileext = ".pptx")
-    suppressMessages(suppressWarnings(reporte_ppt_plan(data = d, instrumento = inst, path_ppt = out, mensajes_progreso = FALSE,
-      plan = list(p_slide_1_grafico(p_filtro_subpregunta(independiente = g, dependiente = p_barras_apiladas("pF"), habilita = "Insatisfecho"), titulo = "Satisfacción")))))
-    f <- .lam_geom_formas(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")))
-    y <- function(z) z$y + z$h / 2
+    f <- .fll_formas(g); y <- function(z) z$y + z$h / 2
     rot <- f[f$nombre == "rotulo" & f$texto == "Insatisfecho", ]; expect_identical(nrow(rot), 1L)
     ll <- f[f$nombre == "llave", ]; toca <- ll[which.min(ll$x), ]
     expect_equal(y(toca), y(rot), tolerance = 0.01)
   }
+})
+
+test_that("una escala de filtro que pasa a barras conserva sus exclusiones y su base", {
+  skip_if_not_installed("officer")
+  # 120 casos, 36 "Satisfecho" y 6 "No aplica". Sin esos 6, 36 de 114 son 31.6 %; con ellos salía 30 %.
+  cifra <- function(f) { r <- f[f$nombre == "rotulo", ]; k <- f[f$nombre == "cifra", ]; k$texto[which.min(abs(k$y + k$h / 2 - with(r[r$texto == "Satisfecho", ], y + h / 2)))] }
+  for (g in list(p_barras_apiladas("pB", excluir_opciones = "6"), p_barras_apiladas("pB", excluir_opciones = "No aplica"),
+                 p_barras_apiladas("pB", overrides = list(excluir_opciones = "6")))) {
+    f <- .fll_formas(g); expect_false("No aplica" %in% f$texto); expect_identical(cifra(f), "31.6%")
+  }
+  f <- .fll_formas(p_barras_apiladas("pB")); expect_true("No aplica" %in% f$texto); expect_identical(cifra(f), "30%")
 })
