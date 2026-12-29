@@ -1,7 +1,7 @@
 // Catálogo de gráficos por forma (G15 del revamp de Gráficos, 19-12; antes F6.2 por familia). Las familias, las formas y
 // la salida de cada graficador las declara el backend (graficos_formas.R y `.GRAFICOS_SALIDA_EDITOR` en
 // graficos_metadata.R) y llegan versionadas en el catálogo (iconos/catalogoTipos.generated.ts). Una forma es una
-// tarjeta y sus versiones son graficadores del registro con sus variantes: "Barras" ofrece Barras, Lollipop y Dicotómica.
+// tarjeta y sus versiones son graficadores del registro con sus variantes: "Barras" ofrece Barras y Dicotómica.
 // El registro en vivo dice qué está disponible en esta sesión.
 
 import type { GraficadorCategoria, GraficadorMetadata } from "../../../../api/graficos";
@@ -162,7 +162,7 @@ export function nombreEnCatalogo(graficador: string): string | null {
 function versionesDeForma(forma: FormaGraficoCatalogo, ofrecidos: ReadonlySet<string>): VersionGrafico[] {
   const out: VersionGrafico[] = [];
   for (const v of forma.versiones) {
-    if (!ofrecidos.has(v.graficador)) continue;
+    if (!ofrecidos.has(v.graficador) || v.en_ajustes) continue;
     out.push({ id: v.graficador, nombre: v.nombre, variante: null, graficador: v.graficador });
     for (const variante of variantesDeGraficador(v.graficador)) {
       out.push({ id: variante.id, nombre: nombreVersion(variante), variante, graficador: v.graficador });
@@ -200,9 +200,12 @@ export function graficadorDeVersion(entrada: EntradaGrafico, version: string | n
 /** ¿La versión (graficador o variante) es de esta tarjeta? */
 export function entradaTieneVersion(entrada: EntradaGrafico, version: string | null | undefined): boolean {
   if (!version) return false;
-  if (entrada.versiones.length) return entrada.versiones.some((v) => v.id === version);
-  return entrada.graficadores.includes(version);
+  return entrada.versiones.some((v) => v.id === version) || entrada.graficadores.includes(version);
 }
+
+/** La versión que se marca en el control: un dibujo que se elige en los ajustes del gráfico cuenta como la primera. */
+export const versionEnControl = (entrada: EntradaGrafico, version: string): string =>
+  !entrada.versiones.length || entrada.versiones.some((v) => v.id === version) ? version : entrada.versiones[0].id;
 
 /** La versión que la tarjeta muestra elegida: la candidata si es suya; si no, la actual de la ranura; si no, la primera. */
 export function versionDeEntrada(entrada: EntradaGrafico, candidata: string | null, actual: string | null): string {

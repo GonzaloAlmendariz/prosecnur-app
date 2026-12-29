@@ -28,7 +28,8 @@ afuera. Con la cifra dentro, las barras agrupadas ya no llevan tabla: queda como
 
 ### 3. Listas en barras
 
-Una lista ordenada va en barras. Las líneas y círculos quedan para mostrar la diferencia entre grupos.
+Una lista ordenada va en barras. Las líneas y círculos quedan para mostrar la diferencia entre grupos. En el catálogo,
+"Lista ordenada" es una forma de dibujo dentro de los ajustes de "Barras"; las láminas guardadas conservan su gráfico.
 
 ### 4. Una lista para dos públicos
 

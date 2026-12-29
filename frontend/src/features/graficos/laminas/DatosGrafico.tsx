@@ -1,9 +1,6 @@
-// Datos de un gráfico en su tarjeta del inspector (F6.1, parte 2). Reemplaza al editor de ranura viejo incrustado:
-// una sola superficie con filas planas (rótulo y control en una línea), sólo los datos que la salida nativa lee
-// (lista blanca, argsDatosGrafico.ts), sin buscador de ajustes. Lo que no cabe en el inspector (bloques de
-// multiapiladas, filtros) se edita en un panel ancho. ADR 0135 §8: tres secciones para todos los graficadores (Datos,
-// Cálculo y Aspecto, gruposTarjeta.ts) y cada control con su rótulo y un «?» que guarda su descripción; ningún
-// párrafo de ayuda debajo. Lo que sigue visible bajo un control es estado (avisos), no ayuda.
+// Datos de un gráfico en su tarjeta del inspector: filas planas (rótulo y control), solo con lo que la salida nativa lee
+// (argsDatosGrafico.ts). Lo que no cabe se edita en un panel ancho. ADR 0135 §8: tres secciones para todos los graficadores
+// (gruposTarjeta.ts) y la ayuda en el "?" de cada control. Bajo un control solo queda su estado (avisos).
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, type ReactNode, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -121,6 +118,8 @@ import { ajusteALaVista, temaDeCampo, TITULO_TEMA, tituloDelDibujo, type TemaDeA
 import { OpcionesConDibujo, seDibujan } from "./opcionesDibujadas/OpcionesConDibujo";
 import { MaximoCategorias } from "./recorte/MaximoCategorias";
 import { ARGS_RECORTE } from "./recorte/modeloRecorte";
+import { DibujoDeBarras } from "./tarjetaGrafico/DibujoDeBarras";
+import { llevaFormaDeDibujo } from "./tarjetaGrafico/formaDeDibujo";
 import { GruposDelCruce } from "./cruce/GruposDelCruce";
 import { ARGS_CRUCE } from "./cruce/modeloGrupos";
 import { baseDeLaPregunta, cruceEnOtraBase, patchFijarBaseCruce, textoCruceEnOtraBase, type VariableDeBase } from "./cruce/baseDelCruce";
@@ -406,6 +405,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
       {/* Forma: lo que cuenta y lo que se le suma (Agregados). La forma elegida encabeza el panel. */}
       <GrupoFijo seccion="forma">
         <Tarjeta titulo={tituloDelDibujo(valor.graficador)} tema="dibujo">
+        {llevaFormaDeDibujo(valor.graficador) && <DibujoDeBarras slideId={slideId} slot={slot} valor={valor} />}
         {delTema("dibujo")}
         {campos.some(deLados) && <LadosEscala id={`${slideId}-${slot}-lados`} graficador={valor.graficador} scope={scope} args={args} onCambio={set} respaldo={campos.filter(deLados).map(filaDe)} />}
         </Tarjeta>

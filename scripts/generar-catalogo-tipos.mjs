@@ -44,7 +44,7 @@ function variante(v) {
 // G15 (19-12): una forma del catálogo de gráficos con sus versiones (api/R/graficos_formas.R). Sin `formas` en el JSON
 // (un catálogo anterior), la lista queda vacía y el selector cae a una tarjeta por graficador.
 function forma(f) {
-  const versiones = f.versiones.map((v) => `{ graficador: ${j(v.graficador)}, nombre: ${j(v.nombre)} }`).join(", ");
+  const versiones = f.versiones.map((v) => `{ graficador: ${j(v.graficador)}, nombre: ${j(v.nombre)}${v.en_ajustes ? ", en_ajustes: true" : ""} }`).join(", ");
   return `  { id: ${j(f.id)}, familia: ${j(f.familia)}, nombre: ${j(f.nombre)},\n`
     + `    descripcion: ${j(f.descripcion)},\n`
     + `    versiones: [${versiones}] },`;
@@ -101,7 +101,7 @@ export function generarCatalogo(c) {
     " *  primera la que la tarjeta muestra elegida; las variantes de cada graficador se suman detrás de su base. */",
     "export type FormaGraficoCatalogo = {",
     "  id: string; familia: string; nombre: string; descripcion: string;",
-    "  versiones: readonly { graficador: string; nombre: string }[];",
+    "  versiones: readonly { graficador: string; nombre: string; en_ajustes?: boolean }[];",
     "};",
     "",
     "/** Disposición que el analista elige en una lámina (`arg`, guardada en su meta): los valores en orden y el de",

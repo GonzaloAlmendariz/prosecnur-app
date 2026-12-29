@@ -31,14 +31,17 @@ function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
   if (d.extremos) t.texto(c.x + c.w / 2, c.y + c.h - 4, d.extremos, LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: c.w });
 }
 
+/** Una lista de respuestas a toda la lámina las muestra todas si hay alto, como el PPT; el límite general es para ranuras. */
+const FILAS_LISTA = 12;
+
 /** Una columna de barras por grupo, encabezada por su nombre, sus casos y la franja de su color si los trae. */
 export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
   if (d.vertical) { dibujarColumnas(t, d, c); return; }
   const k = Math.max(1, d.columnas.length), conColor = d.colores?.length === k;
   // Los casos van junto al nombre si entran en todas las columnas; si no, debajo de él.
   const wMenor = (c.w * 0.6) / k - 14, bajo = d.columnas.some((s, j) => !!d.casos?.[j] && t.ancho(s, LETRA_MINIMA, 700) + 8 + t.ancho(d.casos[j], LETRA_MINIMA) > wMenor);
-  const cab = (conColor ? 28 : 22) + (bajo ? 17 : 0), y0 = c.y + cab, r = repartirFilas(d.filas.length, c.h - cab, t.maxFilas), filas = d.filas.slice(0, r.filas);
-  const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, paso * 0.56);
+  const cab = (conColor ? 28 : 22) + (bajo ? 17 : 0), y0 = c.y + cab, r = repartirFilas(d.filas.length, c.h - cab, conColor ? Math.max(FILAS_LISTA, t.maxFilas) : t.maxFilas), filas = d.filas.slice(0, r.filas);
+  const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, Math.max(paso * 0.56, d.dentro ? Math.min(15, paso - 5) : 0));   // la cifra de 14 px entra en su barra
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), sep = 14, w = (c.w - wRot - sep * (k - 1)) / k;
   // En un panel angosto la cifra ocupa todo el ancho: la barra se retira antes que montarse con ella.
   const mayor = Math.max(...filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, 14, 700)))) + 6, dentro = !!d.dentro && w >= mayor * 2, wc = dentro ? 0 : mayor, conBarra = w - wc >= 18;

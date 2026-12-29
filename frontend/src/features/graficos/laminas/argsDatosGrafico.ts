@@ -608,7 +608,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   colorear_por_opcion: {
     rotulo: "Un color por opción", ayuda: "Con una sola serie, cada barra con el color de su respuesta.", soloEn: ["p_barras_agrupadas"],
   },
-  // Aprobados el 2026-12-29. Los tres primeros viajan por `overrides` (mandosPorOverrides.ts); `dibujo` es formal.
+  // Aprobados el 2026-12-29. Los tres primeros viajan por `overrides` (mandosPorOverrides.ts); `dibujo` es formal y en la
+  // lista ordenada se elige en "Forma de dibujo" (DibujoDeBarras.tsx).
   series_en: { rotulo: "Grupos", ayuda: "En columnas, cada grupo tiene su propia columna de barras. Si los grupos juntos no entran en la lámina, salen en columnas.", soloEn: ["p_barras_agrupadas"], cuando: (v) => primerTexto(v.cruces) !== "" },
   resaltar_diferencias: {
     rotulo: "Color según la diferencia", ayuda: "El color intenso queda en las respuestas donde los grupos se separan los puntos de la regla del estudio o más, sin prueba estadística. La nota al pie lo indica.",
@@ -617,7 +618,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   mostrar_encabezado_barras: { rotulo: "Encabezado de las barras", soloEn: ["p_puntos_comparativos"] },
   encabezado_barras: { rotulo: "Texto del encabezado", placeholder: "Automático", soloEn: ["p_puntos_comparativos"], cuando: (v) => v.mostrar_encabezado_barras !== false },
   rotulo_niveles: { rotulo: "Rótulo en dos niveles", ayuda: AYUDA_ROTULO_NIVELES, soloEn: ["p_barras_agrupadas", "p_barras_categoricas", "p_lollipop"] },
-  dibujo: { rotulo: "Dibujo", ayuda: "Barras para leer una lista de porcentajes. Líneas y círculos cuando importa la distancia entre ellos.", soloEn: ["p_lollipop", "p_puntos_comparativos"] },
+  dibujo: { rotulo: "Dibujo", ayuda: "Barras para leer una lista de porcentajes. Líneas y círculos cuando importa la distancia entre ellos.", soloEn: ["p_puntos_comparativos"] },
   encabezado_primero: { rotulo: "Encabezado del primer lugar", placeholder: "En primer lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" },
   mostrar_total: { rotulo: "Columna de cualquier lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" },
   encabezado_total: { rotulo: "Encabezado de cualquier lugar", placeholder: "En cualquier lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" && v.mostrar_total !== false },
