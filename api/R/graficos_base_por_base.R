@@ -177,6 +177,7 @@
 #' @keywords internal
 .base_con_publicos_del_cruce <- function(texto, el, source, tab_freq, presets = NULL, inst = NULL) {
   src <- trimws(as.character(source %||% "")[1])
+  if (is.character(texto) && length(texto) == 1L && !is.na(texto)) texto <- .base_con_rango_de_preguntas(texto, el, tab_freq, inst)   # reporte_plan_base_cruce.R
   if (!is.character(texto) || length(texto) != 1L || is.na(texto) || is.na(src) || !nzchar(.base_nombre_visible(src))) return(texto)
   if (length(getOption("prosecnur.base_sufijos", list())[[src]]) || !identical(.graficos_rotulo_base_declarado(src), src)) return(texto)
   nombre <- .base_sufijo_de_fuente(src)

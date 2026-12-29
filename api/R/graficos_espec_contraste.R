@@ -147,13 +147,16 @@
 #' pregunta, su rango: «Base: 200 a 279 estudiantes y 115 docentes».
 #' @param grupos Rótulos de los públicos o de los grupos, en su orden.
 #' @param N Matriz de casos (una fila por pregunta, una columna por grupo), o un vector para un solo grupo.
-#' @param publico Público que se abrió en grupos (`NULL` cuando los grupos ya son públicos).
+#' @param publico Público que se abrió en grupos: `NULL` cuando los grupos ya son públicos, `""` si su base no tiene nombre.
 #' @keywords internal
 .base_frase <- function(grupos, N, publico = NULL) {
   N <- as.matrix(N)
   ns <- vapply(seq_along(grupos), function(j) .base_n(N[, j]), "")
   ok <- !is.na(ns)
   if (!any(ok)) return(NULL)
+  # Grupos de una base sin nombre: el grupo encabeza sus casos ("Base: Mujer 384 y Hombre 236"), porque "384 mujer" no concuerda.
+  # Si el nombre trae cifras, los casos van delante ("113 de 18 a 29 años"): dos números seguidos no se distinguen.
+  if (identical(publico, "") && !any(grepl("[0-9]", grupos))) return(paste0("Base: ", .base_lista(paste(trimws(as.character(grupos)), ns)[ok])))
   rot <- vapply(grupos, .base_rotulo, "", USE.NAMES = FALSE)
   pub <- if (is.null(publico) || is.na(publico[1]) || !nzchar(trimws(publico[1]))) NULL else .base_rotulo(publico)
   # Un público que es el nombre largo de una base ("Encuesta de medios PUCP y comunicación institucional") no encabeza

@@ -275,7 +275,7 @@ graficar_dumbbell <- function(
     br <- res[!is.na(res$.brecha) & abs(res$.brecha) >= umbral_brecha_pct, , drop = FALSE]
     if (nrow(br)) {
       br$.lab <- paste0(
-        ifelse(br$.brecha >= 0, "+", ""),          # el recetario escribe «+0 pts» (sprintf("%+d"))
+        ifelse(.pulso_round_half_up(br$.brecha, dec_b) > 0, "+", ""),   # una diferencia de cero va sin signo
         .pulso_fmt_half_up(br$.brecha, dec_b), .dumbbell_unidad_brecha(etiqueta_brecha)
       )
       p <- p + ggplot2::geom_text(
@@ -307,6 +307,10 @@ graficar_dumbbell <- function(
       if (length(v) == 1L) v else NA_real_
     }, numeric(1))
     etiquetas_leyenda <- ifelse(is.finite(n_g), sprintf("%s (%s)", niveles_grupo, .dumbbell_fmt_casos(n_g)), niveles_grupo)
+    # Entre grupos de una base, si los casos cambian de pregunta a pregunta va su rango: "Mujer (68 a 279)".
+    if (!is.null(attr(data, "dumbbell_publico", exact = TRUE)) && !all(is.finite(n_g))) etiquetas_leyenda <- vapply(niveles_grupo, function(g) {
+      b <- .base_n(suppressWarnings(as.numeric(data[[col_casos]][as.character(data[[var_grupo]]) == g]))); if (is.na(b)) g else sprintf("%s (%s)", g, b)
+    }, "")
   }
   # "N en la leyenda" declarado por el analista manda sobre lo de arriba (graficos_dumbbell_tres_grupos.R).
   etiquetas_leyenda <- .dumbbell_leyenda_recetario(etiquetas_leyenda, niveles_grupo, data, var_grupo, col_casos, leyenda_con_n)
@@ -330,7 +334,7 @@ graficar_dumbbell <- function(
     }, numeric(1)) else rep(NA_real_, nrow(r2))
     list(version = "pesas/1", tipo = "pesas", rotulos = r2$.eje, a = r2$.a, b = r2$.b,
          cifras_a = .pulso_fmt_pct_half_up(r2$.a, dec_p, escala = 1), cifras_b = .pulso_fmt_pct_half_up(r2$.b, dec_p, escala = 1),
-         diferencia = r2$.dif, textos_diferencia = paste0(ifelse(r2$.dif >= 0, "+", ""), .pulso_fmt_half_up(r2$.dif, dec_p), .dumbbell_unidad_brecha(etiqueta_brecha)),
+         diferencia = r2$.dif, textos_diferencia = paste0(ifelse(r2$.dif > 0, "+", ""), .pulso_fmt_half_up(r2$.dif, dec_p), .dumbbell_unidad_brecha(etiqueta_brecha)),
          mostrar_diferencia = isTRUE(mostrar_brecha), encabezado_diferencia = encabezado_brecha, sentido_diferencia = sentido,
          # Con su nombre: el Word casa el color por público (`.word_colores_de_espec`); sin él caía al azul/celeste y el
          # mismo público salía de otro color que en el PPT (Arte, competencias, 2026-10-28).
