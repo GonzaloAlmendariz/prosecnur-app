@@ -66,7 +66,7 @@
     do.call(base::on.exit, list(bquote(.lam_avisos_soltar(.(token))), add = TRUE, after = TRUE), envir = parent.frame())
   }
   e$inicio[i] <- if (is.null(doc)) NA_integer_ else length(doc)
-  e$actual <- i
+  e$actual <- i; .lam_capitulo_paso(plan, i)   # el capítulo del pie (lamina_pie_capitulo.R)
   # Rótulo de la lámina que se dibuja, para los avisos que no son de líneas (`.aviso_en_lamina`, graficos_avisos_texto.R).
   # Su número es la posición en el plan del usuario —la que navega la UI—, no la del PPTX: con particiones y «Otros» el
   # PPTX llega a 91 en un plan de 67 (verificador de B-g).

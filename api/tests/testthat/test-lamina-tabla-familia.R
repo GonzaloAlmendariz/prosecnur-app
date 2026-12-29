@@ -103,7 +103,7 @@ test_that("ocho criterios de tres públicos caben con su tabla: cede el aire ent
 })
 
 test_that("la tabla que no cabe junto a las barras se omite con aviso también en el informe entero", {
-  v <- list(c("3", "4", "3", "1"), c("3", "3", "4", "4")); K <- 11L
+  v <- list(c("3", "4", "3", "1"), c("3", "3", "4", "4")); K <- 10L
   fu <- function(pre) { d <- data.frame(id = 1:4); for (k in seq_len(K)) d[[paste0(pre, k)]] <- v[[k %% 2L + 1L]]
     l <- paste0("l", pre); n <- paste0(pre, seq_len(K))
     list(data = d, inst = list(survey = data.frame(type = c("integer", rep("select_one", K)), list_name = c(NA, rep(l, K)), name = c("id", n), label = c("id", n)),

@@ -2,7 +2,9 @@
 # tinta + 0.12 in y la caja de texto pierde 0.1 in por lado. La caja suma esos márgenes; la columna, que decide el largo
 # de las barras, no cambia.
 
+# Rige con la cifra afuera (`cifra_barra = "fuera"`); dentro de la barra no hay columna que reservar (2026-12-29).
 test_that("la caja de cada cifra deja su ancho de tinta libre de los márgenes internos", {
+  op <- options(prosecnur.cifra_barra = "fuera"); on.exit(options(op))
   e <- preparar_categorica(c("Callao", "La Perla", "Bellavista"), c(.60, .15, .10), c("60% (12)", "15% (3)", "10% (2)"))
   e$pista <- "nunca"   # v7.23 ítem 8: la pista fija la escala en 0 a 100 %; esta prueba mide la caja con la escala al máximo
   lz <- .lam_lienzo()

@@ -43,15 +43,14 @@
   espec
 }
 
-#' Columna de premisas de la escala: la declarada, o la tinta de sus rótulos cuando todos caben en una línea
+#' Columna de premisas de la escala: la declarada o la del inicio común de los gráficos
 #'
-#' La columna medía siempre lo mismo (de `x_premisa` a `x_barra`), y con rótulos cortos («Nivel 6», los grupos de un
-#' cruce) quedaban lejos de sus barras (CCSS 2026, lámina 51). En un cruce la columna mide ahora la tinta del rótulo más
-#' ancho más su aire, y las barras arrancan ahí; con rótulos que no caben en una línea la columna sigue como estaba. Si el gráfico
-#' declara `canvas_w_etiquetas`, manda esa fracción del ancho útil.
+#' Desde el 2026-12-29 la columna mide siempre lo mismo (de `x_premisa` a `x_barra`) para que la barra empiece en el mismo lugar
+#' en todas las láminas (lamina_inicio.R); los rótulos cortos de un cruce van alineados a su barra. Con tarjetas al lado se
+#' angosta a la tinta. Si el gráfico declara `canvas_w_etiquetas`, manda esa fracción del ancho útil.
 #' @param premisas Premisas del bloque (`.lam_escala_premisas`). @param wp Columna de siempre (in).
-#' @param espec Especificación (lee `espec$tamanos$w_etiquetas` y `espec$premisas_son_grupos`: sin declaración, sólo las
-#'   premisas de un cruce se ajustan a la tinta). @param auto ¿Se ajusta a la tinta sin declaración?
+#' @param espec Especificación (lee `espec$tamanos$w_etiquetas` y `espec$premisas_son_grupos`: con tarjetas al lado, las premisas
+#'   de un cruce no se angostan). @param auto ¿Se ajusta a la tinta sin declaración?
 #' @return Ancho de la columna (in), nunca mayor que `wp` salvo declaración.
 #' @keywords internal
 .lam_escala_columna_premisa <- function(premisas, wp, espec = NULL, auto = TRUE) {
@@ -63,14 +62,7 @@
   if (isTRUE(auto) && !isTRUE(espec$premisas_son_grupos) && length(premisas) && .std_reserva_derecha() > 0) {
     return(.lam_escala_columna_con_tarjetas(premisas, wp))
   }
-  if (!isTRUE(auto) || !isTRUE(espec$premisas_son_grupos) || !length(premisas)) return(wp)
-  textos <- vapply(premisas, function(p) as.character(p$texto %||% "")[1], "")
-  notas <- unlist(lapply(premisas, function(p) p$nota), use.names = FALSE)
-  tinta <- max(c(0, .lam_ancho_tinta(textos, .std_pt("enunciado"), .lam_negrita("premisa", !isFALSE(premisas[[1]]$negrita))),
-                 if (length(notas)) .lam_ancho_tinta(as.character(notas), .std_pt("n"))), na.rm = TRUE)
-  if (!is.finite(tinta) || tinta <= 0) return(wp)
-  propia <- max(1.0, tinta + 0.3)
-  if (propia >= wp) wp else propia
+  wp   # sin declaración, la barra empieza en el inicio común (lamina_inicio.R)
 }
 
 #' Columna de premisas de una batería con tarjetas al lado: lo justo para que ninguna premisa gane una línea
