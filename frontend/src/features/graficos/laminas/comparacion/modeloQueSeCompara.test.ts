@@ -43,6 +43,9 @@ describe("qué se compara", () => {
     expect(escalaDelGrafico(vars, { vars: ["b$q1"] }, []).map((o) => o.codigo)).toEqual(["7", "8", "9"]);
     const e = escalaDelGrafico(vars, { vars: ["a$*"] }, ["1", "2"]);
     expect(e).toHaveLength(4);
+    // Sin ninguna elegida queda la escala que más preguntas comparten, no la primera variable.
+    const otras = [v("a", "zona", "1", "2", "3"), ...vars, v("a", "q2", "1", "2", "3", "4")];
+    expect(escalaDelGrafico(otras, { vars: ["a$*"] }, []).map((o) => o.codigo)).toEqual(["1", "2", "3", "4"]);
     expect(conRespuesta({ corte: "2" }, e, "1", true)).toEqual({ corte: "1,2" });
     expect(conRespuesta({ corte: "1,2" }, e, "1", false)).toEqual({ corte: "2" });
   });

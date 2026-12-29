@@ -78,7 +78,12 @@ export function escalaDelGrafico(variables: readonly VarWithSource[], args: Args
   const suelta = refs.find((r) => !esComodin(r));
   if (suelta) return opcionesDe(variables, suelta);
   const base = refs.length ? baseDe(refs[0]) : "";
-  const con = variables.find((v) => v.source === base && (v.choices?.length ?? 0) >= 3 && codigos.length > 0 && codigos.every((c) => v.choices?.some((o) => String(o.name) === c)));
+  const escalas = variables.filter((v) => v.source === base && (v.choices?.length ?? 0) >= 3);
+  // Sin ninguna respuesta elegida, la escala que más preguntas de la base comparten: el control sigue a la vista para volver a elegir.
+  const clave = (v: VarWithSource) => (v.choices ?? []).map((o) => String(o.name)).join("|");
+  const veces = (v: VarWithSource) => escalas.filter((o) => clave(o) === clave(v)).length;
+  const con = codigos.length ? escalas.find((v) => codigos.every((c) => v.choices?.some((o) => String(o.name) === c)))
+    : escalas.reduce<VarWithSource | undefined>((m, v) => (!m || veces(v) > veces(m) ? v : m), undefined);
   return con ? opcionesDe(variables, `${con.source}$${con.name}`) : [];
 }
 
