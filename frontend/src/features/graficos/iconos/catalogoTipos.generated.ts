@@ -37,7 +37,7 @@ export type VarianteGraficoCatalogo = {
  *  primera la que la tarjeta muestra elegida; las variantes de cada graficador se suman detrás de su base. */
 export type FormaGraficoCatalogo = {
   id: string; familia: string; nombre: string; descripcion: string;
-  versiones: readonly { graficador: string; nombre: string }[];
+  versiones: readonly { graficador: string; nombre: string; en_ajustes?: boolean }[];
 };
 
 /** Disposición que el analista elige en una lámina (`arg`, guardada en su meta): los valores en orden y el de
@@ -354,7 +354,7 @@ export const VARIANTES_GRAFICO: readonly VarianteGraficoCatalogo[] = [
 export const FORMAS_GRAFICO: readonly FormaGraficoCatalogo[] = [
   { id: "barras", familia: "barras", nombre: "Barras",
     descripcion: "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
-    versiones: [{ graficador: "p_barras_categoricas", nombre: "Barras" }, { graficador: "p_lollipop", nombre: "Lista ordenada" }, { graficador: "p_dicotomica", nombre: "Dicotómica" }, { graficador: "p_opciones_tipo", nombre: "Opciones por tipo" }] },
+    versiones: [{ graficador: "p_barras_categoricas", nombre: "Barras" }, { graficador: "p_lollipop", nombre: "Lista ordenada", en_ajustes: true }, { graficador: "p_dicotomica", nombre: "Dicotómica" }, { graficador: "p_opciones_tipo", nombre: "Opciones por tipo" }] },
   { id: "torta", familia: "barras", nombre: "Pie",
     descripcion: "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
     versiones: [{ graficador: "p_pie", nombre: "Pie" }, { graficador: "p_donut", nombre: "Dona" }] },

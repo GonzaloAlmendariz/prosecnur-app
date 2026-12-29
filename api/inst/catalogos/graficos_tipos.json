@@ -1433,7 +1433,8 @@
         },
         {
           "graficador": "p_lollipop",
-          "nombre": "Lista ordenada"
+          "nombre": "Lista ordenada",
+          "en_ajustes": true
         },
         {
           "graficador": "p_dicotomica",

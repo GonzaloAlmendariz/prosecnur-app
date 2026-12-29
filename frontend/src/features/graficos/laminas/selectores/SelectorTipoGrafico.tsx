@@ -30,7 +30,7 @@ import { useSelectoresUi } from "./selectoresStore";
 import { TarjetaTipoGrafico } from "./TarjetaTipoGrafico";
 import {
   encajeEnRanura, entradasDeFamilia, entradaTieneVersion, FAMILIAS_GRAFICO, familiaDe, familiaInicial, familiasVisibles,
-  familiaVisible, graficadorDeVersion, nombreEnCatalogo, salidaDe, versionDeEntrada, type EntradaGrafico,
+  familiaVisible, graficadorDeVersion, nombreEnCatalogo, salidaDe, versionDeEntrada, versionEnControl, type EntradaGrafico,
 } from "./tiposGrafico";
 import { graficoDeVersion } from "./versionesGrafico";
 import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, formasQueAdmiten, NOMBRE_TIPO_PREGUNTA, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
@@ -121,6 +121,11 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   // La versión que cada tarjeta muestra: la elegida, la actual de la ranura o, con una pregunta, la primera que la admite.
   const versionDe = (e: EntradaGrafico): string => {
     const v = versionDeEntrada(e, ui.candidatoGrafico, entradaActual);
+    // "Barras" con una pregunta de varias respuestas entra con el dibujo de los ajustes que la admite (la lista ordenada).
+    if (v === e.meta.name && bloqueoDeMeta(e.meta)) {
+      const otro = e.graficadores.find((g) => !e.versiones.some((x) => x.graficador === g) && !bloqueoDeMeta(metaDeGraficador(g, e)));
+      if (otro && e.versiones.length) return otro;
+    }
     if (entradaTieneVersion(e, ui.candidatoGrafico) || entradaTieneVersion(e, entradaActual) || !e.versiones.length) return v;
     const admitida = e.versiones.find((x) => !bloqueoDeMeta(metaDeGraficador(x.graficador, e)));
     return admitida?.id ?? v;
@@ -314,8 +319,8 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
                             elegida={e.id === candidato?.id}
                             actual={deLaRanura}
                             versiones={e.versiones}
-                            version={version}
-                            versionActual={deLaRanura ? entradaActual : null}
+                            version={versionEnControl(e, version)}
+                            versionActual={deLaRanura && entradaActual ? versionEnControl(e, entradaActual) : null}
                             onElegirVersion={(v) => elegirTarjeta(v, f.id)}
                             onElegir={() => elegirTarjeta(version, f.id)}
                             onAplicar={() => { if (e.id !== candidato?.id) elegirTarjeta(version, f.id); else aplicar(e, versionCandidata); }}
@@ -337,7 +342,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           meta={metaCandidata}
           nombre={candidato.nombre}
           descripcion={varianteGrafico(versionCandidata)?.descripcion ?? candidato.descripcion}
-          version={candidato.versiones.find((v) => v.id === versionCandidata)?.nombre ?? null}
+          version={candidato.versiones.find((v) => v.id === versionEnControl(candidato, versionCandidata ?? ""))?.nombre ?? null}
           ranura={rotuloRanura && slots.length > 1 ? `el ${rotuloRanura}` : "este espacio"}
           encaje={encajeEnRanura(metaCandidata.name, slot)}
           bloqueo={encajeEnRanura(metaCandidata.name, slot).cabe ? bloqueoDeMeta(metaCandidata) ?? esperaPregunta(metaCandidata) : null}

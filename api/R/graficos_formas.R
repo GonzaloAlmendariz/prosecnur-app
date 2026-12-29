@@ -6,7 +6,8 @@
 # con el propósito (Comparar). Desde el 19-12 el catálogo se ordena por la FORMA del dibujo: unas quince formas en
 # siete familias más Síntesis y Especiales. Una forma es una tarjeta; sus versiones son graficadores del registro (y sus
 # variantes, graficos_variantes.R). No hay graficador nuevo ni cambia el plan guardado: una lámina guardada con
-# `p_lollipop` sigue siendo `p_lollipop` y el catálogo la muestra como la versión "Lista ordenada" de "Barras".
+# `p_lollipop` sigue siendo `p_lollipop`. Una versión `en_ajustes` no se ofrece en la tarjeta: se elige en los ajustes del
+# gráfico ("Forma de dibujo" de Barras, DibujoDeBarras.tsx), como la lista ordenada desde el 2026-12-29.
 #
 # Lo que la forma dice describe el dibujo, no para qué sirve (H10 de la propuesta de interfaz): las fichas no aconsejan.
 # La familia de cada graficador (`familia_editor`) es la de su forma; test-graficos-formas.R falla si un graficador que
@@ -33,19 +34,19 @@
 )
 
 .forma <- function(id, familia, nombre, descripcion, ...) {
-  versiones <- lapply(list(...), function(v) list(graficador = v[[1]], nombre = v[[2]]))
+  versiones <- lapply(list(...), function(v) c(list(graficador = v[[1]], nombre = v[[2]]), if (length(v) > 2L) list(en_ajustes = TRUE)))
   list(id = id, familia = familia, nombre = nombre, descripcion = descripcion, versiones = versiones)
 }
 
 #' Formas del catálogo de gráficos, en el orden en que se ofrecen
-#' @return Lista de `{id, familia, nombre, descripcion, versiones: [{graficador, nombre}]}`. La primera versión es la
+#' @return Lista de `{id, familia, nombre, descripcion, versiones: [{graficador, nombre, en_ajustes?}]}`. La primera versión es la
 #'   que la tarjeta muestra elegida; las variantes de cada graficador se suman en el frontend detrás de su base.
 #' @keywords internal
 .graficos_formas <- function() {
   list(
     .forma("barras", "barras", "Barras",
            "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
-           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lista ordenada"), c("p_dicotomica", "Dicotómica"),
+           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lista ordenada", "en_ajustes"), c("p_dicotomica", "Dicotómica"),
            c("p_opciones_tipo", "Opciones por tipo")),
     .forma("torta", "barras", "Pie",
            "Un círculo dividido en sectores proporcionales, con o sin hueco central.",

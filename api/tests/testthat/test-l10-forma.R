@@ -74,8 +74,11 @@ test_that("L10-4: el bloque de barras usa el ancho que le deja una columna de af
   af <- .l10_ext(xml, "divergentes:afirmacion"); seg <- .l10_ext(xml, "divergentes:segmento")
   # Dos afirmaciones de dos líneas en 4.5 in caben en tres en una columna más angosta: la columna cede ancho.
   expect_lt(max(af$w), 4.5)
-  # Antes las barras iban de ~6.0 a ~11.5 in (41 % de la lámina): la escala reservaba 100 puntos al acuerdo.
-  expect_gte((max(seg$x + seg$w) - min(seg$x)) / W, 0.5)
+  # Antes las barras iban de ~6.0 a ~11.5 in (41 % de la lámina): la escala reservaba 100 puntos al acuerdo. Ahora toman
+  # todo lo que queda desde el inicio común, menos el sitio de la suma de cada lado (0.8 in) y el aire del borde (0.2 in).
+  inicio <- .lam_inicio_pasos()[1]
+  expect_equal(max(af$x + af$w), inicio - 0.25, tolerance = 1e-3)
+  expect_equal(max(seg$x + seg$w) - min(seg$x), W - .std_geom("margen_der") - inicio - 0.2 - 1.6, tolerance = 1e-2)
 })
 
 test_that("L10-5b: con residuales_gris el lollipop en ggplot manda «Ninguna» y «Otros» al final y en gris", {
