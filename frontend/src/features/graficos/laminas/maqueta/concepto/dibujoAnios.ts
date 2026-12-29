@@ -20,7 +20,7 @@ export function dibujarAnios(t: Trazador, d: DibujoAnios, c: Caja): void {
   const pw = (c.w - sep * (r0.cols - 1)) / r0.cols, ph = (alto - 12 * (r0.filas - 1)) / r0.filas, paso = pw / m;
   // El ancho máximo de una columna, en la proporción de la lámina (lamina_mediciones.R).
   const ancho = Math.min(c.w * (r0.cols === 1 ? 0.32 : 0.19), paso * 0.84);
-  const dosRenglones = d.mediciones.some((med) => t.ancho(med, LETRA_MINIMA, 700) > paso + 2), pie = dosRenglones ? 33 : 19;
+  const dosRenglones = d.mediciones.some((med) => t.ancho(med, LETRA_MINIMA, 700) > paso + 2), conN = d.paneles.some((p) => p.casosMedicion.some(Boolean)), base = dosRenglones ? 33 : 19, pie = base + (conN ? 15 : 0);
   const conCasos = d.paneles.some((p) => p.casos) && ph >= 130;
   d.paneles.slice(0, r0.caben).forEach((p, i) => {
     const x = c.x + (i % r0.cols) * (pw + sep), y = c.y + Math.floor(i / r0.cols) * (ph + 12), nombre = p.rotulo ? 18 : 0, cab = p.rotulo || conCasos ? nombre + (conCasos ? 22 : 4) : 0;
@@ -43,6 +43,7 @@ export function dibujarAnios(t: Trazador, d: DibujoAnios, c: Caja): void {
       }
       if (dosRenglones) t.bloque(xc, piso + 17, med, paso + 2, 32, LETRA_MINIMA, { ancla: "middle", peso: actual ? 700 : 400 });
       else t.texto(xc, piso + 15, med, LETRA_MINIMA, { ancla: "middle", peso: actual ? 700 : 400 });
+      if (conN) t.texto(xc, piso + base + 11, p.casosMedicion[j] ?? "", LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: paso + 2 });
     });
   });
   if (resto) t.texto(c.x, c.y + c.h - 4, plural(resto, "panel", "paneles"), LETRA_MINIMA, { color: TINTA.suave });

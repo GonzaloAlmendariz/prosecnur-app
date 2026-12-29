@@ -97,6 +97,10 @@ describe("escena conceptual", () => {
     expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.escala))))).toContain("y 2 filas más");
   });
 
+  it("los casos de cada medición van bajo su columna cuando el gráfico los pide", () => {
+    const crudo = { forma: "anios", color: "#081F5C", color_anterior: "#B5BCCE", paneles: [{ rotulo: "Docentes", casos: "", v: [0.6, 0.7], cifras: ["60%", "70%"], actual: [false, true], casos_medicion: ["N = 290", "N = 96"] }], mediciones: ["2025", "2026"] };
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo(crudo))))).toEqual(expect.arrayContaining(["N = 290", "N = 96"]));
+  });
   it("el resultado por año muestra todas las mediciones de cada público y solo la actual en el color principal", () => {
     const e = escenaConcepto(entrada(normalizarDibujo(CRUDOS.anios)));
     const p = textos(e);

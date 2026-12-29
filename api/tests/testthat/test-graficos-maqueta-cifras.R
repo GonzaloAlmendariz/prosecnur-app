@@ -263,4 +263,8 @@ test_that("el resultado por año llega con todas las mediciones de cada público
   expect_identical(m$forma, "anios"); expect_identical(unlist(m$mediciones), c("2024", "2025", "2026")); expect_length(m$paneles, 2L)
   expect_identical(unlist(m$paneles[[1]]$cifras), c("70%", "Sin dato", "61%")); expect_equal(unlist(m$paneles[[2]]$v), c(0.66, 0.58, 0.7))
   expect_identical(unlist(m$paneles[[1]]$actual), c(FALSE, FALSE, TRUE)); expect_identical(m$paneles[[2]]$casos, "N = 96")
+  cel$casos <- "N = 40"
+  con <- .maqueta_dibujo(list(tipo = "sintesis_anios", items = c("2024", "2025", "2026"), publicos = c("Estudiantes", "Docentes"), celdas = cel, casos_medicion = TRUE,
+                              casos = c("N = 213", "N = 96"), colores = c(actual = "#081F5C", anterior = "#B5BCCE")))
+  expect_identical(unlist(con$paneles[[1]]$casos_medicion), rep("N = 40", 3)); expect_length(m$paneles[[1]]$casos_medicion, 0L)
 })

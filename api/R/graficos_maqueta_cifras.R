@@ -361,7 +361,8 @@
        paneles = lapply(seq_along(e$publicos), function(j) {
          k <- match(e$items, ifelse(d$publico == e$publicos[j], as.character(d$item), NA_character_))
          list(rotulo = .mq_t((e$nombres %||% e$publicos)[j]), casos = if (isTRUE(e$casos_medicion) || !any(nzchar(e$nombres %||% e$publicos))) "" else .mq_t(e$casos[j]), v = .mq_l(.mq_n(d$valor[k] / 100)),
-              cifras = .mq_l(.mq_t(d$texto[k])), actual = .mq_l(d$actual[k] %in% TRUE))
+              cifras = .mq_l(.mq_t(d$texto[k])), actual = .mq_l(d$actual[k] %in% TRUE),
+              casos_medicion = .mq_l(if (isTRUE(e$casos_medicion)) .mq_t(d$casos[k]) else character(0)))
        }))
 }
 

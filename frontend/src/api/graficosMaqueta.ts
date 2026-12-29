@@ -47,7 +47,7 @@ export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color:
 /** Una columna por medición en un panel por público; la actual lleva su propio color. */
 export type DibujoAnios = {
   forma: "anios"; mediciones: string[]; color: string; colorAnterior: string;
-  paneles: { rotulo: string; casos: string; v: (number | null)[]; cifras: string[]; actual: boolean[] }[];
+  paneles: { rotulo: string; casos: string; v: (number | null)[]; cifras: string[]; actual: boolean[]; casosMedicion: string[] }[];
 };
 /** Un punto por pregunta en la fila de cada público, con su mediana. */
 export type DibujoPuntos = {
@@ -183,7 +183,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
     case "anios": {
       const paneles = lista(r.paneles).map(obj).map((p) => ({
-        rotulo: texto(p.rotulo), casos: texto(p.casos), v: conHuecos(p.v), cifras: textos(p.cifras), actual: lista(p.actual).map((a) => a === true),
+        rotulo: texto(p.rotulo), casos: texto(p.casos), v: conHuecos(p.v), cifras: textos(p.cifras), actual: lista(p.actual).map((a) => a === true), casosMedicion: textos(p.casos_medicion),
       }));
       return conFilas({ forma: "anios", mediciones: textos(r.mediciones), color: texto(r.color), colorAnterior: texto(r.color_anterior), paneles }, paneles.length);
     }
