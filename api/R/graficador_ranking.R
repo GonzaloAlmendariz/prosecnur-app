@@ -306,7 +306,7 @@ graficar_ranking <- function(
                       valor = as.numeric(anchos), cifra = as.character(cifras), stringsAsFactors = FALSE)
   largo$rot <- factor(largo$rot, levels = y_lev)
   largo$lugar <- factor(largo$lugar, levels = rev(colnames(anchos)))
-  largo$texto <- ifelse(largo$valor >= 0.06, largo$cifra, "")
+  largo$texto <- ifelse(largo$valor >= 0.06 & !dos, largo$cifra, "")   # en dos tonos la cifra ya va en su columna, como en la lámina
   largo$color_texto <- vapply(colores[match(as.character(largo$lugar), colnames(anchos))], .lam_texto_sobre, "")
   p <- ggplot2::ggplot(largo, ggplot2::aes(x = .data$valor, y = .data$rot, fill = .data$lugar)) +
     ggplot2::geom_col(width = 0.66, colour = "white", linewidth = 0.3) +
@@ -315,16 +315,20 @@ graficar_ranking <- function(
     ggplot2::scale_y_discrete(labels = etiquetas_y) +
     ggplot2::labs(title = titulo, subtitle = subtitulo, caption = nota, x = NULL, y = NULL) + tema +
     ggplot2::guides(fill = ggplot2::guide_legend(nrow = if (ncol(anchos) > 6L) 2L else 1L))
+  if (dos) p <- p + ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(), axis.text.x = ggplot2::element_blank())
   if (isTRUE(mostrar_valores)) {
+    # El encabezado va sobre su columna, en las líneas que pida y sin que el borde del panel lo corte.
+    enc <- function(x) paste(strwrap(x, 12), collapse = "\n"); lineas <- max(1L, lengths(strsplit(c(enc(espec$columna$encabezado), enc(espec$columna2$encabezado %||% "")), "\n", fixed = TRUE)))
+    p <- p + ggplot2::coord_cartesian(clip = "off") + ggplot2::theme(plot.margin = ggplot2::margin(6 + 11 * lineas, 16, 8, 12))
     p <- p + ggplot2::geom_text(ggplot2::aes(label = .data$texto, colour = I(.data$color_texto)),
                                 position = ggplot2::position_stack(vjust = 0.5), size = size_valores, fontface = "bold", family = font_family) +
       ggplot2::annotate("text", x = 1.1, y = rot, label = espec$columna$cifras, size = size_valores + 0.4,
                         colour = .std_color("azul"), fontface = "bold", family = font_family) +
-      ggplot2::annotate("text", x = 1.1, y = length(rot) + 0.6, label = espec$columna$encabezado, size = size_valores - 0.2,
+      ggplot2::annotate("text", x = 1.1, y = length(rot) + 0.45, vjust = 0, lineheight = 0.9, label = enc(espec$columna$encabezado), size = size_valores - 0.2,
                         colour = .std_color("texto_suave"), fontface = "bold", family = font_family)
     if (!is.null(espec$columna2)) p <- p +
       ggplot2::annotate("text", x = 1.27, y = rot, label = espec$columna2$cifras, size = size_valores + 0.4, colour = .std_color("texto_suave"), family = font_family) +
-      ggplot2::annotate("text", x = 1.27, y = length(rot) + 0.6, label = espec$columna2$encabezado, size = size_valores - 0.2,
+      ggplot2::annotate("text", x = 1.27, y = length(rot) + 0.45, vjust = 0, lineheight = 0.9, label = enc(espec$columna2$encabezado), size = size_valores - 0.2,
                         colour = .std_color("texto_suave"), fontface = "bold", family = font_family)
   }
   attr(p, "pulso_espec") <- espec
