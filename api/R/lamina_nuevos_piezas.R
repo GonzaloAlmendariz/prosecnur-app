@@ -11,7 +11,7 @@
 #' @keywords internal
 .gn_color_celda <- function() .std_color("cebra")
 #' @keywords internal
-.gn_color_pista <- function() "#E1E6EF"
+.gn_color_pista <- function() .lam_barras_pista_color()
 
 # --- Los dos lienzos -------------------------------------------------------------------------------------------------
 
@@ -299,6 +299,34 @@ makeContent.gn_grob <- function(x) {
        alto = h_enc + nf * fila + saltos * hueco + h_ley)
 }
 
+.GN_PT_CHICA <- 9
+
+#' Los tamaños, de `pt` hacia abajo, con que una cifra cabe en un tramo de `a` pulgadas
+#' @keywords internal
+.gn_cabe_en_tramo <- function(t, a, pt) which(.lam_ancho_tinta(rep(t, 4), pt - 0:3, TRUE) <= a - 0.05)
+
+#' ¿Alguna cifra de las barras por tramos no cabe en el suyo?
+#' @keywords internal
+.gn_hay_chicas <- function(espec, largo, pt) any(vapply(espec$tramos, function(M) {
+  if (NCOL(M) < 2L) return(FALSE)
+  v <- as.numeric(M); v <- v[is.finite(v)]; v <- v[.gn_ent(v) > 0]
+  any(vapply(v, function(p) !length(.gn_cabe_en_tramo(.gn_pct(p), largo * min(1, p), pt)), TRUE))
+}, TRUE))
+
+#' Las cifras que no caben en su tramo, sobre la barra y con su guía; `fuera`: centro de cada tramo, con la cifra de nombre
+#' @keywords internal
+.gn_cifras_chicas <- function(d, fuera, x0, x1, yb, alto) {
+  n <- length(fuera); if (!n) return(invisible(NULL))
+  t <- names(fuera); w <- .lam_ancho_tinta(t, .GN_PT_CHICA, TRUE); paso <- 0.06; x <- fuera - w / 2
+  for (i in seq_len(n)[-1]) x[i] <- max(x[i], x[i - 1L] + w[i - 1L] + paso)
+  tope <- x1; for (i in rev(seq_len(n))) { x[i] <- min(x[i], tope - w[i]); tope <- x[i] - paso }
+  h <- .gn_alto_lin(1, .GN_PT_CHICA)
+  for (i in seq_len(n)) {
+    d$linea(fuera[i], yb, x[i] + w[i] / 2, yb - (alto - h) - 0.02, .std_color("tenue"), 0.5, "guia")
+    d$texto(t[i], x[i], yb - alto, w[i], h, .GN_PT_CHICA, .std_color("azul"), TRUE, "center", "cifra")
+  }
+}
+
 #' @keywords internal
 .gn_barras_dibujar <- function(d, espec, caja, forzar = FALSE) {
   x <- caja[1]; w <- caja[3]; G <- .gn_barras_geo(espec, w, caja[4]); F <- espec$filas; nf <- nrow(F); P <- length(espec$tramos)
@@ -323,7 +351,13 @@ makeContent.gn_grob <- function(x) {
   }
   y <- y + G$h_enc
   pt_rot <- min(G$ini$pt, max(7, floor((G$fila - 0.02) * 72 / 1.2 / (max(.gn_nlin(G$ini$txt)) + if (G$con_n) 0.8 else 0))))
-  b <- min(0.4, 0.68 * G$fila); pt_c <- max(7, min(13, floor(b * 72 / 1.05))); y_sec <- NULL
+  b <- min(0.4, 0.68 * G$fila); pt_de <- function(b) max(7, min(13, floor(b * 72 / 1.05))); sube <- 0
+  if (.gn_hay_chicas(espec, largo, pt_de(b))) {
+    # Las cifras que no caben en su tramo suben con una guía: la barra cede el alto de esa línea si la fila lo tiene.
+    alto_ch <- .gn_alto_lin(1, .GN_PT_CHICA) + 0.03; b2 <- min(b, G$fila - alto_ch - 0.05)
+    if (b2 >= 0.13) { b <- b2; sube <- alto_ch }
+  }
+  pt_c <- pt_de(b); y <- y + sube / 2
   n_fila <- .lam_n_texto(F$n)
   for (i in seq_len(nf)) {
     nueva <- i > 1L && G$con_sec && F$seccion[i] != F$seccion[i - 1L]
@@ -343,18 +377,19 @@ makeContent.gn_grob <- function(x) {
     for (j in seq_len(P)) {
       v <- espec$tramos[[j]][i, ]; col <- espec$colores[[j]][i, ]
       if (all(!is.finite(v))) { d$texto("Sin la opción", xp[j], y, G$wp, G$fila, 10, suave, nombre = "sin_opcion"); next }
-      v[!is.finite(v)] <- 0
+      v[!is.finite(v)] <- 0; fuera <- numeric(0)
       d$caja(xp[j], yb, largo, b, pista, "pista"); xx <- xp[j]
       for (k in seq_along(v)) {
         a <- largo * min(1, v[k]); if (a <= 0) next
         hueco <- if (length(v) > 1L && a > 0.04) 0.015 else 0
         d$caja(xx, yb, a - hueco, b, col[k], "barra")
         if (length(v) > 1L && .gn_ent(v[k]) > 0) {
-          t <- .gn_pct(v[k]); ok <- which(.lam_ancho_tinta(rep(t, 4), pt_c - 0:3, TRUE) <= a - 0.05)
-          if (length(ok)) d$texto(t, xx, yb, a, b, pt_c - ok[1] + 1, .lam_texto_sobre(col[k]), TRUE, "center", "cifra")
+          t <- .gn_pct(v[k]); ok <- .gn_cabe_en_tramo(t, a, pt_c)
+          if (!length(ok)) fuera <- c(fuera, stats::setNames(xx + a / 2, t)) else d$texto(t, xx, yb, a, b, pt_c - ok[1] + 1, .lam_texto_sobre(col[k]), TRUE, "center", "cifra")
         }
         xx <- xx + a
       }
+      if (sube > 0) .gn_cifras_chicas(d, fuera, xp[j], xp[j] + largo, yb, sube)
       if (length(v) == 1L && !identical(espec$cifra, "ninguna")) {
         t <- .gn_pct(v); wt <- .lam_ancho_tinta(t, pt_c, TRUE); a <- largo * min(1, v)
         if (identical(espec$cifra, "derecha")) d$texto(t, xp[j] + largo, y, G$w_cif, G$fila, pt_c, azul, FALSE, "right", "cifra")
@@ -373,6 +408,7 @@ makeContent.gn_grob <- function(x) {
     }
     y <- y + G$fila
   }
+  y <- y - sube / 2   # la leyenda queda en su lugar
   if (G$h_ley > 0) .gn_leyenda(d, espec$leyenda, x, y + 0.25, w)
   invisible(y + G$h_ley)
 }

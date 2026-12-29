@@ -221,3 +221,15 @@ test_that("la guía de uso trae sus líneas completas y no nombra un estudio", {
   for (g in .GRAFICOS_GUIA_USO) { expect_match(g[["responde"]], "^¿.*\\?$"); expect_true(all(grepl("[^.]\\.$", g[setdiff(names(g), "responde")]))) }
   expect_false(any(grepl("docente|estudiante|egresado|carrera|acreditaci", unlist(.GRAFICOS_GUIA_USO), ignore.case = TRUE)))
 })
+
+test_that("la cifra que no cabe en su tramo sube con una guía, dentro del ancho y sin pisar a otra", {
+  trazos <- list(texto = list(), linea = 0L)
+  d <- list(texto = function(s, l, t, w, h, ...) trazos$texto[[length(trazos$texto) + 1L]] <<- c(l, t, w, h), linea = function(...) trazos$linea <<- trazos$linea + 1L)
+  .gn_cifras_chicas(d, stats::setNames(c(1.02, 1.05, 1.98), c("1%", "2%", "3%")), 1, 2, yb = 3, alto = 0.2)
+  M <- do.call(rbind, trazos$texto)
+  expect_equal(trazos$linea, 3L)
+  expect_true(all(M[-1, 1] >= M[-3, 1] + M[-3, 3]))
+  expect_true(all(M[, 1] + M[, 3] <= 2 + 1e-9) && all(M[, 2] + M[, 4] <= 3))
+  uno <- list(tramos = list(matrix(c(0.5, 0.01), 1)))
+  expect_true(.gn_hay_chicas(uno, 6, 12)); expect_false(.gn_hay_chicas(list(tramos = list(matrix(c(0.5, 0.4), 1))), 6, 12))
+})

@@ -25,7 +25,8 @@
   pocos <- list(
     arg("ocultar_pocos", "Ocultar grupos con pocos casos", "bool", "La fila queda con su nombre y sus casos, sin cifras.", default = FALSE),
     arg("minimo_casos", "Mínimo de casos", "number", "Vacío: la base mínima de la regla de diferencias del estudio."))
-  umbral <- arg("umbral", "Puntos de diferencia", "number", "Desde cuántos puntos cambia el color. Vacío: los de la regla de diferencias del estudio.")
+  umbral <- arg("umbral", "Puntos de diferencia", "number", "Desde cuántos puntos cambia el color. Vacío: los de la regla de diferencias del estudio.",
+                min = 1, max = 100, step = 1, unidad = "pp")
   grupos <- function(label, descripcion) arg("grupos", label, "partes", descripcion)
   nota <- arg("nota_opciones", "Nota de opciones mostradas", "bool", "Dice al pie cuántas opciones se muestran cuando no van todas.", default = TRUE, grupo = "textos")
   total <- arg("rotulo_total", "Nombre de la fila del total", "string", grupo = "textos")

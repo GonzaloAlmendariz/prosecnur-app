@@ -256,6 +256,8 @@ tipos <- list(
   # las fichas del recetario (recetario_fichas.R): texto de 3.5 in y gráficos de 4.2 in (4.1 en la de texto a la derecha).
   tipo("p_slide_2_graficos_texto_izquierda", "Dos gráficos con texto a la izquierda", "left_2graficos_texto", list(Tx(xS, 1.9, 3.5, 3.0), G(4.4, y1, 4.2, h1), G(8.85, y1, xE - 8.85, h1)), f3, "El texto a la izquierda y dos gráficos al lado"),
   tipo("p_slide_2_graficos_texto_derecha", "Dos gráficos con texto a la derecha", "right_2graficos_texto", list(G(xS, y1, 4.1, h1), G(4.85, y1, 4.1, h1), Tx(9.25, 1.9, xE - 9.25, 3.0)), f3, "Dos gráficos y el texto a la derecha"),
+  # 2026-12-29: un público en cuatro preguntas, una a lo ancho y tres debajo.
+  tipo("p_slide_resumen_publico", "Resumen de un público", "4_paneles", c(list(G(xS, 1.6, aw, 1.85)), Map(function(x, w) G(x, 3.75, w, 2.5), c(0.495, 4.819, 9.144), c(3.874, 3.875, 3.874))), f3, "Cuatro preguntas de un público, una a lo ancho arriba"),
   tipo("p_slide_2_graficos_vertical", "Dos gráficos apilados", "graficos_2_vertical", list(G(xS, y1, aw, h2), G(xS, y2, aw, h2)), fam(1, 14, 12, 0.30), "Dos gráficos apilados con una sola leyenda"),
   # K15: p146: principal de 8.4 y apoyo desde 9.35, preguntas en 1.6
   tipo("p_slide_2_graficos_asimetrico", "Gráfico principal y de apoyo", "graficos_2_asimetrico", list(G(xS, 1.6, 8.4, 6.25 - 1.6), G(9.35, 1.6, xE - 9.35, 6.25 - 1.6)), fam(0.65, 14, 12, 0.36), "Un gráfico ancho y otro angosto al lado"),

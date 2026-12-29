@@ -336,7 +336,7 @@
   falta <- pmax(0, total[cd] - rowSums(V)); rot <- vapply(tramos, `[[`, "", "rotulo")
   sv <- ctx$survey; fila <- match(f$resolver(pares[[1]], source = ctx$source, arg_name = "frecuencias")$var, as.character(sv$name))
   escala <- .gn_colores_detalle(niv$etiqueta, .escala_list_name_de_fila(sv, fila), f$paleta)
-  col <- if (is.null(escala)) grDevices::colorRampPalette(c("#081F5C", "#4F7FAF", "#B9D3EC"))(length(tramos))
+  col <- if (is.null(escala)) grDevices::colorRampPalette(c("#081F5C", "#4F7FAF", "#C6DBEF"))(length(tramos))
          else escala[vapply(tramos, function(t) min(match(t$codigos, niv$codigo), na.rm = TRUE), 0)]
   if (any(falta >= 0.005)) { V <- cbind(V, falta); rot <- c(rot, "Sin respuesta en el detalle"); col <- c(col, "#B7BECC") }
   suma <- intersect(el$suma, niv$codigo)
@@ -365,7 +365,7 @@
 
 # --- Diferencias con el total ----------------------------------------------------------------------------------------
 
-.GN_DIVERGENTE <- c("#E98A5B", "#F3B796", "#FBE3D6", "#DCE6F3", "#A9BFDD", "#5B84B8")
+.GN_DIVERGENTE <- c("#E98A5B", "#F4B183", "#FBE3D6", "#DCE6F3", "#A9BFDD", "#4F7FAF")
 
 #' Color de una diferencia en puntos: seis pasos, naranja por debajo y azul por encima; el cero, neutro
 #'
