@@ -911,7 +911,7 @@
     },
     {
       "name": "p_puntos_comparativos",
-      "titulo_humano": "Puntos comparativos",
+      "titulo_humano": "Un porcentaje por grupo",
       "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
@@ -1081,7 +1081,7 @@
     },
     {
       "name": "p_lollipop",
-      "titulo_humano": "Ranking (lollipop)",
+      "titulo_humano": "Lista ordenada",
       "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
@@ -1433,7 +1433,7 @@
         },
         {
           "graficador": "p_lollipop",
-          "nombre": "Lollipop"
+          "nombre": "Lista ordenada"
         },
         {
           "graficador": "p_dicotomica",
@@ -1517,7 +1517,7 @@
       "versiones": [
         {
           "graficador": "p_puntos_comparativos",
-          "nombre": "Puntos comparativos"
+          "nombre": "Un porcentaje por grupo"
         },
         {
           "graficador": "p_dumbbell",

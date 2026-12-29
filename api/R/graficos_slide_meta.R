@@ -10,6 +10,8 @@
 #' @keywords internal
 .SLIDE_META_CLAVES <- c("variante", "composicion", "iconos", "actores", "actores_iconos", "antetitulo", "nivel", "numero", "rotulo",
                         "metodo", "motor_nativo", "word_heading_level", "dependencia", "notas",   # dependencia: graficos_dependencia.R; notas: lamina_notas_orador.R
+                        "orden_publicos",   # "fijo" en un separador: los públicos conservan su lugar en el capítulo (lamina_orden_publicos.R)
+                        "lista_unica",   # FALSE: dos gráficos con las mismas respuestas no se juntan (lamina_lista_publicos.R)
                         "una_lamina",   # la composición que no cabe sale en una lámina en vez de partirse (lamina_partir_composicion.R)
                         "lamina_id")   # el id de la lámina en el plan del editor (referencia viva del cierre, graficos_cierre_hallazgos.R)
 

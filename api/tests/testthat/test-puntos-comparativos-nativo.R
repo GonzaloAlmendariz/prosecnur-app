@@ -1,7 +1,7 @@
-# G11 (Gonzalo, 2026-10-13: «aún hay gráficos sin motor como el de puntos comparativos»): la lámina sale con las piezas
-# del ranking con puntos del recetario (lámina 72), editables, en el orden de los grupos y con el encabezado del corte.
+# G11 (Gonzalo, 2026-10-13: «aún hay gráficos sin motor como el de puntos comparativos»): la lámina sale con piezas
+# editables: barras desde el 2026-12-29 (antes, el ranking con puntos de la lámina 72), en el orden de los grupos y con el encabezado del corte.
 
-test_that("puntos comparativos sale nativo, con un punto por grupo en su orden y «% que responde Sí»", {
+test_that("puntos comparativos sale nativo, con una barra por grupo en su orden y «% que responde Sí»", {
   skip_if_not_installed("officer")
   inst <- list(survey = data.frame(type = c("select_one respuesta", "select_one grupos"), name = c("indicador", "grupo"),
                                    list_name = c("respuesta", "grupos"), label = c("Conoce la misión", "Público"), stringsAsFactors = FALSE),
@@ -14,7 +14,7 @@ test_that("puntos comparativos sale nativo, con un punto por grupo en su orden y
     plan = list(p_slide_1_grafico(p_puntos_comparativos("indicador", "grupo", "1"), titulo = "Conoce la misión")), path_ppt = out, mensajes_progreso = FALSE)))
   x <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
   txt <- function(n) xml2::xml_text(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
-  expect_identical(gsub("\u00a0", " ", txt("lollipop:rotulo")), c("DocentesN = 100", "EstudiantesN = 100", "AdministrativosN = 10"))   # G11: los casos con su público, en la línea de abajo
-  expect_identical(txt("lollipop:cifra"), c("98%", "77%", "0%"))   # el grupo en 0 % no desaparece
-  expect_identical(txt("lollipop:encabezado"), "% que responde Sí")
+  expect_identical(gsub("\u00a0", " ", txt("rotulo")), c("DocentesN = 100", "EstudiantesN = 100", "AdministrativosN = 10"))   # G11: los casos con su público, en la línea de abajo
+  expect_identical(txt("cifra"), c("98%", "77%", "0%"))   # el grupo en 0 % no desaparece
+  expect_identical(txt("encabezado"), "% que responde Sí")
 })

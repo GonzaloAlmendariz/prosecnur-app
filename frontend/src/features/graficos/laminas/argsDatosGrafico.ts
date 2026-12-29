@@ -83,6 +83,8 @@ export const AVISO_RANGO_CUSTOM = "Personalizado: se dibuja con los percentiles 
 // ADR 0134: los gráficos del resumen ejecutivo (Arte y Diseño FG 2026).
 export const AYUDA_ESTILO = "Cómo se compone la lámina; el cálculo es el mismo.";
 export const AYUDA_UNIVERSOS = "Da la cobertura de las columnas de base. La nota de la base lleva sólo los casos.";
+/** Dónde sale la explicación de una respuesta: Gonzalo pidió que el analista vea con claridad dónde se hace (2026-12-29). */
+export const AYUDA_ROTULO_NIVELES = "El nombre en negrita y, debajo, la explicación que la respuesta lleva entre paréntesis o tras dos puntos. El texto se edita en Formato, Rótulos cortos.";
 export const AYUDA_SEPARAR_TRAS = "Línea punteada entre dos grupos de preguntas. 0: sin separador.";
 export const AYUDA_BASE_EN = "Por defecto, en la nota de la base (abajo a la izquierda); la tabla lleva sólo la diferencia.";
 export const AYUDA_REFERENCIA = 'La línea punteada y la columna "Bajo" de la tabla.';
@@ -673,6 +675,21 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   colorear_por_opcion: {
     rotulo: "Un color por opción", ayuda: "Con una sola serie, cada barra con el color de su respuesta.", soloEn: ["p_barras_agrupadas"],
   },
+  // Aprobados el 2026-12-29. Los tres primeros viajan por `overrides` (mandosPorOverrides.ts); `dibujo` es formal.
+  series_en: { rotulo: "Públicos", ayuda: "En columnas, las respuestas se escriben una sola vez y cada público se compara en la misma fila.", soloEn: ["p_barras_agrupadas"], cuando: (v) => primerTexto(v.cruces) !== "" },
+  resaltar_diferencias: {
+    rotulo: "Resaltar diferencias", ayuda: "Con dos públicos. El color intenso queda solo donde la diferencia llega a los puntos de la regla del estudio, y la nota al pie lo indica.",
+    soloEn: ["p_barras_agrupadas", "p_barras_categoricas"],
+  },
+  mostrar_encabezado_barras: { rotulo: "Encabezado de las barras", soloEn: ["p_puntos_comparativos"] },
+  encabezado_barras: { rotulo: "Texto del encabezado", placeholder: "Automático", soloEn: ["p_puntos_comparativos"], cuando: (v) => v.mostrar_encabezado_barras !== false },
+  rotulo_niveles: { rotulo: "Rótulo en dos niveles", ayuda: AYUDA_ROTULO_NIVELES, soloEn: ["p_barras_agrupadas", "p_barras_categoricas", "p_lollipop"] },
+  dibujo: { rotulo: "Dibujo", ayuda: "Barras para leer una lista de porcentajes. Líneas y círculos cuando importa la distancia entre ellos.", soloEn: ["p_lollipop", "p_puntos_comparativos"] },
+  encabezado_primero: { rotulo: "Encabezado del primer lugar", placeholder: "En primer lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" },
+  mostrar_total: { rotulo: "Columna de cualquier lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" },
+  encabezado_total: { rotulo: "Encabezado de cualquier lugar", placeholder: "En cualquier lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" && v.mostrar_total !== false },
+  rotulo_otro_lugar: { rotulo: "Leyenda de los otros lugares", placeholder: "En otro lugar", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" },
+  rotulo_sin_ubicar: { rotulo: "Leyenda de quienes no la ubicaron", placeholder: "No la ubicó", soloEn: ["p_ranking"], cuando: (v) => v.estilo === "dos_tonos" && v.mostrar_sin_ubicar !== false },
   marca_mediana: { rotulo: "Marca de la mediana", soloEn: ["p_histograma"] },
   // U10 (2026-11-05): la lámina nativa lo lee (graficador_histograma_recetario.R); viaja en espejo como los de U6.
   // `ancho_bin` y `mostrar_bins_vacios` siguen en RETIRADOS: con un ancho declarado el histograma deja la lámina nativa y

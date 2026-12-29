@@ -296,7 +296,8 @@
                           cols = d$colores))   # ADR 0097: la paleta del usuario de la escala o la categórica
   }
   if (identical(geo$tipo, "barras")) {
-    return(.lam_barras_h(lz, espec, geo$x, geo$y0, geo$w, wlab = geo$wlab, g = geo$g, fila = geo$fila, size = geo$size))
+    return(.lam_barras_h(lz, espec, geo$x, geo$y0, geo$w, wlab = geo$wlab, g = geo$g, fila = geo$fila, size = geo$size,
+                         niveles = if (!is.null(p <- .lam_niveles_de(espec))) .lam_niveles_en(p, geo$wlab, geo$fila, geo$size)))
   }
   if (identical(geo$tipo, "circular")) return(.lam_panel_circular(lz, espec, geo))
   if (identical(geo$tipo, "columnas")) {
@@ -518,7 +519,7 @@
       (if (is.character(slots$footer)) texto(slots$footer))
   especs <- lapply(seq_along(rendered), function(k) {
     e <- .lam_espec_de(rendered[[k]])
-    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     # P2: la cifra que sale de un indicador numérico dice qué mide (el título del gráfico o su pregunta), no «Media».
     if (.lam_es_cifra(e) && isTRUE(e$item$desde_numerico)) {
       q <- .lam_mixta_encabezados(list(list(tipo = "numerico")), list(els[[k]]), titulo_de_var)$preguntas[[1]]

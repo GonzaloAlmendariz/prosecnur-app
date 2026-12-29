@@ -320,8 +320,8 @@
   list(forma = "escala",
        categorias = lapply(seq_len(nrow(e$categorias)), function(j) list(rotulo = .mq_t(e$categorias$rotulo[j]), color = e$categorias$color[j], especial = FALSE, leyenda = TRUE)),
        filas = lapply(seq_along(e$rotulos), function(i) list(rotulo = .mq_t(e$rotulos[i]), tema = NA_character_, total = FALSE, n = NA_real_,
-         u = .mq_l(.mq_n(e$anchos[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])), caja = .mq_t(e$cifras_promedio[i]), caja2 = NA_character_)),
-       caja = if (identical(e$centro, "mediana")) "Mediana" else "Promedio", caja2 = NA_character_)
+         u = .mq_l(.mq_n(e$anchos[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])), caja = .mq_t(if (identical(e$forma, "dos_tonos")) e$columna$cifras[i] else e$cifras_promedio[i]), caja2 = NA_character_)),
+       caja = if (identical(e$forma, "dos_tonos")) .mq_t(e$columna$encabezado) else if (identical(e$centro, "mediana")) "Mediana" else "Promedio", caja2 = NA_character_)
 }
 .mq_filtro_sub <- function(e, el = NULL) {
   # Cada lado conserva la orientación de su lámina: barras horizontales.
@@ -398,7 +398,7 @@
   if (!is.null(ml)) return(list(tipo = "multilista", bloques = ml$bloques))
   e <- .lam_espec_de(p) %||% .lam_bs_de(p)
   # Una batería de afirmaciones sale por Top Two Box, como en la lámina (lamina_compositor.R); los niveles de un cruce no.
-  if (identical(e$tipo, "escala") && identical(el$.element_type, "barras_multiapiladas") && identical(el$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+  if (identical(e$tipo, "escala") && identical(el$.element_type, "barras_multiapiladas") && identical(el$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, el)
   e
 }
 

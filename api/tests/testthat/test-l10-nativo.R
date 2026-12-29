@@ -61,7 +61,7 @@ test_that("L10-5: en la ruta real el lollipop de once opciones sale nativo", {
   inst <- list(survey = data.frame(name = "m", type = "select_one op", list_name = "op", label = "Agrupaciones", stringsAsFactors = FALSE),
                choices = data.frame(list_name = "op", name = as.character(seq_along(n)), label = .l10n_b3, stringsAsFactors = FALSE),
                orders_list = NULL)
-  plan <- list(a = p_slide_1_grafico(grafico = p_lollipop("m", residuales_gris = TRUE), titulo = "Ranking"))
+  plan <- list(a = p_slide_1_grafico(grafico = p_lollipop("m", residuales_gris = TRUE, dibujo = "puntos"), titulo = "Ranking"))
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = dat, instrumento = inst, plan = plan, path_ppt = out, mensajes_progreso = FALSE)))
   g <- xml2::xml_attr(xml2::xml_find_all(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")), "//p:grpSp/p:nvGrpSpPr/p:cNvPr"), "name")

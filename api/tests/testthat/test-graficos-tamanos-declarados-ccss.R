@@ -74,9 +74,10 @@ test_that("2: los grupos de la apilada nativa quedan junto a sus barras y `canva
     c(prem = min(prem$x), barra = min(seg$x))
   }
   auto <- arranque(list())
-  expect_lt(auto[["barra"]] - auto[["prem"]], 1.6)   # antes, la barra arrancaba a ~3.4 in de los rótulos
-  ancha <- arranque(list(canvas_w_etiquetas = 0.30))
-  expect_gt(ancha[["barra"]] - auto[["barra"]], 1.5)
+  # Desde el 2026-12-29 la barra empieza donde la de todas las láminas y el rótulo ocupa la columna de su izquierda.
+  expect_equal(auto[["barra"]], .lam_inicio_x(), tolerance = 0.02)
+  ancha <- arranque(list(canvas_w_etiquetas = 0.45)); angosta <- arranque(list(canvas_w_etiquetas = 0.30))
+  expect_gt(ancha[["barra"]] - angosta[["barra"]], 1.5)
 })
 
 test_that("3: la agrupada de rótulos largos obedece `size_ejes` y `size_texto_barras` (nativa y cruce)", {

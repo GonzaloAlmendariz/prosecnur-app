@@ -176,7 +176,7 @@ composicion <- list(unidad = "in",
     rotulo_pt = c(14, 13.5, 13, 12.5, 12, 11.5, 11), columna = c(0.3, 0.35, 0.4), rotulo_min = 1.4, aire_lineas = 0.06,
     cifra_pt = 12, sep_cifra = 0.06, barra_larga_min = 0.7,   # largo de una barra al 100 % en el panel más angosto (in)
     nombre_pt = 13, sobre_franja = 0.04, franja = 0.07, bajo_franja = 0.06,
-    entre = 0.22, sep_rotulo = 0.08, fila_max = 0.62, barra_max = 0.36, barra_frac = 0.6),
+    entre = 0.22, sep_rotulo = 0.08, fila_max = 0.8, barra_max = 0.44, barra_frac = 0.6),
   escala_unica = list(               # una pregunta de escala con un solo público, en la lámina entera (lamina_escala_categorias.R)
     forma = "categorias",            # "categorias": una barra por categoría con la llave del box; "apilada": una sola barra
     texto_pt = 20, alto_texto = 0.65, fila_max = 0.86, fila_min = 0.42, barra_frac = 0.62, columna_min = 1.6, columna_max = 0.4, llave = 0.32),
@@ -195,6 +195,10 @@ composicion <- list(unidad = "in",
     minimo = 3.9, maximo = 6.5,      # lo que puede elegir el informe (in desde el borde de la lámina)
     pasos = c(0, 0.6, 1.2),          # cuánto se corre si un rótulo no entra
     aire = 0.12),                    # entre los rótulos y el gráfico
+  rotulo_niveles = list(             # el nombre y debajo su explicación (lamina_rotulo_niveles.R; Gonzalo, 2026-12-29)
+    nombre_pt = c(14, 13, 12), nota_pt = c(11, 10),   # la explicación baja solo si ningún cuerpo del nombre entra con 11
+    aire = 0.1,                      # entre un rótulo y el siguiente (in)
+    nota_larga = 20),                # letras desde las que una explicación va debajo sin pedirlo
   perfil = list(                     # paneles de las láminas de perfil y mixtas, como Conta (lamina_perfil_panel.R; ítems 18–20)
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos

@@ -207,7 +207,7 @@
     # Se decide con la cabecera que tendrá al dibujarse (título de dos líneas con subtítulo), como `.lam_slide_1_nativa`.
     op_cab <- options(prosecnur.lam_desplazo_cabecera = .lam_cabecera_desplazo(.lam_texto_plano((slide$slots %||% list())$title %||% slide$title), .lam_texto_plano((slide$slots %||% list())$subtitle))); on.exit(options(op_cab), add = TRUE)
     return(.lam_dicotomia_cabe(espec, .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")) ||
-             !is.na(.lam_categorica_forma(espec)))
+             !is.na(.lam_categorica_forma(espec)) || length(.lam_lista_partes(espec)) > 1L)
   }
   if (!identical(espec$tipo, "escala") || NROW(espec$filas) < 1L) return(FALSE)
   if (identical((slide$meta %||% list())$motor_nativo, FALSE)) return(FALSE)
@@ -423,7 +423,7 @@
     # La nota del recorte («Se muestran 5 de 12 categorías.») va siempre en el pie, junto a la base.
     return(.lam_laminas_lollipop(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                                  base = paste(c(texto(base), texto(pie), texto(espec$nota_recorte)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
-                                 encabezado = espec$encabezado,
+                                 encabezado = .lam_lista_encabezado(espec, el_plot),
                                  layout = layout, master = master, por_lamina = por_lamina)$doc)
   }
   if (.lam_dicotomia_cabe(espec, .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der"))) {
@@ -441,6 +441,13 @@
                                   vertical = identical((el_plot$overrides %||% list())$orientacion_dicotomica, "vertical"),
                                   actor = .crc_mayuscula_inicial(base_var))$doc)   # rótulo de fila de la Sí/No como escala
   }
+  if (identical(espec$tipo, "categorica") && isTRUE(espec$lista)) {   # lista en barras (lamina_lollipop.R); el recorte va en el pie
+    partes <- .lam_lista_partes(espec); folio <- length(doc)
+    for (z in seq_along(partes)) doc <- .lam_laminas_categorica(doc, partes[[z]], if (z == 1L) texto(titulo) %||% "" else .particion_titulo_cont(texto(titulo) %||% ""),
+      ante = texto(antetitulo), base = paste(c(texto(base), texto(pie), texto(espec$nota_recorte)), collapse = ". "), folio = folio + z, sub = texto(subtitulo),
+      forma = "barras", encabezado = .plan_tt_encabezado(el_plot) %||% .lam_lista_encabezado(espec, el_plot), layout = layout, master = master, por_lamina = por_lamina)$doc
+    return(doc)
+  }
   if (identical(espec$tipo, "categorica")) {
     # La pregunta categórica va en columnas (lámina 68); «N estudiantes» nombra al público de la base.
     unidad <- if (any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var)) base_var else "respuestas"
@@ -456,7 +463,7 @@
   }
   # Una batería de afirmaciones se ordena por Top Two Box (lámina 221); los niveles de un cruce no.
   if (identical(el_plot$.element_type, "barras_multiapiladas") && identical(el_plot$modo %||% "var", "var")) {
-    espec <- .espec_ordenar_por_box(espec)
+    espec <- .espec_ordenar_filas(espec, el_plot)
   }
   if (identical(el_plot$.element_type, "barras_multiapiladas")) {   # M1; una sola premisa por públicos admite nueve
     gid <- espec$filas$grupo_id[!(espec$filas$es_total %in% TRUE)]
@@ -551,7 +558,7 @@
   })
   especs <- lapply(seq_along(ps), function(k) {
     e <- .lam_con_estilo_dicotomia(attr(ps[[k]], "pulso_espec"), els[[k]])
-    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     e
   })
   ante <- texto(antetitulo)
@@ -588,7 +595,7 @@
   })
   especs <- lapply(seq_along(rendered), function(k) {
     e <- attr(rendered[[k]], "pulso_espec")
-    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     e
   })
   .lam_laminas_vertical(doc, especs, preguntas, titulo = texto(slots$title %||% slide$title) %||% "",

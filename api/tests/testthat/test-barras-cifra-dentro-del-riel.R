@@ -34,6 +34,7 @@ test_that("Word: sin barras cerca del 100% nada cambia (cifras fuera, eje al 100
 
 test_that("lámina: con pista, la cifra que no cabe dentro del riel entra a la barra en blanco", {
   skip_if_not_installed("officer")
+  withr::local_options(prosecnur.cifra_barra = "fuera")   # con las cifras afuera, la de 96 % no tiene sitio y entra
   e <- .bcr_espec()
   lz <- .lam_lienzo(); .lam_barras_h(lz, e, 1, 1, 10, 2, 0.4, 0.6)
   f <- unlist(lz$formas)
@@ -41,6 +42,10 @@ test_that("lámina: con pista, la cifra que no cabe dentro del riel entra a la b
   c96 <- grep("<a:t>96%</a:t>", cif, value = TRUE); c14 <- grep("<a:t>14%</a:t>", cif, value = TRUE)
   expect_true(grepl('srgbClr val="FFFFFF"', c96)); expect_true(grepl('algn="r"', c96))
   expect_false(grepl('srgbClr val="FFFFFF"', c14))
+  withr::local_options(prosecnur.cifra_barra = NULL)      # de fábrica todas van dentro (2026-12-29)
+  lz <- .lam_lienzo(); .lam_barras_h(lz, e, 1, 1, 10, 2, 0.4, 0.6)
+  c14 <- grep("<a:t>14%</a:t>", grep('name="cifra"', unlist(lz$formas), value = TRUE), value = TRUE)
+  expect_true(grepl('srgbClr val="FFFFFF"', c14))
 })
 
 test_that("Word: si todas las cifras van dentro de la barra, el eje sigue al 100% y no hay warning", {

@@ -8,7 +8,7 @@ export type ClaveFormatoInforme =
   | "pie_linea" | "pie_linea_color"
   | "seccion_estilo" | "seccion_color"
   | "portada_fondo" | "portada_titulo_color" | "portada_mayusculas" | "portada_acento" | "portada_filete" | "portada_logos"
-  | "barra_fondo" | "color_top_two_box";
+  | "barra_fondo" | "color_top_two_box" | "cifra_barra" | "inicio_grafico" | "capitulo_pie";
 
 export type FormatoInforme = Partial<Record<ClaveFormatoInforme, string>>;
 
@@ -28,7 +28,15 @@ export const OPCIONES_FORMATO = {
     { clave: "con", rotulo: "Con barra de fondo" },
     { clave: "sin", rotulo: "Sin barra de fondo" },
   ],
+  // El porcentaje de las barras: dentro, y afuera solo el que no entra, o siempre al lado (lamina_inicio.R).
+  cifra_barra: [
+    { clave: "dentro", rotulo: "Dentro de la barra" },
+    { clave: "fuera", rotulo: "Al lado de la barra" },
+  ],
 } as const;
+
+/** Dónde empiezan las barras de todas las láminas, en cm desde el borde izquierdo (`.FORMATO_INFORME_NUMEROS` del motor). */
+export const INICIO_GRAFICO = { min: 9.9, max: 16.5, defecto: 13.2 } as const;
 
 export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: string; defecto: string }[] = [
   { clave: "pie_linea_color", rotulo: "Línea", defecto: "#D5D9DF" },
@@ -45,7 +53,7 @@ export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: str
 const CLAVES = new Set<string>([
   "pie_linea", "pie_linea_color", "seccion_estilo", "seccion_color",
   "portada_fondo", "portada_titulo_color", "portada_mayusculas", "portada_acento", "portada_filete", "portada_logos", "barra_fondo",
-  "color_top_two_box",
+  "color_top_two_box", "cifra_barra", "inicio_grafico", "capitulo_pie",
 ]);
 
 export function leerFormatoInforme(e: EstiloCliente): FormatoInforme {
@@ -54,7 +62,9 @@ export function leerFormatoInforme(e: EstiloCliente): FormatoInforme {
   const out: FormatoInforme = {};
   for (const [k, v] of Object.entries(crudo as Record<string, unknown>)) {
     const s = Array.isArray(v) ? v[0] : v;
-    if (CLAVES.has(k) && typeof s === "string" && s.trim()) out[k as ClaveFormatoInforme] = s.trim();
+    if (!CLAVES.has(k)) continue;
+    if (typeof s === "string" && s.trim()) out[k as ClaveFormatoInforme] = s.trim();
+    else if (typeof s === "number" && Number.isFinite(s)) out[k as ClaveFormatoInforme] = String(s);
   }
   return out;
 }
@@ -69,7 +79,7 @@ export function conFormatoInforme(e: EstiloCliente, clave: ClaveFormatoInforme, 
 }
 
 /** Lo de las barras vive en el mismo bloque pero tiene su propia sección: "Restablecer" de la portada no lo toca. */
-const SOLO_BARRAS: ReadonlySet<ClaveFormatoInforme> = new Set(["barra_fondo", "color_top_two_box"]);
+const SOLO_BARRAS: ReadonlySet<ClaveFormatoInforme> = new Set(["barra_fondo", "color_top_two_box", "cifra_barra", "inicio_grafico"]);
 
 /** El color de la columna Top Two Box de todo el informe: el elegido o el verde del estándar. */
 export function colorTopTwoBoxDelInforme(e: EstiloCliente): string {

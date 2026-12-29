@@ -80,7 +80,7 @@ test_that("L10-4: el bloque de barras usa el ancho que le deja una columna de af
 
 test_that("L10-5b: con residuales_gris el lollipop en ggplot manda «Ninguna» y «Otros» al final y en gris", {
   d <- data.frame(cat = c("Voluntariado", "Académica", "Ninguna", "Deportiva", "Otros"), v = c(44, 29, 28, 14, 1))
-  p <- graficar_lollipop(d, "cat", "v", residuales_gris = TRUE)
+  p <- graficar_lollipop(d, "cat", "v", dibujo = "puntos", residuales_gris = TRUE)
   b <- ggplot2::ggplot_build(p)$data[[2]]                               # puntos
   lv <- levels(p$data$.cat)                                              # el primer nivel se dibuja abajo
   expect_identical(rev(lv), c("Voluntariado", "Académica", "Deportiva", "Ninguna", "Otros"))
@@ -89,7 +89,7 @@ test_that("L10-5b: con residuales_gris el lollipop en ggplot manda «Ninguna» y
   expect_identical(toupper(col_de("Otros")), toupper(.graficos_no_sustantivo_color()))
   expect_false(toupper(col_de("Voluntariado")) == toupper(.graficos_no_sustantivo_color()))
   # Sin la opción, al final pero en el color de la serie (el LUGAR no depende de la opción, como en la lámina).
-  p0 <- graficar_lollipop(d, "cat", "v")
+  p0 <- graficar_lollipop(d, "cat", "v", dibujo = "puntos")
   expect_identical(rev(levels(p0$data$.cat))[4:5], c("Ninguna", "Otros"))
   b0 <- ggplot2::ggplot_build(p0)$data[[2]]
   expect_length(unique(b0$colour), 1L)
@@ -97,7 +97,7 @@ test_that("L10-5b: con residuales_gris el lollipop en ggplot manda «Ninguna» y
 
 test_that("L10-5b: la lámina nativa pinta las residuales con el color de no sustantivo", {
   d <- data.frame(cat = c("Voluntariado", "Ninguna", "Deportiva"), v = c(44, 28, 14))
-  e <- attr(graficar_lollipop(d, "cat", "v", residuales_gris = TRUE), "pulso_espec")
+  e <- attr(graficar_lollipop(d, "cat", "v", dibujo = "puntos", residuales_gris = TRUE), "pulso_espec")
   expect_identical(e$rotulos, c("Voluntariado", "Deportiva", "Ninguna"))
   xml <- .l10_xml(.lam_laminas_lollipop(.l10_doc(), e, "Agrupaciones", folio = 5)$doc)
   col <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='lollipop:punto']]//a:solidFill/a:srgbClr"), "val")

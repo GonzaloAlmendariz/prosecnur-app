@@ -55,10 +55,20 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     ok <- !is.na(i) & !is.na(j)
     V <- matrix(NA_real_, length(cats), length(series)); C <- matrix("", length(cats), length(series)); L <- C
     V[cbind(i[ok], j[ok])] <- suppressWarnings(as.numeric(df$.valor_plot[ok]))
+    if (all(c("lab", ".cifra_corta") %in% names(df))) df$lab <- ifelse(nzchar(df$lab), df$lab, df$.cifra_corta)
     if ("lab" %in% names(df)) C[cbind(i[ok], j[ok])] <- as.character(df$lab[ok])
     if (".sig_txt" %in% names(df)) L[cbind(i[ok], j[ok])] <- as.character(df$.sig_txt[ok])
     preparar_barras_series(cats, series, V, C, colores, letras = L, escala_completa = escala_completa, marcas_eje = marcas_eje)
   }, error = function(e) { message("[espec barras_series] ", conditionMessage(e)); NULL })
+}
+
+#' Las opciones del gráfico que la lámina lee de la espec de varias series
+#' @keywords internal
+.espec_series_opciones <- function(espec, rotulo_niveles = "auto", series_en = "auto", resaltar_diferencias = FALSE, pista = "auto", referencia = NULL) {
+  if (is.null(espec)) return(NULL)
+  espec$rotulo_niveles <- rotulo_niveles; espec$series_en <- series_en; espec$resaltar_diferencias <- isTRUE(resaltar_diferencias)
+  espec$pista <- pista; espec$referencia <- referencia
+  espec
 }
 
 #' La espec de las barras comparativas del radar entre públicos (`.radar_mb_barras`)
@@ -110,6 +120,11 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   comun <- .lam_inicio_rige(caja[1], caja[3]); aire <- if (comun) .std_comp("inicio", "aire") else 0.1
   columnas <- if (comun) .lam_inicio_pasos() - aire - caja[1] else NA_real_
   rot <- NULL
+  p <- .lam_niveles_de(espec, espec$categorias)   # el nombre y debajo su explicación (lamina_rotulo_niveles.R)
+  if (!is.null(p)) for (col in if (comun) columnas else min(B$rot_max, B$rot_frac * caja[3])) if (is.null(rot)) {
+    m <- .lam_niveles_en(p, col, alto_grupo + gap_g, B$pt_rot[1])
+    if (!is.null(m)) rot <- list(wlab = col, niveles = m)
+  }
   for (col in columnas) for (pt in B$pt_rot) if (is.null(rot)) {
     wlab <- if (comun) col else min(B$rot_max, B$rot_frac * caja[3], max(1.2, max(.lam_ancho_tinta(espec$categorias, pt, TRUE)) + 0.25))
     r <- vapply(espec$categorias, function(t) .lam_partir_tinta(t, wlab, pt, TRUE), "", USE.NAMES = FALSE)
@@ -139,6 +154,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   if (!isTRUE(G$cabe)) return(invisible(G))
   B <- .LAM_BS; K <- length(espec$categorias); S <- length(espec$series)
   azul <- .std_color("azul"); filete <- .std_color("filete"); suave <- .std_color("texto_suave")
+  marcadas <- .lam_diferencia_filas(espec)   # lamina_lista_publicos.R
   px <- function(v) G$xb0 + (G$xb1 - G$xb0) * pmin(1, pmax(0, v)) / G$vmax
   # Guías del eje (líneas finas, no cajas: una cifra puede pasar por encima) con su cifra debajo.
   if (isTRUE(espec$marcas_eje)) {
@@ -151,18 +167,20 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
   if (!G$pista) .lam_linea(lz, px(0), G$y0 - 0.05, px(0), G$y1 + 0.05, .std_color("texto_tenue"), pt = 0.75, nombre = "barras:base_eje")
   for (i in seq_len(K)) {
     yg <- G$y0 + (i - 1) * (G$alto_grupo + G$gap_g)
+    if (!is.null(G$rot$niveles)) .lam_niveles_dibujar(lz, G$rot$niveles, i, caja[1], yg + G$alto_grupo / 2, G$rot$wlab, azul, nombre = "barras:rotulo") else {
     n <- G$rot$n[i]; h <- n * G$rot$pt * 1.2 / 72 + 0.1
     .lam_txt(lz, G$rot$txt[i], caja[1], yg + G$alto_grupo / 2 - h / 2, G$rot$wlab, h, G$rot$pt, azul, bold = TRUE, align = "right",
              nombre = "barras:rotulo", una_linea = TRUE)
+    }
     for (j in seq_len(S)) {
       yb <- yg + (j - 1) * (G$b + B$gap_barra)
       v <- espec$valores[i, j]
       if (G$pista) .lam_barras_pista(lz, G$xb0, yb, G$xb1 - G$xb0, G$b)
-      if (is.finite(v) && v > 0) .lam_caja(lz, px(0), yb, px(v) - px(0), G$b, espec$colores[[j]], nombre = "barras:barra", borde = NA)
+      if (is.finite(v) && v > 0) .lam_caja(lz, px(0), yb, px(v) - px(0), G$b, .lam_diferencia_color(espec, j, i, marcadas), nombre = "barras:barra", borde = NA)
       cifra <- .lam_bs_cifra(espec, i, j)
       if (nzchar(cifra)) {
         hc <- G$pt_c * 1.2 / 72 + 0.1
-        .lam_cifra_barra(lz, cifra, G$xb0, px(if (is.finite(v)) v else 0) - G$xb0, yb + G$b / 2 - hc / 2, hc, G$pt_c, azul, espec$colores[[j]],
+        .lam_cifra_barra(lz, cifra, G$xb0, px(if (is.finite(v)) v else 0) - G$xb0, yb + G$b / 2 - hc / 2, hc, G$pt_c, azul, .lam_diferencia_color(espec, j, i, marcadas),
                          x_tope = G$x_tope, w_fuera = .lam_ancho_tinta(cifra, G$pt_c, FALSE) + 0.25, nombre = "barras:cifra", g = G$b)
       }
     }
@@ -204,7 +222,7 @@ preparar_barras_series <- function(categorias, series, valores, cifras, colores,
     x <- if (inherits(x, "ppt_element_text")) x$text else x
     if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1])
   }
-  titulo <- texto(titulo) %||% ""; ante <- texto(ante); sub <- texto(sub); base <- .lam_unir_base(texto(base), texto(pie))
+  titulo <- texto(titulo) %||% ""; ante <- texto(ante); sub <- texto(sub); base <- .lam_unir_base(texto(base), texto(pie), .lam_diferencia_nota(espec))
   .lam_con_nota_sig(.lam_nota_sig_de(p), por_lamina, function(por_lamina) {
     doc <- officer::add_slide(doc, layout = layout, master = master)
     if (identical(.lam_barras_series_forma(espec, .lam_barras_series_caja_tabla(p, TRUE)$caja, .lam_barras_series_caja(FALSE)), "paneles")) {
