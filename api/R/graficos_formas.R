@@ -53,7 +53,7 @@
     .forma("apiladas", "barras_100", "Barras apiladas al 100 %",
            "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
            c("p_barras_apiladas", "Simple"), c("p_barras_multiapiladas", "Múltiple"),
-           c("p_barras_divergentes", "Divergente"), c("p_tipos_respuesta", "Tipos de respuesta"), c("p_opcion_frecuencia", "Opción y frecuencia")),
+           c("p_barras_divergentes", "Divergente"), c("p_tipos_respuesta", "Combinación"), c("p_opcion_frecuencia", "Opciones y su detalle")),
     .forma("agrupadas", "comparadas", "Barras agrupadas",
            "Las barras de cada opción o indicador, una junto a otra por grupo.",
            c("p_barras_agrupadas", "Por opción"), c("p_barras_indicadores", "Por indicador"), c("p_opciones_publico", "Por público")),

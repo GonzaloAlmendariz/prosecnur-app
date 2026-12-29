@@ -3,7 +3,7 @@
 # =============================================================================
 #
 # Ocho gráficos comparten la misma lectura: puestos por público, barras por público, opciones por tipo, tipos de
-# respuesta, opciones que se eligen juntas, opción y frecuencia, diferencias con el total y casos por público. Toda
+# respuesta, opciones que se eligen juntas, opciones y su detalle, diferencias con el total y casos por público. Toda
 # cifra de esos gráficos sale de `.gn_publicos()` y `.gn_porcentajes()`.
 #
 # Grano: una persona por fila. Público: una base, o un grupo del cruce dentro de su base. Denominador: quienes

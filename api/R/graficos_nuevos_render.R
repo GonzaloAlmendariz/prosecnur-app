@@ -32,6 +32,13 @@
 }
 
 .gn_nota <- function(...) .lam_unir_base(...)
+
+#' Cuántas opciones se muestran, al pie; con `nota_opciones = FALSE`, como aviso para el analista
+#' @keywords internal
+.gn_nota_opciones <- function(o, el) {
+  if (!length(o$nota) || !nzchar(o$nota) || !identical(el$nota_opciones, FALSE)) return(o$nota)
+  .pulso_aviso(o$nota); NULL
+}
 .gn_mayuscula <- function(x) if (nzchar(x)) paste0(toupper(substr(x, 1, 1)), substring(x, 2)) else x
 
 # --- Puestos por público ---------------------------------------------------------------------------------------------
@@ -60,9 +67,9 @@
        columnas = .gn_columnas_publico(pub), texto = ifelse(puesto != "", puesto, pct),
        cola = if (el$porcentaje) ifelse(puesto != "", pct, "") else NULL,
        fondo = fondo, negrita = matrix(!is.na(P) & P <= 3L, nrow(V)), con_n = FALSE,
-       leyenda = if (el$color_puestos) list(tipo = "claves", rotulos = c("1.er puesto", "2.º puesto", "3.er puesto", "4.º puesto o posterior"),
+       leyenda = if (el$color_puestos && el$leyenda) list(tipo = "claves", rotulos = c("1.er puesto", "2.º puesto", "3.er puesto", "4.º puesto o posterior"),
                                              colores = c(tonos, base)),
-       nota_base = .gn_nota(.gn_nota_base(pub), r$nota, o$nota))
+       nota_base = .gn_nota(.gn_nota_base(pub), r$nota, .gn_nota_opciones(o, el)))
 }
 
 #' @keywords internal
@@ -71,7 +78,7 @@
   list(rotulo = nom, n = vapply(pub, function(p) as.numeric(p$n), 0), color = .sintesis_colores(nom))
 }
 
-# --- Barras por público ----------------------------------------------------------------------------------------------
+# --- Opciones por público ----------------------------------------------------------------------------------------------
 
 #' @keywords internal
 .gn_espec_opciones_publico <- function(el, f) {
@@ -104,7 +111,7 @@
                           stringsAsFactors = FALSE),
        secciones = NULL, paneles = col, tramos = lapply(seq_along(pub), function(j) V[, j, drop = FALSE]), colores = colores,
        cifra = if (length(pub) == 1L) "dentro" else "derecha", derecha = NULL, leyenda = NULL,
-       nota_base = .gn_nota(.gn_nota_base(pub), r$nota, o$nota))
+       nota_base = .gn_nota(.gn_nota_base(pub), r$nota, .gn_nota_opciones(o, el)))
 }
 
 # --- Opciones por tipo -----------------------------------------------------------------------------------------------
@@ -137,12 +144,12 @@
        nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota))
 }
 
-# --- Tipos de respuesta ----------------------------------------------------------------------------------------------
+# --- Combinación de respuestas ---------------------------------------------------------------------------------------
 
 #' @keywords internal
 .gn_espec_tipos_respuesta <- function(el, f) {
   r <- .gn_leer_publicos(el, f); grupos <- .gn_grupos(el$grupos)
-  if (!length(grupos)) stop("Tipos de respuesta: falta reunir las opciones en tipos.", call. = FALSE)
+  if (!length(grupos)) stop("Combinación de respuestas: falta reunir las opciones en tipos.", call. = FALSE)
   if (identical(el$lectura, "alguna")) {
     # Las opciones sin tipo no entran como filas: la lámina compara tipos.
     r$publicos <- lapply(r$publicos, function(p) {
@@ -195,11 +202,28 @@
     if (varios) grDevices::colorRampPalette(c("#E3B5A4", "#F2DDD5"))(varios), if (resto) "#C9CED8")
 }
 
+# --- Regla de diferencias del estudio --------------------------------------------------------------------------------
+
+#' El elemento con los puntos y los casos de la regla de diferencias del estudio donde el analista no escribió otros
+#'
+#' La regla es la que gobierna las demás láminas (`.sig_contexto_render`). Si el estudio marca por prueba estadística sin
+#' un mínimo de puntos, se usa el de fábrica: aquí el color mide distancia y necesita un paso.
+#' @keywords internal
+.gn_con_regla <- function(el, f, base) {
+  if (!is.null(el$umbral) && !is.null(el$minimo_casos)) return(el)
+  datos <- tryCatch(f$filtrar(list(), source = base), error = function(e) NULL)
+  regla <- .sig_contexto_render(datos, base)$regla; fabrica <- .sig_regla_fabrica()
+  puntos <- as.integer(regla$umbral_puntos %||% 0L)
+  el$umbral <- el$umbral %||% (if (puntos > 0L) puntos else as.integer(fabrica$umbral_puntos))
+  el$minimo_casos <- el$minimo_casos %||% as.integer(regla$base_minima %||% fabrica$base_minima)
+  el
+}
+
 # --- Opciones que se eligen juntas -----------------------------------------------------------------------------------
 
 #' @keywords internal
 .gn_espec_opciones_juntas <- function(el, f) {
-  r <- .gn_leer_publicos(el, f); p <- r$publicos[[1]]
+  r <- .gn_leer_publicos(el, f); p <- r$publicos[[1]]; el <- .gn_con_regla(el, f, p$base)
   if (!identical(p$tipo, "sm")) stop("Opciones que se eligen juntas: la pregunta tiene que ser de respuesta múltiple.", call. = FALSE)
   total <- .gn_prop(p$mat, p$valido, p$peso)
   o <- .gn_orden(matrix(total, ncol = 1L, dimnames = list(names(total), NULL)), "promedio", el$maximo)
@@ -220,17 +244,17 @@
   } else if (identical(el$color, "porcentaje")) {
     tramos <- unlist(.std_paleta("calor")$tramos); fondo <- matrix(base, k, k)
     i <- pmin(5L, floor(.gn_ent(V) / 20) + 1L); fondo[is.finite(i)] <- tramos[i[is.finite(i)]]
-    leyenda <- list(tipo = "escala", titulo = "Porcentaje", colores = tramos, cortes = paste0(seq(0, 100, 20), "%"))
+    leyenda <- list(tipo = "escala", titulo = el$titulo_leyenda %||% "Porcentaje", colores = tramos, cortes = paste0(seq(0, 100, 20), "%"))
   } else fondo <- matrix(base, k, k)
   fondo[!is.finite(V)] <- NA_character_
   eti <- p$niveles$etiqueta[match(cd, p$niveles$codigo)]
   list(tipo = "gn_tabla", variante = "opciones_juntas",
-       filas = data.frame(rotulo = c("Total", eti), n = c(p$n, n), total = c(TRUE, rep(FALSE, k)), stringsAsFactors = FALSE),
+       filas = data.frame(rotulo = c(el$rotulo_total %||% "Total", eti), n = c(p$n, n), total = c(TRUE, rep(FALSE, k)), stringsAsFactors = FALSE),
        columnas = list(rotulo = eti, n = rep(NA_real_, k), color = rep(NA_character_, k)),
        texto = rbind(.gn_pct(total[cd]), matrix(.gn_pct(V), k)), cola = NULL, fondo = rbind(rep("#FFFFFF", k), fondo),
        negrita = rbind(rep(TRUE, k), matrix(identical(el$color, "diferencia") & is.finite(D) & abs(D) >= el$umbral, k)), con_n = TRUE,
-       enc_filas = el$encabezado_filas %||% "Opción marcada", enc_n = "N", leyenda = leyenda,
-       nota_base = .gn_nota(.gn_nota_base(list(p)), o$nota, .gn_nota_pocos(eti[pocos], el)))
+       enc_filas = el$encabezado_filas %||% "Opción marcada", enc_n = el$encabezado_casos %||% "N", leyenda = if (el$leyenda) leyenda,
+       nota_base = .gn_nota(.gn_nota_base(list(p)), .gn_nota_opciones(o, el), .gn_nota_pocos(eti[pocos], el)))
 }
 
 #' @keywords internal
@@ -240,9 +264,9 @@
   sprintf("Sin cifras las filas con menos de %d casos", as.integer(piso))
 }
 
-# --- Opción y frecuencia ---------------------------------------------------------------------------------------------
+# --- Opciones y su detalle ---------------------------------------------------------------------------------------------
 
-#' La pregunta de frecuencia de cada opción, por su condición de apertura o por el final de su nombre
+#' La pregunta de detalle de cada opción, por su condición de apertura o por el final de su nombre
 #' @return Vector con nombre: código de la opción -> variable.
 #' @keywords internal
 .gn_emparejar_frecuencias <- function(ctx, codigos, declaradas = character(0)) {
@@ -277,14 +301,14 @@
   r <- .gn_leer_publicos(el, f); p <- r$publicos[[1]]
   total <- .gn_prop(p$mat, p$valido, p$peso)
   pares <- .gn_emparejar_frecuencias(ctx, names(total), el$frecuencias)
-  if (!length(pares)) stop("Opción y frecuencia: ninguna opción tiene su pregunta de frecuencia.", call. = FALSE)
+  if (!length(pares)) stop("Opciones y su detalle: ninguna opción tiene una pregunta de detalle.", call. = FALSE)
   sin <- setdiff(names(total)[total > 0], names(pares))
-  if (length(sin)) .pulso_aviso(.aviso_en_lamina(sprintf("sin pregunta de frecuencia, no se muestran: %s.",
+  if (length(sin)) .pulso_aviso(.aviso_en_lamina(sprintf("sin pregunta de detalle, no se muestran: %s.",
                                                          paste(p$niveles$etiqueta[match(sin, p$niveles$codigo)], collapse = ", "))))
   lec <- lapply(pares, function(v) .gn_leer(datos, f$resolver(v, source = ctx$source, arg_name = "frecuencias"), NULL))
   niv <- lec[[1]]$niveles
   for (i in seq_along(lec)) if (!setequal(lec[[i]]$niveles$codigo[lec[[i]]$niveles$en_lista], niv$codigo[niv$en_lista])) {
-    stop(sprintf("Opción y frecuencia: %s no tiene las mismas respuestas que %s.", pares[i], pares[1]), call. = FALSE)
+    stop(sprintf("Opciones y su detalle: %s no tiene las mismas respuestas que %s.", pares[i], pares[1]), call. = FALSE)
   }
   grupos <- .gn_grupos(el$grupos)
   tramos <- c(grupos, lapply(which(!niv$codigo %in% unlist(lapply(grupos, `[[`, "codigos"))), function(i)
@@ -301,7 +325,7 @@
   V <- matrix(V, nrow = length(cd))
   falta <- pmax(0, total[cd] - rowSums(V)); rot <- vapply(tramos, `[[`, "", "rotulo")
   col <- grDevices::colorRampPalette(c("#081F5C", "#4F7FAF", "#B9D3EC"))(length(tramos))
-  if (any(falta >= 0.005)) { V <- cbind(V, falta); rot <- c(rot, "Sin respuesta de frecuencia"); col <- c(col, "#B7BECC") }
+  if (any(falta >= 0.005)) { V <- cbind(V, falta); rot <- c(rot, "Sin respuesta en el detalle"); col <- c(col, "#B7BECC") }
   suma <- intersect(el$suma, niv$codigo)
   derecha <- list(list(titulo = if (el$encabezados) el$titulo_total %||% "Total" else "", textos = .gn_pct(total[cd]), negrita = TRUE, suave = FALSE))
   if (length(suma)) derecha[[2]] <- list(
@@ -310,7 +334,7 @@
   list(tipo = "gn_barras", variante = "opcion_frecuencia",
        filas = data.frame(rotulo = p$niveles$etiqueta[match(cd, p$niveles$codigo)], n = NA_real_, seccion = 1L, separada = FALSE, stringsAsFactors = FALSE),
        secciones = NULL, paneles = NULL, tramos = list(V), colores = list(matrix(col, nrow(V), length(col), byrow = TRUE)), cifra = "dentro",
-       derecha = derecha, leyenda = list(tipo = "claves", rotulos = rot, colores = col), nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, o$nota))
+       derecha = derecha, leyenda = list(tipo = "claves", rotulos = rot, colores = col), nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, .gn_nota_opciones(o, el)))
 }
 
 #' Los tramos que cubre la suma, por el nombre de su grupo si entra completo
@@ -328,9 +352,11 @@
 .GN_DIVERGENTE <- c("#E98A5B", "#F3B796", "#FBE3D6", "#DCE6F3", "#A9BFDD", "#5B84B8")
 
 #' Color de una diferencia en puntos: seis pasos, naranja por debajo y azul por encima; el cero, neutro
+#'
+#' Los pasos cambian en `umbral` y en su doble.
 #' @keywords internal
-.gn_color_diferencia <- function(d) {
-  i <- ifelse(d <= -20, 1L, ifelse(d <= -10, 2L, ifelse(d < 0, 3L, ifelse(d == 0, 0L, ifelse(d < 10, 4L, ifelse(d < 20, 5L, 6L))))))
+.gn_color_diferencia <- function(d, umbral = 10L) {
+  i <- ifelse(d == 0, 0L, ifelse(d < 0, 3L, 4L) + sign(d) * (as.integer(abs(d) >= umbral) + as.integer(abs(d) >= 2 * umbral)))
   out <- rep(NA_character_, length(d)); ok <- is.finite(d)
   out[ok] <- ifelse(i[ok] == 0L, .gn_color_celda(), .GN_DIVERGENTE[pmax(1L, i[ok])])
   out
@@ -340,7 +366,7 @@
 .gn_espec_diferencias_total <- function(el, f) {
   todo <- .gn_publicos(el$pregunta, NULL, el$filtros %||% list(), el$excluir_opciones, f$resolver, f$filtrar)
   if (!length(todo)) stop("La pregunta no tiene respuestas con los filtros de la lámina.", call. = FALSE)
-  p <- todo[[1]]
+  p <- todo[[1]]; el <- .gn_con_regla(el, f, p$base)
   r <- .gn_leer_publicos(el, f); pub <- r$publicos
   if (length(pub) < 2L) stop("Diferencias con el total: la pregunta de los grupos no divide a la base en dos o más grupos.", call. = FALSE)
   op <- p$niveles; total <- .gn_porcentajes(list(p), op$codigo)
@@ -349,20 +375,20 @@
   n <- vapply(pub, function(x) as.numeric(x$n), 0); pocos <- el$ocultar_pocos & n < el$minimo_casos
   V[pocos, ] <- NA_real_
   D <- .gn_puntos(V, matrix(tot, nrow(V), ncol(V), byrow = TRUE))
-  fondo <- matrix(.gn_color_diferencia(as.vector(D)), nrow(V))
+  fondo <- matrix(.gn_color_diferencia(as.vector(D), el$umbral), nrow(V))
   texto <- if (identical(el$valor, "porcentaje")) .gn_pct(V) else .gn_signo(D)
   azul <- .std_color("azul")
   cx <- f$resolver(el$cruce, source = p$base, arg_name = "cruce")
   list(tipo = "gn_tabla", variante = "diferencias_total",
-       filas = data.frame(rotulo = c("Total", vapply(pub, `[[`, "", "nombre")), n = c(p$n, n), total = c(TRUE, rep(FALSE, length(pub))),
+       filas = data.frame(rotulo = c(el$rotulo_total %||% "Total", vapply(pub, `[[`, "", "nombre")), n = c(p$n, n), total = c(TRUE, rep(FALSE, length(pub))),
                           stringsAsFactors = FALSE),
        columnas = list(rotulo = op$etiqueta[match(cd, op$codigo)], n = rep(NA_real_, length(cd)), color = rep(NA_character_, length(cd))),
        texto = rbind(.gn_pct(tot), matrix(texto, nrow(V))), cola = NULL, fondo = rbind(rep(azul, length(cd)), fondo),
        negrita = rbind(rep(TRUE, length(cd)), matrix(FALSE, nrow(V), ncol(V))), con_n = TRUE, total_lleno = TRUE,
        enc_filas = el$encabezado_filas %||% .explorar_label_var(cx$var, cx$instrumento) %||% "", enc_n = el$encabezado_casos %||% "N",
        leyenda = if (el$leyenda) list(tipo = "escala", titulo = el$titulo_leyenda %||% "Diferencia con el total, en puntos",
-                                      colores = .GN_DIVERGENTE, cortes = c("", "-20", "-10", "0", "+10", "+20", "")),
-       nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, o$nota, .gn_nota_pocos(if (any(pocos)) "x", el)))
+                                      colores = .GN_DIVERGENTE, cortes = c("", sprintf("%+d", c(-2L, -1L) * el$umbral), "0", sprintf("%+d", c(1L, 2L) * el$umbral), "")),
+       nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, .gn_nota_opciones(o, el), .gn_nota_pocos(if (any(pocos)) "x", el)))
 }
 
 # --- Casos por público -----------------------------------------------------------------------------------------------

@@ -2845,10 +2845,10 @@
     icono_ui      = "ArrowUpDown",
     categoria     = "comparison",
     blueprint     = "bars-categorical",
-    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador. Para preguntas de Sí o No, el indicador es la respuesta Sí.",
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
-           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+           descripcion = "Preguntas de escala o de Sí o No; base$* toma todas las de escala de una base. Cada base es un público."),
       list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
       list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
@@ -6373,6 +6373,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       slots         = lapply(slot_specs, function(spec) spec$name),
       estandar      = .graficos_estandar_de_slide(nm),   # K1: tipo del recetario o NA (graficos_estandar_api.R)
       en_selector   = !identical(meta$en_selector, FALSE),  # FALSE: registrado y renderizable, fuera del selector
+      guia          = .graficos_guia_uso(nm),   # qué responde, qué compara, con qué medida y cuándo no conviene
       args          = .normalize_args_for_ui(meta$args %||% list()),
       args_extra    = as.list(args_extra)
     )
@@ -6414,6 +6415,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       en_selector = meta$en_selector,             # FALSE: registrado y renderizable, pero no se ofrece en el selector
       available     = available,
       disabled_reason = disabled_reason,
+      guia          = .graficos_guia_uso(nm),   # qué responde, qué compara, con qué medida y cuándo no conviene
       args          = .normalize_args_for_ui(meta$args %||% list()),
       args_extra    = as.list(args_extra),
       # `filtros` no viaja en `args` (tiene su panel propio, "Filtrar respuestas"): sin esta marca el inspector no sabía

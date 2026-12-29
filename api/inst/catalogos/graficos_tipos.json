@@ -1224,7 +1224,7 @@
     },
     {
       "name": "p_opciones_publico",
-      "titulo_humano": "Barras por público",
+      "titulo_humano": "Opciones por público",
       "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
@@ -1250,7 +1250,7 @@
     },
     {
       "name": "p_tipos_respuesta",
-      "titulo_humano": "Tipos de respuesta por público",
+      "titulo_humano": "Combinación de respuestas",
       "familia_editor": "barras_100",
       "salida": "nativa",
       "en_selector": true,
@@ -1263,7 +1263,7 @@
     },
     {
       "name": "p_opcion_frecuencia",
-      "titulo_humano": "Opción y frecuencia",
+      "titulo_humano": "Opciones y su detalle",
       "familia_editor": "barras_100",
       "salida": "nativa",
       "en_selector": true,
@@ -1481,11 +1481,11 @@
         },
         {
           "graficador": "p_tipos_respuesta",
-          "nombre": "Tipos de respuesta"
+          "nombre": "Combinación"
         },
         {
           "graficador": "p_opcion_frecuencia",
-          "nombre": "Opción y frecuencia"
+          "nombre": "Opciones y su detalle"
         }
       ]
     },

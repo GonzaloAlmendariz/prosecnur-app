@@ -34,39 +34,42 @@
 #' @param cruce Pregunta de respuesta única que divide a la base en públicos.
 #' @param orden Orden de las filas: "promedio" de los públicos, "primero" (el primer público) o "declarado".
 #' @param maximo Cuántas opciones se muestran. @param color_puestos Color en los tres primeros puestos.
-#' @param porcentaje Escribe el porcentaje junto al puesto.
+#' @param porcentaje Escribe el porcentaje junto al puesto. @param leyenda Dibuja la leyenda de colores.
+#' @param nota_opciones Dice al pie cuántas opciones se muestran, si no van todas. Apagada, va como aviso.
 #' @param excluir_opciones Opciones que no se muestran.
 #' @param titulo,overrides,base,filtros Como en los demás elementos del plan.
 #' @return Un `ppt_element`.
 #' @family reporte
 #' @export
-p_puestos <- function(vars, cruce = NULL, orden = "promedio", maximo = 10, color_puestos = TRUE, porcentaje = TRUE,
-                      excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(), filtros = list()) {
+p_puestos <- function(vars, cruce = NULL, orden = "promedio", maximo = 10, color_puestos = TRUE, porcentaje = TRUE, leyenda = TRUE,
+                      nota_opciones = TRUE, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(), filtros = list()) {
   fn <- "p_puestos()"
   .gn_elemento("puestos", titulo, overrides, base, filtros, list(
     preguntas = .gn_refs(vars, fn, "vars"), cruce = .gn_codigos(cruce), orden = .sintesis_opcion(orden, .GN_ORDENES, "orden", fn),
     maximo = .gn_entero(maximo, 10L), color_puestos = !identical(color_puestos, FALSE), porcentaje = !identical(porcentaje, FALSE),
+    leyenda = !identical(leyenda, FALSE), nota_opciones = !identical(nota_opciones, FALSE),
     excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }
 
-#' Barras por público
+#' Opciones por público
 #'
 #' Las opciones una sola vez a la izquierda y una columna de barras por público. Sirve para la recordación sin ayuda y
 #' para cualquier pregunta de varias opciones.
 #'
 #' @inheritParams p_puestos
-#' @param opcion_aparte Opciones que van al final, bajo una línea ("No recuerda ninguno").
+#' @param opcion_aparte Opciones que van al final, bajo una línea ("Ninguna de las anteriores").
 #' @param grupos Grupos de opciones: `list(list(rotulo = , codigos = ))`. Una persona cuenta una vez en cada grupo.
 #' @param resaltar_mayor La barra mayor de cada público en su color y las demás en un tono claro.
 #' @export
 p_opciones_publico <- function(vars, cruce = NULL, opcion_aparte = NULL, grupos = NULL, orden = "promedio", maximo = 12,
-                               resaltar_mayor = FALSE, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(),
+                               resaltar_mayor = FALSE, nota_opciones = TRUE, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(),
                                filtros = list()) {
   fn <- "p_opciones_publico()"
   .gn_elemento("opciones_publico", titulo, overrides, base, filtros, list(
     preguntas = .gn_refs(vars, fn, "vars"), cruce = .gn_codigos(cruce), opcion_aparte = .gn_codigos(opcion_aparte),
     grupos = grupos, orden = .sintesis_opcion(orden, .GN_ORDENES, "orden", fn), maximo = .gn_entero(maximo, 12L),
-    resaltar_mayor = isTRUE(resaltar_mayor), excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
+    resaltar_mayor = isTRUE(resaltar_mayor), nota_opciones = !identical(nota_opciones, FALSE),
+    excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }
 
 #' Opciones por tipo
@@ -86,7 +89,7 @@ p_opciones_tipo <- function(var, grupos = NULL, orden = "mayor", total_grupo = F
     total_grupo = isTRUE(total_grupo), excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }
 
-#' Tipos de respuesta por público
+#' Combinación de respuestas
 #'
 #' Las opciones de una pregunta múltiple se reúnen en los tipos que define el analista. En `lectura = "un_grupo"` cada
 #' persona queda en un solo tramo de una barra que suma 100 %: solo marcó opciones de un tipo, o de más de uno. En
@@ -119,45 +122,51 @@ p_tipos_respuesta <- function(vars, grupos = NULL, cruce = NULL, lectura = "un_g
 #' @param var Pregunta de opción múltiple.
 #' @param color "porcentaje" (tono según la cifra), "diferencia" (marca las celdas que se apartan del total desde
 #'   `umbral` puntos) o "ninguno".
-#' @param umbral Puntos de diferencia con el total desde los que se marca una celda.
-#' @param ocultar_pocos Deja vacías las filas con menos de `minimo_casos` casos.
-#' @param encabezado_filas Título de la columna de opciones.
+#' @param umbral Puntos de diferencia con el total desde los que cambia el color. Sin valor, los de la regla de
+#'   diferencias del estudio.
+#' @param ocultar_pocos Deja vacías las filas con menos de `minimo_casos` casos; sin valor, la base mínima de la misma regla.
+#' @param encabezado_filas,encabezado_casos,rotulo_total,titulo_leyenda Textos de la tabla; vacíos, los de fábrica.
 #' @inheritParams p_puestos
 #' @export
-p_opciones_juntas <- function(var, maximo = 8, color = "porcentaje", umbral = 10, ocultar_pocos = FALSE, minimo_casos = 50,
-                              encabezado_filas = NULL, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(),
+p_opciones_juntas <- function(var, maximo = 8, color = "porcentaje", umbral = NULL, ocultar_pocos = FALSE, minimo_casos = NULL,
+                              encabezado_filas = NULL, encabezado_casos = NULL, rotulo_total = NULL, leyenda = TRUE, titulo_leyenda = NULL,
+                              nota_opciones = TRUE, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(),
                               filtros = list()) {
   fn <- "p_opciones_juntas()"
   .gn_elemento("opciones_juntas", titulo, overrides, base, filtros, list(
     pregunta = .gn_refs(var, fn, "var")[1], maximo = .gn_entero(maximo, 8L),
-    color = .sintesis_opcion(color, c("porcentaje", "diferencia", "ninguno"), "color", fn), umbral = .gn_entero(umbral, 10L),
-    ocultar_pocos = isTRUE(ocultar_pocos), minimo_casos = .gn_entero(minimo_casos, 50L), encabezado_filas = .gn_texto(encabezado_filas),
+    color = .sintesis_opcion(color, c("porcentaje", "diferencia", "ninguno"), "color", fn), umbral = .gn_entero(umbral, NULL),
+    ocultar_pocos = isTRUE(ocultar_pocos), minimo_casos = .gn_entero(minimo_casos, NULL), encabezado_filas = .gn_texto(encabezado_filas),
+    encabezado_casos = .gn_texto(encabezado_casos), rotulo_total = .gn_texto(rotulo_total), leyenda = !identical(leyenda, FALSE),
+    titulo_leyenda = .gn_texto(titulo_leyenda), nota_opciones = !identical(nota_opciones, FALSE),
     excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }
 
-#' Opción y frecuencia
+#' Opciones y su detalle
 #'
-#' Una barra por opción de una pregunta múltiple, partida según la frecuencia que declaró quien la marcó. Todo va sobre el
+#' Una barra por opción de una pregunta múltiple, partida según lo que respondió quien la marcó en la pregunta que esa
+#' opción abre: con qué frecuencia, qué tan satisfecho quedó, qué tan grave le parece. Todo va sobre el
 #' público completo, así que el largo de la barra es el porcentaje que marcó la opción.
 #'
 #' @param var Pregunta de opción múltiple.
-#' @param frecuencias Preguntas de frecuencia, una por opción. Sin declararlas se buscan en el formulario. Cada una se
+#' @param frecuencias Preguntas de respuesta única, una por opción. Sin declararlas se buscan en el formulario. Cada una se
 #'   empareja con su opción por la condición que la abre (`selected(\${var}, 'código')`) o por el final de su nombre
 #'   (`var_código`), nunca por el orden.
-#' @param grupos Respuestas de la frecuencia que se juntan en un tramo: `list(list(rotulo = , codigos = ))`.
-#' @param suma Respuestas de la frecuencia que suma la columna de la derecha.
+#' @param grupos Respuestas del detalle que se juntan en un tramo: `list(list(rotulo = , codigos = ))`.
+#' @param suma Respuestas del detalle que suma la columna de la derecha.
 #' @param encabezados Escribe los títulos de las columnas de la derecha.
 #' @param titulo_total,titulo_suma Título de cada columna.
 #' @inheritParams p_puestos
 #' @export
 p_opcion_frecuencia <- function(var, frecuencias = NULL, grupos = NULL, suma = NULL, encabezados = TRUE, titulo_total = NULL,
-                                titulo_suma = NULL, orden = "mayor", maximo = 12, excluir_opciones = NULL, titulo = NULL,
+                                titulo_suma = NULL, orden = "mayor", maximo = 12, nota_opciones = TRUE, excluir_opciones = NULL, titulo = NULL,
                                 overrides = list(), base = list(), filtros = list()) {
   fn <- "p_opcion_frecuencia()"
   .gn_elemento("opcion_frecuencia", titulo, overrides, base, filtros, list(
     pregunta = .gn_refs(var, fn, "var")[1], frecuencias = .gn_codigos(frecuencias), grupos = grupos, suma = .gn_codigos(suma),
     encabezados = !identical(encabezados, FALSE), titulo_total = .gn_texto(titulo_total), titulo_suma = .gn_texto(titulo_suma),
     orden = .sintesis_opcion(orden, c("mayor", "declarado"), "orden", fn), maximo = .gn_entero(maximo, 12L),
+    nota_opciones = !identical(nota_opciones, FALSE),
     excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }
 
@@ -168,30 +177,29 @@ p_opcion_frecuencia <- function(var, frecuencias = NULL, grupos = NULL, suma = N
 #'
 #' @param var La pregunta. @param cruce Pregunta de respuesta única que define los grupos.
 #' @param valor "diferencia" (puntos) o "porcentaje" (el del grupo, con el color de su diferencia).
-#' @param encabezado_filas,encabezado_casos,titulo_leyenda Textos de la tabla; vacíos, los de fábrica.
-#' @param leyenda Dibuja la escala de colores.
 #' @inheritParams p_opciones_juntas
 #' @export
-p_diferencias_total <- function(var, cruce, valor = "diferencia", maximo = 10, ocultar_pocos = FALSE, minimo_casos = 50,
+p_diferencias_total <- function(var, cruce, valor = "diferencia", umbral = NULL, maximo = 10, ocultar_pocos = FALSE, minimo_casos = NULL,
                                 encabezado_filas = NULL, encabezado_casos = NULL, leyenda = TRUE, titulo_leyenda = NULL,
-                                excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(), filtros = list()) {
+                                rotulo_total = NULL, nota_opciones = TRUE, excluir_opciones = NULL, titulo = NULL, overrides = list(), base = list(), filtros = list()) {
   fn <- "p_diferencias_total()"
   .gn_elemento("diferencias_total", titulo, overrides, base, filtros, list(
     pregunta = .gn_refs(var, fn, "var")[1], cruce = .gn_refs(cruce, fn, "cruce")[1],
-    valor = .sintesis_opcion(valor, c("diferencia", "porcentaje"), "valor", fn), maximo = .gn_entero(maximo, 10L),
-    ocultar_pocos = isTRUE(ocultar_pocos), minimo_casos = .gn_entero(minimo_casos, 50L), encabezado_filas = .gn_texto(encabezado_filas),
+    valor = .sintesis_opcion(valor, c("diferencia", "porcentaje"), "valor", fn), umbral = .gn_entero(umbral, NULL), maximo = .gn_entero(maximo, 10L),
+    ocultar_pocos = isTRUE(ocultar_pocos), minimo_casos = .gn_entero(minimo_casos, NULL), encabezado_filas = .gn_texto(encabezado_filas),
     encabezado_casos = .gn_texto(encabezado_casos), leyenda = !identical(leyenda, FALSE), titulo_leyenda = .gn_texto(titulo_leyenda),
+    rotulo_total = .gn_texto(rotulo_total), nota_opciones = !identical(nota_opciones, FALSE),
     excluir_opciones = .reporte_plan_excluir_opciones(excluir_opciones)))
 }
 
 #' Casos por público
 #'
 #' Una barra por público con sus casos y su porcentaje sobre el total de personas que respondieron. Los públicos se pueden
-#' reunir por estamento, con su subtotal.
+#' reunir en grupos, con su subtotal.
 #'
 #' @param bases Bases del informe; sin declararlas, todas.
-#' @param cruce Preguntas de respuesta única que dividen a cada base (pregrado y posgrado).
-#' @param grupos Estamentos que reúnen bases: `list(list(rotulo = , codigos = <claves de base>))`.
+#' @param cruce Preguntas de respuesta única que dividen a cada base (sexo, región, nivel).
+#' @param grupos Grupos que reúnen bases: `list(list(rotulo = , codigos = <claves de base>))`.
 #' @param orden "declarado" o "mayor".
 #' @inheritParams p_puestos
 #' @export
