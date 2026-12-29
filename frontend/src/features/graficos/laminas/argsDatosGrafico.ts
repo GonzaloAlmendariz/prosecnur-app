@@ -336,8 +336,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
       p_lineas_nivel: () => ({ rotulo: "Niveles del eje", ayuda: "Un punto por nivel, de menor a mayor." }),
       // ADR 0137: en el mapa de calor por cruce el cruce no es opcional; sus grupos son las filas de la tabla.
       p_heatmap_cruce: () => ({ rotulo: "Cruce", ayuda: "Sus grupos van en las filas, después del Total." }),
-      p_diferencias_total: () => ({ rotulo: "Comparar por", ayuda: "Cada respuesta es una fila de la tabla." }),
-      ...Object.fromEntries([...POR_PUBLICO, "p_casos_publico"].map((g) => [g, () => ({ rotulo: "Comparar por" })])),
+      p_diferencias_total: () => ({ rotulo: "Variable de grupo", ayuda: "Cada respuesta es una fila de la tabla." }),
     },
   },
   // U5 del checklist del mazo (2026-11-05): los textos y los niveles de la línea por nivel se escribían a mano en el plan.

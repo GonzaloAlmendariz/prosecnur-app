@@ -12,7 +12,7 @@
   }
   op <- function(...) { x <- c(...); lapply(seq_along(x), function(i) list(value = names(x)[i], label = unname(x[i]))) }
   vars <- arg("vars", "Pregunta en cada base", "variables_list", "La misma pregunta en una o más bases. Cada base es un público.")
-  cruce <- arg("cruce", "Comparar por", "variables_list",
+  cruce <- arg("cruce", "Variable de grupo", "variables_list",
                "Pregunta de respuesta única que divide a una base en varios públicos (ej. Sexo: mujer y hombre). Una por base.")
   excluir <- arg("excluir_opciones", "Opciones que no se muestran", "codigos_list",
                  "En respuesta única, quienes las eligieron salen de la base. En respuesta múltiple la base no cambia.")
