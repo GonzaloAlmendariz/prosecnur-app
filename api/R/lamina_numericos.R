@@ -279,15 +279,15 @@
   for (i in seq_len(k)) {
     yc <- yb + (i - 0.5) * fila; a <- espec$a[i]; b <- espec$b[i]; wrot <- wrot0
     if (!is.null(dn)) {
-      .lam_txt(lz, dn$rotulos[i], ml, yc - dn$alto[i] / 2, wrot, dn$alto[i], dn$pt, azul, align = "right", nombre = "pesas:rotulo")
+      .lam_txt(lz, dn$rotulos[i], ml, yc - dn$alto[i] / 2, wrot, dn$alto[i], dn$pt, azul, align = "left", nombre = "pesas:rotulo")
     } else if (con_n && is.finite(espec$n_fila[i])) {
       hr <- .lam_alto_txt(espec$rotulos[i], wrot, 13, TRUE)
-      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.27 - max(0, hr - 0.317), wrot, hr, 13, azul, bold = TRUE, align = "right", nombre = "pesas:rotulo")
+      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.27 - max(0, hr - 0.317), wrot, hr, 13, azul, bold = TRUE, align = "left", nombre = "pesas:rotulo")
       .lam_txt(lz, sprintf("%s %s", format(round(espec$n_fila[i]), big.mark = ",", trim = TRUE), unidad_n), ml, yc + 0.02, wrot, 0.26, 10, tenue,
-               align = "right", nombre = "pesas:casos")
+               align = "left", nombre = "pesas:casos")
     } else {
       hr <- .lam_alto_txt(espec$rotulos[i], wrot, 13, TRUE)
-      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.15 - max(0, hr - 0.317) / 2, wrot, hr, 13, azul, bold = TRUE, align = "right", nombre = "pesas:rotulo")
+      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.15 - max(0, hr - 0.317) / 2, wrot, hr, 13, azul, bold = TRUE, align = "left", nombre = "pesas:rotulo")
     }
     .lam_caja(lz, px(min(a, b)), yc - hs / 2, max(0.01, px(max(a, b)) - px(min(a, b))), hs, tenue, nombre = "pesas:segmento")
     # D7: borde blanco, como las marcas del contraste (lamina_contraste.R).

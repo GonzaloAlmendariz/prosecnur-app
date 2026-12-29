@@ -138,7 +138,7 @@
       wc <- (fin - ini$x - w_dif) / nc
       nl <- .lam_lineas_tinta(r$columnas, wc + 0.12, pc, TRUE)   # el cuadro del encabezado mide 0.12 in más que la celda
       palabra <- vapply(strsplit(r$columnas, "\\s+"), function(p) max(.lam_ancho_tinta(p, pc, TRUE)), 0)
-      if (any(palabra > wc - 0.11) || max(nl) > 4L) next
+      if (any(palabra > wc - 0.11) || max(nl) > (if (r$transpuesta) 9L else 4L)) next   # con las preguntas en columnas, el enunciado entero
       h_enc <- max(nl) * pc * 1.2 / 72 + (if (con_casos) 0.19 else 0) + 0.12
       if (h * (nf + dif_fila) > libre - h_enc + 1e-6) next
       h <- max(h, min(0.62, (libre - h_enc) / (nf + dif_fila)))   # las filas llenan el alto
