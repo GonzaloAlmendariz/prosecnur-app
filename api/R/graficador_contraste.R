@@ -18,6 +18,7 @@
                stringsAsFactors = FALSE)
   }))
   largo$grupo <- factor(largo$grupo, levels = espec$grupos)
+  oculta <- poco & identical(.dif_op(espec, "pocos_casos"), "ocultar"); largo <- largo[!oculta[cbind(largo$fila, as.integer(largo$grupo))], , drop = FALSE]   # "Sin cifra": ni punto ni cifra, como en la lámina
   eje <- espec$eje; ancho <- eje[["hi"]] - eje[["lo"]]
   formas_gg <- stats::setNames(unname(c(ellipse = 21, rect = 22, triangle = 24, diamond = 23)[espec$formas]), espec$grupos)
   con_base <- identical(espec$base_en %||% "tabla", "tabla")
@@ -26,7 +27,8 @@
   for (s in espec$separadores %||% integer(0)) {
     p <- p + ggplot2::geom_hline(yintercept = centro[s] - 0.5, linetype = "dashed", colour = .std_color("texto_tenue"), linewidth = 0.3)
   }
-  seg <- data.frame(y = centro, x0 = apply(espec$valores, 1, min), x1 = apply(espec$valores, 1, max))
+  visto <- espec$valores; visto[oculta] <- NA; quedan <- which(rowSums(!is.na(visto)) > 0L); visto <- visto[quedan, , drop = FALSE]
+  seg <- data.frame(y = centro[quedan], x0 = apply(visto, 1, min, na.rm = TRUE), x1 = apply(visto, 1, max, na.rm = TRUE))
   p <- p + ggplot2::geom_segment(data = seg, ggplot2::aes(x = .data$x0, xend = .data$x1, y = .data$y, yend = .data$y),
                                  colour = .lam_aclarar(.std_color("no_sustantivo"), 0.35), linewidth = 1.4)
   # La cifra más baja va a la izquierda de su punto y la más alta, a la derecha; las del medio, encima (lamina_diferencias.R).
@@ -101,6 +103,7 @@
   y <- n - seq_len(n) + 1 - 0.8 * vapply(seq_len(n), function(i) sum(desde <= i), 0L)
   L <- .dif_barras_limite(espec); lados <- .dif_barras_lados(espec); cifras <- isTRUE(.dif_op(espec, "cifras_publicos"))
   grande <- vapply(seq_len(n), function(i) .dif_grande(espec, i), TRUE); unico <- identical(.dif_op(espec, "color_diferencia"), "unico")
+  oculta <- .dif_pocos(espec) & identical(op$pocos_casos, "ocultar")
   d <- data.frame(y = y, x = pmax(-L, pmin(L, espec$diferencia)), stringsAsFactors = FALSE)
   d$col <- ifelse(!grande, .lam_aclarar(.std_color("no_sustantivo"), 0.35), if (unico) op$color_barra_diferencia %||% azul else espec$colores[ifelse(d$x >= 0, 1L, 2L)])
   d$t <- if (isTRUE(.dif_op(espec, "signo_diferencia"))) espec$textos_diferencia else sub("^[+-]", "", espec$textos_diferencia)
@@ -119,7 +122,7 @@
     ggplot2::annotate("segment", x = 0, xend = 0, y = min(y) - 0.5, yend = arriba, colour = azul, linewidth = 0.5) +
     ggplot2::annotate("text", x = c(-1, 1) * L * 0.04, y = arriba + 0.35, label = stringr::str_wrap(lados, 24), hjust = c(1, 0), vjust = 0, lineheight = 0.95, size = 3.2, colour = suave, fontface = "bold", family = font_family)
   if (cifras) for (j in 1:2) p <- p +
-    ggplot2::annotate("text", x = xs[j], y = y, label = espec$cifras[, j], size = 3.4, colour = azul, family = font_family) +
+    ggplot2::annotate("text", x = xs[j], y = y, label = ifelse(oculta[, j], "", espec$cifras[, j]), size = 3.4, colour = azul, family = font_family) +
     ggplot2::annotate("text", x = xs[j], y = arriba + 0.35, label = stringr::str_wrap(espec$grupos[j], 14), vjust = 0, lineheight = 0.95, size = 3.2, colour = azul, fontface = "bold", family = font_family)
   if (length(secc)) p <- p + ggplot2::annotate("text", x = izq, y = y[desde] + 0.9, label = vapply(secc, `[[`, "", "texto"), hjust = 0, size = 3.4, colour = .std_color("coral"), fontface = "bold", family = font_family)
   p <- p + ggplot2::scale_fill_identity() +

@@ -277,3 +277,25 @@ test_that("con rótulos que entran en una línea corta, los tres gráficos empie
   largo <- "Limpieza de las calles, los parques y las demás áreas públicas del distrito"   # uno solo que no entra devuelve a todos al común
   expect_equal(x_de(c(largo, "Transporte")), rep(.lam_inicio_x(), 3), tolerance = 0.02)
 })
+
+test_that("el dibujo para Word oculta los pocos casos y lleva la leyenda del mapa, como la lámina", {
+  skip_if_not_installed("ggplot2")
+  capas <- function(p) unlist(lapply(p$layers, function(l) as.character(c(if (is.data.frame(l$data)) l$data$cifra, l$aes_params$label))))
+  gg <- function(...) {
+    x <- expand.grid(eje = c("Trato", "Espera"), grupo = c("Norte", "Sur", "Rural"), stringsAsFactors = FALSE)
+    x$grupo <- factor(x$grupo, levels = c("Norte", "Sur", "Rural")); x$valor <- c(61, 52, 73, 44, 95, 16); x$n <- x$n_casos <- c(200, 200, 150, 150, 12, 12)
+    graficar_dumbbell(x, estilo = "resumen", opciones = list(...))
+  }
+  datos <- function(p) unlist(lapply(p$layers, function(l) if (is.data.frame(l$data) && "grupo" %in% names(l$data)) as.character(l$data$grupo)))
+  expect_true("Rural" %in% datos(gg())); expect_false("Rural" %in% datos(gg(pocos_casos = "ocultar", casos_minimos = 50)))
+  expect_false(any(c("95", "16") %in% capas(gg(pocos_casos = "ocultar", casos_minimos = 50))))
+  mapa <- function(...) {
+    e <- list(tipo = "sintesis_calor", publicos = c("Norte", "Sur"), items = c("a", "b"), rotulos = c("Trato", "Espera"), opciones = list(...),
+              celdas = data.frame(publico = rep(c("Norte", "Sur"), each = 2), item = c("a", "b", "a", "b"), valor = c(80, 40, 65, 72), texto = c("80%", "40%", "65%", "72%"), n = 100, stringsAsFactors = FALSE))
+    capas(.cgr_calor_gg(e))
+  }
+  expect_false("Top Two Box" %in% mapa())
+  tramos <- mapa(leyenda_calor = TRUE, titulo_leyenda = "Top Two Box", color_calor = "tramos", cortes_calor = "50, 70")
+  expect_true(all(c("Top Two Box", "Menos de 50%", "70% o más") %in% tramos))
+  expect_true("Top Two Box" %in% mapa(leyenda_calor = TRUE, titulo_leyenda = "Top Two Box"))
+})

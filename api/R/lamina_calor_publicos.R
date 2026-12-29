@@ -238,6 +238,24 @@
   .lam_unir_base(.cgr_nota(op, auto), .cgr_nota_pocos(op, r$hay_pocos, !is.null(r$diferencia)))
 }
 
+#' La leyenda del mapa en ggplot: la misma de la lámina, continua o por tramos, bajo las celdas
+#' @param nc Columnas del mapa: la leyenda usa su ancho. @param y Centro de la leyenda, en filas.
+#' @keywords internal
+.cgr_calor_gg_leyenda <- function(r, nc, y, font_family = "Arial") {
+  txt <- function(x, t, hjust = 0, face = "plain") ggplot2::annotate("text", x = x, y = y, label = t, hjust = hjust, size = .sintesis_pt(10), colour = .std_color("texto_suave"), fontface = face, family = font_family)
+  caja <- function(x0, x1, fill) ggplot2::annotate("rect", xmin = x0, xmax = x1, ymin = y - 0.18, ymax = y + 0.18, fill = fill)
+  x <- 0.5; out <- list()
+  if (nzchar(r$titulo_leyenda)) { out <- list(txt(x, r$titulo_leyenda, face = "bold")); x <- x + nc * min(0.4, 0.03 + nchar(r$titulo_leyenda) * 0.013) }
+  ley <- .cgr_calor_leyenda(r)
+  if (is.null(ley)) {
+    n <- 48L; lo <- r$escala[1]; hi <- r$escala[2]; f <- function(v) paste0(format(round(v, 1), trim = TRUE), r$sufijo)
+    x0 <- x + nc * 0.07; w <- nc * 0.4; b <- x0 + (seq_len(n) - 1) * w / n
+    return(c(out, list(txt(x0 - nc * 0.01, f(lo), 1), caja(b, b + w / n, .lam_calor_color(lo + (seq_len(n) - 0.5) / n * (hi - lo), lo, hi, r$modo)), txt(x0 + w + nc * 0.01, f(hi)))))
+  }
+  k <- length(ley$textos); b <- x + (seq_len(k) - 1) * (nc + 0.5 - x) / k
+  c(out, list(caja(b, b + nc * 0.02, ley$colores), txt(b + nc * 0.028, ley$textos)))
+}
+
 #' El mismo mapa en ggplot, para el Word y para lo que no entra en una lámina nativa
 #' @keywords internal
 .cgr_calor_gg <- function(espec, font_family = "Arial", ancho_rotulo = 50L, titulo = NULL, subtitulo = NULL, nota = NULL) {
@@ -267,8 +285,9 @@
     p <- p + ggplot2::annotate("text", x = as.numeric(fx), y = -0.1 - alto_s * sum(desde == 1L) + if (length(desde) && any(desde == 1L)) alto_s else 0, label = ft,
                                size = .sintesis_pt(10), colour = .std_color("coral"), fontface = "bold", family = font_family)
   }
+  y_cuerpo <- ymin; if (r$leyenda) { p <- p + .cgr_calor_gg_leyenda(r, nc, ymin - 0.75, font_family); ymin <- ymin - 1.1 }
   filas <- r$filas; if (any(nzchar(r$casos_fila))) filas <- ifelse(nzchar(r$casos_fila), paste0(filas, " (", r$casos_fila, ")"), filas)
-  if (r$transpuesta && !is.null(r$diferencia)) { yf <- c(yf, ymin + 0.5); filas <- c(filas, r$encabezado_diferencia) }
+  if (r$transpuesta && !is.null(r$diferencia)) { yf <- c(yf, y_cuerpo + 0.5); filas <- c(filas, r$encabezado_diferencia) }
   p <- p +
     ggplot2::scale_x_continuous(breaks = brk, labels = cab, position = "top", limits = c(0.5, xmax), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(breaks = yf, labels = stringr::str_wrap(filas, ancho_rotulo), limits = c(ymin, if (any(!is.na(r$familias))) 0.2 else -0.5), expand = c(0, 0)) +
