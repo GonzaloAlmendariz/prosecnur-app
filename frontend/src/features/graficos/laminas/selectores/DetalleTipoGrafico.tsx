@@ -9,7 +9,6 @@ import { DibujoDelTipo } from "./TarjetaTipoGrafico";
 import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
 import { resolveGraficadorContract } from "../../slidePreviewModel";
 import { ETIQUETA_SALIDA, FAMILIAS_GRAFICO, familiaDe, salidaDe, type Encaje } from "./tiposGrafico";
-import { USO_GRAFICO } from "./usoGrafico";
 
 const PIDE: Record<GraficadorDataRequirement, string> = {
   var_or_vars: "Una pregunta, o varias que comparten escala.",
@@ -41,7 +40,6 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
   const contrato = resolveGraficadorContract(meta);
   const salida = salidaDe(meta.name);
   const familia = FAMILIAS_GRAFICO.find((f) => f.id === familiaDe(meta));
-  const uso = USO_GRAFICO[meta.name];
   const motivo = !encaje.cabe ? encaje.nota : bloqueo;
   return (
     <div className="pulso-f6-detalle">
@@ -53,14 +51,12 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
         {(descripcion ?? meta.descripcion) && <p>{descripcion ?? meta.descripcion}</p>}
       </div>
       <dl className="pulso-f6-ficha">
-        {uso && (<><dt>Responde</dt><dd>{uso.responde}</dd><dt>Compara</dt><dd>{uso.compara}</dd></>)}
         {familia && (<><dt>Familia</dt><dd>{familia.label}</dd></>)}
         {version && (<><dt>Versión</dt><dd>{version}</dd></>)}
         <dt>Qué pide</dt>
         <dd>{esSoloDeIndicadores(meta.name) ? "Uno o más indicadores, que se agregan en la lámina." : contrato.requirementLabel || PIDE[contrato.dataRequirement]}</dd>
         <dt>Cómo sale</dt>
         <dd>{ETIQUETA_SALIDA[salida].largo}</dd>
-        {uso && (<><dt>No conviene</dt><dd>{uso.noRecomendado}</dd></>)}
         <dt>En esta lámina</dt>
         <dd>{encaje.cabe ? `Va en ${ranura}.` : `No va en ${ranura}.`}{encaje.nota && encaje.cabe ? ` ${encaje.nota}` : ""}</dd>
       </dl>

@@ -38,7 +38,7 @@ export function columnaRotulos(t: Trazador, rotulos: readonly string[], w: numbe
 export function cifraDeBarra(t: Trazador, cifra: string, x: number, y: number, largo: number, h: number, color: string, tope: number, z = 14): void {
   const a = t.ancho(cifra, z, 700);
   // En una barra más delgada que su cifra va al lado, salvo que ahí se monte con el extremo de la barra.
-  if (largo >= a + 12 && (h >= z + 1 || x + largo + 6 + a > tope)) t.texto(x + largo - 6, y + z * 0.36, cifra, z, { ancla: "end", peso: 700, cifra: true, color: color === TINTA.principal ? TINTA.claro : cifraSobreBarra(color) === "claro" ? TINTA.claro : TINTA.texto });
+  if (largo >= a + 6 && (h >= z + 1 || x + largo + 6 + a > tope)) t.texto(x + largo - 4, y + z * 0.36, cifra, z, { ancla: "end", peso: 700, cifra: true, color: color === TINTA.principal ? TINTA.claro : cifraSobreBarra(color) === "claro" ? TINTA.claro : TINTA.texto });
   else t.texto(Math.min(x + largo + 6, tope - a), y + z * 0.36, cifra, z, { peso: 700, cifra: true });
 }
 
