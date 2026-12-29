@@ -25,7 +25,7 @@ export function SugerenciaGrafico({ slide, slot, inventario }: { slide: Slide; s
   const v = buscarVariable(ref, variables, baseActiva);
   const s = v ? sugerenciaDePregunta(v, tipoDePregunta(ref, inventario, baseActiva)) : null;
   if (!ref || !s || yaEsElSugerido(g, s) || !graficadoresById[s.graficador]) return null;
-  const nombre = presentacionDeGrafico(s.graficador, s.args)?.nombre ?? graficadorDisplayName(s.graficador, graficadoresById[s.graficador]);
+  const nombre = s.args.direccion_barras === "columnas" ? "Columnas" : presentacionDeGrafico(s.graficador, s.args)?.nombre ?? graficadorDisplayName(s.graficador, graficadoresById[s.graficador]);
   const enOrden = s.args.orden_categorias ? ", en el orden de la pregunta" : "";
   return (
     <Linea texto={`Sugerencia: ${nombre}${enOrden}`} motivo={s.motivo} etiqueta={`Aplicar ${nombre}`}

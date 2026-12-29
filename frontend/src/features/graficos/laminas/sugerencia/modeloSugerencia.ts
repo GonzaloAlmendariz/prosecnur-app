@@ -7,9 +7,11 @@ import type { GraficadorMetadata, GraficadorRef, Slide, SlideType } from "../../
 import type { TipoDePregunta } from "../../../../api/graficosInventario";
 import { parseVarRef, type VarWithSource } from "../../useVariables";
 import { esLaminaPoblacion } from "../contenidoEspecial/modeloContenidoEspecial";
+import { conEspejoEnOverrides, valorDeMando } from "../mandosPorOverrides";
 import { leerOrden } from "../ordenCategorias";
 import { graficosDeLamina, planearCambioTipo, type CambioTipoLamina } from "../selectores/cambioTipoLamina";
 import { argDePregunta, conPregunta, formaDeFabrica } from "../selectores/preguntaPrimero";
+import { ranurasDeTipo } from "../selectores/tiposLamina";
 
 const NO_RESPUESTA = /^(no sabe|no responde|no aplica|no precisa|ns\b|nr\b|sin inf|prefier[eo] no|otr[oa]s?\b|ningun[oa])/;
 const normal = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -67,17 +69,19 @@ export function sugerenciaDePregunta(v: Pick<VarWithSource, "tipo" | "choices">,
   const n = opcionesPropias(v).length;
   if (n === 2 || n === 3) return { graficador: "p_barras_apiladas", args: {}, motivo: n === 2 ? "Dos respuestas" : "Tres respuestas", dosRespuestas: n === 2 };
   if (conOrdenPropio(v)) {
-    return { graficador: "p_barras_categoricas", args: { orden_categorias: { modo: "instrumento", lista: [], invertir: false } }, motivo: "Respuestas con orden" };
+    return { graficador: "p_barras_categoricas", args: { orden_categorias: { modo: "instrumento", lista: [], invertir: false }, direccion_barras: "columnas" }, motivo: "Respuestas con orden" };
   }
   return null;
 }
 
-/** ¿El gráfico ya es el sugerido? El orden cuenta: unas columnas de mayor a menor no están en el orden de la pregunta. */
+/** ¿El gráfico ya es el sugerido? Cuentan el orden y la dirección: unas barras horizontales o de mayor a menor no lo son. */
 export function yaEsElSugerido(g: GraficadorRef, s: Sugerencia): boolean {
   // "Sí o no" también parte la barra en dos: no se sugiere lo mismo con otro nombre.
   if (s.dosRespuestas && g.graficador === "p_dicotomica") return true;
   if (g.graficador !== s.graficador) return false;
-  return !s.args.orden_categorias || leerOrden((g.args ?? {}) as Record<string, unknown>).modo === "instrumento";
+  const args = (g.args ?? {}) as Record<string, unknown>;
+  if (s.args.direccion_barras && valorDeMando(args, "direccion_barras", g.graficador) !== s.args.direccion_barras) return false;
+  return !s.args.orden_categorias || leerOrden(args).modo === "instrumento";
 }
 
 // Lo que no depende de la forma: pasa al gráfico sugerido.
@@ -89,7 +93,7 @@ export function aplicarSugerencia(
 ): GraficadorRef {
   const previos = (actual.args ?? {}) as Record<string, unknown>;
   const pasan = Object.fromEntries(ARGS_QUE_PASAN.filter((k) => previos[k] !== undefined).map((k) => [k, previos[k]]));
-  return conPregunta({ graficador: s.graficador, args: { ...pasan, ...s.args } }, metas[s.graficador], ref);
+  return conPregunta({ graficador: s.graficador, args: { ...pasan, ...conEspejoEnOverrides(undefined, { ...s.args }, s.graficador) } }, metas[s.graficador], ref);
 }
 
 /** La única pregunta que dibuja el gráfico; `null` si dibuja varias o ninguna. */
@@ -100,8 +104,12 @@ export function preguntaUnica(g: GraficadorRef, meta: Pick<GraficadorMetadata, "
   return Array.isArray(v) && v.length === 1 && typeof v[0] === "string" ? v[0] : null;
 }
 
-/** ¿La lámina lleva sugerencias? Las de perfil (láminas de población) y "Resumen de un público". */
-export const llevaSugerencias = (tipo: SlideType): boolean => esLaminaPoblacion(tipo) || tipo === "p_slide_resumen_publico";
+/** ¿La lámina puede ser un perfil? Las de población y las de tres gráficos o más: la de cuatro que hoy se inserta es "Cuatro
+ *  gráficos" (la de población de cuatro se retiró el 10-10). */
+const esDePerfil = (tipo: SlideType): boolean => esLaminaPoblacion(tipo) || ranurasDeTipo(tipo).graficos >= 3;
+
+/** ¿La lámina lleva sugerencias? Las de perfil y "Resumen de un público". */
+export const llevaSugerencias = (tipo: SlideType): boolean => esDePerfil(tipo) || tipo === "p_slide_resumen_publico";
 
 export function buscarVariable(ref: string | null, variables: readonly VarWithSource[], baseActiva: string | null): VarWithSource | null {
   if (!ref) return null;
@@ -117,7 +125,7 @@ export function sugerenciaSiNo(
   slide: Pick<Slide, "tipo" | "payload">, metas: Readonly<Record<string, Pick<GraficadorMetadata, "args">>>,
   variables: readonly VarWithSource[], baseActiva: string | null,
 ): SugerenciaSiNo | null {
-  if (!esLaminaPoblacion(slide.tipo)) return null;
+  if (!esDePerfil(slide.tipo) || slide.tipo === "p_slide_resumen_publico") return null;
   const grupos = new Map<string, SugerenciaSiNo>();
   for (const { slot, grafico } of graficosDeLamina(slide)) {
     if ((grafico.args as Record<string, unknown> | undefined)?.filtros) continue;
