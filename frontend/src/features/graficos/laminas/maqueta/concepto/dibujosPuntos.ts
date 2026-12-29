@@ -9,7 +9,26 @@ const resto = (t: Trazador, c: Caja, n: number, uno: string, varios: string): vo
   if (n) t.texto(c.x, c.y + c.h - 4, plural(n, uno, varios), LETRA_MINIMA, { color: TINTA.suave });
 };
 
+/** Una columna por respuesta en cada panel, con su número debajo. */
+function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
+  const k = Math.max(1, d.columnas.length), n = Math.max(1, d.filas.length), sep = 24, w = (c.w - sep * (k - 1)) / k, paso = w / n, ancho = paso * 0.84;
+  const tope = Math.max(0.01, ...d.filas.flatMap((f) => f.v.map((v) => v ?? 0))), y0 = c.y + 44, y1 = c.y + c.h - 22;
+  const conCifra = Math.max(...d.filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, LETRA_MINIMA, 700)))) <= paso + 2;
+  d.columnas.forEach((s, j) => {
+    const x0 = c.x + j * (w + sep);
+    t.texto(x0 + w / 2, c.y + 12, s, LETRA_MINIMA, { ancla: "middle", peso: 700, max: w });
+    d.filas.forEach((f, i) => {
+      const v = Math.max(0, f.v[j] ?? 0), h = (y1 - y0) * (v / tope), xc = x0 + paso * (i + 0.5);
+      if (h > 0) t.datos("y", xc, y1, i, [{ x: xc - ancho / 2, y: y1 - h, w: ancho, h, color: f.color || TINTA.principal }]);
+      if (conCifra) t.texto(xc, y1 - h - 5, f.cifras[j] ?? "", LETRA_MINIMA, { ancla: "middle", peso: 700, cifra: true });
+      t.texto(xc, y1 + 17, String(i + 1), LETRA_MINIMA, { ancla: "middle", color: TINTA.suave });
+    });
+    t.marco(x0, y1, w, 1, TINTA.linea);
+  });
+}
+
 export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
+  if (d.vertical) { dibujarColumnas(t, d, c); return; }
   const k = Math.max(1, d.columnas.length), y0 = c.y + 22, r = repartirFilas(d.filas.length, c.h - 22, t.maxFilas), filas = d.filas.slice(0, r.filas);
   const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, paso * 0.56);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), sep = 14, w = (c.w - wRot - sep * (k - 1)) / k;

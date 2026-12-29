@@ -62,18 +62,18 @@ describe("la brecha entre grupos con el contraste del resumen ejecutivo (ADR 013
   const listo = { cruce: "docentes$ciclo", vars: ["docentes$p12_1"], corte: "4,5" };
   const opciones = ["1", "2", "3", "4", "5"].map((codigo) => ({ codigo, etiqueta: `Ciclo ${codigo}` }));
 
-  it("el recetario son exactamente dos casillas; el resumen abre una más mientras quepa, hasta cuatro", () => {
+  it("el recetario son exactamente dos casillas; el resumen abre una más mientras quepa, hasta seis", () => {
     expect(maxGrupos({})).toBe(2);
     expect(maxGrupos({ estilo: "recetario" })).toBe(2);
-    expect(maxGrupos({ estilo: "resumen" })).toBe(4);
+    expect(maxGrupos({ estilo: "resumen" })).toBe(6);
     expect(gruposDe({ ...listo, grupos: ["1", "2"] })).toEqual(["1", "2"]);
     expect(gruposDe({ ...listo, estilo: "resumen", grupos: [] })).toEqual(["", ""]);
     expect(gruposDe({ ...listo, estilo: "resumen", grupos: ["1", "2"] })).toEqual(["1", "2", ""]);
     expect(gruposDe({ ...listo, estilo: "resumen", grupos: ["1", "2", "3"] })).toEqual(["1", "2", "3", ""]);
-    expect(gruposDe({ ...listo, estilo: "resumen", grupos: ["1", "2", "3", "4"] })).toEqual(["1", "2", "3", "4"]);
+    expect(gruposDe({ ...listo, estilo: "resumen", grupos: ["1", "2", "3", "4", "5", "6"] })).toEqual(["1", "2", "3", "4", "5", "6"]);
   });
 
-  it("elegir hasta cuatro grupos distintos; los huecos desde el tercero se cierran", () => {
+  it("elegir varios grupos distintos; los huecos desde el tercero se cierran", () => {
     let a: Record<string, unknown> = { ...listo, estilo: "resumen", grupos: [] };
     for (const [k, c] of [[0, "1"], [1, "2"], [2, "3"], [3, "4"]] as const) a = { ...a, ...conGrupo(a, k, c) };
     expect(a.grupos).toEqual(["1", "2", "3", "4"]);
@@ -110,10 +110,10 @@ describe("las aperturas del resumen con `base$*` (Q4-3 y Q4-4 de la prueba con A
     expect(aEntreGrupos({ vars: { tema_1: ["docentes$p1"] } }).vars).toEqual([]);
   });
 
-  it("arrancan encendidos hasta cuatro grupos con respuestas, en el orden de la lista; sin conteo, ninguno", () => {
-    const opciones = ["1", "2", "3", "4", "5", "6"].map((codigo) => ({ codigo, etiqueta: `Ciclo ${codigo}` }));
-    const conteos = new Map([["1", 20], ["2", 0], ["3", 15], ["4", 8], ["5", 3], ["6", 40]]);
-    expect(gruposPorDefecto(opciones, conteos)).toEqual(["1", "3", "4", "5"]);
+  it("arrancan encendidos hasta seis grupos con respuestas, en el orden de la lista; sin conteo, ninguno", () => {
+    const opciones = ["1", "2", "3", "4", "5", "6", "7", "8"].map((codigo) => ({ codigo, etiqueta: `Ciclo ${codigo}` }));
+    const conteos = new Map([["1", 20], ["2", 0], ["3", 15], ["4", 8], ["5", 3], ["6", 40], ["7", 9], ["8", 12]]);
+    expect(gruposPorDefecto(opciones, conteos)).toEqual(["1", "3", "4", "5", "6", "7"]);
     expect(gruposPorDefecto(opciones, new Map([["2", 5]]))).toEqual(["2"]);
     expect(gruposPorDefecto(opciones, null)).toEqual([]);
   });

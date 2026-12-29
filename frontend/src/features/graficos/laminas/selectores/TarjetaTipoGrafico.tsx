@@ -26,6 +26,8 @@ type Props = {
   elegida: boolean;
   /** La ranura ya tiene un gráfico de este tipo (en cualquiera de sus versiones). */
   actual: boolean;
+  /** La sugerida para los públicos y las preguntas del espacio (graficoSugerido.ts). */
+  sugerida?: boolean;
   /** Las versiones del tipo (vacías si no tiene variantes), la que se muestra elegida y la actual de la ranura. */
   versiones?: readonly VersionGrafico[];
   version?: string;
@@ -48,7 +50,7 @@ export function DibujoDelTipo({ tipo, formato, titulo }: { tipo: string; formato
 }
 
 export function TarjetaTipoGrafico({
-  nombreGrupo, tipo, nombre, descripcion, salida, bloqueo, elegida, actual, versiones = [], version, versionActual, onElegirVersion, onElegir, onAplicar,
+  nombreGrupo, tipo, nombre, descripcion, salida, bloqueo, elegida, actual, sugerida = false, versiones = [], version, versionActual, onElegirVersion, onElegir, onAplicar,
   formato, pulso,
 }: Props) {
   const dibujo = graficoDeTipo(tipo);
@@ -85,7 +87,7 @@ export function TarjetaTipoGrafico({
         <span className={`pulso-f6-tarjeta-meta${bloqueo ? " is-bloqueo" : ""}`}>{bloqueo ?? descripcion}</span>
         {/* Con la lámina del formato, los chips van en su propia fila bajo la tarjeta (reservada en todas): sobre la
             miniatura tapaban el logo de la esquina. */}
-        {(formato || actual || salida !== "nativa" || bloqueo || marca) && (
+        {(formato || actual || sugerida || salida !== "nativa" || bloqueo || marca) && (
           <span className="pulso-f6-tarjeta-chips">
             {marca && formato && (
               <span className="pulso-f6-chip is-formato" title={`El formato ${marca} lo dibuja distinto que Pulso`}>
@@ -93,6 +95,7 @@ export function TarjetaTipoGrafico({
               </span>
             )}
             {actual && <span className="pulso-f6-chip is-actual">Actual</span>}
+            {sugerida && <span className="pulso-f6-chip is-sugerida">Sugerido</span>}
             {salida !== "nativa" && <span className="pulso-f6-chip is-aviso">{ETIQUETA_SALIDA[salida].corto}</span>}
           </span>
         )}

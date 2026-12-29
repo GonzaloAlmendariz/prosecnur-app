@@ -1,5 +1,5 @@
 // Grupos internos de las aperturas (p_dumbbell estilo resumen con cruce; ADR 0135 §6, maqueta graficos-sintesis,
-// Grupos). Modelo puro: qué grupos entran (hasta cuatro, en el orden en que se eligen), su padrón, el aviso del grupo
+// Grupos). Modelo puro: qué grupos entran (hasta seis, en el orden en que se eligen), su padrón, el aviso del grupo
 // chico y la línea «Base:» de la nota escrita con el mismo formato que el motor:
 //   - `.base_frase` (graficos_espec_contraste.R): sólo los casos, sin cobertura, con los grupos dentro de su público:
 //     «Base: 24 docentes de TC y 91 de TPA» (Gonzalo, 2026-11-10). La sigla declarada entre paréntesis manda; un nombre
@@ -162,7 +162,7 @@ export function notaGrupoChico(incluidos: readonly FilaGrupo[], unidad: string):
   return `${chicos.length === 1 ? "Grupo chico" : "Grupos chicos"}: ${piezas.join("; ")}.`;
 }
 
-/** «3 de 4». */
+/** "3 de 6". */
 export function textoTope(incluidos: number, tope = MAX_GRUPOS_RESUMEN): string {
   return `${incluidos} de ${tope}`;
 }

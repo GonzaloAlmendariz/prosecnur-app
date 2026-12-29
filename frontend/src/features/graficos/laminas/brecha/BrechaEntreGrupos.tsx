@@ -33,7 +33,7 @@ import { PulsoSelect } from "../../../../components/PulsoSelect";
 
 type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void; /** Cómo ordena la lámina las filas, si no es en el orden de la lista. */ ordenLamina?: string | null };
 
-const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto"];
+const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto", "Quinto", "Sexto"];
 /** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
 const SIN_GRUPO = "__ninguno";
 
@@ -64,7 +64,7 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   const deLaRegla = grupos && !!cruce && preguntasPorRegla(args);
   const baseCruce = cruce ? baseDelCruce(variables, cruce) : "";
   const sinPreguntas = grupos && brechaSinPreguntas(args) && !!baseCruce;
-  // Q4-4: en el resumen, al elegir la pregunta que divide arrancan encendidos hasta cuatro grupos con respuestas. Se
+  // Q4-4: en el resumen, al elegir la pregunta que divide arrancan encendidos hasta seis grupos con respuestas. Se
   // espera su conteo y se aplica todo en un solo cambio (un Ctrl+Z); una respuesta vieja de otro cruce no pisa la última.
   const pedido = useRef(0);
   // D4: un separador entre dos preguntas con un clic; el motor nunca lo pone solo. Ronda 20: también en la versión base,
@@ -111,12 +111,12 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
           {cruce && !resumen && (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">
-                {varios ? "Los grupos (hasta cuatro)" : "Los dos grupos"}
+                {varios ? "Los grupos (hasta seis)" : "Los dos grupos"}
                 <AyudaGlobo rotulo={varios ? "Los grupos" : "Los dos grupos"} detalle="La brecha es el primero menos el segundo." />
               </span>
               <div className="pulso-f6-brecha-grupos" data-grupos={casillas.length}>
                 {casillas.map((g, k) => (
-                  // G4 (hallazgo 18): el select del kit. La tercera y la cuarta casilla son opcionales: "Ninguno" las vacía.
+                  // G4 (hallazgo 18): el select del kit. Desde la tercera, las casillas son opcionales: "Ninguno" las vacía.
                   <PulsoSelect key={k} size="sm" className="pulso-f6-dato-select" ariaLabel={ORDINAL[k] ? `${ORDINAL[k]} grupo` : `Grupo ${k + 1}`}
                     value={g} placeholder={k < 2 ? `${ORDINAL[k]} grupo` : `${ORDINAL[k] ?? "Otro"} grupo (opcional)`}
                     onValueChange={(v) => onCambio(conGrupo(args, k, v === SIN_GRUPO ? "" : v))}

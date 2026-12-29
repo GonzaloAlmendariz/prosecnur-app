@@ -1,6 +1,6 @@
 // Grupos internos de las aperturas (p_dumbbell estilo resumen con cruce; ADR 0135 §6, maqueta graficos-sintesis, Grupos,
 // columna izquierda). Va en Datos, debajo de «Dividir por» (BrechaEntreGrupos): un interruptor por grupo del cruce para
-// incluirlo (hasta cuatro, «3 de 4»), su padrón con «Padrón confiable», el aviso del grupo chico con el texto del pie del
+// incluirlo (hasta seis, "3 de 6"), su padrón con "Padrón confiable", el aviso del grupo chico con el texto del pie del
 // motor y la línea «Base:» que irá en la nota. Los casos salen de las categorías del cruce (useCategoriasGrafico); sin
 // conteo no hay vista previa de la base. La lógica vive en modeloGruposPadron.ts y modeloPadron.ts.
 
@@ -33,7 +33,7 @@ type Props = {
   onCambio: (patch: Record<string, unknown>) => void;
 };
 
-const AYUDA_GRUPOS = "Hasta cuatro. Con dos, la diferencia es el primero menos el segundo; con más, el mayor menos el menor.";
+const AYUDA_GRUPOS = "Hasta seis. Con dos, la diferencia es el primero menos el segundo. Con más, el mayor menos el menor.";
 const AYUDA_BASE = "Con los casos de cada grupo en la pregunta que divide. Si cambian de pregunta a pregunta, la nota da su rango.";
 
 export function GruposPadron({ args, cruce, opciones, scope, onCambio }: Props) {
@@ -82,7 +82,7 @@ export function GruposPadron({ args, cruce, opciones, scope, onCambio }: Props) 
               onKeyDown={alTeclear(f.codigo, f.incluido)}>
               <div className="pulso-f6-grupos-fila-cabeza">
                 <PulsoSwitch size="sm" label={f.etiqueta} checked={f.incluido} disabled={f.bloqueado}
-                  title={f.bloqueado ? "Ya hay cuatro grupos: se quita uno para incluir otro." : undefined}
+                  title={f.bloqueado ? "Ya hay seis grupos: se quita uno para incluir otro." : undefined}
                   description={f.n === null ? undefined : (
                     <span className={f.chico ? "is-chico" : undefined}>
                       {formatoConteoDe(f.n, "respuesta")}{f.chico ? ", grupo chico" : ""}

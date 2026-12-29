@@ -12,6 +12,8 @@ import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { avisoDentroDeLamina } from "./avisoEnLamina";
 import { faltaEnLamina } from "./faltaLamina";
+import { AyudaGlobo } from "./AyudaGlobo";
+import { textoDeUso } from "./usoDelGrafico";
 import { DatosGrafico } from "./DatosGrafico";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
 import { ResumenDelGrafico } from "./editorGrafico/ResumenDelGrafico";
@@ -294,6 +296,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   const presentacion = tecnico && !retirado ? presentacionDeGrafico(tecnico, (valor?.args ?? {}) as Record<string, unknown>) : null;
   const nombre = retirado ? retirado.titulo_humano
     : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+  const uso = tecnico ? graficadoresById[tecnico]?.uso : undefined;
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
   // En la mesa de edición el tipo encabeza el panel, sobre sus pestañas.
@@ -301,7 +304,10 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     <EnZona zona="tipo">
       {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
       <span className="pulso-mesa-tipo-texto">
-        <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}</strong>
+        <strong>
+          {presentacion?.version ? nombreTipo(tecnico) : nombre}
+          {uso && <AyudaGlobo rotulo={nombre} detalle={textoDeUso(uso)} />}
+        </strong>
         <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
       </span>
       <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"

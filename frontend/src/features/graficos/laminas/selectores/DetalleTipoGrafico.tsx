@@ -53,6 +53,8 @@ export function DetalleTipoGrafico({ meta, nombre, descripcion, version, ranura,
       <dl className="pulso-f6-ficha">
         {familia && (<><dt>Familia</dt><dd>{familia.label}</dd></>)}
         {version && (<><dt>Versión</dt><dd>{version}</dd></>)}
+        {meta.uso?.responde && (<><dt>Responde</dt><dd>{meta.uso.responde}</dd></>)}
+        {meta.uso?.no_conviene && (<><dt>No conviene</dt><dd>{meta.uso.no_conviene}</dd></>)}
         <dt>Qué pide</dt>
         <dd>{esSoloDeIndicadores(meta.name) ? "Uno o más indicadores, que se agregan en la lámina." : contrato.requirementLabel || PIDE[contrato.dataRequirement]}</dd>
         <dt>Cómo sale</dt>

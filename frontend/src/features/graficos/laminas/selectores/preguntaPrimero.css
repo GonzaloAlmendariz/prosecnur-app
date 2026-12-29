@@ -42,3 +42,11 @@
   grid-template-columns: minmax(0, 1fr) auto var(--pulso-icon-size-md);
   padding-left: var(--pulso-space-3);
 }
+
+/* Gráfico sugerido para los públicos y las preguntas del espacio. */
+.pulso-f6-sugerencia {
+  display: grid;
+  justify-items: start;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}

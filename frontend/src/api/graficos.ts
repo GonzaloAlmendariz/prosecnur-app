@@ -246,6 +246,11 @@ export type ArgTipoInput =
   // —el mismo formato que `titulos_grupo`— pero el analista nunca lo escribe:
   // la aplicación ya sabe cuántas bases hay y cómo se llaman.
   | "base_labels"
+  // Comparación entre grupos (graficos_comparacion_opciones.R): un color por público, la clave de un público y títulos
+  // antes de una fila (`[{ desde: 1, texto: "…" }]`).
+  | "base_colors"
+  | "publico"
+  | "secciones_filas"
   // series_colors: editor visual de pares serie → color. El valor viaja
   // como objeto nombrado { "Serie": "#RRGGBB" }, sin edición JSON.
   | "series_colors"
@@ -378,6 +383,8 @@ export type GraficadorMetadata = {
   blueprint?: GraficadorBlueprintKind;
   // "dimensiones" indica que requiere reporte_dimensiones() ejecutado primero
   requisito?: string;
+  /** Qué pregunta responde el gráfico y cuándo no conviene. */
+  uso?: { responde: string; no_conviene: string };
   feature_kind?: string;
   available?: boolean;
   /** FALSE: no se ofrece en el selector de gráficos (p. ej. FODA); los planes que ya lo usan lo conservan. */

@@ -262,6 +262,7 @@ export function dibujarHistograma(t: Trazador, d: DibujoHistograma, c: Caja): vo
 }
 
 export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
+  if (d.barras && d.grupos.length === 2) { dibujarBarrasDeDiferencia(t, d, c); return; }
   const conDif = d.filas.some((f) => f.diferencia), items = d.grupos, y0 = c.y + 24;
   let lx = c.x;
   const tope = c.x + c.w - (conDif && c.w >= 420 ? 90 : 0), cada = (tope - c.x) / Math.max(1, items.length) - 32;
@@ -288,6 +289,27 @@ export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
     if (con.length > 1 && !iguales) t.texto(b.x + rad + 5, y + 5, f.cifras[b.j] ?? "", LETRA_MINIMA, { cifra: true, halo: true });
     if (f.diferencia) t.texto(c.x + c.w, y + zc * 0.36, f.diferencia, zc, { ancla: "end", peso: 700, cifra: true });
   });
+  if (r.resto) t.texto(c.x, c.y + c.h - 4, plural(r.resto, "fila", "filas"), LETRA_MINIMA, { color: TINTA.suave });
+}
+
+/** La diferencia entre dos grupos en barras: a la derecha del cero donde el primero es mayor, a la izquierda donde lo es el segundo. */
+function dibujarBarrasDeDiferencia(t: Trazador, d: DibujoBrecha, c: Caja): void {
+  const dif = d.filas.map((f) => (typeof f.v[0] === "number" && typeof f.v[1] === "number" ? f.v[0] - f.v[1] : null));
+  const r = repartirFilas(d.filas.length, c.h - 24, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), y0 = c.y + 24;
+  const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), x0 = c.x + wRot + 40, x1 = c.x + c.w - 40, h = Math.min(22, paso * 0.5);
+  const lo = Math.max(0.01, ...dif.map((v) => Math.max(0, -(v ?? 0)))), hi = Math.max(0.01, ...dif.map((v) => Math.max(0, v ?? 0)));
+  const cero = x0 + (x1 - x0) * (lo / (lo + hi)), esc = (x1 - x0) / (lo + hi), nombre = (j: number) => d.grupos[j]?.rotulo ?? "";
+  t.texto(cero + 8, c.y + 12, nombre(0), LETRA_MINIMA, { peso: 700, color: TINTA.suave, max: c.x + c.w - cero - 8 });
+  t.texto(cero - 8, c.y + 12, nombre(1), LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.suave, max: cero - c.x - 8 });
+  filas.forEach((f, i) => {
+    const y = y0 + paso * (i + 0.5), v = dif[i];
+    t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
+    if (v === null) return;
+    const w = Math.abs(v) * esc, x = v < 0 ? cero - w : cero;
+    t.datos("x", cero, y, i, [{ x, y: y - h / 2, w, h, color: d.grupos[v < 0 ? 1 : 0]?.color ?? TINTA.principal }]);
+    t.texto(v < 0 ? x - 6 : x + w + 6, y + 5, (f.diferencia ?? "").replace(/^[+-]/, ""), LETRA_MINIMA, { ancla: v < 0 ? "end" : "start", peso: 700, cifra: true });
+  });
+  t.marco(cero - 0.6, y0, 1.2, paso * filas.length, TINTA.linea);
   if (r.resto) t.texto(c.x, c.y + c.h - 4, plural(r.resto, "fila", "filas"), LETRA_MINIMA, { color: TINTA.suave });
 }
 

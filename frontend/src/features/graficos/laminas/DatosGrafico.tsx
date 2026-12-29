@@ -62,6 +62,7 @@ import { ColoresGrafico } from "./colores/ColoresGrafico";
 import { PaletaDelGrafico } from "./colores/PaletaDelGrafico";
 import { AvisoColorPorOpcion } from "./colores/AvisoColorPorOpcion";
 import { NombresPorBase } from "./datosBase/NombresPorBase";
+import { ControlComparacion, eligeQueSeCompara, esControlComparacion, QueSeCompara, seEligeEnLaComparacion } from "./comparacion";
 import { RedondeoDelGrafico } from "./RedondeoDelGrafico";
 import { EditorMultiapiladas } from "../multiapiladas/EditorMultiapiladas";
 import { bloquesDe, tipoDeBloque } from "../multiapiladas/modeloBloques";
@@ -168,7 +169,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   const padronPropio = (valor.graficador === "p_dumbbell" && args.estilo === "resumen") || llevaPadronPublicos(valor.graficador, args);
   // Los grupos se incluyen o excluyen en su lista, junto a la variable que divide (InterruptoresDeGrupos): no van dos veces.
   const conInterruptoresDeGrupos = (esMulti && bloquesDe(args).some((b) => tipoDeBloque(b) === "grupo")) || conDetalle(valor.graficador) && [...ARGS_CRUCE].some((a) => typeof args[a] === "string" && !!args[a] && (meta?.args ?? []).some((m) => m.name === a));
-  const delEditor = (name: string) => (name === "excluir_grupos" && conInterruptoresDeGrupos) || (esMulti && DEL_EDITOR_MULTI.has(name)) || (cifra && name !== "var") || (citas && name === "citas_aprobadas") ||
+  const delEditor = (name: string) => seEligeEnLaComparacion(valor.graficador, name) || (name === "excluir_grupos" && conInterruptoresDeGrupos) || (esMulti && DEL_EDITOR_MULTI.has(name)) || (cifra && name !== "var") || (citas && name === "citas_aprobadas") ||
     (padronPropio && (name === "universos" || name === "bases" || name === "metas" || name === "extras")) ||
     (radarPublicos || serie) && (name === "vars" || name === "orden_periodos" || (name === "corte" && conCasillas));
   const formaRadar = radarPublicos ? formaEfectivaRadar({ forma: args.forma, fallback_pocos: args.fallback_pocos, tabla: args.tabla, nCriterios: criteriosDelRadar(args) }).forma : "radar";
@@ -378,6 +379,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
         <EnZona zona="variables">
           {esMulti && <EditorMultiapiladas key={`${slideId}:${slot}`} memoriaKey={`${slideId}:${slot}`} args={args} onArgs={set}>{filtro}</EditorMultiapiladas>}
           {valor.graficador === "p_dumbbell" && <BrechaEntreGrupos ordenLamina={ordenLamina} args={args} onCambio={set} />}
+          {eligeQueSeCompara(valor.graficador) && <QueSeCompara graficador={valor.graficador} ordenLamina={ordenLamina} args={args} onCambio={set} />}
           {valor.graficador === "p_matriz_cuadrantes" && <MatrizCuadrantes args={args} onCambio={set} />}
           {valor.graficador === "p_cuadrantes_indicadores" && <EjesIndicadores args={args} onCambio={set} />}
           {serie && <EditorTemasEquivalentes tipo="serie" args={args} onCambio={set} />}
@@ -441,6 +443,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
       </GrupoFijo>
       {/* Detalle de la forma: orden, cuántas categorías y rótulos cortos a la vista; lo poco usado, plegado. */}
       <GrupoFijo seccion="detalle">
+        {(["publicos", "diferencia"] as const).map((t) => <Tarjeta key={t} titulo={t === "publicos" && args.cruce ? "Grupos" : TITULO_TEMA[t]} tema={t}>{delTema(t)}</Tarjeta>)}
         <Tarjeta titulo={conOrden && conPregunta ? "Respuestas" : TITULO_TEMA.orden} tema="orden">
         {conOrden && conPregunta && (
           <OrdenCategoriasGrafico variable={conPregunta} graficador={valor.graficador} args={args} scope={scope} onCambio={(o) => set({ orden_categorias: o })} destacar={destacar} />
@@ -664,9 +667,8 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
       </div>
     );
   }
-  if (control === "nombres_base") {
-    return <NombresPorBase argName={arg.name} rotulo={rotulo} ayuda={ayuda} valor={valor} onCambio={(p) => onCambio(p[arg.name])} />;
-  }
+  if (control === "nombres_base") return <NombresPorBase argName={arg.name} rotulo={rotulo} ayuda={ayuda} valor={valor} onCambio={(p) => onCambio(p[arg.name])} />;
+  if (esControlComparacion(control)) return <ControlComparacion campo={campo} valor={valor} args={args} ayuda={texto} onCambio={onCambio} />;
   if (control === "interruptor") {
     // Sin valor guardado manda el default del registro: un interruptor apagado sobre un dibujo encendido mentiría.
     const encendido = interruptorEncendido(arg, valor);
@@ -748,9 +750,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     return <ReglaPreguntas rotulo={rotulo} ayuda={texto} graficador={graficador} args={args} valor={valor} scope={scope}
       slideId={slideId} onCambio={(r: Regla) => onCambio(r)} />;
   }
-  if (control === "universo_categorias") {
-    return <UniversoCategorias rotulo={rotulo} ayuda={texto} args={args} valor={valor} scope={scope} onCambio={onCambio} />;
-  }
+  if (control === "universo_categorias") return <UniversoCategorias rotulo={rotulo} ayuda={texto} args={args} valor={valor} scope={scope} onCambio={onCambio} />;
   if (control === "grupos_lista") {
     return <AgruparLista id={id} etiqueta={etiqueta} nota={null} valor={valor} args={args} onCambio={onCambio} />;
   }

@@ -52,11 +52,11 @@ export function opcionesDe(variables: readonly VarWithSource[], ref: string): Op
 }
 
 /**
- * Cuántos grupos admite la brecha entre grupos: dos en el recetario; hasta cuatro en el contraste del resumen ejecutivo
+ * Cuántos grupos admite la brecha entre grupos: dos en el recetario; hasta seis en el contraste del resumen ejecutivo
  * (ADR 0134: aperturas internas por ciclo o dedicación), que es lo que acepta `.p_dumbbell_grupos()`.
  */
 export const MAX_GRUPOS_RECETARIO = 2;
-export const MAX_GRUPOS_RESUMEN = 4;
+export const MAX_GRUPOS_RESUMEN = 6;
 export function maxGrupos(args: Args): number {
   return args.estilo === "resumen" ? MAX_GRUPOS_RESUMEN : MAX_GRUPOS_RECETARIO;
 }
@@ -68,7 +68,7 @@ export function gruposElegidos(args: Args): string[] {
 
 /**
  * Las casillas de grupo que la tarjeta muestra: siempre dos; en el resumen, una más vacía mientras quepa otra (hasta
- * cuatro). Un plan guardado con más grupos de los que admite su estilo los muestra todos para poder quitarlos: no se
+ * seis). Un plan guardado con más grupos de los que admite su estilo los muestra todos para poder quitarlos: no se
  * recortan en silencio (faltaEnBrecha lo avisa).
  */
 export function gruposDe(args: Args): string[] {
@@ -105,7 +105,7 @@ export function conCruce(variables: readonly VarWithSource[], ref: string | null
 }
 
 /**
- * Los grupos que arrancan encendidos al elegir la pregunta que divide en el resumen (Q4-4): hasta cuatro con al menos una
+ * Los grupos que arrancan encendidos al elegir la pregunta que divide en el resumen (Q4-4): hasta seis con al menos una
  * respuesta, en el orden de la lista. Sin conteo no se adivina: ninguno.
  */
 export function gruposPorDefecto(opciones: readonly Opcion[], conteos: ReadonlyMap<string, number> | null, tope = MAX_GRUPOS_RESUMEN): string[] {

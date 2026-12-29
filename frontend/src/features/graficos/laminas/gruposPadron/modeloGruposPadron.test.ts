@@ -1,4 +1,4 @@
-// Grupos internos de las aperturas (ADR 0135 §6): tope de cuatro en el orden de elección, la línea «Base:» con el formato
+// Grupos internos de las aperturas (ADR 0135 §6): tope de seis en el orden de elección, la línea «Base:» con el formato
 // del motor (`.base_frase`) y el aviso del grupo chico con el texto del pie (`.dumbbell_nota_grupo_chico`).
 import { describe, expect, it } from "vitest";
 import {
@@ -8,20 +8,21 @@ import {
 const OPCIONES = [
   { codigo: "1", etiqueta: "TC" }, { codigo: "2", etiqueta: "TP" }, { codigo: "3", etiqueta: "Contratado" },
   { codigo: "4", etiqueta: "Visitante" }, { codigo: "5", etiqueta: "Otro" },
+  { codigo: "6", etiqueta: "Jefe de práctica" }, { codigo: "7", etiqueta: "Emérito" },
 ];
-const CONTEOS = new Map([["1", 24], ["2", 91], ["3", 139], ["4", 115], ["5", 4]]);
+const CONTEOS = new Map([["1", 24], ["2", 91], ["3", 139], ["4", 115], ["5", 4], ["6", 60], ["7", 5]]);
 
 describe("filasGrupos y alternarGrupo", () => {
-  it("encender agrega al final; con cuatro, las demás quedan bloqueadas", () => {
+  it("encender agrega al final; con seis, las demás quedan bloqueadas", () => {
     let args: Record<string, unknown> = { grupos: ["2", "1"] };
     args = { ...args, ...alternarGrupo(args, "3", true) };
-    args = { ...args, ...alternarGrupo(args, "4", true) };
-    expect(args.grupos).toEqual(["2", "1", "3", "4"]);
-    expect(alternarGrupo(args, "5", true)).toEqual({ grupos: ["2", "1", "3", "4"] });
+    for (const c of ["4", "5", "6"]) args = { ...args, ...alternarGrupo(args, c, true) };
+    expect(args.grupos).toEqual(["2", "1", "3", "4", "5", "6"]);
+    expect(alternarGrupo(args, "7", true)).toEqual({ grupos: ["2", "1", "3", "4", "5", "6"] });
     const filas = filasGrupos(OPCIONES, CONTEOS, args);
-    expect(filas.find((f) => f.codigo === "5")).toMatchObject({ incluido: false, bloqueado: true, chico: true });
-    expect(textoTope(incluidosEnOrden(filas, args).length)).toBe("4 de 4");
-    expect(alternarGrupo(args, "1", false)).toEqual({ grupos: ["2", "3", "4"] });
+    expect(filas.find((f) => f.codigo === "7")).toMatchObject({ incluido: false, bloqueado: true, chico: true });
+    expect(textoTope(incluidosEnOrden(filas, args).length)).toBe("6 de 6");
+    expect(alternarGrupo(args, "1", false)).toEqual({ grupos: ["2", "3", "4", "5", "6"] });
   });
 
   it("sin conteo no hay n ni grupo chico", () => {

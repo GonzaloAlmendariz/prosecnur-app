@@ -27,7 +27,7 @@ export type DibujoCuadrantes = {
   nombres: Record<string, string>; destacado: string;
 };
 export type GrupoColor = { rotulo: string; color: string };
-export type DibujoBrecha = { forma: "brecha"; grupos: GrupoColor[]; eje: [number, number]; encabezado: string; filas: { rotulo: string; v: (number | null)[]; cifras: string[]; diferencia: string | null }[] };
+export type DibujoBrecha = { forma: "brecha"; grupos: GrupoColor[]; eje: [number, number]; encabezado: string; /** La diferencia entre dos en barras desde el cero. */ barras?: boolean; filas: { rotulo: string; v: (number | null)[]; cifras: string[]; diferencia: string | null }[] };
 export type DibujoSerie = { forma: "serie"; periodos: string[]; eje: [number, number]; /** El eje de la lámina tal cual, sin ceñirlo a los datos. */ ejeFijo?: boolean; series: (GrupoColor & { v: (number | null)[]; cifras: string[]; diferencia: string | null })[] };
 export type DibujoRadar = { forma: "radar"; tabla: boolean; ejes: string[]; lo: number; hi: number; grupos: (GrupoColor & { v: (number | null)[]; cifras: string[] })[] };
 export type DibujoGrupos = { forma: "grupos"; series: GrupoColor[]; tope: number; filas: { rotulo: string; v: number[]; cifras: string[] }[] };
@@ -41,7 +41,7 @@ export type DibujoMapa = {
 export type DibujoRango = { forma: "rango"; eje: [number, number]; filas: { rotulo: string; lo: number | null; hi: number | null; q1: number | null; q3: number | null; centro: number | null; cifra: string }[] };
 type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[] };
 /** Las mismas filas en una columna de barras por público. */
-export type DibujoPaneles = { forma: "paneles"; columnas: string[]; filas: FilaCifras[] };
+export type DibujoPaneles = { forma: "paneles"; columnas: string[]; /** Una columna por respuesta en cada panel, con el color de la respuesta. */ vertical?: boolean; filas: (FilaCifras & { color?: string })[] };
 /** Una línea por pregunta entre dos mediciones. */
 export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color: string; filas: FilaCifras[] };
 /** Un punto por pregunta en la fila de cada público, con su mediana. */
@@ -128,7 +128,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
     }
     case "brecha":
       return conFilas({
-        forma: "brecha", grupos: lista(r.grupos).map(grupo), eje: eje(r.eje), encabezado: texto(r.encabezado),
+        forma: "brecha", grupos: lista(r.grupos).map(grupo), eje: eje(r.eje), encabezado: texto(r.encabezado), ...(uno(r.barras) === true ? { barras: true } : {}),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras), diferencia: textoONulo(f.diferencia) })),
       }, filas.length);
     case "serie": {
@@ -173,7 +173,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), lo: numero(f.lo), hi: numero(f.hi), q1: numero(f.q1), q3: numero(f.q3), centro: numero(f.centro), cifra: texto(f.cifra) })),
       }, filas.length);
     case "paneles":
-      return conFilas({ forma: "paneles", columnas: textos(r.columnas), filas: filas.map(filaCifras) }, filas.length);
+      return conFilas({ forma: "paneles", columnas: textos(r.columnas), ...(uno(r.vertical) === true ? { vertical: true } : {}), filas: filas.map((f) => ({ ...filaCifras(f), ...(textoONulo(f.color) ? { color: texto(f.color) } : {}) })) }, filas.length);
     case "pendiente":
       return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
     case "puntos":

@@ -1,4 +1,4 @@
-// Grupos internos pintados (ADR 0135 §6, maqueta Grupos): interruptores (sin casillas) con el tope «N de 4», padrón con
+// Grupos internos pintados (ADR 0135 §6, maqueta Grupos): interruptores (sin casillas) con el tope «N de 6», padrón con
 // «Padrón confiable» sólo en los incluidos, el aviso del grupo chico con el texto del pie y la línea «Base:». Sin conteo
 // del cruce no hay vista previa de la base.
 import { renderToStaticMarkup } from "react-dom/server";
@@ -39,7 +39,7 @@ describe("GruposPadron", () => {
     const html = pintar({ grupos: ["1", "2"], universos: "TP: 103" });
     expect(html).toContain('data-qa-geometry-group="graficos/f6-grupos-padron"');
     expect(html).not.toContain('type="checkbox"');
-    expect(html).toContain("2 de 4");
+    expect(html).toContain("2 de 6");
     expect((html.match(/role="switch"/g) ?? []).length).toBe(3 + 2);
     expect(html).toContain('aria-label="Padrón de TP"');
     expect(html).not.toContain('aria-label="Padrón de Contratado"');

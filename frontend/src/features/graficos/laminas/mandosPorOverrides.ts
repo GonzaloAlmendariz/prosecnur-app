@@ -14,7 +14,9 @@ export const MANDOS_ESPEJO_OVERRIDES: ReadonlySet<string> = new Set(["pista_barr
  * `args`. El backend tiene la misma excepción (`.GRAFICOS_ARGS_ESPEJO_FORMAL_EN`, 3c70f4ab5) y completa el lado que falte
  * en planes viejos en los demás graficadores.
  */
-export const FORMAL_EN: Readonly<Record<string, ReadonlySet<string>>> = { referencia_barra: new Set(["p_cobertura"]) };
+export const FORMAL_EN: Readonly<Record<string, ReadonlySet<string>>> = {
+  referencia_barra: new Set(["p_cobertura"]), paleta_calor: new Set(["p_sintesis_calor"]), color_calor: new Set(["p_sintesis_calor"]),
+};
 
 /** ¿El mando va en espejo en este graficador? Sin graficador, por el nombre. */
 export function vaEnEspejo(name: string, graficador?: string): boolean {
