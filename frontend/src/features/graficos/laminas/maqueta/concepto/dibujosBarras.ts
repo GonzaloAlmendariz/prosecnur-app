@@ -127,7 +127,7 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const r = repartirFilas(d.filas.length, libre, t.maxFilas), filas = filasPorTema(d.filas, r.filas), resto = d.filas.length - filas.length;
   const temas = [...new Set(filas.map((f) => f.tema))].filter((x): x is string => !!x);
   // Los temas van en su columna sólo si agrupan filas y hay ancho; si no, acompañan al rótulo.
-  const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(210, Math.max(90, c.w * 0.27)) : 0;
+  const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(210, c.w * 0.27, Math.max(90, 18 + Math.max(...temas.map((x) => t.ancho(x, 14, 700))))) : 0;
   // Las filas sin tema cierran la lista, separadas como un tema más.
   const sinTema = colTema > 0 && filas.some((f) => !f.tema), huecos = colTema ? temas.length - 1 + (sinTema ? 1 : 0) : 0;
   // Entre dos temas hay aire, que es lo que los separa cuando la línea está apagada.

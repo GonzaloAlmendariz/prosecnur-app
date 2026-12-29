@@ -233,3 +233,18 @@ test_that("la cifra que no cabe en su tramo sube con una guía, dentro del ancho
   uno <- list(tramos = list(matrix(c(0.5, 0.01), 1)))
   expect_true(.gn_hay_chicas(uno, 6, 12)); expect_false(.gn_hay_chicas(list(tramos = list(matrix(c(0.5, 0.4), 1))), 6, 12))
 })
+
+test_that("con rótulos cortos el gráfico toma el espacio de la izquierda y ninguno se parte para lograrlo", {
+  ancho <- .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")
+  pasos <- c(3.6, 5.2, 5.8, 6.4)
+  local_mocked_bindings(.lam_inicio_pasos = function(...) pasos, .lam_inicio_x = function() 5.2)
+  inicio <- function(...) { m <- .gn_inicio(..., ancho = ancho); .std_geom("margen_izq") + m$w + 0.15 }
+  expect_equal(inicio(c("Grupos de mensajería", "TikTok")), 3.6, tolerance = 1e-6)
+  largo <- c("Estudios generales de ciencias e ingeniería", "TikTok")
+  expect_equal(inicio(largo), 5.2, tolerance = 1e-6)
+  # Con dos columnas de rótulos, la del grupo mide lo que pide su nombre y no una parte fija del ancho.
+  espec <- function(grupo, filas = c("Pregrado", "Posgrado")) list(filas = data.frame(rotulo = filas, n = NA_real_, seccion = 1L, separada = FALSE),
+    secciones = data.frame(titulo = grupo, detalle = ""), tramos = list(matrix(c(0.6, 0.4), 2)), cifra = "dentro")
+  expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Docentes"), ancho, 4)$x0, 3.6, tolerance = 1e-6)
+  expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Correo electrónico", c("Instagram del campus", "TikTok")), ancho, 4)$x0, 5.2, tolerance = 1e-6)
+})

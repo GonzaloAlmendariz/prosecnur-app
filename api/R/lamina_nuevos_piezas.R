@@ -118,9 +118,11 @@ makeContent.gn_grob <- function(x) {
   }
   pasos <- if (comun) .lam_inicio_pasos() - (.std_geom("ancho") - .std_geom("margen_der") - ancho) else unique(seq(fijo, max(fijo, tope), length.out = 6L))
   if (any(pasos > max_x)) pasos <- c(pasos[pasos < max_x], max_x)
-  for (w in pasos) for (pt in if (w == pasos[1] && length(pasos) > 1L) pts[pts >= 12 | ancho < 7] else pts) {
-    m <- mide(max(0.4, w - reserva - 0.15), pt)
-    if (m$ok) return(m)
+  # Los inicios a la izquierda del común son para rótulos cortos: ahí ninguno se parte en dos líneas ni baja de letra.
+  corto <- if (comun) pasos < .lam_inicio_x() - (.std_geom("ancho") - .std_geom("margen_der") - ancho) - 0.01 & pasos < max(pasos) else rep(FALSE, length(pasos))
+  for (i in seq_along(pasos)) for (pt in if (i <= sum(corto) + 1L && length(pasos) > 1L) pts[pts >= 12 | ancho < 7] else pts) {
+    m <- mide(max(0.4, pasos[i] - reserva - 0.15), pt)
+    if (m$ok && (!corto[i] || max(.gn_nlin(m$txt)) == 1L)) return(m)
   }
   # Ni en su columna más ancha: la letra baja y, si aun así una palabra no entra, la columna cede lo que le falta.
   lineas <- max(lineas, 3L)
@@ -268,7 +270,9 @@ makeContent.gn_grob <- function(x) {
   ws <- 0; sec_txt <- NULL
   if (con_sec) {
     # Sin rótulos de fila, el nombre del grupo ocupa toda la columna; con ellos, las dos suman la del inicio común.
-    sm <- .gn_inicio(sec$titulo, w, reserva = if (vacias) 0.15 else 0, negrita = TRUE, fijo = if (vacias) min(3, 0.3 * w) else 0.17 * w,
+    # La del grupo mide lo que pide su nombre: así, con rótulos cortos, el gráfico puede empezar más a la izquierda.
+    propio <- max(.lam_ancho_tinta(sec$titulo, 13, TRUE), if (any(nzchar(sec$detalle))) .lam_ancho_tinta(sec$detalle, 11, FALSE)) + 0.17
+    sm <- .gn_inicio(sec$titulo, w, reserva = if (vacias) 0.15 else 0, negrita = TRUE, fijo = if (vacias) min(3, 0.3 * w) else min(0.17 * w, propio),
                      tope = 0.24 * w, lineas = 3L, comun = vacias && .gn_a_lo_ancho(w), max_x = if (vacias) max_x else Inf)
     ws <- sm$w + 0.15; sec_txt <- sm
   }
