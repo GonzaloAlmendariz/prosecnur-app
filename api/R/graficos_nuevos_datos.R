@@ -208,7 +208,7 @@
   base <- vapply(publicos, function(p) as.character(p$base %||% ""), ""); uno <- publicos[!duplicated(base)]
   n <- vapply(unique(base), function(b) as.character(.dumbbell_fmt_casos(sum(vapply(publicos[base == b], function(p) as.numeric(p$n), 0)))), "")
   nom <- vapply(uno, function(p) if (nzchar(p$nombre_base %||% "")) .base_rotulo(p$nombre_base) else "", "")
-  paste0("Base: ", .base_lista(trimws(paste(n, nom))), ".")
+  paste0("Base: ", .base_lista(trimws(paste(n, nom))))
 }
 
 #' Orden de las filas y recorte a las primeras `maximo`

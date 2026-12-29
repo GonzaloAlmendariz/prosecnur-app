@@ -74,7 +74,7 @@
     responde = "¿Qué opciones elige cada público y cuáles pesan más en uno que en otro?",
     compara = "Las opciones de una pregunta entre públicos: las bases del informe o los grupos que forma otra pregunta.",
     medida = "Porcentaje de las personas de cada público que eligió la opción.",
-    no_conviene = "Con más de seis públicos, o si la pregunta es una escala."),
+    no_conviene = "Con más de seis públicos, o si la pregunta es una escala. Con una sola base, usar Barras agrupadas con una columna por grupo, salvo que se necesite reunir públicos, separar una opción o resaltar la mayor."),
   p_opciones_tipo = c(
     responde = "¿Qué opciones se eligen más dentro de cada tipo?",
     compara = "Las opciones de una pregunta, reunidas en los tipos que se definen en el panel.",

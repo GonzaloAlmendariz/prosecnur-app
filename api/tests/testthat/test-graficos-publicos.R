@@ -152,7 +152,7 @@ test_that("la nota de base suma los grupos de una misma base", {
   f <- .pub_fabrica()
   p <- .gn_leer_publicos(p_opciones_publico(list("Estudiantes$medios", "Docentes$medios"), cruce = list("Estudiantes$sede")), f)$publicos
   expect_length(p, 3L)
-  expect_identical(.gn_nota_base(p), "Base: 200 estudiantes y 80 docentes.")
+  expect_identical(.gn_nota_base(p), "Base: 200 estudiantes y 80 docentes")
 })
 
 test_that("la maqueta de Láminas dibuja los ocho con las cifras de su especificación", {

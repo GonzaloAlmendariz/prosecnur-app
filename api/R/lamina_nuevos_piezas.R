@@ -116,7 +116,7 @@ makeContent.gn_grob <- function(x) {
     lin <- unlist(strsplit(paste0(txt, ""), "\n", fixed = TRUE))
     list(w = w, pt = pt, txt = txt, ok = max(.gn_nlin(txt)) <= lineas && (!length(lin) || max(.lam_ancho_tinta(lin, pt, any(negrita))) <= w + 0.01))
   }
-  pasos <- if (comun) .lam_inicio_pasos() - .std_geom("margen_izq") else unique(seq(fijo, max(fijo, tope), length.out = 6L))
+  pasos <- if (comun) .lam_inicio_pasos() - (.std_geom("ancho") - .std_geom("margen_der") - ancho) else unique(seq(fijo, max(fijo, tope), length.out = 6L))
   if (any(pasos > max_x)) pasos <- c(pasos[pasos < max_x], max_x)
   for (w in pasos) for (pt in if (w == pasos[1] && length(pasos) > 1L) pts[pts >= 12 | ancho < 7] else pts) {
     m <- mide(max(0.4, w - reserva - 0.15), pt)

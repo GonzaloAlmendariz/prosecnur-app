@@ -455,7 +455,7 @@
                                                  detalle = ifelse(tabulate(s, length(orden_sec)) > 1L, texto(subt), ""), stringsAsFactors = FALSE),
        paneles = NULL, tramos = list(matrix(filas$n / N, ncol = 1L)), colores = list(matrix(.std_color("azul"), nrow(filas), 1L)), cifra = "ninguna",
        derecha = list(list(titulo = "", textos = texto(filas$n), negrita = TRUE, suave = FALSE, alinear = "left")), leyenda = NULL,
-       nota_base = sprintf("Base: %s.", .dumbbell_fmt_casos(N)))
+       nota_base = sprintf("Base: %s", .dumbbell_fmt_casos(N)))
 }
 
 # --- Despacho --------------------------------------------------------------------------------------------------------
