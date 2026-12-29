@@ -96,9 +96,9 @@ test_that("el capítulo del pie se acorta por palabras y, si queda menos de la m
 test_that("en la lista de dos públicos, una respuesta sin casos dice 0 % y una que se ocultó queda vacía", {
   e <- function(r, c) list(rotulos = r, largos = as.numeric(sub("%", "", c)) / 100, cifras = c, ceros = character(0))
   especs <- list(e(c("Correo", "Redes", "Boletín"), c("50%", "40%", "10%")), e(c("Correo", "Redes"), c("60%", "40%")))
-  s <- .espec_lista_publicos(especs, c("Docentes", "Egresados"), completas = c(TRUE, TRUE))
+  s <- .espec_lista_publicos(especs, c("Docentes", "Egresados"))
   expect_identical(unname(s$cifras[3, ]), c("10%", "0%"))
-  expect_identical(unname(.espec_lista_publicos(especs, c("Docentes", "Egresados"), completas = c(TRUE, FALSE))$cifras[3, ]), c("10%", ""))
+  expect_identical(unname(.espec_lista_publicos(especs, c("Docentes", "Egresados"), ocultas = list(NULL, "Boletín"))$cifras[3, ]), c("10%", ""))
 })
 
 test_that("con tres grupos la diferencia va del más alto al más bajo y la nota lo dice", {
