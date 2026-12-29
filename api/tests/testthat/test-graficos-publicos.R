@@ -48,15 +48,15 @@ test_that("las preguntas de frecuencia cuentan como usadas en el informe", {
   expect_setequal(.graficos_collect_refs_from_args(list(var = "E$medios", frecuencias = list("E$frec_correo"))), c("E$medios", "E$frec_correo"))
 })
 
-test_that("a todo el ancho empiezan en el inicio común, también con rótulos cortos", {
+test_that("a todo el ancho empiezan en los inicios de todas las láminas: el corto si los rótulos lo permiten, si no el común", {
   x <- function(filas, w) {
     n <- length(filas); e <- list(tipo = "gn_barras", filas = data.frame(rotulo = filas, n = NA_real_, seccion = 1L, separada = FALSE), secciones = NULL,
       paneles = data.frame(rotulo = "A", n = NA_real_, color = "#0A1F5C"), tramos = list(matrix(0.5, n, 1)), colores = list(matrix("#0A1F5C", n, 1)), cifra = "dentro")
     .gn_barras_geo(e, w, 4)$x0
   }
   ancho <- .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der"); m <- .std_geom("margen_izq")
-  expect_equal(m + x(c("Sí", "No"), ancho), .lam_inicio_x())
-  expect_equal(m + x(c("Correo institucional", "Página web de la institución"), ancho), .lam_inicio_x())
+  expect_equal(m + x(c("Sí", "No"), ancho), .lam_inicio_corto())
+  expect_equal(m + x(c("Correo institucional", "Página web de la institución y sus facultades"), ancho), .lam_inicio_x())
   largo <- strrep("Reuniones informativas con las autoridades ", 3)
   expect_true(any(abs(m + x(c(largo, "No"), ancho) - .lam_inicio_pasos()) < 1e-6))
   expect_lt(x(c("Sí", "No"), 5), 2)   # en media lámina la columna es una fracción de su ancho
@@ -236,15 +236,18 @@ test_that("la cifra que no cabe en su tramo sube con una guía, dentro del ancho
 
 test_that("con rótulos cortos el gráfico toma el espacio de la izquierda y ninguno se parte para lograrlo", {
   ancho <- .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")
-  pasos <- c(3.6, 5.2, 5.8, 6.4)
-  local_mocked_bindings(.lam_inicio_pasos = function(...) pasos, .lam_inicio_x = function() 5.2)
+  corto <- .lam_inicio_corto(); normal <- .lam_inicio_x()
   inicio <- function(...) { m <- .gn_inicio(..., ancho = ancho); .std_geom("margen_izq") + m$w + 0.15 }
-  expect_equal(inicio(c("Grupos de mensajería", "TikTok")), 3.6, tolerance = 1e-6)
+  expect_equal(inicio(c("Grupos de mensajería", "TikTok")), corto, tolerance = 1e-6)
   largo <- c("Estudios generales de ciencias e ingeniería", "TikTok")
-  expect_equal(inicio(largo), 5.2, tolerance = 1e-6)
+  expect_equal(inicio(largo), normal, tolerance = 1e-6)
+  # Si el informe elige dónde empiezan sus gráficos, vale para todos.
+  op <- options(prosecnur.inicio_grafico_in = 5); on.exit(options(op))
+  expect_equal(inicio(c("Agua", "Luz")), .lam_inicio_x(), tolerance = 1e-6)
+  options(op)
   # Con dos columnas de rótulos, la del grupo mide lo que pide su nombre y no una parte fija del ancho.
   espec <- function(grupo, filas = c("Pregrado", "Posgrado")) list(filas = data.frame(rotulo = filas, n = NA_real_, seccion = 1L, separada = FALSE),
     secciones = data.frame(titulo = grupo, detalle = ""), tramos = list(matrix(c(0.6, 0.4), 2)), cifra = "dentro")
-  expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Docentes"), ancho, 4)$x0, 3.6, tolerance = 1e-6)
-  expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Correo electrónico", c("Instagram del campus", "TikTok")), ancho, 4)$x0, 5.2, tolerance = 1e-6)
+  expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Docentes"), ancho, 4)$x0, corto, tolerance = 1e-6)
+  expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Correo electrónico", c("Instagram del campus", "TikTok")), ancho, 4)$x0, normal, tolerance = 1e-6)
 })

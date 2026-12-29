@@ -116,10 +116,11 @@ makeContent.gn_grob <- function(x) {
     lin <- unlist(strsplit(paste0(txt, ""), "\n", fixed = TRUE))
     list(w = w, pt = pt, txt = txt, ok = max(.gn_nlin(txt)) <= lineas && (!length(lin) || max(.lam_ancho_tinta(lin, pt, any(negrita))) <= w + 0.01))
   }
-  pasos <- if (comun) .lam_inicio_pasos() - (.std_geom("ancho") - .std_geom("margen_der") - ancho) else unique(seq(fijo, max(fijo, tope), length.out = 6L))
+  borde <- .std_geom("ancho") - .std_geom("margen_der") - ancho
+  pasos <- if (comun) c(.lam_inicio_corto(), .lam_inicio_pasos()) - borde else unique(seq(fijo, max(fijo, tope), length.out = 6L))
   if (any(pasos > max_x)) pasos <- c(pasos[pasos < max_x], max_x)
-  # Los inicios a la izquierda del común son para rótulos cortos: ahí ninguno se parte en dos líneas ni baja de letra.
-  corto <- if (comun) pasos < .lam_inicio_x() - (.std_geom("ancho") - .std_geom("margen_der") - ancho) - 0.01 & pasos < max(pasos) else rep(FALSE, length(pasos))
+  # El inicio corto es para rótulos cortos: ahí ninguno se parte en dos líneas ni baja de 12 puntos.
+  corto <- comun & pasos < .lam_inicio_x() - borde - 0.01 & pasos < max(pasos)
   for (i in seq_along(pasos)) for (pt in if (i <= sum(corto) + 1L && length(pasos) > 1L) pts[pts >= 12 | ancho < 7] else pts) {
     m <- mide(max(0.4, pasos[i] - reserva - 0.15), pt)
     if (m$ok && (!corto[i] || max(.gn_nlin(m$txt)) == 1L)) return(m)

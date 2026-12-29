@@ -142,7 +142,11 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const wCaja = (conCaja ? (c.w >= 420 ? 64 : 50) : 0) + wSuma, wCaja2 = conCaja2 ? 64 : 0;
   const rotulos = rotulosDistintivos(filas.map(rotulo), (r) => dosRenglones(paso, z) || t.ancho(r, z) <= (c.w - colTema) * (c.w - colTema < 420 ? 0.5 : 0.42) - 16);
   // El inicio común cuenta desde el margen: la columna de temas es parte de él.
-  const wRot = colTema && t.inicio ? Math.max(90, c.w * t.inicio - colTema) : columnaRotulos(t, rotulos, c.w - colTema, z, paso);
+  // Con grupos y rótulos cortos cabe en el inicio corto si las dos columnas, con la letra de la lámina (13 pt), entran en él.
+  const mayor = (xs: readonly string[], q: number, peso: number) => Math.max(...xs.map((x) => t.ancho(x, q, peso)));
+  const corto = colTema && t.inicioCorto && mayor(temas, c.w * 0.0144, 700) + mayor(rotulos, c.w * 0.0144, 400) + c.w * 0.038 <= c.w * t.inicioCorto
+    && (dosRenglones(paso, z) || colTema + mayor(rotulos, z, 400) + 16 <= c.w * t.inicioCorto) ? t.inicioCorto : null;
+  const wRot = colTema && t.inicio ? (corto ? c.w * corto - colTema : Math.max(90, c.w * t.inicio - colTema)) : columnaRotulos(t, rotulos, c.w - colTema, z, paso);
   const bx = c.x + colTema + wRot, bw = c.w - colTema - wRot - wCaja - wCaja2;
   // Con dos o tres filas el bloque no se estira a todo el alto: queda junto y centrado.
   if (!resto) y0 += (libre - paso * filas.length - aire * huecos) / 2;

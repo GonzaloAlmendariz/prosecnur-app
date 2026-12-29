@@ -128,6 +128,13 @@ describe("escena conceptual", () => {
     expect(x(["Agua", "Página web del establecimiento de salud"])).toBeCloseTo(731 * 0.36, 0);
   });
 
+  it("con grupos, el inicio corto pide que entren el nombre del grupo y el rótulo", () => {
+    const x = (tema: string, rotulos: string[]) => Math.min(...escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.escala as object), inicio: 0.36, inicio_corto: 0.24, caja: "", suma: "",
+      filas: rotulos.map((rotulo) => ({ rotulo, tema, u: [1, 1, 1], cifras: ["33%", "33%", "33%"], caja: "" })) }))).flatMap((p) => (p.tipo === "datos" ? p.rects.map((r) => r.x) : [])));
+    expect(x("Docentes", ["Mujer", "Hombre"])).toBeCloseTo(731 * 0.24, 0);
+    expect(x("Correo electrónico", ["Instagram del campus", "Boletín semanal"])).toBeCloseTo(731 * 0.36, 0);
+  });
+
   it("las cifras salen con el texto del motor y las filas que no caben se cuentan", () => {
     const p = dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.barras))));
     expect(p).toEqual(expect.arrayContaining(["40%", "37%", "34%", "31%", "28%", "25%", "y 3 opciones más"]));
