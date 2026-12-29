@@ -183,3 +183,12 @@ test_that("en el Word cada figura lleva su pregunta de título", {
   expect_identical(.gn_pregunta_titulo(p_puestos(list("Estudiantes$medios", "Docentes$medios"))), "Estudiantes$medios")
   expect_null(.gn_pregunta_titulo(p_casos_publico())); expect_null(.gn_pregunta_titulo(p_pie("sexo")))
 })
+
+test_that("la leyenda de opciones juntas y el pie de los tipos nombran solo lo que la lámina muestra", {
+  E <- "Estudiantes$medios"
+  j <- .pub_ppt(list(p_slide_1_grafico(p_opciones_juntas(E, color = "diferencia", umbral = 90), titulo = "Juntas")))$text
+  expect_true("Menos de 90 puntos" %in% j); expect_false(any(grepl("90 puntos o más", j)))
+  pie <- "al menos una de sus opciones"
+  t <- function(x) .pub_ppt(list(p_slide_1_grafico(p_opciones_tipo(E, .pub_grupos(), total_grupo = x), titulo = "Tipos")))$text
+  expect_true(any(grepl(pie, t(TRUE)))); expect_false(any(grepl(pie, t(FALSE))))
+})

@@ -141,7 +141,7 @@
        secciones = if (!sin_grupos) data.frame(titulo = vapply(todos, `[[`, "", "rotulo"), detalle = detalle, stringsAsFactors = FALSE),
        paneles = NULL, tramos = list(matrix(v[filas$codigo], ncol = 1L)),
        colores = list(matrix(.std_color("azul"), nrow(filas), 1L)), cifra = "dentro", derecha = NULL, leyenda = NULL,
-       nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota))
+       nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, if (any(nzchar(detalle)) && !sin_grupos) "Bajo cada tipo, al menos una de sus opciones"))
 }
 
 # --- Combinación de respuestas ---------------------------------------------------------------------------------------
@@ -241,6 +241,9 @@
     fondo <- matrix(base, k, k); fondo[which(D >= el$umbral)] <- azul; fondo[which(D <= -el$umbral)] <- "#9DC3E6"
     leyenda <- list(tipo = "claves", rotulos = c(sprintf("%d puntos o más sobre el total", el$umbral), sprintf("Menos de %d puntos", el$umbral),
                                                  sprintf("%d puntos o más bajo el total", el$umbral)), colores = c(azul, base, "#9DC3E6"))
+    # La leyenda nombra solo los tonos que la tabla usa.
+    usa <- c(any(D >= el$umbral, na.rm = TRUE), TRUE, any(D <= -el$umbral, na.rm = TRUE))
+    leyenda$rotulos <- leyenda$rotulos[usa]; leyenda$colores <- leyenda$colores[usa]
   } else if (identical(el$color, "porcentaje")) {
     tramos <- unlist(.std_paleta("calor")$tramos); fondo <- matrix(base, k, k)
     i <- pmin(5L, floor(.gn_ent(V) / 20) + 1L); fondo[is.finite(i)] <- tramos[i[is.finite(i)]]
@@ -438,7 +441,7 @@
                                                  detalle = ifelse(tabulate(s, length(orden_sec)) > 1L, texto(subt), ""), stringsAsFactors = FALSE),
        paneles = NULL, tramos = list(matrix(filas$n / N, ncol = 1L)), colores = list(matrix(.std_color("azul"), nrow(filas), 1L)), cifra = "ninguna",
        derecha = list(list(titulo = "", textos = texto(filas$n), negrita = TRUE, suave = FALSE, alinear = "left")), leyenda = NULL,
-       nota_base = sprintf("Base: %s personas.", .dumbbell_fmt_casos(N)))
+       nota_base = sprintf("Base: %s respuestas.", .dumbbell_fmt_casos(N)))
 }
 
 # --- Despacho --------------------------------------------------------------------------------------------------------
