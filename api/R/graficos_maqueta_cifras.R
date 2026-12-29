@@ -508,6 +508,7 @@
 #' @return `list(ok, laminas, base, lista)`.
 #' @keywords internal
 .maqueta_composicion <- function(ctx) {
+  ajustes <- .casos_junto_fijar(if (length(ctx$presets_json)) .build_presets(ctx$presets_json)); on.exit(options(ajustes), add = TRUE)
   oye <- new.env(parent = emptyenv())
   previo <- options(prosecnur.solo_espec = TRUE, prosecnur.maqueta_lista = oye); on.exit(options(previo), add = TRUE)
   f <- tempfile(fileext = ".pptx"); on.exit(unlink(f), add = TRUE)
@@ -547,6 +548,7 @@
   o1 <- .sig_informe_activar(ctx$opciones_motor[["prosecnur.sig_informe"]]); on.exit(options(o1), add = TRUE)
   o2 <- options(prosecnur.rotulos_base = ctx$opciones_motor[["prosecnur.rotulos_base"]]); on.exit(options(o2), add = TRUE)
   o3 <- .informe_activar(ctx$opciones_motor[["prosecnur.informe"]]); on.exit(options(o3), add = TRUE)
+  o4 <- .casos_junto_fijar(presets); on.exit(options(o4), add = TRUE)   # el dibujo se lee después del render: inicio y lugar de la cifra siguen vigentes
   ctx$slide <- .sig_slide_como_leer(ctx$slide)
   payload <- as.list(ctx$slide$payload %||% list())
   con <- names(payload)[vapply(payload, function(x) is.list(x) && length(x$graficador) == 1L && nzchar(as.character(x$graficador)), NA)]
