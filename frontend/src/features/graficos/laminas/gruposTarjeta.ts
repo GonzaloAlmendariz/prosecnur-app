@@ -73,6 +73,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
+  espacios_vacios: DETALLE, casos_medicion: DETALLE, nota_mediciones: DETALLE, texto_nota: DETALLE, texto_sin_dato: DETALLE, texto_no_compara: DETALLE,
 };
 
 /**
@@ -85,6 +86,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "mostrar_leyenda", "casos_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
+  "espacios_vacios", "casos_medicion", "nota_mediciones", "texto_nota", "texto_sin_dato", "texto_no_compara",
 ]);
 
 /** ¿El campo del Detalle va a la vista o plegado en "Más ajustes"? */

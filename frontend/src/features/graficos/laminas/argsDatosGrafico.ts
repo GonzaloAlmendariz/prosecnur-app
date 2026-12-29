@@ -102,6 +102,7 @@ export const GRAFICADORES_NO_NATIVOS: ReadonlySet<string> = new Set<string>([
 ]);
 const TABLA = ["p_tabla"];
 const SINTESIS = ["p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente"];
+const ANIOS = ["p_sintesis_anios"];
 const CUADRANTES = ["p_matriz_cuadrantes", "p_cuadrantes_indicadores"];
 
 /**
@@ -410,6 +411,13 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   orden_por: { rotulo: "Público que ordena", soloEn: ["p_sintesis_premisas"], cuando: (v) => v.orden !== "declarado" },
   etiqueta_anterior: { rotulo: "Nombre de la medición anterior", control: "texto", soloEn: ["p_sintesis_pendiente"] },
   etiqueta_actual: { rotulo: "Nombre de la medición actual", control: "texto", soloEn: ["p_sintesis_pendiente"] },
+  // Resultado por medición (ADR 0171): qué se escribe donde no hay columna, los casos y la nota del pie.
+  espacios_vacios: { rotulo: "Espacio de las mediciones sin cifra", soloEn: ANIOS },
+  texto_sin_dato: { rotulo: "Texto donde falta la cifra", placeholder: "Sin dato", control: "texto", soloEn: ANIOS, cuando: (v) => v.espacios_vacios !== false },
+  texto_no_compara: { rotulo: "Texto donde no se compara", placeholder: "No se compara", control: "texto", soloEn: ANIOS, cuando: (v) => v.espacios_vacios !== false },
+  casos_medicion: { rotulo: "Casos de cada medición", soloEn: ANIOS },
+  nota_mediciones: { rotulo: "Nota sobre las mediciones en el pie", soloEn: ANIOS },
+  texto_nota: { rotulo: "Texto de la nota", placeholder: "La causa registrada", control: "texto", soloEn: ANIOS, cuando: (v) => v.nota_mediciones !== false },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.

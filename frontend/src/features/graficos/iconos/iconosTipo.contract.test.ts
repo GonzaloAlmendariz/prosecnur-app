@@ -64,7 +64,7 @@ describe("cobertura frente al registro", () => {
     const delEstandar = Object.keys(ICONOS_LAMINA).filter((t) => t in RANURAS_ESTANDAR);
     expect(delEstandar).toHaveLength(22);
     expect(Object.keys(ICONOS_LAMINA).length - delEstandar.length).toBe(12);
-    expect(Object.keys(ICONOS_GRAFICO)).toHaveLength(34);   // ADR 0137 fase 2: −p_significancia_publicos y −4 p_dim_*; + p_ranking; + 4 p_sintesis_*
+    expect(Object.keys(ICONOS_GRAFICO)).toHaveLength(35);   // ADR 0137 fase 2: −p_significancia_publicos y −4 p_dim_*; + p_ranking; + 5 p_sintesis_*
     expect(Object.keys(ALIAS_LAMINA)).toHaveLength(3);
   });
 });

@@ -44,6 +44,11 @@ type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[] };
 export type DibujoPaneles = { forma: "paneles"; columnas: string[]; filas: FilaCifras[] };
 /** Una línea por pregunta entre dos mediciones. */
 export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color: string; filas: FilaCifras[] };
+/** Una columna por medición en un panel por público; la actual lleva su propio color. */
+export type DibujoAnios = {
+  forma: "anios"; mediciones: string[]; color: string; colorAnterior: string;
+  paneles: { rotulo: string; casos: string; v: (number | null)[]; cifras: string[]; actual: boolean[] }[];
+};
 /** Un punto por pregunta en la fila de cada público, con su mediana. */
 export type DibujoPuntos = {
   forma: "puntos"; eje: [number, number]; referencia: number | null; encabezado: string; encabezadoDetalle: string;
@@ -57,7 +62,7 @@ export type DibujoAusente = { forma: "sin_dibujo" | "sin_datos" | "error" };
 export type EnLaLamina = { laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
 export type DibujoMaqueta = EnLaLamina & (
   | DibujoEscala | DibujoDivergente | DibujoBarras | DibujoTorta | DibujoCalor | DibujoCuadrantes | DibujoBrecha | DibujoSerie | DibujoRadar
-  | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoPaneles | DibujoPendiente | DibujoPuntos | DibujoCifra | DibujoPartes | DibujoAusente);
+  | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoPaneles | DibujoPendiente | DibujoAnios | DibujoPuntos | DibujoCifra | DibujoPartes | DibujoAusente);
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -176,6 +181,12 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       return conFilas({ forma: "paneles", columnas: textos(r.columnas), filas: filas.map(filaCifras) }, filas.length);
     case "pendiente":
       return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
+    case "anios": {
+      const paneles = lista(r.paneles).map(obj).map((p) => ({
+        rotulo: texto(p.rotulo), casos: texto(p.casos), v: conHuecos(p.v), cifras: textos(p.cifras), actual: lista(p.actual).map((a) => a === true),
+      }));
+      return conFilas({ forma: "anios", mediciones: textos(r.mediciones), color: texto(r.color), colorAnterior: texto(r.color_anterior), paneles }, paneles.length);
+    }
     case "puntos":
       return conFilas({
         forma: "puntos", eje: eje(r.eje), referencia: numero(r.referencia), encabezado: texto(r.encabezado), encabezadoDetalle: texto(r.encabezado_detalle),

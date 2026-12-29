@@ -299,6 +299,8 @@ export const CATALOGO_GRAFICOS: readonly TipoGraficoCatalogo[] = [
     usa: { pregunta: ["escala"], publicos: "varios", padron: false, cruce: false } },
   { name: "p_sintesis_pendiente", titulo_humano: "Pendiente entre mediciones", familia_editor: "sintesis", salida: "nativa", en_selector: true,
     usa: { pregunta: ["escala"], publicos: "uno_o_varios", padron: false, cruce: false } },
+  { name: "p_sintesis_anios", titulo_humano: "Resultado por medición", familia_editor: "sintesis", salida: "nativa", en_selector: true,
+    usa: { pregunta: ["escala","opcion_unica","multiple"], publicos: "uno_o_varios", padron: false, cruce: false } },
 ];
 
 export const FAMILIAS_EDITOR: readonly FamiliaEditorCatalogo[] = [
@@ -389,6 +391,9 @@ export const FORMAS_GRAFICO: readonly FormaGraficoCatalogo[] = [
   { id: "pendiente", familia: "sintesis", nombre: "Pendiente entre mediciones",
     descripcion: "Una línea por pregunta entre dos mediciones, con la cifra de cada una a los lados y el rótulo de la pregunta a la derecha.",
     versiones: [{ graficador: "p_sintesis_pendiente", nombre: "Pendiente entre mediciones" }] },
+  { id: "anios", familia: "sintesis", nombre: "Resultado por medición",
+    descripcion: "Una columna por medición y un panel por público, con el resultado actual en azul y los anteriores en un tono claro.",
+    versiones: [{ graficador: "p_sintesis_anios", nombre: "Resultado por medición" }] },
   { id: "radar", familia: "especiales", nombre: "Radar",
     descripcion: "Un eje por pregunta y un polígono por público, con su tabla al costado.",
     versiones: [{ graficador: "p_radar", nombre: "Radar" }] },
