@@ -474,8 +474,8 @@
         "bajo_franja": 0.06,
         "entre": 0.22,
         "sep_rotulo": 0.08,
-        "fila_max": 0.62,
-        "barra_max": 0.36,
+        "fila_max": 0.8,
+        "barra_max": 0.44,
         "barra_frac": 0.6
       },
       "escala_unica": {
@@ -529,12 +529,14 @@
       "inicio": {
         "minimo": 3.9,
         "maximo": 6.5,
-        "pasos": [
-          0,
-          0.6,
-          1.2
-        ],
+        "pasos": [0, 0.6, 1.2],
         "aire": 0.12
+      },
+      "rotulo_niveles": {
+        "nombre_pt": [14, 13, 12],
+        "nota_pt": [11, 10],
+        "aire": 0.1,
+        "nota_larga": 20
       },
       "perfil": {
         "titulo_pt": 16,

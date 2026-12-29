@@ -19,8 +19,8 @@
 #' Forma con que se dibuja: la elegida, y con cinco o seis públicos los extremos
 #' @keywords internal
 .dif_dibujo <- function(espec) {
-  if (!is.null(attr(espec, "dibujo"))) return(attr(espec, "dibujo"))
-  k <- length(espec$grupos); d <- .dif_op(espec, "dibujo")
+  if (!is.null(attr(espec, "forma_diferencia"))) return(attr(espec, "forma_diferencia"))
+  k <- length(espec$grupos); d <- .dif_op(espec, "forma_diferencia")
   if (identical(d, "barras") && k == 2L) return("barras")
   if (k > 4L || (identical(d, "extremos") && k > 2L)) "extremos" else "puntos"
 }
@@ -76,7 +76,7 @@
     forma <- .dif_dibujo(espec); ver <- which(!poco); if (!length(ver)) return(invisible(lz))
     for (nm in c("grupos", "colores", "formas")) espec[[nm]] <- espec[[nm]][ver]
     for (nm in c("valores", "cifras", "casos")) espec[[nm]] <- espec[[nm]][, ver, drop = FALSE]
-    poco <- poco[ver]; attr(espec, "dibujo") <- forma
+    poco <- poco[ver]; attr(espec, "forma_diferencia") <- forma
   }
   v <- espec$valores[i, ]; k <- length(v); x <- px(v)
   o <- order(v); lo <- o[1]; hi <- o[k]; ext <- identical(.dif_dibujo(espec), "extremos")
@@ -291,7 +291,7 @@
   espec$opciones <- op; espec$mostrar_diferencia <- isTRUE(mostrar)
   espec$encabezado_diferencia <- .cgr_encabezado_diferencia(op, espec$encabezado_diferencia)
   if (nzchar(.dumbbell_unidad_brecha(unidad))) espec$textos_diferencia <- paste0(espec$textos_diferencia, .dumbbell_unidad_brecha(unidad))
-  if (identical(op$dibujo, "barras") && length(espec$grupos) != 2L) {
+  if (identical(op$forma_diferencia, "barras") && length(espec$grupos) != 2L) {
     .pulso_aviso(.aviso_en_lamina(sprintf("Las barras de diferencia comparan dos %s. Con más, van los puntos.", .cgr_quien(op, TRUE))))
   }
   espec

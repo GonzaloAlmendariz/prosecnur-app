@@ -397,7 +397,7 @@ test_that("registry G2-L1: los 37 graficadores publican contrato operativo cerra
   expect_identical(territory$data_requirement, "capability")
 
   points <- by_name$p_puntos_comparativos
-  expect_identical(points$titulo_humano, "Puntos comparativos")
+  expect_identical(points$titulo_humano, "Un porcentaje por grupo")
   expect_identical(points$icono_ui, "CircleDot")
   expect_identical(points$categoria, "comparison")
   expect_identical(points$blueprint, "comparison-dots")

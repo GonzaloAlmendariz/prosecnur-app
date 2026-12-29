@@ -516,6 +516,7 @@
     # riel (CCSS v7.37, nivel educativo del padre y tiempo dedicado al trabajo).
     if (is.finite(escala)) fin <- max(fin, escala + .TARJETAS_JUNTO_AIRE_RIEL - .TARJETAS_JUNTO_AIRE)
     xp <- min(xp, fin + .TARJETAS_JUNTO_AIRE)
+    if (is.finite(escala)) xp <- max(xp, escala + .TARJETAS_JUNTO_AIRE_RIEL)   # con la cifra dentro de la barra el riel llega más lejos
     cw <- min(.TARJETAS_JUNTO_ANCHO, borde - xp)
   }
   altos <- vapply(t$tarjetas, .lam_tarjeta_alto, numeric(1), w = cw, cortos = t$opcion$cortos, tipo = t$tipo, con_fila = con_fila)

@@ -1,0 +1,125 @@
+# =============================================================================
+# lamina_lista_publicos.R: dos gráficos de barras con las mismas respuestas, en una sola lista
+# =============================================================================
+#
+# Aprobado por Gonzalo el 2026-12-29: dos gráficos lado a lado repetían las respuestas, cada uno en su orden, y la barra
+# quedaba en un cuarto de lámina. Con las mismas respuestas van en una lista: los rótulos una vez, y a la derecha una columna
+# por público con su franja de color, su nombre y sus casos (`.lam_bs_paneles_dibujar`, lamina_barras_series_paneles.R).
+#
+# Procede en la lámina de dos gráficos cuando los dos son barras de una serie sobre la misma lista de respuestas del
+# formulario y sus encabezados son distintos. El analista la apaga en la lámina ("Una sola lista de respuestas"). El orden es
+# el del gráfico de la izquierda; las respuestas que solo tiene el otro van después.
+#
+# En las barras agrupadas por una variable la misma disposición se pide en el gráfico (`series_en = "columnas"`).
+
+#' Diferencia (en puntos) desde la que una respuesta se marca, si el analista lo pide: la de la regla del estudio
+#' (`umbral_puntos`, graficos_significancia_regla.R). Una regla sin mínimo de puntos usa el de fábrica, 10.
+#' @keywords internal
+.lam_diferencia_umbral <- function() {
+  u <- suppressWarnings(as.numeric((.sig_informe_vigente() %||% list())$regla$umbral_puntos)[1])
+  if (length(u) && is.finite(u) && u > 0) u else .sig_regla_fabrica()$umbral_puntos
+}
+
+#' La lista de respuestas de la pregunta de un gráfico, según el formulario
+#' @return Clave de la lista o `NA`.
+#' @keywords internal
+.lam_lista_de_pregunta <- function(var, env) {
+  if (!is.character(var) || length(var) != 1L || is.na(var)) return(NA_character_)
+  fuente <- function(...) { for (nm in c(...)) { v <- get0(nm, envir = env, inherits = TRUE); if (is.list(v) && length(v)) return(v) }; NULL }
+  inst <- fuente("inst_sources", "instrument_sources"); datos <- fuente("data_sources")
+  ref <- .graficos_ref_parts(var); if (!nzchar(ref$source) && length(inst) == 1L) var <- paste0(names(inst)[1], "$", ref$name)
+  ctx <- tryCatch(.graficos_consolidado_ref_context(var, list(data_sources = datos, inst_sources = inst)), error = function(e) NULL)
+  if (is.null(ctx) || is.na(ctx$row_idx)) return(NA_character_)
+  esc <- tryCatch(.graficos_consolidado_scale_spec(ctx), error = function(e) NULL)
+  firma <- as.character(esc$signature %||% "")[1]   # códigos y rótulos: dos bases con la misma lista coinciden
+  if (is.na(firma) || !nzchar(firma)) NA_character_ else firma
+}
+
+#' Color de cada columna: el del público por su nombre o, si no lo tiene, los dos primeros de la paleta de públicos
+#' @keywords internal
+.lam_lista_colores <- function(nombres) {
+  conocidos <- .contraste_clave(unlist(.std_valor("ppt", "paletas", "actores", "rotulos")))
+  if (all(.contraste_clave(nombres) %in% conocidos)) .contraste_colores(nombres) else .std_paleta("actores")[1:2]
+}
+
+#' Las dos especificaciones de una serie, juntas en una lista
+#' @param especs Dos categóricas. @param nombres Encabezado de cada columna. @param colores Uno por columna.
+#' @return Especificación `barras_series/1` con `casos` por serie.
+#' @keywords internal
+.espec_lista_publicos <- function(especs, nombres, casos = rep(NA_real_, 2L), colores = NULL) {
+  cats <- unique(unlist(lapply(especs, `[[`, "rotulos")))
+  resid <- grepl(.CATEGORIAS_RESIDUALES, cats, ignore.case = TRUE); cats <- c(cats[!resid], cats[resid])
+  V <- C <- NULL
+  for (e in especs) {
+    i <- match(cats, e$rotulos); cero <- is.na(i) & cats %in% e$ceros
+    V <- cbind(V, ifelse(cero, 0, e$largos[i])); C <- cbind(C, ifelse(cero, "0%", ifelse(is.na(i), "", e$cifras[i])))
+  }
+  nombres <- as.character(nombres)
+  s <- preparar_barras_series(cats, nombres, V, C, stats::setNames(colores %||% .lam_lista_colores(nombres), nombres))
+  s$casos <- casos; s$rotulo_niveles <- especs[[1]]$rotulo_niveles; s$series_en <- "columnas"; s$pista <- especs[[1]]$pista; s$referencia <- especs[[1]]$referencia
+  s$resaltar_diferencias <- isTRUE(especs[[1]]$resaltar_diferencias)
+  s
+}
+
+#' ¿Una lámina de dos gráficos va en una sola lista? Devuelve su especificación o `NULL`
+#' @keywords internal
+.lam_lista_publicos_de <- function(ps, els, slide, titulo_de_var, env, n = NULL) {
+  if (identical((slide$meta %||% list())$lista_unica, FALSE)) return(NULL)
+  especs <- lapply(ps, .lam_espec_de)
+  if (length(especs) != 2L || !all(vapply(especs, function(e) is.list(e) && identical(e$tipo, "categorica") && !identical(e$forma, "lollipop") &&
+                                           is.null(e$n_rotulo) && length(e$rotulos) >= 2L && !.lam_es_dicotomia(e) && !.lam_jer_activa(e), TRUE))) return(NULL)
+  if (!all(vapply(els, function(e) e$.element_type %in% c("barras_agrupadas", "barras_categoricas", "lollipop"), TRUE))) return(NULL)
+  listas <- vapply(els, function(e) .lam_lista_de_pregunta(e$var, env), "")
+  if (anyNA(listas) || listas[1] != listas[2] || length(intersect(especs[[1]]$rotulos, especs[[2]]$rotulos)) < 2L) return(NULL)
+  nombres <- trimws(vapply(.lam_mixta_encabezados(especs, els, titulo_de_var)$preguntas, function(x) as.character(x %||% "")[1], ""))
+  if (any(!nzchar(nombres)) || identical(tolower(nombres[1]), tolower(nombres[2]))) {   # la misma pregunta en dos bases: las distingue su público
+    fuentes <- vapply(els, function(e) .graficos_ref_parts(e$var)$source, "")
+    nombres <- vapply(fuentes, function(f) if (nzchar(.base_nombre_visible(f))) .crc_mayuscula_inicial(.base_sufijo_de_fuente(f)) else "", "", USE.NAMES = FALSE)
+    if (any(!nzchar(nombres)) || nombres[1] == nombres[2]) return(NULL)
+  }
+  casos <- if (length(n) == 2L) n else vapply(especs, .espec_n_base, 0)
+  s <- .espec_lista_publicos(especs, nombres, casos)
+  if (isTRUE(.lam_bs_paneles_geom(s, .lam_barras_series_caja(FALSE))$cabe)) s
+}
+
+#' Dibuja la lámina de dos gráficos en una sola lista; `NULL` si no procede y sigue la lámina de siempre
+#' @keywords internal
+.lam_slide_2_lista <- function(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, por_lamina, titulo_de_var, env) {
+  slots <- slide$slots %||% list()
+  texto <- function(x) { x <- if (inherits(x, "ppt_element_text")) x$text else x; if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1]) }
+  auto <- function(e) base_auto(els = e, sufijo_auto = presets$base$args$sufijo_auto %||% NULL, formato = presets$base$args$formato %||% "Base: %s")
+  pg <- .lam_grilla_bases_por_grafico(els, lapply(ps, .lam_espec_de), auto)
+  s <- .lam_lista_publicos_de(ps, els, slide, titulo_de_var, env, pg$n); if (is.null(s)) return(NULL)
+  frases <- unique(pg$frase[!is.na(pg$frase)])
+  base <- texto(slots$base) %||% (if (length(frases)) .lam_unir_base(.lam_bases_unir(.lam_bases_sin_repetir(frases)), .lam_grilla_notas_exclusion(ps)))
+  base <- paste(c(base, .lam_diferencia_nota(s), texto(slots$right_text)), collapse = ". ")
+  titulo <- texto(titulo) %||% texto(slots$title) %||% ""; sub <- texto(slots$subtitle)
+  doc <- officer::add_slide(doc, layout = layout, master = master); folio <- length(doc)
+  doc <- .lam_titulo(doc, titulo, ante = texto(antetitulo), sub = sub)
+  lz <- .lam_lienzo(); .lam_bs_paneles_dibujar(lz, s, .lam_barras_series_caja(FALSE))
+  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:lista_publicos")
+  por_lamina(.lam_pie(doc, base, folio))
+}
+
+#' Las respuestas con diferencia marcada entre dos públicos, sobre las cifras rotuladas
+#' @return Lógico por categoría, o `NULL` si el analista no lo pidió o no son dos series.
+#' @keywords internal
+.lam_diferencia_filas <- function(espec) {
+  if (!isTRUE(espec[["resaltar_diferencias"]]) || length(espec$series) != 2L) return(NULL)
+  leer <- function(j) { r <- suppressWarnings(as.numeric(sub("\\s*%.*$", "", trimws(espec$cifras[, j])))); ifelse(is.finite(r), r, 100 * espec$valores[, j]) }
+  d <- abs(leer(1L) - leer(2L)); m <- is.finite(d) & d >= .lam_diferencia_umbral() - 1e-9
+  if (any(m)) m   # sin ninguna que llegue, cada barra conserva su color
+}
+
+#' La nota que dice qué significa el color intenso; `NULL` si ninguna respuesta lo lleva
+#' @keywords internal
+.lam_diferencia_nota <- function(espec) {
+  if (isTRUE(any(.lam_diferencia_filas(espec)))) sprintf("En color intenso, diferencia de %s puntos o más", .sig_num(.lam_diferencia_umbral()))
+}
+
+#' Color de la barra de una fila: el de su serie, o uno más claro donde la diferencia no llega a la marca
+#' @keywords internal
+.lam_diferencia_color <- function(espec, j, i, marcadas) {
+  col <- espec$colores[[j]]; if (is.null(marcadas) || marcadas[i]) return(col)
+  grDevices::rgb(t(0.5 * grDevices::col2rgb(col)[, 1] + 0.5 * grDevices::col2rgb(.lam_barras_pista_color())[, 1]), maxColorValue = 255)
+}

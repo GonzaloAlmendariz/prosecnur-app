@@ -94,7 +94,7 @@ test_that("las diferencias van en una línea hasta cuatro públicos y con los ex
 
 test_that("las barras de diferencia van hacia el público con la cifra mayor y miden su diferencia", {
   skip_if_not_installed("officer")
-  g <- function(...) .gcg_d(c("docentes", "estudiantes"), dibujo = "barras", ...)
+  g <- function(...) .gcg_d(c("docentes", "estudiantes"), forma_diferencia = "barras", ...)
   x <- .gcg_xml(g(), g(marcar_diferencias = TRUE, signo_diferencia = TRUE, texto_lado_derecho = "Favorable en docentes", orden = "declarado"))
   b <- .gcg_piezas(x[[1]], "diferencia:barra")
   expect_identical(nrow(b), 2L)                               # "Claridad" es igual en los dos: sin barra
@@ -102,7 +102,7 @@ test_that("las barras de diferencia van hacia el público con la cifra mayor y m
   expect_equal(b$x[which.max(b$w)], b$x[which.min(b$w)] + min(b$w), tolerance = 0.02)   # a uno y otro lado del cero
   t <- .gcg_texto(x[[2]]); expect_match(t, "+20", fixed = TRUE); expect_match(t, "Favorable en docentes", fixed = TRUE)
   b2 <- .gcg_piezas(x[[2]], "diferencia:barra"); expect_false(b2$color[1] == b2$color[2])
-  y <- .gcg_xml(.gcg_d(names(.gcg_src$data_sources)[1:3], dibujo = "barras"))   # con más de dos públicos van los puntos
+  y <- .gcg_xml(.gcg_d(names(.gcg_src$data_sources)[1:3], forma_diferencia = "barras"))   # con más de dos públicos van los puntos
   expect_identical(nrow(.gcg_piezas(y[[1]], "puntos:marca")), 9L); expect_length(.gcg_piezas(y[[1]], "diferencia:barra")$w, 0L)
 })
 

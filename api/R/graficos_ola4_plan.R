@@ -929,6 +929,7 @@ p_dumbbell <- function(vars = NULL,
 #' Ranking tipo lollipop de las opciones de una pregunta
 #' @param orden `NULL` no opina (O7c): rige el preset del tipo y, sin él, el
 #'   defecto de `graficar_lollipop()` («mayor_menor», el que tenía este constructor).
+#' @param dibujo `barras` (de fábrica) o `puntos`: el tallo fino con un punto.
 #' @export
 p_lollipop <- function(var,
                        orden = NULL,
@@ -939,13 +940,15 @@ p_lollipop <- function(var,
                        base = list(),
                        filtros = list(),
                        excluir_opciones = NULL,
-                       residuales_gris = NULL) {
+                       residuales_gris = NULL,
+                       dibujo = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
     .plan_spec_abort("p_lollipop(): `var` debe ser character(1) no vacío.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
 
   ov <- .ppt_slot_override(overrides, "orden", orden, "opcion", opciones = c("mayor_menor", "menor_mayor", "declarado"))
+  ov <- .ppt_slot_override(ov, "dibujo", dibujo, "opcion", opciones = c("barras", "puntos"))
   if (!is.null(top_n)) ov$top_n <- suppressWarnings(as.integer(top_n)[1])
   if (!is.null(resaltar)) ov$resaltar <- as.character(resaltar)
   ov <- .ppt_slot_override(ov, "residuales_gris", residuales_gris, "bool")   # residuales en gris: opción del gráfico, apagada por defecto

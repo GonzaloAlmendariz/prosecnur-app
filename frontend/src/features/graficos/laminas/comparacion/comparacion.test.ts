@@ -44,14 +44,14 @@ describe("públicos de la comparación", () => {
 describe("cuándo sale cada ajuste", () => {
   const dibujo = { tipo_input: "choice" as const, choices: ["auto", "extremos", "barras"].map((value) => ({ value, label: value })) };
   it("las barras de diferencia se ofrecen con dos públicos; los extremos, con tres o cuatro; con cinco no hay qué elegir", () => {
-    expect(sale("p_dumbbell", "dibujo", DOS, dibujo)?.opciones.map((o) => o.value)).toEqual(["auto", "barras"]);
-    expect(sale("p_dumbbell", "dibujo", TRES, dibujo)?.opciones.map((o) => o.value)).toEqual(["auto", "extremos"]);
-    expect(sale("p_dumbbell", "dibujo", CINCO, dibujo)).toBeUndefined();
+    expect(sale("p_dumbbell", "forma_diferencia", DOS, dibujo)?.opciones.map((o) => o.value)).toEqual(["auto", "barras"]);
+    expect(sale("p_dumbbell", "forma_diferencia", TRES, dibujo)?.opciones.map((o) => o.value)).toEqual(["auto", "extremos"]);
+    expect(sale("p_dumbbell", "forma_diferencia", CINCO, dibujo)).toBeUndefined();
   });
   it("los ajustes de las barras y de la paleta propia salen solo cuando se usan", () => {
     expect(sale("p_dumbbell", "texto_lado_derecho", DOS)).toBeUndefined();
-    expect(sale("p_dumbbell", "texto_lado_derecho", { ...DOS, dibujo: "barras" })).toBeDefined();
-    expect(sale("p_dumbbell", "texto_lado_derecho", { ...DOS, dibujo: "barras", lados_diferencia: false })).toBeUndefined();
+    expect(sale("p_dumbbell", "texto_lado_derecho", { ...DOS, forma_diferencia: "barras" })).toBeDefined();
+    expect(sale("p_dumbbell", "texto_lado_derecho", { ...DOS, forma_diferencia: "barras", lados_diferencia: false })).toBeUndefined();
     expect(sale("p_sintesis_calor", "color_bajo", {})).toBeUndefined();
     expect(sale("p_sintesis_calor", "color_bajo", { paleta_calor: "propia" })).toBeDefined();
     expect(sale("p_sintesis_calor", "titulo_leyenda", {})).toBeUndefined();

@@ -953,7 +953,7 @@ test_that("preset Pulso PPT usa paleta y escala de texto institucional", {
   expect_equal(.PULSO_PPT_COLORS$azul, "#081F5C")
   expect_equal(.PULSO_PPT_COLORS$rojo, "#CA5651")
   expect_equal(.PULSO_PPT_COLORS$verde, "#85BB85")
-  expect_equal(.PULSO_PPT_COLORS$verde_top2, "#70AD47")
+  expect_equal(.PULSO_PPT_COLORS$verde_top2, "#3B7A2A")
   expect_equal(.PULSO_PPT_COLORS$amarillo, "#EFD25E")
   expect_equal(.PULSO_PPT_COLORS$gris, "#BFBFBF")
 
@@ -966,8 +966,8 @@ test_that("preset Pulso PPT usa paleta y escala de texto institucional", {
   # Mismo calibre del entregable aprobado: la leyenda y los ejes van a 12 pt.
   expect_equal(.PRESETS_DEFAULT_PULSO$base$size_leyenda, 12)
   expect_equal(.PRESETS_DEFAULT_PULSO$base$size_ejes, 12)
-  # La base de la lámina sigue al estándar de los recetarios (ADR 0092): 10 pt.
-  expect_equal(.PRESETS_DEFAULT_PULSO$base$size_nota_pie, 10)
+  # La base lleva la letra del texto secundario, como los casos y los ejes (lamina_inicio.R; Gonzalo, 2026-12-29).
+  expect_equal(.PRESETS_DEFAULT_PULSO$base$size_nota_pie, 11)
   expect_equal(.PRESETS_DEFAULT_PULSO$base$color_titulo, .PULSO_PPT_COLORS$rojo)
 	  expect_equal(.PRESETS_DEFAULT_PULSO$base$color_subtitulo, .PULSO_PPT_COLORS$azul)
 	  expect_equal(.PRESETS_DEFAULT_PULSO$base$color_leyenda, .PULSO_PPT_COLORS$azul)

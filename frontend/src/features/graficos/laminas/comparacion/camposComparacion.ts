@@ -23,11 +23,11 @@ const aparta = (v: Valores) => v.pocos_casos === "gris" || v.pocos_casos === "oc
 const conDiferencia = (v: Valores) => v.mostrar_brecha !== false || enBarras(v);
 
 /** ¿Las diferencias salen en barras? Solo entre dos públicos; con más, el motor dibuja puntos. */
-export const enBarras = (v: Valores): boolean => v.dibujo === "barras" && cuantosPublicos(v) <= 2;
+export const enBarras = (v: Valores): boolean => v.forma_diferencia === "barras" && cuantosPublicos(v) <= 2;
 
 export const CAMPOS_COMPARACION: Readonly<Record<string, Entrada>> = {
   // El dibujo. Con cinco o seis públicos siempre se marcan los extremos: no hay qué elegir.
-  dibujo: {
+  forma_diferencia: {
     rotulo: "Dibujo", soloEn: DIFERENCIAS, cuando: (v) => cuantosPublicos(v) <= 4,
     ofrece: (o, v) => o === "auto" || (cuantosPublicos(v) <= 2 ? o === "barras" : o === "extremos"),
   },

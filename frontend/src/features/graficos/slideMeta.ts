@@ -44,6 +44,10 @@ export type SlideMeta = {
   motor_nativo?: boolean;
   /** Lámina de varios gráficos que no cabe: `true` la deja en una sola, achicada, en vez de partirla (UnaLaminaSalida). */
   una_lamina?: boolean;
+  /** Dos gráficos con las mismas respuestas: `false` los deja separados, cada uno con su lista (OpcionesDePublicos). */
+  lista_unica?: boolean;
+  /** Separador de capítulo: "fijo" conserva el lugar de los públicos en sus láminas; sin él, van por su resultado. */
+  orden_publicos?: "fijo";
   /**
    * Láminas de dos gráficos: el de `de` habilita al otro con esas respuestas (DependenciaLamina, graficos_dependencia.R).
    * En la de tres gráficos en fila, `habilita` va por ranura dependiente (dependenciaTres.ts).

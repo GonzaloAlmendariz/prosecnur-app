@@ -54,7 +54,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   estilo: FORMA, forma: FORMA, fallback_pocos: FORMA, disposicion: FORMA, grafico_sub: FORMA,
   corte: FORMA, corte_etiqueta: FORMA, metrica: FORMA, direccion_escala: FORMA, n_negativas: FORMA,
   incluir_neutro: FORMA, referencia: FORMA, tipo_rango: FORMA, mostrar_significancia: FORMA, cortes: FORMA, cortes_chip: FORMA,
-  min_n: FORMA, sm_omit_na: FORMA, paleta_calor: FORMA, color_calor: FORMA,
+  dibujo: FORMA, series_en: FORMA, min_n: FORMA, sm_omit_na: FORMA, paleta_calor: FORMA, color_calor: FORMA,
   // Detalle de la forma
   decimales_promedio: DETALLE, valores_decimales: DETALLE, decimales: DETALLE,
   primeros: DETALLE, cifra_derecha: DETALLE, realce: DETALLE, realce_n: DETALLE, mostrar_sin_ubicar: DETALLE, centro: DETALLE,
@@ -68,13 +68,14 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   limite_superior: DETALLE, invertir_barras: DETALLE, otros_al_final: DETALLE, normalizar_etiquetas: DETALLE,
   residuales_gris: DETALLE, max_palabras: DETALLE, min_chars: DETALLE, mostrar_leyenda: DETALLE, mostrar_bajo_umbral: DETALLE,
   mostrar_valores: DETALLE, max_series_con_cifras: DETALLE, pista_barras: DETALLE, referencia_barra: DETALLE, colorear_por_opcion: DETALLE,
+  rotulo_niveles: DETALLE, resaltar_diferencias: DETALLE, encabezado_barras: DETALLE, mostrar_encabezado_barras: DETALLE, encabezado_primero: DETALLE, encabezado_total: DETALLE, rotulo_otro_lugar: DETALLE, rotulo_sin_ubicar: DETALLE, mostrar_total: DETALLE,
   marca_mediana: DETALLE, mostrar_frecuencia: DETALLE, titulo_seccion: DETALLE, publico: DETALLE,
   casos_leyenda: DETALLE, nombre_nivel: DETALLE, lectura: DETALLE, rotulo_total: DETALLE, encuadre: DETALLE, puntos: DETALLE,
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
   // Comparación entre grupos (comparacion/camposComparacion.ts)
-  dibujo: FORMA, ejes_calor: FORMA, color_bajo: FORMA, color_alto: FORMA, cortes_calor: FORMA, medida_color: FORMA, escala_calor: FORMA,
+  forma_diferencia: FORMA, ejes_calor: FORMA, color_bajo: FORMA, color_alto: FORMA, cortes_calor: FORMA, medida_color: FORMA, escala_calor: FORMA,
   escala_min: FORMA, escala_max: FORMA, leyenda_calor: DETALLE, titulo_leyenda: DETALLE, filas_alternas: DETALLE,
   publico_resaltado: DETALLE, colores_publicos: DETALLE, nombres_publicos: DETALLE, familias: DETALLE, casos_publico: DETALLE,
   pocos_casos: DETALLE, casos_minimos: DETALLE, columna_diferencia: DETALLE, titulo_diferencia: DETALLE, marcar_diferencias: DETALLE,
@@ -93,6 +94,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "orden_barras", "orden", "orden_periodos", "max_categorias", "top_k", "top_n", "primeros", "agrupar_resto_en_otros", "etiqueta_otros",
   "mostrar_leyenda", "casos_leyenda", "mostrar_valores", "eje_x", "eje_y", "linea", "destacado", "realce", "realce_n", "cifra_derecha", "decimales",
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
+  "rotulo_niveles", "resaltar_diferencias", "mostrar_encabezado_barras", "encabezado_barras", "encabezado_primero", "encabezado_total", "rotulo_otro_lugar", "rotulo_sin_ubicar", "mostrar_total",
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
   "mostrar_cifras", "mostrar_corte", "neutras_etiquetas", "mostrar_extremos", "secciones", "nota_grafico", "texto_nota",
 ]);

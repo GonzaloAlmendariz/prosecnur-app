@@ -55,7 +55,7 @@ test_that("lollipop Word: por defecto sin gris; encendido, gris", {
 .rg_xml <- function(doc) { out <- tempfile(fileext = ".pptx"); print(doc, target = out); xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", length(doc)))) }
 .rg_puntos <- function(...) {
   d <- data.frame(cat = c("Prefiero no responder", "B", "A"), v = c(4, 21, 29))
-  e <- attr(graficar_lollipop(d, "cat", "v", ...), "pulso_espec")
+  e <- attr(graficar_lollipop(d, "cat", "v", dibujo = "puntos", ...), "pulso_espec")
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
   xml <- .rg_xml(.lam_laminas_lollipop(doc, e, "Mejoras", folio = 72)$doc)
   col <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='lollipop:punto']]//a:solidFill/a:srgbClr"), "val")
@@ -68,7 +68,7 @@ test_that("lollipop PPT nativo: por defecto la residual lleva el azul y va al fi
   expect_length(unique(p0$col), 1L)
   p1 <- .rg_puntos(residuales_gris = TRUE)
   expect_identical(p1$rotulos, p0$rotulos)
-  expect_identical(p1$col[3], .lam_hex(.std_color("texto_tenue")))
+  expect_identical(p1$col[3], .lam_hex(.graficos_no_sustantivo_color()))
   expect_identical(unique(p1$col[1:2]), .lam_hex(.std_color("azul")))
 })
 

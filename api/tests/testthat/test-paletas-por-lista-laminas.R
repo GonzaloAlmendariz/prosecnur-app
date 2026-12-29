@@ -42,13 +42,15 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # Huellas del XML medidas con el código anterior al ADR 0097 (commit 4330de9): un cambio aquí es un cambio visible.
   # 2026-11-13 (corte 0.10.0): las cuatro huellas se rehicieron en el CI (Linux, run 43484847544) tras el medidor de
   # tinta real (3279a5fb4), cambio deliberado de la geometría de los rótulos; los colores no cambian (el test siguiente pasa).
+  # 2026-12-29 (Gonzalo): inicio único del gráfico, porcentaje dentro de la barra, base en 11 pt y títulos más anchos. Las cuatro
+  # huellas se rehicieron con ese cambio; los rellenos no cambian.
   e3 <- preparar_categorica(c("Quinto", "Sexto", "Séptimo"), c(.32, .28, .40), c("32%", "28%", "40%"), c(32, 28, 40), resaltar = TRUE)   # golden con realce
   e2 <- preparar_categorica(c("Sí", "No"), c(.62, .38), c("62%", "38%"), c(62, 38))
   pie3 <- attr(suppressWarnings(graficar_pie(data.frame(c = c("Sí", "No", "NS"), p = c(.6, .33, .07), n = c(60, 33, 7)), "c", "p", var_n = "n", tipo_pie = "pie")), "pulso_espec")
   dona2 <- attr(suppressWarnings(graficar_pie(data.frame(c = c("Sí", "No"), p = c(133, 39) / 172, n = c(133, 39)), "c", "p", var_n = "n", tipo_pie = "donut")), "pulso_espec")
   expect_null(e3$colores); expect_null(pie3$colores)
   expect_identical(.pll_hash(.lam_laminas_categorica(.pll_doc(), e3, "Nivel", base = "Base: 100", folio = 68, unidad_n = "estudiantes")),
-                   "6a43ee7b854876dfcc2e103f8b591a2aad7bf7669cb6d9bfb08d0d0677c0de1a")
+                   "6fac53f1a0bfc2dc49ff015cda892e2879931fcd66827b605d8ab1ab1bdcf11e")
   # 2026-10-25 (CCSS-8, lamina_barras_ancho.R): cambio deliberado de geometría, sin tocar colores, cifras ni orden. Las barras
   # escalan al máximo × 1.15 y, con tres categorías, el bloque mide el 75 % del ancho útil y se centra. Arte: 0 distintas.
   # Revisión v7.23, ítem 8: la pista gris va en toda barra de una serie (tiene sus propios tests en
@@ -58,7 +60,7 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # no cambian. La misma huella sale en macOS con LC_COLLATE C y en_US: el cambio no es de plataforma ni de locale.
   e3b <- e3; e3b$pista <- "nunca"
   expect_identical(.pll_hash(.lam_laminas_categorica(.pll_doc(), e3b, "Nivel", base = "Base: 100", folio = 68, forma = "barras")),
-                   "7983b897497f644548fbbfe602da3f020aca370d22aaea81d1f1c2a123c254c0")
+                   "78ae87e01cc1d87a7d8b8fd025ae99d8e30cca3b6e53b25dd2e9fc6552528859")
   # 2026-10-24 (loop motor PPT ↔ CCSS), cambios deliberados de geometría sin tocar colores: las barras usan el alto del área
   # (98e6690db), la dicotomía partida deja el mismo margen a ambos lados (7e10765b8) y la torta saca sus cifras chicas con
   # guía (9947637ce). Los hashes se rehicieron con esos tres; Arte salió idéntico en las tres oleadas.
@@ -74,9 +76,9 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # 2026-12-24 (Gonzalo, galería, G7): los casos bajo cada categoría van apagados de fábrica; la huella de la torta se rehízo
   # (antes d37f4786…) y los rellenos siguen iguales.
   expect_identical(.pll_hash(.lam_laminas_dona_grande(.pll_doc(), pie3, "Torta", folio = 69, unidad_n = "egresados")),
-                   "fc4c99c8278e5f43971018facbe80c57828abc1a5edd70aa038e8aff52c9a8fd")
+                   "8d9053734cc1cd90142e48a986e4a51d4a249e9feda783afcc91f1f145f04532")
   expect_identical(.pll_hash(.lam_laminas_dona(.pll_doc(), dona2, "Dona", folio = 70, unidad_n = "estudiantes", rotulo_centro = "conoce")),
-                   "64a40917be54e7c6274c56ae314bf1ce77ac69a6238442d142aac235397bb9bb")
+                   "2b01210b67dee05a8015c95237691680729e41bf36f1b4e774e303d17b1668db")
 })
 
 test_that("en la ruta real, una paleta de perfil o ajena deja categórica, dicotomía y torta idénticas a sin paleta", {

@@ -82,6 +82,11 @@
   largo >= .lam_ancho_tinta(cifra, size, bold) + 0.14 & alto >= size * .std_comp("barras_paneles", "alto_numero") / 72 + 0.03
 }
 
+#' La letra de una cifra que va dentro de una barra delgada: la suya o la mayor que entra en el grosor
+#' @param size Cuerpo (pt). @param g Grosor de la barra (in). @param minimo Piso (pt); por debajo de él la cifra sale de la barra.
+#' @keywords internal
+.lam_cifra_en_grosor <- function(size, g, minimo = 10) max(min(size, minimo), min(size, floor(min(g) * 72 / 1.15 * 2) / 2))
+
 #' Letra del texto secundario: casos, ejes, base y número de lámina
 #' @return `list(pt, color)`.
 #' @keywords internal

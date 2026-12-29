@@ -58,7 +58,7 @@
     "\"Definición\" dice qué respuestas suma la cifra. La base se conserva en los tres casos.", grupo = "textos"),
   texto_nota = .cgr_op("Texto de la nota", "string", grupo = "textos"),
   # --- diferencias ---
-  dibujo = .cgr_op("Dibujo", "choice", "auto",
+  forma_diferencia = .cgr_op("Dibujo", "choice", "auto",
     .cgr_ch(auto = "Puntos en una línea", extremos = "Más alto y más bajo", barras = "Barras de diferencia"),
     "Las barras comparan dos públicos. Con cinco o seis se marcan el más alto y el más bajo."),
   marcar_diferencias = .cgr_op("Marcar diferencias grandes", "bool", FALSE, grupo = "valores",
@@ -84,7 +84,7 @@
 )
 
 # Opciones de cada gráfico, en el orden en que las lista la interfaz. Van aquí porque el registro las lee al cargar el paquete.
-.CGR_OPCIONES_DIFERENCIAS <- c("dibujo", "titulo_diferencia", "secciones", "nombres_publicos", "colores_publicos", "pocos_casos", "casos_minimos",
+.CGR_OPCIONES_DIFERENCIAS <- c("forma_diferencia", "titulo_diferencia", "secciones", "nombres_publicos", "colores_publicos", "pocos_casos", "casos_minimos",
                                "marcar_diferencias", "umbral_diferencia", "lados_diferencia", "texto_lado_izquierdo", "texto_lado_derecho",
                                "cifras_publicos", "casos_publico", "signo_diferencia", "color_diferencia", "color_barra_diferencia",
                                "banda_diferencia", "filas_alternas", "grosor_diferencia", "limite_diferencia", "nota_grafico", "texto_nota")

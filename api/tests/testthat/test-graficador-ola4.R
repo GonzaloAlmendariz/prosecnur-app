@@ -303,7 +303,7 @@ test_that("barras divergentes y lollipop conservan su prefijo posicional", {
     names(formals(p_lollipop)),
     c(
       "var", "orden", "top_n", "resaltar", "titulo", "overrides", "base",
-      "filtros", "excluir_opciones", "residuales_gris"
+      "filtros", "excluir_opciones", "residuales_gris", "dibujo"
     )
   )
   l <- p_lollipop(
