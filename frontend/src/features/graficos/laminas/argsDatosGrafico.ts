@@ -593,7 +593,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     porGraficador: { p_opciones_juntas: { cuando: (v) => v.leyenda !== false && (v.color ?? "porcentaje") === "porcentaje" } },
   },
   nota_opciones: {
-    rotulo: "Cuántas opciones se muestran, al pie", soloEn: ["p_opciones_publico", "p_puestos", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas"],
+    rotulo: "Nota de opciones mostradas", soloEn: ["p_opciones_publico", "p_puestos", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas"],
   },
   encabezados: { rotulo: "Títulos de las columnas", soloEn: ["p_opcion_frecuencia"] },
   titulo_total: { rotulo: "Primera columna", placeholder: "Total", soloEn: ["p_opcion_frecuencia"], siActivo: "encabezados" },
