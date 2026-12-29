@@ -46,6 +46,7 @@ test_that("una pregunta múltiple con W en el nombre encuentra sus columnas", {
 
 test_that("ningún patrón del paquete usa la clase \\W sin perl", {
   r <- list.files(testthat::test_path("..", "..", "R"), "[.]R$", full.names = TRUE)
+  expect_gt(length(r), 100L)
   malas <- unlist(lapply(r, function(f) {
     l <- readLines(f, warn = FALSE, encoding = "UTF-8")
     basename(f)[any(grepl('gsub("([\\\\W])"', l, fixed = TRUE) & !grepl("perl = TRUE", l, fixed = TRUE))]
