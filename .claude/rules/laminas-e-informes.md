@@ -28,6 +28,9 @@ paths:
 - El gráfico empieza en el margen de la lámina, también si lleva una tabla debajo: la tabla se acomoda al gráfico. En una línea, la primera y la última medición van cerca de los bordes.
 - El porcentaje de una barra va junto a ella si el gráfico ocupa todo el ancho, y en columna a la derecha si ocupa media lámina o menos.
 - Los comparativos entre públicos llevan tabla con una franja de color por público y la leyenda debajo. Cobertura y participación, una fila por público con barra, tasa, casos y meta.
+- En una barra apilada, el "N = x" va siempre sobre su extremo derecho y no se mueve. Si choca con un porcentaje de afuera, el porcentaje se corre a la izquierda con su guía.
+- Los casos de un público van bajo su nombre como "N = 627", más chicos, en cursiva y en gris. Si la fila es baja, van al lado.
+- La llave de una pregunta filtro sale de la barra de la respuesta que abre la subpregunta. Si no se sabe a qué altura está, no se dibuja.
 - Una escala y un Sí/No van en la misma lámina si caben, cada uno con su leyenda.
 - Un informe con varios públicos va por pregunta, comparándolos, y no con un capítulo por público. Las barras agrupadas de nueve o más opciones quedan en una sola lámina, con la barra más delgada.
 - Lo que ya dice el título no se repite junto al gráfico. Se prueban los dos usos: pregunta como título y hallazgo en el texto, y hallazgo como título con la pregunta de subtítulo.

@@ -2767,8 +2767,7 @@ reporte_ppt_plan <- function(
 
     idx_keep <- integer(0)
     if (length(idx_no_final) && keep_n > 0L) {
-      idx_ord <- idx_no_final[order(-n_vals[idx_no_final], seq_along(idx_no_final))]
-      idx_keep <- head(idx_ord, keep_n)
+      idx_keep <- .otros_se_quedan(idx_no_final, n_vals, cat_vals, keep_n, merged_args$opciones_visibles)
     }
 
     idx_resto <- setdiff(seq_len(nrow(tab)), c(idx_keep, idx_final_protegido))

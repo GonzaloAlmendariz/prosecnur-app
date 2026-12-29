@@ -60,11 +60,13 @@
 
 #' Leyenda de marcas arriba a la izquierda del área de puntos
 #' @keywords internal
-.lam_puntos_leyenda <- function(lz, x, y, rotulos, colores, formas) {
+.lam_puntos_leyenda <- function(lz, x, y, rotulos, colores, formas, nombres = rotulos) {
+  casos <- .lam_leyenda_casos(rotulos, nombres)   # los casos del público, en letra secundaria (lamina_rotulo_casos.R)
   for (i in seq_along(rotulos)) {
     .lam_marca(lz, formas[i], x + 0.07, y + 0.15, 0.13, colores[i], nombre = "leyenda:marca")
     w <- .lam_ancho_tinta(rotulos[i], 10.5, FALSE) + 0.25
-    .lam_txt(lz, rotulos[i], x + 0.14, y, w + 0.1, 0.3, 10.5, .std_color("azul"), nombre = "leyenda:texto")
+    .lam_txt_casos(lz, if (nzchar(casos[i])) nombres[i] else rotulos[i], casos[i], x + 0.14, y, w + 0.1, 0.3, 10.5,
+                   nombre = "leyenda:texto", aire = " ")
     x <- x + 0.14 + w + 0.25
   }
   invisible(x)
@@ -261,7 +263,8 @@
   # La leyenda lleva la base cuando no va en la tabla («Docentes (n = 115, 93%)»). P13 (Gonzalo, 2026-11-09: «La leyenda
   # debería estar centrada»): una fila centrada en la lámina; si llegara a la tabla, se corre a la izquierda.
   ley <- espec$leyenda %||% espec$grupos
-  .lam_puntos_leyenda(lz, .lam_puntos_leyenda_x(ley, .std_geom("ancho") / 2, m$xt - 0.15, m$ml), y_ley, ley, espec$colores, espec$formas)
+  .lam_puntos_leyenda(lz, .lam_puntos_leyenda_x(ley, .std_geom("ancho") / 2, m$xt - 0.15, m$ml), y_ley, ley, espec$colores, espec$formas,
+                      espec$grupos)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:contraste")
   # Quién menos quién va en el pie, junto a la base: la columna no tiene ancho para decirlo.
   sentido <- .contraste_sentido_nota(espec)

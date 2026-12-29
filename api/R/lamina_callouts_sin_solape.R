@@ -92,8 +92,9 @@
 }
 
 #' Centros de las cifras chicas de una barra apilada (lamina_escala.R): la colocación de siempre si no choca; si no, la nueva
+#' @param tope Hasta dónde llega la tinta de la última cifra (in): con "N = 77" sobre el extremo derecho, antes del N.
 #' @keywords internal
-.lam_callouts_escala <- function(cs, textos, x, w, size = .std_pt("cifra_fuera")) {
+.lam_callouts_escala <- function(cs, textos, x, w, size = .std_pt("cifra_fuera"), tope = Inf) {
   anchos <- .lam_ancho_tinta(textos, size, TRUE)
   # La tinta de la primera cifra no sale del margen izquierdo: con la barra pegada al margen (pregunta sola sin actor) la
   # cifra centrada en un segmento chico arrancaba a 0.58 cm del borde (medición v8, margen de 1.26 cm).
@@ -104,10 +105,10 @@
   pos <- cs
   if (length(pos)) pos[1] <- max(pos[1], izq + anchos[1] / 2)
   for (k in seq_along(pos)[-1]) pos[k] <- max(pos[k], pos[k - 1] + sep(k))
-  m <- length(pos); lim <- x + w - 0.12
+  m <- length(pos); lim <- min(x + w - 0.12, tope - anchos[m] / 2)
   if (m && pos[m] > lim) { pos[m] <- lim; if (m > 1) for (k in (m - 1):1) pos[k] <- min(pos[k], pos[k + 1] - sep(k + 1L)) }
   if (!.lam_callouts_chocan(cs, pos, anchos)) return(pos)
-  structure(.lam_callouts_sin_solape(cs, anchos, max(x - 0.15, izq), x + w + 0.15), reparto = "nuevo")
+  structure(.lam_callouts_sin_solape(cs, anchos, max(x - 0.15, izq), min(x + w + 0.15, tope)), reparto = "nuevo")
 }
 
 #' Centros de las cifras chicas de una fila divergente: la colocación de siempre (secuencial, sin cruzar el centro) si no

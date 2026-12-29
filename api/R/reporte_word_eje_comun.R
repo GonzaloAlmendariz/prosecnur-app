@@ -37,8 +37,16 @@
 }
 
 #' Rótulos de las barras categóricas del Word, partidos como los dibuja `.word_g_barras()`
+#'
+#' Con los casos de cada público (`n_rotulo`), ellos van en la última línea.
 #' @keywords internal
-.word_barras_rotulos <- function(espec) .word_envolver_holgado(espec$rotulos, 40)
+.word_barras_rotulos <- function(espec) .word_barras_con_casos(espec, .word_envolver_holgado(.word_barras_nombres(espec), 40))
+
+#' @keywords internal
+.word_barras_nombres <- function(espec) if (is.null(espec$n_rotulo)) espec$rotulos else espec$nombres
+
+#' @keywords internal
+.word_barras_con_casos <- function(espec, l) if (is.null(espec$n_rotulo) || is.null(l)) l else paste0(l, "\n", .lam_n_texto(espec$n_rotulo))
 
 #' Punto de los rótulos de las barras categóricas del Word
 #' @keywords internal

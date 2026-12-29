@@ -352,7 +352,7 @@
   }
   .lam_txt(lz, espec$encabezado_diferencia %||% "Diferencia", xs - ge$wd / 2, y0 - 0.32, ge$wd, 0.28, 10, suave, bold = TRUE, align = "center",
            nombre = "tabla:encabezado")
-  .lam_puntos_leyenda(lz, ge$x_ley, y0 - ge$cab, ge$ley, espec$colores, espec$formas)
+  .lam_puntos_leyenda(lz, ge$x_ley, y0 - ge$cab, ge$ley, espec$colores, espec$formas, espec$grupos)
   invisible(y1 + ge$eje)
 }
 

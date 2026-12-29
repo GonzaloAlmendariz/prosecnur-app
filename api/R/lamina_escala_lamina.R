@@ -200,9 +200,7 @@
         if (med$con_n) .lam_txt(lz, .lam_n_respuestas(fl$valid), med$x_act - 0.4, yb + g / 2, med$w_act + 0.4, 0.26, .std_pt("n"), .std_color("texto_tenue"),
                                 align = "right", nombre = "respuestas")
       }
-      antes <- length(lz$cajas)
-      .lam_barra_apilada(lz, med$x_bar, yb, med$w_bar, .lam_escala_seg(espec, fl$i), g, aire = t$aire[j])
-      if (!is.null(fl$n)) .lam_n_encima_barra(lz, fl$n, med$x_bar + med$w_bar, yb, desde = antes)   # lamina_filtro_sub_n.R
+      .lam_barra_apilada(lz, med$x_bar, yb, med$w_bar, .lam_escala_seg(espec, fl$i), g, aire = t$aire[j], n = fl$n)
       for (cc in med$cb$cols) .lam_etiqueta_box(lz, espec, cc$x, yb, g, fl$i, con_n = med$hay_chica, caja = cc$caja, color = cc$color, w = wcol, prefijo = cc$prefijo)
     }
   }

@@ -24,9 +24,12 @@
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der")
   yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue"); gris <- .graficos_no_sustantivo_color()
-  pt <- espec$pt_rotulo %||% .lam_lollipop_pt(espec$rotulos); if (!is.finite(pt)) pt <- 9
+  pt <- espec$pt_rotulo %||% .lam_lollipop_pt(.lam_lollipop_textos(espec)); if (!is.finite(pt)) pt <- 9
   lab <- espec$rotulos; pc <- espec$largos * 100; k <- length(lab); cols_u <- .espec_colores_de(espec, lab)
-  wl <- .lam_lollipop_columna(espec$rotulos_todos %||% lab, pt); xs <- ml + wl + 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
+  # Con los casos de cada público (`n_rotulo`), el nombre va solo y ellos en su propia letra (lamina_rotulo_casos.R).
+  nom <- espec$nombres %||% lab; casos <- if (is.null(espec$n_rotulo)) rep("", k) else .lam_n_texto(espec$n_rotulo)
+  debajo <- espec$casos_debajo %||% .lam_lollipop_casos_debajo(espec, pt)
+  wl <- .lam_lollipop_columna(espec$rotulos_todos %||% .lam_lollipop_textos(espec, debajo), pt); xs <- ml + wl + 0.25; ws <- W - mr - xs - 0.7; fl <- (yf - yt - 0.45) / k
   esc <- max(10, ceiling(max(pc, (espec$tope_largo %||% 0) * 100) / 10) * 10)   # repartido, el eje es el mismo en todas las láminas
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
@@ -44,8 +47,8 @@
     col <- if (lab[i] %in% (espec$resaltar %||% character(0))) .std_color("coral") else
       if (isTRUE(espec[["residuales_gris"]]) && grepl(.CATEGORIAS_RESIDUALES, lab[i], ignore.case = TRUE)) gris else
       if (!is.null(cols_u)) cols_u[i] else azul
-    hl <- .lam_alto_txt(lab[i], wl, pt)
-    .lam_txt(lz, lab[i], ml, yc - hl / 2, wl, hl, pt, azul, align = "right", nombre = "lollipop:rotulo")
+    hl <- if (debajo && nzchar(casos[i])) .lam_alto_casos(nom[i], wl, pt) else .lam_alto_txt(.lam_lollipop_textos(espec)[i], wl, pt)
+    .lam_txt_casos(lz, nom[i], casos[i], ml, yc - hl / 2, wl, hl, pt, azul, align = "right", nombre = "lollipop:rotulo", debajo = debajo)
     # L10-8: el tallo es una línea de 0.024 in, no un rectángulo con contorno: el contorno se ajusta al píxel y el relleno
     # no, y según la fila se veían dos trazos paralelos (láminas 38 y 66 del mazo V2 de CCSS).
     .lam_linea(lz, xs, yc, max(xs + 0.002, xv), yc, col, pt = 0.024 * 72 + 0.25, nombre = "lollipop:tallo")   # el grosor visible de antes
@@ -63,7 +66,21 @@
 #' @keywords internal
 .lam_lollipop_cabe <- function(espec) {
   k <- length(espec$rotulos)
-  k >= 1L && all(vapply(.lam_lollipop_partes(espec), function(e) is.finite(.lam_lollipop_pt(e$rotulos)), TRUE))
+  k >= 1L && all(vapply(.lam_lollipop_partes(espec), function(e) is.finite(.lam_lollipop_pt(.lam_lollipop_textos(e))), TRUE))
+}
+
+#' Texto de cada rótulo tal como ocupa el ancho: el nombre con sus casos en la misma línea o, si van debajo, la línea más larga
+#' @keywords internal
+.lam_lollipop_textos <- function(espec, debajo = FALSE) {
+  if (is.null(espec$n_rotulo)) return(espec$rotulos)
+  if (debajo) c(espec$nombres, .lam_n_texto(espec$n_rotulo)) else trimws(paste0(espec$nombres, "  ", .lam_n_texto(espec$n_rotulo)))
+}
+
+#' ¿Los casos van debajo del nombre en todas las filas? (`.lam_casos_debajo`)
+#' @keywords internal
+.lam_lollipop_casos_debajo <- function(espec, pt) {
+  if (is.null(espec$n_rotulo)) return(FALSE)
+  .lam_casos_debajo(espec$nombres, 6.3, pt, (.std_geom("contenido_y1") - .std_geom("zona_datos_y0") - 0.45) / max(1L, length(espec$nombres)))
 }
 
 #' El ranking con puntos repartido en láminas parejas de hasta quince filas, con el mismo eje, la misma columna de
@@ -73,10 +90,16 @@
 .lam_lollipop_partes <- function(espec, tope = 15L) {
   k <- length(espec$rotulos); if (k <= tope) return(list(espec))
   cortes <- unname(split(seq_len(k), .lam_reparto_parejo(k, ceiling(k / tope))))
-  pt <- min(vapply(cortes, function(i) .lam_lollipop_pt(espec$rotulos[i]), 0))
-  lapply(cortes, function(i) {
-    e <- espec; e$tope_largo <- max(espec$largos); e$rotulos_todos <- espec$rotulos; e$pt_rotulo <- pt
-    for (cc in c("rotulos", "cifras", "largos", "casos", "n")) if (length(espec[[cc]]) == k) e[[cc]] <- espec[[cc]][i]
+  parte <- function(i) {
+    e <- espec
+    for (cc in c("rotulos", "cifras", "largos", "casos", "n", "nombres", "n_rotulo")) if (length(espec[[cc]]) == k) e[[cc]] <- espec[[cc]][i]
+    e
+  }
+  partes <- lapply(cortes, parte)
+  pt <- min(vapply(partes, function(e) .lam_lollipop_pt(.lam_lollipop_textos(e)), 0))
+  debajo <- is.finite(pt) && all(vapply(partes, .lam_lollipop_casos_debajo, TRUE, pt = pt))
+  lapply(partes, function(e) {
+    e$tope_largo <- max(espec$largos); e$rotulos_todos <- .lam_lollipop_textos(espec, debajo); e$pt_rotulo <- pt; e$casos_debajo <- debajo
     e
   })
 }

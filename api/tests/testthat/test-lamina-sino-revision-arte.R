@@ -60,7 +60,7 @@ test_that("G1: la portada de plantilla pone «Informe consolidado» a 20 pt", {
   expect_identical(.lam_portada_rotulo_plantilla_pt(), 20)
 })
 
-test_that("G16: «N = 77» en cursiva, alineado al extremo derecho de la barra y encima; con una cifra chica en su lugar se corre a la izquierda y solo sube si no hay sitio", {
+test_that("G16: 'N = 77' en cursiva, alineado al extremo derecho de la barra y encima; no se mueve", {
   expect_identical(.lam_filtro_sub_n_texto(list(n_sub = 77)), "N = 77")
   expect_identical(.lam_filtro_sub_n_texto(list(n_sub = 1234)), "N = 1,234")
   expect_null(.lam_filtro_sub_n_texto(list(n_sub = NA)))
@@ -71,14 +71,24 @@ test_that("G16: «N = 77» en cursiva, alineado al extremo derecho de la barra y
   expect_lte(b[4], 4 + 0.02 + 1e-9)                  # no baja a la barra
   expect_match(lz$formas[[1]], ' i="1" ', fixed = TRUE)
   expect_match(lz$formas[[1]], 'name="filtro_sub:n"', fixed = TRUE)
-  lz2 <- .lam_lienzo()
-  .lam_registrar(lz2, "<p:sp/>", 9.5, 3.72, 0.64, 0.22)   # una cifra chica sobre el último segmento
-  .lam_n_encima_barra(lz2, "N = 77", x_der = 10, yb = 4, desde = 0L)
-  # Gonzalo, 2026-10-29: a la izquierda de la cifra y a su misma altura (la tinta va 0.1 in dentro de cada caja).
-  expect_equal(lz2$cajas[[2]][2], b[2]); expect_lte(lz2$cajas[[2]][3] - 0.1, 9.6)
-  lz3 <- .lam_lienzo(); for (x in seq(6, 9.5, 0.5)) .lam_registrar(lz3, "<p:sp/>", x, 3.72, 0.64, 0.22)   # cifras a todo lo largo
-  .lam_n_encima_barra(lz3, "N = 77", x_der = 10, yb = 4, desde = 0L)
-  expect_lte(lz3$cajas[[9]][4], 3.72 + 1e-9)
+})
+
+test_that("el 'N = x' no se mueve y las cifras de afuera quedan a su izquierda sin tocarlo (Gonzalo, 2026-12-29)", {
+  caja <- function(lz, n) which(grepl(sprintf('name="%s"', n), unlist(lz$formas), fixed = TRUE))
+  # Con la cifra chica en el último tramo, en el anterior, en varios seguidos, y sin ninguna.
+  for (v in list(c(.30, .28, .24, .05, .10, .03), c(.44, .33, .19, .04), c(.60, .10, .09, .04, .04, .04, .04, .05), c(.5, .3, .2))) {
+    d <- data.frame(item = "q", N = 86, rotulo = "x"); ct <- paste0("t", seq_along(v)); d[ct] <- as.list(v)
+    e <- preparar_escala(d, "item", "N", ct, stats::setNames(paste("Respuesta", seq_along(v)), ct), var_etiqueta_categoria = "rotulo")
+    dibuja <- function(n) { lz <- .lam_lienzo(); .lam_barra_apilada(lz, 5, 4, 5, .lam_escala_seg(e, 1L), 0.5, n = n); lz }
+    lz <- dibuja("N = 86"); info <- paste(v, collapse = " ")
+    n <- lz$cajas[[caja(lz, "filtro_sub:n")]]
+    expect_equal(n[3] - 0.1, 10, info = info)                              # el extremo derecho de la barra, siempre
+    afuera <- function(z) Filter(function(k) z$cajas[[k]][2] < 4 - 0.05 && grepl("<a:t>[0-9]+%</a:t>", z$formas[[k]]), seq_along(z$formas))
+    fuera <- afuera(lz); expect_identical(length(fuera), length(afuera(dibuja(NULL))), info = info)   # ninguna cifra se pierde
+    expect_identical(length(fuera) > 0L, min(v) < .1, info = info)
+    tinta <- vapply(fuera, function(k) { b <- lz$cajas[[k]]; mean(b[c(1, 3)]) + .lam_ancho_tinta(sub(".*<a:t>([0-9]+%)</a:t>.*", "\\1", lz$formas[[k]]), .std_pt("cifra"), TRUE) / 2 }, 0)
+    expect_true(all(tinta <= 10 - .lam_ancho_tinta("N = 86", .std_pt("n")) - 0.05), info = paste(info, "|", paste(round(tinta, 2), collapse = " ")))
+  }
 })
 
 test_that("G15/G16 de punta a punta: la dicotomía partida con escala debajo sale sin llave y con «N = n» sobre la barra dependiente", {
