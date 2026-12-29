@@ -99,8 +99,11 @@
   x <- trimws(x[!is.na(x)])
   x <- x[nzchar(sub("[.[:space:]]+$", "", x))]
   if (!length(x)) return("")
+  # Un aporte que ya viene dentro de otro no se repite: "Base: 640 docentes" y "Base: 640 docentes. Las cifras son...".
+  t <- sub("[.[:space:]]+$", "", x)
+  sobra <- vapply(seq_along(t), function(i) any(t[-i] != t[i] & startsWith(t[-i], paste0(t[i], ". "))) || t[i] %in% t[seq_len(i - 1L)], NA)
   con_punto <- length(x) > 1L || grepl("[.]$", x[length(x)])
-  out <- paste(sub("[.[:space:]]+$", "", x), collapse = ". ")
+  out <- paste(t[!sobra], collapse = ". ")
   if (con_punto) paste0(out, ".") else out
 }
 

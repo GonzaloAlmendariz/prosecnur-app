@@ -164,6 +164,10 @@
     pal <- strsplit(tolower(trimws(pub)), "[[:space:],]+")[[1]]
     if (length(pal) > 3L || any(vapply(sub("e?s$", "", pal[nchar(pal) > 3L]), function(w) any(startsWith(tolower(rot), w)), TRUE))) pub <- NULL
   }
+  # El sexo no admite el "de": "447 mujeres y 453 hombres", y "447 vecinos de sexo femenino" cuando la lista lo escribe así.
+  sexo <- c(mujer = "mujeres", mujeres = "mujeres", hombre = "hombres", hombres = "hombres")
+  if (!is.null(pub) && all(tolower(rot) %in% names(sexo))) { rot <- unname(sexo[tolower(rot)]); pub <- NULL }
+  if (!is.null(pub) && all(tolower(rot) %in% c("femenino", "masculino"))) rot <- paste("sexo", tolower(rot))
   # Sin público, un grupo que empieza con cifra va con «de» para no juntar dos números («129 a 139 de 2do ciclo»).
   items <- if (is.null(pub)) ifelse(grepl("^[[:digit:]]", rot), paste(ns, "de", rot), paste(ns, rot)) else
     c(paste(ns[1], pub, "de", rot[1]), paste(ns[-1], "de", rot[-1]))

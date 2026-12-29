@@ -157,8 +157,12 @@
 }
 
 #' @noRd
-.map_from_attr_labels <- function(tab, var, df){
+.map_from_attr_labels <- function(tab, var, df, orders_list = NULL, mostrar_todo = FALSE){
   if (is.null(df) || !(var %in% names(df))) return(tab)
+  # Una escala con texto solo en los extremos se lee por código (`.freq_scale_labels_should_be_codes`). Con el texto de la
+  # columna, los extremos salían dos veces al completar la lista: "7" en cero y "Totalmente de acuerdo" con sus casos.
+  ord <- if (isTRUE(mostrar_todo) && !is.null(orders_list)) orders_list[[var]]
+  if (length(ord$names) && .freq_scale_labels_should_be_codes(ord$names, ord$labels)) return(tab)
 
   lab_attr <- attr(df[[var]], "labels", exact = TRUE)
   if (is.null(lab_attr) || length(lab_attr) == 0) return(tab)
@@ -1154,7 +1158,7 @@ freq_table_spss <- function(data, var, survey = NULL, sm_vars_force = NULL,
           n_casos  = n_casos
         )
 
-      tab <- .map_from_attr_labels(tab, var, data)
+      tab <- .map_from_attr_labels(tab, var, data, orders_list, mostrar_todo)
       tab <- .map_to_labels(tab, var, orders_list)
       tab <- .completar_categorias(
         tab, var, orders_list, denom,
@@ -1252,7 +1256,7 @@ freq_table_spss <- function(data, var, survey = NULL, sm_vars_force = NULL,
     dplyr::mutate(pct = if (denom > 0) n / denom else NA_real_) |>
     dplyr::rename(Opciones = .op)
 
-  tab <- .map_from_attr_labels(tab, var, data)
+  tab <- .map_from_attr_labels(tab, var, data, orders_list, mostrar_todo)
   tab <- .map_to_labels(tab, var, orders_list)
   tab <- .completar_categorias(
     tab, var, orders_list, denom,
