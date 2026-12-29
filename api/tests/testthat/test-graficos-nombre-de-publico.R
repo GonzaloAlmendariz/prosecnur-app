@@ -79,6 +79,26 @@ test_that("una clave que enumera públicos toma su nombre del plan, del formular
   expect_identical(rot(s, "estudiantes_pregrado"), "Estudiantes de pregrado")
 })
 
+test_that("los públicos de una lámina van en minúscula, tengan nombre puesto o solo su clave", {
+  previa <- options(prosecnur.rotulos_base = list(Estudiantes_de_pregrado = "Estudiantes de pregrado", docentes_adm_egresados = "Docentes, administrativos y egresados"), prosecnur.base_sufijos = NULL)
+  on.exit(options(previa))
+  # Acreditación, 2026-12-28: "Base: 24 Docentes, 91 estudiantes de pregrado y 15 Administrativos".
+  esperado <- c(Docentes = "docentes", Estudiantes_de_pregrado = "estudiantes de pregrado", Egresados_de_posgrado = "egresados de posgrado", docentes_adm_egresados = "docentes, administrativos y egresados", estudiantes_2018 = "estudiantes 2018", UNSA = "UNSA",
+                Docentes_CENTRUM = "docentes CENTRUM", Egresados_de_posgrado_CENTRUM = "egresados de posgrado CENTRUM", Departamento_Academico = "Departamento Academico")
+  for (b in names(esperado)) {
+    expect_identical(.base_sufijo_de_fuente(b), esperado[[b]])
+    expect_identical(.lam_base_visible(list(var = paste0(b, "$p1"))), esperado[[b]])   # la nota "Sólo los 93 docentes que respondieron"
+  }
+  expect_identical(.lam_base_visible(list(var = "default$p1")), "")
+  for (f in list(.base_rotulo_minuscula, .base_rotulo)) {
+    expect_identical(vapply(c("Docentes de la PUCP", "PUCP", "Docentes Adm", "Estudiantes (CENTRUM)", "Mujer"), f, "", USE.NAMES = FALSE)[-4], c("docentes de la PUCP", "PUCP", "Docentes Adm", "mujer"))
+  }
+  expect_identical(.base_rotulo_minuscula("Estudiantes (CENTRUM)"), "estudiantes (CENTRUM)")
+  word <- function(b) .word_publico_una_barra(list(var = paste0(b, "$p1")))
+  expect_identical(word("docentes_adm_egresados"), "Docentes, administrativos y egresados")
+  expect_identical(word("Docentes"), "Docentes")
+})
+
 test_that("el pie del contraste no repite el público que sus grupos ya nombran", {
   N <- rbind(c(9, 23), c(27, 83))
   expect_identical(.base_frase(c("Estudiantes de posgrado", "Estudiantes de pregrado"), N, "estudiantes"), "Base: 9 a 27 estudiantes de posgrado y 23 a 83 estudiantes de pregrado")

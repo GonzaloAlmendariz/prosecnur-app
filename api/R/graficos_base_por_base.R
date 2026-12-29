@@ -20,15 +20,13 @@
 #' @keywords internal
 .base_sufijo_de_fuente <- function(src) {
   propio <- getOption("prosecnur.base_sufijos", list())[[src]]
-  # Sin palabra elegida, la clave de la base sin sus guiones bajos: «140 estudiantes 2018», no «estudiantes_2018»
-  # (Gonzalo, 2026-10-14).
   # En minúscula como el resto del pie ("836 docentes"), salvo una sigla ("820 UNSA") o un nombre con mayúsculas dentro
   # (prueba Acreditación v5: "836 Docentes" en los pies y "836 docentes" en los resúmenes).
   if (is.character(propio) && length(propio) == 1L && nzchar(propio)) return(.base_rotulo_minuscula(propio))
-  # Sin palabra, el nombre que la base tiene en la app (alias de Carga, como el Dashboard; graficos_rotulo_publico.R) en
-  # minúscula: "140 docentes, administrativos y egresados", no "docentes adm egresados" (prueba DCI, 2026-12-20).
-  if (!identical(.graficos_rotulo_base_declarado(src), src)) return(.base_rotulo(src))
-  gsub("_+", " ", trimws(src))
+  # Sin palabra elegida, el nombre que la base tiene en la app (alias de Carga, como el Dashboard; graficos_rotulo_publico.R)
+  # o, sin él, su clave sin guiones bajos: "140 docentes, administrativos y egresados", "140 estudiantes 2018". La minúscula es
+  # la misma en los dos casos: "24 Docentes y 91 estudiantes de pregrado" mezclaba las dos (Acreditación, 2026-12-28).
+  .base_rotulo(src)
 }
 
 #' El público de una lámina filtrada a un solo grupo, como se nombra en el pie, o NULL
@@ -238,10 +236,13 @@
   list(els = els, nota = nota)
 }
 
-#' Primera letra en minúscula, salvo una sigla o un rótulo con otra mayúscula dentro ("Docentes" -> "docentes")
+#' Primera letra en minúscula ("Docentes" -> "docentes"), también delante de una sigla ("Docentes CENTRUM" -> "docentes CENTRUM")
+#'
+#' Una sigla al comienzo ("UNSA") o un nombre con mayúsculas propias ("Departamento Académico") queda como se escribió.
 #' @keywords internal
 .base_rotulo_minuscula <- function(x) {
-  x <- trimws(x)
-  if (grepl("^[[:upper:]]{2}", x) || grepl("[[:upper:]]", substring(x, 2))) return(x)
+  x <- trimws(x); pal <- strsplit(x, "\\s+")[[1]]
+  propia <- grepl("[[:upper:]]", pal) & !grepl("^[[:punct:]]*[[:upper:]][[:upper:][:digit:].&-]+[[:punct:]]*$", pal)
+  if (!length(pal) || any(propia[-1]) || grepl("[[:upper:]]", substring(pal[1], 2))) return(x)
   paste0(tolower(substr(x, 1, 1)), substring(x, 2))
 }
