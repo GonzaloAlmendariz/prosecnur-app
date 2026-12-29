@@ -1420,6 +1420,12 @@
       list(name = "referencia_barra", label = "Barra de fondo", tipo_input = "choice", grupo = "estilo",
            via_overrides = TRUE, choices = .args_referencia_barra(),
            descripcion = "Una barra gris hasta el 100 % detrás de cada barra, o la barra sola con un eje abajo. Sin elegir, sigue la barra de fondo del informe (Formato)."),
+      list(name = "direccion_barras", label = "Dirección", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
+           choices = list(
+             list(value = "auto", label = "Automática", hint = "Columnas si el gráfico va solo en la lámina y sus rótulos caben. Con otros gráficos al lado, barras horizontales."),
+             list(value = "columnas", label = "Columnas", hint = "Para respuestas con orden, como edad o ciclo. Si los rótulos no caben, salen barras horizontales."),
+             list(value = "barras", label = "Barras horizontales", hint = "Para rótulos largos.")),
+           descripcion = "Rige en las láminas. En el Word, las barras van horizontales."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
       list(name = "max_categorias", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",

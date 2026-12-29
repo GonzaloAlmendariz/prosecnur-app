@@ -34,6 +34,7 @@
 #' @keywords internal
 .lam_panel_geo_dibujo <- function(espec, x, y, w, h, pregunta = NULL, publico = NULL, leyenda = TRUE, receta = NULL, estilo = NULL) {
   geo <- .lam_panel_geo_regla(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)
+  if (isTRUE(geo$cabe) && identical(geo$tipo, "columnas") && identical(.lam_direccion_pedida(espec), "columnas")) return(geo)
   if (!is.null(estilo$filas_iguales) && is.null(receta) && is.list(espec) && identical(espec$tipo, "categorica")) {   # lamina_perfil_filas_iguales.R
     return(.lam_panel_barras_ajustadas(espec, x, y, w, h, pregunta, publico, estilo = estilo) %||% geo)
   }

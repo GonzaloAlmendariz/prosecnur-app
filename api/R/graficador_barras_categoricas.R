@@ -179,6 +179,7 @@ graficar_barras_categoricas <- function(
     rotulo_niveles            = "auto",  # la explicación entre paréntesis debajo del nombre (lamina_rotulo_niveles.R)
     resaltar_diferencias      = FALSE,   # en una sola lista de dos públicos (lamina_lista_publicos.R)
     referencia_barra          = NULL,    # B8: "pista" o "eje"; manda sobre pista_barras (lamina_referencia_barra.R)
+    direccion_barras          = "auto",  # "columnas" o "barras" en la lámina nativa (lamina_columnas_panel.R)
     modo_valor                = c("conteo", "porcentaje", "valor"),
     max_categorias            = 10,
     agrupar_resto_en_otros    = FALSE,
@@ -465,7 +466,7 @@ graficar_barras_categoricas <- function(
     residuales_gris = isTRUE(residuales_gris)
   ), error = function(e) { message("[espec categorica] ", conditionMessage(e)); NULL })
   # La nota del gráfico («Base: 176 respuestas») vivía sólo en el caption del ggplot; la lámina nativa la necesita.
-  if (!is.null(espec_categorica)) { espec_categorica$nota <- label_note; espec_categorica$pista <- pista_barras; espec_categorica$referencia <- referencia_barra; espec_categorica$rotulo_niveles <- rotulo_niveles; espec_categorica$resaltar_diferencias <- isTRUE(resaltar_diferencias) }
+  if (!is.null(espec_categorica)) { espec_categorica$nota <- label_note; espec_categorica$pista <- pista_barras; espec_categorica$referencia <- referencia_barra; espec_categorica$direccion <- direccion_barras; espec_categorica$rotulo_niveles <- rotulo_niveles; espec_categorica$resaltar_diferencias <- isTRUE(resaltar_diferencias) }
   # El redondeo de las cifras, para el detalle de cifras (graficos_cifras_detalle.R); la lámina no lo lee.
   if (!is.null(espec_categorica)) espec_categorica <- .espec_categorica_detalle(espec_categorica, NULL, metodo_redondeo, decimales)
 

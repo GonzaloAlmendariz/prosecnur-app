@@ -677,6 +677,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // Aprobados el 2026-12-29. Los tres primeros viajan por `overrides` (mandosPorOverrides.ts); `dibujo` es formal y en la
   // lista ordenada se elige en "Forma de dibujo" (DibujoDeBarras.tsx).
   series_en: { rotulo: "Grupos", ayuda: "En columnas, cada grupo tiene su propia columna de barras. Si los grupos juntos no entran en la lámina, salen en columnas.", soloEn: ["p_barras_agrupadas"], cuando: (v) => primerTexto(v.cruces) !== "" },
+  direccion_barras: {
+    rotulo: "Dirección", soloEn: ["p_barras_categoricas"],
+  },
   resaltar_diferencias: {
     rotulo: "Color según la diferencia", ayuda: "El color intenso queda en las respuestas donde los grupos se separan los puntos de la regla del estudio o más, sin prueba estadística. La nota al pie lo indica.",
     soloEn: ["p_barras_agrupadas", "p_barras_categoricas"],

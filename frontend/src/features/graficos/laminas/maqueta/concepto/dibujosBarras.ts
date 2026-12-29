@@ -212,7 +212,7 @@ const colorBarra = (f: { color: string | null; destacada: boolean }, hayDestacad
 
 /** Devuelve dónde quedaron las filas, para la llave de una dependencia. */
 export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): { y0: number; paso: number; h: number; n: number } | null {
-  if (d.orientacion === "columnas" && c.h >= 110 && c.w / d.filas.length >= 44) { columnas(t, d, c); return null; }
+  if (d.orientacion === "columnas" && c.h >= (d.pedida ? 80 : 110) && c.w / d.filas.length >= 44) { columnas(t, d, c); return null; }
   const y0 = c.y + (d.encabezado ? 18 : 0), alto = c.h - (y0 - c.y);
   const r = repartirFilas(d.filas.length, alto, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
   if (r.resto && c.h < 130) { barrasResumen(t, d, c); return null; }

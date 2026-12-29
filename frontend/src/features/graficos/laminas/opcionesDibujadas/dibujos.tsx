@@ -96,6 +96,11 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
     horizontal: <>{R(4, 6, 46, 7, 1)}{R(4, 18, 26, 7, 2)}</>,
     vertical: <>{R(15, 4, 11, 26, 1)}{R(33, 14, 11, 16, 2)}</>,
   },
+  direccion_barras: {
+    auto: <>{R(4, 6, 24, 5, 1)}{R(4, 14, 15, 5, 2)}{R(36, 6, 8, 22, 1)}{R(48, 14, 8, 14, 2)}</>,
+    columnas: <>{R(8, 14, 10, 16, 2)}{R(25, 4, 10, 26, 1)}{R(42, 10, 10, 20, 2)}</>,
+    barras: <>{[4, 14, 24].map((y, i) => R(4, y, [44, 30, 18][i], 5, 1))}</>,
+  },
   direccion_escala: {
     auto: <>{[4, 14, 24].map((y, i) => [R(30 - [16, 10, 20][i], y, [16, 10, 20][i], 5, 2), R(30.6, y, [22, 26, 14][i], 5, 2)])}{L("M30 1 V31")}</>,
     negativo_positivo: <>{[4, 14, 24].map((y, i) => [R(30 - [16, 10, 20][i], y, [16, 10, 20][i], 5, 3), R(30.6, y, [22, 26, 14][i], 5, 1)])}{L("M30 1 V31")}</>,
@@ -192,7 +197,7 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
 const CORTOS: Readonly<Record<string, string>> = {
   "premisa_posicion.arriba": "Encima", "forma.auto": "Automática", "forma.barras": "Barras", "fallback_pocos.barras": "Barras",
   "tabla.auto": "Automática", "tabla.si": "Siempre", "tabla.no": "Sin tabla", "encuadre.datos": "Áreas con datos", "paleta_calor.likert": "Naranja a verde",
-  "disposicion.abajo": "Abajo", "series_en.auto": "Automático", "series_en.grupos": "Juntos", "series_en.columnas": "En columnas", "rotulo_niveles.auto": "Automático", "rotulo_niveles.si": "Dos niveles", "rotulo_niveles.no": "Un nivel", "orden_barras.manual": "A mano", "referencia_barra.pista": "Con fondo", "referencia_barra.eje": "Sin fondo", "realce.coral": "Puesto en coral", "tipo_rango.iqr": "50 % central", "p_barras_divergentes.estilo.resumen": "Sin información aparte",
+  "disposicion.abajo": "Abajo", "series_en.auto": "Automático", "series_en.grupos": "Juntos", "series_en.columnas": "En columnas", "direccion_barras.auto": "Automática", "direccion_barras.barras": "Horizontales", "rotulo_niveles.auto": "Automático", "rotulo_niveles.si": "Dos niveles", "rotulo_niveles.no": "Un nivel", "orden_barras.manual": "A mano", "referencia_barra.pista": "Con fondo", "referencia_barra.eje": "Sin fondo", "realce.coral": "Puesto en coral", "tipo_rango.iqr": "50 % central", "p_barras_divergentes.estilo.resumen": "Sin información aparte",
   "linea.promedio": "Promedio", "linea.total": "Total", "linea.valor": "Un valor", "base_en.auto": "Nota de la base", "base_en.leyenda": "Leyenda", "base_en.tabla": "Columnas",
   "orden.valor": "Por el primer grupo", "orden_por.primero": "Primer público", "orden_por.promedio": "Promedio", "orden.declarado": "Declarado", "orden.instrumento": "Instrumento", "orden_barras.instrumento": "Instrumento",
   "realce.insignias": "Puesto en azul", "realce.llave": "Llave", "realce.contorno": "Contorno", "realce.banda": "Tarjeta", "realce.filete": "Filete", "realce.ninguno": "Sin realce",

@@ -183,6 +183,11 @@
     # La receta puede correr el bloque hacia adentro (la corona centra las barras de abajo, p160).
     sang <- rb$sangria %||% 0; x <- x + sang; w <- w - 2 * sang
     n <- max(1L, length(espec$largos))
+    if (identical(.lam_direccion_pedida(espec), "columnas")) {   # las pide el analista; si no caben, barras (lamina_columnas_panel.R)
+      y_c <- y + (if (!is.null(pregunta) && nzchar(pregunta)) 0.3 else 0) + (if (con_pub) 0.26 else 0) + 0.05 + dy
+      col <- .lam_columnas_panel_geo(espec, x - sang, w + 2 * sang, y_c, fin)
+      if (!is.null(col)) return(col)
+    }
     # Ítems 18–19 (checklist-arte-vs-conta): con el estilo de la lámina, barras sobre el piso de panel y rótulo común.
     barras_p <- if (!is.null(estilo)) .lam_perfil_barras_geo(espec, x, y, w, h, dy, alto, receta, estilo, con_pub)
     if (isTRUE(barras_p$cabe)) return(barras_p)
@@ -302,8 +307,8 @@
   }
   if (identical(geo$tipo, "circular")) return(.lam_panel_circular(lz, espec, geo))
   if (identical(geo$tipo, "columnas")) {
-    .lam_columnas(lz, espec, x0 = geo$x0, ybase = geo$ybase, wv = geo$wv, hmax = geo$hmax)
-    return(invisible(geo$ybase + 0.42))
+    .lam_columnas(lz, espec, x0 = geo$x0, ybase = geo$ybase, wv = geo$wv, hmax = geo$hmax, wrot = geo$wrot, casos = geo$casos %||% TRUE)
+    return(invisible(geo$ybase + (geo$pie %||% 0.42)))
   }
   # `[["w"]]`: `$` completaría "w" con "wlab" en la geometría que no lo trae.
   yy <- .lam_likert_panel(lz, espec, x, geo$y0, geo[["w"]] %||% w, geo$filas, g = geo$g, fila = geo$fila, wlab = geo$wlab, size_lab = geo$size_lab,

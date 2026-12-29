@@ -129,6 +129,7 @@
   out <- .mq_barras(e$rotulos, e$valores, e$cifras, col, destacada, if (identical(forma, "columnas")) "columnas" else "barras",
                     tope = if (isTRUE(e$escala_completa %||% TRUE)) 1 else max(e$valores, na.rm = TRUE))
   if (identical(e$forma, "lollipop")) out$punto <- TRUE
+  if (identical(forma, "columnas") && identical(.lam_direccion_pedida(e), "columnas")) out$pedida <- TRUE   # las eligió el analista: también en un panel bajo
   out
 }
 

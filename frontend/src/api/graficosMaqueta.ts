@@ -20,7 +20,7 @@ export type DibujoDivergente = {
 /** `dentro`: la cifra va dentro de su barra si cabe. `aviso`: por qué la lámina no sigue la disposición elegida. */
 type EnBarras = { dentro?: boolean; aviso?: string };
 export type FilaBarra = { rotulo: string; v: number; cifra: string; color: string | null; destacada: boolean };
-export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; filas: FilaBarra[] } & EnBarras;
+export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; /** Columnas elegidas por el analista. */ pedida?: boolean; filas: FilaBarra[] } & EnBarras;
 export type DibujoTorta = { forma: "torta"; hueco: boolean; centro?: { cifra: string; rotulo: string }; partes: { rotulo: string; v: number; cifra: string; color: string }[] };
 /** Los colores de una tabla: por clave (un rótulo por color) o en una escala con sus cortes (uno más que colores). */
 export type LeyendaCalor = { titulo: string; escala: boolean; colores: string[]; rotulos: string[] };
@@ -112,7 +112,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       }, filas.length);
     case "barras":
       return conFilas({
-        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}), ...enBarras(r),
+        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}), ...(uno(r.pedida) === true ? { pedida: true } : {}), ...enBarras(r),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: Math.max(0, numero(f.v) ?? 0), cifra: texto(f.cifra), color: textoONulo(f.color), destacada: f.destacada === true })),
       }, filas.length);
     case "torta": {
