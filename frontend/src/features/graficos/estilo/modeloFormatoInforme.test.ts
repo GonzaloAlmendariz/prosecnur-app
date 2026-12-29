@@ -19,7 +19,7 @@ describe("formato del informe en el estilo del cliente", () => {
 
 describe("color del Top Two Box del informe", () => {
   it("sin elegir es el verde del estándar; elegido, viaja a presets.base y no cuenta como cambio de la portada", () => {
-    expect(colorTopTwoBoxDelInforme({})).toBe("#70AD47");
+    expect(colorTopTwoBoxDelInforme({})).toBe("#3B7A2A");
     const e = conFormatoInforme({}, "color_top_two_box", "#CA5651");
     expect(colorTopTwoBoxDelInforme(e)).toBe("#CA5651");
     expect(presetsConFormatoInforme({ base: {} }, e).base).toEqual({ color_top_two_box: "#CA5651" });

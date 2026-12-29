@@ -17,17 +17,14 @@
 
 #' Geometría común de las dos láminas de ranking
 #'
-#' La columna de rótulos mide lo que el rótulo más largo (a 12 pt) y la barra empieza después; con rótulos cortos la
-#' barra gana ancho y nunca empieza antes de 3.4 in ni después de la de la escala (5.2 in). Termina donde la escala.
+#' La barra empieza en el inicio común de los gráficos del informe, el de la escala (lamina_inicio.R), y termina donde ella.
 #' @keywords internal
 .lam_ranking_geo <- function(rotulos, caja = NULL) {
   if (!is.null(caja)) return(.lam_ranking_geo_caja(rotulos, caja))   # un panel de la lámina de dos gráficos (lamina_ranking_panel.R)
-  g_ <- .std_geom; lk <- .std_valor("ppt", "geometria", "likert")
+  g_ <- .std_geom; lk <- .std_geom("likert")
   ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der"); k <- length(rotulos)
   x_rot <- ml + 0.46; fin_barra <- lk$x_barra + lk$ancho_barra
-  w_rot_max <- lk$x_barra - 0.25 - x_rot
-  w_rot <- min(w_rot_max, max(.lam_ancho_tinta(rotulos, 12), 0) + 0.3)
-  x_barra <- max(3.4, x_rot + w_rot + 0.25)
+  x_barra <- lk$x_barra
   w_rot <- x_barra - 0.25 - x_rot
   y0 <- g_("zona_datos_y0") + 0.38; y1 <- g_("leyenda_y") - 0.18
   fl <- min(0.74, (y1 - y0) / max(1L, k))

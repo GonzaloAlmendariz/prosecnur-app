@@ -137,7 +137,7 @@
           .lam_caja(lz, ge$xb, s$y, lb, ge$g, espec$colores[[k]], nombre = paste0("cobertura:barra_", k), borde = NA)
         }
         .lam_cifra_barra(lz, s$t, ge$xb, lb, s$y + ge$g / 2 - ge$size_v / 144 - 0.06, 0.28, ge$size_v, if (is.finite(s$v)) suave else tenue,
-                         espec$colores[[k]], x_tope = ge$xb + ge$wb + ge$wv, w_fuera = ge$wv, nombre = "cobertura:valor")
+                         espec$colores[[k]], x_tope = ge$xb + ge$wb + ge$wv, w_fuera = ge$wv, nombre = "cobertura:valor", g = ge$g)
       }
       if (nzchar(f$texto_diferencia[i])) {
         dentro <- isTRUE(f$dentro[i])

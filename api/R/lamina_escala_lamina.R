@@ -28,16 +28,15 @@
   cb <- .lam_escala_columnas_box(espec, ex); sin_actor <- .lam_escala_sin_actor(premisas)
   un_tema <- isTRUE(encabezar) && length(premisas) == 1L && !sin_actor
   wp <- .lam_escala_ancho_prem(premisas); x_bar <- L$x_barra; w_bar <- cb$ancho_barra
-  if (sin_actor && !(isTRUE(encabezar) && length(premisas) == 1L)) {   # en un cruce la columna mide sus rótulos y la barra arranca ahí
+  a_barra <- FALSE
+  if (sin_actor && !(isTRUE(encabezar) && length(premisas) == 1L)) {   # la columna del inicio común, salvo la declarada o con tarjetas al lado
+    a_barra <- isTRUE(espec$premisas_son_grupos)   # en un cruce los rótulos son nombres cortos: van junto a su barra
     w2 <- .lam_escala_columna_premisa(premisas, wp, espec, auto = isTRUE(solo))
     x_bar <- x_bar - (wp - w2); w_bar <- w_bar + (wp - w2); wp <- w2
   }
   actores <- unlist(lapply(premisas, function(p) vapply(p$filas, function(fl) fl$actor, "")))
   w_act <- .lam_actor_ancho(actores, L$ancho_actor); x_act <- L$x_actor - (w_act - L$ancho_actor)   # crece hacia el enunciado, que ya le deja su tinta
-  if (un_tema) {   # el tema va arriba: los públicos usan el ancho desde el margen y la barra arranca tras el rótulo más ancho
-    x_act <- L$x_premisa; w_act <- max(1.3, max(.lam_ancho_tinta(actores, .std_pt("actor"), TRUE), 0) + 0.35)
-    w_bar <- w_bar + (x_bar - (L$x_premisa + w_act + 0.2)); x_bar <- L$x_premisa + w_act + 0.2
-  }
+  if (un_tema) { x_act <- L$x_premisa; w_act <- x_bar - 0.2 - x_act }   # el tema va arriba: los públicos usan todo el ancho hasta la barra, que no se mueve (lamina_inicio.R)
   # La afirmación que encabeza crece hacia arriba: con dos líneas, la segunda pisaba la cifra chica de la primera barra (2026-12-28).
   tema_w <- L$x_top_two_box - L$x_premisa - 0.2; tema_sobre <- if (un_tema) (max(1L, .lam_lineas_tinta(premisas[[1]]$texto %||% "", tema_w, .std_pt("enunciado"), !isFALSE(premisas[[1]]$negrita))) - 1L) * .std_pt("enunciado") * 1.2 / 72 else 0
   con_n <- isTRUE(espec$mostrar_respuestas); hay_chica <- con_n && .lam_base_chica(espec)
@@ -50,7 +49,7 @@
     hn = if (un_tema) 0 else .lam_premisa_alto(p, wp), nf = length(p$filas),
     chica = vapply(p$filas, function(fl) !is.null(fl$n) || .lam_tiene_peq(.lam_escala_seg(espec, fl$i), w_bar), TRUE),
     lab = max(vapply(p$filas, lado, 0))))
-  list(x_premisa = L$x_premisa, wp = wp, x_act = x_act, w_act = w_act, x_bar = x_bar, w_bar = w_bar, x_box = L$x_top_two_box, cb = cb,
+  list(a_barra = a_barra, x_premisa = L$x_premisa, wp = wp, x_act = x_act, w_act = w_act, x_bar = x_bar, w_bar = w_bar, x_box = L$x_top_two_box, cb = cb,
        un_tema = un_tema, tema_w = tema_w, tema_sobre = tema_sobre, con_n = con_n, hay_chica = hay_chica, lineas = lineas, temas = temas)
 }
 
@@ -186,9 +185,10 @@
         .lam_txt(lz, p$texto, x_txt, r$y_base - sobre - med$tema_sobre, med$tema_w, 0.3 + med$tema_sobre, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa")
     } else {
       w <- .lam_premisa_ancho_de(p, med$wp); hp <- .lam_alto_premisa_txt(p$texto, w, p$negrita); hn <- .lam_premisa_alto(p, med$wp)
-      .lam_txt(lz, p$texto, x_txt, t$y + (t$alto - hn) / 2, w, hp, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa",
+      lado <- if (isTRUE(med$a_barra)) "right" else "left"; x_p <- if (isTRUE(med$a_barra)) med$x_bar - 0.12 - w else x_txt
+      .lam_txt(lz, p$texto, x_p, t$y + (t$alto - hn) / 2, w, hp, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa", align = lado,
                anclaje = if (is.null(p$nota)) "ctr" else "t")   # si PowerPoint la escribe en menos líneas, sigue centrada en su barra
-      if (!is.null(p$nota)) .lam_txt(lz, p$nota, x_txt, t$y + (t$alto - hn) / 2 + hp - 0.04, med$wp, 0.26, .std_pt("n"), .std_color("texto_tenue"), nombre = "premisa:n")
+      if (!is.null(p$nota)) .lam_txt(lz, p$nota, if (isTRUE(med$a_barra)) med$x_bar - 0.12 - med$wp else x_txt, t$y + (t$alto - hn) / 2 + hp - 0.04, med$wp, 0.26, .std_pt("n"), .std_color("texto_tenue"), align = lado, nombre = "premisa:n")
     }
     for (j in seq_along(p$filas)) {
       fl <- p$filas[[j]]; yb <- t$barras[j]

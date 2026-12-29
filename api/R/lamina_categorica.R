@@ -53,6 +53,7 @@
   wcif <- max(0.8, max(.lam_ancho_txt(espec$cifras, size_cif, TRUE)) + 0.12)
   # En media lámina o menos, las cifras van en su columna a la derecha de la pista, que gana el ancho que esa columna no usa.
   afuera <- .lam_barras_cifra_afuera(w, pista, espec$cifra_junto); tinta_cif <- max(.lam_ancho_tinta(espec$cifras, size_cif, TRUE))
+  if (.lam_cifra_va_dentro()) wcif <- .LAM_BARRAS_ANCHO$sep_barra   # la cifra va dentro: la barra llega al borde del gráfico (lamina_inicio.R)
   if (afuera) wcif <- 0.12 + .std_comp("barra_pista", "aire_cifra") + tinta_cif + .LAM_CIFRA_MARGEN_CAJA / 2
   wbar <- w - wlab - wcif; yy <- y
   azul <- .std_color("azul"); tenue <- .std_color("tenue")
@@ -80,9 +81,9 @@
     # en dos líneas (CCSS 2026, B3). La columna, que decide el largo de las barras, no cambia. B8: si no cabe a la derecha
     # dentro del área, entra a la barra con contraste (lamina_referencia_barra.R).
     # Con riel, el tope es el fin del riel: la cifra que no cabe dentro de él entra a la barra (CCSS v7.33, «Mi madre» 96%).
-    x_tope <- if (pista && escala > 0) x + wlab + 0.12 + wbar / escala + .LAM_CIFRA_MARGEN_CAJA / 2 else x + w + .LAM_CIFRA_MARGEN_CAJA
+    x_tope <- if (pista && escala > 0) x + wlab + 0.12 + wbar / escala + (if (.lam_cifra_va_dentro()) 0 else .LAM_CIFRA_MARGEN_CAJA / 2) else x + w + .LAM_CIFRA_MARGEN_CAJA
     if (!afuera) .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
-                                  x_tope = x_tope, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
+                                  x_tope = x_tope, w_fuera = max(wcif, tinta_cif + 0.1) + .LAM_CIFRA_MARGEN_CAJA, g = g,
                                   bold = st$cifra_bold %||% TRUE, nombre = "cifra")
     yy <- yy + fila[k]
   }
@@ -110,14 +111,13 @@
   size <- (espec$tamanos %||% list())$rotulo_pt %||% .std_pt("rotulo_barra")
   uf <- .lam_uso_area_fila(n, yf - yt - .LAM_USO_AREA$reserva); fila <- uf$fila; g <- uf$g   # lamina_uso_area.R: crece hasta el tope
   nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)   # TXT-26: con jerarquía, la columna se mide en negrita
-  wlab <- min(6.3, max(1.4, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))
   ancho <- g_("ancho") - g_("margen_izq") - g_("margen_der")   # CCSS-8 (lamina_barras_ancho.R): columna acotada y bloque a lo ancho
   w_decl <- (espec$tamanos %||% list())$w_etiquetas   # `canvas_w_etiquetas`, fracción del ancho útil (v7.25, ítem 8)
-  r <- .lam_barras_ancho_rotulos(espec$rotulos, ancho, size, fila, nb, previa = wlab, declarada = if (is.null(w_decl)) NULL else w_decl * ancho,
+  r <- .lam_barras_ancho_rotulos(espec$rotulos, ancho, size, fila, nb, declarada = if (is.null(w_decl)) NULL else w_decl * ancho,
                                  fila_max = max(fila, .lam_uso_area_fila(n, yf - yt - .LAM_USO_AREA$reserva_min)$fila))
   wlab <- r$wlab; size <- r$size
   if (r$fila > fila) { fila <- r$fila; g <- min(.LAM_USO_AREA$barra_max, fila * 0.62) }   # las filas toman el aire del bloque para partir los rótulos
-  list(size = size, fila = fila, g = g, wlab = wlab, ancho_geo = .lam_barras_ancho_geo(espec, ancho, wlab, (espec$tamanos %||% list())$cifra_pt %||% size))
+  list(size = size, fila = fila, g = g, wlab = wlab, acotada = r$acotada, ancho_geo = .lam_barras_ancho_geo(espec, ancho, wlab, (espec$tamanos %||% list())$cifra_pt %||% size))
 }
 
 #' ¿En qué forma cabe la categórica? Columnas (lámina 68), barras (lámina 73) o ninguna (`NA`)

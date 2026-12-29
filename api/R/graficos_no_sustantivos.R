@@ -234,7 +234,7 @@
 #' El gris de «SIN INF» (`likert[5]`, #BFBFBF) casi no se distinguía del neutro de la escala (#D9D9D9) cuando ambos están en la
 #' misma barra (CCSS Perfil 2026, ccss-mazo, ronda R6). Decisión del loop, para revisión de Gonzalo.
 #' @keywords internal
-.graficos_no_sustantivo_color <- function() .std_color("texto_tenue")
+.graficos_no_sustantivo_color <- function() .std_color("no_sustantivo")
 
 #' ¿Qué opciones de una ESCALA no son sustantivas? (barra divergente y regla de las láminas de resumen)
 #'

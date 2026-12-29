@@ -4607,7 +4607,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   azul = "#081F5C",
   rojo = "#CA5651",
   verde = "#85BB85",
-  verde_top2 = "#70AD47",
+  verde_top2 = "#3B7A2A",
   amarillo = "#EFD25E",
   gris = "#BFBFBF",
   naranja = "#E4A34C",
@@ -4644,7 +4644,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     size_ejes         = 12,
     # La base de la lámina va a 10 pt, como en el recetario (ADR 0092, `.std_pt("base")`);
     # test-estandar-tokens.R falla si este literal se aparta del estándar.
-    size_nota_pie     = 10,
+    size_nota_pie     = 11,
     size_texto_barras = 4.92,
     slide_1_plot_height_cm = 14.00,
     slide_1_narrativo_plot_top_cm = 3.10,
@@ -4656,7 +4656,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     color_subtitulo   = .PULSO_PPT_COLORS$azul,
     color_leyenda     = .PULSO_PPT_COLORS$azul,
     color_ejes        = .PULSO_PPT_COLORS$azul,
-    color_nota_pie    = .PULSO_PPT_COLORS$azul,
+    color_nota_pie    = "#5A6480",   # texto secundario del estándar (2026-12-29)
 
     # UNA sola regla de negrita para todos los tipos de gráfico: lo que nombra
     # la lámina y lo que el lector va a citar. Título, subtítulo y las cifras
@@ -4673,7 +4673,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   ),
 
   barras_apiladas = list(
-    color_barra_extra        = "#70AD47",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
+    color_barra_extra        = "#3B7A2A",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
 
     canvas_w_etiquetas       = 0.18,
     canvas_w_buf_etq_bars    = 0.03,
@@ -4772,7 +4772,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     legend_gap_npc           = 0.012,
 
     color_texto_barras       = "white",
-    color_barra_extra        = "#70AD47",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
+    color_barra_extra        = "#3B7A2A",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
     # Mismo criterio que en apiladas: la columna extra de una multiapilada es
     # el Top 2 Box. `mostrar_barra_extra` lo enciende el plan con `top2box` o
     # el propio preset; el preset del indicador tiene que estar puesto para que

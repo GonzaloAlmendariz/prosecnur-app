@@ -11,7 +11,7 @@
   t <- trimws(as.character(titulo %||% "")[1])
   if (is.na(t) || !nzchar(t)) return(0)
   tp <- .lam_titulo_pt(t)
-  n <- .lam_lineas_tinta(t, 10.4, tp, TRUE)
+  n <- .lam_lineas_tinta(t, .lam_titulo_ancho(), tp, TRUE)
   fondo <- .std_valor("ppt", "geometria", "titulo_y") + 0.06 + 0.05 + n * tp * 1.2 / 72
   # Hasta tres líneas el título termina en el borde de la zona (1.67 contra 1.65 in) y ya convivía en el mazo aprobado:
   # se baja sólo lo que de verdad invade, más un respiro.
@@ -54,10 +54,10 @@
   yt <- .std_valor("ppt", "geometria", "titulo_y")
   t <- trimws(as.character(titulo %||% "")[1]); if (is.na(t)) t <- ""
   tp <- .lam_titulo_pt(t)
-  nt <- max(1L, .lam_lineas_tinta(t, 10.4, tp, TRUE))
+  nt <- max(1L, .lam_lineas_tinta(t, .lam_titulo_ancho(), tp, TRUE))
   s <- trimws(as.character(sub %||% "")[1])
   if (is.na(s) || !nzchar(s)) return(yt + 0.06 + 0.05 + nt * tp * 1.2 / 72)
-  ns <- max(1L, .lam_lineas_tinta(s, 10.4, .std_pt("subtitulo"), FALSE))
+  ns <- max(1L, .lam_lineas_tinta(s, .lam_titulo_ancho(), .std_pt("subtitulo"), FALSE))
   yt + 0.55 + (nt - 1L) * tp * 1.2 / 72 + 0.05 + ns * .std_pt("subtitulo") * 1.2 / 72 + .lam_subtitulo_aire(t, s)
 }
 
@@ -71,10 +71,10 @@
 .lam_subtitulo_aire <- function(titulo, sub) {
   s <- trimws(as.character(sub %||% "")[1]); if (is.na(s) || !nzchar(s)) return(0)
   t <- trimws(as.character(titulo %||% "")[1]); if (is.na(t)) t <- ""
-  n <- max(1L, .lam_lineas_tinta(t, 10.4, .lam_titulo_pt(t), TRUE))
+  n <- max(1L, .lam_lineas_tinta(t, .lam_titulo_ancho(), .lam_titulo_pt(t), TRUE))
   if (n >= 2L) return(0)
   yt <- .std_valor("ppt", "geometria", "titulo_y"); pt <- .std_pt("subtitulo")
-  fondo <- yt + 0.6 + max(1L, .lam_lineas_tinta(s, 10.4, pt, FALSE)) * pt * 1.2 / 72
+  fondo <- yt + 0.6 + max(1L, .lam_lineas_tinta(s, .lam_titulo_ancho(), pt, FALSE)) * pt * 1.2 / 72
   max(0, min(.std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0, .std_valor("ppt", "geometria", "zona_datos_y0") - fondo))
 }
 

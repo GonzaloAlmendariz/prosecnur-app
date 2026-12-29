@@ -58,7 +58,7 @@
   rot <- as.character(espec$filas$rotulo[filas])
   # A todo el ancho, las columnas de la lámina de escala (`ppt.geometria.likert`): el enunciado, la barra y el Top Two Box
   # quedan donde en ella, y dos escalas una sobre otra empiezan y terminan igual aunque una no lleve Top Two Box.
-  L <- .std_valor("ppt", "geometria", "likert"); wttb <- .std_geom("columna_top_two_box"); con_box <- !is.null(espec$box$unidades)
+  L <- .std_geom("likert"); wttb <- .std_geom("columna_top_two_box"); con_box <- !is.null(espec$box$unidades)
   hueco <- if (ancho) L$x_top_two_box + 0.75 - wttb / 2 - L$x_barra - L$ancho_barra else 0.1
   fija <- L$x_barra - x - 0.12
   wb <- function(wlab) if (ancho) L$ancho_barra else w - wlab - 0.12 - (if (con_box) wttb + hueco else 0)

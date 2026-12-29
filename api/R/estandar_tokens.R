@@ -123,6 +123,7 @@
   if (nombre %in% c("zona_datos_y1", "leyenda_y", "contenido_y1")) v <- v - getOption("prosecnur.lam_reserva_pie", 0)
   # Un panel a la derecha (las tarjetas de diferencias, ADR 0129) acorta el ancho del contenido: cada lámina nativa compone
   # su gráfico con su estándar en el ancho que queda. El folio y la nota leen la geometría cruda (`.std_valor`).
+  if (identical(nombre, "likert") && !is.null(x0 <- getOption("prosecnur.inicio_grafico_in"))) v <- .lam_inicio_likert(v, x0)   # el inicio que elige el informe (lamina_inicio.R)
   der <- .std_reserva_derecha()
   if (der > 0) v <- .std_geom_con_reserva(nombre, v, der)
   v
