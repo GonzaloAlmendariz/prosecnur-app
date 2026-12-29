@@ -4698,7 +4698,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     color_subtitulo   = .PULSO_PPT_COLORS$azul,
     color_leyenda     = .PULSO_PPT_COLORS$azul,
     color_ejes        = .PULSO_PPT_COLORS$azul,
-    color_nota_pie    = "#5A6480",   # texto secundario del estándar (2026-12-29)
+    color_nota_pie    = .PULSO_PPT_COLORS$azul,   # también es el color del texto de una lámina de conclusiones
 
     # UNA sola regla de negrita para todos los tipos de gráfico: lo que nombra
     # la lámina y lo que el lector va a citar. Título, subtítulo y las cifras

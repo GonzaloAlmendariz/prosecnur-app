@@ -138,7 +138,7 @@ test_that("en dos y en cuatro ranuras el contraste de tres grupos va nativo y el
   }
 })
 
-test_that("la base de la lámina con más de dos líneas sube sin salirse; con dos o menos, nada cambia", {
+test_that("la base de la lámina con más de dos líneas sube sin salirse; con una, nada cambia", {
   corta <- .lam_pie_caja("Base: 172", bold = TRUE)
   expect_equal(corta, list(y = .std_comp("pie", "base_y"), h = 0.4, size = as.numeric(.std_pt("base"))))
   larga <- .lam_pie_caja(strrep("Base: Segundo ciclo 139; Tercer ciclo 25; Cuarto ciclo 115. ", 6), bold = TRUE)

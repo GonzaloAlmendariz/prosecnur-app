@@ -194,6 +194,7 @@
     nb <- .std_negrita_forzada("categorias")   # O8a: con «todas en negrita» el rótulo se mide con su negrita
     size <- if (max(.lam_ancho_tinta(espec$rotulos, .std_pt("rotulo_categoria"), nb)) + 0.3 > tope) 11 else .std_pt("rotulo_categoria")
     wlab <- min(tope, max(rb$wlab %||% 1.2, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))
+    if (.lam_inicio_rige(x, w)) wlab <- .lam_inicio_columna(wlab, x, 0.12)$w   # a todo el ancho, uno sobre otro: el inicio común
     # Alto con la tinta medida: la estimación por carácter partía en dos «Secretario(a) académico(a)», que en la
     # lámina 193 del recetario cabe en una línea, y mandaba la cuadrícula entera a la ruta anterior.
     # Lo que debe caber en la fila es la tinta del rótulo (el cuadro menos sus 0.1 in de márgenes internos, que

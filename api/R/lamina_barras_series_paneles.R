@@ -84,8 +84,8 @@
     bajo <- any(nzchar(casos) & ultima + .lam_ancho_tinta(paste0("  ", casos), .std_pt("n"), FALSE) > wp)
     if (bajo) n_enc <- n_enc + 1L
     y_filas <- caja[2] + n_enc * P$nombre_pt * 1.2 / 72 + P$sobre_franja + P$franja + P$bajo_franja
-    fila <- min(P$fila_max, (caja[2] + caja[4] - y_filas) / K)
     alto_rot <- if (dos) m$alto + .std_comp("rotulo_niveles", "aire") else n * pt * 1.2 / 72 + ifelse(n > 1L, P$aire_lineas, 0)
+    fila <- min(max(P$fila_max, max(alto_rot) + P$aire_fila), (caja[2] + caja[4] - y_filas) / K)   # rótulos de tres líneas: la fila crece si hay alto
     if ((dos || max(n) <= 3L) && n_enc <= 3L && max(alto_rot) <= fila) {
       mejor <- list(cabe = TRUE, niveles = m, casos = casos, casos_bajo = bajo, pt = pt, txt = txt, n = n, wlab = wlab, wp = wp, enc = enc, n_enc = n_enc, fila = fila)
     }
@@ -109,6 +109,9 @@
   largo <- G$wp - G$w_aire; marcadas <- .lam_diferencia_filas(espec)   # lamina_lista_publicos.R
   if (!G$pista) for (i in seq(1L, K, 2L)) .lam_caja(lz, G$x0, G$y_filas + (i - 1) * G$fila, caja[3], G$fila, .std_comp("tabla_radar", "cebra"),
                                       nombre = "barras:cebra", borde = NA)
+  # Sobre el fondo gris, una línea fina entre filas lleva la vista del rótulo a sus barras.
+  if (G$pista) for (i in seq_len(K - 1L)) .lam_caja(lz, G$x0 + 0.1, G$y_filas + i * G$fila - 0.006, G$xp[S] + G$wp - G$x0 - 0.1, 0.012, .std_color("filete"),
+                                                    nombre = "barras:separador", borde = NA)
   h_enc <- G$n_enc * P$nombre_pt * 1.2 / 72
   for (j in seq_len(S)) {
     n <- length(strsplit(G$enc[j], "\n", fixed = TRUE)[[1]]) + isTRUE(G$casos_bajo); h <- n * P$nombre_pt * 1.2 / 72
