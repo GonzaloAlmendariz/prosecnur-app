@@ -39,6 +39,13 @@ test_that("dos gráficos con las mismas respuestas van en una lista, salvo que l
   expect_true(all(c("Docentes", "Egresados") %in% unlist(lapply(ba_textos(x[1]), trimws))) || all(vapply(c("Docentes", "Egresados"), grepl, TRUE, x = x[1])))
 })
 
+test_that("dos gráficos de la misma pregunta sin título se unen con el nombre de sus grupos, tomado del filtro", {
+  g <- function(q) p_barras_agrupadas("m", filtros = list(pub = q))
+  x <- ba_plan(p_slide_2_graficos(g("Docentes"), g("Egresados"), titulo = "Medios"))
+  t <- trimws(ba_textos(x[1])); expect_identical(sum(grepl("Correo", t)), 1L)
+  expect_true(all(c("Docentes", "Egresados") %in% t)); expect_true(any(grepl("Base: 50 y 50|Base: 50", t)))
+})
+
 test_that("las diferencias de 10 puntos o más se resaltan solo si se pide", {
   s <- preparar_barras_series(c("A", "B"), c("Docentes", "Egresados"), cbind(c(.60, .40), c(.45, .38)), cbind(c("60%", "40%"), c("45%", "38%")),
                               c(Docentes = "#123456", Egresados = "#654321"))
