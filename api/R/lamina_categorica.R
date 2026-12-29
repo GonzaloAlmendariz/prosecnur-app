@@ -58,13 +58,17 @@
   azul <- .std_color("azul"); tenue <- .std_color("tenue")
   cols <- .espec_colores_de(espec, et)   # ADR 0097: con paleta del usuario cada barra lleva su color (y no hay tenue)
   elegidas <- espec$resaltar %||% character(0)   # D1: las que el analista resalta mandan sobre «la mayor»
+  casos <- if (length(espec$n_rotulo) == length(et)) .lam_n_texto(espec$n_rotulo)   # los casos de cada público (lamina_rotulo_casos.R)
+  debajo <- !is.null(casos) && .lam_casos_debajo(espec$nombres, wlab, size, fila, .std_negrita_forzada("categorias"))
   for (k in seq_along(et)) {
     es_max <- if (length(elegidas)) et[k] %in% elegidas else isTRUE(espec$realce) && v[k] == max(v)
     st <- .lam_jer_estilo(espec, k, if (!is.null(cols) && !length(elegidas)) cols[k])   # TXT-26: temas y subtemas (lamina_barras_jerarquia.R)
     nb <- .std_negrita_forzada("categorias") || isTRUE(st$bold)
     h <- .lam_alto_tinta(et[k], wlab, size, nb)   # tinta medida: la estimación por carácter subía el rótulo de una línea
     wr <- .lam_barras_ancho_parejo(et[k], wlab, size, nb || isTRUE(es_max))   # las dos líneas, de largo parecido
-    .lam_txt(lz, et[k], x + wlab - wr, yy + (fila[k] - h) / 2, wr, h, size, st$color_rotulo %||% azul, bold = st$bold %||% es_max, align = "right", nombre = "rotulo")
+    if (debajo) { h <- .lam_alto_casos(espec$nombres[k], wlab, size, nb); wr <- max(.lam_barras_ancho_parejo(espec$nombres[k], wlab, size, nb), .lam_ancho_tinta(casos[k], .std_pt("n")) + 0.3) }
+    .lam_txt_casos(lz, if (is.null(casos)) et[k] else espec$nombres[k], casos[k], x + wlab - wr, yy + (fila[k] - h) / 2, wr, h, size, st$color_rotulo %||% azul,
+                   bold = st$bold %||% es_max, align = "right", nombre = "rotulo", debajo = debajo)
     yb <- yy + (fila[k] - g) / 2; bw <- if (escala > 0) wbar * v[k] / escala else 0
     fill <- st$fill %||% (if (isTRUE(espec[["residuales_gris"]]) && grepl(.CATEGORIAS_RESIDUALES, et[k], ignore.case = TRUE)) .graficos_no_sustantivo_color() else
       if (!is.null(cols) && !length(elegidas)) cols[k] else if ((isTRUE(espec$realce) || length(elegidas)) && !es_max) tenue else azul)

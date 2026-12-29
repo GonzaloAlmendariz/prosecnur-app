@@ -112,7 +112,8 @@ test_that("la lámina de un gráfico con tres públicos sale nativa: sub-filas, 
   expect_identical(lengths(regmatches(xml, gregexpr('name="puntos:tallo"', xml, fixed = TRUE))), 4L * 3L)   # su línea desde el eje
   expect_false(grepl('name="puntos:base"', xml, fixed = TRUE))                        # sin columna de base
   expect_false(grepl(">Base</a:t>", xml, fixed = TRUE))
-  expect_match(xml, "Docentes (115)", fixed = TRUE)
+  txt <- vapply(xml2::xml_find_all(xml2::read_xml(xml), "//a:p"), xml2::xml_text, "")
+  expect_true("Docentes (115)" %in% gsub("\u00a0", " ", txt))                            # el nombre y sus casos, cada uno con su letra (lamina_rotulo_casos.R)
   expect_match(xml, "Base: 115 docentes, 279 estudiantes y 85 administrativos", fixed = TRUE)
   expect_match(xml, "Las cifras son el porcentaje que eligió las dos respuestas más favorables de la escala (Top Two Box).", fixed = TRUE)
   expect_false(grepl("el grupo mayor menos el menor", xml, fixed = TRUE))   # quién menos quién, al analista (2026-11-10)

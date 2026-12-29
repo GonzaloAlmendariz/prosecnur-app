@@ -493,6 +493,8 @@ graficar_puntos_comparativos <- function(
     e <- preparar_categorica(paste0(as.character(df$.grupo), " (n = ", df$.n, ")"), df$.valor / 100,
                              .pulso_fmt_pct_half_up(df$.valor, decimales, escala = 1),
                              residuales_al_final = FALSE, sin_ceros = FALSE)
+    # La lámina y el Word escriben el nombre solo y los casos en letra secundaria (lamina_rotulo_casos.R).
+    e$nombres <- as.character(df$.grupo); e$n_rotulo <- df$.n
     e$nota <- nota_pie
     e$forma <- "lollipop"
     e

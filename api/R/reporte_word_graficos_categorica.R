@@ -54,7 +54,7 @@
   navy <- .std_word("colores", "titulos"); T <- .WORD_TINTA
   l <- .word_barras_rotulos(espec); p <- espec$largos * 100
   # Un rótulo que no entra en la columna común del capítulo se parte para entrar, si cabe en dos líneas (reporte_word_eje_comun.R).
-  if (.word_rotulo_in(l, .word_barras_pt()) > .WORD_ROTULO_CORTO_IN) l <- .word_rotulos_a_columna(espec$rotulos, .word_barras_pt()) %||% l
+  if (.word_rotulo_in(l, .word_barras_pt()) > .WORD_ROTULO_CORTO_IN) l <- .word_barras_con_casos(espec, .word_rotulos_a_columna(.word_barras_nombres(espec), .word_barras_pt())) %||% l
   resid <- grepl(.CATEGORIAS_RESIDUALES, espec$rotulos, ignore.case = TRUE)
   gris <- resid & isTRUE(espec[["residuales_gris"]])   # gris sólo si el analista lo pide; el lugar y el «mayor» siguen usando `resid`
   ps <- .word_posiciones(l); mx <- which.max(ifelse(resid, -1, p))
@@ -77,8 +77,7 @@
     ggplot2::geom_rect(ggplot2::aes(xmin = 0, xmax = .data$pd, ymin = .data$y - 0.32, ymax = .data$y + 0.32, fill = .data$col)) + ggplot2::scale_fill_identity() +
     ggplot2::geom_text(ggplot2::aes(x = .data$x_et, y = .data$y, label = .data$et, hjust = .data$hj_et, colour = .data$col_et), size = .word_pt(9, "cifra"), fontface = .word_cara("cifras"), family = "Arial") +
     ggplot2::scale_colour_identity() +
-    ggplot2::geom_text(ggplot2::aes(x = -esc * 0.02, y = .data$y, label = .data$l, fontface = .word_cara("categorias", .data$negrita)), hjust = 1, size = .word_pt(9, "rotulo"),
-                       colour = navy, family = "Arial", lineheight = 0.9) +
+    .word_barras_capa_rotulos(espec, d, -esc * 0.02, navy) +
     # Rótulo corto: la columna común del capítulo, como las escalas (reporte_word_eje_comun.R).
     ggplot2::scale_x_continuous(limits = c(.word_xmin(l, .word_barras_pt(), esc, ancho_in = col_in), esc), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(limits = c(if (marcas) -0.1 else 0.4, ps$tot + 0.6), expand = c(0, 0)) + .word_tema()
@@ -89,6 +88,21 @@
                                          colour = .std_color("texto_tenue"), family = "Arial")
   attr(g, "filas") <- ps$tot
   .word_fijar_alto_por_grosor(g, 0.64)   # N25: grosor común; el eje y incluye las marcas
+}
+
+#' Los rótulos de las barras del Word; los casos de cada público, si los trae, debajo del nombre en letra secundaria
+#' (lamina_rotulo_casos.R)
+#' @keywords internal
+.word_barras_capa_rotulos <- function(espec, d, x, navy) {
+  texto <- function(datos, ...) ggplot2::geom_text(ggplot2::aes(x = x, y = .data$y, label = .data$l, fontface = .word_cara("categorias", .data$negrita)), data = datos,
+                                                   hjust = 1, size = .word_pt(9, "rotulo"), colour = navy, family = "Arial", lineheight = 0.9, ...)
+  if (is.null(espec$n_rotulo)) return(texto(d))
+  # El nombre termina donde empiezan los casos: con un nombre de dos líneas, ese borde baja media línea (0.34 por línea, `.word_posiciones`).
+  d$casos <- sub("^.*\n", "", d$l); d$l <- sub("\n[^\n]*$", "", d$l)
+  d$y <- d$y - 0.17 * lengths(regmatches(d$l, gregexpr("\n", d$l, fixed = TRUE)))
+  list(texto(d, vjust = -0.05),
+       ggplot2::geom_text(ggplot2::aes(x = x, y = .data$y, label = .data$casos), data = d, hjust = 1, vjust = 1.25, size = .word_pt(8, "rotulo"), fontface = "italic",
+                          colour = .std_color("texto_suave"), family = "Arial"))
 }
 
 #' Dicotomía de la lámina (PPT): la barra parte el total y las dos cifras grandes encima (`g_sino()` moderna)
