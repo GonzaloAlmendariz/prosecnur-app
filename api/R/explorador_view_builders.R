@@ -62,7 +62,7 @@
     if (!length(vals)) next
     if (tipo == "sm") {
       # OR sobre columnas dummy: si alguna dummy de la opción está en 1.
-      var_esc <- gsub("([\\W])", "\\\\\\1", var)
+      var_esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
       mask_any <- rep(FALSE, nrow(data))
       for (v in vals) {
         matched_dummy <- FALSE
@@ -391,7 +391,7 @@
 # XLSForm genera columnas dummy por opción: `<var>.<opcion>` o `<var>/<opcion>`.
 # Cuenta 1s en cada dummy y retorna % sobre el N de la tabla.
 .explorar_tab_frec_sm <- function(df, var, instrumento) {
-  var_esc <- gsub("([\\W])", "\\\\\\1", as.character(var)[1])
+  var_esc <- gsub("([\\W])", "\\\\\\1", as.character(var)[1], perl = TRUE)
   dummy_cols <- grep(paste0("^", var_esc, "[/\\.]"), names(df), value = TRUE)
   n_total <- nrow(df)
   map_lab <- .explorar_map_choices(var, instrumento) %||% list()
@@ -586,7 +586,7 @@
                                subtitle = "No existe en la base",
                                severidad = "warn")))
     }
-    var_esc <- gsub("([\\W])", "\\\\\\1", as.character(var)[1])
+    var_esc <- gsub("([\\W])", "\\\\\\1", as.character(var)[1], perl = TRUE)
     dummy_cols <- grep(paste0("^", var_esc, "[/\\.]"), names(df), value = TRUE)
     n_total <- nrow(df)
     if (length(dummy_cols)) {
@@ -1004,7 +1004,7 @@
 
   # Excluir columnas dummy de SM, meta-columnas técnicas y etiquetas.
   dummy_patterns <- if (length(sm_madres)) {
-    paste0("^(", paste(gsub("([\\W])", "\\\\\\1", sm_madres), collapse = "|"), ")[/\\.]")
+    paste0("^(", paste(gsub("([\\W])", "\\\\\\1", sm_madres, perl = TRUE), collapse = "|"), ")[/\\.]")
   } else NULL
   excluir <- c("meta", "start", "end", "today", "deviceid", "_uuid",
                 "_submission_time", "_id", "_submitted_by", "_index",
@@ -1028,7 +1028,7 @@
     # Contar válidos/nulos. Para SM, usar la 1ra columna dummy como proxy.
     col_name <- v
     if (tipo == "sm" && !(v %in% nombres_df)) {
-      v_esc <- gsub("([\\W])", "\\\\\\1", v)
+      v_esc <- gsub("([\\W])", "\\\\\\1", v, perl = TRUE)
       dcols <- grep(paste0("^", v_esc, "[/\\.]"), nombres_df, value = TRUE)
       col_name <- dcols[1] %||% v
     }
@@ -1244,7 +1244,7 @@ build_view_bivariado <- function(data, var_x, var_y, instrumento, filtros = NULL
     x_levels <- x_levels[x_levels %in% xv_lab]
     # Para cada opción SM (fila de tab_sm) armamos una barra apilada
     # por x_levels.
-    var_esc <- gsub("([\\W])", "\\\\\\1", var_y)
+    var_esc <- gsub("([\\W])", "\\\\\\1", var_y, perl = TRUE)
     traces <- list()
     # Trace por x_level (color por categoría de var_x) — cada trace tiene
     # y=opciones SM, x=proporción que marcó esa opción en ese x_level.

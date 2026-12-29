@@ -243,7 +243,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   // Excluir respuestas y Corte usan las categorías de la pregunta; Excluir grupos, las de la variable de grupo.
   const grupoVar = variableQueExcluye(valor.graficador, args);
   const categoriasDe = (name: string): CategoriasFila | undefined => {
-    if (name === "excluir_opciones" || name === "corte" || name === "series" || name === "segmentos_total") {
+    if (name === "excluir_opciones" || name === "opciones_otra_lamina" || name === "corte" || name === "series" || name === "segmentos_total") {
       // Varias preguntas de la misma escala (radar, divergentes): las categorías de la primera, que todas comparten.
       // Con temas por público (objeto, no lista) o con `base$*` (panorama, ADR 0134) no hay una sola lista: queda el texto.
       const primera = !variable && Array.isArray(args.vars) && typeof args.vars[0] === "string" && !args.vars[0].endsWith("$*") ? args.vars[0] : "";

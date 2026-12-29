@@ -1265,6 +1265,10 @@
            default = TRUE, descripcion = "Dibuja las barras en el orden contrario."),   # O7c: formal del constructor desde 383c1fe2b
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+      # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
+      list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
+           via_overrides = TRUE,
+           descripcion = "No se dibujan aquí y siguen en el total de la pregunta. Sirve para repartir una pregunta larga en varias láminas."),
       # C40: `max_categorias`, `agrupar_resto_en_otros` y `etiqueta_otros` son formales de `p_barras_agrupadas()` (antes
       # se caían en `.clean_rebuild_args` y la tarjeta prometía un recorte que la lámina no hacía). Defaults = los de la
       # casa (`.PRESETS_DEFAULT_PULSO$barras_agrupadas`).
@@ -1377,6 +1381,10 @@
            descripcion = "Una barra gris hasta el 100 % detrás de cada barra, o la barra sola con un eje abajo. Sin elegir, sigue la barra de fondo del informe (Formato)."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+      # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
+      list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
+           via_overrides = TRUE,
+           descripcion = "No se dibujan aquí y siguen en el total de la pregunta. Sirve para repartir una pregunta larga en varias láminas."),
       list(name = "max_categorias", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
            default = 10, min = 1, max = 10, step = 1,
            descripcion = "Este motor está pensado para gráficos pequeños y legibles. Para más categorías conviene usar barras agrupadas."),
