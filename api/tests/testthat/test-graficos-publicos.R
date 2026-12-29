@@ -154,3 +154,16 @@ test_that("la nota de base suma los grupos de una misma base", {
   expect_length(p, 3L)
   expect_identical(.gn_nota_base(p), "Base: 200 estudiantes y 80 docentes.")
 })
+
+test_that("la maqueta de Láminas dibuja los ocho con las cifras de su especificación", {
+  ocho <- .pub_ocho()
+  for (g in names(ocho)) {
+    a <- ocho[[g]]
+    ctx <- list(slide = list(id = "s1", tipo = "p_slide_1_grafico", payload = list(titulo = "T", grafico = list(graficador = g, args = a))), icon_registry = NULL,
+                data_sources = .pub_datos(), inst_sources = .pub_insts(), presets_json = NULL, paletas = list(), template_pptx = NULL,
+                template_id = NULL, opciones_motor = list(), auto_otros_slides = FALSE, folio = 1L)
+    d <- suppressMessages(.maqueta_cifras_lamina(ctx))$graficos$grafico
+    expect_true(d$forma %in% c("calor", "paneles", "barras", "escala"), info = paste(g, d$forma))
+    expect_gte(length(d$filas), 2L)
+  }
+})

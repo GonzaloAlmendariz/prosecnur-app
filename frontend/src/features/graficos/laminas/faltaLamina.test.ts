@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
 import { FALTAN_GRUPOS } from "./brecha/modeloBrechaGrupos";
-import { FALTA_INDICADOR, faltaEnLamina } from "./faltaLamina";
+import { FALTAN_TIPOS, FALTA_INDICADOR, faltaEnLamina } from "./faltaLamina";
 
 const conGrafico = (graficador: string, args: Record<string, unknown>): Slide => ({
   id: "s1", tipo: "p_slide_1_grafico", payload: { titulo: "", grafico: { graficador, args } },
@@ -22,6 +22,13 @@ describe("lo que le falta a una lámina", () => {
     expect(faltaEnLamina(conGrafico("p_panorama", { corte: ["4", "5"] }))).toBeNull();
     expect(faltaEnLamina(conGrafico("p_barras_divergentes", {}))).toBeNull();
     expect(faltaEnLamina({ id: "p", tipo: "p_slide_portada", payload: { titulo: "Informe" } })).toBeNull();
+  });
+
+  it("la combinación de respuestas pide sus tipos después de la pregunta", () => {
+    expect(faltaEnLamina(conGrafico("p_tipos_respuesta", { vars: ["fuentes"] }))).toBe(FALTAN_TIPOS);
+    expect(faltaEnLamina(conGrafico("p_tipos_respuesta", { vars: ["fuentes"], grupos: [{ rotulo: "A", codigos: [] }] }))).toBe(FALTAN_TIPOS);
+    expect(faltaEnLamina(conGrafico("p_tipos_respuesta", { vars: ["fuentes"], grupos: [{ rotulo: "A", codigos: ["1"] }] }))).toBeNull();
+    expect(faltaEnLamina(conGrafico("p_tipos_respuesta", {}))).toBeNull();
   });
 
   it("R5-2: sin indicador, el contraste, el panorama y las fortalezas lo piden (el motor no los dibuja sin `corte`)", () => {

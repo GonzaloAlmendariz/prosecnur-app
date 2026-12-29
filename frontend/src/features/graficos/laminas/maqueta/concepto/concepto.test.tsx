@@ -261,6 +261,7 @@ describe("textos de la maqueta", () => {
   });
   it("dice por qué no hay cifras, salvo cuando ya se pide la pregunta", () => {
     expect(avisoSinCifras({ forma: "sin_datos" }, false)).toEqual(["Sin respuestas para graficar"]);
+    expect(avisoSinCifras({ forma: "sin_datos" }, false, "Falta X.")).toEqual(["Falta X."]);
     expect(avisoSinCifras({ forma: "error" }, false)).toEqual(["No se pudieron calcular las cifras"]);
     expect(avisoSinCifras({ forma: "sin_datos" }, true)).toEqual([]);
     expect(avisoSinCifras({ forma: "sin_dibujo" }, false)).toEqual([]);

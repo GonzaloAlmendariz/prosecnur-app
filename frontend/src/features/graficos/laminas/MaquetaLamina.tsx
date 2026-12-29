@@ -25,6 +25,7 @@ import { nombreGraficoEnFicha, nombreTipoEnFicha } from "./maqueta/nombreEnFicha
 import { FichaRanura } from "./maqueta/FichaRanura";
 import { ConceptoRanura } from "./maqueta/concepto/ConceptoRanura";
 import { tieneDibujo } from "./maqueta/concepto/escenaConcepto";
+import { faltaEnGrafico } from "./faltaLamina";
 import { avisoSinCifras, dibujaLaCaja, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
 import { useAnchoHoja } from "./maqueta/concepto/useAnchoHoja";
 import { usePublicarDibujos } from "./editorGrafico/graficoEnEdicion";
@@ -267,7 +268,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         const retirada = r.graficador ? fichaRetirado(r.graficador, registry) : null;
         const ficha = retirada
           ? { ...conDependencia, tipo: retirada.titulo_humano, preguntas: [], publicos: [], leyendas: [], ajustes: [], faltaPregunta: false, avisos: ["Tipo retirado: sale en blanco"], retirada: true }
-          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !(a.startsWith("Sale en ") || (a === TTB_SIN_RESPUESTAS && dibujaLaCaja(cifra.dibujo)))), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta)] };
+          : { ...conDependencia, avisos: [...conDependencia.avisos.filter((a) => !cifra || !(a.startsWith("Sale en ") || (a === TTB_SIN_RESPUESTAS && dibujaLaCaja(cifra.dibujo)))), ...(avisoLaminas && !pieLibre && i === 0 ? [avisoLaminas] : []), ...avisoSinCifras(cifra?.dibujo, conDependencia.faltaPregunta, r.graficador ? faltaEnGrafico({ graficador: r.graficador, args: r.args ?? {} }) : null)] };
         // El dibujo conceptual con las cifras, o sus pistas mientras llegan. Sin gráfico, sin pregunta, retirado o sin dibujo
         // propio, la ficha del tipo.
         const dibujo = cifra?.dibujo ?? null;

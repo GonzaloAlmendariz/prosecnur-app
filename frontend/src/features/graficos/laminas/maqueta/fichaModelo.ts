@@ -317,7 +317,7 @@ function fichaBase(r: RanuraMaqueta, nombreTipo: string | null, conteos?: readon
   if (!r.graficador) return { ...base, tipo: "Elegir gráfico", vacia: true, faltaPregunta: false, preguntas: [], publicos: [], leyendas: [], ajustes: [], avisos: [] };
   const tipoNombre = nombreTipo ?? "Gráfico";
   // La cobertura sin públicos elegidos compara los de todo el estudio: no le falta ninguna pregunta.
-  if (!r.preguntas.length) return { ...base, tipo: tipoNombre, vacia: false, faltaPregunta: r.graficador !== "p_cobertura", preguntas: [], publicos: [], leyendas: [], ajustes: [], avisos: [] };
+  if (!r.preguntas.length) return { ...base, tipo: tipoNombre, vacia: false, faltaPregunta: r.graficador !== "p_cobertura" && r.graficador !== "p_casos_publico", preguntas: [], publicos: [], leyendas: [], ajustes: [], avisos: [] };
 
   if (!BARRAS.has(r.graficador)) {
     // Los demás tipos: su glifo, sus preguntas, sus públicos y, si pintan por categoría, su escala.

@@ -362,19 +362,19 @@
   }))
 }
 
-#' Barras por público, por tipo, por tramos y casos
+#' Opciones por público, por tipo, por tramos y casos
 #' @keywords internal
 .mq_gn_barras <- function(e, el = NULL) {
   F <- e$filas; tema <- if (!is.null(e$secciones)) e$secciones$titulo[F$seccion] else rep("", nrow(F))
   rot <- ifelse(nzchar(F$rotulo), F$rotulo, tema)
-  P <- length(e$valores); derecha <- if (length(e$derecha)) e$derecha[[1]]$textos
+  P <- length(e$tramos); derecha <- if (length(e$derecha)) e$derecha[[1]]$textos
   if (P > 1L) {
-    V <- vapply(e$valores, function(m) as.numeric(m[, 1]), numeric(nrow(F))); V <- matrix(V, nrow = nrow(F))
+    V <- vapply(e$tramos, function(m) as.numeric(m[, 1]), numeric(nrow(F))); V <- matrix(V, nrow = nrow(F))
     C <- ifelse(is.finite(V), .gn_pct(V), "")
     return(list(forma = "paneles", columnas = .mq_l(.mq_t(e$paneles$rotulo)),
                 filas = lapply(seq_along(rot), function(i) list(rotulo = .mq_t(rot[i]), v = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(C[i, ])))))
   }
-  V <- e$valores[[1]]
+  V <- e$tramos[[1]]
   if (ncol(V) == 1L) return(.mq_barras(rot, V[, 1], derecha %||% .gn_pct(V[, 1])))
   V[!is.finite(V)] <- 0
   list(forma = "escala",
