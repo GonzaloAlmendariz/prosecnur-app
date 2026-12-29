@@ -303,6 +303,7 @@
 #' @param max_categorias Número máximo de categorías visibles. Si se define y
 #'   hay más categorías, conserva las principales y agrega el resto en `"Otros"`
 #'   solo para el gráfico.
+#' @param opciones_visibles Rótulos que nunca pasan a "Otros" aunque su frecuencia sea baja.
 #' @param agrupar_resto_en_otros Si `TRUE`, agrupa las categorías excedentes
 #'   cuando `max_categorias` aplica.
 #' @param etiqueta_otros Etiqueta usada para el grupo agregado del resto.
@@ -478,6 +479,7 @@ graficar_barras_agrupadas <- function(
 	    orden_categorias_manual   = NULL,
 	    max_categorias            = NULL,
 	    agrupar_resto_en_otros    = TRUE,
+	    opciones_visibles         = NULL,
 	    etiqueta_otros            = "Otros",
 	    otros_al_final            = TRUE,
 	    invertir_leyenda          = FALSE,
@@ -802,8 +804,7 @@ graficar_barras_agrupadas <- function(
 	    keep_n <- max(0L, max_categorias_eff - length(idx_final_protegido) - 1L)
 	    idx_keep <- integer(0)
 	    if (length(idx_no_final) && keep_n > 0L) {
-	      idx_ord <- idx_no_final[order(-totales_cat[idx_no_final], seq_along(idx_no_final))]
-	      idx_keep <- head(idx_ord, keep_n)
+	      idx_keep <- .otros_se_quedan(idx_no_final, totales_cat, cat_vals, keep_n, opciones_visibles)
 	    }
 
 	    idx_resto <- setdiff(seq_len(nrow(df)), c(idx_keep, idx_final_protegido))

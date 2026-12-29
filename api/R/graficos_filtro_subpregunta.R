@@ -172,6 +172,10 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
           else if (identical(gf, "torta")) p_pie(var = el$filtro, filtros = el$filtros, overrides = ov)
           else if (identical(gf, "dona")) p_donut(var = el$filtro, filtros = el$filtros, overrides = ov)
           else p_barras_agrupadas(var = el$filtro, filtros = el$filtros, overrides = ov)
+  # La respuesta que habilita conserva su barra aunque el gráfico agrupe las menos frecuentes en "Otros": de ella sale la llave.
+  if (identical(el_f$.element_type, "barras_agrupadas")) {
+    el_f$overrides <- utils::modifyList(el_f$overrides %||% list(), list(opciones_visibles = unique(c(el$habilita, el$habilita2, niveles$label[niveles$code %in% codigos]))))
+  }
   # Un filtro propio del dependiente manda sobre el de la lámina.
   filtros_sub <- el$filtros[setdiff(names(el$filtros), names(el$dependiente$filtros))] %||% list()
   filtros_sub[[ctx_f$var]] <- codigos
@@ -225,6 +229,12 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
                                           .fsub_enunciado(ctx_f), length(espec_f$rotulos))))
     p_f <- rend(p_barras_agrupadas(var = el$filtro, filtros = el$filtros, overrides = ov)); espec_f <- attr(p_f, "pulso_espec")
   }
+  # Una escala de una sola barra como filtro: sus respuestas van en barras, una por respuesta, para que la llave salga de las
+  # que habilitan. En la barra apilada no hay de dónde sacarla y salía de media altura del gráfico (2026-12-29).
+  if (identical(espec_f$tipo, "escala") && NROW(espec_f$filas) == 1L) {
+    .pulso_aviso(.aviso_en_lamina(sprintf("\"%s\" se dibuja con una barra por respuesta: así la llave sale de las que habilitan la subpregunta.", .fsub_enunciado(ctx_f))))
+    p_f <- rend(p_barras_agrupadas(var = el$filtro, filtros = pz$el_f$filtros %||% list())); espec_f <- attr(p_f, "pulso_espec")
+  }
   # Ruta anterior (si la lámina nativa no cabe o falta una espec): los dos gráficos lado a lado o uno sobre otro.
   p <- cowplot::plot_grid(p_f, p_s, nrow = if (identical(el$disposicion, "abajo")) 2L else 1L)
   # Los títulos de cada lado: el del gráfico si el analista lo escribió; si no, el enunciado de su pregunta.
@@ -248,7 +258,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     habilitadas <- niveles$label[niveles$code %in% codigos]
     attr(p, "pulso_espec") <- list(
       version = "filtro_sub/1", tipo = "filtro_sub", filtro = espec_f, sub = espec_s,
-      habilita = intersect(espec_f$rotulos %||% character(0), habilitadas),
+      habilita = if (any(espec_f$rotulos %in% habilitadas)) intersect(espec_f$rotulos, habilitadas) else habilitadas,
       disposicion = el$disposicion, frase = el$frase, rotulo = el$rotulo, mostrar_respuestas = isTRUE(ov$mostrar_respuestas),
       pregunta_filtro = titulo_de(el$independiente %||% list(), ctx_f), pregunta_sub = titulo_de(el$dependiente %||% list(), ctx_s),
       plot_filtro = p_f, plot_sub = p_s,
