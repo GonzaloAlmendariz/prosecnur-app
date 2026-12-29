@@ -254,3 +254,26 @@ test_that("las líneas por nivel llevan la franja del total y las cifras de cada
   expect_identical(unlist(r$partes[[2]]$dibujo$series[[1]]$cifras), c("81%", ""))
   e$total <- NULL; expect_identical(.maqueta_dibujo(e)$forma, "serie")
 })
+
+test_that("las barras de varios grupos llegan como las reparte la lámina: juntas o en columnas con sus casos", {
+  skip_if_not_installed("ggplot2")
+  pide <- function(en) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(titulo = "A", grafico = list(graficador = "p_barras_agrupadas",
+    args = list(var = "s1", cruces = "sexo", overrides = list(series_en = en)))), "p_slide_1_grafico")))$graficos$grafico
+  g <- pide("grupos"); expect_identical(g$forma, "grupos"); expect_true(g$dentro); expect_gt(g$inicio, 0.2); expect_lt(g$inicio, 0.6)
+  p <- pide("columnas"); expect_identical(p$forma, "paneles")
+  expect_length(p$colores, 2L); expect_identical(unlist(p$casos), c("N = 60", "N = 40"))
+  # Las 30 personas de "4" son hombres: entre las mujeres dice 0 %.
+  cuatro <- Filter(function(f) f$rotulo == "4", p$filas)[[1]]
+  expect_identical(unlist(cuatro$cifras), c("0%", "75%")); expect_false(cuatro$tenue)
+})
+
+test_that("dos gráficos que van en una sola lista llegan así a la maqueta", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  g <- function(q, t) list(graficador = "p_barras_agrupadas", args = list(var = "s1", titulo = t, filtros = list(sexo = q)))
+  pide <- function(meta = NULL) { x <- .maq_ctx(list(titulo = "A", izquierda = g("1", "Mujeres"), derecha = g("2", "Hombres")))
+    x$data_sources$base$sexo <- rep(c("1", "1", "2"), length.out = 100L)   # los dos grupos eligieron las mismas respuestas
+    x$slide$payload$meta <- meta; suppressMessages(.maqueta_composicion(x)) }
+  l <- pide()$lista
+  expect_identical(l$forma, "paneles"); expect_identical(unlist(l$columnas), c("Mujeres", "Hombres")); expect_identical(unlist(l$casos), c("N = 67", "N = 33"))
+  expect_true(is.na(pide(list(lista_unica = FALSE))$lista))
+})

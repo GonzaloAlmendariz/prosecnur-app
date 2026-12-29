@@ -38,15 +38,26 @@
 
 #' Rótulos de las barras categóricas del Word, partidos como los dibuja `.word_g_barras()`
 #'
-#' Con los casos de cada público (`n_rotulo`), ellos van en la última línea.
+#' Los casos de cada público (`n_rotulo`) o la explicación de un rótulo en dos niveles (lamina_rotulo_niveles.R) van debajo.
 #' @keywords internal
 .word_barras_rotulos <- function(espec) .word_barras_con_casos(espec, .word_envolver_holgado(.word_barras_nombres(espec), 40))
 
 #' @keywords internal
-.word_barras_nombres <- function(espec) if (is.null(espec$n_rotulo)) espec$rotulos else espec$nombres
+.word_barras_nombres <- function(espec) if (!is.null(espec$n_rotulo)) espec$nombres else .lam_niveles_de(espec)$nombre %||% espec$rotulos
+
+#' Lo que va bajo el nombre de cada barra, vacío donde no lleva nada; `NULL` si ninguna lleva
+#' @keywords internal
+.word_barras_debajo <- function(espec) {
+  if (!is.null(espec$n_rotulo)) return(.lam_n_texto(espec$n_rotulo))
+  nota <- .lam_niveles_de(espec)$nota
+  if (!is.null(nota)) .word_envolver_holgado(nota, 44)
+}
 
 #' @keywords internal
-.word_barras_con_casos <- function(espec, l) if (is.null(espec$n_rotulo) || is.null(l)) l else paste0(l, "\n", .lam_n_texto(espec$n_rotulo))
+.word_barras_con_casos <- function(espec, l) {
+  debajo <- .word_barras_debajo(espec); if (is.null(debajo) || is.null(l)) return(l)
+  ifelse(nzchar(debajo), paste0(l, "\n", debajo), l)
+}
 
 #' Punto de los rótulos de las barras categóricas del Word
 #' @keywords internal

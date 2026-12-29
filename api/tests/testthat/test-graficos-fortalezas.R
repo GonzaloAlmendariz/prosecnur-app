@@ -29,8 +29,8 @@ test_that("la especificación reparte por la cifra: las n más altas a la izquie
   # A y C se leen 50: desempata el instrumento (A primero); D es la más baja y va arriba.
   expect_identical(e$columnas[[2]]$rotulos, c("D", "A", "C"))
   expect_identical(e$columnas[[2]]$cifras, c("12%", "50%", "50%"))
-  # Los tonos son los del estándar: el verde del Top Two Box y el naranja de la paleta Likert, sin semáforo.
-  expect_identical(e$columnas[[1]]$color, .std_color("verde_top_two_box"))
+  # Los tonos son los extremos de la paleta Likert del estándar, sin semáforo. El verde oscuro del Top Two Box es solo para su cifra.
+  expect_identical(e$columnas[[1]]$color, unname(.std_paleta("likert"))[4])
   expect_identical(e$columnas[[2]]$color, unname(.std_paleta("likert"))[1])
   expect_false(any(c(e$columnas[[1]]$color, e$columnas[[2]]$color) %in% unlist(.std_valor("ppt", "paletas", "semaforo")[c("rojo", "ambar", "verde")])))
 })

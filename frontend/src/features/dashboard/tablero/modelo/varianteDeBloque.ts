@@ -36,7 +36,7 @@ export const VARIANTES_DEL_TIPO: Readonly<Partial<Record<TipoBloque, readonly Va
 
 export const NOMBRE_DE_VARIANTE: Readonly<Record<Variante, string>> = {
   torta: "Torta",
-  lollipop: "Lollipop",
+  lollipop: "Líneas y círculos",
   columnas: "Columnas",
   brecha: "Brecha por opción",
   cuadrantes: "Matriz de cuadrantes",

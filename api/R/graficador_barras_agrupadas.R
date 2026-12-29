@@ -875,6 +875,8 @@ graficar_barras_agrupadas <- function(
     }))
     names(n_long)[names(n_long) == ".pulso_tmp_join_id"] <- row_id_col
     df_long <- dplyr::left_join(df_long, n_long, by = c(row_id_col, ".col_pct"))
+    casos_serie <- attr(data, "casos_serie", exact = TRUE)
+    if (length(casos_serie)) df_long$.base_serie <- unname(casos_serie[as.character(df_long$.col_pct)])
     # Series por grupo: un grupo chico lleva sus casos aunque el total no sea chico (graficos_casos_junto_series.R).
     chicas <- .casos_junto_series_chicas(df_long, casos_propio)
     if (!is.null(chicas) && !isTRUE(mostrar_n_en_etiquetas)) {
@@ -1601,7 +1603,7 @@ graficar_barras_agrupadas <- function(
     pal_fill <- base_col
   }
   p <- p + ggplot2::scale_fill_manual(values = pal_fill)
-  espec_series <- if (is.null(espec_agrupada) && length(cols_porcentaje) > 1L) .espec_barras_series_agrupadas(if (exists("df_lab", inherits = FALSE)) df_lab else df_long, var_categoria, if (exists("cat_lvls_lectura", inherits = FALSE)) cat_lvls_lectura else rev(cat_lvls), pal_fill, !isTRUE(usar_eje_libre), isTRUE(marcas_eje), orientacion) |> .espec_series_opciones(rotulo_niveles, series_en, resaltar_diferencias, pista_barras, referencia_barra)   # varias series en nativo (lamina_barras_series.R)
+  espec_series <- if (is.null(espec_agrupada) && length(cols_porcentaje) > 1L) .espec_barras_series_agrupadas(if (exists("df_lab", inherits = FALSE)) df_lab else df_long, var_categoria, if (exists("cat_lvls_lectura", inherits = FALSE)) cat_lvls_lectura else rev(cat_lvls), pal_fill, !isTRUE(usar_eje_libre), isTRUE(marcas_eje), orientacion, df_long) |> .espec_series_opciones(rotulo_niveles, series_en, resaltar_diferencias, pista_barras, referencia_barra)   # varias series en nativo (lamina_barras_series.R)
 
   if (!is.null(ancho_max_eje_y_eff)) {
     if (!requireNamespace("stringr", quietly = TRUE)) stop("Para `ancho_max_eje_y` se requiere stringr.", call. = FALSE)

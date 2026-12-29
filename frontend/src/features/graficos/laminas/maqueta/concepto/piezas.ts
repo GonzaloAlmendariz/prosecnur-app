@@ -52,6 +52,8 @@ export class Trazador {
   bloqueActual = 0;
   /** Una línea entre temas: solo si el gráfico la pide (`filete_temas`), como en la lámina. */
   filete = false;
+  /** Dónde empieza el gráfico, como parte del ancho (lamina_inicio.R): el mismo en todas las láminas de un gráfico. */
+  inicio: number | null = null;
   constructor(readonly familia: string, readonly maxFilas: number = MAX_FILAS) {}
 
   zona(fila: string, c: Caja): void { this.piezas.push({ tipo: "zona", fila, ...c }); }

@@ -215,10 +215,11 @@
         g <- min(tope, max(g, fila - .LAM_GF_CATEGORIAS_AIRE_MIN))
       }
       ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
-      if (!is.null(encabezado) && nzchar(encabezado)) {
-        .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.25, sub, titulo), yt - 0.25, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")
-      }
       y0 <- yt + .lam_uso_area_arranque(length(espec$largos), fila, extra = if ((isTRUE(espec$escala_completa) && isTRUE(espec$marcas_eje)) || identical(.lam_referencia_barra(espec), "eje")) 0.3 else 0)
+      if (!is.null(encabezado) && nzchar(encabezado)) {
+        y_enc <- max(yt - 0.25, y0 - 0.36)   # junto a sus barras, no arriba de la lámina
+        .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.15, sub, titulo, y_enc), y_enc, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")
+      }
       .lam_barras_h(lz, espec, xb, y0, ag$w %||% ancho, wlab = wlab, g = g, fila = fila, size = size, escala = ag$escala, niveles = geo$niveles)
       .lam_gf_anotar_categorias(lz, g, length(espec$largos))
       lz

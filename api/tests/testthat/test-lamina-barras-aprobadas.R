@@ -70,3 +70,76 @@ test_that("primer lugar y otros lugares: los textos se editan y la segunda colum
   todas <- textos(data.frame(r = rep(c("1 2 3", "2 1 3", "3 2 1"), 5L), stringsAsFactors = FALSE))
   expect_no_match(todas, "En cualquier lugar")
 })
+
+test_that("con pocas opciones el ranking se centra y su leyenda va junto a las barras", {
+  pocas <- .lam_ranking_geo(LETTERS[1:3]); muchas <- .lam_ranking_geo(LETTERS[1:12])
+  expect_gt(pocas$y0, muchas$y0)
+  expect_equal(pocas$ley_y - (pocas$y0 + 3 * pocas$fl), muchas$ley_y - (muchas$y0 + 12 * muchas$fl))
+  expect_equal(pocas$y0 - pocas$y_cab, muchas$y0 - muchas$y_cab)
+})
+
+test_that("el capítulo del pie se acorta por palabras y, si queda menos de la mitad, no sale", {
+  t <- "Atención en los establecimientos de salud del distrito"
+  ancho <- function(x) .lam_ancho_tinta(x, 11, FALSE) + 0.2
+  expect_identical(.lam_capitulo_recortar(t, 20, 11), t)
+  expect_match(.lam_capitulo_recortar(t, ancho(t) - 0.1, 11), "salud del\u2026$")
+  expect_null(.lam_capitulo_recortar(t, ancho("Atención en los\u2026") + 0.05, 11))
+})
+
+test_that("en la lista de dos públicos, una respuesta sin casos dice 0 % y una que se ocultó queda vacía", {
+  e <- function(r, c) list(rotulos = r, largos = as.numeric(sub("%", "", c)) / 100, cifras = c, ceros = character(0))
+  especs <- list(e(c("Correo", "Redes", "Boletín"), c("50%", "40%", "10%")), e(c("Correo", "Redes"), c("60%", "40%")))
+  s <- .espec_lista_publicos(especs, c("Docentes", "Egresados"), completas = c(TRUE, TRUE))
+  expect_identical(unname(s$cifras[3, ]), c("10%", "0%"))
+  expect_identical(unname(.espec_lista_publicos(especs, c("Docentes", "Egresados"), completas = c(TRUE, FALSE))$cifras[3, ]), c("10%", ""))
+})
+
+test_that("con tres grupos la diferencia va del más alto al más bajo y la nota lo dice", {
+  V <- cbind(c(.60, .40), c(.52, .38), c(.45, .35)); C <- matrix(sprintf("%.0f%%", 100 * V), 2)
+  s <- preparar_barras_series(c("A", "B"), c("Mañana", "Tarde", "Noche"), V, C, c(`Mañana` = "#123456", Tarde = "#654321", Noche = "#2A9D8F"))
+  expect_null(.lam_diferencia_filas(s))
+  s$resaltar_diferencias <- TRUE
+  expect_identical(.lam_diferencia_filas(s), c(TRUE, FALSE))
+  expect_match(.lam_diferencia_nota(s), "entre el grupo más alto y el más bajo", fixed = TRUE)
+})
+
+test_that("la cifra dentro de una barra es blanca o azul, la que más contrasta", {
+  azul <- .std_color("azul")
+  expect_identical(vapply(c("#081F5C", "#8E9BBE", "#D3E3F5", "#2A9D8F"), .lam_cifra_dentro_color, "", USE.NAMES = FALSE), c("#FFFFFF", azul, azul, azul))
+})
+
+test_that("si los grupos no entran juntos la lámina va en columnas y dice la causa", {
+  s <- list(series = letters[1:4], categorias = 1:9, series_en = "grupos")
+  expect_match(.lam_barras_series_aviso(s, "paneles"), "4 grupos y 9 respuestas")
+  expect_null(.lam_barras_series_aviso(s, "grupos"))
+  s$series_en <- "auto"; expect_null(.lam_barras_series_aviso(s, "paneles"))
+})
+
+test_that("el Word lleva la explicación bajo el nombre y la cifra dentro de la barra, como la lámina", {
+  e <- list(tipo = "categorica", rotulos = c("Cercanía (trato humano, respetuoso y accesible)", "Claridad (mensajes directos y fáciles de entender)", "Web"),
+            largos = c(.6, .3, .1), cifras = c("60%", "30%", "10%"))
+  expect_identical(.word_barras_nombres(e), c("Cercanía", "Claridad", "Web"))
+  expect_identical(.word_barras_debajo(e)[c(1, 3)], c("Trato humano, respetuoso y accesible", ""))
+  expect_identical(.word_barras_rotulos(e)[3], "Web")
+  e$rotulo_niveles <- "no"; expect_null(.word_barras_debajo(e)); expect_identical(.word_barras_nombres(e), e$rotulos)
+  expect_identical(.word_barras_cifra_dentro(c(60, 2), c("60%", "2%"), 2), c(TRUE, FALSE))
+  withr::local_options(prosecnur.cifra_barra = "fuera")
+  expect_identical(.word_barras_cifra_dentro(c(60, 97), c("60%", "97%"), 2), c(FALSE, TRUE))
+})
+
+test_that("en dos tonos el ordenamiento del Word no repite la cifra dentro de la barra ni corta su encabezado", {
+  pos <- rbind(matrix(rep(1:3, 5), 5, byrow = TRUE), matrix(rep(c(2, 1, 3), 3), 3, byrow = TRUE), matrix(rep(c(2, 3, 1), 2), 2, byrow = TRUE))
+  colnames(pos) <- c("a", "b", "c")
+  p <- graficar_ranking(.ranking_resumen(pos, c(a = "Cercanía", b = "Costo", c = "Calidad")), estilo = "dos_tonos")
+  expect_identical(p$coordinates$clip, "off")
+  textos <- unlist(lapply(ggplot2::ggplot_build(p)$data, function(x) if ("label" %in% names(x)) as.character(x$label)))
+  expect_true("En primer\nlugar" %in% textos); expect_identical(sum(textos == "50%"), 1L)
+})
+
+test_that("un grupo con menos casos que los de la regla no enciende una diferencia, y el lienzo dice por qué no hay color", {
+  V <- cbind(c(.60, .40), c(.59, .41), c(.21, .79)); C <- matrix(sprintf("%.0f%%", 100 * V), 2)
+  s <- c(preparar_barras_series(c("A", "B"), c("Mujer", "Hombre", "Otro"), V, C, c(Mujer = "#123456", Hombre = "#654321", Otro = "#2A9D8F")), list(casos = c(300, 280, 19), resaltar_diferencias = TRUE))
+  expect_null(.lam_diferencia_filas(s)); expect_match(.lam_diferencia_aviso(s), "ninguna respuesta llega a 10 puntos", fixed = TRUE)
+  s$casos[3] <- 90; expect_identical(.lam_diferencia_filas(s), c(TRUE, TRUE)); expect_null(.lam_diferencia_aviso(s))
+  s$casos <- c(300, 12, 19); expect_match(.lam_diferencia_aviso(s), "menos de dos grupos llegan a 30 casos", fixed = TRUE)
+})
