@@ -72,7 +72,7 @@
   }
   fila_max <- max(fila, fila_max); piso <- .lam_barras_piso_pt(size)
   # Con un panel al costado, la barra conserva al menos dos quintos del ancho que le queda.
-  anchos <- .lam_inicio_pasos() - U$sep_barra - ml; tope <- ancho * (if (.std_reserva_derecha() > 0) 0.6 else K$columna_max)
+  anchos <- .lam_inicio_pasos(rotulos, size, nb) - U$sep_barra - ml; tope <- ancho * (if (.std_reserva_derecha() > 0) 0.6 else K$columna_max)
   anchos <- if (any(anchos <= tope)) anchos[anchos <= tope] else tope
   for (w in anchos) for (aire in c("preferido", "minimo")) for (f in unique(c(fila, fila_max))) {
     r <- .lam_barras_ancho_en(rotulos, w, size, f, nb, aire)

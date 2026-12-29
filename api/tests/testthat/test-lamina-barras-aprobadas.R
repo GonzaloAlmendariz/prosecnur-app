@@ -163,8 +163,12 @@ test_that("dos gráficos de barras uno sobre otro empiezan en el inicio común a
   g <- .std_geom; x <- g("margen_izq"); w <- g("ancho") - g("margen_der") - x
   wlab <- function(rot) .lam_perfil_barras_geo(list(rotulos = rot, largos = rep(0.3, length(rot)), cifras = rep("30%", length(rot))), x, 2, w, 2.4, 0, FALSE, NULL,
                                                list(rotulo_pt = 13))$wlab
-  expect_equal(x + wlab(c("Sí", "No")) + 0.12, .lam_inicio_x())
-  expect_equal(wlab(c("Sí", "No")), wlab(c("Totalmente de acuerdo", "En desacuerdo")))
+  e <- function(rot) list(tipo = "categorica", rotulos = rot)
+  cortos <- list(e(c("Sí", "No")), e(c("Totalmente de acuerdo", "En desacuerdo"))); largo <- e("Que las citas se puedan reservar desde el celular")
+  previo <- .lam_inicio_corto_comun(cortos); on.exit(options(previo))
+  expect_equal(x + wlab(cortos[[1]]$rotulos) + 0.12, .lam_inicio_corto()); expect_equal(wlab(cortos[[1]]$rotulos), wlab(cortos[[2]]$rotulos))
+  .lam_inicio_corto_comun(list(cortos[[1]], largo))   # uno de rótulo largo: los dos en el inicio común
+  expect_equal(x + wlab(cortos[[1]]$rotulos) + 0.12, .lam_inicio_x()); expect_equal(wlab(cortos[[1]]$rotulos), wlab(largo$rotulos))
 })
 
 test_that("con enunciados de tres líneas la fila de la lista crece y una línea fina separa las filas", {
@@ -181,4 +185,29 @@ test_that("la base de dos líneas deja aire hasta el borde de la lámina y no pi
   expect_lte(dos$y + dos$h, .std_valor("ppt", "geometria", "alto") - 0.1)
   expect_gte(dos$y, .std_geom("contenido_y1"))
   expect_equal(.lam_pie_caja("Base: 412 hogares")$y, .std_comp("pie", "base_y"))
+})
+
+test_that("con rótulos cortos el gráfico empieza más a la izquierda, en un solo lugar para todos los tipos", {
+  corto <- .lam_inicio_corto(); comun <- .lam_inicio_x()
+  expect_lt(corto, comun)
+  # Gonzalo, 2026-12-29: "Agua" y también rótulos medianos como "Grupos de mensajería".
+  expect_identical(.lam_inicio_pasos(c("Agua", "Grupos de mensajería"))[1], corto)
+  expect_identical(.lam_inicio_pasos(c("Agua", "Que las citas se puedan reservar desde el celular"))[1], comun)   # uno largo: el común para todos
+  expect_identical(.lam_inicio_pasos()[1], comun)
+  expect_identical(.lam_inicio_eje(4, 12, rotulos = c("Urbana", "Rural")), corto)
+  e <- list(rotulos = c("Agua", "Luz"), largos = c(0.6, 0.4), cifras = c("60%", "40%"))
+  expect_equal(.std_geom("margen_izq") + .lam_barras_geo(e)$wlab + .LAM_BARRAS_ANCHO$sep_barra, corto)
+  expect_equal(.lam_ranking_geo(c("Costo", "Cercanía"))$x_barra, corto)
+  withr::with_options(list(prosecnur.inicio_grafico_in = 5), {   # el inicio que elige el informe manda en todos
+    expect_null(.lam_inicio_corto()); expect_equal(.lam_inicio_pasos("Agua")[1], 5)
+  })
+})
+
+test_that("en una escala repartida en varias láminas, todas empiezan en el mismo inicio", {
+  p <- function(t, a = "") list(texto = t, negrita = TRUE, filas = list(list(actor = a, i = 1L)))
+  b <- function(...) list(espec = list(), titulo = NULL, premisas = list(...))
+  marca <- function(...) vapply(.lam_escala_marcar_corto(list(...)), function(x) x$inicio_corto, NA)
+  expect_identical(marca(b(p("Trato"), p("Limpieza"))), TRUE)
+  expect_identical(marca(b(p("Trato")), b(p("La claridad con la que el personal explica los pasos que siguen"))), c(FALSE, FALSE))
+  expect_identical(marca(b(p("Trato", "Docentes"))), FALSE)   # afirmación y público: dos columnas
 })

@@ -7,8 +7,11 @@
 #
 # 1. Inicio único. Al pasar de una lámina a otra el gráfico empieza en el mismo lugar: el inicio de la barra de escala
 #    (`geometria.likert.x_barra`) o el que elija el informe (`formato_informe.inicio_grafico`, en cm desde el borde). El gráfico
-#    toma todo el ancho que queda a su derecha. La única excepción es un rótulo que no entra: pasa al escalón siguiente
-#    (`composicion.inicio.pasos`), que es el mismo para todas las láminas en ese caso.
+#    toma todo el ancho que queda a su derecha. Un rótulo que no entra pasa al escalón siguiente (`composicion.inicio.pasos`), que
+#    es el mismo para todas las láminas en ese caso.
+#    Con rótulos cortos ("Agua", "Rural") ese lugar quedaba vacío: si todos entran en una línea, el gráfico empieza en
+#    `composicion.inicio.corto`, también el mismo para todos ellos (Gonzalo, 2026-12-29, sobre la lámina 17 del ejemplo). Si el
+#    informe elige su inicio, manda ese y no hay otro más a la izquierda.
 # 2. La cifra va dentro de su barra y sale solo si no entra. El informe puede pedirla afuera (`formato_informe.cifra_barra`).
 # 3. Casos, ejes, base y número de lámina llevan un solo tamaño y un solo gris (`.lam_secundario()`).
 
@@ -20,20 +23,47 @@
 #' @keywords internal
 .lam_inicio_x <- function() .std_geom("likert")$x_barra
 
-#' Los inicios posibles: el común y sus dos escalones para rótulos largos (x, en pulgadas)
+#' El inicio de los gráficos con rótulos cortos (x, en pulgadas), o `NULL` si el informe eligió uno para todos
 #' @keywords internal
-.lam_inicio_pasos <- function() .lam_inicio_x() + unlist(.std_comp("inicio", "pasos"))
+.lam_inicio_corto <- function() if (is.null(getOption("prosecnur.inicio_grafico_in")) && !isTRUE(getOption("prosecnur.inicio_sin_corto"))) .std_comp("inicio", "corto")
+
+#' En una lámina de varios gráficos, el inicio corto va solo si los rótulos de todos son cortos: uno sobre otro, empiezan igual
+#' @param especs Los gráficos de la lámina.
+#' @return Las opciones anteriores, para `on.exit(options(...))`.
+#' @keywords internal
+.lam_inicio_corto_comun <- function(especs) {
+  cortos <- vapply(especs, function(e) is.list(e) && identical(e$tipo, "categorica") && .lam_inicio_es_corto(e$rotulos, .std_pt("rotulo_categoria"), .std_negrita_forzada("categorias")), NA)
+  options(prosecnur.inicio_sin_corto = !all(cortos))
+}
+
+#' ¿Entran todos los rótulos, en una línea, a la izquierda del inicio corto?
+#' @param rotulos Los del gráfico entero: repartido en varias láminas, todas empiezan igual. @param pt,bold Su letra.
+#' @param x_rotulo Donde empieza la columna de rótulos (in). @param aire Márgenes del cuadro y separación del gráfico (in).
+#' @keywords internal
+.lam_inicio_es_corto <- function(rotulos, pt, bold = FALSE, x_rotulo = .std_geom("margen_izq"), aire = 0.35) {
+  x <- .lam_inicio_corto(); r <- as.character(unlist(rotulos)); r <- r[!is.na(r) & nzchar(r)]
+  !is.null(x) && length(r) > 0L && !any(grepl("\n", r, fixed = TRUE)) && max(.lam_ancho_tinta(r, max(pt), bold)) <= x - x_rotulo - aire
+}
+
+#' Los inicios posibles, en orden (x, en pulgadas): el corto si los rótulos entran en él, el común y sus dos escalones
+#' @param rotulos,pt,bold,x_rotulo Los de `.lam_inicio_es_corto()`; sin rótulos, desde el común.
+#' @keywords internal
+.lam_inicio_pasos <- function(rotulos = NULL, pt = 14, bold = FALSE, x_rotulo = .std_geom("margen_izq")) {
+  c(if (.lam_inicio_es_corto(rotulos, pt, bold, x_rotulo)) .lam_inicio_corto(), .lam_inicio_x() + unlist(.std_comp("inicio", "pasos")))
+}
 
 #' La columna de rótulos que deja el gráfico en su inicio común
 #'
 #' @param necesita Ancho (in) que piden los rótulos ya partidos en las líneas que admite su fila, con el margen de su cuadro.
 #' @param x_rotulo Donde empieza la columna de rótulos (in). @param aire Entre la columna y el gráfico (in).
 #' @param x_max Hasta dónde puede correrse el inicio (in): lo que deja el ancho mínimo del gráfico.
-#' @return `list(x, w, comun, cabe)`: inicio del gráfico, ancho de la columna, si es el inicio común y si los rótulos entran.
+#' @param rotulos,pt,bold Los rótulos y su letra: si son cortos, el inicio corto (`.lam_inicio_es_corto()`).
+#' @return `list(x, w, comun, cabe)`: inicio del gráfico, ancho de la columna, si es el primero de los posibles y si los rótulos entran.
 #'   Con `cabe = FALSE` la columna es la mayor posible: quien llama baja la letra, parte el texto o reparte la lámina.
 #' @keywords internal
-.lam_inicio_columna <- function(necesita = 0, x_rotulo = .std_geom("margen_izq"), aire = .std_comp("inicio", "aire"), x_max = Inf) {
-  pasos <- .lam_inicio_pasos(); ok <- pasos <= x_max + 1e-6
+.lam_inicio_columna <- function(necesita = 0, x_rotulo = .std_geom("margen_izq"), aire = .std_comp("inicio", "aire"), x_max = Inf,
+                                rotulos = NULL, pt = 14, bold = FALSE) {
+  pasos <- .lam_inicio_pasos(rotulos, pt, bold, x_rotulo); ok <- pasos <= x_max + 1e-6
   pasos <- if (any(ok)) pasos[ok] else x_max
   anchos <- pasos - aire - x_rotulo
   i <- which(anchos >= max(necesita) - 0.005)[1]; cabe <- !is.na(i)
@@ -44,9 +74,10 @@
 #' El inicio de un gráfico con eje (cajas, rangos, puntos, divergentes), llevado al inicio común o a su escalón
 #'
 #' @param x Donde empezaría por el ancho de sus rótulos (in). @param x_fin Donde termina (in). @param ancho_min Ancho que
-#'   necesita: con menos, el gráfico se queda donde lo dejan sus rótulos.
+#'   necesita: con menos, el gráfico se queda donde lo dejan sus rótulos. @param rotulos,pt,bold Los de `.lam_inicio_es_corto()`.
 #' @keywords internal
-.lam_inicio_eje <- function(x, x_fin, ancho_min = 4.5) {
+.lam_inicio_eje <- function(x, x_fin, ancho_min = 4.5, rotulos = NULL, pt = 14, bold = FALSE) {
+  if (.lam_inicio_es_corto(rotulos, pt, bold)) return(.lam_inicio_corto())
   pasos <- .lam_inicio_pasos(); ok <- pasos >= x - 0.02 & x_fin - pasos >= ancho_min
   if (any(ok)) min(pasos[ok]) else x
 }

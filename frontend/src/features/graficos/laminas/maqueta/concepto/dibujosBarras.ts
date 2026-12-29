@@ -31,6 +31,10 @@ export function columnaRotulos(t: Trazador, rotulos: readonly string[], w: numbe
   const dos = dosRenglones(paso, z);
   const pide = Math.max(...rotulos.map((r) => { const a = t.ancho(r, z); return dos && a > w * 0.3 ? a * 0.56 + 14 : a; })) + 16;
   const comun = t.inicio && w >= 520 ? w * t.inicio : 0;   // solo un rótulo que no entra corre el inicio
+  // Rótulos cortos: el gráfico empieza más a la izquierda, también en un solo lugar. Decide el tamaño que tendrán en la lámina
+  // (14 pt en 12.3 in de ancho útil, lamina_inicio.R): la letra del lienzo es mayor y parte en dos lo que allá va en una línea.
+  const mide = (q: number) => Math.max(...rotulos.map((r) => t.ancho(r, q)));
+  if (comun && t.inicioCorto && mide(w * 0.0158) + w * 0.028 <= w * t.inicioCorto && (dos || mide(z) + 12 <= w * t.inicioCorto)) return w * t.inicioCorto;
   return Math.max(comun, Math.min(w * (w < 420 ? 0.5 : 0.42), Math.max(w * 0.16, pide)));
 }
 

@@ -528,6 +528,7 @@
         "aire_cifra": 0.1
       },
       "inicio": {
+        "corto": 3.6,
         "minimo": 3.9,
         "maximo": 6.5,
         "pasos": [0, 0.6, 1.2],

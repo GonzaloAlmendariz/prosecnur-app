@@ -36,7 +36,7 @@
   # La columna especial se ensancha a lo que mide su cabecera, para no partir «Desconoce» (verificador de N6, ronda 3).
   hay_si <- any(C$lado == "sin_inf"); wsi <- if (hay_si) .lam_divergentes_wsi(C$rotulo[C$lado == "sin_inf"][1]) else 0
   ar <- .lam_divergentes_area(espec$filas, yt, yf); y0 <- ar$y0; fila <- ar$fila; g <- ar$g   # L10-11 (lamina_divergentes_area.R)
-  xq <- ml + 0.1; xa <- .lam_inicio_eje(xq + ar$wq + 0.25, W - mr - wsi - 0.2); wq <- xa - xq - 0.25; wa <- W - mr - xa - wsi - 0.2
+  xq <- ml + 0.1; xa <- .lam_inicio_eje(xq + ar$wq + 0.25, W - mr - wsi - 0.2, rotulos = espec$filas, pt = ar$size, bold = TRUE); wq <- xa - xq - 0.25; wa <- W - mr - xa - wsi - 0.2
   neu <- which(C$lado == "neu"); mitades <- if (length(neu)) rowSums(U[, neu, drop = FALSE]) / 2 else rep(0, n)
   # L10-4: la escala va del desacuerdo más largo al acuerdo más largo (antes reservaba 100 puntos a la derecha), con
   # el sitio de la suma de cada lado (0.8 in) fuera de las barras.
