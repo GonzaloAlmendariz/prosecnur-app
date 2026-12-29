@@ -39,7 +39,7 @@ test_that("con diez o doce opciones, un texto largo entre dos cortos se parte si
   doce <- c("Becas, créditos educativos y apoyo económico para estudiantes", paste("Opción", 2:12))
   for (caso in list(list(r = diez, fila = 0.385), list(r = doce, fila = 0.385))) {
     r <- .lam_barras_ancho_rotulos(caso$r, .mo_util(), 14, caso$fila)
-    expect_gte(r$size, 12.5); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6)
+    expect_gte(r$size, 12.5); expect_lte(r$wlab, .lam_inicio_pasos()[1] - 0.12 - .std_geom("margen_izq") + 1e-6)
     lin <- .lam_lineas_tinta(caso$r, r$wlab, r$size); tinta <- lin * r$size * 1.2 / 72; expect_equal(max(lin), 2)
     expect_true(all((tinta[-1] + tinta[-length(tinta)]) / 2 + 0.03 <= r$fila + 0.006))   # con aire entre él y sus vecinos
   }
@@ -49,7 +49,7 @@ test_that("con ocho opciones o menos el texto se parte en dos líneas: ni la let
   # Pasar todo a una línea ensanchaba la columna y acortaba las barras entre 15 y 25 % en los informes reales.
   ocho <- c("Eventos académicos abiertos a toda la comunidad", "Gestión institucional (convenios, autoridades, etc.)", paste("Opción", 3:8))
   r <- .lam_barras_ancho_rotulos(ocho, .mo_util(), 14, 0.578)
-  expect_equal(r$size, 14); expect_lte(r$wlab / .mo_util(), 0.35 + 1e-6); expect_equal(max(.lam_lineas_tinta(ocho, r$wlab, 14)), 2)
+  expect_equal(r$size, 14); expect_equal(r$wlab, .lam_inicio_pasos()[1] - 0.12 - .std_geom("margen_izq")); expect_lte(max(.lam_lineas_tinta(ocho, r$wlab, 14)), 2)
 })
 
 test_that("un texto partido no deja una palabra sola en su última línea", {

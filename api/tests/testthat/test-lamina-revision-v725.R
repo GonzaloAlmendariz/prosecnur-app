@@ -81,11 +81,11 @@ test_that("ítem 4: el alto libre engrosa la barra antes de separar los bloques,
   expect_true("premisa_posicion" %in% names(formals(graficar_barras_apiladas)))
 })
 
-test_that("ítem 8: la columna de rótulos obedece el ancho declarado y, acotada, mide su tinta", {
+test_that("ítem 8: la columna de rótulos obedece el ancho declarado y, sin él, la del inicio común", {
   rot <- c("Tendré un empleo estable relacionado con mi carrera", "Otros",
            "Desarrollaré actividades de investigación y/o docencia universitaria")
   d <- .lam_barras_ancho_rotulos(rot, ancho = 8.6, size = 11, fila = 0.46, declarada = 3.27)
   expect_equal(d$wlab, 3.27)
   a <- .lam_barras_ancho_rotulos(rot, ancho = 8.6, size = 11, fila = 0.46)
-  expect_lte(a$wlab, .lam_barras_tope_rotulo() * 8.6 + 1e-9)
+  expect_equal(a$wlab, .lam_inicio_x() - 0.12 - .std_geom("margen_izq"))
 })

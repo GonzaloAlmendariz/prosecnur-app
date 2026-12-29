@@ -150,12 +150,13 @@ test_that("las barras agrupadas van de 0 a 100 % por defecto y con eje libre esc
   e <- preparar_categorica(c("A", "B"), c(0.5, 0.25), c("50%", "25%"))
   # Revisión v7.23, ítem 8: la pista hasta el 100% va en toda barra de una serie y lleva la escala a 0-100%; el eje libre
   # (al máximo con aire, como el recetario) queda para la barra sin pista (`pista = "nunca"`).
-  expect_equal(largo(e), c(4.6, 2.3), tolerance = 1e-6)
+  area <- 12 - 2 - 0.12   # la cifra va dentro: la barra llega al borde (2026-12-29)
+  expect_equal(largo(e), area * c(0.5, 0.25), tolerance = 1e-6)
   e$pista <- "nunca"
-  expect_equal(largo(e)[1] / 9.2, 0.5 / 0.56, tolerance = 1e-6)          # sin pista ni marca: al máximo con aire (recetario)
+  expect_equal(largo(e)[1] / area, 0.5 / 0.56, tolerance = 1e-6)          # sin pista ni marca: al máximo con aire (recetario)
   e$pista <- NULL
   e$escala_completa <- TRUE
-  expect_equal(largo(e), c(4.6, 2.3), tolerance = 1e-6)                 # 50 % es la mitad del ancho de la barra
+  expect_equal(largo(e), area * c(0.5, 0.25), tolerance = 1e-6)                 # 50 % es la mitad del ancho de la barra
   d <- data.frame(categoria = c("Sí", "No"), N = c(30, 10), pct = c(0.75, 0.25), stringsAsFactors = FALSE)
   esp <- function(...) attr(suppressWarnings(graficar_barras_agrupadas(data = d, var_categoria = "categoria", var_n = "N", cols_porcentaje = "pct", etiquetas_series = c(pct = "Total"), ...)), "pulso_espec")
   e1 <- esp()

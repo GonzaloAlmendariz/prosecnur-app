@@ -153,15 +153,16 @@ test_that("la corona calza con la p160 también a lo ancho: dicotomía con n a t
   .cerca(bi$x, rep(E$inf_barra_x, nrow(bi)), "x de las barras de abajo")
   .cerca(pi$x, bi$x, "la pista arranca donde la barra (abajo)")
   expect_true(all(bi$w <= pi$w + 1e-6))
-  # Gonzalo, 2026-12-23: en media lámina la cifra va a la derecha del fondo gris y no 0.04 in después de su barra
-  # (recetario.R:207); el gráfico de abajo, más ancho, la lleva en el mismo lugar que el de arriba.
+  # Gonzalo, 2026-12-29: la cifra va dentro de su barra y al lado solo si no entra.
   cf <- .cr_off(xml, "cifra")
   for (k in seq_len(nrow(b))) {
     c_ <- cf[abs(cf$y - (b$y[k] + (b$h[k] - 0.3) / 2)) < 0.01, ]
     expect_equal(nrow(c_), 1L)
     p_ <- pista[abs(pista$y - b$y[k]) < 0.01, ]
     tinta <- .lam_ancho_tinta(c_$texto, 12, TRUE)
-    expect_gt(c_$x + c_$w - .LAM_CIFRA_MARGEN_CAJA / 2 - tinta, p_$x + p_$w, label = sprintf("cifra de la barra %d", k))
+    if (.lam_cifra_entra(b$w[k], c_$texto, 12, TRUE, b$h[k])) expect_lte(c_$x + c_$w, b$x[k] + b$w[k] + 0.06, label = sprintf("cifra de la barra %d", k)) else
+      expect_gte(c_$x, b$x[k] + b$w[k] - 1e-6, label = sprintf("cifra de la barra %d", k))
+    expect_lte(c_$x + tinta, p_$x + p_$w)
   }
 })
 

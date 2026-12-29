@@ -15,8 +15,8 @@
 # Sin valor, cada gráfico conserva lo de hoy: las agrupadas y categóricas, lo de `pista_barras` (hoy, la pista); la
 # cobertura, su línea de base sin pista ni marcas.
 #
-# La cifra: va a la derecha de la barra si cabe dentro del área; si no (barra cerca del 100%), entra a la barra,
-# alineada a su extremo, en texto claro sobre el relleno con contraste de al menos 4,5:1 (si el blanco no lo alcanza,
+# La cifra: desde el 2026-12-29 va dentro de la barra, alineada a su extremo, y sale a la derecha solo si no entra
+# (lamina_inicio.R); el informe puede pedirla afuera. Dentro lleva texto claro sobre el relleno con contraste de al menos 4,5:1 (si el blanco no lo alcanza,
 # el azul del estándar o el negro, el de más contraste).
 
 #' Valores del mando `referencia_barra`
@@ -45,6 +45,7 @@
 #' @keywords internal
 .lam_cifra_dentro_color <- function(fill) {
   if (isTRUE(.lam_contraste_ratio("#FFFFFF", fill) >= 4.5)) return("#FFFFFF")
+  if (isTRUE(.lam_contraste_ratio(.std_color("azul"), fill) >= 4.5)) return(.std_color("azul"))
   cand <- c(.std_color("azul"), "#000000")
   cand[which.max(vapply(cand, function(c) .lam_contraste_ratio(c, fill), 0))]
 }
@@ -54,19 +55,24 @@
 #' @keywords internal
 .lam_cifra_cabe_fuera <- function(xb, lb, tw, x_tope) xb + lb + 0.02 + tw <= x_tope + 1e-6
 
-#' Escribe la cifra de una barra: fuera si cabe en el área; si no, dentro, alineada al extremo y con contraste
+#' Escribe la cifra de una barra: dentro si entra, alineada al extremo y con contraste; si no, al lado
 #'
+#' Una sola regla para toda barra que no sea apilada (Gonzalo, 2026-12-29). Con `formato_informe.cifra_barra = "fuera"` va
+#' al lado y entra solo si no cabe en el área.
 #' @param w_fuera Ancho del cuadro de texto cuando va fuera. @param x_tope Borde derecho del área de la barra y su cifra.
-#' @return Invisible TRUE si la cifra entró a la barra.
+#' @param g Grosor de la barra (in): una barra más delgada que su cifra la lleva al lado.
+#' @return Invisible TRUE si la cifra va dentro de la barra.
 #' @keywords internal
-.lam_cifra_barra <- function(lz, texto, xb, lb, y, h, size, color_fuera, fill, x_tope, w_fuera, bold = FALSE, nombre = "cifra") {
+.lam_cifra_barra <- function(lz, texto, xb, lb, y, h, size, color_fuera, fill, x_tope, w_fuera, bold = FALSE, nombre = "cifra", g = Inf) {
   tw <- .lam_ancho_tinta(texto, size, bold) + 0.08
-  if (.lam_cifra_cabe_fuera(xb, lb, tw, x_tope) || lb < tw + 0.06) {
+  cabe_fuera <- .lam_cifra_cabe_fuera(xb, lb, tw, x_tope)
+  dentro <- if (.lam_cifra_va_dentro()) .lam_cifra_entra(lb, texto, size, bold, g) || (!cabe_fuera && lb >= tw + 0.06) else !cabe_fuera && lb >= tw + 0.06
+  if (!dentro) {
     .lam_txt(lz, texto, xb + lb + 0.02, y, w_fuera, h, size, color_fuera, bold = bold, nombre = nombre)
     return(invisible(FALSE))
   }
   w <- tw + 0.2   # los márgenes internos del cuadro (0,1 in por lado)
-  .lam_txt(lz, texto, xb + lb - 0.02 - w, y, w, h, size, .lam_cifra_dentro_color(fill), bold = bold, align = "right", nombre = nombre)
+  .lam_txt(lz, texto, xb + lb + 0.03 - w, y, w, h, size, .lam_cifra_dentro_color(fill), bold = bold, align = "right", nombre = nombre)
   invisible(TRUE)
 }
 

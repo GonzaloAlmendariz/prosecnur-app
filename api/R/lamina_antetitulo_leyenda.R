@@ -21,7 +21,7 @@
 #' Con cinco públicos de nombre largo y el capítulo delante, la línea se partía y su segunda línea quedaba sobre el
 #' título (radar de Acreditación, 2026-12-20). Si no cabe, la leyenda vuelve bajo el gráfico.
 #' @keywords internal
-.lam_ante_leyenda_cabe <- function(grupos, ante = NULL, w = 10.4) {
+.lam_ante_leyenda_cabe <- function(grupos, ante = NULL, w = .lam_titulo_ancho()) {
   pt <- .std_pt("antetitulo")
   texto <- paste(c(if (!is.null(ante) && nzchar(trimws(ante))) toupper(trimws(ante)), paste0("● ", toupper(grupos))), collapse = "    ")
   .lam_ancho_tinta(texto, pt, TRUE) <= w - 0.25

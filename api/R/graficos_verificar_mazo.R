@@ -1037,7 +1037,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   sp <- Filter(function(x) grepl('sz="2400"', x, fixed = TRUE), sps)
   if (!length(sp)) return(min_cm)
   txt <- paste(gsub("<[^>]+>", "", regmatches(sp[[1]], gregexpr("<a:t>.*?</a:t>", sp[[1]]))[[1]]), collapse = "")
-  n <- tryCatch(.lam_lineas_tinta(txt, 10.4, 24, TRUE), error = function(e) 1L)
+  n <- tryCatch(.lam_lineas_tinta(txt, .lam_titulo_ancho(), 24, TRUE), error = function(e) 1L)
   sube <- suppressWarnings(as.numeric(.std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0))
   if (identical(as.integer(n), 2L) && is.finite(sube)) min_cm - sube * .VERIF_CM_POR_IN else min_cm
 }
