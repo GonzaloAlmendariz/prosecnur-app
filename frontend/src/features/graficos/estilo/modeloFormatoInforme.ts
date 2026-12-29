@@ -39,7 +39,7 @@ export const COLORES_FORMATO: readonly { clave: ClaveFormatoInforme; rotulo: str
   // Sin color propio, el filete toma el del antetítulo (lamina_portada_formato.R).
   { clave: "portada_filete", rotulo: "Filete", defecto: "#CA5651" },
   // La columna Top Two Box de todos los gráficos, en PPT y Word (lamina_color_box.R); un gráfico puede llevar el suyo.
-  { clave: "color_top_two_box", rotulo: "Columna Top Two Box", defecto: "#70AD47" },
+  { clave: "color_top_two_box", rotulo: "Columna Top Two Box", defecto: "#3B7A2A" },
 ];
 
 const CLAVES = new Set<string>([
