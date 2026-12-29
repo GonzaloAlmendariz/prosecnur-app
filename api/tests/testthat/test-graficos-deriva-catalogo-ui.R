@@ -60,7 +60,10 @@ source("setup-load-all.R")
   "paleta_calor", "color_calor",
   # p_barras_multiapiladas y p_heatmap_cruce: color del Top Two Box, leído de `overrides` por `.color_top_two_box`
   # (lamina_color_box.R; test-lamina-color-box.R lo comprueba en la lámina exportada).
-  "color_barra_extra"
+  "color_barra_extra",
+  # p_barras_agrupadas y p_barras_categoricas: respuestas de otra página de la pregunta, leídas de `overrides` por
+  # `.plan_sin_otra_lamina` (graficos_opciones_otra_lamina.R; test-graficos-opciones-otra-lamina.R lo comprueba en el PPT exportado).
+  "opciones_otra_lamina"
 )
 
 # Nunca van a la UI por diseno: los rellena el plan o son mecanica del export.

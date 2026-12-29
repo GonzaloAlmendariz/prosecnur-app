@@ -133,7 +133,7 @@
           ref,
           profile_id = profile_id,
           base_label = .graficos_scalar_chr(sem$note, ""),
-          exclude_options = unique(c(sem$exclude_options, page_excl)),
+          exclude_options = unique(c(sem$exclude_options, page_excl)), otra_lamina = page_spec$otra_lamina,
           filtros = list(current_code = code),
           subtitulo = .graficos_acnur_page_subtitle("", page_spec),
           base_pos = base_pos

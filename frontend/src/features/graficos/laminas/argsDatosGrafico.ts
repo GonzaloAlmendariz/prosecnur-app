@@ -16,6 +16,7 @@ import { argAplica } from "../argDependencias";
 import { argDeLaVersion } from "./coberturaCategorias/modeloUniversoCategorias";
 import { filasEnLaTarjeta, separadoresDe } from "./brecha/separadoresFilas";
 import { criteriosDelRadar, RADAR_MIN_CRITERIOS } from "./formaRadar";
+import { valorDeMando } from "./mandosPorOverrides";
 import { preguntasDelMapa } from "./modeloAgruparLista";
 import { leerOrden, ordenAGuardar } from "./ordenCategorias";
 import { GRAFICOS_CON_RESALTE, mayorActiva } from "./realce";
@@ -550,6 +551,15 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     ayuda: AYUDA_CODIGOS,
     // En el mapa no es un ajuste de categorías: define a quién retrata (nacidos fuera de Lima Metropolitana y el Callao).
     textosEn: { p_mapa_distribucion: () => ({ rotulo: "Respuestas del mapa", ayuda: "Salen del mapa y de su base." }) },
+  },
+  // Una pregunta repartida en láminas "k de N": sólo aparece en esas láminas.
+  opciones_otra_lamina: {
+    rotulo: "Respuestas en otra lámina",
+    ayuda: "No se dibujan aquí y siguen en el total de la pregunta.",
+    cuando: (v) => {
+      const otras = valorDeMando(v, "opciones_otra_lamina");
+      return Array.isArray(otras) ? otras.length > 0 : typeof otras === "string" && otras !== "";
+    },
   },
   // Histograma por grupos: la tarjeta no tenía dónde elegir la pregunta que divide, y «Excluir grupos» pedía elegirla
   // (pasada final 2026-10-15). Sin grupo elegido no hay grupos que excluir.

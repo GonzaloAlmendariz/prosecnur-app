@@ -2113,7 +2113,7 @@
   all(vapply(missing, function(v) {
     v %in% sm_vars && (
       any(startsWith(names(data), paste0(v, "/"))) ||
-        any(grepl(paste0("^", gsub("([\\W])", "\\\\\\1", v), "\\.[^\\.]+$"), names(data), perl = TRUE))
+        any(grepl(paste0("^", gsub("([\\W])", "\\\\\\1", v, perl = TRUE), "\\.[^\\.]+$"), names(data), perl = TRUE))
     )
   }, logical(1)))
 }

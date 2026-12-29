@@ -306,5 +306,6 @@
   plan <- .graficos_migrar_poblacion_antigua(plan, avisar = avisar)
   plan <- .graficos_migrar_barra_extra(plan, avisar = avisar)
   plan <- .graficos_migrar_radar_tabla(plan)   # `mostrar_tabla` -> `tabla` del radar entre públicos (graficos_radar_tabla.R)
+  if (is.list(plan)) plan$slides <- .graficos_migrar_paginas_opciones(plan$slides)   # páginas "k de N" guardadas con el total de cada lámina (graficos_opciones_otra_lamina.R)
   .graficos_migrar_args_a_overrides(plan)   # mandos de presentación sueltos en `args` (graficos_migrar_args_overrides.R)
 }

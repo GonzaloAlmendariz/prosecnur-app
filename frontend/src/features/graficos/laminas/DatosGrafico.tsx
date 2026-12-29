@@ -254,7 +254,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
       const frecuencia = preguntaDeFrecuencia(args, variables, baseActiva ?? null);
       return { variable: frecuencia ? varCalificada(frecuencia, baseActiva, scope) : "", scope, modo: "elegir", nota: "Las marcadas se suman en una columna a la derecha." };
     }
-    if (name === "excluir_opciones" || name === "corte" || name === "series" || name === "segmentos_total" || name === "opcion_aparte" || name === "grupos" && valor.graficador !== "p_lineas_nivel") {
+    if (name === "excluir_opciones" || name === "opciones_otra_lamina" || name === "corte" || name === "series" || name === "segmentos_total" || name === "opcion_aparte" || name === "grupos" && valor.graficador !== "p_lineas_nivel") {
       // Varias preguntas de la misma escala (radar, divergentes): las categorías de la primera, que todas comparten.
       // Con temas por público (objeto, no lista) o con `base$*` (panorama, ADR 0134) no hay una sola lista: queda el texto.
       const primera = !variable && Array.isArray(args.vars) && typeof args.vars[0] === "string" && !args.vars[0].endsWith("$*") ? args.vars[0] : "";
