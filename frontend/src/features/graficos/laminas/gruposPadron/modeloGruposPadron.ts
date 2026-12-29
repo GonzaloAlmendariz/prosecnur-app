@@ -176,7 +176,7 @@ export function gruposSinPadron(incluidos: readonly FilaGrupo[]): string[] {
 
 /** «Sin padrón: TC, TP. La base va sólo con n.», o `null` si todos lo tienen. */
 export function textoSinPadron(etiquetas: readonly string[]): string | null {
-  return etiquetas.length ? `Sin padrón: ${etiquetas.join(", ")}. La base va sólo con n.` : null;
+  return etiquetas.length ? `Sin padrón: ${etiquetas.join(", ")}. La base va solo con n.` : null;
 }
 
 /** La base de la pregunta que divide («docentes$dedicacion» → «docentes»); vacío si no la declara. */

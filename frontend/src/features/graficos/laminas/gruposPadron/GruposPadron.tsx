@@ -69,8 +69,8 @@ export function GruposPadron({ args, cruce, opciones, scope, onCambio }: Props) 
           <AyudaGlobo id={`${id}-ayuda`} rotulo="Grupos" detalle={AYUDA_GRUPOS} />
         </span>
         <span className={incluidos.length >= MAX_GRUPOS_RESUMEN ? "pulso-f6-grupos-tope is-lleno" : "pulso-f6-grupos-tope"} aria-live="polite">
-          {textoTope(incluidos.length)}
-          {incluidos.length >= MAX_GRUPOS_RESUMEN ? ": se quita uno para incluir otro" : null}
+          {textoTope(incluidos.length, Math.min(MAX_GRUPOS_RESUMEN, filas.length))}
+          {incluidos.length >= MAX_GRUPOS_RESUMEN && filas.length > MAX_GRUPOS_RESUMEN ? ": se quita uno para incluir otro" : null}
         </span>
       </div>
       <Panel variant="subtle" noPadding className="pulso-f6-grupos-lista" data-qa-geometry-member>

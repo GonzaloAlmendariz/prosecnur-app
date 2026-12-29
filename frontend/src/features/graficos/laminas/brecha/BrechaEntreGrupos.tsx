@@ -47,7 +47,8 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   // Las elegidas una por una; el `base$*` del cruce no es una fila (R8-1).
   const preguntas = preguntasDeclaradas(args);
   const opcionesCruce = cruce ? opcionesDe(variables, cruce) : [];
-  const casillas = gruposDe(args);
+  // Con todos los grupos de la variable elegidos no se ofrece otra casilla.
+  const casillas = gruposDe(args).filter((g, k) => k < 2 || g || !opcionesCruce.length || k < opcionesCruce.length);
   const escala = grupos && preguntas.length ? opcionesDe(variables, preguntas[0]) : [];
   const corte = new Set(corteDe(args));
   // R9-16: sin «Dividir por» y con regla, la falta la dice la regla (con su camino a «Dividir por», R8-7); aquí se decía

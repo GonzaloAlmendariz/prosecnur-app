@@ -165,11 +165,11 @@
   overflow: hidden;
   color: var(--pulso-text-muted);
   font-size: max(1.667cqw, 13px);
-  /* Una base larga («Las dos líneas se calculan…») se parte en dos líneas en vez de cortarse: es contenido, no adorno. */
+  /* Una base larga («Las dos líneas se calculan…») se parte hasta en tres líneas en vez de cortarse: es contenido, no adorno. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow-wrap: anywhere;
   white-space: normal;   /* el botón global va en una línea (theme.css) */
 }
