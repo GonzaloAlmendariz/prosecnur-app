@@ -38,8 +38,9 @@ Si las respuestas no coinciden, la lámina conserva los dos gráficos.
 
 ### 5. Lo opcional nace apagado
 
-Marcar diferencias, resaltar un público, atenuar los grupos con pocos casos, separar el rótulo en dos niveles, escribir el
-capítulo junto al número y conservar el orden de los públicos se encienden en el panel. La marca de una diferencia usa los puntos
+Marcar diferencias, resaltar un público, atenuar los grupos con pocos casos, escribir el capítulo junto al número y conservar el
+orden de los públicos se encienden en el panel. El rótulo en dos niveles es la excepción: sale solo cuando la mayoría de las
+respuestas lleva una explicación larga entre paréntesis, y el panel permite pedirlo siempre o quitarlo. La marca de una diferencia usa los puntos
 y la base mínima de la regla del estudio, con otro valor si el analista lo escribe. Los rótulos que pone el motor ("En primer
 lugar", "En otro lugar") son neutros y se editan o se quitan. El motor no escribe conclusiones.
 

@@ -150,3 +150,28 @@ test_that("un grupo con menos casos que los de la regla no enciende una diferenc
   s$casos[3] <- 90; expect_identical(.lam_diferencia_filas(s), c(TRUE, TRUE)); expect_null(.lam_diferencia_aviso(s))
   s$casos <- c(300, 12, 19); expect_match(.lam_diferencia_aviso(s), "menos de dos grupos llegan a 30 casos", fixed = TRUE)
 })
+
+test_that("un gráfico con eje empieza en el inicio común o en su escalón, y se queda donde está si no le alcanza el ancho", {
+  comun <- .lam_inicio_x()
+  expect_equal(.lam_inicio_eje(2, 11), comun)
+  expect_equal(.lam_inicio_eje(comun + 0.3, 12), .lam_inicio_pasos()[2])
+  expect_equal(.lam_inicio_eje(2, comun + 3), 2)          # la tabla al costado le deja menos de lo que necesita
+  expect_equal(.lam_inicio_eje(comun + 3, 13), comun + 3)  # un rótulo más largo que el último escalón
+})
+
+test_that("dos gráficos de barras uno sobre otro empiezan en el inicio común aunque sus rótulos midan distinto", {
+  g <- .std_geom; x <- g("margen_izq"); w <- g("ancho") - g("margen_der") - x
+  wlab <- function(rot) .lam_perfil_barras_geo(list(rotulos = rot, largos = rep(0.3, length(rot)), cifras = rep("30%", length(rot))), x, 2, w, 2.4, 0, FALSE, NULL,
+                                               list(rotulo_pt = 13))$wlab
+  expect_equal(x + wlab(c("Sí", "No")) + 0.12, .lam_inicio_x())
+  expect_equal(wlab(c("Sí", "No")), wlab(c("Totalmente de acuerdo", "En desacuerdo")))
+})
+
+test_that("con enunciados de tres líneas la fila de la lista crece y una línea fina separa las filas", {
+  lar <- paste("Que el personal del establecimiento explique el tratamiento con palabras sencillas y confirme que se entendió", 1:3)
+  e <- preparar_barras_series(lar, c("A", "B"), matrix(c(.5, .3, .2, .4, .4, .2), 3), matrix("30%", 3, 2), c(A = "#081F5C", B = "#2A9D8F"))
+  caja <- c(.std_geom("margen_izq"), 1.7, .std_geom("ancho") - .std_geom("margen_der") - .std_geom("margen_izq"), 5)
+  geo <- .lam_bs_paneles_geom(e, caja)
+  expect_true(geo$cabe)
+  expect_gte(geo$fila, max(geo$n) * geo$pt * 1.2 / 72 + 0.2)
+})
