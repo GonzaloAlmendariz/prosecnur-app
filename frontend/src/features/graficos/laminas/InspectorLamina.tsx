@@ -304,10 +304,10 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     <EnZona zona="tipo">
       {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
       <span className="pulso-mesa-tipo-texto">
-        <strong>
-          {presentacion?.version ? nombreTipo(tecnico) : nombre}
+        <span className="pulso-mesa-tipo-nombre">
+          <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}</strong>
           {uso && <AyudaGlobo rotulo={nombre} detalle={textoDeUso(uso)} />}
-        </strong>
+        </span>
         <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
       </span>
       <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"

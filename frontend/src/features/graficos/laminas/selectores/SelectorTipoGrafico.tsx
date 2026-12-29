@@ -246,7 +246,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
             />
             {tipoPregunta && <small className="pulso-f6-pregunta-tipo">{NOMBRE_TIPO_PREGUNTA[tipoPregunta]}</small>}
             {sugerencia && sugeridas.length > 0 && (
-              <div className="pulso-f6-sugerencia" role="group" aria-labelledby={`${grupo}-sugerencia`}>
+              <div className="pulso-f6-tipos-sugeridos" role="group" aria-labelledby={`${grupo}-sugerencia`}>
                 <small className="pulso-f6-pregunta-tipo" id={`${grupo}-sugerencia`}>{rotuloSugerencia(sugerencia)}</small>
                 {sugeridas.map((s) => (
                   <PulsoButton key={s.id} variant="secondary" size="sm" onClick={() => ui.elegirGrafico(s.id, s.familia)}>{nombreDeEntrada(s.id)}</PulsoButton>
