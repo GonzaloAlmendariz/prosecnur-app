@@ -55,6 +55,23 @@ test_that("un ordenamiento parcial suma \"No la ubicó\" y una celda chica se su
   expect_true(is.na(opc$promedio)); expect_true(is.na(opc$mediana))
 })
 
+test_that("con tabla de lugares y la base del informe, quien marcó una sola opción cuenta en la base del bloque", {
+  # Base de Carga: 40 personas ordenan b, a; 20 marcan solo c y no ven la tabla de lugares; 5 no responden.
+  d <- data.frame(p = c(rep("a b", 40), rep("c", 20), rep(NA, 5)), p_la = c(rep("2", 40), rep(NA, 25)),
+                  p_lb = c(rep("1", 40), rep(NA, 25)), p_lc = NA_character_, stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(name = "p", type = "select_multiple tema", list_name = "tema", label = "Temas", stringsAsFactors = FALSE),
+               choices = data.frame(list_name = "tema", name = c("a", "b", "c"), label = c("Salud", "Empleo", "Seguridad"),
+                                    stringsAsFactors = FALSE))
+  base <- suppressMessages(reporte_data(d, inst))
+  if (!is.data.frame(base)) base <- base$data
+  expect_false("p" %in% names(base))                         # la separación de opciones quita la columna madre
+  f <- list(data = base, peso = NULL, survey = inst$survey, instrumento = inst)
+  r <- .tablero_medida_orden(f, base, "p", .to_min())
+  expect_identical(r$base, 60L)
+  expect_equal(.to_val(r$celdas, "c", "1")$valor, 1 / 3)
+  expect_equal(.to_val(r$celdas, "b", "1")$valor, 2 / 3)
+})
+
 test_that("el documento admite la medida orden y no la parte por un segmento", {
   expect_true("orden" %in% TABLERO_MEDIDAS)
   q <- .tablero_norm_consulta(list(medida = "orden", variables = list("prio")))
