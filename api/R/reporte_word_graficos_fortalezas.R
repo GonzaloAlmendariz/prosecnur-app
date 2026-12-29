@@ -13,3 +13,13 @@
   filas <- max(vapply(e$columnas, function(cl) length(cl$rotulos), integer(1)), 1L)
   .word_g_marco(.gg_fortalezas(e, ancho_in = ancho), alto = min(4.6, 0.9 + 0.55 * filas))
 }
+
+#' Gráficos por público y por opción en el Word: la misma geometría de la lámina, con el alto que piden sus filas
+#' @keywords internal
+.word_g_gn <- function(e) {
+  ancho <- .std_word("pagina", "ancho_util"); nf <- nrow(e$filas)
+  tabla <- identical(e$tipo, "gn_tabla"); renglones <- if (!tabla && any(is.finite(e$filas$n))) 0.62 else if (tabla) 0.36 else 0.42
+  G <- .gn_geo(e, ancho, 7)
+  fijo <- G$h_enc + G$h_ley + (if (tabla) G$hueco else G$hueco * if (G$con_sec) max(e$filas$seccion) - 1L else sum(e$filas$separada))
+  .word_g_marco(.gn_ggplot(e), alto = min(7, fijo + nf * max(renglones, G$minima) + 0.1))
+}

@@ -45,23 +45,26 @@
   list(
     .forma("barras", "barras", "Barras",
            "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
-           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lollipop"), c("p_dicotomica", "Dicotómica")),
+           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lollipop"), c("p_dicotomica", "Dicotómica"),
+           c("p_opciones_tipo", "Por tipo")),
     .forma("torta", "barras", "Pie",
            "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
            c("p_pie", "Pie"), c("p_donut", "Dona")),
     .forma("apiladas", "barras_100", "Barras apiladas al 100 %",
            "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
            c("p_barras_apiladas", "Simple"), c("p_barras_multiapiladas", "Múltiple"),
-           c("p_barras_divergentes", "Divergente")),
+           c("p_barras_divergentes", "Divergente"), c("p_tipos_respuesta", "Tipos de respuesta"), c("p_opcion_frecuencia", "Opción y frecuencia")),
     .forma("agrupadas", "comparadas", "Barras agrupadas",
            "Las barras de cada opción o indicador, una junto a otra por grupo.",
-           c("p_barras_agrupadas", "Por opción"), c("p_barras_indicadores", "Por indicador")),
+           c("p_barras_agrupadas", "Por opción"), c("p_barras_indicadores", "Por indicador"), c("p_opciones_publico", "Por público")),
     .forma("puntos", "comparadas", "Gráfico de puntos",
            "Un punto por grupo en cada fila; en el dumbbell, una línea une los puntos y muestra la brecha entre ellos.",
            c("p_puntos_comparativos", "Puntos comparativos"), c("p_dumbbell", "Dumbbell")),
     .forma("tabla", "comparadas", "Tabla",
            "Filas y columnas con la cifra en cada celda; en el mapa de calor, el tono de la celda varía con la cifra.",
-           c("p_tabla", "Top Two Box"), c("p_heatmap_cruce", "Mapa de calor"), c("p_tabla_indicadores", "Indicadores")),
+           c("p_tabla", "Top Two Box"), c("p_heatmap_cruce", "Mapa de calor"), c("p_tabla_indicadores", "Indicadores"),
+           c("p_puestos", "Puestos por público"), c("p_diferencias_total", "Diferencias con el total"),
+           c("p_opciones_juntas", "Opciones que se eligen juntas")),
     .forma("lineas", "comparadas", "Líneas",
            "Una línea por serie, con un punto en cada medición o nivel.",
            c("p_serie_temporal", "Serie temporal"), c("p_lineas_nivel", "Por nivel")),
@@ -112,7 +115,10 @@
            c("p_matriz_cuadrantes", "Por temas"), c("p_cuadrantes_indicadores", "Por indicadores")),
     .forma("cobertura", "especiales", "Cobertura de la muestra",
            "Por público o por categoría, los casos logrados frente al padrón o al universo.",
-           c("p_cobertura", "Por públicos"))
+           c("p_cobertura", "Por públicos")),
+    .forma("casos", "especiales", "Casos por público",
+           "Una barra por público con sus casos y su porcentaje sobre el total de personas que respondieron.",
+           c("p_casos_publico", "Casos por público"))
   )
 }
 

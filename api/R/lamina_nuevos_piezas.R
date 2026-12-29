@@ -1,0 +1,438 @@
+# =============================================================================
+# lamina_nuevos_piezas.R — dibujo de gn_tabla y gn_barras, nativo y de respaldo
+# =============================================================================
+#
+# La geometría se calcula una vez, en pulgadas y para el rectángulo que toque (la lámina, un panel, la columna del Word), y
+# la dibuja uno de dos lienzos: el nativo (`.lam_caja`, `.lam_txt`) o el de grid. Así la lámina, la vista previa y el
+# documento no pueden discrepar.
+#
+# El gráfico empieza siempre en el mismo punto (`.gn_inicio()`): solo se corre si un rótulo no entra en su columna.
+
+#' @keywords internal
+.gn_color_celda <- function() .std_color("cebra")
+#' @keywords internal
+.gn_color_pista <- function() "#E1E6EF"
+
+# --- Los dos lienzos -------------------------------------------------------------------------------------------------
+
+#' Lienzo nativo: escribe en el `.lam_lienzo()` de la lámina
+#' @keywords internal
+.gn_lienzo_nativo <- function(lz) list(
+  caja = function(l, t, w, h, col, nombre) .lam_caja(lz, l, t, w, h, col, nombre = paste0("gn:", nombre), borde = NA),
+  linea = function(x1, y1, x2, y2, col, pt = 0.75, nombre = "filete") .lam_linea(lz, x1, y1, x2, y2, col, pt, nombre = paste0("gn:", nombre)),
+  # `t` y `h` son los de la tinta; el margen interno del cuadro (0.1 y 0.05 in) lo pone este lienzo.
+  texto = function(s, l, t, w, h, pt, col, negrita = FALSE, alinear = "left", nombre = "texto", cola = NULL, cola_negrita = FALSE,
+                   cola_pt = pt, cola_col = col, cola_italica = FALSE, debajo = FALSE) {
+    .lam_txt(lz, s, l - 0.1, t - 0.05, w + 0.2, h + 0.1, pt, col, bold = negrita, align = alinear, nombre = paste0("gn:", nombre), anclaje = "ctr",
+             una_linea = TRUE)
+    if (length(cola) && !is.na(cola) && nzchar(cola)) .gn_cola(lz, cola, cola_pt, cola_col, cola_negrita, cola_italica, debajo)
+  })
+
+#' Agrega al último cuadro de texto un tramo con otra letra (los casos bajo el nombre, el porcentaje junto al puesto)
+#' @keywords internal
+.gn_cola <- function(lz, s, pt, col, negrita, italica, debajo) {
+  k <- length(lz$formas); xml <- lz$formas[[k]]
+  rpr <- regmatches(xml, regexpr("<a:rPr .*?</a:rPr>", xml, perl = TRUE))
+  letra <- sub('sz="[0-9]+" b="[01]" i="0"', sprintf('sz="%d" b="%d" i="%d"', as.integer(round(pt * 100)), as.integer(negrita), as.integer(italica)), rpr)
+  letra <- sub('<a:srgbClr val="[0-9A-Fa-f]{6}"/>', sprintf('<a:srgbClr val="%s"/>', .lam_hex(col)), letra)
+  cola <- paste0(if (debajo) paste0("<a:br>", letra, "</a:br>"), "<a:r>", letra, "<a:t>",
+                 .lam_xml_esc(.texto_espacio_duro(paste0(if (!debajo) "  ", s))), "</a:t></a:r>")
+  lz$formas[[k]] <- sub("</a:p></p:txBody>", paste0(cola, "</a:p></p:txBody>"), xml, fixed = TRUE)
+  invisible(lz)
+}
+
+#' Lienzo de grid: junta los grobs en pulgadas desde la esquina superior izquierda
+#' @keywords internal
+.gn_lienzo_grid <- function(alto) {
+  e <- new.env(parent = emptyenv()); e$g <- list()
+  pon <- function(g) e$g[[length(e$g) + 1L]] <- g
+  inch <- function(x) grid::unit(x, "inches")
+  letra <- function(pt, col, negrita, italica = FALSE) grid::gpar(
+    fontsize = pt, col = col, fontfamily = .std_pt("fuente"), lineheight = 1,
+    fontface = if (negrita && italica) "bold.italic" else if (negrita) "bold" else if (italica) "italic" else "plain")
+  list(
+    e = e,
+    caja = function(l, t, w, h, col, nombre) if (w > 0 && h > 0) pon(grid::rectGrob(inch(l), inch(alto - t), inch(w), inch(h), just = c("left", "top"),
+                                                                                gp = grid::gpar(fill = col, col = NA))),
+    linea = function(x1, y1, x2, y2, col, pt = 0.75, nombre = "filete") pon(grid::segmentsGrob(inch(x1), inch(alto - y1), inch(x2), inch(alto - y2),
+                                                                                gp = grid::gpar(col = col, lwd = pt * 96 / 72))),
+    texto = function(s, l, t, w, h, pt, col, negrita = FALSE, alinear = "left", nombre = "texto", cola = NULL, cola_negrita = FALSE,
+                     cola_pt = pt, cola_col = col, cola_italica = FALSE, debajo = FALSE) {
+      j <- c(left = 0, center = 0.5, right = 1)[[alinear]]; x <- l + w * j; yc <- t + h / 2
+      con <- length(cola) && !is.na(cola) && nzchar(cola)
+      if (!con) return(pon(grid::textGrob(s, inch(x), inch(alto - yc), just = c(j, 0.5), gp = letra(pt, col, negrita))))
+      if (debajo) {
+        h1 <- .gn_nlin(s) * pt * 1.2 / 72; h2 <- cola_pt * 1.2 / 72; y1 <- yc - (h1 + h2) / 2
+        pon(grid::textGrob(s, inch(x), inch(alto - y1 - h1 / 2), just = c(j, 0.5), gp = letra(pt, col, negrita)))
+        pon(grid::textGrob(cola, inch(x), inch(alto - y1 - h1 - h2 / 2), just = c(j, 0.5), gp = letra(cola_pt, cola_col, cola_negrita, cola_italica)))
+      } else {
+        w1 <- .lam_ancho_tinta(s, pt, negrita); w2 <- .lam_ancho_tinta(paste0("  ", cola), cola_pt, cola_negrita); x0 <- x - (w1 + w2) * j
+        pon(grid::textGrob(s, inch(x0), inch(alto - yc), just = c(0, 0.5), gp = letra(pt, col, negrita)))
+        pon(grid::textGrob(cola, inch(x0 + w1 + w2), inch(alto - yc), just = c(1, 0.5), gp = letra(cola_pt, cola_col, cola_negrita, cola_italica)))
+      }
+    })
+}
+
+#' El gráfico de respaldo: un grob que calcula su geometría al dibujarse, con el tamaño real de su caja
+#' @keywords internal
+.gn_ggplot <- function(espec) {
+  g <- grid::gTree(espec = espec, cl = "gn_grob", name = "gn")
+  ggplot2::ggplot() + ggplot2::theme_void() + ggplot2::annotation_custom(g)
+}
+
+#' @exportS3Method grid::makeContent
+#' @keywords internal
+makeContent.gn_grob <- function(x) {
+  w <- grid::convertWidth(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
+  h <- grid::convertHeight(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
+  d <- .gn_lienzo_grid(h)
+  .gn_dibujar(d, x$espec, c(0.02, 0.02, w - 0.04, h - 0.04), forzar = TRUE)
+  grid::setChildren(x, do.call(grid::gList, d$e$g))
+}
+
+# --- Medidas comunes -------------------------------------------------------------------------------------------------
+
+#' @keywords internal
+.gn_nlin <- function(s) lengths(strsplit(paste0(s, " "), "\n", fixed = TRUE))
+#' @keywords internal
+.gn_partir <- function(s, w, pt, negrita = FALSE) vapply(as.character(s), function(x) .lam_partir_tinta(x, w + 0.22, pt, negrita), "", USE.NAMES = FALSE)
+#' @keywords internal
+.gn_alto_lin <- function(n, pt) n * pt * 1.2 / 72
+
+#' Dónde empieza el gráfico y con qué letra van sus rótulos
+#'
+#' El inicio es el mismo en todas las láminas (`fijo`). Se corre solo si algún rótulo pasa de dos líneas o tiene una
+#' palabra más ancha que su columna. Único lugar donde se decide el inicio de estos gráficos.
+#' @param reserva Ancho que ocupa otra columna entre el rótulo y el gráfico (los casos, el nombre del grupo).
+#' @return `list(w, pt, txt)`: ancho de la columna de rótulos (sin la reserva), letra y rótulos ya partidos.
+#' @keywords internal
+.gn_inicio <- function(rotulos, ancho, reserva = 0, negrita = FALSE, fijo = min(3, 0.3 * ancho), tope = 0.42 * ancho, lineas = 2L,
+                       pts = c(13, 12, 11, 10)) {
+  negrita <- rep_len(negrita, length(rotulos))
+  mide <- function(w, pt) {
+    txt <- vapply(seq_along(rotulos), function(i) .gn_partir(rotulos[i], w, pt, negrita[i]), "")
+    lin <- unlist(strsplit(paste0(txt, ""), "\n", fixed = TRUE))
+    list(w = w, pt = pt, txt = txt, ok = max(.gn_nlin(txt)) <= lineas && (!length(lin) || max(.lam_ancho_tinta(lin, pt, any(negrita))) <= w + 0.01))
+  }
+  for (w in unique(c(fijo, seq(fijo, max(fijo, tope), length.out = 6L)))) for (pt in if (w == fijo) pts[pts >= 12 | ancho < 7] else pts) {
+    m <- mide(max(0.4, w - reserva - 0.15), pt)
+    if (m$ok) return(m)
+  }
+  m
+}
+
+#' Filas de la leyenda, centradas en su ancho
+#' @keywords internal
+.gn_leyenda_geo <- function(ley, w) {
+  if (is.null(ley)) return(list(h = 0))
+  if (identical(ley$tipo, "escala")) return(list(h = 0.56))
+  for (pt in c(12, 11, 10, 9)) {
+    wi <- 0.26 + .lam_ancho_tinta(ley$rotulos, pt) + 0.3; fila <- integer(length(wi)); f <- 1L; x <- 0
+    for (i in seq_along(wi)) { if (x > 0 && x + wi[i] - 0.3 > w) { f <- f + 1L; x <- 0 }; fila[i] <- f; x <- x + wi[i] }
+    if (f <= 2L) break
+  }
+  list(h = f * 0.27, wi = wi, fila = fila, pt = pt)
+}
+
+#' @keywords internal
+.gn_leyenda <- function(d, ley, x, y, w) {
+  if (is.null(ley)) return(invisible(NULL))
+  suave <- .std_color("texto_suave")
+  if (identical(ley$tipo, "escala")) {
+    # Una franja continua con sus cortes debajo y su nombre a la izquierda.
+    k <- length(ley$colores); wt <- if (nzchar(ley$titulo)) .lam_ancho_tinta(ley$titulo, 11) + 0.2 else 0
+    we <- min(0.62 * k, w - wt); x0 <- x + (w - wt - we) / 2
+    if (wt > 0) d$texto(ley$titulo, x0, y, wt - 0.2, 0.2, 11, suave, nombre = "leyenda_titulo")
+    for (i in seq_len(k)) d$caja(x0 + wt + (i - 1) * we / k, y + 0.02, we / k + 0.004, 0.16, ley$colores[i], "leyenda_tramo")
+    for (i in seq_along(ley$cortes)) if (nzchar(ley$cortes[i])) {
+      d$texto(ley$cortes[i], x0 + wt + (i - 1) * we / k - 0.3, y + 0.22, 0.6, 0.18, 10, suave, alinear = "center", nombre = "leyenda_corte")
+    }
+    return(invisible(NULL))
+  }
+  g <- .gn_leyenda_geo(ley, w)
+  for (f in unique(g$fila)) {
+    i <- which(g$fila == f); xx <- x + (w - (sum(g$wi[i]) - 0.3)) / 2
+    for (j in i) {
+      yy <- y + (f - 1) * 0.27
+      d$caja(xx, yy + 0.045, 0.14, 0.14, ley$colores[j], "leyenda_color")
+      d$texto(ley$rotulos[j], xx + 0.22, yy, g$wi[j] - 0.5, 0.23, g$pt, .std_color("azul"), nombre = "leyenda")
+      xx <- xx + g$wi[j]
+    }
+  }
+  invisible(NULL)
+}
+
+#' Dibuja la especificación dentro de `caja` = c(x, y, ancho, alto)
+#' @return El `y` donde termina.
+#' @keywords internal
+.gn_dibujar <- function(d, espec, caja, forzar = FALSE) {
+  if (identical(espec$tipo, "gn_tabla")) .gn_tabla_dibujar(d, espec, caja, forzar) else .gn_barras_dibujar(d, espec, caja, forzar)
+}
+
+# --- Tabla -----------------------------------------------------------------------------------------------------------
+
+#' @keywords internal
+.gn_tabla_geo <- function(espec, w, h) {
+  nc <- length(espec$columnas$rotulo); nf <- nrow(espec$filas)
+  wn <- if (isTRUE(espec$con_n)) 0.62 else 0
+  ini <- .gn_inicio(espec$filas$rotulo, w, reserva = wn, negrita = espec$filas$total, lineas = if (nf > 12L) 1L else 2L)
+  x0 <- ini$w + 0.15 + wn; wc <- (w - x0) / nc
+  for (pt in c(12, 11, 10, 9, 8)) {
+    enc <- .gn_partir(espec$columnas$rotulo, wc - 0.06, pt, TRUE)
+    if (max(.gn_nlin(enc)) <= 3L && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02) break
+  }
+  con_casos <- any(is.finite(espec$columnas$n)); con_franja <- any(!is.na(espec$columnas$color))
+  h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt) + (if (con_casos) .gn_alto_lin(1, 10) else 0) + (if (con_franja) 0.13 else 0.06)
+  ley <- .gn_leyenda_geo(espec$leyenda, w); h_ley <- if (ley$h > 0) ley$h + 0.2 else 0
+  hueco <- if (any(espec$filas$total)) 0.08 else 0
+  fila <- min(0.54, (h - h_enc - h_ley - hueco) / nf)
+  list(ini = ini, wn = wn, x0 = x0, wc = wc, pt_enc = pt, enc = enc, h_enc = h_enc, con_casos = con_casos, con_franja = con_franja, h_ley = h_ley,
+       hueco = hueco, fila = fila, alto = h_enc + nf * fila + hueco + h_ley, minima = max(.gn_nlin(ini$txt)) * min(10.5, ini$pt) * 1.2 / 72 + 0.03)
+}
+
+#' @keywords internal
+.gn_tabla_dibujar <- function(d, espec, caja, forzar = FALSE) {
+  x <- caja[1]; w <- caja[3]; G <- .gn_tabla_geo(espec, w, caja[4]); nf <- nrow(espec$filas); nc <- length(G$enc)
+  azul <- .std_color("azul"); suave <- .std_color("texto_suave")
+  y <- caja[2] + max(0, caja[4] - G$alto) / 2
+  xc <- x + G$x0 + (seq_len(nc) - 1) * G$wc; h_txt <- G$h_enc - (if (G$con_franja) 0.13 else 0.06)
+  n_txt <- .lam_n_texto(espec$columnas$n)
+  for (j in seq_len(nc)) {
+    ht <- .gn_alto_lin(.gn_nlin(G$enc[j]), G$pt_enc) + if (G$con_casos) .gn_alto_lin(1, 10) else 0
+    d$texto(G$enc[j], xc[j], y + h_txt - ht, G$wc, ht, G$pt_enc, azul, TRUE, "center", "columna", cola = n_txt[j], cola_pt = 10, cola_col = suave,
+            cola_italica = TRUE, debajo = TRUE)
+    if (G$con_franja) d$caja(xc[j] + 0.02, y + h_txt + 0.04, G$wc - 0.04, 0.05, espec$columnas$color[j], "franja")
+  }
+  if (nzchar(espec$enc_filas %||% "")) {
+    e <- .gn_partir(espec$enc_filas, G$ini$w, 11); he <- .gn_alto_lin(.gn_nlin(e), 11)
+    d$texto(e, x, y + h_txt - he, G$ini$w, he, 11, suave, nombre = "encabezado_filas")
+  }
+  if (G$wn > 0) d$texto(espec$enc_n %||% "N", x + G$ini$w + 0.05, y + h_txt - .gn_alto_lin(1, 11), G$wn, .gn_alto_lin(1, 11), 11, suave, FALSE, "center", "encabezado_casos")
+  y <- y + G$h_enc
+  pt <- max(7, min(13, floor((G$fila - 0.06) * 72 / 1.2))); hay_cola <- !is.null(espec$cola)
+  muestra <- if (hay_cola) paste0(espec$texto, "  ", espec$cola) else espec$texto
+  while (pt > 7 && max(.lam_ancho_tinta(muestra, pt, TRUE)) > G$wc - 0.08) pt <- pt - 0.5
+  pt_rot <- min(G$ini$pt, max(7, floor((G$fila - 0.02) * 72 / 1.2 / max(.gn_nlin(G$ini$txt)))))
+  sep <- min(0.04, 0.1 * G$fila)
+  for (i in seq_len(nf)) {
+    tot <- espec$filas$total[i]; lleno <- tot && isTRUE(espec$total_lleno)
+    if (lleno) d$caja(x, y + sep / 2, G$x0 + sep / 2, G$fila - sep, azul, "fila_total")
+    tinta <- if (lleno) "#FFFFFF" else azul; dx <- if (isTRUE(espec$total_lleno)) 0.08 else 0
+    d$texto(G$ini$txt[i], x + dx, y, G$ini$w, G$fila, pt_rot, tinta, tot, nombre = "fila")
+    if (G$wn > 0) d$texto(.dumbbell_fmt_casos(espec$filas$n[i]), x + G$ini$w + 0.05, y, G$wn, G$fila, min(11, pt), if (lleno) "#FFFFFF" else suave, FALSE, "center", "casos")
+    for (j in seq_len(nc)) {
+      col <- espec$fondo[i, j]
+      if (is.na(col)) next
+      d$caja(xc[j] + sep / 2, y + sep / 2, G$wc - sep, G$fila - sep, col, "celda")
+      if (!nzchar(espec$texto[i, j])) next
+      tc <- .lam_texto_sobre(col)
+      d$texto(espec$texto[i, j], xc[j], y, G$wc, G$fila, pt, tc, espec$negrita[i, j], "center", "cifra", cola = if (hay_cola) espec$cola[i, j])
+    }
+    y <- y + G$fila + if (tot) G$hueco else 0
+  }
+  if (G$h_ley > 0) .gn_leyenda(d, espec$leyenda, x, y + 0.2, w)
+  invisible(y + G$h_ley)
+}
+
+# --- Barras ----------------------------------------------------------------------------------------------------------
+
+#' @keywords internal
+.gn_barras_geo <- function(espec, w, h) {
+  nf <- nrow(espec$filas); P <- length(espec$valores)
+  sec <- espec$secciones; con_sec <- !is.null(sec); con_n <- any(is.finite(espec$filas$n))
+  vacias <- all(!nzchar(espec$filas$rotulo))
+  # Con grupos hay dos columnas a la izquierda; el gráfico empieza en su propio punto fijo.
+  ws <- 0; sec_txt <- NULL
+  if (con_sec) {
+    sm <- .gn_inicio(sec$titulo, w, negrita = TRUE, fijo = if (vacias) min(3, 0.3 * w) else 0.17 * w, tope = 0.24 * w, lineas = 3L)
+    ws <- sm$w + 0.15; sec_txt <- sm
+  }
+  ini <- .gn_inicio(espec$filas$rotulo, w, negrita = con_n, fijo = if (con_sec) 0.19 * w else min(3, 0.3 * w), tope = (if (con_sec) 0.3 else 0.42) * w)
+  if (con_sec && vacias) ini$w <- 0
+  x0 <- ws + ini$w + 0.15
+  der <- espec$derecha; w_der <- 0; enc_der <- NULL
+  if (length(der)) {
+    enc_der <- lapply(der, function(k) {
+      wt <- max(.lam_ancho_tinta(k$textos, 13, isTRUE(k$negrita))) + 0.2
+      we <- if (nzchar(k$titulo)) max(1.1, max(.lam_ancho_tinta(strsplit(k$titulo, "\\s+")[[1]], 11, TRUE)) + 0.1) else 0
+      wk <- min(max(wt, we), 0.22 * w); list(w = wk, txt = if (nzchar(k$titulo)) .gn_partir(k$titulo, wk - 0.08, 11, TRUE) else "")
+    })
+    w_der <- sum(vapply(enc_der, `[[`, 0, "w")) + 0.15
+  }
+  entre <- 0.22; wp <- (w - x0 - w_der - (P - 1) * entre) / P
+  w_cif <- if (identical(espec$cifra, "derecha")) 0.56 else 0
+  h_enc <- 0; enc <- NULL; pt_enc <- 13
+  if (P > 1L) {
+    for (pt_enc in c(13, 12, 11, 10, 9)) {
+      enc <- .gn_partir(espec$paneles$rotulo, wp, pt_enc, TRUE)
+      if (max(.gn_nlin(enc)) <= 3L && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt_enc, TRUE)) <= wp + 0.02) break
+    }
+    h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt_enc) + .gn_alto_lin(1, 10) + 0.2
+  } else if (length(der) && any(nzchar(vapply(enc_der, `[[`, "", "txt")))) {
+    h_enc <- .gn_alto_lin(max(.gn_nlin(vapply(enc_der, `[[`, "", "txt"))), 11) + 0.08
+  }
+  ley <- .gn_leyenda_geo(espec$leyenda, w); h_ley <- if (ley$h > 0) ley$h + 0.25 else 0
+  saltos <- if (con_sec) max(espec$filas$seccion) - 1L else sum(espec$filas$separada); hueco <- 0.18
+  # Una sección de una fila con el nombre en dos líneas o con subtotal necesita alto para su texto.
+  fila_max <- if (con_n) 0.82 else if (P > 1L) 0.7 else 0.66
+  fila <- min(fila_max, (h - h_enc - h_ley - saltos * hueco) / nf)
+  minima <- max(max(.gn_nlin(ini$txt)) * min(11, ini$pt) * 1.2 / 72 + (if (con_n) .gn_alto_lin(1, 10) else 0) + 0.04, 0.24)
+  list(ini = ini, ws = ws, sec = sec_txt, x0 = x0, der = enc_der, w_der = w_der, wp = wp, entre = entre, w_cif = w_cif, enc = enc, pt_enc = pt_enc,
+       h_enc = h_enc, h_ley = h_ley, hueco = hueco, fila = fila, con_n = con_n, con_sec = con_sec, minima = minima,
+       alto = h_enc + nf * fila + saltos * hueco + h_ley)
+}
+
+#' @keywords internal
+.gn_barras_dibujar <- function(d, espec, caja, forzar = FALSE) {
+  x <- caja[1]; w <- caja[3]; G <- .gn_barras_geo(espec, w, caja[4]); F <- espec$filas; nf <- nrow(F); P <- length(espec$valores)
+  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); filete <- .std_color("filete"); pista <- .gn_color_pista()
+  y <- caja[2] + max(0, caja[4] - G$alto) / 2
+  xp <- x + G$x0 + (seq_len(P) - 1) * (G$wp + G$entre); largo <- G$wp - G$w_cif; xd <- x + w - G$w_der + 0.15
+  if (P > 1L) {
+    n_txt <- .lam_n_texto(espec$paneles$n)
+    for (j in seq_len(P)) {
+      ht <- .gn_alto_lin(.gn_nlin(G$enc[j]), G$pt_enc) + .gn_alto_lin(1, 10)
+      d$texto(G$enc[j], xp[j], y + G$h_enc - 0.2 - ht, G$wp, ht, G$pt_enc, azul, TRUE, "left", "panel", cola = n_txt[j], cola_pt = 10, cola_col = suave,
+              cola_italica = TRUE, debajo = TRUE)
+      d$caja(xp[j], y + G$h_enc - 0.15, G$wp, 0.05, espec$paneles$color[j], "franja")
+    }
+  } else if (G$h_enc > 0) {
+    xx <- xd
+    for (k in seq_along(G$der)) {
+      e <- G$der[[k]]; ht <- .gn_alto_lin(.gn_nlin(e$txt), 11)
+      if (nzchar(e$txt)) d$texto(e$txt, xx, y + G$h_enc - 0.08 - ht, e$w, ht, 11, suave, TRUE, "center", "encabezado_columna")
+      xx <- xx + e$w
+    }
+  }
+  y <- y + G$h_enc
+  pt_rot <- min(G$ini$pt, max(7, floor((G$fila - 0.02) * 72 / 1.2 / (max(.gn_nlin(G$ini$txt)) + if (G$con_n) 0.8 else 0))))
+  b <- min(0.4, 0.68 * G$fila); pt_c <- max(7, min(13, floor(b * 72 / 1.05))); y_sec <- NULL
+  n_fila <- .lam_n_texto(F$n)
+  for (i in seq_len(nf)) {
+    nueva <- i > 1L && G$con_sec && F$seccion[i] != F$seccion[i - 1L]
+    if (nueva || F$separada[i]) { d$linea(x, y + G$hueco / 2, x + w, y + G$hueco / 2, filete); y <- y + G$hueco }
+    if (G$con_sec && (i == 1L || nueva)) {
+      s <- F$seccion[i]; t <- G$sec$txt[s]; det <- espec$secciones$detalle[s]; k <- sum(F$seccion == s)
+      if (nzchar(t)) {
+        ht <- .gn_alto_lin(.gn_nlin(t), G$sec$pt) + if (nzchar(det)) .gn_alto_lin(1, 11) else 0
+        # Alineado con la primera barra del grupo, o centrado en el grupo si es de una fila.
+        yy <- if (k == 1L) y + (G$fila - ht) / 2 else y + (G$fila - .gn_alto_lin(1, G$sec$pt)) / 2
+        d$texto(t, x, yy, G$sec$w, ht, G$sec$pt, azul, TRUE, nombre = "grupo", cola = det, cola_pt = 11, cola_col = suave, debajo = TRUE)
+      }
+    }
+    yb <- y + (G$fila - b) / 2
+    if (nzchar(F$rotulo[i])) d$texto(G$ini$txt[i], x + G$ws, y, G$ini$w, G$fila, pt_rot, azul, G$con_n, nombre = "rotulo", cola = n_fila[i], cola_pt = min(10, pt_rot),
+                                     cola_col = suave, cola_italica = TRUE, debajo = TRUE)
+    for (j in seq_len(P)) {
+      v <- espec$valores[[j]][i, ]; col <- espec$colores[[j]][i, ]
+      if (all(!is.finite(v))) { d$texto("Sin la opción", xp[j], y, G$wp, G$fila, 10, suave, nombre = "sin_opcion"); next }
+      v[!is.finite(v)] <- 0
+      d$caja(xp[j], yb, largo, b, pista, "pista"); xx <- xp[j]
+      for (k in seq_along(v)) {
+        a <- largo * min(1, v[k]); if (a <= 0) next
+        hueco <- if (length(v) > 1L && a > 0.04) 0.015 else 0
+        d$caja(xx, yb, a - hueco, b, col[k], "barra")
+        if (length(v) > 1L && .gn_ent(v[k]) > 0) {
+          t <- .gn_pct(v[k]); ok <- which(.lam_ancho_tinta(rep(t, 4), pt_c - 0:3, TRUE) <= a - 0.05)
+          if (length(ok)) d$texto(t, xx, yb, a, b, pt_c - ok[1] + 1, .lam_texto_sobre(col[k]), TRUE, "center", "cifra")
+        }
+        xx <- xx + a
+      }
+      if (length(v) == 1L && !identical(espec$cifra, "ninguna")) {
+        t <- .gn_pct(v); wt <- .lam_ancho_tinta(t, pt_c, TRUE); a <- largo * min(1, v)
+        if (identical(espec$cifra, "derecha")) d$texto(t, xp[j] + largo, y, G$w_cif, G$fila, pt_c, azul, FALSE, "right", "cifra")
+        else if (wt + 0.2 <= a) d$texto(t, xp[j], yb, a - 0.1, b, pt_c, .lam_texto_sobre(col), TRUE, "right", "cifra")   # dentro, al final de la barra
+        else d$texto(t, xp[j] + a + 0.08, yb, wt, b, pt_c, azul, TRUE, "left", "cifra")
+      }
+    }
+    if (length(espec$derecha)) {
+      xx <- xd
+      for (k in seq_along(espec$derecha)) {
+        D <- espec$derecha[[k]]
+        d$texto(D$textos[i], xx, y, G$der[[k]]$w, G$fila, pt_c, if (isTRUE(D$suave)) suave else azul, isTRUE(D$negrita), D$alinear %||% "center", "columna_cifra")
+        xx <- xx + G$der[[k]]$w
+      }
+    }
+    y <- y + G$fila
+  }
+  if (G$h_ley > 0) .gn_leyenda(d, espec$leyenda, x, y + 0.25, w)
+  invisible(y + G$h_ley)
+}
+
+# --- Láminas ---------------------------------------------------------------------------------------------------------
+
+#' ¿Es una especificación de estos gráficos?
+#' @keywords internal
+.gn_es <- function(espec) isTRUE(espec$tipo %in% c("gn_tabla", "gn_barras"))
+
+#' @keywords internal
+.gn_geo <- function(espec, w, h) if (identical(espec$tipo, "gn_tabla")) .gn_tabla_geo(espec, w, h) else .gn_barras_geo(espec, w, h)
+#' @keywords internal
+.gn_cabe <- function(espec, w, h) {
+  G <- .gn_geo(espec, w, h); ancho <- if (identical(espec$tipo, "gn_tabla")) G$wc >= 0.72 else G$wp >= (if (length(espec$valores) > 1L) 1.2 else 2)
+  isTRUE(ancho) && G$fila >= G$minima - 1e-6
+}
+
+#' La especificación con solo unas filas o unas columnas
+#' @keywords internal
+.gn_filas <- function(espec, i) {
+  espec$filas <- espec$filas[i, , drop = FALSE]
+  if (identical(espec$tipo, "gn_tabla")) {
+    for (k in c("texto", "cola", "fondo", "negrita")) if (!is.null(espec[[k]])) espec[[k]] <- espec[[k]][i, , drop = FALSE]
+  } else {
+    espec$valores <- lapply(espec$valores, function(m) m[i, , drop = FALSE]); espec$colores <- lapply(espec$colores, function(m) m[i, , drop = FALSE])
+    if (length(espec$derecha)) espec$derecha <- lapply(espec$derecha, function(k) { k$textos <- k$textos[i]; k })
+    if (!is.null(espec$secciones)) { u <- unique(espec$filas$seccion); espec$secciones <- espec$secciones[u, , drop = FALSE]; espec$filas$seccion <- match(espec$filas$seccion, u) }
+  }
+  espec
+}
+#' @keywords internal
+.gn_columnas <- function(espec, j) {
+  if (identical(espec$tipo, "gn_tabla")) {
+    espec$columnas <- lapply(espec$columnas, `[`, j)
+    for (k in c("texto", "cola", "fondo", "negrita")) if (!is.null(espec[[k]])) espec[[k]] <- espec[[k]][, j, drop = FALSE]
+  } else { espec$paneles <- lapply(espec$paneles, `[`, j); espec$valores <- espec$valores[j]; espec$colores <- espec$colores[j] }
+  espec
+}
+
+#' Las láminas que ocupa: una si cabe; si no, se reparten las columnas y luego las filas, sin achicar la letra
+#' @keywords internal
+.gn_paginas <- function(espec, w, h) {
+  if (.gn_cabe(espec, w, h)) return(list(espec))
+  reparte <- function(n, k) unname(split(seq_len(n), ceiling(seq_len(n) / ceiling(n / k))))
+  nc <- if (identical(espec$tipo, "gn_tabla")) length(espec$columnas$rotulo) else length(espec$valores)
+  fijas <- which(espec$filas$total %||% rep(FALSE, nrow(espec$filas))); otras <- setdiff(seq_len(nrow(espec$filas)), fijas)
+  for (kf in seq_along(otras)) for (kc in seq_len(min(nc, 4L))) {
+    if (nc > 1L && kc > 1L && nc / kc < 2) next
+    pag <- unlist(lapply(reparte(length(otras), kf), function(i) lapply(reparte(nc, kc), function(j) .gn_columnas(.gn_filas(espec, c(fijas, otras[i])), j))),
+                  recursive = FALSE)
+    if (all(vapply(pag, .gn_cabe, TRUE, w = w, h = h))) return(pag)
+  }
+  list(espec)
+}
+
+#' Láminas nativas de un gráfico
+#' @keywords internal
+.lam_laminas_gn <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL, layout = "Graficos2",
+                            master = "Office Theme", por_lamina = function(doc) doc) {
+  force(folio)
+  x <- .std_geom("margen_izq") + 0.1; w <- .std_geom("ancho") - x - .std_geom("margen_der")   # el rótulo empieza donde empieza el título
+  y <- max(.std_geom("zona_datos_y0") - 0.1, .lam_titulo_fin(titulo, sub) + 0.2); h <- .std_geom("contenido_y1") - y
+  pag <- .gn_paginas(espec, w, h)
+  for (i in seq_along(pag)) {
+    doc <- officer::add_slide(doc, layout = layout, master = master)
+    doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
+    lz <- .lam_lienzo()
+    .gn_dibujar(.gn_lienzo_nativo(lz), pag[[i]], c(x, y, w, h), forzar = TRUE)
+    doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:", espec$variante))
+    doc <- por_lamina(.lam_pie(doc, .lam_unir_base(base), if (is.null(folio)) NULL else folio + i - 1L))
+  }
+  list(doc = doc, partes = length(pag))
+}
+
+#' Su sitio en un panel de una lámina de varios gráficos: bajo la pregunta
+#' @keywords internal
+.gn_panel_geo <- function(espec, x, y, w, fin, pregunta, dy, con_pub) {
+  y0 <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.38 + dy + (if (con_pub) 0.26 else 0) else y
+  list(tipo = "gn", caja = c(x, y0, w, fin - y0), cabe = .gn_cabe(espec, w, fin - y0))
+}

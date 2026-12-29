@@ -2908,6 +2908,8 @@
   )
 )
 
+.GRAFICADORES_META <- c(.GRAFICADORES_META, .graficos_fichas_publico(.args_graf_comunes()))   # graficos_fichas_publico.R
+
 # Familia del selector "Tipo de gráfico" (la de su forma, graficos_formas.R) y salida de la lámina (K4, plan F6 §5.2). La salida se
 # verificó contra el motor el 2026-10-10 (`.lam_compositor_aplica` y el clasificador de la vista previa) y la contrasta
 # test-graficos-metadata-editor.R: «nativa» = piezas del recetario (puede caer a la ruta anterior si no cabe, lo dice
@@ -2959,6 +2961,7 @@
   p_sintesis_puntos = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella.")
 )
+.GRAFICOS_SALIDA_EDITOR <- c(.GRAFICOS_SALIDA_EDITOR, .graficos_fichas_publico_salida())
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {
   meta$familia_editor <- s[[1]]
@@ -3012,7 +3015,9 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_sintesis_premisas = "",   # Síntesis (D3): no leen presets; tamaños propios de graficador_sintesis.R
   p_sintesis_calor = "",
   p_sintesis_puntos = "",
-  p_sintesis_pendiente = ""
+  p_sintesis_pendiente = "",
+  p_opciones_publico = "", p_opciones_tipo = "", p_tipos_respuesta = "", p_opcion_frecuencia = "",   # tamaños de lamina_nuevos_piezas.R
+  p_puestos = "", p_diferencias_total = "", p_opciones_juntas = "", p_casos_publico = ""
 )
 
 .graf_operational_contract <- function(name, meta) {
@@ -3049,6 +3054,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     "Las preguntas de escala de un público y las respuestas que suman."
   } else if (identical(name, "p_cobertura")) {
     "Los públicos, con su padrón y su meta confirmados."
+  } else if (name %in% names(.graficos_fichas_publico_salida())) {
+    meta$requisito
   } else if (identical(name, "p_filtro_subpregunta")) {
     "La pregunta filtro, las respuestas que habilitan y la subpregunta, de la misma base."
   } else {

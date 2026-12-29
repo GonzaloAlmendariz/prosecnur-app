@@ -186,6 +186,7 @@
   if (identical(espec$tipo, "panorama")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_panorama_cabe(espec)))
   # ADR 0135: fortalezas y alertas, y cobertura y participación, si caben.
   if (identical(espec$tipo, "fortalezas")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_fortalezas_cabe(espec)))
+  if (.gn_es(espec)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE))   # lamina_nuevos_piezas.R: siempre cabe, en una o más láminas
   if (grepl("^sintesis_", espec$tipo)) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_sintesis_cabe(espec))   # D3 (lamina_sintesis.R)
   if (identical(espec$tipo, "cobertura")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_cobertura_cabe(espec)))
   if (identical(espec$tipo, "cierre_hallazgos")) return(!identical((slide$meta %||% list())$motor_nativo, FALSE) && isTRUE(.lam_cierre_hallazgos_cabe(espec)))
@@ -384,6 +385,10 @@
     return(.lam_laminas_cierre_hallazgos(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                                          base = .lam_unir_base(texto(como_texto(slots$base)), texto(pie)), folio = length(doc) + 1L,
                                          sub = texto(subtitulo), layout = layout, master = master, por_lamina = por_lamina)$doc)
+  }
+  if (.gn_es(espec)) {   # gráficos por público y por opción (lamina_nuevos_piezas.R)
+    return(.lam_laminas_gn(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo), base = .lam_unir_base(texto(base), texto(pie)),
+                           folio = length(doc) + 1L, sub = texto(subtitulo), layout = layout, master = master, por_lamina = por_lamina)$doc)
   }
   if (grepl("^sintesis_", espec$tipo)) {   # D3 (lamina_sintesis.R)
     return(.lam_laminas_sintesis(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo), base = .lam_unir_base(texto(base), texto(pie)),
