@@ -29,7 +29,7 @@ export type DibujoCuadrantes = {
   nombres: Record<string, string>; destacado: string;
 };
 export type GrupoColor = { rotulo: string; color: string };
-export type DibujoBrecha = { forma: "brecha"; grupos: GrupoColor[]; eje: [number, number]; encabezado: string; /** La diferencia entre dos en barras desde el cero. */ barras?: boolean; /** Las cifras de los dos junto a sus barras. */ conCifras?: boolean; lados?: string[]; /** Solo el más alto y el más bajo, con su nombre. */ extremos?: boolean; filas: { rotulo: string; v: (number | null)[]; cifras: string[]; diferencia: string | null }[] };
+export type DibujoBrecha = { forma: "brecha"; grupos: GrupoColor[]; eje: [number, number]; encabezado: string; /** La diferencia entre dos en barras desde el cero. */ barras?: boolean; /** Las cifras de los dos junto a sus barras. */ conCifras?: boolean; lados?: string[]; /** "N = 384" de cada grupo. */ casos?: string[]; /** Solo el más alto y el más bajo, con su nombre. */ extremos?: boolean; filas: { rotulo: string; v: (number | null)[]; cifras: string[]; diferencia: string | null; /** Con las diferencias grandes marcadas: si esta lo es. */ marca?: "grande" | "menor" }[] };
 export type DibujoSerie = { forma: "serie"; periodos: string[]; eje: [number, number]; /** El eje de la lámina tal cual, sin ceñirlo a los datos. */ ejeFijo?: boolean; series: (GrupoColor & { v: (number | null)[]; cifras: string[]; diferencia: string | null })[] };
 export type DibujoRadar = { forma: "radar"; tabla: boolean; ejes: string[]; lo: number; hi: number; grupos: (GrupoColor & { v: (number | null)[]; cifras: string[] })[] };
 export type DibujoGrupos = { forma: "grupos"; series: GrupoColor[]; tope: number; filas: { rotulo: string; v: number[]; cifras: string[]; tenue?: boolean }[] } & EnBarras;
@@ -43,7 +43,7 @@ export type DibujoMapa = {
 export type DibujoRango = { forma: "rango"; eje: [number, number]; filas: { rotulo: string; lo: number | null; hi: number | null; q1: number | null; q3: number | null; centro: number | null; cifra: string }[] };
 type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[]; /** Cede su color a las filas con diferencia. */ tenue?: boolean };
 /** Las mismas filas en una columna de barras por público. */
-export type DibujoPaneles = { forma: "paneles"; columnas: string[]; casos?: string[]; colores?: string[]; /** Una columna por respuesta en cada panel, con el color de la respuesta. */ vertical?: boolean; filas: (FilaCifras & { color?: string })[] } & EnBarras;
+export type DibujoPaneles = { forma: "paneles"; columnas: string[]; casos?: string[]; colores?: string[]; /** Una columna por respuesta en cada panel, con el color de la respuesta. */ vertical?: boolean; /** Bajo cada panel: "Top Two Box 40%". */ resumen?: string[]; colorResumen?: string; /** Qué significan la primera y la última respuesta. */ extremos?: string; filasDe?: "preguntas"; filas: (FilaCifras & { color?: string })[] } & EnBarras;
 /** Una línea por pregunta entre dos mediciones. */
 export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color: string; filas: FilaCifras[] };
 /** Un punto por pregunta en la fila de cada público, con su mediana. */
@@ -133,8 +133,8 @@ function normalizarForma(r: Obj): DibujoMaqueta {
     }
     case "brecha":
       return conFilas({
-        forma: "brecha", grupos: lista(r.grupos).map(grupo), eje: eje(r.eje), encabezado: texto(r.encabezado), ...(uno(r.barras) === true ? { barras: true, conCifras: uno(r.con_cifras) === true, lados: textos(r.lados) } : {}), ...(uno(r.extremos) === true ? { extremos: true } : {}),
-        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras), diferencia: textoONulo(f.diferencia) })),
+        forma: "brecha", grupos: lista(r.grupos).map(grupo), eje: eje(r.eje), encabezado: texto(r.encabezado), ...conCasos(r), ...(uno(r.barras) === true ? { barras: true, conCifras: uno(r.con_cifras) === true, lados: textos(r.lados) } : {}), ...(uno(r.extremos) === true ? { extremos: true } : {}),
+        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras), diferencia: textoONulo(f.diferencia), ...(["grande", "menor"].includes(texto(f.marca)) ? { marca: texto(f.marca) as "grande" | "menor" } : {}) })),
       }, filas.length);
     case "serie": {
       const series = lista(r.series).map(obj).map((s) => ({ ...grupo(s), v: conHuecos(s.v), cifras: textos(s.cifras), diferencia: textoONulo(s.diferencia) }));
@@ -178,7 +178,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), lo: numero(f.lo), hi: numero(f.hi), q1: numero(f.q1), q3: numero(f.q3), centro: numero(f.centro), cifra: texto(f.cifra) })),
       }, filas.length);
     case "paneles":
-      return conFilas({ forma: "paneles", columnas: textos(r.columnas), ...conCasos(r), ...(lista(r.colores).length ? { colores: textos(r.colores) } : {}), ...(uno(r.vertical) === true ? { vertical: true } : {}), ...enBarras(r), filas: filas.map((f) => ({ ...filaCifras(f), ...(textoONulo(f.color) ? { color: texto(f.color) } : {}) })) }, filas.length);
+      return conFilas({ forma: "paneles", columnas: textos(r.columnas), ...conCasos(r), ...(lista(r.colores).length ? { colores: textos(r.colores) } : {}), ...(uno(r.vertical) === true ? { vertical: true } : {}), ...(textos(r.resumen).some(Boolean) ? { resumen: textos(r.resumen), colorResumen: texto(r.color_resumen) } : {}), ...(textoONulo(r.extremos) ? { extremos: texto(r.extremos) } : {}), ...(texto(r.filas_de) === "preguntas" ? { filasDe: "preguntas" as const } : {}), ...enBarras(r), filas: filas.map((f) => ({ ...filaCifras(f), ...(textoONulo(f.color) ? { color: texto(f.color) } : {}) })) }, filas.length);
     case "pendiente":
       return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
     case "puntos":

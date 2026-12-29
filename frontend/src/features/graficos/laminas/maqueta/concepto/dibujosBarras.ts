@@ -321,7 +321,10 @@ export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
     }
     t.texto(a.x - rad - 5, y + 5, f.cifras[a.j] ?? "", LETRA_MINIMA, { ancla: "end", cifra: true, halo: true });
     if (con.length > 1 && !iguales) t.texto(b.x + rad + 5, y + 5, f.cifras[b.j] ?? "", LETRA_MINIMA, { cifra: true, halo: true });
-    if (f.diferencia) t.texto(c.x + c.w, y + zc * 0.36, f.diferencia, zc, { ancla: "end", peso: 700, cifra: true });
+    if (!f.diferencia) return;
+    // La diferencia marcada va en un recuadro y las demás en gris, como en la lámina.
+    if (f.marca === "grande") { const w = t.ancho(f.diferencia, zc, 700) + 14; t.marco(c.x + c.w - w + 5, y - zc * 0.68, w, zc * 1.4, TINTA.principal, { rx: 2 }); }
+    t.texto(c.x + c.w - (f.marca === "grande" ? 2 : 0), y + zc * 0.36, f.diferencia, zc, { ancla: "end", peso: 700, cifra: true, ...(f.marca ? { color: f.marca === "grande" ? "#ffffff" : TINTA.suave } : {}) });
   });
   if (r.resto) t.texto(c.x, c.y + c.h - 4, plural(r.resto, "fila", "filas"), LETRA_MINIMA, { color: TINTA.suave });
 }
@@ -329,7 +332,7 @@ export function dibujarBrecha(t: Trazador, d: DibujoBrecha, c: Caja): void {
 /** La diferencia entre dos grupos en barras: a la derecha del cero donde el primero es mayor, a la izquierda donde lo es el segundo. */
 function dibujarBarrasDeDiferencia(t: Trazador, d: DibujoBrecha, c: Caja): void {
   const dif = d.filas.map((f) => (typeof f.v[0] === "number" && typeof f.v[1] === "number" ? f.v[0] - f.v[1] : null));
-  const cab = d.lados?.some(Boolean) && c.h >= 200 ? 42 : 24, y0 = c.y + cab, yc = c.y + (cab - 10) / 2;
+  const conN = !!d.casos && !!d.conCifras && c.w >= 560 && c.h >= 200, cab = (d.lados?.some(Boolean) && c.h >= 200 ? 42 : 24) + (conN ? 15 : 0), y0 = c.y + cab, yc = c.y + (cab - 10) / 2;
   const r = repartirFilas(d.filas.length, c.h - cab, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso);
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), wCif = d.conCifras && c.w >= 560 ? Math.min(118, Math.max(56, ...d.grupos.map((g) => Math.max(...g.rotulo.split(" ").map((p) => t.ancho(p, LETRA_MINIMA, 700))) + 10))) : 0, x0 = c.x + wRot + 2 * wCif + 40, x1 = c.x + c.w - 40, h = Math.min(22, paso * 0.5);
   const izq = Math.max(0.01, ...dif.map((v) => Math.max(0, -(v ?? 0)))), der = Math.max(0.01, ...dif.map((v) => Math.max(0, v ?? 0)));
@@ -338,14 +341,14 @@ function dibujarBarrasDeDiferencia(t: Trazador, d: DibujoBrecha, c: Caja): void 
   t.bloque(cero + 8, yc, nombre(0), c.x + c.w - cero - 8, cab, LETRA_MINIMA, { peso: 700, color: TINTA.suave });
   t.bloque(cero - 8, yc, nombre(1), cero - 16 - (wCif ? c.x + wRot + 2 * wCif : c.x), cab, LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.suave });
   const xCif = (j: number) => c.x + wRot + wCif * (j + 0.5);
-  if (wCif) d.grupos.forEach((g, j) => { t.bloque(xCif(j), yc, g.rotulo, wCif - 4, cab, LETRA_MINIMA, { ancla: "middle", peso: 700 }); t.marco(xCif(j) - wCif / 2 + 4, y0 - 5, wCif - 8, 2, g.color); });
+  if (wCif) d.grupos.forEach((g, j) => { t.bloque(xCif(j), yc - (conN ? 8 : 0), g.rotulo, wCif - 4, cab - (conN ? 15 : 0), LETRA_MINIMA, { ancla: "middle", peso: 700 }); if (conN) t.texto(xCif(j), y0 - 11, d.casos![j] ?? "", LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: wCif - 2 }); t.marco(xCif(j) - wCif / 2 + 4, y0 - 5, wCif - 8, 2, g.color); });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5), v = dif[i];
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
     if (wCif) f.cifras.forEach((s, j) => t.texto(xCif(j), y + 5, s, LETRA_MINIMA, { ancla: "middle", cifra: true }));
     if (v === null) return;
     const w = Math.abs(v) * esc, x = v < 0 ? cero - w : cero;
-    t.datos("x", cero, y, i, [{ x, y: y - h / 2, w, h, color: d.grupos[v < 0 ? 1 : 0]?.color ?? TINTA.principal }]);
+    t.datos("x", cero, y, i, [{ x, y: y - h / 2, w, h, color: f.marca === "menor" ? TINTA.pista : d.grupos[v < 0 ? 1 : 0]?.color ?? TINTA.principal }]);
     t.texto(v < 0 ? x - 6 : x + w + 6, y + 5, (f.diferencia ?? "").replace(/^[+-]/, ""), LETRA_MINIMA, { ancla: v < 0 ? "end" : "start", peso: 700, cifra: true });
   });
   t.marco(cero - 0.6, y0, 1.2, paso * filas.length, TINTA.linea);

@@ -104,10 +104,16 @@
          columnas = .lam_columnas_dibujar(lz, espec, ge),
          puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge))
   doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:sintesis_", forma))
-  nota <- switch(forma, calor = .cgr_calor_nota(espec), columnas = .cgr_nota(espec$opciones %||% list(), espec$nota),
-                 premisas = .lam_sint_premisas_nota(espec), .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, tipo = if (identical(forma, "puntos")) "puntos_grupo" else "cifras"))
-  doc <- .lam_pie(doc, .lam_unir_base(base, nota), folio)
+  doc <- .lam_pie(doc, .lam_unir_base(base, .lam_sintesis_nota(espec)), folio)
   list(doc = por_lamina(doc), partes = 1L)
+}
+
+#' Lo que el pie agrega a la base en una síntesis: lo escriben igual la lámina y la vista del editor
+#' @keywords internal
+.lam_sintesis_nota <- function(espec) {
+  forma <- sub("^sintesis_", "", espec$tipo)
+  switch(forma, calor = .cgr_calor_nota(espec), columnas = .cgr_nota(espec$opciones %||% list(), espec$nota),
+         premisas = .lam_sint_premisas_nota(espec), .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, tipo = if (identical(forma, "puntos")) "puntos_grupo" else "cifras"))
 }
 
 #' Rótulo de la pregunta de la fila `i`, entero, centrado en su alto

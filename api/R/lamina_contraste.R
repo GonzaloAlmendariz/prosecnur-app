@@ -227,8 +227,7 @@
   # Al pie, la base (y la de cada grupo); quién menos quién, el grupo chico y la regla, al analista (lamina_pie_resumen.R).
   # Tras la base, qué es el porcentaje (Gonzalo, 2026-11-10: «no hace falta especificar la diferencia, solo qué significa
   # el porcentaje en sí»); quién menos quién, el grupo chico y la regla, al analista.
-  doc <- .lam_pie(doc, .lam_pie_resumen(base, sentido, espec$nota_grupo_chico, espec$texto_regla, en_pie = espec$nota_base,
-                                        valores = .dif_nota(espec, .lam_pie_valores(espec$indicador))) |>
+  doc <- .lam_pie(doc, .lam_contraste_pie(espec, base, sentido) |>
                      .lam_unir_base(espec$nota_filas_chicas) |> .lam_unir_base(espec$nota_omitidas), folio)   # el asterisco de las filas chicas se explica en la lámina
   list(doc = por_lamina(doc), partes = 1L)
 }
@@ -301,4 +300,10 @@
   # Tras la base, qué es cada punto (Gonzalo, 2026-11-10); la regla, al analista (lamina_pie_resumen.R).
   doc <- .lam_pie(doc, .lam_pie_resumen(base, espec$texto_regla, valores = .lam_pie_valores(espec$indicador, tipo = "panorama")), folio)
   list(doc = por_lamina(doc), partes = 1L)
+}
+
+#' El pie del contraste: la base de cada grupo y qué es la cifra. Lo escriben igual la lámina y la vista del editor
+#' @keywords internal
+.lam_contraste_pie <- function(espec, base = NULL, sentido = NULL) {
+  .lam_pie_resumen(base, sentido, espec$nota_grupo_chico, espec$texto_regla, en_pie = espec$nota_base, valores = .dif_nota(espec, .lam_pie_valores(espec$indicador)))
 }

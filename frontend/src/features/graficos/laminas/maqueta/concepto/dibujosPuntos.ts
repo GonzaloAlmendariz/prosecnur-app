@@ -12,7 +12,7 @@ const resto = (t: Trazador, c: Caja, n: number, uno: string, varios: string): vo
 /** Una columna por respuesta en cada panel, con su número debajo. */
 function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
   const k = Math.max(1, d.columnas.length), n = Math.max(1, d.filas.length), sep = 24, w = (c.w - sep * (k - 1)) / k, paso = w / n, ancho = paso * 0.84;
-  const tope = Math.max(0.01, ...d.filas.flatMap((f) => f.v.map((v) => v ?? 0))), y0 = c.y + (d.casos ? 56 : 44), y1 = c.y + c.h - 22;
+  const tope = Math.max(0.01, ...d.filas.flatMap((f) => f.v.map((v) => v ?? 0))), y0 = c.y + (d.casos ? 56 : 44), y1 = c.y + c.h - 22 - (d.resumen ? 20 : 0) - (d.extremos ? 19 : 0);
   const mayor = (f: (s: string) => string) => Math.max(...d.filas.flatMap((r) => r.cifras.map((s) => t.ancho(f(s), LETRA_MINIMA, 700)))) <= paso + 2;
   const sinSigno = (s: string) => s.replace("%", ""), entera = mayor((s) => s), conCifra = entera || mayor(sinSigno);   // en columnas angostas, sin el signo
   d.columnas.forEach((s, j) => {
@@ -26,7 +26,9 @@ function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
       t.texto(xc, y1 + 17, String(i + 1), LETRA_MINIMA, { ancla: "middle", color: TINTA.suave });
     });
     t.marco(x0, y1, w, 1, TINTA.linea);
+    if (d.resumen) t.texto(x0 + w / 2, y1 + 38, d.resumen[j] ?? "", LETRA_MINIMA, { ancla: "middle", peso: 700, color: d.colorResumen || TINTA.principal, max: w + sep - 4 });
   });
+  if (d.extremos) t.texto(c.x + c.w / 2, c.y + c.h - 4, d.extremos, LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: c.w });
 }
 
 /** Una columna de barras por grupo, encabezada por su nombre, sus casos y la franja de su color si los trae. */
@@ -60,7 +62,8 @@ export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
       else t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
     });
   });
-  resto(t, c, r.resto, conColor ? "opción" : "pregunta", conColor ? "opciones" : "preguntas");
+  const opciones = conColor && d.filasDe !== "preguntas";
+  resto(t, c, r.resto, opciones ? "opción" : "pregunta", opciones ? "opciones" : "preguntas");
 }
 
 /** Separa los rótulos lo justo para que no se pisen, sin salir de [arriba, abajo]. */

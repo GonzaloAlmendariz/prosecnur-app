@@ -219,3 +219,45 @@ test_that("una escala con texto solo en los extremos tiene una fila por respuest
   expect_identical(as.character(t$Opciones), cod)   # antes: "7" con cero casos y "Totalmente de acuerdo" aparte
   expect_equal(t$n, 1:7)
 })
+
+.gcg_dibujo <- function(graficador, args) {
+  ctx <- list(slide = list(id = "s1", tipo = "p_slide_1_grafico", payload = list(titulo = "Ejemplo", grafico = list(graficador = graficador, args = args))), icon_registry = NULL,
+              data_sources = .gcg_uno$data_sources, inst_sources = .gcg_uno$inst_sources, presets_json = NULL, paletas = list(), template_pptx = NULL, template_id = NULL,
+              opciones_motor = list(), auto_otros_slides = FALSE, folio = 1L)
+  suppressMessages(suppressWarnings(.maqueta_cifras_lamina(ctx)))$graficos$grafico
+}
+
+test_that("sin nombre visible del público, la base lleva el nombre de cada grupo y su número", {
+  N <- cbind(384, 236)
+  expect_identical(.base_frase(c("Mujer", "Hombre"), N, ""), "Base: Mujer 384 y Hombre 236")
+  expect_identical(.base_frase(c("18 a 29 años", "60 años a más"), N, ""), "Base: 384 de 18 a 29 años y 236 de 60 años a más")   # un número junto a otro no se entiende
+})
+
+test_that("si cada pregunta tiene su base, el pie lleva el rango; si es la misma, un solo número", {
+  tab <- function(n) function(r, filtros = NULL, source = NULL) data.frame(Opciones = c("1", "Total"), n = c(1, n[[sub("^.*\\$", "", r)]]))
+  el <- function(tipo = "dumbbell", cruce = "vecinos$zona") list(.element_type = tipo, vars = c("vecinos$q1", "vecinos$q2"), cruce = cruce, grupos = c("n", "s"))
+  expect_identical(.base_con_rango_de_preguntas("Base: 1,433 vecinos", el(), tab(list(q1 = 1433, q2 = 113))), "Base: 113 a 1,433 vecinos")
+  expect_identical(.base_con_rango_de_preguntas("Base: 220 vecinos", el(), tab(list(q1 = 220, q2 = 220))), "Base: 220 vecinos")
+  expect_identical(.base_con_rango_de_preguntas("Base: 433", el("barras_apiladas"), tab(list(q1 = 433, q2 = 113))), "Base: 433")
+  expect_identical(.base_con_rango_de_preguntas("Base: 433", el(cruce = NULL), tab(list(q1 = 433, q2 = 113))), "Base: 433")
+})
+
+test_that("una diferencia de cero va sin signo", {
+  s <- .gcg_uno; s$data_sources$vecinos <- rbind(transform(.gcg_uno$data_sources$vecinos, zona = "n"), transform(.gcg_uno$data_sources$vecinos, zona = "s"))
+  f <- tempfile(fileext = ".pptx"); on.exit(unlink(f))
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = s$data_sources, instrumento = s$inst_sources, path_ppt = f, mensajes_progreso = FALSE,
+    plan = p_plan(slides = list(p_slide_1_grafico(p_dumbbell(c("vecinos$q1", "vecinos$q2"), "1,2", cruce = "vecinos$zona", grupos = c("n", "s")), titulo = "Ejemplo"))))))
+  t <- .gcg_texto(xml2::read_xml(.pptx_leer_parte(f, .pptx_slide_paths(f)[1])))
+  expect_match(t, "\\b0( pp| pts)?\\b"); expect_false(grepl("[+-]0", t))
+})
+
+test_that("la vista del editor lleva la marca, los casos, el Top Two Box y el pie de la lámina", {
+  q <- c("vecinos$q1", "vecinos$q2"); g <- c("n", "s")
+  b <- .gcg_dibujo("p_dumbbell", list(vars = q, corte = "1,2", cruce = "vecinos$zona", grupos = g, estilo = "resumen", forma_diferencia = "barras", marcar_diferencias = TRUE, umbral_diferencia = 10, casos_publico = TRUE))
+  expect_setequal(vapply(b$filas, function(f) f$marca, ""), c("grande", "menor"))
+  expect_identical(unlist(b$casos), c("N = 120", "N = 100"))
+  v <- .gcg_dibujo("p_sintesis_columnas", list(vars = "vecinos$q1", corte = "1,2", cruce = "vecinos$zona", grupos = g))
+  expect_match(unlist(v$resumen)[1], "84%"); expect_match(v$color_resumen, "^#")
+  p <- .gcg_dibujo("p_sintesis_premisas", list(vars = q, corte = "1,2", cruce = "vecinos$zona", grupos = g))
+  expect_identical(p$filas_de, "preguntas")
+})

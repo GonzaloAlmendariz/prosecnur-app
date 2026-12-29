@@ -176,6 +176,9 @@
     d$barras <- TRUE; d$con_cifras <- isTRUE(.dif_op(e, "cifras_publicos"))
     l <- .dif_barras_lados(e); if (length(l) == 2L) d$lados <- .mq_l(.mq_t(l))
   }
+  # La marca de las diferencias grandes: recuadro en la cifra o, en las barras, gris en las demás.
+  if (isTRUE(.dif_op(e, "marcar_diferencias"))) for (i in seq_along(d$filas)) d$filas[[i]]$marca <- if (.dif_grande(e, i)) "grande" else "menor"
+  if (isTRUE(d$barras) && isTRUE(.dif_op(e, "casos_publico")) && is.matrix(e$casos)) d$casos <- .mq_l(vapply(seq_along(e$grupos), function(j) { b <- .base_n(e$casos[, j]); if (is.na(b)) "" else paste0("N = ", b) }, ""))
   d
 }
 
@@ -354,7 +357,9 @@
 }
 .mq_sintesis <- function(e, el = NULL) {
   if (identical(e$tipo, "sintesis_columnas")) {   # las respuestas en filas y los públicos en paneles
-    return(list(forma = "paneles", vertical = TRUE, columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))),
+    op <- e$opciones %||% list(); con_box <- isTRUE(.cgr_valor(op, "mostrar_corte")) && !is.null(e$box); ex <- .lam_columnas_extremos(e)
+    return(list(forma = "paneles", vertical = TRUE, resumen = .mq_l(if (con_box) .mq_t(paste(e$box$rotulo, e$box$cifras)) else ""), color_resumen = if (con_box) unname(e$box$color) else NA_character_,
+                extremos = if (nzchar(ex)) paste0(ex, ".") else NA_character_, columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))),
                 casos = .mq_l(if (isTRUE(.cgr_valor(e$opciones %||% list(), "casos_publico"))) paste0("N = ", vapply(e$casos, .base_n, "")) else ""), filas = lapply(seq_len(nrow(e$categorias)), function(i)
       list(rotulo = .mq_t(e$categorias$rotulo[i]), color = unname(e$categorias$color[i]), v = .mq_l(.mq_n(e$valores[, i] / 100)), cifras = .mq_l(.mq_t(e$cifras[, i]))))))
   }
@@ -376,7 +381,8 @@
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
     else {
       r <- .lam_sint_premisas_resolver(e)
-      list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), colores = .mq_l(unname(r$colores)), filas = filas())
+      list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), filas_de = "preguntas",
+           colores = if (length(unique(r$colores)) > 1L || !identical(toupper(unname(r$colores[1])), toupper(.std_color("azul")))) .mq_l(unname(r$colores)), filas = filas())
     })
 }
 
@@ -463,6 +469,9 @@
   attr(p, "pulso_pie") <- tryCatch({
     b <- .lam_unir_base(base); n <- .lam_unir_base(nota)
     if (!nzchar(b) && !nzchar(n)) b <- .lam_unir_base(attr(p, "pulso_espec")$nota)   # la base de una categórica viaja en su nota
+    e <- attr(p, "pulso_espec")
+    if (startsWith(as.character(e$tipo %||% "")[1], "sintesis_")) n <- .lam_unir_base(.lam_sintesis_nota(e))
+    if (identical(e$tipo, "contraste") && length(e$nota_base)) return({ attr(p, "pulso_pie") <- .lam_unir_base(.lam_contraste_pie(e), e$nota_filas_chicas, e$nota_omitidas); p })   # trae la base de cada grupo
     publico <- .lam_base_visible(el)
     if (nzchar(b) && any(grepl("$", el$var %||% "", fixed = TRUE)) && nzchar(publico)) b <- .lam_base_con_publico(b, publico)
     .lam_unir_base(b, n)

@@ -367,6 +367,15 @@ describe("la comparación de muchos públicos", () => {
   const brecha = (extra: object, n = 6) => normalizarDibujo({ forma: "brecha", eje: [40, 100], encabezado: "Diferencia", grupos: NOMBRES.slice(0, n).map((rotulo, i) => ({ rotulo, color: `#00000${i}` })),
     filas: [{ rotulo: "Tema", v: [60, 70, 60, 65, 80, 75].slice(0, n), cifras: ["60", "70", "60", "65", "80", "75"].slice(0, n), diferencia: "20" }], ...extra });
   const escena = (d: DibujoMaqueta) => escenaConcepto(entrada(d, 731, 320));
+  it("las barras de diferencia dibujan la marca y los casos, y las columnas por público, su Top Two Box y los extremos", () => {
+    const fila = (rotulo: string, diferencia: string, marca: string) => ({ rotulo, v: [60, 40], cifras: ["60", "40"], diferencia, marca });
+    const barras = textos(escena(normalizarDibujo({ forma: "brecha", eje: [-40, 40], encabezado: "Diferencia", barras: true, con_cifras: true, casos: ["N = 120", "N = 100"],
+      grupos: [{ rotulo: "Norte", color: "#111111" }, { rotulo: "Sur", color: "#222222" }], filas: [fila("Limpieza", "+20", "grande"), fila("Transporte", "+3", "menor")] })));
+    expect(barras.map((t) => t.texto)).toEqual(expect.arrayContaining(["N = 120", "N = 100", "20", "3"]));
+    const columnas = textos(escena(normalizarDibujo({ forma: "paneles", vertical: true, columnas: ["Norte", "Sur"], resumen: ["Top Two Box 75%", "Top Two Box 40%"], color_resumen: "#3B7A2A", extremos: "1 es nada y 7 es mucho.",
+      filas: [{ rotulo: "7", v: [0.4, 0.2], cifras: ["40%", "20%"] }] }))).map((t) => t.texto);
+    expect(columnas).toEqual(expect.arrayContaining(["Top Two Box 75%", "Top Two Box 40%", "1 es nada y 7 es mucho."]));
+  });
   it("ningún nombre se corta: la leyenda pasa a otro renglón y las columnas del mapa bajan la letra", () => {
     const leyenda = textos(escena(brecha({}))).map((t) => t.texto);
     for (const n of NOMBRES) expect(leyenda).toContain(n);
