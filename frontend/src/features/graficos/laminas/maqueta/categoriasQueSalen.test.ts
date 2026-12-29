@@ -66,6 +66,12 @@ describe("CCSS-UI-3 · la leyenda lista las categorías que el motor dibuja", ()
     expect(categoriasQueSalen(opciones, null, "p_donut", { excluir_opciones: ["Callao"] }).opciones.map((o) => o.rotulo)).not.toContain("Callao");
   });
 
+  it("opciones_otra_lamina saca del dibujo las que van en otra lámina de la misma pregunta", () => {
+    const out = categoriasQueSalen(opciones, CONTEOS, "p_barras_agrupadas", { excluir_opciones: "2", opciones_otra_lamina: ["Lima Metropolitana"] });
+    expect(out.opciones.map((o) => o.rotulo)).not.toContain("Lima Metropolitana");
+    expect(out.opciones.map((o) => o.rotulo)).not.toContain("Callao");
+  });
+
   it("top_k deja las k mayores y junta el resto en «Otros» (o la etiqueta del plan)", () => {
     const out = categoriasQueSalen(opciones, CONTEOS, "p_donut", { top_k: 2, etiqueta_otros: "Otras zonas" });
     expect(out.opciones.map((o) => o.rotulo)).toEqual(["Lima Metropolitana", "Otra región del Perú", "Otras zonas"]);
