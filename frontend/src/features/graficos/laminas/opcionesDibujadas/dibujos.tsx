@@ -68,6 +68,11 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
     bottom2box: <>{[3, 13, 23].map((y, i) => [...apilada(0, y, 46, MEZCLA[i], 6), R(51, y + 1.6, 9, 2.8, "c")])}</>,
     conteos: <>{[3, 13, 23].map((y, i) => [...apilada(0, y, 46, MEZCLA[i], 6), R(51, y + 1.6, 7, 2.8, "t")])}</>,
   },
+  forma_dibujo: {
+    barras: <>{[4, 14, 24].map((y, i) => R(4, y, [28, 48, 18][i], 6, 1))}</>,
+    lista: <>{[4, 14, 24].map((y, i) => R(4, y, [48, 32, 18][i], 6, 1))}</>,
+    puntos: <>{L("M4 7 H48 M4 17 H34 M4 27 H20")}{[[48, 7], [34, 17], [20, 27]].map(([x, y]) => <circle key={y} cx={x} cy={y} r={3.4} className="od-1" />)}</>,
+  },
   dibujo: {
     barras: <>{[4, 14, 24].map((y, i) => R(4, y, [48, 32, 18][i], 6, 1))}</>,
     puntos: <>{L("M4 7 H48 M4 17 H34 M4 27 H20")}{[[48, 7], [34, 17], [20, 27]].map(([x, y]) => <circle key={y} cx={x} cy={y} r={3.4} className="od-1" />)}</>,
