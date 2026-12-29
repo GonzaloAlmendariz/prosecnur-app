@@ -6,11 +6,15 @@
 
 #' Base en casos de cada serie de un `df_long` de barras agrupadas (`.col_pct`, `.valor_raw_plot`, `.n_label_val`)
 #'
-#' En opción única los porcentajes de una serie suman 1 y la base es la suma de sus casos. En opción múltiple no suman
-#' 1 y la base se despeja de las categorías con casos: suma de casos / suma de proporciones.
+#' El informe la trae contada de la base (`.base_serie`), que es lo único válido con ponderador. Sin ella se despeja: en
+#' opción única los porcentajes de una serie suman 1 y la base es la suma de sus casos. En opción múltiple no suman 1 y sale de las categorías con casos: suma de casos / suma de proporciones.
 #' @return Vector con nombre (`.col_pct`) de bases; `NA` donde no se puede leer.
 #' @keywords internal
 .casos_junto_base_por_serie <- function(df_long) {
+  if (".base_serie" %in% names(df_long)) {
+    v <- !duplicated(as.character(df_long$.col_pct))
+    return(stats::setNames(as.numeric(df_long$.base_serie[v]), as.character(df_long$.col_pct[v])))
+  }
   if (!all(c(".col_pct", ".valor_raw_plot", ".n_label_val") %in% names(df_long))) return(numeric(0))
   series <- unique(as.character(df_long$.col_pct))
   stats::setNames(vapply(series, function(s) {

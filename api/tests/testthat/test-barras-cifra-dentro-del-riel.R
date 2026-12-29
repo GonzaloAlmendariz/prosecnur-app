@@ -13,6 +13,7 @@ source("setup-load-all.R")
 }
 
 test_that("Word: la cifra de la barra que casi llena el riel va dentro, en blanco, y el riel llega al 100% del eje", {
+  withr::local_options(prosecnur.cifra_barra = "fuera")   # con las cifras afuera, elegido en Formato; adentro es lo de fábrica desde el 29-12-2026
   e <- .bcr_espec()
   expect_true(.lam_barras_pista_activa(e))
   b <- suppressWarnings(ggplot2::ggplot_build(.word_g_barras(e)))
@@ -26,6 +27,7 @@ test_that("Word: la cifra de la barra que casi llena el riel va dentro, en blanc
 })
 
 test_that("Word: sin barras cerca del 100% nada cambia (cifras fuera, eje al 100%)", {
+  withr::local_options(prosecnur.cifra_barra = "fuera")   # con las cifras afuera, elegido en Formato; adentro es lo de fábrica desde el 29-12-2026
   b <- suppressWarnings(ggplot2::ggplot_build(.word_g_barras(.bcr_espec(c(0.65, 0.19, 0.14)))))
   cif <- Filter(function(l) "label" %in% names(l) && any(l$label == "65%"), b$data)[[1]]
   expect_true(all(cif$hjust == 0)); expect_true(all(cif$x > c(65, 19, 14)[match(cif$label, c("65%", "19%", "14%"))]))

@@ -875,6 +875,8 @@ graficar_barras_agrupadas <- function(
     }))
     names(n_long)[names(n_long) == ".pulso_tmp_join_id"] <- row_id_col
     df_long <- dplyr::left_join(df_long, n_long, by = c(row_id_col, ".col_pct"))
+    casos_serie <- attr(data, "casos_serie", exact = TRUE)
+    if (length(casos_serie)) df_long$.base_serie <- unname(casos_serie[as.character(df_long$.col_pct)])
     # Series por grupo: un grupo chico lleva sus casos aunque el total no sea chico (graficos_casos_junto_series.R).
     chicas <- .casos_junto_series_chicas(df_long, casos_propio)
     if (!is.null(chicas) && !isTRUE(mostrar_n_en_etiquetas)) {

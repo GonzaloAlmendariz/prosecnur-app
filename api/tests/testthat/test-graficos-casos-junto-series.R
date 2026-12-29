@@ -39,3 +39,15 @@ test_that("con 'nunca' en el informe o una decisión del gráfico, manda eso", {
   options(prosecnur.casos_junto = list(cuando = "menos", umbral = 30))
   expect_false(any(grepl("\\(", .etiquetas_barras(.barras_por_sexo(mostrar_n_en_etiquetas = FALSE)))))
 })
+
+test_that("con ponderador, los casos de cada grupo se cuentan en la base y no salen de la proporción ponderada", {
+  d <- data.frame(serv = rep(c("a", "a b", "b", "a b", "b"), length.out = 60), sexo = rep(c("1", "2"), c(38, 22)),
+                  peso = rep(c(2.4, 0.3, 1.1, 0.7), length.out = 60), stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(type = c("select_multiple s", "select_one sx"), name = c("serv", "sexo"), label = c("Servicios", "Sexo"), list_name = c("s", "sx"), stringsAsFactors = FALSE),
+               choices = data.frame(list_name = c("s", "s", "sx", "sx"), name = c("a", "b", "1", "2"), label = c("Farmacia", "Laboratorio", "Mujer", "Hombre"), stringsAsFactors = FALSE), orders_list = NULL)
+  r <- suppressWarnings(suppressMessages(reporte_ppt_plan(data = d, instrumento = inst, plan = p_plan(p_slide_1_grafico(p_barras_agrupadas("serv", cruces = "sexo"), titulo = "A")),
+                                                          solo_lista = TRUE, mensajes_progreso = FALSE)))
+  e <- attr(r$rendered[[1]], "pulso_series_espec")
+  expect_false(isTRUE(all.equal(unname(e$valores[, 1]), c(23, 23) / 38)))   # las cifras sí van ponderadas
+  expect_equal(unname(e$casos), c(38, 22))
+})

@@ -114,3 +114,32 @@ test_that("si los grupos no entran juntos la lámina va en columnas y dice la ca
   expect_null(.lam_barras_series_aviso(s, "grupos"))
   s$series_en <- "auto"; expect_null(.lam_barras_series_aviso(s, "paneles"))
 })
+
+test_that("el Word lleva la explicación bajo el nombre y la cifra dentro de la barra, como la lámina", {
+  e <- list(tipo = "categorica", rotulos = c("Cercanía (trato humano, respetuoso y accesible)", "Claridad (mensajes directos y fáciles de entender)", "Web"),
+            largos = c(.6, .3, .1), cifras = c("60%", "30%", "10%"))
+  expect_identical(.word_barras_nombres(e), c("Cercanía", "Claridad", "Web"))
+  expect_identical(.word_barras_debajo(e)[c(1, 3)], c("Trato humano, respetuoso y accesible", ""))
+  expect_identical(.word_barras_rotulos(e)[3], "Web")
+  e$rotulo_niveles <- "no"; expect_null(.word_barras_debajo(e)); expect_identical(.word_barras_nombres(e), e$rotulos)
+  expect_identical(.word_barras_cifra_dentro(c(60, 2), c("60%", "2%"), 2), c(TRUE, FALSE))
+  withr::local_options(prosecnur.cifra_barra = "fuera")
+  expect_identical(.word_barras_cifra_dentro(c(60, 97), c("60%", "97%"), 2), c(FALSE, TRUE))
+})
+
+test_that("en dos tonos el ordenamiento del Word no repite la cifra dentro de la barra ni corta su encabezado", {
+  pos <- rbind(matrix(rep(1:3, 5), 5, byrow = TRUE), matrix(rep(c(2, 1, 3), 3), 3, byrow = TRUE), matrix(rep(c(2, 3, 1), 2), 2, byrow = TRUE))
+  colnames(pos) <- c("a", "b", "c")
+  p <- graficar_ranking(.ranking_resumen(pos, c(a = "Cercanía", b = "Costo", c = "Calidad")), estilo = "dos_tonos")
+  expect_identical(p$coordinates$clip, "off")
+  textos <- unlist(lapply(ggplot2::ggplot_build(p)$data, function(x) if ("label" %in% names(x)) as.character(x$label)))
+  expect_true("En primer\nlugar" %in% textos); expect_identical(sum(textos == "50%"), 1L)
+})
+
+test_that("un grupo con menos casos que los de la regla no enciende una diferencia, y el lienzo dice por qué no hay color", {
+  V <- cbind(c(.60, .40), c(.59, .41), c(.21, .79)); C <- matrix(sprintf("%.0f%%", 100 * V), 2)
+  s <- c(preparar_barras_series(c("A", "B"), c("Mujer", "Hombre", "Otro"), V, C, c(Mujer = "#123456", Hombre = "#654321", Otro = "#2A9D8F")), list(casos = c(300, 280, 19), resaltar_diferencias = TRUE))
+  expect_null(.lam_diferencia_filas(s)); expect_match(.lam_diferencia_aviso(s), "ninguna respuesta llega a 10 puntos", fixed = TRUE)
+  s$casos[3] <- 90; expect_identical(.lam_diferencia_filas(s), c(TRUE, TRUE)); expect_null(.lam_diferencia_aviso(s))
+  s$casos <- c(300, 12, 19); expect_match(.lam_diferencia_aviso(s), "menos de dos grupos llegan a 30 casos", fixed = TRUE)
+})
