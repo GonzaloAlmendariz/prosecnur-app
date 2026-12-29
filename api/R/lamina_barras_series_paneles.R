@@ -39,6 +39,15 @@
   if (isTRUE(g$cabe)) "grupos"
 }
 
+#' La causa cuando la lámina no puede seguir la disposición elegida (`series_en`); `NULL` si la sigue
+#' @param forma La que devuelve `.lam_barras_series_forma`.
+#' @keywords internal
+.lam_barras_series_aviso <- function(espec, forma) {
+  pide <- as.character(espec[["series_en"]] %||% "auto")[1]; S <- length(espec$series); K <- length(espec$categorias)
+  if (identical(pide, "grupos") && identical(forma, "paneles")) return(sprintf("Sale en columnas: %d grupos y %d respuestas no entran juntos", S, K))
+  if (identical(pide, "columnas") && !identical(forma, "paneles")) sprintf("Sale con los grupos juntos: %d columnas no entran con estas respuestas", S)
+}
+
 #' Geometría de los paneles: columna de criterios, filas, encabezados y barra
 #' @param caja `c(x, y, w, h)` en pulgadas.
 #' @return Lista con `cabe` y, si cabe, lo que dibuja `.lam_bs_paneles_dibujar`.

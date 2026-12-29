@@ -45,8 +45,7 @@
 #' @keywords internal
 .lam_cifra_dentro_color <- function(fill) {
   if (isTRUE(.lam_contraste_ratio("#FFFFFF", fill) >= 4.5)) return("#FFFFFF")
-  if (isTRUE(.lam_contraste_ratio(.std_color("azul"), fill) >= 4.5)) return(.std_color("azul"))
-  cand <- c(.std_color("azul"), "#000000")
+  cand <- c(.std_color("azul"), "#FFFFFF")   # en un tono medio, la que más contrasta; nunca una tercera tinta
   cand[which.max(vapply(cand, function(c) .lam_contraste_ratio(c, fill), 0))]
 }
 

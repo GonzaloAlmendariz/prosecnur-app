@@ -1601,7 +1601,7 @@ graficar_barras_agrupadas <- function(
     pal_fill <- base_col
   }
   p <- p + ggplot2::scale_fill_manual(values = pal_fill)
-  espec_series <- if (is.null(espec_agrupada) && length(cols_porcentaje) > 1L) .espec_barras_series_agrupadas(if (exists("df_lab", inherits = FALSE)) df_lab else df_long, var_categoria, if (exists("cat_lvls_lectura", inherits = FALSE)) cat_lvls_lectura else rev(cat_lvls), pal_fill, !isTRUE(usar_eje_libre), isTRUE(marcas_eje), orientacion) |> .espec_series_opciones(rotulo_niveles, series_en, resaltar_diferencias, pista_barras, referencia_barra)   # varias series en nativo (lamina_barras_series.R)
+  espec_series <- if (is.null(espec_agrupada) && length(cols_porcentaje) > 1L) .espec_barras_series_agrupadas(if (exists("df_lab", inherits = FALSE)) df_lab else df_long, var_categoria, if (exists("cat_lvls_lectura", inherits = FALSE)) cat_lvls_lectura else rev(cat_lvls), pal_fill, !isTRUE(usar_eje_libre), isTRUE(marcas_eje), orientacion, df_long) |> .espec_series_opciones(rotulo_niveles, series_en, resaltar_diferencias, pista_barras, referencia_barra)   # varias series en nativo (lamina_barras_series.R)
 
   if (!is.null(ancho_max_eje_y_eff)) {
     if (!requireNamespace("stringr", quietly = TRUE)) stop("Para `ancho_max_eje_y` se requiere stringr.", call. = FALSE)
