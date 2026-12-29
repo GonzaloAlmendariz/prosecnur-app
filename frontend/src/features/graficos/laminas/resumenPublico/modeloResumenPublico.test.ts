@@ -33,6 +33,17 @@ describe("Resumen de un público", () => {
     expect(c.payload[B]).toEqual(payload[B]);
     expect(c.faltan).toEqual([{ slot: B, ref: "Estudiantes$p6" }]);
   });
+  it("los filtros pasan con su equivalencia, y un filtro sin par o con otra respuesta en el mismo código deja el gráfico como estaba", () => {
+    const con = (source: string, name: string, si: string) => ({ ...v(source, name, name), choices: [{ name: "1", label: si }, { name: "2", label: "Sur" }] }) as VarWithSource;
+    const vars = [...VARS, con("Estudiantes", "sede", "Norte"), con("Docentes", "region", "Norte"), con("Estudiantes", "turno", "Mañana"), con("Docentes", "jornada", "Noche")];
+    const filas = [FILA, { variables: { Estudiantes: "sede", Docentes: "region" } }, { variables: { Estudiantes: "turno", Docentes: "jornada" } }] as unknown as EquivalenciaFila[];
+    const f = (variable: string) => ({ filtros: [{ id: "x", variable, op: "in", value: "1" }] });
+    const l = lamina({ [A]: g("Estudiantes$p1", f("sede")), [B]: g("Estudiantes$p1", f("ciclo")), [C]: g("Estudiantes$p1", f("turno")) });
+    const c = conPublico(l, "Docentes", vars, null, filas);
+    expect((c.payload[A] as Args).args).toMatchObject({ var: "Docentes$p1", filtros: [{ variable: "region", value: "1" }] });
+    expect(c.payload[B]).toEqual(l.payload[B]);
+    expect(c.faltan).toEqual([{ slot: B, ref: "ciclo" }, { slot: C, ref: "turno" }]);
+  });
   it("una equivalencia solo sugerida no cuenta", () => {
     const c = conPublico(s, "Docentes", VARS, null, [{ ...FILA, sugerida: true } as EquivalenciaFila]);
     expect(c.faltan.map((f) => f.slot)).toContain(C);

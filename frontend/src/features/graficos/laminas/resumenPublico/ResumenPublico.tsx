@@ -82,7 +82,7 @@ export function ResumenPublico({ slide, onElegir, onCambiarGrafico }: Props) {
     const titulo = tituloParaOtro(payload.titulo, nombreDe(actual), nombreDe(v));
     updateSlidePayload(slide.id, titulo ? { ...nuevo, titulo } : nuevo);
     toast.exito(`Público: ${nombreDe(v)}`, {
-      detalle: faltan.length ? `Sin cambio: ${enLista(faltan.map((f) => lugar(f.slot).toLocaleLowerCase("es")))}. Su pregunta no tiene par en ese público.` : undefined,
+      detalle: faltan.length ? `Sin cambio: ${enLista(faltan.map((f) => lugar(f.slot).toLocaleLowerCase("es")))}. Su pregunta o su filtro no tiene par en ese público.` : undefined,
       accion: deshacer,
     });
   };
@@ -116,7 +116,7 @@ export function ResumenPublico({ slide, onElegir, onCambiarGrafico }: Props) {
     transformarLaminas((ls) => insertarCopias(ls, slide.id, nuevas.map((n) => n.slide)));
     const conFalta = nuevas.filter((n) => n.faltan.length).map((n) => n.nombre);
     toast.exito(nuevas.length === 1 ? "1 lámina agregada" : `${formatoConteo(nuevas.length)} láminas agregadas`, {
-      detalle: conFalta.length ? `Falta elegir alguna pregunta en: ${enLista(conFalta)}` : enLista(nuevas.map((n) => n.nombre)),
+      detalle: conFalta.length ? `Falta elegir algún gráfico en: ${enLista(conFalta)}` : enLista(nuevas.map((n) => n.nombre)),
       accion: deshacer,
     });
   };

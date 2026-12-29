@@ -64,9 +64,46 @@ export function preguntaEnBase(
   return otra && propia && otra.tipo === propia.tipo && mismo(otra.label, propia.label) ? nombre : null;
 }
 
+/**
+ * Los filtros del gráfico en otra base, o la pregunta que no pasa: sin par en esa base, o con otra respuesta en el mismo
+ * código. Sin esta comprobación la copia quedaría sin casos o con los de otra población.
+ */
+function filtrosEnBase(
+  filtros: unknown, origen: string | null, base: string, variables: readonly VarWithSource[], filas: readonly EquivalenciaFila[],
+): { filtros: unknown } | { falta: string } {
+  const pasar = (ref: string, codigos: string[]): string | null => {
+    const { source, name } = parseVarRef(ref);   // un nombre suelto es de la base del gráfico
+    const desde = source || origen;
+    const nueva = desde === base ? name : preguntaEnBase(name, desde, base, variables, filas);
+    if (nueva === null) return null;
+    const respuestas = (fuente: string | null, n: string) => variables.find((v) => v.source === fuente && v.name === n)?.choices ?? [];
+    const antes = respuestas(desde, name); const despues = respuestas(base, nueva);
+    const rotulo = (lista: typeof antes, c: string) => lista.find((o) => o.name === c)?.label;
+    if (antes.length && codigos.some((c) => !mismo(rotulo(antes, c), rotulo(despues, c)))) return null;
+    return source ? formatVarRef(base, nueva, true) : nueva;
+  };
+  const leidos = leerReglas(filtros);
+  if (Array.isArray(leidos)) {
+    const reglas: ReglaFiltro[] = [];
+    for (const r of leidos) {
+      const v = r.variable.trim() ? pasar(r.variable, codigosDe(r)) : r.variable;
+      if (v === null) return { falta: r.variable };
+      reglas.push({ ...r, variable: v });
+    }
+    return { filtros: reglas.length ? reglas : filtros };
+  }
+  const fijo: Record<string, unknown> = {};
+  for (const f of leidos.fijo) {
+    const v = pasar(f.variable, f.valores);
+    if (v === null) return { falta: f.variable };
+    fijo[v] = (filtros as Record<string, unknown>)[f.variable];
+  }
+  return { filtros: fijo };
+}
+
 export type CambioDePublico = { payload: Record<string, unknown>; faltan: { slot: string; ref: string }[] };
 
-/** Las mismas preguntas en otra base. Un gráfico con alguna pregunta sin par en esa base se conserva entero. */
+/** Las mismas preguntas y filtros en otra base. Un gráfico con alguna pregunta o filtro sin par en esa base se conserva entero. */
 export function conPublico(
   slide: Pick<Slide, "tipo" | "payload">, base: string, variables: readonly VarWithSource[], baseActiva: string | null,
   filas: readonly EquivalenciaFila[] = [],
@@ -84,6 +121,11 @@ export function conPublico(
     const falta = refs.find((r) => par(r) === null);
     if (falta) { faltan.push({ slot, ref: falta }); continue; }
     const args = { ...((grafico.args ?? {}) as Record<string, unknown>) };
+    if (args.filtros) {
+      const f = filtrosEnBase(args.filtros, fuenteDe(refs[0], baseActiva), base, variables, filas);
+      if ("falta" in f) { faltan.push({ slot, ref: f.falta }); continue; }
+      args.filtros = f.filtros;
+    }
     for (const k of ARGS_DE_PREGUNTA) if (k in args) args[k] = mapear(args[k], (r) => (esRefIndicador(r) ? r : formatVarRef(base, par(r) as string, true)));
     // Un título que era el enunciado de la pregunta sigue al enunciado del otro público.
     const primera = refs[0] ? parseVarRef(refs[0]) : null;
