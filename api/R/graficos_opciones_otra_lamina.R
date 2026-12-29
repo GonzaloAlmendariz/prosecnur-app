@@ -65,7 +65,10 @@
   for (cl in unique(claves)) {
     grupo <- hallados[claves == cl]
     paginas <- vapply(grupo, `[[`, integer(1), "k")
-    comunes <- if (length(unique(paginas)) > 1L) Reduce(intersect, lapply(grupo, `[[`, "excl")) else character(0)
+    # Si se borró una página, sus opciones también se repiten en las que quedan: no se distinguen de las que sacó el
+    # analista y todas vuelven al total, que es el de la pregunta. Dejarlas fuera conservaría el porcentaje equivocado.
+    completa <- setequal(paginas, seq_len(.graficos_pagina_de_subtitulo(slides[[grupo[[1]]$i]]$payload[[grupo[[1]]$slot]]$args$overrides$subtitulo)$n))
+    comunes <- if (completa && length(grupo) > 1L) Reduce(intersect, lapply(grupo, `[[`, "excl")) else character(0)
     for (h in grupo) {
       otras <- setdiff(h$excl, comunes)
       if (!length(otras)) next
@@ -94,5 +97,6 @@
   ov[[.OPCIONES_OTRA_LAMINA]] <- NULL
   ov$subtitulo <- if (nzchar(pag$resto)) pag$resto else NULL
   graf$args$overrides <- ov
+  graf$args[[.OPCIONES_OTRA_LAMINA]] <- NULL   # la tarjeta lo guarda también suelto
   graf
 }

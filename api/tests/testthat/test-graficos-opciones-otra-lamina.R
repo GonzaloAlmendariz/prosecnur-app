@@ -68,6 +68,12 @@ test_that("la migración sólo mueve las opciones de las otras páginas y es ide
   expect_equal(unlist(ov[[1]]$opciones_otra_lamina), c("c", "d"))
   expect_equal(unlist(ov[[2]]$opciones_otra_lamina), c("a", "b"))
   expect_identical(.graficos_migrar_paginas_opciones(m), m)
+  # Falta la tercera lámina: sus opciones se repiten en las dos que quedan y siguen en el total de la pregunta.
+  borrada <- .graficos_migrar_paginas_opciones(list(g(1, c("b", "c"), "1 de 3"), g(2, c("a", "c"), "2 de 3")))
+  ob <- lapply(borrada, function(s) s$payload$grafico$args$overrides)
+  expect_null(ob[[1]]$excluir_opciones)
+  expect_equal(unlist(ob[[1]]$opciones_otra_lamina), c("b", "c"))
+  expect_equal(unlist(ob[[2]]$opciones_otra_lamina), c("a", "c"))
   # Sin la marca de página, "Opciones a ocultar" es del analista y no se toca.
   libre <- list(g(1, c("c", "d"), sub = "Personas adultas"))
   expect_identical(.graficos_migrar_paginas_opciones(libre), libre)
@@ -91,4 +97,8 @@ test_that("una torta de una pregunta partida queda en una lámina con todas las 
   expect_length(s, 1L)
   expect_null(s[[1]]$payload$grafico$args$overrides$subtitulo)
   expect_null(s[[1]]$payload$grafico$args$overrides$opciones_otra_lamina)
+  # Un plan ya abierto en la tarjeta trae la clave también suelta en `args`.
+  s <- .graficos_aplicar_grafico_por_pregunta(.normalize_plan(.ool_plan(sid))$slides, list("principal$lugar" = "torta"))
+  expect_length(s, 1L)
+  expect_null(s[[1]]$payload$grafico$args$opciones_otra_lamina)
 })
