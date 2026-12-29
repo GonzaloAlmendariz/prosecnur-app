@@ -21,6 +21,8 @@ import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
 import { nombreTipo } from "../catalogoGraficos";
+import { llevaFormaDeDibujo } from "./tarjetaGrafico/formaDeDibujo";
+import { nombreEnCatalogo } from "./selectores/tiposGrafico";
 import { conSlideMeta, leerSlideMeta } from "../slideMeta";
 import { IconoTipo } from "../iconos/IconoTipo";
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
@@ -51,6 +53,11 @@ import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
 import { useVariables } from "../useVariables";
 import { NombreConAyuda } from "./AyudaGlobo";
 import { guiaEnTexto } from "./selectores/GuiaDeUsoFilas";
+
+/** "Barras" y sus formas de dibujo llevan en el panel el nombre que tienen en el catálogo; los demás tipos, el suyo. */
+const nombreDeBarras = (tecnico: string): string | null => (llevaFormaDeDibujo(tecnico) ? nombreEnCatalogo(tecnico) : null);
+const nombreEnPanel = (tecnico: string, p: { nombre: string | null; version: string | null } | null): string | null =>
+  (p?.version ? p.nombre : nombreDeBarras(tecnico) ?? p?.nombre ?? null);
 
 type Props = {
   slide: Slide;
@@ -256,7 +263,7 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
           const tecnico = v?.graficador ?? "";
           const retirado = tecnico ? fichaRetirado(tecnico, registry) : null;
           const nombre = retirado ? retirado.titulo_humano
-            : tecnico ? presentacionDeGrafico(tecnico, (v?.args ?? {}) as Record<string, unknown>)?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+            : tecnico ? nombreEnPanel(tecnico, presentacionDeGrafico(tecnico, (v?.args ?? {}) as Record<string, unknown>)) ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
           const lugarSlot = slots.length > 1 ? nombreSlot(slot, slidesById[slide.tipo], slide) : "Gráfico";
           return (
             <li key={slot} className="pulso-f6-graficos-item">
@@ -306,7 +313,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   // ADR 0135 §1: el panel dice la clase de lo que hay en la ranura y lo nombra como su ficha del catálogo.
   const presentacion = tecnico && !retirado ? presentacionDeGrafico(tecnico, (valor?.args ?? {}) as Record<string, unknown>) : null;
   const nombre = retirado ? retirado.titulo_humano
-    : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+    : tecnico ? nombreEnPanel(tecnico, presentacion) ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
   const guia = retirado ? "" : guiaEnTexto(graficadoresById[tecnico]?.guia);
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
@@ -315,7 +322,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     <EnZona zona="tipo">
       {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
       <span className="pulso-mesa-tipo-texto">
-        <strong><NombreConAyuda nombre={presentacion?.version ? nombreTipo(tecnico) : nombre} rotulo={nombre} detalle={guia} /></strong>
+        <strong><NombreConAyuda nombre={presentacion?.version ? nombreDeBarras(tecnico) ?? nombreTipo(tecnico) : nombre} rotulo={nombre} detalle={guia} /></strong>
         <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
       </span>
       <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"
