@@ -249,23 +249,23 @@
 
 # --- Geometría común de estas láminas --------------------------------------------------------------------------------
 
-#' Dónde termina la columna de rótulos: el mismo lugar en todas las láminas de comparación
+#' Dónde empieza el gráfico en las láminas de comparación, con la letra de sus rótulos
 #'
-#' Regla de Gonzalo (2026-12-29): el gráfico empieza en el mismo punto de una lámina a otra; solo un texto que no entra lo
-#' corre. La columna mide el tope de la casa (`.lam_rotulos_tope`) y crece de a 0.2 in si algún rótulo no cabe en su fila.
+#' El inicio es el de todos los gráficos (`.lam_inicio_pasos`, lamina_inicio.R): el común y, si un rótulo no entra ni a 10 pt,
+#' el escalón siguiente.
 #' @param altos Alto disponible de cada fila (in). @param w_grafico Ancho mínimo (in) que necesita el gráfico.
 #' @param angosta Ancho máximo de la columna cuando las columnas del gráfico no admiten sus nombres con el inicio común.
 #' @return `list(w, size, lineas, x)` con el inicio del gráfico en `x`, o `NULL` si no entra.
 #' @keywords internal
 .cgr_inicio <- function(rotulos, altos, w_grafico, cuerpos = c(13, 12, 11, 10, 9), angosta = Inf) {
-  g_ <- .std_geom; ml <- g_("margen_izq"); fin <- g_("ancho") - g_("margen_der")
-  tope <- min(.lam_rotulos_tope("escala"), fin - ml - 0.2 - w_grafico, angosta)
-  if (tope < 1.4) return(NULL)
-  w_max <- if (is.finite(angosta)) tope else max(tope, min(6, fin - ml - 0.2 - w_grafico))
-  for (w in unique(c(tope, seq(tope, w_max, by = 0.2), w_max))) for (s in cuerpos) {
-    if (w > tope + 1e-9 && s > 10) next   # antes de correr el gráfico, la letra baja a 10 pt
+  ml <- .std_geom("margen_izq"); aire <- .std_comp("inicio", "aire")
+  x_max <- min(.std_geom("ancho") - .std_geom("margen_der") - w_grafico, ml + aire + angosta)
+  if (x_max - ml - aire < 1.4) return(NULL)
+  pasos <- .lam_inicio_pasos(); pasos <- if (any(pasos <= x_max + 1e-6)) pasos[pasos <= x_max + 1e-6] else x_max
+  for (minimo in c(10, 0)) for (x in pasos) for (s in cuerpos[cuerpos >= minimo]) {   # antes de achicar más la letra, se corre el gráfico
+    w <- x - aire - ml
     nl <- .lam_lineas_tinta(rotulos, w + 0.1, s, FALSE)
-    if (all(nl * s * 1.2 / 72 + 0.04 <= altos)) return(list(w = w, size = s, lineas = nl, x = ml + w + 0.2))
+    if (all(nl * s * 1.2 / 72 + 0.04 <= altos)) return(list(w = w, size = s, lineas = nl, x = x))
   }
   NULL
 }

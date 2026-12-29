@@ -28,12 +28,12 @@
   }
   seg <- data.frame(y = centro, x0 = apply(espec$valores, 1, min), x1 = apply(espec$valores, 1, max))
   p <- p + ggplot2::geom_segment(data = seg, ggplot2::aes(x = .data$x0, xend = .data$x1, y = .data$y, yend = .data$y),
-                                 colour = .lam_aclarar(.std_color("tenue"), 0.35), linewidth = 1.4)
+                                 colour = .lam_aclarar(.std_color("no_sustantivo"), 0.35), linewidth = 1.4)
   # La cifra más baja va a la izquierda de su punto y la más alta, a la derecha; las del medio, encima (lamina_diferencias.R).
   orden <- stats::ave(largo$x + ifelse(largo$poco & extremos, NA, 0), largo$fila, FUN = function(v) rank(v, ties.method = "first", na.last = "keep"))
   tope <- stats::ave(orden, largo$fila, FUN = function(v) max(v, na.rm = TRUE))
   largo$lugar <- ifelse(!is.na(orden) & orden == 1, "izq", ifelse(!is.na(orden) & orden == tope, "der", "medio"))
-  largo$relleno <- ifelse(largo$poco | (extremos & largo$lugar == "medio"), .std_color("tenue"), espec$colores[as.integer(largo$grupo)])
+  largo$relleno <- ifelse(largo$poco | (extremos & largo$lugar == "medio"), .std_color("no_sustantivo"), espec$colores[as.integer(largo$grupo)])
   ext <- largo[largo$lugar != "medio", ]; medio <- largo[largo$lugar == "medio", ]
   p <- p + ggplot2::geom_text(data = ext, ggplot2::aes(x = .data$x, y = .data$y, label = .data$cifra, hjust = ifelse(.data$lugar == "izq", 1.6, -0.6)),
                               size = 3, colour = .std_color("texto_suave"), family = font_family)
@@ -56,7 +56,7 @@
   # El color de fuera de la escala (pocos casos, los demás públicos) se pinta aparte: la leyenda conserva el de cada público.
   gris <- largo$relleno != espec$colores[as.integer(largo$grupo)]
   p <- p +
-    (if (any(gris)) ggplot2::geom_point(data = largo[gris, ], ggplot2::aes(x = .data$x, y = .data$y), shape = 21, fill = .std_color("tenue"), size = 2.8, colour = "white", stroke = 0.6)) +
+    (if (any(gris)) ggplot2::geom_point(data = largo[gris, ], ggplot2::aes(x = .data$x, y = .data$y), shape = 21, fill = .std_color("no_sustantivo"), size = 2.8, colour = "white", stroke = 0.6)) +
     ggplot2::geom_point(data = largo[!gris, ], ggplot2::aes(x = .data$x, y = .data$y, fill = .data$grupo, shape = .data$grupo),
                         size = 3.6, colour = "white", stroke = 0.6, show.legend = !extremos) +
     ggplot2::geom_text(data = tabla, ggplot2::aes(x = .data$x, y = .data$y, label = .data$t), size = 3, colour = .std_color("texto_suave"), family = font_family) +
@@ -102,7 +102,7 @@
   L <- .dif_barras_limite(espec); lados <- .dif_barras_lados(espec); cifras <- isTRUE(.dif_op(espec, "cifras_publicos"))
   grande <- vapply(seq_len(n), function(i) .dif_grande(espec, i), TRUE); unico <- identical(.dif_op(espec, "color_diferencia"), "unico")
   d <- data.frame(y = y, x = pmax(-L, pmin(L, espec$diferencia)), stringsAsFactors = FALSE)
-  d$col <- ifelse(!grande, .lam_aclarar(.std_color("tenue"), 0.35), if (unico) op$color_barra_diferencia %||% azul else espec$colores[ifelse(d$x >= 0, 1L, 2L)])
+  d$col <- ifelse(!grande, .lam_aclarar(.std_color("no_sustantivo"), 0.35), if (unico) op$color_barra_diferencia %||% azul else espec$colores[ifelse(d$x >= 0, 1L, 2L)])
   d$t <- if (isTRUE(.dif_op(espec, "signo_diferencia"))) espec$textos_diferencia else sub("^[+-]", "", espec$textos_diferencia)
   if (isFALSE(espec$mostrar_diferencia)) d$t <- ""
   x0 <- -L * 1.3; paso <- L * 0.42; xs <- x0 - paso * c(1.5, 0.5); izq <- if (cifras) x0 - 2 * paso else x0

@@ -18,7 +18,7 @@
   r <- if (is.null(op$publico_resaltado)) NA else which(.contraste_clave(pub) == .contraste_clave(op$publico_resaltado) |
                                                          .contraste_clave(espec$claves %||% rep("", k)) == .contraste_clave(op$publico_resaltado))[1]
   if (!is.null(op$publico_resaltado) && is.na(r)) .pulso_aviso(.aviso_en_lamina(sprintf("El público resaltado \"%s\" no está en el gráfico.", op$publico_resaltado)))
-  base <- rep(if (is.na(r)) espec$color_barra %||% .std_color("azul") else .std_color("tenue"), k)
+  base <- rep(if (is.na(r)) espec$color_barra %||% .std_color("azul") else .std_color("no_sustantivo"), k)
   if (!is.na(r)) base[r] <- espec$color_barra %||% .std_color("azul")
   casos <- if (k > 1L && isTRUE(.cgr_valor(op, "casos_publico"))) vapply(seq_len(k), function(j) { b <- .base_n(N[, j]); if (is.na(b)) "" else paste0("N = ", b) }, "") else rep("", k)
   list(V = V, texto = Tx, poco = poco, ocultar = identical(.cgr_valor(op, "pocos_casos"), "ocultar"), nombres = .cgr_nombres(op, pub, espec$claves), casos = casos,
@@ -61,7 +61,7 @@
       if (!is.finite(v)) { .lam_txt(lz, "Sin cifra", xp - 0.1, .lam_y_centrada(yc, 10), 1.2, 0.3, 10, suave, nombre = "sintesis:sin_cifra"); next }
       .lam_caja(lz, xp, yc - g / 2, wb, g, pista, nombre = "sintesis:pista", borde = NA)
       if (r$poco[i, j] && r$ocultar) next
-      .lam_caja(lz, xp, yc - g / 2, max(0.01, wb * max(0, min(100, v)) / 100), g, if (r$poco[i, j]) .std_color("tenue") else r$colores[j], nombre = "sintesis:barra", borde = NA)
+      .lam_caja(lz, xp, yc - g / 2, max(0.01, wb * max(0, min(100, v)) / 100), g, if (r$poco[i, j]) .std_color("no_sustantivo") else r$colores[j], nombre = "sintesis:barra", borde = NA)
       .lam_txt(lz, r$texto[i, j], xp + wb + 0.02, .lam_y_centrada(yc, 12), ge$w_cifra + 0.02, 0.3, 12, if (r$poco[i, j]) suave else tono, bold = TRUE, nombre = "sintesis:cifra")
     }
   }

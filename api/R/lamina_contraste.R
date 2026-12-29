@@ -113,9 +113,9 @@
   secc <- .cgr_secciones_de(espec$opciones, n)
   m <- .lam_puntos_marco(espec$rotulos, anchos, size_rot = 11.5, tope_rot = 3.8)
   if (barras) m$xr <- m$fin
-  # El gráfico empieza en el mismo punto en todas las láminas (Gonzalo, 2026-12-29): la columna de rótulos mide el tope de
-  # la casa y solo crece si algún rótulo no cabe en su fila.
-  w_max <- m$xr - 3.5 - 0.25 - m$ml; w_min <- min(.lam_rotulos_tope("contraste"), w_max)
+  # El gráfico empieza en el inicio común (lamina_inicio.R) y solo pasa al escalón siguiente si algún rótulo no cabe en su fila.
+  # Con más filas largas de las que admite el último escalón, el gráfico cede hasta 3.5 in antes de dejar filas fuera.
+  x_max <- m$xr - 3.5; pasos <- .lam_inicio_pasos(); pasos <- c(pasos[pasos < x_max - 1e-6], x_max); w_min <- pasos[1] - 0.25 - m$ml
   b <- if (barras) .dif_barras_geom(espec, m$ml + w_min + 0.25, m$fin)
   # La leyenda (izquierda) y el encabezado «Diferencia» (derecha) no se cruzan: sin columnas de base comparten franja.
   cab <- if (barras) b$cab else if (con_base) 0.95 else 0.6
@@ -136,10 +136,14 @@
     list(u = min(hu$alturas), alturas = hu$alturas, contenido = contenido, hueco = hu$hueco)
   }
   # S4 y S5: los rótulos van enteros y sin «…», medidos con la tinta real (lamina_rotulos_columna.R).
-  elegido <- .lam_rotulos_columna_tope(espec$rotulos, NULL, w_min = w_min, w_max = w_max, tope = .lam_rotulos_tope("contraste"),
-                                       desde = 12, alto = alto, n_min = n, serie = espec$serie$rotulos)
+  elegido <- NULL
+  for (x in pasos) {
+    w <- x - 0.25 - m$ml
+    elegido <- .lam_rotulos_columna(espec$rotulos, NULL, w_min = w, w_max = w, desde = 12, alto = alto, n_min = n, serie = espec$serie$rotulos)
+    if (!is.null(elegido)) break
+  }
   if (is.null(elegido)) return(list(cabe = FALSE))
-  m$wrot <- max(w_min, elegido$wq); m$xl <- m$ml + m$wrot + 0.25
+  m$xl <- x; m$wrot <- w
   if (barras) b <- .dif_barras_geom(espec, m$xl, m$fin)
   c(list(cabe = (m$xr - m$xl) >= 3.5 - 1e-6 && .dif_nombres_caben(espec, m$xr - m$xl) && (!barras || b$cabe), m = m, barras = b, secciones = secc, anchos = anchos, cab = cab, zona0 = zona0, zona1 = zona1),
     elegido[c("size", "u", "alturas", "textos", "recortados", "contenido", "hueco", "largos")])

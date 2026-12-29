@@ -178,7 +178,7 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
   vac$publico <- factor(vac$publico, levels = publicos)
   at <- cbind(match(dd$item, items), match(as.character(dd$publico), publicos)); dd <- dd[!(r$poco[at] & r$ocultar), , drop = FALSE]
   at <- cbind(match(dd$item, items), match(as.character(dd$publico), publicos))
-  dd$col <- ifelse(r$poco[at], .std_color("tenue"), r$colores[at[, 2]])
+  dd$col <- ifelse(r$poco[at], .std_color("no_sustantivo"), r$colores[at[, 2]])
   # Nombre y casos del panel.
   panel <- ifelse(nzchar(r$casos), paste0(r$nombres, "\n", r$casos), r$nombres); if (anyDuplicated(panel)) panel <- publicos
   levels(dd$publico) <- panel[match(levels(dd$publico), publicos)]; levels(vac$publico) <- panel

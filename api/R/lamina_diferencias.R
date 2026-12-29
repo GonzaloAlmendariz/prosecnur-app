@@ -77,14 +77,14 @@
   v <- espec$valores[i, ]; k <- length(v); x <- px(v)
   o <- order(v); lo <- o[1]; hi <- o[k]; ext <- identical(.dif_dibujo(espec), "extremos")
   if (ext && sum(!poco) >= 2L) { o2 <- o[!poco[o]]; lo <- o2[1]; hi <- o2[length(o2)] }
-  col <- ifelse(poco, .std_color("tenue"), espec$colores)
+  col <- ifelse(poco, .std_color("no_sustantivo"), espec$colores)
   if (ext) {
     # Un empate en el extremo se nombra completo: ninguno de los dos queda como "los demás".
     e_lo <- which(espec$cifras[i, ] == espec$cifras[i, lo] & !poco); e_hi <- which(espec$cifras[i, ] == espec$cifras[i, hi] & !poco)
     if (!length(e_lo)) e_lo <- lo; if (!length(e_hi)) e_hi <- hi
-    col[-c(e_lo, e_hi)] <- .std_color("tenue")
+    col[-c(e_lo, e_hi)] <- .std_color("no_sustantivo")
   }
-  seg <- .lam_aclarar(.std_color("tenue"), if (grande) 0.4 else 0.7); g <- if (k == 2L) 0.05 else 0.08
+  seg <- .lam_aclarar(.std_color("no_sustantivo"), if (grande) 0.4 else 0.7); g <- if (k == 2L) 0.05 else 0.08
   .lam_caja(lz, px(v[lo]), yc - g / 2, max(0.01, px(v[hi]) - px(v[lo])), g, seg, nombre = "puntos:segmento", borde = NA)
   dy <- if (ext) numeric(k) else .dif_separar(x, d)
   orden_dib <- if (ext) c(setdiff(o, c(e_lo, e_hi)), e_hi, e_lo) else rev(o)
@@ -182,7 +182,7 @@
   if (b$cifras) for (j in 1:2) {
     x <- b$x0 + (j - 1) * b$wc
     .lam_encabezado_casos(lz, espec$grupos[j], b$casos[j], x - 0.05, y0 - b$cab, b$wc + 0.1, b$cab - 0.1, b$pt, azul)
-    .lam_caja(lz, x + 0.06, y0 - 0.1, b$wc - 0.12, 0.05, if (unico) .std_color("tenue") else cols[j], nombre = "diferencia:publico", borde = NA)
+    .lam_caja(lz, x + 0.06, y0 - 0.1, b$wc - 0.12, 0.05, if (unico) .std_color("no_sustantivo") else cols[j], nombre = "diferencia:publico", borde = NA)
   }
   for (s in 1:2) if (nzchar(b$lados[s])) {
     l <- if (s == 1L) b$b0 else b$xc; w <- b$xc - b$b0
@@ -195,7 +195,7 @@
                                           bold = espec$cifras[i, j] != espec$cifras[i, 3L - j] && espec$valores[i, j] > espec$valores[i, 3L - j], align = "center", nombre = "puntos:cifra")
     if (!is.finite(dif)) next
     w <- min(abs(dif), b$L) * b$u; l <- if (dif >= 0) b$xc else b$xc - w
-    col <- if (!grande) .lam_aclarar(.std_color("tenue"), 0.35) else if (unico) col_u else cols[if (dif >= 0) 1L else 2L]
+    col <- if (!grande) .lam_aclarar(.std_color("no_sustantivo"), 0.35) else if (unico) col_u else cols[if (dif >= 0) 1L else 2L]
     if (w > 0) .lam_caja(lz, l, yc - h / 2, w, h, col, nombre = "diferencia:barra", borde = NA)
     if (isTRUE(espec$mostrar_diferencia %||% TRUE)) {
       t <- if (isTRUE(.dif_op(espec, "signo_diferencia"))) espec$textos_diferencia[i] else sub("^[+-]", "", espec$textos_diferencia[i])
@@ -230,7 +230,7 @@
 #' @keywords internal
 .dif_leyenda <- function(espec, ley = espec$leyenda %||% espec$grupos) {
   switch(.dif_dibujo(espec), barras = list(textos = character(0), colores = character(0), formas = character(0), nombres = character(0)),
-         extremos = list(textos = "Los demás públicos", colores = .std_color("tenue"), formas = "ellipse", nombres = "Los demás públicos"),
+         extremos = list(textos = "Los demás públicos", colores = .std_color("no_sustantivo"), formas = "ellipse", nombres = "Los demás públicos"),
          list(textos = ley, colores = espec$colores, formas = espec$formas, nombres = espec$grupos))
 }
 
