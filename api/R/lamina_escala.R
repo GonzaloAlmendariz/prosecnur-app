@@ -52,13 +52,14 @@
 
 #' Barra apilada al 100 %: cifra dentro si cabe a 14 pt (o a `size`); si no, encima con guía
 #' @param aire Alto libre sobre la barra (in). Si la guía no cabe, la cifra va sin ella y junto a su barra.
+#' @param n Base de la barra ("N = 77") o `NULL`: va fija sobre el extremo derecho y las cifras de encima le dejan su lugar.
 #' @keywords internal
-.lam_barra_apilada <- function(lz, x, y, w, seg, h, size = .std_pt("cifra"), aire = Inf) {
+.lam_barra_apilada <- function(lz, x, y, w, seg, h, size = .std_pt("cifra"), aire = Inf, n = NULL) {
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue")
-  xx <- x; peq <- list(); n <- nrow(seg)
-  for (k in seq_len(n)) {
+  xx <- x; peq <- list(); m <- nrow(seg)
+  for (k in seq_len(m)) {
     ws <- if (isTRUE(seg$dibujar[k])) w * seg$ancho[k] else 0
-    if (ws > 0.004) .lam_caja(lz, xx, y, ws + (if (k < n) 0.004 else 0), h, seg$color[k], nombre = "segmento")
+    if (ws > 0.004) .lam_caja(lz, xx, y, ws + (if (k < m) 0.004 else 0), h, seg$color[k], nombre = "segmento")
     if (ws > 0 && ws >= .lam_ancho_txt(seg$cifra[k], size, TRUE) + 0.12) {
       wl <- max(ws, 0.7)
       .lam_txt(lz, seg$cifra[k], xx + ws / 2 - wl / 2, y + (h - 0.3) / 2, wl, 0.3, size,
@@ -70,7 +71,7 @@
   }
   if (length(peq)) {
     cs <- vapply(peq, `[[`, 0, "c")   # CCSS-14: si la de siempre cruza codos, sin solaparse (lamina_callouts_sin_solape.R)
-    pos <- .lam_callouts_escala(cs, vapply(peq, `[[`, "", "v"), x, w)
+    pos <- .lam_callouts_escala(cs, vapply(peq, `[[`, "", "v"), x, w, tope = .lam_n_encima_tope(n, x + w))
     # N9: la caja de la cifra sube 0,28 in sobre el borde de la fila (antes 0,32): queda >= 0,075 in bajo la barra de la
     # fila de arriba (antes 0,04) con la misma fila (`aire_cifra_chica`) y la misma separación entre cifras.
     # N9b: la caja mide 0,22 in y acaba a la altura de la base del glifo (el texto lleva 0,05 in de margen superior y
@@ -85,6 +86,7 @@
                align = "center", nombre = "cifra_fuera")
     }
   }
+  if (!is.null(n)) .lam_n_encima_barra(lz, n, x + w, y)   # lamina_filtro_sub_n.R
   invisible(lz)
 }
 

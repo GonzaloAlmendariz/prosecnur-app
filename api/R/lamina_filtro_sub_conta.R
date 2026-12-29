@@ -42,9 +42,7 @@
   # La escala dependiente, con el aire de Contabilidad entre las dos filas (2,78 in de barra a barra en su lámina 34).
   y2 <- max(y1 + .std_comp("filtro", "conta_paso"), y1 + g / 2 + hp1 / 2 + 1.2)
   fila(espec$pregunta_sub, y2, actor = if (con_rot) rot)
-  desde <- length(lz$cajas)
-  .lam_barra_apilada(lz, xb, y2, wb, .lam_escala_seg(s, 1L), g)
-  if (!is.null(n_encima)) .lam_n_encima_barra(lz, n_encima, xb + wb, y2, desde = desde)
+  .lam_barra_apilada(lz, xb, y2, wb, .lam_escala_seg(s, 1L), g, n = n_encima)
   for (cc in cb$cols) {
     .lam_txt(lz, cc$rotulo, cc$x, y2 - .std_comp("escala", "rotulo_box_sobre"), cb$ancho_col, 0.26, .std_pt("rotulo_top_two_box"), cc$color, bold = TRUE,
              align = "center", nombre = paste0(cc$prefijo, ":rotulo"))

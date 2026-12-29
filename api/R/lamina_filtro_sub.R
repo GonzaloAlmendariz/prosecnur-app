@@ -191,9 +191,7 @@
   }
   # F5: con Top Two Box declarada, su columna a la derecha de la barra con su rótulo encima (p192).
   x <- geo$x; wb <- geo$w; wbox <- geo$wbox
-  desde <- length(lz$cajas)
-  .lam_barra_apilada(lz, x, yb, wb, .lam_escala_seg(s, 1L), h)
-  if (!is.null(n_encima)) .lam_n_encima_barra(lz, n_encima, x + wb, yb, desde = desde)   # G16: «N = 77» sobre el extremo derecho
+  .lam_barra_apilada(lz, x, yb, wb, .lam_escala_seg(s, 1L), h, n = n_encima)   # G16: "N = 77" sobre el extremo derecho
   if (wbox > 0) {
     verde <- .color_top_two_box(s)
     rot <- .lam_rotulo_box(s$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX)
