@@ -10,6 +10,9 @@ export function GuiaDeUsoFilas({ guia }: { guia: GuiaDeUso | undefined }) {
   return <>{FILAS.map(([k, rotulo]) => [<dt key={`${k}-t`}>{rotulo}</dt>, <dd key={k} data-guia={k}>{guia[k]}</dd>])}</>;
 }
 
-/** La guía en una sola frase corrida, para el globo de ayuda. */
+
+const minuscula = (s: string): string => s.charAt(0).toLocaleLowerCase("es") + s.slice(1);
+
+/** La guía para el globo de ayuda, un renglón por dato. */
 export const guiaEnTexto = (guia: GuiaDeUso | undefined): string =>
-  guia ? `${guia.responde} Medida: ${guia.medida.charAt(0).toLocaleLowerCase("es")}${guia.medida.slice(1)} No conviene: ${guia.no_conviene.charAt(0).toLocaleLowerCase("es")}${guia.no_conviene.slice(1)}` : "";
+  guia ? [guia.responde, `Compara: ${minuscula(guia.compara)}`, `Medida: ${minuscula(guia.medida)}`, `No conviene: ${minuscula(guia.no_conviene)}`].join("\n") : "";
