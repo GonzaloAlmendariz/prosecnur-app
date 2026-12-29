@@ -34,6 +34,16 @@
        h_barra = min(0.46, fl * 0.62), ley_y = g_("leyenda_y"), panel = NULL)
 }
 
+#' La geometría con las columnas de los dos tonos: la barra cede el lugar de la segunda
+#' @keywords internal
+.lam_ranking_geo_dos <- function(geo, con_total) {
+  fin <- geo$x_col + geo$w_col; w <- if (is.null(geo$panel)) 0.95 else 0.85; n <- if (con_total) 2 else 1
+  geo$w_col <- w; geo$x_col <- fin - n * w
+  if (con_total) geo$x_col2 <- fin - w
+  geo$w_barra <- geo$x_col - 0.12 - geo$x_barra
+  geo
+}
+
 #' Tamaño de los rótulos: 12 pt o, si alguno no cabe en dos líneas en su fila, el mayor hasta 10 pt en que caben; `NA` si no
 #' @keywords internal
 .lam_ranking_pt <- function(rotulos, caja = NULL) {
@@ -155,12 +165,19 @@
 .lam_ranking_dibujo <- function(lz, espec, geo, pt) {
   k <- length(espec$rotulos)
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); tenue <- .std_color("texto_tenue")
+  dos <- identical(espec$forma, "dos_tonos")
+  if (dos) geo <- .lam_ranking_geo_dos(geo, !is.null(espec$columna2))
   # En un panel el encabezado puede ir en dos líneas ("Posición / promedio"): su caja crece hacia arriba.
   # Su última línea queda a la altura de los rótulos del eje y de las cabeceras.
   enc <- espec$columna$encabezado
-  h_cab <- if (is.null(geo$panel)) 0.3 else 0.3 + 0.16 * (max(1L, .lam_lineas(enc, geo$w_col + 0.2, 10, TRUE)) - 1L)
+  h_cab <- if (is.null(geo$panel) && !dos) 0.3 else 0.3 + 0.16 * (max(1L, .lam_lineas(enc, geo$w_col + 0.2, 10, TRUE)) - 1L)
   .lam_txt(lz, enc, geo$x_col - 0.1, geo$y_cab + 0.3 - h_cab, geo$w_col + 0.2, h_cab, 10, suave, bold = TRUE,
            align = "center", nombre = "ranking:columna_encabezado")
+  if (!is.null(geo$x_col2)) {
+    h2 <- 0.3 + 0.16 * (max(1L, .lam_lineas(espec$columna2$encabezado, geo$w_col + 0.2, 10, TRUE)) - 1L)
+    .lam_txt(lz, espec$columna2$encabezado, geo$x_col2 - 0.1, geo$y_cab + 0.3 - h2, geo$w_col + 0.2, h2, 10, suave, bold = TRUE, align = "center",
+             nombre = "ranking:columna_encabezado")
+  }
   ys <- geo$y0 + (seq_len(k) - 0.5) * geo$fl
   .lam_ranking_realce_dibujo(lz, espec, geo, ys, "fondo")
 
@@ -209,7 +226,19 @@
     return(invisible(geo$y0 + k * geo$fl))
   }
 
-  if (identical(espec$forma, "primeros")) {
+  if (dos) {   # el primer lugar y los demás, en dos tonos sobre el fondo gris; las cifras van en sus columnas
+    hb <- min(geo$h_barra, 0.36)
+    for (i in seq_len(k)) {
+      yc <- ys[i]; a <- pmax(0, espec$anchos[i, seq_len(espec$lugares)]); fin <- cumsum(a)
+      .lam_ranking_fila(lz, espec, geo, i, yc, pt)
+      .lam_barras_pista(lz, geo$x_barra, yc - hb / 2, geo$w_barra, hb)
+      for (j in seq_along(a)) if (a[j] * geo$w_barra > 0.004) {
+        .lam_caja(lz, geo$x_barra + (fin[j] - a[j]) * geo$w_barra, yc - hb / 2, a[j] * geo$w_barra, hb, espec$categorias$color[j], nombre = "ranking:tramo")
+      }
+      if (!is.null(geo$x_col2)) .lam_txt(lz, espec$columna2$cifras[i], geo$x_col2, yc - 0.18, geo$w_col, 0.36, 16, suave, align = "center", nombre = "ranking:columna_cifra")
+    }
+    .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
+  } else if (identical(espec$forma, "primeros")) {
     # Una barra por opción, larga según su %, sobre una pista clara que es el 100 % de la base; la cifra en la columna.
     for (i in seq_len(k)) {
       yc <- ys[i]
@@ -275,6 +304,7 @@
   }
 
   cols <- espec$categorias$color
+  if (!dos) {
   # Las cifras que no caben suben 0.28 in sobre su barra: la barra deja ese aire bajo la fila de arriba.
   hb <- max(min(0.2, geo$h_barra), min(geo$h_barra, geo$fl - 0.3))   # en filas de menos de 0.32 in la barra no llega a 0.2: deja aire entre filas
   # En un panel de media lámina las barras son cortas y casi todo saldría fuera: sólo van las cifras que caben dentro.
@@ -295,6 +325,7 @@
     .lam_barra_apilada(lz, geo$x_barra, yc - hb / 2, geo$w_barra, seg, hb, size = pt_seg)
   }
   .lam_ranking_realce_dibujo(lz, espec, geo, ys, "encima")
+  }
   if (is.null(geo$panel)) {
     .lam_leyenda(lz, geo$ley_y, espec$categorias$rotulo, cols, geo$x_barra + geo$w_barra / 2)
     return(invisible(geo$ley_y + 0.3))

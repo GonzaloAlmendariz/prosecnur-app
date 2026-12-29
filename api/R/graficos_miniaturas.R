@@ -201,6 +201,7 @@
   ctx$avisos_previos <- avisos_previos
   capitulo <- .preview_capitulo(comun$plan_slides, slide$id, comun$presets_json)   # el capítulo del pie, si el informe lo pide (lamina_pie_capitulo.R)
   if (!is.null(capitulo)) { ctx$capitulo <- capitulo; ctx$hash <- .mini_digest(list(as.character(ctx$hash), capitulo)) }
+  if (.preview_orden_publicos(comun$plan_slides, slide$id)) { ctx$orden_publicos <- TRUE; ctx$hash <- .mini_digest(list(as.character(ctx$hash), "orden_publicos")) }   # lamina_orden_publicos.R
   # Las láminas de origen del cierre con hallazgos, calificadas como la lámina (graficos_cierre_hallazgos.R). Entran en
   # la huella: si cambia una lámina de origen, la miniatura del cierre se rehace.
   if (identical(as.character(slide$tipo %||% "")[1], "p_slide_cierre_hallazgos")) {
@@ -329,7 +330,7 @@
   # El cierre con hallazgos lee sus cifras de otras láminas: el mini-plan no las tiene (graficos_cierre_hallazgos.R).
   origen <- .cierre_plan_preview(ctx$slide, ctx$plan_slides, function(s) .mini_rebuild_slide(s, icon_registry = ctx$icon_registry))
   if (length(origen)) { op_cierre <- options(prosecnur.cierre_plan = origen); on.exit(options(op_cierre), add = TRUE) }
-  op_cap <- options(prosecnur.lam_capitulo_previa = ctx$capitulo); on.exit(options(op_cap), add = TRUE)   # capítulo del pie (lamina_pie_capitulo.R)
+  op_cap <- options(prosecnur.lam_capitulo_previa = ctx$capitulo, prosecnur.lam_orden_publicos_previa = ctx$orden_publicos); on.exit(options(op_cap), add = TRUE)   # capítulo del pie (lamina_pie_capitulo.R)
   # Cada degradación al canvas «Sin datos» señala `pulso_lamina_degradada` (reporte_plan_condiciones.R): se cuentan por
   # la condición, no por el texto del aviso.
   degradados <- 0L

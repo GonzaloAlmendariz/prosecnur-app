@@ -7,6 +7,40 @@
 # la imagen ggplot con caja blanca y letra diminuta. El rótulo ahora baja de 11 pt hasta el piso de lectura antes de
 # rendirse, y las residuales se pintan con el color de no sustantivo.
 
+#' El encabezado sobre las barras de una lista: el que escribe el analista, el de fábrica o ninguno
+#' @param el Elemento del plan: `overrides$encabezado_barras` (texto) y `overrides$mostrar_encabezado_barras`.
+#' @keywords internal
+.lam_lista_encabezado <- function(espec, el) {
+  ov <- (if (is.list(el)) el$overrides) %||% list()
+  if (identical(ov$mostrar_encabezado_barras, FALSE)) return(NULL)
+  t <- trimws(as.character(unlist(ov$encabezado_barras) %||% "")[1])
+  if (!is.na(t) && nzchar(t)) t else espec$encabezado
+}
+
+#' Cómo se dibuja una lista ordenada: en barras (de fábrica) o con puntos
+#'
+#' En barras la espec es la de cualquier categórica de una serie, con su pista de 0 a 100 %, y toma el inicio común, el lugar
+#' de la cifra y el grosor del informe (lamina_categorica.R). Con puntos lleva `forma = "lollipop"` y la dibuja este archivo.
+#' @keywords internal
+.espec_lista_dibujo <- function(e, dibujo = "barras") {
+  if (identical(dibujo, "puntos")) e$forma <- "lollipop" else { e$lista <- TRUE; e$escala_completa <- TRUE }
+  e
+}
+
+#' Las láminas de una lista en barras: una o, si no entran todas las filas, las parejas que hagan falta
+#'
+#' @return Lista de especificaciones, una por lámina. Con piezas que no caben en ninguna partición, la de entrada.
+#' @keywords internal
+.lam_lista_partes <- function(espec) {
+  cabe <- function(e) identical(.lam_categorica_forma(e, "barras"), "barras")
+  if (!isTRUE(espec$lista) || cabe(espec)) return(list(espec))
+  for (tope in c(15L, 12L, 10L, 8L, 6L)) if (length(espec$rotulos) > tope) {
+    partes <- .lam_lollipop_partes(espec, tope)
+    if (all(vapply(partes, cabe, TRUE))) return(partes)
+  }
+  list(espec)
+}
+
 #' Lámina de ranking con puntos (lámina 72, recetario_m3a.R:81-95)
 #'
 #' Rótulos alineados a la derecha en una columna que mide el más largo (hasta 6.3 in), guías cada 10 % con su cifra arriba, un tallo fino y un punto

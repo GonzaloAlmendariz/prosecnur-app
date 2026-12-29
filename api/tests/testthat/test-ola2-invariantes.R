@@ -154,6 +154,8 @@
 test_that("invariante ola 2: espec, series y bases del render no se mueven", {
   skip_if_not_installed("ggplot2"); skip_if_not_installed("cowplot")
   vals <- .ola2_inv_casos()
+  # Opciones de presentación que la espec lleva desde el 2026-12-29: no son números (test-lamina-barras-aprobadas.R).
+  vals <- lapply(vals, function(v) { if (is.list(v$pulso_espec)) v$pulso_espec[c("ceros", "rotulo_niveles", "resaltar_diferencias")] <- NULL; v })
   expect_identical(names(vals), names(.ola2_inv_esperado))
   for (k in names(.ola2_inv_esperado)) {
     for (a in c("pulso_espec", "pulso_barras_series", "pulso_barras_bases")) {

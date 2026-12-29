@@ -6,7 +6,7 @@
 # con el propósito (Comparar). Desde el 19-12 el catálogo se ordena por la FORMA del dibujo: unas quince formas en
 # siete familias más Síntesis y Especiales. Una forma es una tarjeta; sus versiones son graficadores del registro (y sus
 # variantes, graficos_variantes.R). No hay graficador nuevo ni cambia el plan guardado: una lámina guardada con
-# `p_lollipop` sigue siendo `p_lollipop` y el catálogo la muestra como la versión "Lollipop" de "Barras".
+# `p_lollipop` sigue siendo `p_lollipop` y el catálogo la muestra como la versión "Lista ordenada" de "Barras".
 #
 # Lo que la forma dice describe el dibujo, no para qué sirve (H10 de la propuesta de interfaz): las fichas no aconsejan.
 # La familia de cada graficador (`familia_editor`) es la de su forma; test-graficos-formas.R falla si un graficador que
@@ -45,7 +45,7 @@
   list(
     .forma("barras", "barras", "Barras",
            "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
-           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lollipop"), c("p_dicotomica", "Dicotómica")),
+           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lista ordenada"), c("p_dicotomica", "Dicotómica")),
     .forma("torta", "barras", "Pie",
            "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
            c("p_pie", "Pie"), c("p_donut", "Dona")),
@@ -58,7 +58,7 @@
            c("p_barras_agrupadas", "Por opción"), c("p_barras_indicadores", "Por indicador")),
     .forma("puntos", "comparadas", "Gráfico de puntos",
            "Un punto por grupo en cada fila; en el dumbbell, una línea une los puntos y muestra la brecha entre ellos.",
-           c("p_puntos_comparativos", "Puntos comparativos"), c("p_dumbbell", "Dumbbell")),
+           c("p_puntos_comparativos", "Un porcentaje por grupo"), c("p_dumbbell", "Dumbbell")),
     .forma("tabla", "comparadas", "Tabla",
            "Filas y columnas con la cifra en cada celda; en el mapa de calor, el tono de la celda varía con la cifra.",
            c("p_tabla", "Top Two Box"), c("p_heatmap_cruce", "Mapa de calor"), c("p_tabla_indicadores", "Indicadores")),

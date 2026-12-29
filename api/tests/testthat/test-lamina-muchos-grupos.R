@@ -60,7 +60,7 @@ test_that("los puntos comparativos aceptan más de doce grupos", {
 
 test_that("un ranking con puntos de veinte opciones se reparte en dos láminas con la misma escala", {
   skip_if_not_installed("officer")
-  m <- .ld_lamina(p_lollipop("est$op20"))
+  m <- .ld_lamina(p_lollipop("est$op20", dibujo = "puntos"))
   expect_length(m, 2L)
   expect_equal(as.integer(table(.ld_formas(m, "lollipop:rotulo")$lamina)), c(10L, 10L))
   eje <- lapply(1:2, function(k) { f <- m[[k]]$formas; f$texto[f$nombre == "lollipop:eje"] })
