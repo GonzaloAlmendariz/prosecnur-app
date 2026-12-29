@@ -28,7 +28,7 @@ export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
       t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
     });
   });
-  resto(t, c, r.resto, "pregunta", "preguntas");
+  resto(t, c, r.resto, d.opciones ? "opción" : "pregunta", d.opciones ? "opciones" : "preguntas");
 }
 
 /** Separa los rótulos lo justo para que no se pisen, sin salir de [arriba, abajo]. */

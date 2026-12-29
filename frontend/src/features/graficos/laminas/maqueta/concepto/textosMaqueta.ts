@@ -21,7 +21,7 @@ export function lineaDelGrafico(p: { subtitulo: string | null; dibujo: DibujoMaq
 /** ¿El motor ya dibujó la columna de Top Two Box en toda escala que la admite? Entonces no falta elegir sus respuestas. */
 export function dibujaLaCaja(dibujo: DibujoMaqueta | null | undefined): boolean {
   const partes = !dibujo ? [] : dibujo.forma === "partes" ? dibujo.partes.map((p) => p.dibujo) : [dibujo];
-  const escalas = partes.flatMap((d) => (d.forma === "escala" && d.categorias.length >= 3 ? [d] : []));
+  const escalas = partes.flatMap((d) => (d.forma === "escala" && !d.parcial && d.categorias.length >= 3 ? [d] : []));
   return escalas.length > 0 && escalas.every((d) => d.filas.some((f) => f.caja !== null));
 }
 

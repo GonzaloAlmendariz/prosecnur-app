@@ -13,7 +13,8 @@
 #
 #   {slide, config?, scope?} -> list(ok, graficos = list(<slot> = list(forma, ...)))
 #
-#   escala       categorias [{rotulo, color, especial}], filas [{rotulo, tema, total, n, u, cifras, caja, caja2}], caja, caja2
+#   escala       categorias [{rotulo, color, especial}], filas [{rotulo, tema, total, n, u, cifras, caja, caja2}], caja, caja2,
+#                parcial (la barra no llega al 100 % y la caja es su total)
 #   divergente   categorias [{rotulo, color, lado}], filas [{rotulo, u, neg, pos}]
 #   barras       orientacion, filas [{rotulo, v, cifra, color, destacada}], tope, encabezado, punto (línea con punto)
 #   torta        hueco, partes [{rotulo, v, cifra, color}]
@@ -21,7 +22,7 @@
 #   cuadrantes   puntos [{rotulo, x, y, cuadrante}], cx, cy, lim_x, lim_y, eje_x, eje_y, nombres, destacado
 #   brecha       grupos [{rotulo, color}], filas [{rotulo, v, cifras, diferencia}], eje, encabezado
 #   serie        periodos, series [{rotulo, color, v, cifras, diferencia}], eje, eje_fijo
-#   paneles      columnas, filas [{rotulo, v, cifras}]: una columna de barras por público
+#   paneles      columnas, filas [{rotulo, v, cifras}], opciones (las filas son opciones): una columna de barras por público
 #   pendiente    mediciones (dos), filas [{rotulo, v, cifras}], color
 #   puntos       filas [{rotulo, color, v, centro, cifra, detalle}], eje, referencia, encabezado, encabezado_detalle
 #   radar        ejes, grupos [{rotulo, color, v, cifras}], lo, hi
@@ -371,17 +372,23 @@
   if (P > 1L) {
     V <- vapply(e$tramos, function(m) as.numeric(m[, 1]), numeric(nrow(F))); V <- matrix(V, nrow = nrow(F))
     C <- ifelse(is.finite(V), .gn_pct(V), "")
-    return(list(forma = "paneles", columnas = .mq_l(.mq_t(e$paneles$rotulo)),
+    return(list(forma = "paneles", opciones = TRUE, columnas = .mq_l(.mq_t(e$paneles$rotulo)),
                 filas = lapply(seq_along(rot), function(i) list(rotulo = .mq_t(rot[i]), v = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(C[i, ])))))
   }
   V <- e$tramos[[1]]
-  if (ncol(V) == 1L) return(.mq_barras(rot, V[, 1], derecha %||% .gn_pct(V[, 1])))
   V[!is.finite(V)] <- 0
-  list(forma = "escala",
-       categorias = lapply(seq_len(ncol(V)), function(j) list(rotulo = .mq_t(e$leyenda$rotulos[j]), color = e$leyenda$colores[j], especial = FALSE, leyenda = TRUE)),
-       filas = lapply(seq_along(rot), function(i) list(rotulo = .mq_t(rot[i]), tema = NA_character_, total = FALSE, n = .mq_n(F$n[i]),
-         u = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(.gn_pct(V[i, ])), caja = if (length(derecha)) derecha[i] else NA_character_, caja2 = NA_character_)),
-       caja = if (length(derecha)) .mq_t(e$derecha[[1]]$titulo) else NA_character_, caja2 = NA_character_)
+  con_tema <- any(nzchar(tema)) && any(duplicated(tema))
+  if (ncol(V) == 1L && !con_tema) return(.mq_barras(rot, V[, 1], derecha %||% .gn_pct(V[, 1])))
+  # La barra no llega al 100 %: lo que falta va en el color de la pista, sin nombre en la leyenda.
+  falta <- pmax(0, 1 - rowSums(V)); parcial <- any(falta > 0.005); cif <- matrix(.gn_pct(V), nrow(V)); cols <- e$leyenda$colores; nom <- e$leyenda$rotulos
+  if (ncol(V) == 1L) { derecha <- derecha %||% cif[, 1]; cif[] <- ""; cols <- .std_color("azul"); nom <- "" }
+  if (parcial) { V <- cbind(V, falta); cif <- cbind(cif, ""); cols <- c(cols, .gn_color_pista()); nom <- c(nom, "") }
+  if (con_tema) rot <- F$rotulo
+  list(forma = "escala", parcial = parcial,
+       categorias = lapply(seq_len(ncol(V)), function(j) list(rotulo = .mq_t(nom[j]), color = cols[j], especial = FALSE, leyenda = nzchar(nom[j]))),
+       filas = lapply(seq_along(rot), function(i) list(rotulo = .mq_t(rot[i]), tema = if (con_tema) .mq_t(tema[i]) else NA_character_, total = FALSE, n = .mq_n(F$n[i]),
+         u = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(cif[i, ]), caja = if (length(derecha)) derecha[i] else NA_character_, caja2 = NA_character_)),
+       caja = if (length(e$derecha)) .mq_t(e$derecha[[1]]$titulo) else NA_character_, caja2 = NA_character_)
 }
 
 #' La especificación que la lámina dibuja de un gráfico ya renderizado, con los ajustes del compositor

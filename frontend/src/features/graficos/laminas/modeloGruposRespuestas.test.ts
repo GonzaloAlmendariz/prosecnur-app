@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SIN_GRUPO, asignar, avisoGrupoRespuestas, grupoDe, preguntaDeFrecuencia } from "./modeloGruposRespuestas";
+import { SIN_GRUPO, asignar, avisoDetalle, avisoGrupoRespuestas, grupoDe, preguntaDeFrecuencia } from "./modeloGruposRespuestas";
 import { filasAPartes, partesAFilas } from "./argsDatosGrafico";
 
 const filas = () => partesAFilas([{ rotulo: "Digitales", codigos: ["web", "redes"] }, { rotulo: "Correo", codigos: ["correo"] }]);
@@ -26,5 +26,12 @@ describe("grupos de respuestas", () => {
     expect(preguntaDeFrecuencia(args, [pregunta("sexo"), abre], null)).toBe("Estudiantes$frec_web");
     expect(preguntaDeFrecuencia({ var: "medios" }, [pregunta("sexo"), pregunta("medios_web")], "Estudiantes")).toBe("medios_web");
     expect(preguntaDeFrecuencia(args, [pregunta("sexo")], null)).toBe("");
+  });
+  it("sin elegir, dice cuántas preguntas toma del formulario", () => {
+    const abre = (c: string) => pregunta(`frec_${c}`, { habilitada_por: { var: "medios", codigos: [c] } });
+    const args = { var: "Estudiantes$medios" };
+    expect(avisoDetalle(args, [pregunta("sexo"), abre("web"), abre("redes")], null)).toBe("Del formulario: 2 preguntas que se abren al marcar una opción.");
+    expect(avisoDetalle(args, [pregunta("sexo")], null)).toBe("El formulario no tiene una pregunta por opción.");
+    expect(avisoDetalle({ ...args, frecuencias: ["Estudiantes$otra"] }, [abre("web")], null)).toBeNull();
   });
 });

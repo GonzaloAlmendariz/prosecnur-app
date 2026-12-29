@@ -12,7 +12,7 @@ import type { Slide } from "./graficos";
 export type CategoriaEscala = { rotulo: string; color: string; leyenda: boolean };
 /** `id` y `grupoId` ubican la barra en la tabla de variables del editor: la pregunta, o el tema y su público. */
 export type FilaEscala = { id?: string; grupoId?: string | null; n?: number | null; rotulo: string; tema: string | null; total: boolean; u: number[]; cifras: string[]; caja: string | null; caja2: string | null };
-export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null };
+export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null; /** La barra no llega al 100 % y la caja es su total. */ parcial?: boolean };
 export type DibujoDivergente = {
   forma: "divergente"; categorias: { rotulo: string; color: string; lado: string }[]; ordenNeg: number[]; ordenPos: number[];
   filas: { rotulo: string; u: number[]; neg: string; pos: string }[];
@@ -41,7 +41,7 @@ export type DibujoMapa = {
 export type DibujoRango = { forma: "rango"; eje: [number, number]; filas: { rotulo: string; lo: number | null; hi: number | null; q1: number | null; q3: number | null; centro: number | null; cifra: string }[] };
 type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[] };
 /** Las mismas filas en una columna de barras por público. */
-export type DibujoPaneles = { forma: "paneles"; columnas: string[]; filas: FilaCifras[] };
+export type DibujoPaneles = { forma: "paneles"; columnas: string[]; filas: FilaCifras[]; /** Las filas son opciones de una pregunta. */ opciones?: boolean };
 /** Una línea por pregunta entre dos mediciones. */
 export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color: string; filas: FilaCifras[] };
 /** Un punto por pregunta en la fila de cada público, con su mediana. */
@@ -90,7 +90,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
   switch (texto(r.forma)) {
     case "escala":
       return conFilas({
-        forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2),
+        forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2), ...(r.parcial === true ? { parcial: true } : {}),
         categorias: lista(r.categorias).map(obj).map((c) => ({ rotulo: texto(c.rotulo), color: texto(c.color), leyenda: c.leyenda !== false })),
         filas: filas.map((f) => ({ id: texto(f.id), grupoId: textoONulo(f.grupo_id), n: numero(f.n), rotulo: texto(f.rotulo), tema: textoONulo(f.tema), total: f.total === true, u: numeros(f.u), cifras: textos(f.cifras), caja: textoONulo(f.caja), caja2: textoONulo(f.caja2) })),
       }, filas.length);
@@ -173,7 +173,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), lo: numero(f.lo), hi: numero(f.hi), q1: numero(f.q1), q3: numero(f.q3), centro: numero(f.centro), cifra: texto(f.cifra) })),
       }, filas.length);
     case "paneles":
-      return conFilas({ forma: "paneles", columnas: textos(r.columnas), filas: filas.map(filaCifras) }, filas.length);
+      return conFilas({ forma: "paneles", ...(r.opciones === true ? { opciones: true } : {}), columnas: textos(r.columnas), filas: filas.map(filaCifras) }, filas.length);
     case "pendiente":
       return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
     case "puntos":

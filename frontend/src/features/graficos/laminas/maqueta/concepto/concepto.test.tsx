@@ -96,6 +96,22 @@ describe("escena conceptual", () => {
     expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.escala))))).toContain("y 2 filas más");
   });
 
+  it("una barra que no llega al 100 % escribe sus cifras y su total, y el resto no va en la leyenda", () => {
+    const crudo = { forma: "escala", parcial: true, caja: "Lo mencionan", caja2: null, categorias: [{ rotulo: "Grave", color: "#081F5C", leyenda: true }, { rotulo: "", color: "#E1E6EF", leyenda: false }],
+      filas: [{ rotulo: "Ruido", u: [0.4, 0.6], cifras: ["40%", ""], caja: "41%" }, { rotulo: "Agua", u: [0.3, 0.7], cifras: ["30%", ""], caja: "31%" }] };
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo(crudo))))).toEqual(expect.arrayContaining(["40%", "41%", "30%", "31%", "Grave"]));
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...crudo, parcial: false }))))).not.toContain("40%");
+  });
+
+  it("las filas sin tema van al final sin pisar las del último tema", () => {
+    const fila = (rotulo: string, tema: string | null) => ({ rotulo, tema, u: [0.5, 0.5], cifras: ["", ""], caja: "50%" });
+    const crudo = { forma: "escala", parcial: true, categorias: [{ rotulo: "", color: "#081F5C", leyenda: false }, { rotulo: "", color: "#E1E6EF", leyenda: false }],
+      filas: [fila("Uno", "Tema A"), fila("Dos", "Tema A"), fila("Tres", "Tema B"), fila("Cuatro", "Tema B"), fila("Cinco", ""), fila("Seis", "")] };
+    const y = textos(escenaConcepto(entrada(normalizarDibujo(crudo)))).filter((t) => /^(Uno|Dos|Tres|Cuatro|Cinco|Seis)$/.test(t.texto)).map((t) => t.y);
+    expect(y).toHaveLength(6);
+    for (let i = 1; i < y.length; i++) expect(y[i] - y[i - 1]).toBeGreaterThan(14);
+  });
+
   it("la pendiente escribe una vez la cifra que comparten dos preguntas y no pisa sus rótulos", () => {
     const p = textos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.pendiente))));
     expect(p.filter((x) => x.texto === "50%")).toHaveLength(1);

@@ -165,5 +165,8 @@ test_that("la maqueta de Láminas dibuja los ocho con las cifras de su especific
     d <- suppressMessages(.maqueta_cifras_lamina(ctx))$graficos$grafico
     expect_true(d$forma %in% c("calor", "paneles", "barras", "escala"), info = paste(g, d$forma))
     expect_gte(length(d$filas), 2L)
+    # Una barra que no llega al 100 % deja a la vista lo que falta: su largo es el porcentaje de la opción.
+    if (identical(d$forma, "escala")) for (x in d$filas) expect_equal(sum(unlist(x$u)), 1, tolerance = 0.011, info = g)
+    if (identical(g, "p_opciones_tipo")) expect_identical(unique(vapply(d$filas, `[[`, "", "tema"))[1:2], c("Medios digitales", "Correo"))
   }
 })

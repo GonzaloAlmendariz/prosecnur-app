@@ -81,7 +81,7 @@ import { CitasAprobadas } from "./citas/CitasAprobadas";
 import { CortesNumericos } from "./CortesNumericos";
 import { PartesLineas } from "./PartesLineas";
 import { GruposDePregunta, GruposRespuestas } from "./GruposRespuestas";
-import { preguntaDeFrecuencia } from "./modeloGruposRespuestas";
+import { avisoDetalle, preguntaDeFrecuencia } from "./modeloGruposRespuestas";
 import { PublicosDeCasos } from "./PublicosDeCasos";
 import { nombreBase } from "./modeloMaqueta";
 import { AgruparLista } from "./AgruparLista";
@@ -587,7 +587,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
   /** La base de la pregunta del gráfico: «Dividir por» sólo ofrece las suyas (R7-1). */
   basePregunta?: string | null;
   /** Las preguntas del estudio, para saber si el cruce existe en la base de la pregunta (R7-18). */
-  variables?: readonly VariableDeBase[];
+  variables?: ReturnType<typeof useVariables>["variables"];
   /** Oleada I2, ítem 5: el control de siempre, sin la línea de corte (el respaldo de MaximoCategorias). */
   sinCifra?: boolean;
   /** El alcance del informe (activo o compartido): el conteo de la regla se pide sobre las mismas fuentes que la vista previa. */
@@ -667,12 +667,14 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     );
   }
   if (control === "variables") {
+    const detalle = arg.name === "frecuencias" ? avisoDetalle(args, variables, basePregunta) : null;
     return (
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
         <div id={id} className="pulso-f6-dato-control">
           <ListaPreguntas ordenLamina={ordenLamina} valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
         </div>
+        {detalle && <span className="pulso-f6-dato-ayuda">{detalle}</span>}
       </div>
     );
   }

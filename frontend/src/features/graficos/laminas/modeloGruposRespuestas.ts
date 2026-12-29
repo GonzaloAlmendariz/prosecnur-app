@@ -2,6 +2,7 @@
 // nombra los grupos y dice a cuál va cada respuesta: una respuesta está en un grupo o en ninguno. Un grupo sin nombre o
 // sin respuestas queda en la tarjeta con su aviso y no se guarda, porque el motor lo rechazaría.
 
+import { formatoConteo } from "../../../lib/formatoNumero";
 import type { VarInfo } from "../../../api/graficos";
 import type { FilaParte } from "./argsDatosGrafico";
 
@@ -35,9 +36,26 @@ export function avisoGrupoRespuestas(f: Pick<FilaParte, "rotulo" | "codigos">): 
 
 type PreguntaDeBase = { name: string; source: string; tipo: string; habilitada_por?: VarInfo["habilitada_por"] };
 
+/** Las preguntas de respuesta única que el motor toma del formulario: las que abre cada opción o llevan su código. */
+function detalleDelFormulario(ref: string, variables: readonly PreguntaDeBase[], baseActiva: string | null): readonly PreguntaDeBase[] {
+  const base = ref.includes("$") ? ref.slice(0, ref.indexOf("$")) : baseActiva, nombre = ref.slice(ref.indexOf("$") + 1);
+  const unicas = variables.filter((x) => (!base || x.source === base) && x.tipo.trim().toLowerCase().startsWith("select_one"));
+  const abiertas = unicas.filter((x) => x.habilitada_por?.var === nombre && [x.habilitada_por.codigos ?? []].flat().length === 1);
+  return abiertas.length ? abiertas : unicas.filter((x) => x.name.startsWith(`${nombre}_`));
+}
+
+/** Lo que dice el panel mientras no se elige ninguna: de dónde salen y cuántas son. */
+export function avisoDetalle(args: Readonly<Record<string, unknown>>, variables: readonly PreguntaDeBase[], baseActiva: string | null): string | null {
+  const elegidas = Array.isArray(args.frecuencias) ? args.frecuencias.length > 0 : !!args.frecuencias;
+  if (elegidas || typeof args.var !== "string" || !args.var) return null;
+  const n = detalleDelFormulario(args.var, variables, baseActiva).length;
+  if (!n) return "El formulario no tiene una pregunta por opción.";
+  return `Del formulario: ${formatoConteo(n)} ${n === 1 ? "pregunta que se abre" : "preguntas que se abren"} al marcar una opción.`;
+}
+
 /**
- * La pregunta de frecuencia de la que se leen las respuestas: la primera elegida o, sin elegir, la que se abre al marcar
- * una opción de la pregunta y, si ninguna, la que lleva su nombre más el código de una opción, como las busca el motor.
+ * La pregunta de detalle de la que se leen las respuestas: la primera elegida o, sin elegir, la primera del formulario,
+ * como las busca el motor.
  */
 export function preguntaDeFrecuencia(
   args: Readonly<Record<string, unknown>>, variables: readonly PreguntaDeBase[], baseActiva: string | null,
@@ -45,11 +63,6 @@ export function preguntaDeFrecuencia(
   const elegida = Array.isArray(args.frecuencias) ? args.frecuencias[0] : args.frecuencias;
   if (typeof elegida === "string" && elegida.trim()) return elegida.trim();
   const ref = typeof args.var === "string" ? args.var : "";
-  if (!ref) return "";
-  const base = ref.includes("$") ? ref.slice(0, ref.indexOf("$")) : baseActiva;
-  const nombre = ref.slice(ref.indexOf("$") + 1);
-  const unicas = variables.filter((x) => (!base || x.source === base) && x.tipo.trim().toLowerCase().startsWith("select_one"));
-  const v = unicas.find((x) => x.habilitada_por?.var === nombre && [x.habilitada_por.codigos ?? []].flat().length === 1)
-    ?? unicas.find((x) => x.name.startsWith(`${nombre}_`));
+  const v = ref ? detalleDelFormulario(ref, variables, baseActiva)[0] : undefined;
   return v ? (ref.includes("$") ? `${v.source}$${v.name}` : v.name) : "";
 }
