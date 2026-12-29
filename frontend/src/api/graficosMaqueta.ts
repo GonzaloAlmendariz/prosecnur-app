@@ -12,13 +12,15 @@ import type { Slide } from "./graficos";
 export type CategoriaEscala = { rotulo: string; color: string; leyenda: boolean };
 /** `id` y `grupoId` ubican la barra en la tabla de variables del editor: la pregunta, o el tema y su público. */
 export type FilaEscala = { id?: string; grupoId?: string | null; n?: number | null; rotulo: string; tema: string | null; total: boolean; u: number[]; cifras: string[]; caja: string | null; caja2: string | null };
-export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null };
+export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null; /** La columna de cifras no es un Top Two Box. */ cajaNeutra?: boolean };
 export type DibujoDivergente = {
   forma: "divergente"; categorias: { rotulo: string; color: string; lado: string }[]; ordenNeg: number[]; ordenPos: number[];
   filas: { rotulo: string; u: number[]; neg: string; pos: string }[];
 };
+/** `dentro`: la cifra va dentro de su barra si cabe. `aviso`: por qué la lámina no sigue la disposición elegida. */
+type EnBarras = { dentro?: boolean; aviso?: string };
 export type FilaBarra = { rotulo: string; v: number; cifra: string; color: string | null; destacada: boolean };
-export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; filas: FilaBarra[] };
+export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; filas: FilaBarra[] } & EnBarras;
 export type DibujoTorta = { forma: "torta"; hueco: boolean; centro?: { cifra: string; rotulo: string }; partes: { rotulo: string; v: number; cifra: string; color: string }[] };
 export type DibujoCalor = { forma: "calor"; columnas: string[]; caja: string | null; filas: { rotulo: string; cifras: string[]; colores: string[]; textos: string[]; caja: string | null }[] };
 export type DibujoCuadrantes = {
@@ -30,7 +32,7 @@ export type GrupoColor = { rotulo: string; color: string };
 export type DibujoBrecha = { forma: "brecha"; grupos: GrupoColor[]; eje: [number, number]; encabezado: string; filas: { rotulo: string; v: (number | null)[]; cifras: string[]; diferencia: string | null }[] };
 export type DibujoSerie = { forma: "serie"; periodos: string[]; eje: [number, number]; /** El eje de la lámina tal cual, sin ceñirlo a los datos. */ ejeFijo?: boolean; series: (GrupoColor & { v: (number | null)[]; cifras: string[]; diferencia: string | null })[] };
 export type DibujoRadar = { forma: "radar"; tabla: boolean; ejes: string[]; lo: number; hi: number; grupos: (GrupoColor & { v: (number | null)[]; cifras: string[] })[] };
-export type DibujoGrupos = { forma: "grupos"; series: GrupoColor[]; tope: number; filas: { rotulo: string; v: number[]; cifras: string[] }[] };
+export type DibujoGrupos = { forma: "grupos"; series: GrupoColor[]; tope: number; filas: { rotulo: string; v: number[]; cifras: string[]; tenue?: boolean }[] } & EnBarras;
 export type DibujoHistograma = { forma: "histograma"; rotulos: string[]; grupos: GrupoColor[]; nota: string; filas: { v: number[]; cifra: string }[] };
 export type DibujoTabla = { forma: "tabla"; encabezado: string; columnas: string[]; filas: { rotulo: string; cifras: string[] }[] };
 export type DibujoNube = { forma: "nube"; palabras: { rotulo: string; n: number; color: string | null }[]; ranking: { rotulo: string; n: number }[] };
@@ -39,9 +41,9 @@ export type DibujoMapa = {
   filas: { rotulo: string; v: number; cifra: string; color: string }[]; cifra: { valor: string; rotulo: string; detalle: string } | null;
 };
 export type DibujoRango = { forma: "rango"; eje: [number, number]; filas: { rotulo: string; lo: number | null; hi: number | null; q1: number | null; q3: number | null; centro: number | null; cifra: string }[] };
-type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[] };
+type FilaCifras = { rotulo: string; v: (number | null)[]; cifras: string[]; /** Cede su color a las filas con diferencia. */ tenue?: boolean };
 /** Las mismas filas en una columna de barras por público. */
-export type DibujoPaneles = { forma: "paneles"; columnas: string[]; filas: FilaCifras[] };
+export type DibujoPaneles = { forma: "paneles"; columnas: string[]; colores?: string[]; casos?: string[]; filas: FilaCifras[] } & EnBarras;
 /** Una línea por pregunta entre dos mediciones. */
 export type DibujoPendiente = { forma: "pendiente"; mediciones: string[]; color: string; filas: FilaCifras[] };
 /** Un punto por pregunta en la fila de cada público, con su mediana. */
@@ -54,7 +56,8 @@ export type DibujoPartes = { forma: "partes"; apiladas: boolean; partes: { titul
 /** `sin_dibujo`: su tipo no tiene dibujo conceptual; `sin_datos`: el motor lo dejaría en blanco; `error`: falló su cálculo. */
 export type DibujoAusente = { forma: "sin_dibujo" | "sin_datos" | "error" };
 /** Lo que la lámina hace con un gráfico que va solo: en cuántas láminas sale, su pie, su subtítulo propio y si escribe la pregunta. */
-export type EnLaLamina = { laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
+/** `inicio`: dónde empieza el gráfico, como parte del ancho útil (0 a 1). */
+export type EnLaLamina = { inicio?: number; laminas?: number; base?: string; subtitulo?: string; conPregunta?: boolean };
 export type DibujoMaqueta = EnLaLamina & (
   | DibujoEscala | DibujoDivergente | DibujoBarras | DibujoTorta | DibujoCalor | DibujoCuadrantes | DibujoBrecha | DibujoSerie | DibujoRadar
   | DibujoGrupos | DibujoHistograma | DibujoTabla | DibujoNube | DibujoMapa | DibujoRango | DibujoPaneles | DibujoPendiente | DibujoPuntos | DibujoCifra | DibujoPartes | DibujoAusente);
@@ -71,16 +74,17 @@ const numeros = (v: unknown): number[] => lista(v).map((x) => Math.max(0, numero
 const conHuecos = (v: unknown): (number | null)[] => lista(v).map(numero);
 const eje = (v: unknown): [number, number] => { const [a, b] = conHuecos(v); return a !== null && a !== undefined && b !== null && b !== undefined && b > a ? [a, b] : [0, 100]; };
 const grupo = (v: unknown): GrupoColor => { const o = obj(v); return { rotulo: texto(o.rotulo), color: texto(o.color) }; };
-const filaCifras = (f: Obj): FilaCifras => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras) });
+const filaCifras = (f: Obj): FilaCifras => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras), ...(f.tenue === true ? { tenue: true } : {}) });
+const enBarras = (r: Obj): EnBarras => ({ ...(uno(r.dentro) === true ? { dentro: true } : {}), ...(texto(r.aviso) ? { aviso: texto(r.aviso) } : {}) });
 const AUSENTE: DibujoAusente = { forma: "sin_dibujo" };
 
 /** Los dibujos cuyas filas son lo que se dibuja: sin ellas no hay nada que mostrar. */
 const conFilas = <T extends DibujoMaqueta>(d: T, n: number): DibujoMaqueta => (n > 0 ? d : { forma: "sin_datos" });
 
 export function normalizarDibujo(raw: unknown): DibujoMaqueta {
-  const r = obj(raw), laminas = numero(r.laminas), base = texto(r.base), subtitulo = texto(r.subtitulo);
+  const r = obj(raw), laminas = numero(r.laminas), base = texto(r.base), subtitulo = texto(r.subtitulo), inicio = numero(r.inicio);
   return {
-    ...normalizarForma(r), ...(laminas !== null && laminas > 1 ? { laminas } : {}), ...(base ? { base } : {}), ...(subtitulo ? { subtitulo } : {}),
+    ...normalizarForma(r), ...(inicio !== null && inicio > 0.1 && inicio < 0.7 ? { inicio } : {}), ...(laminas !== null && laminas > 1 ? { laminas } : {}), ...(base ? { base } : {}), ...(subtitulo ? { subtitulo } : {}),
     ...(uno(r.con_pregunta) === true ? { conPregunta: true } : {}),
   };
 }
@@ -90,7 +94,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
   switch (texto(r.forma)) {
     case "escala":
       return conFilas({
-        forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2),
+        forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2), ...(uno(r.caja_neutra) === true ? { cajaNeutra: true } : {}),
         categorias: lista(r.categorias).map(obj).map((c) => ({ rotulo: texto(c.rotulo), color: texto(c.color), leyenda: c.leyenda !== false })),
         filas: filas.map((f) => ({ id: texto(f.id), grupoId: textoONulo(f.grupo_id), n: numero(f.n), rotulo: texto(f.rotulo), tema: textoONulo(f.tema), total: f.total === true, u: numeros(f.u), cifras: textos(f.cifras), caja: textoONulo(f.caja), caja2: textoONulo(f.caja2) })),
       }, filas.length);
@@ -102,7 +106,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       }, filas.length);
     case "barras":
       return conFilas({
-        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}),
+        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}), ...enBarras(r),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: Math.max(0, numero(f.v) ?? 0), cifra: texto(f.cifra), color: textoONulo(f.color), destacada: f.destacada === true })),
       }, filas.length);
     case "torta": {
@@ -142,8 +146,8 @@ function normalizarForma(r: Obj): DibujoMaqueta {
     }
     case "grupos":
       return conFilas({
-        forma: "grupos", series: lista(r.series).map(grupo), tope: numero(r.tope) || 1,
-        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: numeros(f.v), cifras: textos(f.cifras) })),
+        forma: "grupos", series: lista(r.series).map(grupo), tope: numero(r.tope) || 1, ...enBarras(r),
+        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: numeros(f.v), cifras: textos(f.cifras), ...(f.tenue === true ? { tenue: true } : {}) })),
       }, filas.length);
     case "histograma":
       return conFilas({
@@ -173,7 +177,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), lo: numero(f.lo), hi: numero(f.hi), q1: numero(f.q1), q3: numero(f.q3), centro: numero(f.centro), cifra: texto(f.cifra) })),
       }, filas.length);
     case "paneles":
-      return conFilas({ forma: "paneles", columnas: textos(r.columnas), filas: filas.map(filaCifras) }, filas.length);
+      return conFilas({ forma: "paneles", columnas: textos(r.columnas), ...(lista(r.colores).length ? { colores: textos(r.colores) } : {}), ...(textos(r.casos).some(Boolean) ? { casos: textos(r.casos) } : {}), ...enBarras(r), filas: filas.map(filaCifras) }, filas.length);
     case "pendiente":
       return conFilas({ forma: "pendiente", mediciones: textos(r.mediciones), color: texto(r.color), filas: filas.map(filaCifras) }, filas.length);
     case "puntos":
@@ -215,9 +219,11 @@ async function pedir(p: PedidoMaqueta, extra: Record<string, unknown> = {}): Pro
 export const apiGraficosMaquetaCifras = async (p: PedidoMaqueta): Promise<CifrasMaqueta> => normalizarCifrasMaqueta(await pedir(p));
 
 /** Cómo sale una lámina con varios gráficos: el motor la reparte si no caben juntos. */
-export type ComposicionMaqueta = { laminas: number; base: string };
+/** `lista`: los dos gráficos de la lámina salen en una sola lista de respuestas. */
+export type ComposicionMaqueta = { laminas: number; base: string; lista?: DibujoMaqueta };
 
 export async function apiGraficosMaquetaComposicion(p: PedidoMaqueta): Promise<ComposicionMaqueta> {
   const r = obj(await pedir(p, { composicion: true }));
-  return { laminas: Math.max(1, numero(r.laminas) ?? 1), base: texto(r.base) };
+  const junta = Object.keys(obj(r.lista)).length ? normalizarDibujo(r.lista) : null;
+  return { laminas: Math.max(1, numero(r.laminas) ?? 1), base: texto(r.base), ...(junta?.forma === "paneles" ? { lista: junta } : {}) };
 }
