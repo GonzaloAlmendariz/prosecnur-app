@@ -255,7 +255,7 @@
     if (!any(is.finite(n))) return(base)
     dif <- which(.n_barra_procede(n, max(n, na.rm = TRUE)))
     if (!length(dif)) return(base)
-    paste0(sub("[.;\\s]+$", "", base[1]), "; ", paste(sprintf("premisa %d: %s", dif, format(round(n[dif]), trim = TRUE, scientific = FALSE)), collapse = "; "))
+    paste0(sub("[.;\\s]+$", "", base[1], perl = TRUE), "; ", paste(sprintf("premisa %d: %s", dif, format(round(n[dif]), trim = TRUE, scientific = FALSE)), collapse = "; "))
   }, error = function(e) base)
 }
 
