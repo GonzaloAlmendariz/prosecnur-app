@@ -33,13 +33,14 @@
 #' @return Lo de `.lam_rr_filas`, `por_prioridad` y, si quedan menos y no son las primeras, `filas` (índices en el orden
 #'   de la lámina).
 #' @keywords internal
-.lam_rr_contraste_filas <- function(espec, w_max, disponible, pasos, par) {
+.lam_rr_contraste_filas <- function(espec, w_max, disponible, pasos) {
+  piso <- .dif_alto_fila(espec, compacta = TRUE)
   n <- length(espec$rotulos)
   pr <- suppressWarnings(as.integer(espec$prioridad))
   idx <- if (length(pr) == n && !anyNA(pr) && !length(espec$separadores)) order(pr) else seq_len(n)
   filas <- function(m, n_min = max(2L, ceiling(m / 2))) {
-    .lam_rr_filas(espec$rotulos[idx[seq_len(m)]], 1.2, w_max, disponible, pasos[idx[seq_len(m)]], if (par) 0.22 else 0.13,
-                  if (par) 0.45 else 0.24, desde = 11, n_min = min(m, n_min))
+    .lam_rr_filas(espec$rotulos[idx[seq_len(m)]], 1.2, w_max, disponible, pasos[idx[seq_len(m)]], max(0.22, piso),
+                  max(0.45, piso + 0.1), desde = 11, n_min = min(m, n_min))
   }
   # Una ranura nunca lleva más que la lámina de página entera: se parte de ese tope, en el orden de la prioridad, y si ni
   # con los rótulos cortados caben, se quitan filas desde la de menor prioridad hasta dos.
@@ -65,7 +66,7 @@
   n <- length(espec$rotulos)
   for (nm in names(espec)) {
     x <- espec[[nm]]
-    if (nm %in% c("grupos", "colores", "colores_cifra", "formas", "leyenda", "universos", "con_cobertura", "eje", "separadores")) next
+    if (nm %in% c("grupos", "colores", "colores_cifra", "formas", "leyenda", "universos", "con_cobertura", "eje", "separadores", "opciones")) next
     if (is.matrix(x) && nrow(x) == n) espec[[nm]] <- x[filas, , drop = FALSE]
     else if (is.atomic(x) && !is.matrix(x) && length(x) == n && n > 1L) espec[[nm]] <- x[filas]
   }

@@ -23,7 +23,7 @@ describe("tarjeta · redondeo del gráfico", () => {
     expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Propio/);
     expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Reparto</);
     expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Un decimal/);
-    expect(html).toContain("Sólo este gráfico; el informe usa estándar, sin decimales.");
+    expect(html).toContain("Solo este gráfico; el informe usa estándar, sin decimales.");
   });
   // Oleada I2, ítem 6: lo que suma la lámina con cada método, en dos líneas (sin «·»), y la mayor junto a los decimales.
   it("R7-11: con detalle, la suma de cada método dentro de su segmento y la mayor ya redondeada; sin filas sueltas", () => {

@@ -68,8 +68,10 @@
   rot <- nombres(espec); todos <- nombres(espec$todo %||% espec)
   fila <- (g("contenido_y1") - g("zona_datos_y0") - if (rango) 1.0 else 1.35) / (espec$todo$filas %||% k)
   if (fila < C("fila_min")) return(NULL)
-  for (pt in C("rotulo_pt")) {
-    w <- min(C("columna_densa"), max(1.6, .lam_ancho_tinta(todos, pt) + 0.3)); alto <- vapply(rot, .lam_alto_txt, 0, w = w, size = pt, USE.NAMES = FALSE)
+  # Las líneas y puntos empiezan en el inicio común de los gráficos si los nombres caben ahí (lamina_inicio.R).
+  comun <- if (!rango) .lam_inicio_pasos()[1] - g("margen_izq") - 0.2
+  for (tope in c(comun, C("columna_densa"))) for (pt in C("rotulo_pt")) {
+    w <- min(tope, max(1.6, .lam_ancho_tinta(todos, pt) + 0.3)); alto <- vapply(rot, .lam_alto_txt, 0, w = w, size = pt, USE.NAMES = FALSE)
     if (all(vapply(todos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96) && all(.lam_lineas_tinta(todos, w, pt) <= 2L)) return(list(rotulos = rot, w = w, pt = pt, alto = alto))
   }
   NULL

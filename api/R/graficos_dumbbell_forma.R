@@ -71,6 +71,9 @@
 #' @keywords internal
 .lam_pesas_ancho_rotulo <- function(rotulos, con_dif) {
   base <- if (isTRUE(con_dif)) 2.8 else 2.2
+  # Primero el inicio común de los gráficos (lamina_inicio.R), también con tres líneas; más ancho solo si ahí no caben.
+  comun <- .lam_inicio_pasos()[1] - .std_geom("margen_izq") - 0.2
+  if (comun >= base && !.lam_pesas_caben(rotulos, base, 2L) && .lam_pesas_caben(rotulos, comun)) return(comun)
   for (lineas in c(2L, .ROTULO_COMPLETO_LINEAS)) for (w in seq(base, .lam_pesas_ancho_max(con_dif), by = 0.2)) {
     if (.lam_pesas_caben(rotulos, w, lineas)) return(w)
   }

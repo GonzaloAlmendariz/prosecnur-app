@@ -45,10 +45,30 @@ test_that("el mapa de calor lleva una celda por pregunta y público, con su cifr
   expect_setequal(rot, c("Trato del personal", "Claridad de la información", "Tiempo de atención"))
 })
 
-test_that("si las filas no caben, la síntesis no se compone en piezas nativas", {
+test_that("si las filas no caben en una lámina, el mapa y las barras siguen en otra con las mismas medidas", {
   e <- list(tipo = "sintesis_calor", publicos = c("A", "B"), items = paste0("i", 1:40), rotulos = paste("Pregunta", 1:40),
             celdas = data.frame(publico = rep(c("A", "B"), 40), item = rep(paste0("i", 1:40), each = 2), valor = 50, texto = "50%"))
-  expect_false(.lam_sintesis_cabe(e))
+  e$celdas$valor <- rep(c(41, 87), 40) - rep(0:39, each = 2) / 2; e$celdas$texto <- paste0(round(e$celdas$valor), "%")
+  e$opciones <- list(secciones = list(list(desde = 1L, texto = "Uno"), list(desde = 15L, texto = "Dos")))
+  for (tipo in c("sintesis_calor", "sintesis_premisas")) {
+    e$tipo <- tipo; pt <- .lam_sint_partes(e, "Título", "Pregunta")
+    expect_null(.lam_sint_geom(e), info = tipo)
+    expect_gt(length(pt), 1L)
+    expect_identical(unlist(lapply(pt, function(p) p$espec$tramo$filas)), 1:40, info = tipo)
+    expect_true(all(vapply(pt, function(p) identical(p$ge, pt[[1]]$ge), TRUE)), info = tipo)   # mismo inicio, ancho y alto de fila
+    expect_gte(pt[[1]]$ge$h, 0.24)
+  }
+  # La escala del color es la del mapa entero, no la de las filas de cada lámina.
+  e$tipo <- "sintesis_calor"; pt <- .lam_sint_partes(e)
+  esc <- lapply(pt, function(p) .cgr_calor_rejilla(p$espec)$escala)
+  expect_true(all(vapply(esc, identical, TRUE, .cgr_calor_rejilla(e)$escala)))
+  # La lámina que empieza a mitad de un grupo repite su título.
+  expect_identical(.cgr_calor_rejilla(pt[[length(pt)]]$espec)$secciones, list(list(desde = 1L, texto = "Dos")))
+  # Con demasiadas columnas, partir las filas no ayuda.
+  ancho <- list(tipo = "sintesis_calor", publicos = paste("Público número", 1:40), items = paste0("i", 1:4), rotulos = paste("Pregunta", 1:4),
+                celdas = expand.grid(publico = paste("Público número", 1:40), item = paste0("i", 1:4), stringsAsFactors = FALSE))
+  ancho$celdas$valor <- 50; ancho$celdas$texto <- "50%"
+  expect_false(.lam_sintesis_cabe(ancho))
   corta <- e; corta$items <- e$items[1:3]; corta$rotulos <- e$rotulos[1:3]; corta$celdas <- e$celdas[e$celdas$item %in% corta$items, ]
   expect_true(.lam_sintesis_cabe(corta))
   expect_false(.lam_sintesis_cabe(list(tipo = "barras")))
@@ -80,6 +100,29 @@ test_that("la pendiente dibuja una cifra anterior por valor distinto y dentro de
   expect_identical(sum(cif), 1L)
 })
 
+test_that("dos preguntas con el mismo rótulo se distinguen por su código, y las demás no cambian", {
+  expect_identical(.rotulos_distinguir(c("Innovación", "Docencia", "Innovación"), c("base$p1", "base$p2", "base$p17")),
+                   c("Innovación (p1)", "Docencia", "Innovación (p17)"))
+  expect_identical(anyDuplicated(.rotulos_distinguir(c("A", "A"), c("p1", "p1"))), 0L)
+})
+
+test_that("el color del mapa usa la escala de los datos, con 20 puntos como mínimo", {
+  esc <- function(op, v) .cgr_calor_escala(op, v)
+  expect_equal(esc(list(), c(52, 88)), c(50, 90))
+  expect_equal(diff(esc(list(), c(71, 74))), 20)
+  expect_equal(esc(list(escala_calor = "cien"), c(52, 88)), c(0, 100))
+})
+
+test_that("en el Word, las filas del mapa toman el alto que piden sus rótulos", {
+  d <- expand.grid(item = paste0("p", 1:23), publico = c("A", "B"), stringsAsFactors = FALSE)
+  d$rotulo <- paste("Articulación de la malla curricular con el entorno profesional y social", d$item); d$valor <- 60
+  for (f in list(graficar_sintesis_calor, graficar_sintesis_premisas)) {
+    h <- attr(f(d), "alto_word_sugerido")
+    expect_gt(h, 23 * 2 * 10 * 1.15 / 72)   # dos líneas por fila
+    expect_null(attr(f(d[d$item %in% c("p1", "p2"), ]), "alto_word_sugerido"))
+  }
+})
+
 test_that("premisas y puntos empiezan donde los demás gráficos y la cifra de una premisa va dentro de su barra", {
   skip_if_not_installed("officer")
   x_de <- function(l, nombre) {
@@ -91,7 +134,7 @@ test_that("premisas y puntos empiezan donde los demás gráficos y la cifra de u
   p <- .ls_lamina(p_sintesis_puntos(vars = c("estudiantes$*", "docentes$*"), corte = "4,5"))
   expect_equal(min(x_de(p, "sintesis:fila")), .lam_inicio_corto(), tolerance = 0.002)
   e <- list(tipo = "sintesis_premisas", publicos = "A", items = letters[1:4], rotulos = c("Trato", "Horario", "Limpieza", strrep("La claridad con la que se explica ", 3)))
-  g <- .lam_sint_geom(e); expect_equal(g$z$x0 + g$wr + 0.2, .lam_inicio_x())
+  g <- .lam_sint_geom(e); expect_equal(g$ini$x, .lam_inicio_x())
   expect_gt(g$h, 0.9); expect_equal(g$wb, g$wp)   # las filas usan el alto y la barra llega al borde
   withr::with_options(list(prosecnur.cifra_barra = "fuera"), { g <- .lam_sint_geom(e); expect_lt(g$wb, g$wp) })
 })

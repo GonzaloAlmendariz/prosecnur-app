@@ -1,7 +1,7 @@
 source("setup-load-all.R")
 
 # Catálogo, ronda 3: un `grupos` de las aperturas que no está en el cruce cortaba el informe entero al armar el plan
-# ("p_dumbbell(): `grupos` debe traer entre dos y cuatro grupos del cruce"). Ahora sólo esa lámina sale con "Sin datos" y su
+# ("p_dumbbell(): `grupos` debe traer entre dos y seis grupos del cruce"). Ahora sólo esa lámina sale con "Sin datos" y su
 # aviso, que dice el código y la etiqueta de cada grupo.
 
 .dgp_sources <- function() {
@@ -25,7 +25,7 @@ test_that("el mensaje dice el código y su etiqueta", {
   expect_match(.dumbbell_grupos_explicar("b1$sexo", "7", c("1", "2"), c("Mujer", "Hombre")), 'llegaron 1; "7" no es un código del cruce', fixed = TRUE)
   expect_false(isTRUE(.aviso_tiene_jerga(m)))   # el aviso no lo descarta como jerga
   # Quien llama al constructor directamente sigue recibiendo su error.
-  expect_error(p_dumbbell(vars = list("b1$a"), corte = "4", cruce = "b1$sexo", grupos = "1"), "entre dos y cuatro grupos")
+  expect_error(p_dumbbell(vars = list("b1$a"), corte = "4", cruce = "b1$sexo", grupos = "1"), "entre dos y seis grupos")
 })
 
 test_that("un plan con un grupo que no existe exporta las demás láminas y la mala sale con su aviso", {
@@ -40,7 +40,7 @@ test_that("un plan con un grupo que no existe exporta las demás láminas y la m
                                                                        plan = p_plan(slides = sl), path_ppt = out, mensajes_progreso = FALSE)))
   expect_length(.pptx_slide_paths(out), 3L)
   expect_identical(.pptx_lamina_estado(.pptx_leer_parte(out, .pptx_slide_paths(out)[1])), "nativa")
-  expect_true(any(grepl('Aperturas por grupo: las aperturas comparan entre dos y cuatro grupos distintos y llegaron 1; "7" no es un código', msgs, fixed = TRUE)))
+  expect_true(any(grepl('Aperturas por grupo: las aperturas comparan entre dos y seis grupos distintos y llegaron 1; "7" no es un código', msgs, fixed = TRUE)))
   expect_true(any(grepl('"Mujer" es la etiqueta del código "1"', msgs, fixed = TRUE)))
   expect_true(any(grepl("sale con \"Sin datos\"", msgs, fixed = TRUE)))
 })

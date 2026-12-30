@@ -74,6 +74,15 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
+  // Comparación entre grupos (comparacion/camposComparacion.ts)
+  forma_diferencia: FORMA, ejes_calor: FORMA, color_bajo: FORMA, color_alto: FORMA, cortes_calor: FORMA, medida_color: FORMA, escala_calor: FORMA,
+  escala_min: FORMA, escala_max: FORMA, leyenda_calor: DETALLE, titulo_leyenda: DETALLE, filas_alternas: DETALLE,
+  publico_resaltado: DETALLE, colores_publicos: DETALLE, nombres_publicos: DETALLE, familias: DETALLE, casos_publico: DETALLE,
+  pocos_casos: DETALLE, casos_minimos: DETALLE, columna_diferencia: DETALLE, titulo_diferencia: DETALLE, marcar_diferencias: DETALLE,
+  umbral_diferencia: DETALLE, color_diferencia: DETALLE, color_barra_diferencia: DETALLE, grosor_diferencia: DETALLE,
+  signo_diferencia: DETALLE, cifras_publicos: DETALLE, banda_diferencia: DETALLE, limite_diferencia: DETALLE, lados_diferencia: DETALLE,
+  texto_lado_izquierdo: DETALLE, texto_lado_derecho: DETALLE, mostrar_cifras: DETALLE, mostrar_corte: DETALLE, neutras_etiquetas: DETALLE,
+  mostrar_extremos: DETALLE, secciones: DETALLE, nota_grafico: DETALLE, texto_nota: DETALLE,
 };
 
 /**
@@ -87,6 +96,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
   "rotulo_niveles", "resaltar_diferencias", "mostrar_encabezado_barras", "encabezado_barras", "encabezado_primero", "encabezado_total", "rotulo_otro_lugar", "rotulo_sin_ubicar", "mostrar_total",
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
+  "mostrar_cifras", "mostrar_corte", "neutras_etiquetas", "mostrar_extremos", "secciones", "nota_grafico", "texto_nota",
 ]);
 
 /** ¿El campo del Detalle va a la vista o plegado en "Más ajustes"? */

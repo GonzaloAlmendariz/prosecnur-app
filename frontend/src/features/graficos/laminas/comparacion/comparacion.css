@@ -1,0 +1,45 @@
+/* Títulos entre las filas de una comparación: la fila, su texto y quitar, en una línea. */
+.pulso-f6-secciones-fila {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-f6-secciones-agregar {
+  justify-self: start;
+}
+
+/* Qué se compara: cada parte apilada, y cada grupo con su interruptor y su lugar en la lámina. */
+.pulso-f6-que-compara {
+  display: grid;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-f6-que-compara-grupo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-f6-que-compara-grupo .pulso-lg-fila {
+  flex: 1;
+  flex-wrap: wrap;
+  row-gap: 0;
+  width: auto;
+  min-width: 0;
+}
+
+.pulso-f6-que-compara-grupo .pulso-lg-rotulo { flex: 1 1 96px; }
+.pulso-f6-que-compara-grupo .pulso-f6-grupos-orden { flex: none; }
+
+/* El nombre de un público se lee entero: en dos líneas si hace falta. */
+.pulso-f6-nombres-publico .pulso-f6-nombres-base-clave {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  white-space: normal;
+}

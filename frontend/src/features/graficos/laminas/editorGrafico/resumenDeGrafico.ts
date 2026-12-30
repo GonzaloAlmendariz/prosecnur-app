@@ -22,7 +22,7 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
     case "calor":
     case "tabla": return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
     case "cuadrantes": return de(d.puntos.length, "punto", "puntos");
-    case "brecha": return `${de(d.filas.length, "fila", "filas")}, ${de(d.grupos.length, "punto por fila", "puntos por fila")}`;
+    case "brecha": if (d.barras) return de(d.filas.length, "barra", "barras"); return `${de(d.filas.length, "fila", "filas")}, ${de(d.grupos.length, "punto por fila", "puntos por fila")}`;
     case "serie": return `${de(d.series.length, "línea", "líneas")}, ${de(d.periodos.length, "medición", "mediciones")}`;
     case "radar": return `${de(d.ejes.length, "eje", "ejes")}, ${de(d.grupos.length, "línea", "líneas")}`;
     case "histograma": return de(d.filas.length || d.rotulos.length, "intervalo", "intervalos");
@@ -30,7 +30,7 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
     case "mapa": return de(d.filas.length, "área en la lista", "áreas en la lista");
     case "rango":
     case "puntos": return de(d.filas.length, "fila", "filas");
-    case "paneles": return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
+    case "paneles": if (d.vertical) return `${respuestas(d.filas.length)}, ${de(d.columnas.length, "panel", "paneles")}`; return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
     case "pendiente": return `${de(d.filas.length, "línea", "líneas")}, ${de(d.mediciones.length, "medición", "mediciones")}`;
     default: return null;
   }

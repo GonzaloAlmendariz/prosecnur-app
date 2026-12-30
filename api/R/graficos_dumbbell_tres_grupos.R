@@ -3,11 +3,10 @@
 # =============================================================================
 #
 # Gonzalo, 2026-11-09, sobre el resumen de Arte y Diseño (aperturas por ciclo, tres grupos): con tres o cuatro grupos cada
-# pregunta lleva una fila por grupo, cada una con su forma y su color, una línea fina desde el eje hasta el punto y la cifra
-# al lado; la "Diferencia" es el mayor menos el menor, sin signo; la leyenda va arriba con el n de cada grupo; y la base de
+# pregunta llevaba una fila por grupo; desde el 2026-12-29 van todos en una línea (lamina_diferencias.R). La "Diferencia" es el mayor menos el menor, sin signo; la leyenda va arriba con el n de cada grupo; y la base de
 # cada grupo va en la nota de la base, abajo a la izquierda ("la columna de base la tiene a la derecha cuando tranquilamente
 # puede ir en la nota de la base en la esquina inferior"). Con dos grupos sigue el dumbbell clásico, con la diferencia con
-# signo. El dibujo de las sub-filas y la nota de la base ya los tenía el contraste (graficos_espec_contraste.R,
+# signo. El dibujo y la nota de la base ya los tenía el contraste (graficos_espec_contraste.R,
 # lamina_contraste.R, lamina_resumen_ranura.R); aquí está lo que faltaba para llegar a él:
 #   - la leyenda con el n de cada grupo, opción del analista "N en la leyenda" (`leyenda_con_n`): sin declarar, con tres o
 #     cuatro grupos va y con dos, como el dumbbell de siempre (`.contraste_leyenda_con_n`, `.dumbbell_leyenda_recetario`);
@@ -16,7 +15,7 @@
 #   - el dumbbell del recetario no dibuja tres grupos (su segmento sería un rango): con tres o cuatro se dibuja como el
 #     contraste (`.dumbbell_estilo_por_grupos`).
 
-.DUMBBELL_GRUPOS_MAX <- 4L
+.DUMBBELL_GRUPOS_MAX <- 6L   # con cinco o seis se marcan el más alto y el más bajo (lamina_diferencias.R)
 
 #' Leyenda del contraste: cada grupo con su n ("2do ciclo (139)") si el analista lo pide (`leyenda_con_n`); sin declarar,
 #' con tres o cuatro grupos sí y con dos no
@@ -63,13 +62,13 @@
 #' El recetario (láminas 85 y 86) compara dos: con tres, el segmento dejaría de ser una brecha. Los grupos que se comparan
 #' los eligió el analista; el motor sólo escoge el dibujo que los muestra.
 #' @param args Args de `graficar_dumbbell` (con `data`, `var_grupo` y quizá `estilo`).
-#' @return `args`, con `estilo = "resumen"` si hay de tres a cuatro grupos.
+#' @return `args`, con `estilo = "resumen"` si hay tres grupos o más, o dos con alguna opción de comparación declarada.
 #' @keywords internal
 .dumbbell_estilo_por_grupos <- function(args) {
   d <- args$data; col <- args$var_grupo %||% "grupo"
   if (!is.data.frame(d) || !col %in% names(d)) return(args)
   g <- as.character(d[[col]]); k <- length(unique(g[!is.na(g) & nzchar(g)]))
-  if (k >= 3L && k <= .DUMBBELL_GRUPOS_MAX && !identical(args$estilo, "resumen")) args$estilo <- "resumen"
+  if ((k >= 3L && k <= .DUMBBELL_GRUPOS_MAX || k == 2L && length(args$opciones)) && !identical(args$estilo, "resumen")) args$estilo <- "resumen"
   args
 }
 
