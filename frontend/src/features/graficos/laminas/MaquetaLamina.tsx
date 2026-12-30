@@ -233,6 +233,8 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         ) : (
           <span className="pulso-f6-maqueta-titulo">{tituloVisible}</span>
         )}
+        {/* Con varios gráficos el subtítulo es de la lámina: va bajo el título, como en el PowerPoint. */}
+        {subtitulo && conGrafico > 1 && !lista && <span className="pulso-f6-maqueta-subtitulo" title={subtitulo}>{subtitulo}</span>}
       </div>
 
       {/* Segunda pasada, hallazgo 21: el nombre del tipo ("Tres gráficos: dos apilados + uno alto") no cabe en la esquina

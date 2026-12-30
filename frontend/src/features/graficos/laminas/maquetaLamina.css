@@ -90,6 +90,17 @@
   line-clamp: 2;
 }
 
+/* Subtítulo de una lámina con varios gráficos: un renglón, a la medida del PowerPoint. */
+.pulso-f6-maqueta-subtitulo {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: 1.45cqw;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* R9-8: el título editable es a la vez zona (con relleno) y caja recortada a dos renglones; el overflow recorta en la
    caja de relleno, así que el relleno de abajo dejaba asomar la punta del tercer renglón. Sin relleno vertical, el corte
    cae justo bajo el segundo. */
