@@ -395,7 +395,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   segmentos_total: {
     rotulo: "Partes del total", ayuda: "Vacío, la franja se arma sola.", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba",
   },
-  corte: { rotulo: "Corte", excepto: ["p_dumbbell"], textosEn: { p_sintesis_anios: () => ({ rotulo: "Respuestas que suman" }) } },
+  corte: { rotulo: "Corte", excepto: ["p_dumbbell"], textosEn: { p_sintesis_anios: () => ({ rotulo: "Respuestas que suman", ayuda: "En una pregunta que admite varias respuestas no se suman: cada una lleva su panel." }) } },
   corte_etiqueta: { rotulo: "Rótulo del corte", textosEn: { p_sintesis_anios: () => ({ rotulo: "Nombre de la suma en el pie" }) } },
   // ADR 0134: la composición del resumen ejecutivo; el padrón sólo lo escribe el contraste con tabla de base.
   // En el ranking de una pregunta de ordenamiento `estilo` es la lectura (graficador_ranking.R), no el del resumen.
@@ -480,7 +480,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     placeholder: "Orden declarado",
     soloEn: ["p_serie_temporal"],
   },
-  max_categorias: { rotulo: "Máximo de categorías" },
+  // Sin agrupar el resto se dibujan todas las opciones: el máximo no actúa (categoriasQueSalen.ts).
+  max_categorias: { rotulo: "Máximo de categorías", cuando: (v) => v.agrupar_resto_en_otros !== false },
   // Torta y dona: vacío dibuja todas las porciones; el campo lo dice en vez de quedar en blanco.
   top_k: {
     rotulo: "Máximo de categorías",

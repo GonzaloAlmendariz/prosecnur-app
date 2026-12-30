@@ -681,7 +681,10 @@
       derecha = list(role = "chart", label = "Derecha")
     ),
     # Sin `etiqueta`: el constructor no la acepta (el puente la descartaba).
-    args = .args_slide_titulos_base(c("titulo", "base", "pie"))
+    args = c(.args_slide_titulos_base(c("titulo", "base", "pie")), list(
+      list(name = "subtitulo", label = "Subtítulo", tipo_input = "string", grupo = "textos",
+           descripcion = "Línea secundaria justo debajo del título de la lámina.")
+    ))
   ),
 
   p_slide_2_graficos_narrativo = list(
@@ -1306,7 +1309,7 @@
       list(name = "invertir_barras", label = "Invertir el orden de las barras", tipo_input = "bool", grupo = "filtro",
            default = TRUE, descripcion = "Dibuja las barras en el orden contrario."),   # O7c: formal del constructor desde 383c1fe2b
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
-           descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+           descripcion = "No se dibujan. En una pregunta de una sola respuesta, los porcentajes se recalculan sobre las opciones visibles. En una de varias respuestas no cambian: siguen sobre quienes respondieron la pregunta."),
       # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
       list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
            via_overrides = TRUE,
@@ -1316,10 +1319,10 @@
       # casa (`.PRESETS_DEFAULT_PULSO$barras_agrupadas`).
       list(name = "max_categorias", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
            default = 20,
-           descripcion = "Si hay más categorías, conserva las principales y agrupa el resto como Otros solo en el gráfico."),
+           descripcion = "Las categorías que pasan del máximo se suman en Otros, solo en el gráfico. Se aplica con \"Agrupar excedente en Otros\" activado."),
       list(name = "agrupar_resto_en_otros", label = "Agrupar excedente en Otros", tipo_input = "bool", grupo = "filtro",
            default = TRUE,
-           descripcion = "Cuando se supera el máximo de categorías, combina las opciones restantes en una categoría Otros."),
+           descripcion = "Suma en Otros las categorías que pasan del máximo. Desactivado, el gráfico muestra todas las opciones."),
       list(name = "otros_al_final", label = "Otros al final", tipo_input = "bool", grupo = "estilo",
            default = TRUE,
            descripcion = "Ubica Otro/Otros al final aunque su frecuencia sea alta."),
@@ -1435,7 +1438,7 @@
              list(value = "barras", label = "Barras horizontales", hint = "Para rótulos largos.")),
            descripcion = "Rige en las láminas. En el Word, las barras van horizontales."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
-           descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+           descripcion = "No se dibujan. En una pregunta de una sola respuesta, los porcentajes se recalculan sobre las opciones visibles. En una de varias respuestas no cambian: siguen sobre quienes respondieron la pregunta."),
       # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
       list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
            via_overrides = TRUE,
@@ -3024,7 +3027,9 @@
       list(name = "vars", label = "Pregunta", tipo_input = "variables_list", grupo = "datos",
            descripcion = "La pregunta que se compara. Con un solo público van varias preguntas, una por panel."),
       list(name = "corte", label = "Respuestas que suman", tipo_input = "codigos_list", grupo = "datos",
-           descripcion = "Las respuestas que suman el porcentaje, las mismas de Mediciones anteriores."),
+           descripcion = "Las respuestas que suman el porcentaje, las mismas de Mediciones anteriores. En una pregunta que admite varias respuestas no se suman: cada una lleva su panel."),
+      list(name = "publicos", label = "Públicos", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los públicos que llevan panel. Vacío: los que muestra Mediciones anteriores. Con varias preguntas o respuestas va uno solo."),
       list(name = "corte_etiqueta", label = "Nombre de la suma en el pie", tipo_input = "string", grupo = "datos"),
       list(name = "espacios_vacios", label = "Espacio de las mediciones sin cifra", tipo_input = "bool", grupo = "datos", default = TRUE,
            descripcion = "Apagado, la medición que ningún público tiene no ocupa lugar."),
@@ -3854,13 +3859,13 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
            default = FALSE,
            descripcion = "Conserva opciones definidas en el instrumento aunque no tengan casos. Apágalo para graficar solo categorías con N."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
-           descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+           descripcion = "No se dibujan. En una pregunta de una sola respuesta, los porcentajes se recalculan sobre las opciones visibles. En una de varias respuestas no cambian: siguen sobre quienes respondieron la pregunta."),
       list(name = "max_categorias",       label = "Máximo de categorías",  tipo_input = "number", grupo = "filtro",
            default = 20,
            descripcion = "Número máximo de opciones visibles. Si hay más, conserva las más frecuentes y agrupa el resto como Otros solo en el gráfico."),
       list(name = "agrupar_resto_en_otros", label = "Agrupar excedente en Otros", tipo_input = "bool", grupo = "filtro",
            default = TRUE,
-           descripcion = "Agrupa las categorías que exceden el máximo configurado."),
+           descripcion = "Suma en Otros las categorías que pasan del máximo. Desactivado, el gráfico muestra todas las opciones."),
       list(name = "etiqueta_otros",       label = "Etiqueta Otros",        tipo_input = "string", grupo = "textos",
            default = "Otros"),
       list(name = "normalizar_etiquetas", label = "Normalización de etiquetas", tipo_input = "choice", grupo = "textos",

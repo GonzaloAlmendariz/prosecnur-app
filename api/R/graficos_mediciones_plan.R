@@ -9,7 +9,8 @@
 #' Resultado por medición: columnas por medición y un panel por público
 #'
 #' Las mediciones anteriores se agregan en Informe, "Mediciones anteriores". Una pregunta con varios públicos lleva un
-#' panel por público; varias preguntas con un solo público, un panel por pregunta.
+#' panel por público; varias preguntas con un solo público, un panel por pregunta. De una pregunta que admite varias
+#' respuestas se comparan varias con un solo público, una por panel: no se suman.
 #'
 #' @inheritParams p_sintesis_premisas
 #' @param espacios_vacios `TRUE`: una medición sin dato o que no se compara conserva su lugar y lo dice.
@@ -18,6 +19,7 @@
 #' @param nota_mediciones `TRUE`: el pie dice los casos de cada medición, cuál no se compara y por qué.
 #' @param texto_nota_mediciones Texto que reemplaza esa nota.
 #' @param pocos_casos,casos_minimos Trato de las columnas con pocos casos: "igual", "gris" u "ocultar", y desde cuántos.
+#' @param publicos Públicos con panel, por su clave (`base` o `base|variable=código`) o su nombre. Vacío: los que muestra el informe.
 #' @param rotulo_panel Encabezado cuando el gráfico tiene un solo panel. Vacío: el nombre del público, y ninguno si es el total.
 #' @export
 p_sintesis_anios <- function(vars,
@@ -35,8 +37,10 @@ p_sintesis_anios <- function(vars,
                              titulo = NULL,
                              overrides = list(),
                              base = list(),
-                             filtros = list()) {
+                             filtros = list(),
+                             publicos = NULL) {
   fn <- "p_sintesis_anios()"
+  publicos <- trimws(as.character(unlist(publicos, use.names = FALSE)))
   if (length(.ppt_norm_filters(filtros))) {
     .plan_spec_abort(fn, ": no admite filtros, porque las mediciones anteriores son de todos los casos de cada público.")
   }
@@ -44,7 +48,7 @@ p_sintesis_anios <- function(vars,
     espacios_vacios = !isFALSE(espacios_vacios), texto_sin_dato = .sintesis_texto(texto_sin_dato),
     texto_no_compara = .sintesis_texto(texto_no_compara), casos_medicion = isTRUE(casos_medicion),
     nota_mediciones = !isFALSE(nota_mediciones), texto_nota_mediciones = .sintesis_texto(texto_nota_mediciones),
-    rotulo_panel = .sintesis_texto(rotulo_panel), opciones = .cgr_opciones(.CGR_OPCIONES_MEDICIONES, environment(), fn)
+    rotulo_panel = .sintesis_texto(rotulo_panel), publicos = unique(publicos[!is.na(publicos) & nzchar(publicos)]), opciones = .cgr_opciones(.CGR_OPCIONES_MEDICIONES, environment(), fn)
   ))
 }
 
@@ -52,18 +56,17 @@ p_sintesis_anios <- function(vars,
 #' @param dibujadas Mediciones con lugar en el gráfico: de otra, la nota dice que no se incluye.
 #' @keywords internal
 .med_nota <- function(variables, corte, sources, informe, dibujadas = NULL) {
-  med <- informe$mediciones; preg <- .med_preguntas(sources, .med_bases_anteriores(med)); out <- character(0)
-  for (a in med$anteriores) for (v in variables) {
-    q <- Filter(function(q) identical(q$variable, v), med$preguntas)
-    if (!length(q) || is.null(preg[[v]])) next
-    q <- q[[1]]; q$corte <- corte; d <- (a$detalles %||% list())[[q$id]]
-    cel <- Filter(function(c_) identical(c_$pregunta, q$id), a$cifras)
-    if (!length(cel)) next
-    n_act <- sum(preg[[v]]$opciones$sustantiva)
-    if (!identical(.med_comparabilidad(q, preg[[v]], d, cel)$estado, "no_comparable")) next
-    causa <- if (!is.null(d$opciones) && d$opciones != n_act) sprintf("la escala tenía %d opciones", d$opciones) else "las respuestas no son equivalentes"
-    # Con varias preguntas, la nota dice de cuál es.
-    de <- if (length(variables) > 1L) sprintf(", \"%s\"", if (nzchar(q$rotulo)) q$rotulo else preg[[v]]$rotulo) else ""
+  med <- informe$mediciones; out <- character(0)
+  unidades <- .med_unidades(variables, corte, .med_preguntas(sources, .med_bases_anteriores(med)), med)
+  # Las entradas que dan alguna cifra: los públicos de una respuesta pueden leerse de distintas.
+  fuentes <- function(u, a) { f <- lapply(unique(vapply(a$cifras, function(c_) as.character(c_$publico), "")), function(k) .med_fuente(u, a, k)); f[!duplicated(vapply(f, function(x) x$q$id, ""))] }
+  for (a in med$anteriores) for (u in unidades) for (f in fuentes(u, a)) {
+    p <- u$pregunta; q <- f$q; cel <- f$cifras; d <- (a$detalles %||% list())[[q$id]]
+    if (!length(cel) || !identical(.med_comparabilidad(q, p, d, cel)$estado, "no_comparable")) next
+    n_act <- sum(p$opciones$sustantiva)
+    causa <- if (identical(p$tipo, "una") && !is.null(d$opciones) && d$opciones != n_act) sprintf("la escala tenía %d opciones", d$opciones) else "las respuestas no son equivalentes"
+    # Con varias preguntas o respuestas, la nota dice de cuál es.
+    de <- if (length(unidades) > 1L) sprintf(", \"%s\"", if (nzchar(q$rotulo) || !identical(u$item, u$variable)) u$rotulo else p$rotulo) else ""
     out <- c(out, sprintf("%s%s%s: %s.", a$rotulo, de, if (is.null(dibujadas) || a$rotulo %in% dibujadas) "" else " no se incluye", causa))
   }
   paste(unique(out), collapse = " ")
@@ -94,11 +97,12 @@ p_sintesis_anios <- function(vars,
     }
   }
   # Los paneles son los públicos de las bases que nombra la lámina: los mismos que cuenta la base del pie.
-  datos <- .med_tabla(variables, el$corte, sources, informe, .sintesis_decimales(el, preset_args, "anios"), .refs_bases_nombradas(el$vars))
+  datos <- .med_tabla(variables, el$corte, sources, informe, .sintesis_decimales(el, preset_args, "anios"), .refs_bases_nombradas(el$vars), el$publicos)
   n_pub <- length(unique(datos$clave)); n_preg <- length(unique(datos$item))
   if (n_pub > 1L && n_preg > 1L) {
     stop_api(400, "E_MEDICIONES_PANELES",
-             sprintf("El gráfico tiene %d preguntas y %d públicos: va una pregunta con varios públicos, o varias preguntas con un público.", n_preg, n_pub),
+             sprintf("El gráfico tiene %d %s y %d públicos: con más de una, se elige un solo público.", n_preg,
+                     if (n_preg > length(variables)) "respuestas" else "preguntas", n_pub),
              details = list(preguntas = n_preg, publicos = n_pub))
   }
   datos$panel <- factor(if (n_preg > 1L) datos$rotulo else datos$publico, levels = unique(if (n_preg > 1L) datos$rotulo else datos$publico))
@@ -111,7 +115,7 @@ p_sintesis_anios <- function(vars,
     trimws(paste(if (!isTRUE(el$casos_medicion)) .med_nota_casos(datos), .med_nota(variables, el$corte, sources, informe, levels(datos$medicion))))
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("sintesis_anios")
   args <- utils::modifyList(
-    list(data = datos, indicador = .corte_indicador(el, sources$inst_sources), texto_sin_dato = el$texto_sin_dato %||% "Sin dato",
+    list(data = datos, indicador = if (n_preg > length(variables) && !nzchar(trimws(el$corte_etiqueta %||% ""))) .INDICADOR_CADA_RESPUESTA else .corte_indicador(el, sources$inst_sources), texto_sin_dato = el$texto_sin_dato %||% "Sin dato",
          texto_no_compara = el$texto_no_compara %||% "No se compara", casos_medicion = isTRUE(el$casos_medicion), nota = nota, opciones = el$opciones %||% list(),
          rotulo_panel = if (nlevels(datos$panel) == 1L) el$rotulo_panel %||% (if (n_preg == 1L && isTRUE(datos$total[1])) "") else NULL,
          titulo = el$title_slide),

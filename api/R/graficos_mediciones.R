@@ -449,51 +449,119 @@
   !length(f) || !length(setdiff(intersect(f, names(sources$data_sources[[publico$base]])), publico$variable))
 }
 
+#' Lo que compara un gráfico: cada pregunta con las respuestas que suma o, si admite varias respuestas, cada respuesta aparte
+#'
+#' Sumar dos respuestas de una pregunta múltiple contaría dos veces a quien marcó ambas, y de un año anterior solo se tiene
+#' cada porcentaje: por eso no se suman y cada una se compara por su lado.
+#' @param preg Salida de `.med_preguntas()`. @param med Mediciones del informe.
+#' @return Lista de `list(item, variable, codigos, rotulo, pregunta, comparadas)`; `comparadas`, las entradas de esa pregunta en
+#'   Mediciones anteriores, primero la que guarda esas mismas respuestas (`exacta`).
+#' @keywords internal
+.med_unidades <- function(variables, corte, preg, med) {
+  codigos <- .radar_mb_codigos(corte); out <- list()
+  for (v in variables) {
+    p <- preg[[v]]
+    if (is.null(p)) stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("La pregunta %s no está en la base actual o no es de opciones.", v), details = list(variable = v))
+    suyas <- Filter(function(q) identical(q$variable, v), med$preguntas)
+    if (!length(suyas)) {
+      stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("\"%s\" no tiene resultados anteriores: se agrega en Informe, Mediciones anteriores.", p$rotulo),
+               details = list(variable = v))
+    }
+    aparte <- identical(p$tipo, "varias") && length(codigos) > 1L
+    for (k in if (aparte) as.list(codigos) else list(codigos)) {
+      qs <- lapply(suyas, function(q) { q$exacta <- setequal(.radar_mb_codigos(q$corte), k); q$corte <- paste(k, collapse = ","); q })
+      qs <- qs[order(!vapply(qs, `[[`, TRUE, "exacta"))]; q <- qs[[1]]
+      rotulo <- if (nzchar(q$rotulo)) q$rotulo else .resumen_rotulo_corto(paste0(p$bases[1], "$", v), p$rotulo)
+      if (aparte) {
+        op <- p$opciones$rotulo[match(k, p$opciones$codigo)]; if (is.na(op)) op <- k
+        rotulo <- if (length(variables) > 1L) sprintf("%s: %s", rotulo, op) else op
+      }
+      out[[length(out) + 1L]] <- list(item = if (aparte) paste(v, k, sep = "=") else v, variable = v, codigos = k, rotulo = rotulo, pregunta = p, comparadas = qs)
+    }
+  }
+  out
+}
+
+#' La entrada que da las cifras de una respuesta en una medición, con sus cifras
+#'
+#' Un porcentaje escrito vale solo para las respuestas con que se escribió; lo leído de una base vale para cualquiera.
+#' Se busca por público: uno puede tener su cifra escrita en una entrada y otro, la suya leída de una base en otra.
+#' @return `list(q, cifras)`. @keywords internal
+.med_fuente <- function(u, a, publico) {
+  for (q in u$comparadas) {
+    cel <- Filter(function(c_) identical(c_$pregunta, q$id) && (q$exacta || length(c_$opciones)), a$cifras)
+    if (any(vapply(cel, function(c_) identical(c_$publico, publico) && (length(c_$opciones) > 0L || !is.null(c_$valor)), TRUE))) return(list(q = q, cifras = cel))
+  }
+  list(q = u$comparadas[[1]], cifras = list())
+}
+
+#' Los públicos con panel: los del informe que se muestran o, si el gráfico los elige, solo esos
+#'
+#' @param bases Bases que nombra la lámina; vacío, todas. @param elegidos Clave o nombre de cada público elegido.
+#' @keywords internal
+.med_publicos_del_grafico <- function(sources, informe, bases = NULL, elegidos = NULL) {
+  med <- informe$mediciones
+  pubs <- .med_publicos(sources, informe$publicos, .med_bases_anteriores(med), if (length(informe$edicion)) 1L else 2L)
+  if (length(bases)) pubs <- Filter(function(p) p$base %in% bases, pubs)
+  if (!length(elegidos)) return(Filter(function(p) .med_publico_visible(p, med), pubs))
+  suyos <- Filter(function(p) any(c(p$clave, p$rotulo) %in% elegidos), pubs)
+  if (!length(suyos)) stop_api(400, "E_MEDICIONES_SIN_DATOS", "Los públicos elegidos no están en las bases de este gráfico.")
+  suyos
+}
+
+#' La base del pie cuando el gráfico elige sus públicos: los casos de esos, y su nombre si es uno solo
+#'
+#' La base de los demás gráficos cuenta a todos los que respondieron la pregunta. Con varias preguntas va la mayor, como en ellos.
+#' @return Texto, o `NULL` si el gráfico no elige públicos.
+#' @keywords internal
+.med_base_pie <- function(el, data_sources, inst_sources, formato = "Base: %s") {
+  if (!identical(el$.element_type, "sintesis_anios") || !length(el$publicos)) return(NULL)
+  sources <- list(data_sources = data_sources, inst_sources = inst_sources); informe <- .informe_vigente() %||% list()
+  tryCatch({
+    pubs <- .med_publicos_del_grafico(sources, informe, .refs_bases_nombradas(el$vars), el$publicos)
+    # Con el total de una base, sus demás públicos ya están contados.
+    con_total <- vapply(Filter(function(p) isTRUE(p$total), pubs), `[[`, "", "base")
+    cuentan <- Filter(function(p) isTRUE(p$total) || !p$base %in% con_total, pubs)
+    preg <- .med_preguntas(sources, .med_bases_anteriores(informe$mediciones))
+    vars <- unique(vapply(el$vars, function(r) .graficos_ref_parts(r)$name, ""))
+    n <- max(vapply(vars, function(v) sum(vapply(cuentan, function(pu) .med_actual(preg[[v]], pu, .med_datos_de(pu, sources), preg[[v]]$opciones$codigo)$n, 0)), 0))
+    if (n < 1) return(NULL)
+    texto <- sprintf(formato, format(n, big.mark = ",", scientific = FALSE, trim = TRUE))
+    if (length(pubs) > 1L || isTRUE(pubs[[1]]$total)) return(texto)
+    # "263 estudiantes" se lee seguido; una categoría en singular ("Mujer") va entre paréntesis.
+    r <- pubs[[1]]$rotulo
+    if (grepl("^\\S+s\\b", r)) .lam_base_con_publico(texto, .base_rotulo_minuscula(r)) else sprintf("%s (%s)", texto, r)
+  }, error = function(e) NULL)   # el render dice la causa
+}
+
 #' Resultado por medición, público y pregunta de un gráfico
 #'
 #' @param variables Preguntas del gráfico. @param corte Respuestas que se suman. @param bases Bases cuyos públicos llevan panel; vacío, todas.
+#' @param publicos Públicos elegidos en el gráfico; vacío, los que muestra el informe.
 #' @return data.frame con `item`, `rotulo`, `clave`, `publico`, `medicion`, `actual`, `valor` (0 a 100), `n` y `estado`
 #'   ("cifra", "sin_dato" o "no_se_compara").
 #' @keywords internal
-.med_tabla <- function(variables, corte, sources, informe, decimales = 0L, bases = NULL) {
-  med <- informe$mediciones; codigos <- .radar_mb_codigos(corte)
+.med_tabla <- function(variables, corte, sources, informe, decimales = 0L, bases = NULL, publicos = NULL) {
+  med <- informe$mediciones
   fuera <- .med_bases_anteriores(med)
-  pubs <- Filter(function(p) .med_publico_visible(p, med), .med_publicos(sources, informe$publicos, fuera, if (length(informe$edicion)) 1L else 2L))
-  if (length(bases)) pubs <- Filter(function(p) p$base %in% bases, pubs)
-  preg <- .med_preguntas(sources, fuera)
+  pubs <- .med_publicos_del_grafico(sources, informe, bases, publicos)
   if (!length(med$anteriores)) {
     stop_api(400, "E_MEDICIONES_SIN_DATOS", "El informe no tiene mediciones anteriores: se agregan en Informe, Mediciones anteriores.")
   }
   actual <- if (nzchar(med$rotulo_actual %||% "")) med$rotulo_actual else "Actual"
   filas <- list()
-  for (v in variables) {
-    p <- preg[[v]]
-    if (is.null(p)) stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("La pregunta %s no está en la base actual o no es de opciones.", v), details = list(variable = v))
-    # Sumar dos respuestas de opción múltiple contaría dos veces a quien marcó ambas: de un año anterior solo se tiene cada porcentaje.
-    if (identical(p$tipo, "varias") && length(codigos) > 1L) {
-      stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("\"%s\" admite varias respuestas: se compara una a la vez.", p$rotulo), details = list(variable = v))
-    }
-    q <- Filter(function(q) identical(q$variable, v) && setequal(.radar_mb_codigos(q$corte), codigos), med$preguntas)
-    # Con otras respuestas valen los resultados leídos de una base (guardan cada respuesta), no los escritos.
-    exacta <- length(q) > 0L
-    if (!exacta) q <- Filter(function(q) identical(q$variable, v), med$preguntas)
-    if (!length(q)) {
-      stop_api(400, "E_MEDICIONES_PREGUNTA", sprintf("\"%s\" no tiene resultados anteriores: se agrega en Informe, Mediciones anteriores.", p$rotulo),
-               details = list(variable = v))
-    }
-    q <- q[[1]]; q$corte <- corte
-    rotulo <- if (nzchar(q$rotulo)) q$rotulo else .resumen_rotulo_corto(paste0(p$bases[1], "$", v), p$rotulo)
+  for (u in .med_unidades(variables, corte, .med_preguntas(sources, fuera), med)) {
+    p <- u$pregunta
     for (pu in pubs) {
-      dat <- .med_datos_de(pu, sources); r <- .med_actual(p, pu, dat, codigos, decimales)
+      dat <- .med_datos_de(pu, sources); r <- .med_actual(p, pu, dat, u$codigos, decimales)
       vale <- .med_vale_en_edicion(pu, informe$edicion, sources)
       if (r$n == 0L && length(informe$edicion)) next   # la edición no trae a este público
       suyas <- list()
       for (a in med$anteriores) {
-        cel <- Filter(function(c_) identical(c_$pregunta, q$id), a$cifras)
-        if (!exacta) cel <- Filter(function(c_) length(c_$opciones), cel)
+        f <- .med_fuente(u, a, pu$clave); q <- f$q; cel <- f$cifras
         comp <- .med_comparabilidad(q, p, (a$detalles %||% list())[[q$id]], cel)
         c_ <- Filter(function(c_) identical(c_$publico, pu$clave), cel)
-        x <- if (length(c_)) .med_valor_guardado(c_[[1]], corte, decimales) else NA_real_
+        x <- if (length(c_)) .med_valor_guardado(c_[[1]], q$corte, decimales) else NA_real_
         hay <- length(c_) > 0L && (length(c_[[1]]$opciones) || !is.null(c_[[1]]$valor))
         estado <- if (!hay) "sin_dato" else if (!comp$se_dibuja || !vale || !is.finite(x)) "no_se_compara" else "cifra"
         suyas[[length(suyas) + 1L]] <- data.frame(medicion = a$rotulo, actual = FALSE, valor = if (estado == "cifra") x else NA_real_,
@@ -503,7 +571,7 @@
                                                 estado = if (is.finite(r$valor)) "cifra" else "sin_dato", stringsAsFactors = FALSE)
       s <- do.call(rbind, suyas)
       if (!any(s$estado == "cifra")) next   # una pregunta que ese público no responde no ocupa un panel vacío
-      filas[[length(filas) + 1L]] <- cbind(data.frame(item = v, rotulo = rotulo, clave = pu$clave, publico = pu$rotulo, total = isTRUE(pu$total) || (!nzchar(pu$variable) && length(setdiff(names(sources$data_sources), fuera)) == 1L), stringsAsFactors = FALSE), s)
+      filas[[length(filas) + 1L]] <- cbind(data.frame(item = u$item, rotulo = u$rotulo, clave = pu$clave, publico = pu$rotulo, total = isTRUE(pu$total) || (!nzchar(pu$variable) && length(setdiff(names(sources$data_sources), fuera)) == 1L), stringsAsFactors = FALSE), s)
     }
   }
   if (!length(filas)) stop_api(400, "E_MEDICIONES_SIN_DATOS", "Ningún público tiene respuestas en estas preguntas.")

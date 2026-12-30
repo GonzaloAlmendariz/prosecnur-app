@@ -682,3 +682,18 @@ test_that("auditar_consistencia_corpus devuelve matriz, hallazgos y exporta arte
   expect_true("cons_favorite_color_cf_region" %in% res$matriz_reglas$nombre_regla)
   expect_true(nrow(res$hallazgos) >= 1L)
 })
+
+test_that("la ventana de campo sin variable indicada y el mínimo de registros repetidos arman sus reglas", {
+  survey <- data.frame(type = c("date", "begin_repeat", "integer", "end_repeat"), name = c("fecha", "hijos", "edad", "hijos"),
+                       label = c("Fecha", "Hijos", "Edad", ""), relevant = "", required = "", constraint = c(". <= today()", "", "", ""),
+                       calculation = "", appearance = "", hint = "", repeat_count = "", stringsAsFactors = FALSE)
+  ruta <- withr::local_tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(list(survey = survey, choices = data.frame(list_name = "l", name = "1", label = "Uno"),
+                            settings = data.frame(form_title = "Prueba", version = "1", default_language = "es")), file = ruta)
+  inst <- prosecnurapp::leer_xlsform_limpieza(ruta, verbose = FALSE)
+  reglas <- function(...) suppressWarnings(prosecnurapp::generar_plan_limpieza(inst, ...))$`Nombre de regla`
+  expect_identical(reglas(incluir = list(repeat_min1 = TRUE)), "rep_hijos_min1")
+  # Toma la primera pregunta de fecha y retira la regla que la compara con el día de hoy.
+  expect_identical(reglas(incluir = list(constraint = TRUE, tiempo_ventana = TRUE), rango_fecha = "2026-01-01 - 2026-02-01"),
+                   "cons_fecha_ventana_fecha")
+})

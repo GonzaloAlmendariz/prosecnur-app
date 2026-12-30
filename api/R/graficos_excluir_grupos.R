@@ -47,9 +47,8 @@
 #   - Los pesos no se recalibran: cada caso conserva su peso y los grupos que quedan suman lo que sumaban.
 #   - Las categorías especiales (90-99, SIN INF) del grupo excluido salen con él.
 #   - El pie «Base:» cuenta casos de los grupos que quedan (con valor en el cruce), no la suma de pesos.
-#   - Un cruce con algún valor que lleva coma: `.base_filtros_con_cruce` no agrega su regla «cruce con valor» y la base
-#     sin exclusión cuenta también las filas sin cruce; con la exclusión, el `notin` las deja fuera. Se deja así: es un
-#     caso de borde y la base con exclusión es la correcta.
+#   - Una base que guarda el nombre del grupo en vez de un código puede traer comas en él: la regla lleva entonces los
+#     valores sin partir (`.filter_regla`, reporte_filter_helpers.R).
 
 .EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas", "numerico", "boxplot", "media_rango", "puntos_comparativos")
 
@@ -174,7 +173,7 @@
 #' Filtros de un elemento como lista de reglas, o `NULL` si no se pueden convertir sin cambiar su sentido
 #'
 #' La lista nombrada (`list(sexo = "2")`) se convierte a reglas `in`; sus valores vacíos o `NA` no restringen nada y se
-#' quitan (en la lista nombrada ya eran un no-op). Un valor con coma no se convierte: la regla separa por comas.
+#' quitan (en la lista nombrada ya eran un no-op).
 #' @keywords internal
 .excluir_grupos_filtros_reglas <- function(filtros) {
   if (is.null(filtros) || !length(filtros)) return(list())
@@ -185,8 +184,7 @@
     for (k in nm) {
       v <- trimws(as.character(filtros[[k]])); v <- v[!is.na(v) & nzchar(v)]
       if (!length(v)) next
-      if (any(grepl(",", v, fixed = TRUE))) return(NULL)
-      out[[length(out) + 1L]] <- list(variable = trimws(k), op = "in", value = paste(v, collapse = ","))
+      out[[length(out) + 1L]] <- .filter_regla(trimws(k), "in", v)
     }
     return(out)
   }
@@ -253,11 +251,6 @@
   if (length(ausentes)) {
     .pulso_aviso(sprintf("\"%s\": no hay casos en los grupos a excluir %s.", col, .excluir_grupos_citar(ausentes)))
   }
-  con_coma <- grepl(",", res$codigos, fixed = TRUE)
-  if (any(con_coma)) {
-    .pulso_aviso(sprintf("\"%s\": el grupo %s lleva coma en su código y no se puede excluir.", col, .excluir_grupos_citar(res$codigos[con_coma])))
-    res$codigos <- res$codigos[!con_coma]; res$rotulos <- res$rotulos[!con_coma]
-  }
   if (!length(res$codigos)) return(el)
   if (!length(setdiff(presentes, res$codigos))) {
     .pulso_aviso(sprintf("\"%s\": excluir %s deja el gráfico sin grupos; sale con todos.", col, .excluir_grupos_citar(res$rotulos)))
@@ -269,7 +262,7 @@
 #' Saca unos grupos del elemento: la regla `notin`, el orden declarado de los que quedan y la marca para la nota
 #' @keywords internal
 .excluir_grupos_poner <- function(el, reglas, col, codigos, rotulos) {
-  el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(codigos, collapse = ","))))
+  el$filtros <- c(reglas, list(.filter_regla(col, "notin", codigos)))
   if (length(el$orden_grupos)) el$orden_grupos <- setdiff(as.character(el$orden_grupos), codigos)   # pide los grupos exactos que se dibujan
   el$.excluir_grupos_aplicado <- list(variable = col, codigos = codigos, rotulos = rotulos)
   el
@@ -288,7 +281,7 @@
                                                                orden_grupos = el$orden_grupos, excluir_opciones = el$excluir_opciones)), error = function(e) NULL)
   reglas <- .excluir_grupos_filtros_reglas(el$filtros)
   if (!is.data.frame(d) || is.null(reglas)) return(el)
-  chico <- d$n < .COMPARACION_PISO_CASOS & !grepl(",", d$grupo_codigo, fixed = TRUE)
+  chico <- d$n < .COMPARACION_PISO_CASOS
   if (!any(chico) || sum(!chico) < 2L) return(el)
   previo <- el$.excluir_grupos_aplicado
   el <- .excluir_grupos_poner(el, reglas, ctx$cruces, d$grupo_codigo[chico], character(0))
@@ -299,7 +292,8 @@
 
 #' Quita respuestas de una torta o una dona: la regla `notin` sobre su propia pregunta
 #'
-#' Una pregunta de opción múltiple no tiene una sola columna que filtrar: se avisa y sale con todas.
+#' En una pregunta de opción múltiple no se aplica: cada persona marca varias, así que las porciones no son partes de un
+#' total y volver a llevarlas a 100 % daría una cifra que ningún otro gráfico repite. Se avisa y sale con todas.
 #' @inheritParams .excluir_grupos_elemento
 #' @keywords internal
 .excluir_porciones_elemento <- function(el, data_sources, inst_sources, default_source = NULL) {
@@ -314,20 +308,21 @@
   col <- if (is.data.frame(datos)) .reporte_plan_resolve_recod_var(ref$var, datos) else ref$var
   reglas <- .excluir_grupos_filtros_reglas(el$filtros)
   if (!is.data.frame(datos) || !col %in% names(datos) || is.null(reglas)) {
-    .pulso_aviso(sprintf("\"%s\": no se pueden quitar respuestas de este gráfico. Sale con todas.", ref$var))
+    multiple <- is.data.frame(datos) && length(.filter_columnas_multiple(datos, ref$var)) > 0L
+    .pulso_aviso(sprintf(if (multiple) "\"%s\" es de opción múltiple y sus porciones no suman un total: \"Opciones a ocultar\" no se aplica en la torta. Sale con todas. Las barras sí la admiten."
+                         else "\"%s\": no se pueden quitar respuestas de este gráfico. Sale con todas.", ref$var))
     return(el)
   }
   # Como en los grupos: estos filtros solo deciden qué respuestas están presentes; el render los vuelve a aplicar.
   filtrados <- tryCatch(suppressWarnings(.apply_named_filters_safe(datos, el$filtros %||% list())), error = function(e) datos)
   presentes <- trimws(as.character(filtrados[[col]])); presentes <- unique(presentes[!is.na(presentes) & nzchar(presentes)])
   codigos <- .excluir_grupos_resolver(pedidos, .goc_categorias(inst_sources[[ref$base]], col), presentes)$codigos
-  codigos <- codigos[!grepl(",", codigos, fixed = TRUE)]
   if (!length(codigos)) return(el)
   if (!length(setdiff(presentes, codigos))) {
     .pulso_aviso(sprintf("\"%s\": quitar esas respuestas deja el gráfico vacío. Sale con todas.", col))
     return(el)
   }
-  el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(codigos, collapse = ","))))
+  el$filtros <- c(reglas, list(.filter_regla(col, "notin", codigos)))
   el
 }
 

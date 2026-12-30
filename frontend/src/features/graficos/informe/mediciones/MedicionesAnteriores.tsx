@@ -24,7 +24,7 @@ import { PegarMedicionesDialog } from "./PegarMedicionesDialog";
 import { PreguntasComparadasDialog } from "./PreguntasComparadasDialog";
 import { TextosPorMedicion } from "./TextosPorMedicion";
 import { TablaMediciones } from "./TablaMediciones";
-import { alternarRespuesta, codigosDeCorte, conCorte, conDetalle, laminaDe, sinPregunta, tieneCifras } from "./modeloMediciones";
+import { alternarRespuesta, codigosDeCorte, conCorte, conDetalle, laminaDe, respuestasTomadas, sinPregunta, tieneCifras } from "./modeloMediciones";
 import { useMediciones } from "./useMediciones";
 import "./mediciones.css";
 
@@ -83,6 +83,7 @@ export function MedicionesAnteriores() {
   }
 
   const codigos = codigosDeCorte(q.corte);
+  const tomadas = candidata?.tipo === "varias" ? respuestasTomadas(vista.preguntas, q.variable, q.id) : [];
   const hayAnteriores = vista.anteriores.some((m) => tieneCifras(m, q.id));
   const elegirRespuesta = (codigo: string) => {
     if (!candidata) return;
@@ -122,7 +123,7 @@ export function MedicionesAnteriores() {
           <header>
             <h3>{nombreDe(q)}</h3>
             <div className="pulso-mediciones-selector">
-              <PulsoSelect size="sm" ariaLabel="Pregunta que se compara" value={q.id} onValueChange={setElegida} options={vista.preguntas.map((p) => ({ value: p.id, label: nombreDe(p) }))} />
+              <PulsoSelect size="sm" ariaLabel="Pregunta que se compara" value={q.id} onValueChange={setElegida} options={vista.preguntas.map((p) => ({ value: p.id, label: vista.preguntas.some((x) => x.id !== p.id && x.variable === p.variable) ? `${nombreDe(p)}: ${respuestasDe(p)}` : nombreDe(p) }))} />
             </div>
             <div className="pulso-mediciones-acciones">
               <PulsoButton variant="secondary" size="sm" disabled={!codigos.length} data-pulso-abre-panel={PANEL_PEGAR_MEDICIONES.id} onClick={pegar.abrir}><ClipboardList size={14} aria-hidden="true" /> Pegar desde Excel</PulsoButton>
@@ -138,7 +139,8 @@ export function MedicionesAnteriores() {
               <div className="pulso-mediciones-respuestas" role="group" aria-label={candidata.tipo === "varias" ? "Respuesta que se compara" : "Respuestas que suman"}>
                 <span>{candidata.tipo === "varias" ? "Respuesta que se compara" : "Respuestas que suman"}</span>
                 {candidata.opciones.map((o) => (
-                  <PulsoSwitch key={o.codigo} variant="chip" label={o.rotulo} checked={codigos.includes(o.codigo)} onCheckedChange={() => elegirRespuesta(o.codigo)} />
+                  <PulsoSwitch key={o.codigo} variant="chip" label={o.rotulo} checked={codigos.includes(o.codigo)}
+                    disabled={tomadas.includes(o.codigo) && !codigos.includes(o.codigo)} title={tomadas.includes(o.codigo) ? "Esta respuesta ya se compara por separado" : undefined} onCheckedChange={() => elegirRespuesta(o.codigo)} />
                 ))}
               </div>
               {codigos.length ? (

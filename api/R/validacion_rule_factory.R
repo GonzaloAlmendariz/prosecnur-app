@@ -1345,10 +1345,10 @@ build_repeat_min1 <- function(inst, na_es_inconsistencia = TRUE){
 
   # nombres de grupos repeat en survey
   reps <- survey %>%
-    transmute(type_base = tolower(trimws(sub("\\s.*$", "", .data$type))),
+    dplyr::transmute(type_base = tolower(trimws(sub("\\s.*$", "", .data$type))),
               name = as.character(.data$name)) %>%
     filter(type_base == "begin_repeat") %>%
-    distinct(name) %>% pull(name)
+    distinct(name) %>% dplyr::pull(name)
 
   if (!length(reps)) return(tibble())
 
@@ -1408,7 +1408,7 @@ build_time_window <- function(inst, rango_fecha = NULL, campo_fecha = NULL){
 
   # Detecta campo si no se pasa
   if (!nz1(campo_fecha)){
-    cand <- survey %>% filter(date_base %in% c("date","datetime")) %>% slice(1)
+    cand <- survey %>% filter(date_base %in% c("date","datetime")) %>% dplyr::slice(1)
     if (!nrow(cand)) return(tibble())
     campo_fecha <- as_chr1(cand$name)
   }
@@ -1465,7 +1465,7 @@ normalizar_proc <- function(x){
 
   campo_fecha_eff <- as_chr1(campo_fecha)
   if (!nz1(campo_fecha_eff)) {
-    cand <- survey %>% filter(type_base %in% c("date", "datetime")) %>% slice(1)
+    cand <- survey %>% filter(type_base %in% c("date", "datetime")) %>% dplyr::slice(1)
     campo_fecha_eff <- as_chr1(if (nrow(cand)) cand$name else "")
   }
   if (!nz1(campo_fecha_eff)) return(plan)

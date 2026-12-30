@@ -820,11 +820,12 @@ p_slide_1_grafico <- function(grafico, titulo = NULL, subtitulo = NULL, base = N
 #' @param base Elemento o texto opcional para la base.
 #' @param pie Elemento o texto opcional para el pie derecho.
 #' @param meta Lista libre para notas internas.
+#' @param subtitulo Subtitulo opcional, bajo el titulo.
 #'
 #' @return Objeto con clase `"ppt_slide"`.
 #' @family reporte
 #' @export
-p_slide_2_graficos <- function(izquierda, derecha, titulo = NULL, base = NULL, pie = NULL, meta = list()) {
+p_slide_2_graficos <- function(izquierda, derecha, titulo = NULL, base = NULL, pie = NULL, meta = list(), subtitulo = NULL) {
   .ppt_chk_element(izquierda, "izquierda")
   .ppt_chk_element(derecha, "derecha")
   .ppt_chk_meta(meta)
@@ -846,6 +847,7 @@ p_slide_2_graficos <- function(izquierda, derecha, titulo = NULL, base = NULL, p
     title       = titulo,
     slots       = list(
       title      = titulo,
+      subtitle   = .ppt_norm_text1(subtitulo, blank = NULL),
       left       = izquierda,
       right      = derecha,
       base       = base,
@@ -1967,9 +1969,11 @@ p_slide_6_graficos_poblacion <- function(
 .ppt_norm_filters <- function(filtros) {
   if (is.null(filtros)) return(list())
   if (!is.list(filtros)) .plan_spec_abort("`filtros` debe ser lista.")
+  filtros <- .filtros_de_reglas(filtros)   # las de "Filtrar respuestas" (reporte_filter_helpers.R)
 
   nms <- names(filtros)
   if (length(filtros) && is.null(nms)) {
+    if (all(vapply(filtros, function(r) is.list(r) && !is.null(r$variable), TRUE))) return(filtros)
     .plan_spec_abort("`filtros` debe ser una lista nombrada por variable.")
   }
   if (!is.null(nms)) {

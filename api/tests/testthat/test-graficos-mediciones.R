@@ -97,7 +97,7 @@ test_that("la tabla del gráfico distingue cifra, sin dato y no se compara", {
   # Lo escrito vale para sus respuestas: con otro corte no hay cifras que comparar.
   expect_identical(.me_codigo(.med_tabla("p1", "4", .me_src(), inf)), "E_MEDICIONES_SIN_DATOS")
   expect_identical(.me_codigo(.med_tabla("medios", "a", .me_src(), inf)), "E_MEDICIONES_PREGUNTA")
-  expect_error(.med_tabla("medios", "a,b", .me_src(), inf), "se compara una a la vez")
+  expect_identical(.me_codigo(.med_tabla("medios", "a,b", .me_src(), inf)), "E_MEDICIONES_PREGUNTA")
   expect_identical(.me_codigo(.med_tabla("p1", "3,4", .me_src(), .graficos_informe_normalizar(list(publicos = .ME_PUB)))), "E_MEDICIONES_SIN_DATOS")
 })
 
@@ -328,4 +328,61 @@ test_that("la lámina lleva solo los públicos de las bases que nombra, y una ba
     anteriores = list(list(id = "a", rotulo = "2024", cifras = lapply(c("docentes", "estudiantes"), function(b) list(pregunta = "q1", publico = b, valor = 50)))))))
   e <- function(v) attr(.me_render(p_sintesis_anios(v, "3,4"), inf, src), "pulso_espec")$nombres
   expect_identical(e("docentes$p1"), "Docentes"); expect_identical(e(c("docentes$p1", "estudiantes$p1")), c("Docentes", "Estudiantes"))
+})
+
+# --- Varias respuestas de una múltiple y públicos elegidos ---------------------------------------------------------------
+.me_multiple <- function(preguntas = list(list(id = "qm", variable = "medios", corte = "a"))) .graficos_informe_normalizar(list(publicos = .ME_PUB, mediciones = list(
+  rotulo_actual = "2026", preguntas = preguntas,
+  anteriores = list(list(id = "m1", rotulo = "2024", origen = "pulso", detalles = list(qm = list(texto = "Medios que usa", opciones = 2)),
+    cifras = list(list(pregunta = "qm", publico = .ME_DOC, n = 80, opciones = list(a = 60, b = 45)), list(pregunta = "qm", publico = .ME_EGR, n = 50, opciones = list(a = 30)))),
+    list(id = "m2", rotulo = "2025", origen = "escrita", cifras = list(list(pregunta = "qm", publico = .ME_DOC, valor = 70, n = 90), list(pregunta = "qb", publico = .ME_DOC, valor = 52, n = 90)))))))
+
+test_that("varias respuestas de una múltiple llevan un panel cada una, sin sumarse", {
+  inf <- .me_multiple()
+  t <- .med_tabla("medios", "a,b", .me_src(), inf, publicos = .ME_DOC)
+  expect_identical(unique(t$rotulo), c("Correo", "Redes"))
+  v <- function(r, m) t$valor[t$rotulo == r & t$medicion == m]
+  expect_equal(c(v("Correo", "2024"), v("Redes", "2024")), c(60, 45))
+  d <- .me_data()[1:5, ]; expect_equal(c(v("Correo", "2026"), v("Redes", "2026")), 100 * c(mean(d$medios.a), mean(d$medios.b)))
+  # Lo escrito vale para su respuesta: la otra queda sin dato, salvo que tenga la suya.
+  expect_equal(v("Correo", "2025"), 70); expect_identical(t$estado[t$rotulo == "Redes" & t$medicion == "2025"], "sin_dato")
+  dos <- .me_multiple(list(list(id = "qm", variable = "medios", corte = "a"), list(id = "qb", variable = "medios", corte = "b")))
+  t2 <- .med_tabla("medios", "a,b", .me_src(), dos, publicos = "Docentes")
+  expect_equal(t2$valor[t2$rotulo == "Redes" & t2$medicion == "2025"], 52)
+  expect_equal(t2$valor[t2$rotulo == "Redes" & t2$medicion == "2024"], 45)   # leída con la otra entrada de la misma pregunta
+  e <- attr(.me_render(p_sintesis_anios("medios", c("a", "b"), publicos = "Docentes"), inf), "pulso_espec")
+  expect_identical(e$publicos, c("Correo", "Redes"))
+  expect_match(.lam_sintesis_nota(e), "Las cifras son el porcentaje de cada respuesta.", fixed = TRUE)
+  # Egresados no tiene "Redes" en 2024: la nota nombra la respuesta.
+  egr <- .me_multiple(); egr$mediciones$anteriores[[1]]$cifras <- egr$mediciones$anteriores[[1]]$cifras[2]
+  expect_match(.med_nota("medios", "a,b", .me_src(), egr), "2024, \"Redes\": las respuestas no son equivalentes.", fixed = TRUE)
+})
+
+test_that("cada público toma su cifra de la entrada que la tiene", {
+  inf <- .me_multiple(list(list(id = "qm", variable = "medios", corte = "a"), list(id = "qb", variable = "medios", corte = "b")))
+  m1 <- inf$mediciones$anteriores[[1]]$cifras
+  m1[[2]]$opciones <- list(a = 30, b = 25); m1[[3]] <- list(pregunta = "qb", publico = .ME_DOC, valor = 48, n = 80)
+  inf$mediciones$anteriores[[1]]$cifras <- m1
+  t <- .med_tabla("medios", "b", .me_src(), inf); t <- t[t$medicion == "2024", ]
+  expect_equal(t$valor[match(c("Docentes", "Egresados"), t$publico)], c(48, 25))
+})
+
+test_that("varias respuestas con varios públicos se rechazan con la salida, y una sola respuesta los admite", {
+  inf <- .me_multiple()
+  expect_error(.me_render(p_sintesis_anios("medios", c("a", "b")), inf), "2 respuestas y 2 públicos: con más de una, se elige un solo público")
+  expect_identical(attr(.me_render(p_sintesis_anios("medios", "a"), inf), "pulso_espec")$publicos, c("Docentes", "Egresados"))
+})
+
+test_that("el gráfico elige sus públicos por clave o nombre, también el total, y la base cuenta solo a esos", {
+  inf <- .me_informe(list(.me_med("2025", 70, 55))); inf$mediciones$anteriores[[1]]$cifras[[3]] <- list(pregunta = "q1", publico = "default", valor = 64)
+  pide <- function(p) attr(.me_render(p_sintesis_anios("p1", "3,4", publicos = p), inf), "pulso_espec")$publicos
+  expect_identical(pide(NULL), c("Docentes", "Egresados")); expect_identical(pide(.ME_EGR), "Egresados"); expect_identical(pide(list("Docentes", "default")), c("Docentes", "Total"))
+  expect_error(pide("Familias"), "Los públicos elegidos no están")
+  previa <- .informe_activar(inf); on.exit(options(previa), add = TRUE)
+  src <- .me_src(); base <- function(p) suppressMessages(suppressWarnings(reporte_ppt_plan(data = src$data_sources, instrumento = src$inst_sources, solo_lista = TRUE, build_render_meta = TRUE,
+    mensajes_progreso = FALSE, plan = p_plan(slides = list(p_slide_1_grafico(p_sintesis_anios("default$p1", "3,4", publicos = p), titulo = "S"))))))$render_meta[[1]]$base
+  src$inst_sources$default$choices$label[src$inst_sources$default$choices$name == "1" & src$inst_sources$default$choices$list_name == "pub"] <- "Mujer"
+  expect_identical(base("Mujer"), "Base: 5 (Mujer)")   # nunca "5 mujer"
+  expect_identical(base(NULL), "Base: 9"); expect_identical(base(.ME_EGR), "Base: 4 egresados"); expect_identical(base("Total"), "Base: 9")
+  expect_identical(base(c(.ME_EGR, "Total")), "Base: 9")   # el total ya cuenta a los egresados
 })

@@ -90,6 +90,19 @@ export function alternarRespuesta(p: PreguntaElegible, corte: string, codigo: st
   return p.opciones.map((o) => o.codigo).filter((c) => siguientes.includes(c));
 }
 
+/** Respuestas de una pregunta de varias que ya se comparan en otra entrada: cada una lleva sus propias cifras. */
+export const respuestasTomadas = (preguntas: Mediciones["preguntas"], variable: string, id = ""): string[] =>
+  preguntas.filter((q) => q.variable === variable && q.id !== id).flatMap((q) => codigosDeCorte(q.corte));
+
+/** ¿Se puede agregar? Una pregunta va una vez; la de varias respuestas, una vez por respuesta. */
+export function sePuedeAgregar(p: PreguntaElegible, preguntas: Mediciones["preguntas"]): boolean {
+  const suyas = preguntas.filter((q) => q.variable === p.variable);
+  if (!suyas.length) return true;
+  const tomadas = respuestasTomadas(preguntas, p.variable);
+  // Con una entrada todavía sin respuesta no hace falta otra.
+  return p.tipo === "varias" && suyas.every((q) => q.corte) && p.opciones.some((o) => o.sustantiva && !tomadas.includes(o.codigo));
+}
+
 export function conPreguntas(med: Mediciones, nuevas: readonly PreguntaElegible[]): Mediciones {
   return { ...med, preguntas: [...med.preguntas, ...nuevas.map((p) => ({ id: nuevoId("q"), variable: p.variable, corte: p.corte_sugerido, indicador: "", rotulo: "" }))] };
 }

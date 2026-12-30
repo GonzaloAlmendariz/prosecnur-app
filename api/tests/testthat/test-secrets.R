@@ -54,6 +54,25 @@ test_that("un secreto escrito con el esquema viejo se abre y se migra solo", {
   expect_identical(prosecnur_secret_load(nombre), "token-viejo")
 })
 
+test_that("un secreto viejo se abre aunque la clave nueva dé un relleno válido", {
+  skip_if_not_installed("openssl")
+  nombre <- "prueba_relleno_valido"
+  on.exit(prosecnur_secret_clear(nombre), add = TRUE)
+  vieja <- openssl::rand_bytes(32L); nueva <- prosecnurapp:::.derive_key()
+  local_mocked_bindings(.derive_key_legado = function() vieja)
+  # Se busca un cifrado que la clave nueva "abre" con bytes sin sentido: cerca de 1 de cada 256.
+  for (i in seq_len(20000L)) {
+    iv <- openssl::rand_bytes(16L)
+    ct <- as.raw(openssl::aes_cbc_encrypt(charToRaw("token-viejo"), key = vieja, iv = iv))
+    pt <- tryCatch(openssl::aes_cbc_decrypt(ct, key = nueva, iv = iv), error = function(e) NULL)
+    if (length(pt) >= 12L && !validUTF8(rawToChar(pt[pt != as.raw(0L)]))) break
+  }
+  expect_lt(i, 20000L)
+  con <- file(prosecnurapp:::.secret_path(nombre), open = "wb")
+  writeBin(c(iv, ct), con); close(con)
+  expect_identical(prosecnur_secret_load(nombre), "token-viejo")
+})
+
 test_that("«no hay secreto» y «hay uno que no abre» se distinguen", {
   # Las dos cosas contaban igual y costaban lo mismo de diagnosticar.
   nombre <- "prueba_secreto_ilegible"

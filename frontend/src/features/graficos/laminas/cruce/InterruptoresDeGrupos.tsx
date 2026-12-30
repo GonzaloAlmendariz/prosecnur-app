@@ -16,9 +16,12 @@ type Props = {
   excluidos: readonly string[];
   /** Sin ella la lista solo informa. */
   onCambiar?: (excluidos: string[]) => void;
+  titulo?: string;
+  /** Por qué no se apaga el último. */
+  minimo?: string;
 };
 
-export function InterruptoresDeGrupos({ grupos, excluidos, onCambiar }: Props) {
+export function InterruptoresDeGrupos({ grupos, excluidos, onCambiar, titulo = "Grupos", minimo = "El gráfico necesita al menos un grupo" }: Props) {
   const id = useId();
   const vistos = useRef<readonly Grupo[]>([]);
   const lista = conExcluidos(grupos, excluidos, vistos.current);
@@ -28,7 +31,7 @@ export function InterruptoresDeGrupos({ grupos, excluidos, onCambiar }: Props) {
   return (
     <div className="pulso-lg" role="group" aria-labelledby={`${id}-titulo`} data-qa="grupos-cruce"
       data-qa-geometry-group="graficos/f6-grupos" data-qa-geometry-contract="intrinsic">
-      <p className="pulso-lg-titulo"><span id={`${id}-titulo`}>Grupos</span><span>{`${formatoConteo(incluidos)} de ${formatoConteo(lista.length)}`}</span></p>
+      <p className="pulso-lg-titulo"><span id={`${id}-titulo`}>{titulo}</span><span>{`${formatoConteo(incluidos)} de ${formatoConteo(lista.length)}`}</span></p>
       <ul className="pulso-lg-lista">
         {lista.map((g) => {
           const contenido = (
@@ -42,7 +45,7 @@ export function InterruptoresDeGrupos({ grupos, excluidos, onCambiar }: Props) {
             <li key={g.rotulo}>
               {onCambiar ? (
                 <button type="button" className="pulso-lg-fila" role="switch" aria-checked={!g.excluido} disabled={!g.excluido && incluidos < 2}
-                  title={!g.excluido && incluidos < 2 ? "El gráfico necesita al menos un grupo" : undefined}
+                  title={!g.excluido && incluidos < 2 ? minimo : undefined}
                   onClick={() => onCambiar(g.excluido ? excluidos.filter((e) => e !== g.rotulo && e !== g.clave) : [...excluidos, g.rotulo])}>
                   <InterruptorDeFila />
                   {contenido}

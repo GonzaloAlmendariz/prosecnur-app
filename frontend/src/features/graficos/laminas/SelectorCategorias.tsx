@@ -72,9 +72,11 @@ export function SelectorCategorias({
   // U14: con el rótulo corto del estudio la ficha dice lo que dirá la lámina; el completo queda en el title.
   const cortos = useRotulosCortos();
   // Una etiqueta puede llevar comas («Sí, siempre»): por etiqueta no se parte el texto.
+  // Un código también puede llevarlas ("Letras, Artes y Diseño"): en una lista, el que ya es un código no se parte.
+  const codigos = new Set(estado.fase === "lista" ? estado.datos.categorias.map((c) => c.codigo) : []);
   const elegidos = new Set(porEtiqueta
     ? (Array.isArray(valor) ? valor : [valor]).map((v) => (typeof v === "string" || typeof v === "number" ? String(v) : "")).filter(Boolean)
-    : textoACodigos(codigosATexto(valor)));
+    : Array.isArray(valor) ? valor.flatMap((v) => (codigos.has(String(v)) ? [String(v)] : textoACodigos(String(v)))) : textoACodigos(codigosATexto(valor)));
   if (!variable) {
     return (
       <div className="pulso-f6-dato is-apilado">

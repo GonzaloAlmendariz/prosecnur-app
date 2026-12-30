@@ -117,10 +117,11 @@
   base <- texto(slots$base) %||% texto(base_auto(els = els, sufijo_auto = presets$base$args$sufijo_auto %||% NULL,
                                                   formato = presets$base$args$formato %||% "Base: %s"))
   doc <- officer::add_slide(doc, layout = layout, master = master)
-  doc <- .lam_titulo(doc, tit, ante = texto(antetitulo))
+  sub <- texto(slots$subtitle)
+  doc <- .lam_titulo(doc, tit, ante = texto(antetitulo), sub = sub)
   lz <- .lam_lienzo()
   W <- .std_geom("ancho"); ML <- .std_geom("margen_izq"); MR <- .std_geom("margen_der")
-  y0 <- .lam_titulo_fin(tit) + 0.4
+  y0 <- .lam_titulo_fin(tit, sub) + if (is.null(sub)) 0.4 else 0.2
   nota <- .dif_texto_metodo(sig$regla, sig$m)
   y_ley <- .std_valor("ppt", "geometria", "base_y") - 0.75
   wc <- (W - ML - MR) * 0.3

@@ -3044,7 +3044,7 @@ reporte_ppt_plan <- function(
   }
 
   .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL,
-                                   etiquetas = NULL, filtros_por_ref = NULL) {
+                                   etiquetas = NULL, filtros_por_ref = NULL, excluir_por_ref = NULL) {
     refs <- .extract_ref_values(refs)
     refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
     if (!length(refs)) return(NULL)
@@ -3105,7 +3105,8 @@ reporte_ppt_plan <- function(
       filtros <- fsrc(ref_src)
 
       ctx_ref <- tryCatch(.resolve_ref(ref_src, source = src, arg_name = "var"), error = function(e) NULL)
-      excluir_src <- if (is.null(ctx_ref)) excluir_opciones else .exclusion_for_ctx(ctx_ref, excluir_opciones)
+      excluir_ref <- excluir_por_ref[[ref_src]] %||% excluir_opciones   # cada gráfico de la lámina con sus opciones ocultas
+      excluir_src <- if (is.null(ctx_ref)) excluir_ref else .exclusion_for_ctx(ctx_ref, excluir_ref)
       tab <- .tab_freq(ref_src, filtros = filtros, source = src)
       if (is.null(tab) || !nrow(tab)) next
 
@@ -3144,7 +3145,7 @@ reporte_ppt_plan <- function(
   # elementos: si cruzan varias fuentes, la Base sale prorrateada por
   # fuente (reusa .base_auto_from_refs); si no, cae al primer elemento.
   .base_auto_de_elementos <- function(els, sufijo_auto = NULL, formato = "Base: %s") {
-    refs <- character(0); rotulos <- list(); filtros_ref <- list()
+    refs <- character(0); rotulos <- list(); filtros_ref <- list(); ocultas_ref <- list()
     for (el in els) {
       if (!inherits(el, "ppt_element")) next
       for (v in .base_vars_de_elemento(el)) { ref <- tryCatch({   # todas las preguntas del gráfico: cada una puede ser de otro público
@@ -3159,6 +3160,7 @@ reporte_ppt_plan <- function(
         refs <- c(refs, ref)
         rot <- .base_rotulo_de_elemento(el, ref, .tab_freq, presets, instrument_sources[[sub("\\$.*$", "", ref)]])   # graficos_base_por_base.R
         if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
+        if (is.null(filtros_ref[[ref]])) ocultas_ref[[ref]] <- .base_opciones_ocultas(el, presets)
         if (is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, ref)   # lo que el gráfico muestra
       } }
     }
@@ -3170,7 +3172,7 @@ reporte_ppt_plan <- function(
     srcs <- srcs[nzchar(srcs)]
     if (length(refs) >= 2L && length(srcs) >= 2L) {
       combinada <- tryCatch(
-        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato, etiquetas = rotulos, filtros_por_ref = filtros_ref),
+        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato, etiquetas = rotulos, filtros_por_ref = filtros_ref, excluir_por_ref = ocultas_ref),
         error = function(e) NULL
       )
       if (!is.null(combinada) && nzchar(trimws(as.character(combinada)[1]))) return(combinada)
@@ -3180,7 +3182,7 @@ reporte_ppt_plan <- function(
     .base_auto_from_element(primero[[1]], sufijo_auto = sufijo_auto, formato = formato)
   }
 
-  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .base_con_publicos_del_cruce(.plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), el, src <- tryCatch(.element_source(el), error = function(e) NULL), .tab_freq, presets, instrument_sources[[src %||% ""]]), data_sources, source = src)
+  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .med_base_pie(el, data_sources, instrument_sources, formato) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .base_con_publicos_del_cruce(.plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), el, src <- tryCatch(.element_source(el), error = function(e) NULL), .tab_freq, presets, instrument_sources[[src %||% ""]]), data_sources, source = src)
   .base_auto_from_element_impl <- function(el, sufijo_auto = NULL, formato = "Base: %s") {
     if (is.null(el) || !inherits(el, "ppt_element")) return(NULL)
 
@@ -3191,14 +3193,7 @@ reporte_ppt_plan <- function(
     # propio, asi que su base de slide vuelve. Los etypes que aun llevan
     # caption en el grafico (categoricas/pie/donut) siguen suprimidos.
     if (etype %in% c("barras_categoricas", "pie", "donut") && !(.base_es_para_word() && etype %in% c("pie", "donut"))) return(NULL)   # la dona del Word no trae la base en su imagen (graficos_base_word.R)
-    excluir_base <- switch(
-      etype,
-      barras_multiapiladas = .reporte_plan_excluir_cascada(
-        presets$barras_apiladas$args, el$overrides %||% list(), el,
-        preset_args_extra = presets$multi_apiladas$args
-      ),
-      NULL
-    )
+    excluir_base <- .base_opciones_ocultas(el, presets)   # las mismas que el gráfico saca de sus porcentajes (reporte_plan_base_cruce.R)
 
     if (identical(etype, "barras_multiapiladas") && identical(el$modo %||% NULL, "multilista")) {
       bloques <- el$bloques %||% list()
@@ -7594,6 +7589,7 @@ reporte_ppt_plan <- function(
         }
         el_left  <- .resolve_word_title(el_left,  title_slide)
         el_right <- .resolve_word_title(el_right, title_slide)
+        el_left$.word_subtitulo <- el_right$.word_subtitulo <- slots$subtitle   # en las dos figuras, como en la lámina de un gráfico
         .push_render_meta_for_element(el_left,  pL)
         .push_render_meta_for_element(el_right, pR)
       }
@@ -7602,9 +7598,8 @@ reporte_ppt_plan <- function(
       if (!isTRUE(solo_lista) && !nat2) {
         doc <- .add_slide_strict(doc, contract$layout)
 
-        if (!is.null(title_slide) && nzchar(title_slide)) {
-          doc <- .ph_with_strict(doc, title_slide, contract$slots$title)
-        }
+        if (!is.null(title_slide) && nzchar(title_slide)) doc <- .ph_with_strict(doc, title_slide, contract$slots$title)
+        if (length(slots$subtitle)) doc <- .ph_with_slide_subtitle(doc, subtitle = slots$subtitle, title_spec = contract$slots$title)
 
         doc <- .ph_with_strict(doc, .dml_o_tabla(pL), contract$slots$left)
         doc <- .ph_with_strict(doc, .dml_o_tabla(pR), contract$slots$right)

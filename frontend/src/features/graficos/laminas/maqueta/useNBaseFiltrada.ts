@@ -9,28 +9,33 @@ import type { GraficosCategorias } from "../../../../api/graficos";
 import { useSession } from "../../../../lib/SessionContext";
 import { useGraficosReportScope } from "../../reportScope";
 import { SLIDE_GRAF_SLOTS } from "../../store";
-import { filtrosDelGraficoUnico, preguntaDeLamina } from "../modeloMaqueta";
+import { filtrosDelGraficoUnico, ocultasDelGraficoUnico, preguntaDeLamina } from "../modeloMaqueta";
 import { varCalificada } from "../ordenCategorias";
 import { useCategoriasGrafico } from "../useCategoriasGrafico";
 
+const claveDeOpcion = (t: string) => t.trim().toLowerCase();
+
 /**
  * Quiénes respondieron, sobre las filas que dejan los filtros: la suma de las categorías. En una pregunta de opción
- * múltiple cada persona cuenta en varias, así que la suma no es la base y no se da (`null`).
+ * múltiple cada persona cuenta en varias, así que la suma no es la base y no se da (`null`). Las opciones ocultas no
+ * entran: sus casos tampoco están en los porcentajes del gráfico ni en el pie del PPT.
  */
-export function nDeCategorias(datos: GraficosCategorias | null | undefined): number | null {
+export function nDeCategorias(datos: GraficosCategorias | null | undefined, ocultas: readonly string[] = []): number | null {
   if (!datos || datos.tipo === "select_multiple" || !datos.categorias.length) return null;
-  return datos.categorias.reduce((t, c) => t + (Number.isFinite(c.n) ? c.n : 0), 0);
+  const fuera = new Set(ocultas.map(claveDeOpcion));
+  return datos.categorias.filter((c) => !fuera.has(claveDeOpcion(c.codigo)) && !fuera.has(claveDeOpcion(c.etiqueta))).reduce((t, c) => t + (Number.isFinite(c.n) ? c.n : 0), 0);
 }
 
-/** `null` sin filtros (manda el conteo de la variable), mientras llega o si la cuenta no da una base. */
+/** `null` sin filtros ni opciones ocultas (manda el conteo de la variable), mientras llega o si la cuenta no da una base. */
 export function useNBaseFiltrada(slide: Pick<Slide, "tipo" | "payload">): number | null {
   const scope = useGraficosReportScope(useLocation().search);
   const baseActiva = useSession().state?.active_base;
   const filtros = filtrosDelGraficoUnico(slide);
-  const pregunta = filtros ? preguntaDeLamina(slide) : null;
+  const ocultas = ocultasDelGraficoUnico(slide);
+  const pregunta = filtros || ocultas.length ? preguntaDeLamina(slide) : null;
   const ref = (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).map((sl) => (slide.payload as Record<string, unknown>)[sl]).find(Boolean) as
     | { graficador?: unknown } | undefined;
   const graficador = typeof ref?.graficador === "string" ? ref.graficador : "";
   const estado = useCategoriasGrafico(pregunta ? varCalificada(pregunta, baseActiva, scope) : "", scope, graficador, filtros);
-  return pregunta && estado.fase === "lista" ? nDeCategorias(estado.datos) : null;
+  return pregunta && estado.fase === "lista" ? nDeCategorias(estado.datos, ocultas) : null;
 }

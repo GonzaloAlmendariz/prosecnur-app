@@ -14,9 +14,22 @@
 #' @keywords internal
 .lam_paneles_preguntas <- function(preguntas, titulo = NULL) {
   p <- vapply(preguntas, function(x) { x <- as.character(x %||% "")[1]; if (is.na(x)) "" else trimws(x) }, "")
-  p[vapply(p, .lam_mismo_texto, TRUE, b = titulo)] <- ""
+  p[vapply(p, .lam_mismo_texto_alguno, TRUE, bs = titulo)] <- ""
   comun <- length(p) > 1L && nzchar(p[1]) && all(vapply(p[-1], .lam_mismo_texto, TRUE, b = p[1]))
   list(comun = if (comun) p[[1]], preguntas = if (comun) rep("", length(p)) else unname(p))
+}
+
+#' Cuánto baja la zona de datos de la lámina de dos gráficos para dejar sitio a su subtítulo (pulgadas)
+#'
+#' Con un título de dos líneas el subtítulo termina en el borde de la zona y la pregunta de cada panel quedaba pegada a él.
+#' @param slide Lámina del plan. @param titulo El título que se dibuja, si no es el de la lámina.
+#' @keywords internal
+.lam_slide_2_baja <- function(slide, titulo = NULL) {
+  vigente <- getOption("prosecnur.lam_desplazo_titulo", 0)
+  slots <- slide$slots %||% list(); sub <- .lam_texto_plano(slots$subtitle)
+  if (is.null(sub) || is.na(sub) || !nzchar(trimws(sub))) return(vigente)
+  titulo <- .lam_texto_plano(titulo %||% slots$title) %||% ""
+  max(vigente, .lam_titulo_fin(titulo, sub) + 0.15 - .std_valor("ppt", "geometria", "zona_datos_y0"))
 }
 
 #' Alturas de la lámina: pregunta, filas de cada panel y leyenda (pulgadas)

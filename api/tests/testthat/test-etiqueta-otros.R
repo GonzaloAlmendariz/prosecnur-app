@@ -46,3 +46,15 @@ test_that("una opción para escribir que no es «otro» se imprime sin el «(esp
                c("Otra institución", "Otra institución"))
   expect_equal(prosecnurapp:::.reporte_plan_clean_other_label_es("Otra institución (especifique)"), "Otra institución")
 })
+
+test_that("\"especificar\" que es parte del rótulo se conserva; solo sale la instrucción de escribir", {
+  propias <- c("Instagram sin especificar cuenta", "Red social sin especificar", "Medio (sin especificar)", "No especifica",
+               "Prefiere no especificar", "Especifica sus requisitos en la solicitud", "Page does not specify a date")
+  expect_equal(prosecnurapp:::.etiqueta_opcion_imprimible(propias), propias)
+  con_instruccion <- c("Otra red social, por favor especifique", "Otra red social (especificar cuál)", "Otra red social: especificar",
+                       "Otra red social - especifique cuál", "Otra red social especificar", "Otra red social. Especifique:",
+                       "Otra red social, ¿cuál? (especifique)")
+  expect_equal(prosecnurapp:::.etiqueta_opcion_imprimible(con_instruccion), c(rep("Otra red social", 6), "Otra red social, ¿cuál?"))
+  expect_equal(prosecnurapp:::.etiqueta_opcion_imprimible(c("Otro sin especificar", "Otros especificar", "Otro (sin especificar)")),
+               c("Otro sin especificar", "Otros", "Otro (sin especificar)"))
+})

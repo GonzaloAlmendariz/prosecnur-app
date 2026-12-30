@@ -70,8 +70,12 @@ un año se ordenan por él. Con otros nombres el orden se elige en los detalles 
 
 Cada lámina lleva los públicos de las bases que nombra, y "Crear lámina" las pone todas. Los paneles salen de los
 públicos del informe: bases, grupos de una pregunta (sexo, región) o el estudio completo en un
-solo panel. La respuesta que se compara puede ser la suma de las dos favorables, el "Sí" de una pregunta o una opción de
-una múltiple.
+solo panel. Un gráfico puede llevar solo algunos: se eligen en "Públicos", y la base del pie cuenta a esos. La respuesta que
+se compara puede ser la suma de las dos favorables, el "Sí" de una pregunta o una opción de una múltiple.
+
+De una múltiple se comparan varias opciones con un solo público, una por panel. No se suman: quien marcó dos se contaría
+dos veces, y de un año anterior solo se tiene cada porcentaje. Una cifra escrita vale para la opción con que se escribió,
+así que cada opción se agrega aparte en Mediciones anteriores. Lo leído de una base sirve para todas.
 
 La pantalla muestra debajo de la tabla cómo se preguntó en cada medición: el texto, la cantidad de opciones, la respuesta
 que se cuenta y si está ponderada. Un aviso señala cuando solo una de las dos mediciones lo está.
@@ -85,7 +89,7 @@ que se cuenta y si está ponderada. Un aviso señala cuando solo una de las dos 
 
 ## Límites
 
-- Se comparan preguntas de opción única, de escala y una respuesta de una pregunta múltiple. No se comparan promedios: el
+- Se comparan preguntas de opción única, de escala y respuestas de una pregunta múltiple. No se comparan promedios: el
   eje de 0 a 100 es de porcentajes, y un promedio necesita el rango de su escala.
 - No admite filtro de casos: las cifras anteriores son de todos los casos de cada público.
 - Una edición del informe conserva la comparación si su filtro es la propia variable del público. Con otro filtro, las

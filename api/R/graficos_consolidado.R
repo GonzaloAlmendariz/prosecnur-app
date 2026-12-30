@@ -286,9 +286,14 @@ graficos_consolidado_draft_set <- function(sid, config, expected_revision) {
       if (length(refs) == 1L && length(matched) == 1L) {
         eligibility <- .graficos_consolidado_parse_eligibility(matched[[1]]$eligible_if)
         if (!is.null(eligibility)) {
-          args$filtros <- args$filtros %||% list()
-          existing <- args$filtros[[eligibility$variable]] %||% NULL
-          if (is.null(existing) || identical(as.character(existing), eligibility$value)) {
+          args$filtros <- .filtros_de_reglas(args$filtros %||% list())   # las de "Filtrar respuestas"
+          con_reglas <- length(args$filtros) && is.null(names(args$filtros))
+          existing <- if (con_reglas) {
+            if (eligibility$variable %in% vapply(args$filtros, function(r) as.character(r$variable)[1], "")) "otro filtro"
+          } else args$filtros[[eligibility$variable]]
+          if (is.null(existing) && con_reglas) {
+            args$filtros <- .filtros_sumar(args$filtros, stats::setNames(list(eligibility$value), eligibility$variable))
+          } else if (is.null(existing) || identical(as.character(existing), eligibility$value)) {
             args$filtros[[eligibility$variable]] <- eligibility$value
           } else {
             warnings <- c(warnings, sprintf(

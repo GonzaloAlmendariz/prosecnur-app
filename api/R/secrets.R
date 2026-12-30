@@ -115,6 +115,18 @@ prosecnur_secret_save <- function(name, plaintext) {
   invisible(TRUE)
 }
 
+# Descifra y comprueba que salga texto. Con la clave equivocada, el relleno de AES-CBC
+# resulta válido cerca de 1 de cada 256 veces y devuelve bytes sin sentido: sin esta
+# comprobación, un secreto del esquema viejo se leía mal en lugar de probar su clave.
+.descifrar_texto <- function(ct, key, iv) {
+  pt <- tryCatch(openssl::aes_cbc_decrypt(ct, key = key, iv = iv), error = function(e) NULL)
+  if (is.null(pt) || any(pt == as.raw(0L))) return(NULL)
+  out <- rawToChar(pt)
+  if (!validUTF8(out)) return(NULL)
+  Encoding(out) <- "UTF-8"
+  out
+}
+
 #' Lee y descifra un secreto previamente guardado.
 #' @param name Identificador.
 #' @return Cadena descifrada, o NA_character_ si no existe / falla.
@@ -127,18 +139,15 @@ prosecnur_secret_load <- function(name) {
   if (is.null(blob) || length(blob) < 17L) return(NA_character_)
   iv <- blob[1:16]
   ct <- blob[17:length(blob)]
-  pt <- tryCatch(openssl::aes_cbc_decrypt(ct, key = .derive_key(), iv = iv), error = function(e) NULL)
+  out <- .descifrar_texto(ct, .derive_key(), iv)
   migrar <- FALSE
-  if (is.null(pt)) {
+  if (is.null(out)) {
     # Escrito con el esquema viejo: se abre con la clave legada y se re-cifra
     # con la de la instalación, para que no vuelva a depender de la red.
-    pt <- tryCatch(openssl::aes_cbc_decrypt(ct, key = .derive_key_legado(), iv = iv),
-                   error = function(e) NULL)
-    migrar <- !is.null(pt)
+    out <- .descifrar_texto(ct, .derive_key_legado(), iv)
+    migrar <- !is.null(out)
   }
-  if (is.null(pt)) return(NA_character_)
-  out <- rawToChar(pt)
-  Encoding(out) <- "UTF-8"
+  if (is.null(out)) return(NA_character_)
   if (migrar) tryCatch(prosecnur_secret_save(name, out), error = function(e) NULL)
   out
 }

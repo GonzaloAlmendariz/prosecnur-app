@@ -22,6 +22,7 @@ mount_graficos_cobertura_categorias <- function(pr) {
       fuentes <- .graficos_preview_fuentes(sid, parsed)
       filtros <- parsed[["filtros"]] %||% list()
       if (!is.list(filtros)) stop_api(400, "E_COBERTURA_CAT_FILTROS", "`filtros` debe ser un objeto {variable: [códigos]}.")
+      filtros <- .filtros_de_reglas(filtros)   # las de "Filtrar respuestas"
       bases <- .cobcat_categorias_por_base(fuentes$data_sources, fuentes$inst_sources, parsed[["variable"]],
                                            bases = parsed[["bases"]], filtros = filtros)
       list(ok = TRUE, variable = .cobcat_variable(parsed[["variable"]]), bases = bases)

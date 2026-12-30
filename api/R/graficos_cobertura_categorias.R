@@ -302,8 +302,11 @@
 #' @keywords internal
 .cobcat_filtro_texto <- function(filtros, inst = NULL) {
   if (is.null(filtros) || !length(filtros)) return(NULL)
-  partes <- vapply(names(filtros), function(v) {
-    val <- filtros[[v]]
+  reglas <- is.null(names(filtros))   # condiciones de "Filtrar respuestas" que no son "es alguna de"
+  signo <- c(neq = " distinto de ", notin = " distinto de ", gt = " mayor que ", gte = " desde ", lt = " menor que ", lte = " hasta ", contains = " contiene ")
+  partes <- vapply(if (reglas) seq_along(filtros) else names(filtros), function(v) {
+    val <- filtros[[v]]; une <- " = "
+    if (reglas) { une <- signo[val$op]; if (is.na(une)) une <- " = "; v <- val$variable; val <- if (isTRUE(val$literal)) val$value else strsplit(val$value, ",", fixed = TRUE)[[1]] }
     var <- sub("^.*\\$", "", v)
     etq_var <- tryCatch({ s <- inst$survey; l <- s$label[match(var, s$name)]; if (length(l) && !is.na(l) && nzchar(l)) l else var },
                         error = function(e) var)
@@ -311,7 +314,7 @@
     cods <- trimws(as.character(unlist(val)))
     rot <- if (!is.null(inst)) tryCatch(.explorar_map_choices(var, inst), error = function(e) NULL) else NULL
     etq <- vapply(cods, function(k) .cobcat_o(rot[k], k), "")
-    paste0(etq_var, " = ", paste(etq, collapse = ", "))
+    paste0(etq_var, une, paste(etq, collapse = ", "))
   }, "")
   paste0("Filtro: ", paste(partes, collapse = "; "), " (el universo es del total)")
 }

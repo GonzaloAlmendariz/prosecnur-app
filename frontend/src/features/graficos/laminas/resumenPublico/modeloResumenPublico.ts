@@ -8,7 +8,7 @@ import type { GraficadorRef, Slide } from "../../../../api/graficos";
 import { formatVarRef, parseVarRef, type VarWithSource } from "../../useVariables";
 import { esRefIndicador } from "../../refIndicador";
 import type { EquivalenciaFila } from "../../../../api/equivalencias";
-import { codigosDe, leerReglas, nuevaRegla, type ReglaFiltro } from "../filtros/modeloFiltros";
+import { codigosDe, leerReglas, nuevaRegla, valorDeCodigos, type ReglaFiltro } from "../filtros/modeloFiltros";
 import { graficosDeLamina } from "../selectores/cambioTipoLamina";
 import { SLIDE_GRAF_SLOTS } from "../../store";
 
@@ -155,7 +155,7 @@ export function respuestaDelPublico(slide: Pick<Slide, "tipo" | "payload">): Pub
 export function acotar(g: GraficadorRef, publico: PublicoPorRespuesta | null, anterior: string | null = null): GraficadorRef {
   const quitar = new Set([publico?.variable, anterior].filter(Boolean));
   const reglas = reglasDe(g).filter((r) => !quitar.has(r.variable));
-  if (publico) reglas.push({ ...nuevaRegla(), variable: publico.variable, op: "in", value: publico.codigo });
+  if (publico) reglas.push({ ...nuevaRegla(), variable: publico.variable, op: "in", ...valorDeCodigos([publico.codigo]) });
   const { filtros: _filtros, ...args } = (g.args ?? {}) as Record<string, unknown>;
   return { ...g, args: reglas.length ? { ...args, filtros: reglas } : args };
 }

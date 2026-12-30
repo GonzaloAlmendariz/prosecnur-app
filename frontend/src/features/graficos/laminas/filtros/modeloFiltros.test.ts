@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admiteFiltro, claseDeFiltro, fraseDeRegla, leerReglas, operadorPara, reglaCompleta, reglasAGuardar } from "./modeloFiltros";
+import { admiteFiltro, claseDeFiltro, codigosDe, fraseDeRegla, leerReglas, operadorPara, reglaCompleta, reglasAGuardar, valorDeCodigos } from "./modeloFiltros";
 
 describe("modelo de Filtrar respuestas", () => {
   it("lee las reglas guardadas y une los valores en lista", () => {
@@ -36,5 +36,16 @@ describe("modelo de Filtrar respuestas", () => {
     expect(reglaCompleta({ id: "1", variable: "region", op: "in", value: "" })).toBe(false);
     expect(reglaCompleta({ id: "1", variable: "region", op: "in", value: "lima" })).toBe(true);
     expect(reglasAGuardar([])).toBeNull();
+  });
+
+  it("un código con coma se guarda en lista y se lee entero", () => {
+    const facultad = "Letras, Artes y Diseño";
+    const regla = { id: "1", variable: "facultad", op: "in" as const, ...valorDeCodigos([facultad, "Derecho"]) };
+    expect(regla).toMatchObject({ value: [facultad, "Derecho"], literal: true });
+    const [leida] = leerReglas(JSON.parse(JSON.stringify(reglasAGuardar([regla])))) as (typeof regla)[];
+    expect(codigosDe(leida)).toEqual([facultad, "Derecho"]);
+    expect(fraseDeRegla(leida, "Facultad")).toBe("Facultad: Letras, Artes y Diseño o Derecho");
+    // Sin comas, la forma de siempre: al quitar esa respuesta la regla deja de ser literal.
+    expect(JSON.parse(JSON.stringify({ ...regla, ...valorDeCodigos(["Derecho", "Arte"]) }))).toEqual({ id: "1", variable: "facultad", op: "in", value: "Derecho,Arte" });
   });
 });

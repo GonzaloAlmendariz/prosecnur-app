@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guardables, normalizeVistaMediciones, type VistaMediciones } from "../../../../api/graficosMediciones";
-import { alternarRespuesta, celdaDe, conCifra, conCorte, conPegado, conPosicion, conPreguntas, errorDeNombre, laminaDe, leerCasos, leerPegado, leerPorcentaje, nombrePropuesto, ordenPropio, sinPregunta } from "./modeloMediciones";
+import { alternarRespuesta, celdaDe, conCifra, conCorte, conPegado, conPosicion, conPreguntas, errorDeNombre, laminaDe, leerCasos, leerPegado, leerPorcentaje, nombrePropuesto, ordenPropio, respuestasTomadas, sePuedeAgregar, sinPregunta } from "./modeloMediciones";
 
 // Cifras inventadas. La forma es la que manda R: listas vacías como `{}` y valores sueltos en lugar de arreglos de uno.
 const vista = (): VistaMediciones => normalizeVistaMediciones({
@@ -70,6 +70,17 @@ describe("preguntas y nombres", () => {
     expect(alternarRespuesta(una, "4", "2")).toEqual(["2", "4"]);
     expect(alternarRespuesta(una, "3,4", "3")).toEqual(["4"]);
     expect(alternarRespuesta(varias, "a", "b")).toEqual(["b"]);
+  });
+  it("una pregunta de varias respuestas se agrega otra vez mientras le queden respuestas; las demás, una sola", () => {
+    const [una, varias] = vista().candidatas;
+    const q = (id: string, variable: string, corte: string) => ({ id, variable, corte, indicador: "", rotulo: "" });
+    const opciones = varias.opciones.filter((o) => o.sustantiva).map((o) => o.codigo);
+    expect(sePuedeAgregar(una, [q("1", una.variable, "4")])).toBe(false);
+    expect(sePuedeAgregar(varias, [])).toBe(true);
+    expect(sePuedeAgregar(varias, [q("1", varias.variable, "")])).toBe(false);
+    expect(sePuedeAgregar(varias, [q("1", varias.variable, opciones[0])])).toBe(opciones.length > 1);
+    expect(sePuedeAgregar(varias, opciones.map((o) => q(o, varias.variable, o)))).toBe(false);
+    expect(respuestasTomadas([q("1", "m", "a"), q("2", "m", "b"), q("3", "x", "c")], "m", "1")).toEqual(["b"]);
   });
   it("agrega con las respuestas sugeridas y al quitar se lleva sus cifras", () => {
     const m = conPreguntas(guardables(vista()), vista().candidatas);

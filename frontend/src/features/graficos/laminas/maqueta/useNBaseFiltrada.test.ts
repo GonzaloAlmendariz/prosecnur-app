@@ -16,4 +16,11 @@ describe("nDeCategorias", () => {
     expect(nDeCategorias(null)).toBeNull();
     expect(nDeCategorias(datos("select_one", []))).toBeNull();
   });
+  it("las opciones ocultas no entran en la base, por código o por etiqueta", () => {
+    const d = datos("select_one", [40, 24, 36]);
+    d.categorias[2].etiqueta = "No sabe";
+    expect(nDeCategorias(d, ["2"])).toBe(64);
+    expect(nDeCategorias(d, ["no sabe"])).toBe(64);
+    expect(nDeCategorias(datos("select_multiple", [40, 24, 36]), ["2"])).toBeNull();
+  });
 });

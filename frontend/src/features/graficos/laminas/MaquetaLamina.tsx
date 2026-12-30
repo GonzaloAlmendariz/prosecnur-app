@@ -26,6 +26,7 @@ import { FichaRanura } from "./maqueta/FichaRanura";
 import { ConceptoRanura } from "./maqueta/concepto/ConceptoRanura";
 import { tieneDibujo } from "./maqueta/concepto/escenaConcepto";
 import { faltaEnGrafico } from "./faltaLamina";
+import { conSubtitulo } from "./maqueta/subtituloMaqueta";
 import { avisoDeDisposicion, avisoSinCifras, dibujaLaCaja, lineaDelGrafico, subtituloDeLamina } from "./maqueta/concepto/textosMaqueta";
 import { useAnchoHoja } from "./maqueta/concepto/useAnchoHoja";
 import { usePublicarDibujos } from "./editorGrafico/graficoEnEdicion";
@@ -132,9 +133,12 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
   const informe = usePlanStore((s) => s.plan.slides);
   const paletas = usePlanStore((s) => s.paletas);
   const vinculos = usePlanStore((s) => s.paletasVinculos);
-  const ranuras = useMemo(() => ranurasDeMaqueta(slide, variables, presets, { paletas, vinculos }), [slide, variables, presets, paletas, vinculos]);
+  const ranurasDelTipo = useMemo(() => ranurasDeMaqueta(slide, variables, presets, { paletas, vinculos }), [slide, variables, presets, paletas, vinculos]);
   // Las cifras de la lámina final, sin armarla: con ellas la maqueta dibuja lo que dice cada gráfico (concepto/).
   const { cifras, composicion } = useCifrasMaqueta(slide, !estructura && prepOk !== false);
+  // Con varios gráficos el subtítulo va bajo el título y los gráficos le ceden su renglón, como en el PowerPoint.
+  const subtituloAparte = !composicion?.lista && ranurasDelTipo.filter((r) => r.k !== null && r.graficador).length > 1 ? subtituloDeLamina(slide.payload) : "";
+  const ranuras = useMemo(() => (subtituloAparte ? conSubtitulo(ranurasDelTipo) : ranurasDelTipo), [ranurasDelTipo, subtituloAparte]);
   usePublicarDibujos(slide.id, cifras);   // la tabla de variables muestra las mismas barras
   const { refHoja, unidades } = useAnchoHoja();
   const { conteos, listos: conteosListos } = useConteosMaqueta(ranuras);
@@ -233,6 +237,7 @@ export function MaquetaLamina({ slide, lamina, ranuraActiva, onRanura, onCambiar
         ) : (
           <span className="pulso-f6-maqueta-titulo">{tituloVisible}</span>
         )}
+        {subtituloAparte && <span className="pulso-f6-maqueta-subtitulo" title={subtituloAparte}>{subtituloAparte}</span>}
       </div>
 
       {/* Segunda pasada, hallazgo 21: el nombre del tipo ("Tres gráficos: dos apilados + uno alto") no cabe en la esquina
