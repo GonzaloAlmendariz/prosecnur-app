@@ -3180,7 +3180,7 @@ reporte_ppt_plan <- function(
     .base_auto_from_element(primero[[1]], sufijo_auto = sufijo_auto, formato = formato)
   }
 
-  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .base_con_publicos_del_cruce(.plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), el, src <- tryCatch(.element_source(el), error = function(e) NULL), .tab_freq, presets, instrument_sources[[src %||% ""]]), data_sources, source = src)
+  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .med_base_pie(el, data_sources, instrument_sources, formato) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .base_con_publicos_del_cruce(.plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), el, src <- tryCatch(.element_source(el), error = function(e) NULL), .tab_freq, presets, instrument_sources[[src %||% ""]]), data_sources, source = src)
   .base_auto_from_element_impl <- function(el, sufijo_auto = NULL, formato = "Base: %s") {
     if (is.null(el) || !inherits(el, "ppt_element")) return(NULL)
 

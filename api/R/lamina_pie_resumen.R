@@ -22,6 +22,9 @@
   .lam_unir_base(en_pie, base, valores)
 }
 
+# Indicador de un gráfico que muestra varias respuestas de una pregunta múltiple, cada una con su cifra.
+.INDICADOR_CADA_RESPUESTA <- "cada respuesta"
+
 #' Qué son las cifras de la lámina, tras la base
 #'
 #' Gonzalo, 2026-11-10: «la base debe especificar qué significan los valores porque en ningún lado se explica». La base
@@ -37,7 +40,7 @@
   if (is.na(ind) || !nzchar(ind)) ind <- "Top Two Box"
   que <- if (grepl("^top two box$", ind, ignore.case = TRUE)) {
     "el porcentaje que eligió las dos respuestas más favorables de la escala (Top Two Box)"
-  } else paste0("el porcentaje de \"", ind, "\"")
+  } else if (identical(ind, .INDICADOR_CADA_RESPUESTA)) "el porcentaje que marcó cada respuesta" else paste0("el porcentaje de \"", ind, "\"")
   # Panorama, con las palabras de Gonzalo (2026-11-10), sin un segundo «:» tras el de la base: «Cada punto es una pregunta
   # y marca el porcentaje del público que eligió las dos respuestas más favorables (Top Two Box)». Así se entiende que la
   # fila tiene un punto por pregunta, no por persona.

@@ -8,6 +8,7 @@ import { ArrowUpRight, Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
 import { ContextoGrafico, useEdicionUi } from "./editorGrafico/graficoEnEdicion";
+import { PublicosPorMedicion } from "./comparacion/PublicosPorMedicion";
 import { IrAMediciones } from "../informe/mediciones/IrAMediciones";
 import { DatosDePregunta } from "./editorGrafico/DatosDePregunta";
 import type { GraficadorRef } from "../../../api/graficos";
@@ -173,7 +174,9 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   const padronPropio = (valor.graficador === "p_dumbbell" && args.estilo === "resumen") || llevaPadronPublicos(valor.graficador, args);
   // Los grupos se incluyen o excluyen en su lista, junto a la variable que divide (InterruptoresDeGrupos): no van dos veces.
   const conInterruptoresDeGrupos = (esMulti && bloquesDe(args).some((b) => tipoDeBloque(b) === "grupo")) || conDetalle(valor.graficador) && [...ARGS_CRUCE].some((a) => typeof args[a] === "string" && !!args[a] && (meta?.args ?? []).some((m) => m.name === a));
-  const delEditor = (name: string) => seEligeEnLaComparacion(valor.graficador, name) || (name === "excluir_grupos" && conInterruptoresDeGrupos) || (esMulti && DEL_EDITOR_MULTI.has(name)) || (cifra && name !== "var") || (citas && name === "citas_aprobadas") ||
+  // Los públicos de "Resultado por medición" van con interruptores (PublicosPorMedicion), no como texto.
+  const porMedicion = valor.graficador === "p_sintesis_anios";
+  const delEditor = (name: string) => (porMedicion && name === "publicos") || seEligeEnLaComparacion(valor.graficador, name) || (name === "excluir_grupos" && conInterruptoresDeGrupos) || (esMulti && DEL_EDITOR_MULTI.has(name)) || (cifra && name !== "var") || (citas && name === "citas_aprobadas") ||
     (padronPropio && (name === "universos" || name === "bases" || name === "metas" || name === "extras")) ||
     (radarPublicos || serie) && (name === "vars" || name === "orden_periodos" || (name === "corte" && conCasillas));
   const formaRadar = radarPublicos ? formaEfectivaRadar({ forma: args.forma, fallback_pocos: args.fallback_pocos, tabla: args.tabla, nCriterios: criteriosDelRadar(args) }).forma : "radar";
@@ -409,7 +412,8 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
           {camposLista.map((c) => <div key={c.arg.name} className="pulso-mesa-campos">{filaDe(c)}</div>)}
           {cifra && <CifraGrafico args={args} variable={conPregunta} scope={scope} onCambio={set} />}
           {citas && <CitasAprobadas args={args} variable={conPregunta} onCambio={set} />}
-          {valor.graficador === "p_sintesis_anios" && <IrAMediciones />}
+          {porMedicion && <PublicosPorMedicion args={args} onCambio={set} />}
+          {porMedicion && <IrAMediciones />}
           {!esMulti && filtro}
         </EnZona>
       </GrupoFijo>

@@ -1,4 +1,5 @@
 // Elegir las preguntas que se comparan: las de opción única y múltiple de la base actual que todavía no están.
+// Una múltiple se agrega otra vez mientras le queden respuestas sin comparar.
 
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +12,7 @@ import { paraBuscar } from "../../../../lib/busqueda";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { ListPlus } from "../../../../vendor/lucide-react";
 import { PANEL_PREGUNTAS_COMPARADAS } from "../../panelesGraficos";
-import { conPreguntas } from "./modeloMediciones";
+import { conPreguntas, sePuedeAgregar } from "./modeloMediciones";
 
 export function PreguntasComparadasDialog({ vista, cambiar, onAgregadas }: {
   vista: VistaMediciones; cambiar: (f: (m: Mediciones) => Mediciones) => Promise<boolean>; onAgregadas: (id: string) => void;
@@ -22,7 +23,7 @@ export function PreguntasComparadasDialog({ vista, cambiar, onAgregadas }: {
   const [guardando, setGuardando] = useState(false);
   useEffect(() => { if (!panel.abierto) { setBusca(""); setElegidas([]); } }, [panel.abierto]);
 
-  const libres = useMemo(() => vista.candidatas.filter((c) => !vista.preguntas.some((q) => q.variable === c.variable)), [vista]);
+  const libres = useMemo(() => vista.candidatas.filter((c) => sePuedeAgregar(c, vista.preguntas)), [vista]);
   const visibles = libres.filter((c) => paraBuscar(`${c.rotulo} ${c.variable}`).includes(paraBuscar(busca)));
   const n = elegidas.length;
 

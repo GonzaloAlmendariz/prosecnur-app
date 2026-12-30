@@ -86,7 +86,7 @@
     no_conviene = "Si la pregunta o sus respuestas cambiaron de una medición a otra."),
   p_sintesis_anios = c(
     responde = "¿Cómo cambió el resultado de cada público desde las mediciones anteriores?",
-    compara = "La misma pregunta en la medición actual y en las anteriores, en cada público. Con un solo público, varias preguntas.",
+    compara = "La misma pregunta en la medición actual y en las anteriores, en cada público. Con un solo público, varias preguntas o varias respuestas de una pregunta múltiple.",
     medida = "Porcentaje de las personas de cada medición que eligió las respuestas que se suman.",
     no_conviene = "Si la pregunta o sus respuestas cambiaron de una medición a otra."),
   p_opciones_publico = c(
