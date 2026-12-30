@@ -137,7 +137,7 @@
   partidas <- names(conteo)[conteo >= 2L]
 
   filas <- list(); hechas <- character(0)
-  fila <- function(op, m) list(Opciones = op, n = n_de(m), n_casos = casos_de(m))
+  fila <- function(op, m) list(Opciones = op, n = n_de(m), n_casos = casos_de(m), quien = which(m & base))
   for (i in seq_along(codigos)) {
     if (nzchar(letra[i]) && letra[i] %in% partidas) {
       if (letra[i] %in% hechas) next
@@ -157,7 +157,10 @@
     stringsAsFactors = FALSE
   )
   out$pct <- if (N > 0) out$n / N else NA_real_
-  out[, c("Opciones", "n", "pct", "n_casos")]
+  out <- out[, c("Opciones", "n", "pct", "n_casos")]
+  # Los rótulos ya no son los del formulario: quién toca cada tema viaja con la tabla (graficos_otros_multiple.R).
+  attr(out, "marcas") <- list(filas = stats::setNames(lapply(filas, `[[`, "quien"), .multiple_rotulos(vapply(filas, `[[`, "", "Opciones"))), w = w)
+  out
 }
 
 #' Enganche de `.render_barras_agrupadas`: con la opción encendida y sin cruce, reemplaza la tabla de frecuencias de la

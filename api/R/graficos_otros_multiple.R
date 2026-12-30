@@ -28,8 +28,12 @@
   tab <- data.frame(Opciones = names(por_codigo), stringsAsFactors = FALSE)
   if (con_madre) tab <- .map_from_attr_labels(tab, var, data)
   tab <- .map_to_labels(tab, var, orders_list)
-  list(filas = stats::setNames(por_codigo, .reporte_plan_clean_other_label_es(.reporte_plan_clean_chr(tab$Opciones))), w = .peso_vec(data))
+  list(filas = stats::setNames(por_codigo, .multiple_rotulos(tab$Opciones)), w = .peso_vec(data))
 }
+
+#' El rótulo que dibuja el gráfico para cada opción del tabulado (`.reporte_plan_prepare_freq_options()`)
+#' @keywords internal
+.multiple_rotulos <- function(x) .reporte_plan_clean_other_label_es(.reporte_plan_clean_chr(x))
 
 #' Personas que marcaron al menos una de unas opciones: ponderadas (`n`) y en casos (`n_casos`)
 #' @keywords internal

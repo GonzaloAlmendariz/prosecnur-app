@@ -5202,7 +5202,7 @@ reporte_ppt_plan <- function(
     )
 
     tab_crudo <- tab  # N ponderado y N_casos: reporte_plan_base_casos.R
-    marcas <- .multiple_marcas(.filter_data(filtros, source = ctx_var$source), ctx_var$var, ctx_var$survey, ctx_var$orders_list)   # graficos_otros_multiple.R
+    marcas <- attr(tab, "marcas", exact = TRUE) %||% .multiple_marcas(.filter_data(filtros, source = ctx_var$source), ctx_var$var, ctx_var$survey, ctx_var$orders_list)   # graficos_otros_multiple.R
     tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), marcas), excluir_opciones)
 
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
