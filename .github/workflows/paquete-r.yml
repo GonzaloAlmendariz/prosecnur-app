@@ -51,13 +51,13 @@ jobs:
       - name: Generar el paquete
         shell: bash
         run: |
-          Rscript -e 'install.packages("openxlsx", repos = Sys.getenv("RSPM"))'
+          Rscript -e 'install.packages("openxlsx", repos = Sys.getenv("RSPM", "https://cloud.r-project.org"))'
           Rscript packaging/paquete-r/generar.R build/paquete-r/prosecnur
 
       - name: Instalar sus dependencias
         shell: bash
         run: |
-          Rscript -e 'd <- read.dcf("build/paquete-r/prosecnur/DESCRIPTION", c("Imports", "Suggests")); p <- trimws(sub("[(].*", "", unlist(strsplit(d, ",")))); p <- setdiff(p, rownames(installed.packages())); if (length(p)) install.packages(p, repos = Sys.getenv("RSPM"))'
+          Rscript -e 'd <- read.dcf("build/paquete-r/prosecnur/DESCRIPTION", c("Imports", "Suggests")); p <- trimws(sub("[(].*", "", unlist(strsplit(d, ",")))); p <- setdiff(p, rownames(installed.packages())); if (length(p)) install.packages(p, repos = Sys.getenv("RSPM", "https://cloud.r-project.org"))'
 
       - name: Comprobar el paquete
         shell: bash
