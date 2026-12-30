@@ -112,6 +112,7 @@
 .lam_lista_faltantes <- function(el, n_visibles, presets = NULL) {
   de_fabrica <- as.list(((presets %||% list())[[el$.element_type]] %||% list())$args); ov <- as.list(el$overrides)
   limite <- suppressWarnings(as.numeric(unlist(lapply(c("top_n", "max_categorias"), function(k) (ov[[k]] %||% el[[k]] %||% de_fabrica[[k]])[1]))))
+  if (identical(el$.element_type, "barras_categoricas")) limite <- c(limite, 10)   # su máximo, aunque no se escriba
   list(recortada = any(is.finite(limite) & limite > 0 & n_visibles >= limite), excluidas = .reporte_plan_excluir_cascada(de_fabrica, ov, el))
 }
 
@@ -129,6 +130,47 @@
   cats[norma(cats) %in% c(fuera, norma(op$label[suya]), norma(op$code[suya])) | (any(suya) & !norma(cats) %in% norma(c(op$label, op$code)))]
 }
 
+#' Los dos gráficos vueltos a calcular con las respuestas que muestra cualquiera de los dos
+#'
+#' Un gráfico con límite muestra sus primeras respuestas y junta el resto en "Otros" (o lo recorta). En dos públicos la que
+#' queda fuera no es la misma y la lista no tenía su valor (DCI, 2026-12-30: 12 de 13 en cada uno). Aquí los dos dejan a la vista
+#' la unión; lo que ninguno mostraba sigue en "Otros" o recortado, como lo pidió el límite.
+#' @param dibuja El que calcula un gráfico (`.render_element` del motor).
+#' @return Las dos especificaciones, o `NULL` si a una le falta el valor de alguna respuesta.
+#' @keywords internal
+.lam_lista_completar <- function(especs, els, dibuja) {
+  if (!is.function(dibuja)) return(NULL)
+  norma <- .reporte_plan_norm_option_alias; es_resto <- function(x) norma(x) %in% norma(c("Otro", "Otros"))
+  de_puntos <- vapply(els, function(e) identical(e$.element_type, "lollipop"), NA)
+  vistas <- function(es) { x <- unique(unlist(lapply(es, `[[`, "rotulos"))); x[!es_resto(x)] }
+  ver <- vistas(especs); aire <- 1L
+  for (vuelta in 1:6) {
+    limite <- length(ver) + aire
+    nuevas <- lapply(1:2, function(k) {
+      el <- els[[k]]; el$overrides <- as.list(el$overrides)
+      if (de_puntos[k]) { el$top_n <- NULL; el$overrides$top_n <- 1000L }   # sin tope: se recorta abajo a la unión
+      else {   # la categórica no pasa de 10 ni recibe cuáles dejar: la misma cuenta, en barras agrupadas
+        el$.element_type <- "barras_agrupadas"; el$max_categorias <- NULL; el$overrides$max_categorias <- limite
+        el$overrides$opciones_visibles <- unique(c(ver, unlist(el$overrides$opciones_visibles)))
+      }
+      e <- .lam_espec_de(tryCatch(dibuja(el), error = function(e) NULL))
+      if (de_puntos[k] && is.list(e)) { va <- e$rotulos %in% unlist(lapply(especs, `[[`, "rotulos")); for (campo in c("rotulos", "largos", "cifras")) e[[campo]] <- e[[campo]][va] }
+      e
+    })
+    if (!all(vapply(nuevas, function(e) is.list(e) && identical(e$tipo, "categorica"), NA))) return(NULL)
+    restos <- lapply(nuevas, function(e) e$rotulos[es_resto(e$rotulos)])
+    distintos <- all(lengths(restos) > 0L) && !setequal(restos[[1]], restos[[2]])   # uno juntó y el otro muestra su propio "Otro"
+    if (all(vistas(nuevas) %in% ver) && !distintos) {
+      # Con el límite lleno, una respuesta que falta puede estar dentro de "Otros": no es un 0 %.
+      falta <- vapply(1:2, function(k) !de_puntos[k] && length(nuevas[[k]]$rotulos) >= limite && !all(ver %in% c(nuevas[[k]]$rotulos, nuevas[[k]]$ceros)), NA)
+      return(if (!any(falta)) nuevas)
+    }
+    if (distintos) aire <- aire + 1L
+    ver <- unique(c(ver, vistas(nuevas)))
+  }
+  NULL
+}
+
 #' ¿Una lámina de dos gráficos va en una sola lista? Devuelve su especificación o `NULL`
 #' @keywords internal
 .lam_lista_publicos_de <- function(ps, els, slide, titulo_de_var, env, n = NULL, presets = NULL) {
@@ -142,7 +184,9 @@
   ofrecidas <- if (listas[1] != listas[2]) .lam_lista_ofrecidas(els, env)
   norma <- .reporte_plan_norm_option_alias
   # Con listas distintas, un código escrito como rótulo puede ser otra respuesta en la otra base: se cruzan solo los rótulos.
-  if (!is.null(ofrecidas) && !(.lam_lista_misma_pregunta(els, ofrecidas) && all(vapply(1:2, function(k) sum(norma(especs[[k]]$rotulos) %in% ofrecidas[[k]]) >= 2L, TRUE))) || length(intersect(especs[[1]]$rotulos, especs[[2]]$rotulos)) < 2L) return(NULL)
+  if (!is.null(ofrecidas) && !(.lam_lista_misma_pregunta(els, ofrecidas) && all(vapply(1:2, function(k) sum(norma(especs[[k]]$rotulos) %in% ofrecidas[[k]]) >= 2L, TRUE)))) return(NULL)
+  falta <- Map(function(e, x) .lam_lista_faltantes(e, length(x$rotulos), presets), els, especs); recorte <- any(vapply(falta, `[[`, NA, "recortada"))
+  if (!recorte && length(intersect(especs[[1]]$rotulos, especs[[2]]$rotulos)) < 2L) return(NULL)
   nombres <- trimws(vapply(.lam_mixta_encabezados(especs, els, titulo_de_var)$preguntas, function(x) as.character(x %||% "")[1], ""))
   repetidos <- any(!nzchar(nombres)) || identical(tolower(nombres[1]), tolower(nombres[2]))
   grupos <- if (repetidos) .lam_lista_nombres_de_filtro(els, env)   # la misma pregunta en dos grupos: los distingue su filtro
@@ -153,9 +197,11 @@
     if (any(!nzchar(nombres)) || nombres[1] == nombres[2]) return(NULL)
   }
   casos <- if (length(n) == 2L) n else vapply(especs, .espec_n_base, 0)
-  falta <- Map(function(e, x) .lam_lista_faltantes(e, length(x$rotulos), presets), els, especs)
-  # Con "las primeras 3" en cada gráfico, la respuesta que solo está en uno tuvo casos en el otro: van en dos gráficos.
-  if (any(vapply(falta, `[[`, NA, "recortada")) && !setequal(especs[[1]]$rotulos, especs[[2]]$rotulos)) return(NULL)
+  # Con "las primeras 3" en cada gráfico, la respuesta que solo está en uno tuvo casos en el otro: se calcula su valor.
+  if (recorte && !setequal(especs[[1]]$rotulos, especs[[2]]$rotulos)) {
+    guia <- especs[[1]]; especs <- .lam_lista_completar(especs, els, get0(".render_element", envir = env, mode = "function")); if (is.null(especs)) return(NULL)
+    for (campo in c("rotulo_niveles", "pista", "referencia", "resaltar_diferencias")) especs[[1]][[campo]] <- guia[[campo]]
+  }
   cats <- unique(unlist(lapply(especs, `[[`, "rotulos")))
   ocultas <- Map(function(e, f) .lam_lista_ocultas(cats, f$excluidas, .lam_lista_ctx(e$var, env)), els, falta)
   # Sin opción: la ofrece el otro formulario y no el suyo.

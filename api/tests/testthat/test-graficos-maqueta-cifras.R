@@ -294,7 +294,8 @@ test_that("con las primeras respuestas de cada grupo, una que se recortó no se 
   pide <- function(...) { x <- .maq_ctx(list(titulo = "A", izquierda = g("1", "Mujeres", ...), derecha = g("2", "Hombres", ...)))
     x$data_sources$base <- data.frame(sexo = rep(c("1", "2"), each = 50L), s1 = c(rep(c("1", "2", "3", "4"), c(20, 15, 10, 5)), rep(c("1", "2", "3", "4"), c(20, 15, 5, 10))), stringsAsFactors = FALSE)
     suppressMessages(.maqueta_composicion(x))$lista }
-  expect_true(is.na(pide(top_n = 3)))   # 1, 2, 3 y 1, 2, 4: las cuatro tienen casos en los dos grupos
+  r <- pide(top_n = 3)   # 1, 2, 3 y 1, 2, 4: las cuatro tienen casos en los dos grupos
+  expect_identical(r$forma, "paneles"); v <- unlist(lapply(r$filas, `[[`, "cifras")); expect_length(v, 8L); expect_false(any(grepl("^0", v)))
   expect_identical(pide()$forma, "paneles")
   expect_identical(pide(top_n = 2)$forma, "paneles")   # las mismas dos en ambos
 })
