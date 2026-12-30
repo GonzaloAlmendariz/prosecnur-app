@@ -38,6 +38,7 @@ paths:
 - Los casos de un público van bajo su nombre como "N = 627", más chicos, en cursiva y en gris. Si la fila es baja, van al lado.
 - La llave de una pregunta filtro sale de la barra de la respuesta que abre la subpregunta. Si no se sabe a qué altura está, no se dibuja.
 - Una escala y un Sí/No van en la misma lámina si caben, cada uno con su leyenda.
+- En una pregunta de varias respuestas, juntar opciones ("Otros") cuenta a las personas que marcaron al menos una. No se suman sus porcentajes (`graficos_otros_multiple.R`).
 - Un informe con varios públicos va por pregunta, comparándolos, y no con un capítulo por público. Las barras agrupadas de nueve o más opciones quedan en una sola lámina, con la barra más delgada.
 - Lo que ya dice el título no se repite junto al gráfico. Se prueban los dos usos: pregunta como título y hallazgo en el texto, y hallazgo como título con la pregunta de subtítulo.
 

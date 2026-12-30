@@ -340,18 +340,22 @@ graficar_barras_categoricas <- function(
     keep <- seq_len(max_categorias - 1L)
     rest <- df[-keep, , drop = FALSE]
     df <- df[keep, , drop = FALSE]
-    df <- rbind(
-      df,
-      data.frame(
-        categoria = etiqueta_otros,
-        categoria_raw = etiqueta_otros,
-        valor = sum(rest$valor, na.rm = TRUE),
-        n = sum(rest$n, na.rm = TRUE),
-        n_casos = sum(rest$n_casos, na.rm = TRUE),
-        pct = sum(rest$pct, na.rm = TRUE),
-        stringsAsFactors = FALSE
-      )
+    otros <- data.frame(
+      categoria = etiqueta_otros,
+      categoria_raw = etiqueta_otros,
+      valor = sum(rest$valor, na.rm = TRUE),
+      n = sum(rest$n, na.rm = TRUE),
+      n_casos = sum(rest$n_casos, na.rm = TRUE),
+      pct = sum(rest$pct, na.rm = TRUE),
+      stringsAsFactors = FALSE
     )
+    resto_multiple <- attr(data, "resto_multiple", exact = TRUE)   # personas que marcaron alguna: graficos_otros_multiple.R
+    if (is.function(resto_multiple)) {
+      juntas <- resto_multiple(rest$categoria_raw)
+      otros$n <- juntas$n; otros$n_casos <- juntas$n_casos; otros$pct <- juntas$pct
+      otros$valor <- if (identical(var_valor, var_pct)) juntas$pct else juntas$n
+    }
+    df <- rbind(df, otros)
   }
 
   if (all(!is.finite(df$pct)) && sum(df$valor, na.rm = TRUE) > 0) {
