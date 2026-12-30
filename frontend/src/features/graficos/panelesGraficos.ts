@@ -137,6 +137,11 @@ export const PANEL_DATOS_INFORME: PanelDeclarado = {
   clase: "dialogo",
 };
 
+/** Mediciones anteriores (ADR 0171), en la pestaña Informe: elegir preguntas, agregar una medición y pegar una tabla. */
+export const PANEL_PREGUNTAS_COMPARADAS: PanelDeclarado = { id: "preguntas-comparadas", label: "Agregar preguntas que se comparan", clase: "dialogo" };
+export const PANEL_AGREGAR_MEDICION: PanelDeclarado = { id: "agregar-medicion", label: "Agregar una medición", clase: "dialogo" };
+export const PANEL_PEGAR_MEDICIONES: PanelDeclarado = { id: "pegar-mediciones", label: "Pegar mediciones desde Excel", clase: "dialogo" };
+
 /** Explicación del alcance del informe ("Un informe conjunto (N bases)") en la cabecera de Gráficos: popover. */
 export const PANEL_ALCANCE_INFORME: PanelDeclarado = {
   id: "alcance-informe",
@@ -163,6 +168,9 @@ export const PANELES_GRAFICOS = [
   PANEL_DIFERENCIAS_LAMINA,
   PANEL_DIFERENCIAS_INFORME,
   PANEL_DATOS_INFORME,
+  PANEL_PREGUNTAS_COMPARADAS,
+  PANEL_AGREGAR_MEDICION,
+  PANEL_PEGAR_MEDICIONES,
   PANEL_REPETIR_LAMINA,
   PANEL_ALCANCE_INFORME,
 ] as const satisfies readonly PanelDeclarado[];

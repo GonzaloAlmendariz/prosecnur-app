@@ -9,6 +9,7 @@ const CALOR = ["p_sintesis_calor"];
 const PREMISAS = ["p_sintesis_premisas"];
 const COLUMNAS = ["p_sintesis_columnas"];
 const DIFERENCIAS = ["p_dumbbell"];
+const MEDICIONES = ["p_sintesis_anios"];
 const TODOS = [...CALOR, ...PREMISAS, ...COLUMNAS, ...DIFERENCIAS];
 
 /** Con una variable de grupo se comparan grupos y no públicos: el rótulo lo dice. */
@@ -16,6 +17,9 @@ const conGrupos = (rotulo: string): Pick<Entrada, "rotulo" | "textosEn"> => {
   const enGrupos = rotulo.replace("los dos públicos", "los dos grupos").replace("los públicos", "los grupos").replace("Públicos", "Grupos").replace("cada público", "cada grupo").replace("Público", "Grupo");
   return { rotulo, textosEn: Object.fromEntries(TODOS.map((g) => [g, (v: Valores) => ({ rotulo: typeof v.cruce === "string" && v.cruce ? enGrupos : rotulo })])) };
 };
+
+const pocos = conGrupos("Públicos con pocos casos");
+const conPocos = { ...pocos, textosEn: { ...pocos.textosEn, p_sintesis_anios: () => ({ rotulo: "Mediciones con pocos casos" }) } };
 
 type Valores = Readonly<Record<string, unknown>>;
 const propia = (v: Valores) => v.paleta_calor === "propia";
@@ -48,8 +52,8 @@ export const CAMPOS_COMPARACION: Readonly<Record<string, Entrada>> = {
   nombres_publicos: { ...conGrupos("Nombre de cada público"), control: "textos_publico", soloEn: TODOS },
   familias: { ...conGrupos("Encabezado sobre los públicos"), control: "textos_publico", placeholder: "Sin encabezado", soloEn: CALOR },
   casos_publico: { ...conGrupos("Casos de cada público"), soloEn: TODOS, porGraficador: { p_dumbbell: { cuando: enBarras } } },
-  pocos_casos: { ...conGrupos("Públicos con pocos casos"), soloEn: [...CALOR, ...PREMISAS, ...DIFERENCIAS] },
-  casos_minimos: { rotulo: "Casos mínimos", placeholder: "Regla del estudio", soloEn: [...CALOR, ...PREMISAS, ...DIFERENCIAS], cuando: aparta },
+  pocos_casos: { ...conPocos, soloEn: [...CALOR, ...PREMISAS, ...DIFERENCIAS, ...MEDICIONES] },
+  casos_minimos: { rotulo: "Casos mínimos", placeholder: "Regla del estudio", soloEn: [...CALOR, ...PREMISAS, ...DIFERENCIAS, ...MEDICIONES], cuando: aparta },
   // La diferencia
   columna_diferencia: { rotulo: "Columna de diferencia", soloEn: CALOR },
   titulo_diferencia: {

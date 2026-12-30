@@ -353,7 +353,7 @@
     (cr_panorama <- uno("Los estudiantes valoran más; los docentes concentran las preguntas bajas", Q_COMP,
         .cr_g("p_panorama", vars = c("estudiantes$*", "docentes$*", "egresados$*"), corte = "3,4"),
         "Panorama de públicos", "quieres ver todas las preguntas de cada público de un vistazo, con su mediana (ADR 0134)")),
-    # Síntesis (decisión D3 del revamp de Gráficos): cuatro formas de patrones entre preguntas y públicos.
+    # Síntesis (decisión D3 del revamp de Gráficos): patrones entre preguntas y públicos (la quinta, ADR 0171).
     uno("Competencias ordenadas por acuerdo en cada público", Q_COMP,
         .cr_g("p_sintesis_premisas", vars = comp_de(c("estudiantes", "docentes")), corte = "3,4"),
         "Síntesis: premisas ordenadas", "quieres ver todas las preguntas de escala ordenadas por su indicador"),
@@ -374,6 +374,9 @@
         .cr_g("p_sintesis_pendiente", vars = comp_de("estudiantes"), corte = "3,4",
               anterior = list(comp_1 = 70, comp_2 = 65, comp_3 = 60, comp_4 = 58, comp_5 = 52, comp_6 = 61), etiqueta_anterior = "2024", etiqueta_actual = "2026"),
         "Síntesis: pendiente entre mediciones", "tienes las cifras de la medición anterior y quieres mostrar el cambio"),
+    uno("Acuerdo con la primera competencia por medición", Q_COMP,
+        .cr_g("p_sintesis_anios", vars = pub("comp_1", c("estudiantes", "docentes", "egresados")), corte = "3,4"),
+        "Síntesis: resultado por medición", "la misma pregunta se hizo en varias mediciones y sus cifras están en Informe, Mediciones anteriores"),
     # ADR 0135: las láminas de resumen de fortalezas y de cobertura (el padrón y la meta los confirma el analista).
     uno("Lo más alto y lo más bajo para los estudiantes", NULL,
         .cr_g("p_fortalezas", vars = "estudiantes$*", corte = "3,4", n = 3),

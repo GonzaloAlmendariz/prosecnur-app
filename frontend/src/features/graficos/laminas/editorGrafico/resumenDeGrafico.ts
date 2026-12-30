@@ -36,6 +36,7 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
     case "puntos": return de(d.filas.length, "fila", "filas");
     case "paneles": if (d.vertical) return `${respuestas(d.filas.length)}, ${de(d.columnas.length, "panel", "paneles")}`; return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
     case "pendiente": return `${de(d.filas.length, "línea", "líneas")}, ${de(d.mediciones.length, "medición", "mediciones")}`;
+    case "anios": return `${de(d.paneles.length, "panel", "paneles")}, ${de(d.mediciones.length, "medición", "mediciones")}`;
     default: return null;
   }
 }

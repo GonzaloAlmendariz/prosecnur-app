@@ -410,10 +410,15 @@ p_sintesis_pendiente <- function(vars,
   el$vars <- .refs_con_su_base(el$vars, sources)
   bases <- .sintesis_bases_de_refs(el$vars)
   datos <- NULL
-  if (!con_anterior && length(bases) == 1L && !is.null(.informe_vigente()$medicion_anterior)) {
-    # G8: las cifras escritas de la medición anterior del informe, para las preguntas de este gráfico.
-    datos <- .sintesis_datos(el, sources, por_variable = FALSE, decimales = .sintesis_decimales(el, preset_args, "pendiente"))
-    ant <- .informe_anterior_para(datos$item)
+  informe <- .informe_vigente()
+  if (!con_anterior && length(bases) == 1L && (!is.null(informe$medicion_anterior) || length(informe$mediciones$anteriores))) {
+    # G8: las cifras de la medición anterior del informe, para las preguntas de este gráfico. Las escritas antes del ADR 0171
+    # siguen valiendo; si no hay, van las de la última medición anterior de esa base (graficos_mediciones.R).
+    dec <- .sintesis_decimales(el, preset_args, "pendiente")
+    datos <- .sintesis_datos(el, sources, por_variable = FALSE, decimales = dec)
+    ant <- if (!is.null(informe$medicion_anterior)) .informe_anterior_para(datos$item) else
+      .med_ultima_de(as.character(datos$item), bases[1], el$corte, sources, informe, dec)
+    if (is.null(ant)) .sintesis_validar_mediciones(bases, FALSE)
     el$anterior <- ant$cifras
     el$etiqueta_anterior <- el$etiqueta_anterior %||% ant$rotulo
     con_anterior <- TRUE

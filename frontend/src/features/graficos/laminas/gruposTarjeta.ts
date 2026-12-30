@@ -77,6 +77,7 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
+  espacios_vacios: DETALLE, casos_medicion: DETALLE, rotulo_panel: DETALLE, nota_mediciones: DETALLE, texto_nota_mediciones: DETALLE, texto_sin_dato: DETALLE, texto_no_compara: DETALLE,
   maximo: DETALLE, encabezado_filas: DETALLE, encabezado_casos: DETALLE, leyenda: DETALLE, nota_opciones: DETALLE,
   encabezados: DETALLE, titulo_total: DETALLE, titulo_suma: DETALLE, rotulo_varios: DETALLE, rotulo_resto: DETALLE,
   // Comparación entre grupos (comparacion/camposComparacion.ts)
@@ -101,6 +102,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "valores_decimales", "decimales_promedio", "mostrar_brecha", "invertir_barras",
   "rotulo_niveles", "direccion_barras", "resaltar_diferencias", "mostrar_encabezado_barras", "encabezado_barras", "encabezado_primero", "encabezado_total", "rotulo_otro_lugar", "rotulo_sin_ubicar", "mostrar_total",
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
+  "espacios_vacios", "casos_medicion", "rotulo_panel", "nota_mediciones", "texto_nota_mediciones", "texto_sin_dato", "texto_no_compara",
   "maximo", "encabezado_filas", "encabezado_casos", "leyenda", "titulo_leyenda", "nota_opciones", "rotulo_total", "encabezados", "titulo_total", "titulo_suma",
   "rotulo_varios", "rotulo_resto",
   "mostrar_cifras", "mostrar_corte", "neutras_etiquetas", "mostrar_extremos", "secciones", "nota_grafico", "texto_nota",

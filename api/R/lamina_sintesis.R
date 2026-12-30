@@ -90,6 +90,7 @@
     columnas = .lam_columnas_geom(espec, titulo, sub),
     puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, h_max = 0.8, w_resto = 6, aire = 0.3),
     pendiente = .lam_sint_pendiente_geom(espec),
+    anios = .lam_anios_geom(espec),   # ADR 0171 (lamina_mediciones.R)
     NULL)
 }
 
@@ -149,7 +150,8 @@
     lz <- .lam_lienzo()
     switch(forma, premisas = .lam_sint_premisas(lz, espec, ge), calor = .cgr_calor_dibujar(lz, espec, ge),
            columnas = .lam_columnas_dibujar(lz, espec, ge),
-           puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge))
+           puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge),
+            anios = .lam_sint_anios(lz, espec, ge))
     doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:sintesis_", forma))
     doc <- .lam_pie(doc, .lam_unir_base(base, .lam_sintesis_nota(espec)), if (is.null(folio)) NULL else folio + k - 1L)
     doc <- por_lamina(doc)
@@ -161,7 +163,8 @@
 #' @keywords internal
 .lam_sintesis_nota <- function(espec) {
   forma <- sub("^sintesis_", "", espec$tipo)
-  switch(forma, calor = .cgr_calor_nota(espec), columnas = .cgr_nota(espec$opciones %||% list(), espec$nota),
+  switch(forma, anios = .lam_unir_base(.sintesis_nota(espec$indicador, data.frame(), NULL), espec$pie_mediciones),
+         calor = .cgr_calor_nota(espec), columnas = .cgr_nota(espec$opciones %||% list(), espec$nota),
          premisas = .lam_sint_premisas_nota(espec), .sintesis_nota(espec$indicador, espec$vacios %||% data.frame(), NULL, tipo = if (identical(forma, "puntos")) "puntos_grupo" else "cifras"))
 }
 

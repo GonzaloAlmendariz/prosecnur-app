@@ -96,7 +96,7 @@ test_that("los 48 graficadores del registro resuelven, ninguno se salta", {
   # graficador_cobertura.R): por eso NO entran en .deriva_sin_renderer. ADR 0137: + p_heatmap_cruce; salen
   # la tabla de letras entre públicos y los cinco de dimensiones (37 - 6 = 31). F3.4: + p_barras_indicadores (32), p_tabla_indicadores (33) y p_cuadrantes_indicadores (34). + p_ranking (35), con graficar_ranking.
   gs <- .graficos_registry_payload()$graficadores
-  expect_length(gs, 48L)   # + las cinco de Síntesis (D3), cada una con su graficar_sintesis_*
+  expect_length(gs, 49L)   # + las seis de Síntesis (D3 y ADR 0171), cada una con su graficar_sintesis_*
   for (nm in c("p_panorama", "p_fortalezas", "p_cobertura")) {
     expect_true(nm %in% vapply(gs, function(g) g$name, character(1)), info = nm)
     expect_true(is.function(.deriva_renderer(nm)), info = sprintf("%s debería tener su graficar_* nativo", nm))

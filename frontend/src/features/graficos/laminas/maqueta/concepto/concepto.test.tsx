@@ -41,6 +41,7 @@ const CRUDOS: Record<string, unknown> = {
   rango: { forma: "rango", eje: [0, 30], filas: [{ rotulo: "Hombre", lo: 2, hi: 28, q1: 8, q3: 20, centro: 14, cifra: "14" }] },
   barrasPunto: { ...barras(6), punto: true },
   paneles: { forma: "paneles", columnas: ["Estudiantes", "Docentes", "Egresados"], filas: Array.from({ length: 9 }, (_, i) => ({ rotulo: `La formación desarrolla la competencia ${i + 1}`, v: [0.87, 0.9, null], cifras: ["87%", "90%", ""] })) },
+  anios: { forma: "anios", mediciones: ["2022", "2023", "2024", "2025", "2026"], color: "#081F5C", color_anterior: "#B5BCCE", paneles: ["Estudiantes", "Docentes", "Egresados", "Administrativos"].map((rotulo) => ({ rotulo, casos: "N = 210", v: [0.6, null, 0.7, 1, 0.8], cifras: ["60%", "No se compara", "70%", "100%", "80%"], actual: [false, false, false, false, true] })) },
   pendiente: { forma: "pendiente", mediciones: ["2021", "2026"], color: "#081F5C", filas: [{ rotulo: "Trato del personal administrativo", v: [0.5, 0.62], cifras: ["50%", "62%"] }, { rotulo: "Claridad de la información", v: [0.5, 0.61], cifras: ["50%", "61%"] }, { rotulo: "Tiempo de atención", v: [null, 0.4], cifras: ["", "40%"] }] },
   puntos: { forma: "puntos", eje: [30, 100], referencia: 60, encabezado: "Mediana", encabezado_detalle: "Bajo 60%", filas: ["Estudiantes", "Docentes"].map((rotulo) => ({ rotulo, color: "#2A9D8F", v: Array.from({ length: 21 }, (_, i) => 55 + (i * 7) % 30), centro: 70, cifra: "70%", detalle: "3 de 21" })) },
   lineasNivel: { forma: "partes", apiladas: true, partes: [{ titulo: "Total", dibujo: { forma: "escala", categorias, caja: "De acuerdo", filas: [filaEscala("")] } }, { titulo: "Según ciclo", dibujo: { forma: "serie", periodos: ["Quinto", "Sexto", "Séptimo"], eje: [0, 90], eje_fijo: true, series: [{ rotulo: "De acuerdo", color: "#081F5C", v: [81, 78, 74], cifras: ["81%", "78%", "74%"] }] } }] },
@@ -140,6 +141,25 @@ describe("escena conceptual", () => {
     expect(p).toEqual(expect.arrayContaining(["40%", "37%", "34%", "31%", "28%", "25%", "y 3 opciones más"]));
     expect(p).not.toContain("22%");
     expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.escala))))).toContain("y 2 filas más");
+  });
+
+  it("los casos de cada medición van bajo su columna cuando el gráfico los pide", () => {
+    const crudo = { forma: "anios", color: "#081F5C", color_anterior: "#B5BCCE", paneles: [{ rotulo: "Docentes", casos: "", v: [0.6, 0.7], cifras: ["60%", "70%"], actual: [false, true], casos_medicion: ["N = 290", "N = 96"] }], mediciones: ["2025", "2026"] };
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo(crudo))))).toEqual(expect.arrayContaining(["N = 290", "N = 96"]));
+  });
+  it("la columna con pocos casos toma el gris del motor solo si el gráfico la marca", () => {
+    const crudo = (gris: string[]) => ({ forma: "anios", color: "#081F5C", color_anterior: "#B5BCCE", mediciones: ["2025", "2026"], paneles: [{ rotulo: "Docentes", casos: "", v: [0.6, 0.7], cifras: ["60%", "70%"], actual: [false, true], gris, casos_medicion: [] }] });
+    const colores = (gris: string[]) => escenaConcepto(entrada(normalizarDibujo(crudo(gris)))).flatMap((x) => (x.tipo === "datos" ? x.rects.map((r) => r.color) : []));
+    expect(colores(["", "#8A93A8"])).toEqual(["#B5BCCE", "#8A93A8"]);
+    expect(colores(["", ""])).toEqual(["#B5BCCE", "#081F5C"]);
+  });
+  it("el resultado por año muestra todas las mediciones de cada público y solo la actual en el color principal", () => {
+    const e = escenaConcepto(entrada(normalizarDibujo(CRUDOS.anios)));
+    const p = textos(e);
+    for (const a of ["2022", "2023", "2024", "2025", "2026"]) expect(p.filter((x) => x.texto === a), a).toHaveLength(4);
+    const colores = e.flatMap((x) => (x.tipo === "datos" ? x.rects.map((r) => r.color) : []));
+    expect(colores.filter((k) => k === "#081F5C")).toHaveLength(4);
+    expect(colores.filter((k) => k === "#B5BCCE")).toHaveLength(12);
   });
 
   it("una barra que no llega al 100 % escribe sus cifras y su total, y el resto no va en la leyenda", () => {

@@ -460,6 +460,24 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
+  // Síntesis, resultado por año: un panel por público con las mediciones anteriores en claro y la actual en azul.
+  p_sintesis_anios: () => {
+    const paneles: ReadonlyArray<readonly number[]> = [[40, 46, 54], [30, 38, 34], [48, 42, 50]];
+    return (
+      <>
+        {paneles.map((alturas, p) => {
+          const x = 10 + p * 48;
+          return (
+            <g key={x}>
+              <Rotulo x={x} y={12} w={26} />
+              {alturas.map((h, i) => <Barra key={i} x={x + i * 13} y={84 - h} w={11} h={h} t={i === 2 ? "p" : "a"} />)}
+              <Trazo d={`M${x} 84H${x + 37}`} ancho={1} t="n" />
+            </g>
+          );
+        })}
+      </>
+    );
+  },
   // Fortalezas y alertas (ADR 0135): dos columnas de barras con su rótulo, las más altas y las más bajas.
   p_fortalezas: () => {
     const altas = [62, 54, 48, 42];

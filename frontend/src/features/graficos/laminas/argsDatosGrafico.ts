@@ -110,6 +110,7 @@ export const GRAFICADORES_NO_NATIVOS: ReadonlySet<string> = new Set<string>([
 ]);
 const TABLA = ["p_tabla"];
 const SINTESIS = ["p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente"];
+const ANIOS = ["p_sintesis_anios"];
 /** Los gráficos por público y por opción (graficos_nuevos_plan.R). */
 const POR_PUBLICO = ["p_opciones_publico", "p_tipos_respuesta", "p_puestos"];
 const DE_UNA_PREGUNTA = ["p_opciones_tipo", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas"];
@@ -394,8 +395,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   segmentos_total: {
     rotulo: "Partes del total", ayuda: "Vacío, la franja se arma sola.", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba",
   },
-  corte: { rotulo: "Corte", excepto: ["p_dumbbell"] },
-  corte_etiqueta: { rotulo: "Rótulo del corte" },
+  corte: { rotulo: "Corte", excepto: ["p_dumbbell"], textosEn: { p_sintesis_anios: () => ({ rotulo: "Respuestas que suman" }) } },
+  corte_etiqueta: { rotulo: "Rótulo del corte", textosEn: { p_sintesis_anios: () => ({ rotulo: "Nombre de la suma en el pie" }) } },
   // ADR 0134: la composición del resumen ejecutivo; el padrón sólo lo escribe el contraste con tabla de base.
   // En el ranking de una pregunta de ordenamiento `estilo` es la lectura (graficador_ranking.R), no el del resumen.
   estilo: {
@@ -458,6 +459,14 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   orden_por: { rotulo: "Público que ordena", soloEn: ["p_sintesis_premisas"], textosEn: { p_sintesis_premisas: (v) => ({ rotulo: v.cruce ? "Grupo que ordena" : "Público que ordena" }) }, cuando: (v) => v.orden !== "declarado" },
   etiqueta_anterior: { rotulo: "Nombre de la medición anterior", control: "texto", soloEn: ["p_sintesis_pendiente"] },
   etiqueta_actual: { rotulo: "Nombre de la medición actual", control: "texto", soloEn: ["p_sintesis_pendiente"] },
+  // Resultado por medición (ADR 0171): qué se escribe donde no hay columna, los casos y la nota del pie.
+  espacios_vacios: { rotulo: "Espacio de las mediciones sin cifra", soloEn: ANIOS },
+  texto_sin_dato: { rotulo: "Texto donde falta la cifra", placeholder: "Sin dato", control: "texto", soloEn: ANIOS, cuando: (v) => v.espacios_vacios !== false },
+  texto_no_compara: { rotulo: "Texto donde no se compara", placeholder: "No se compara", control: "texto", soloEn: ANIOS, cuando: (v) => v.espacios_vacios !== false },
+  casos_medicion: { rotulo: "Casos de cada medición", soloEn: ANIOS },
+  rotulo_panel: { rotulo: "Encabezado con un solo público", placeholder: "Nombre del público", control: "texto", soloEn: ANIOS },
+  nota_mediciones: { rotulo: "Nota sobre las mediciones en el pie", soloEn: ANIOS },
+  texto_nota_mediciones: { rotulo: "Texto de la nota", placeholder: "Casos y causa registrada", control: "texto", soloEn: ANIOS, cuando: (v) => v.nota_mediciones !== false },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
   // D4 (ronda 19): con las filas a la vista en Datos, el separador se pone entre ellas; el número queda para cuando no se
   // ven (`base$*`, la regla) y mientras guarde una sola posición.

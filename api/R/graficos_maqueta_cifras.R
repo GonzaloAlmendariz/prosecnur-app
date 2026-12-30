@@ -23,6 +23,7 @@
 #   brecha       grupos [{rotulo, color}], filas [{rotulo, v, cifras, diferencia}], eje, encabezado
 #   serie        periodos, series [{rotulo, color, v, cifras, diferencia}], eje, eje_fijo
 #   paneles      columnas, colores?, casos?, filas [{rotulo, v, cifras, tenue}]: una columna de barras por público
+#   anios        mediciones, color, color_anterior, paneles [{rotulo, casos, v, cifras, actual}]: columnas por medición
 #   pendiente    mediciones (dos), filas [{rotulo, v, cifras}], color
 #   puntos       filas [{rotulo, color, v, centro, cifra, detalle}], eje, referencia, encabezado, encabezado_detalle
 #   radar        ejes, grupos [{rotulo, color, v, cifras}], lo, hi
@@ -358,6 +359,7 @@
   list(forma = "partes", apiladas = TRUE, partes = lapply(b, function(k) list(titulo = .mq_t(k$titulo %||% ""), dibujo = .mq_escala(k$espec))))
 }
 .mq_sintesis <- function(e, el = NULL) {
+  if (identical(e$tipo, "sintesis_anios")) return(.mq_anios(e))
   if (identical(e$tipo, "sintesis_columnas")) {   # las respuestas en filas y los públicos en paneles
     op <- e$opciones %||% list(); con_box <- isTRUE(.cgr_valor(op, "mostrar_corte")) && !is.null(e$box); ex <- .lam_columnas_extremos(e)
     return(list(forma = "paneles", vertical = TRUE, resumen = .mq_l(if (con_box) .mq_t(paste(e$box$rotulo, e$box$cifras)) else ""), color_resumen = if (con_box) unname(e$box$color) else NA_character_,
@@ -386,6 +388,19 @@
       list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), filas_de = "preguntas", dentro = .lam_cifra_va_dentro(),
            colores = if (length(unique(r$colores)) > 1L || !identical(toupper(unname(r$colores[1])), toupper(.std_color("azul")))) .mq_l(unname(r$colores)), filas = filas())
     })
+}
+
+#' Resultado por medición: los mismos paneles y colores de la lámina
+#' @keywords internal
+.mq_anios <- function(e) {
+  d <- e$celdas
+  list(forma = "anios", mediciones = .mq_l(.mq_t(e$items)), color = unname(e$colores[["actual"]]), color_anterior = unname(e$colores[["anterior"]]),
+       paneles = lapply(seq_along(e$publicos), function(j) {
+         k <- match(e$items, ifelse(d$publico == e$publicos[j], as.character(d$item), NA_character_))
+         list(rotulo = .mq_t((e$nombres %||% e$publicos)[j]), casos = if (isTRUE(e$casos_medicion) || !any(nzchar(e$nombres %||% e$publicos))) "" else .mq_t(e$casos[j]), v = .mq_l(.mq_n(d$valor[k] / 100)),
+              cifras = .mq_l(.mq_t(d$texto[k])), actual = .mq_l(d$actual[k] %in% TRUE), gris = .mq_l(ifelse(d$poco[k] %in% TRUE, unname(e$colores[ifelse(d$actual[k] %in% TRUE, "poco_actual", "poco_anterior")]), "")),
+              casos_medicion = .mq_l(if (isTRUE(e$casos_medicion)) .mq_t(d$casos[k]) else character(0)))
+       }))
 }
 
 #' Puestos, opciones que se eligen juntas y diferencias con el total
@@ -490,8 +505,8 @@
 .maqueta_grafico <- function(ctx, g, presets) {
   r <- .maqueta_render(ctx, g, presets)
   if (!is.null(r$ausente)) return(r$ausente)
-  e <- .maqueta_espec(r$p, r$el)
-  c(.maqueta_dibujo(e, r$el), list(inicio = if (identical(ctx$slide$tipo, "p_slide_1_grafico")) .maqueta_inicio() else NA_real_, inicio_corto = .maqueta_inicio(.lam_inicio_corto()), laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(attr(r$p, "pulso_pie", exact = TRUE)), subtitulo = .mq_t(e$subtitulo)))
+  e <- .maqueta_espec(r$p, r$el); pie <- attr(r$p, "pulso_pie", exact = TRUE)
+  c(.maqueta_dibujo(e, r$el), list(inicio = if (identical(ctx$slide$tipo, "p_slide_1_grafico")) .maqueta_inicio() else NA_real_, inicio_corto = .maqueta_inicio(.lam_inicio_corto()), laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(pie), subtitulo = .mq_t(e$subtitulo)))
 }
 
 #' En cuántas láminas sale un gráfico solo, con el mismo reparto que lo compone

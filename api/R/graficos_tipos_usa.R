@@ -65,6 +65,7 @@
   p_sintesis_columnas         = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_puntos           = list(pregunta = "escala",       publicos = "varios"),
   p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios"),   # dos bases, o una con `anterior`
+  p_sintesis_anios            = list(pregunta = c("escala", "opcion_unica", "multiple"), publicos = "uno_o_varios"),   # ADR 0171
   p_opciones_publico          = list(pregunta = c("multiple", "opcion_unica"), publicos = "uno_o_varios"),
   p_opciones_tipo             = list(pregunta = c("multiple", "opcion_unica"), publicos = "uno"),
   p_tipos_respuesta           = list(pregunta = "multiple",     publicos = "uno_o_varios"),

@@ -90,6 +90,8 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/graficos/estiloInforme/SeccionCalculos.tsx": 1,
   // La tabla de variables del gráfico es un editor: cada celda es un selector con su barra y el alto sale del enunciado.
   // PulsoTable es de una línea por celda, para leer.
+  // Hoja editable (ADR 0171): cifra y casos por celda, pegado desde Excel y la medición actual fija a la derecha.
+  "features/graficos/informe/mediciones/TablaMediciones.tsx": 1,
   "features/graficos/laminas/editorGrafico/TablaVariables.tsx": 1,
   "features/graficos/laminas/selectores/MedidasEstandar.tsx": 1,
   "features/procesamiento/ProcessingSheetViewer.tsx": 1,

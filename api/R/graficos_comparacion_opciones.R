@@ -94,6 +94,7 @@
                          "escala_max", "ejes_calor", "mostrar_cifras", "familias", "leyenda_calor", "titulo_leyenda", "columna_diferencia",
                          "titulo_diferencia", "casos_publico", "nombres_publicos", "secciones", "pocos_casos", "casos_minimos", "nota_grafico", "texto_nota")
 .CGR_OPCIONES_COLUMNAS <- c("neutras_etiquetas", "mostrar_corte", "mostrar_extremos", "casos_publico", "nombres_publicos", "nota_grafico", "texto_nota")
+.CGR_OPCIONES_MEDICIONES <- c("pocos_casos", "casos_minimos")   # Resultado por medición (ADR 0171)
 
 #' Fichas del registro de las opciones pedidas, con los cambios de `...` (por ejemplo, `titulo_diferencia = list(label = "x")`)
 #' @keywords internal

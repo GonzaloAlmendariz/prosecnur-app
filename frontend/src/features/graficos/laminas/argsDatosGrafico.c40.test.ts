@@ -409,6 +409,8 @@ describe("opciones del motor que ganaron control (25-12)", () => {
       ["p_sintesis_calor", "orden"], ["p_sintesis_premisas", "orden_por"], ["p_sintesis_pendiente", "etiqueta_anterior"],
       ["p_sintesis_pendiente", "etiqueta_actual"], ["p_citas", "max_citas"], ["p_lineas_nivel", "leyenda_series"],
       ["p_mapa_distribucion", "ancho_mapa"], ["p_mapa_resultado_distrital", "rotulo"], ["p_tabla_indicadores", "decimales"],
+      ["p_sintesis_anios", "espacios_vacios"], ["p_sintesis_anios", "casos_medicion"], ["p_sintesis_anios", "nota_mediciones"],
+      ["p_sintesis_anios", "texto_nota_mediciones"], ["p_sintesis_anios", "texto_sin_dato"], ["p_sintesis_anios", "texto_no_compara"],
     ] as const) {
       expect(suelto(g, arg), `${g} ${arg}`).toHaveLength(1);
       expect(suelto("p_barras_categoricas", arg), arg).toEqual([]);

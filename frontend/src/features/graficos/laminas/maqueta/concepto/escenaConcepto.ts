@@ -3,6 +3,7 @@
 // `ConceptoRanura` la pinta y las pruebas la leen.
 
 import type { DibujoEscala, DibujoMaqueta, DibujoPartes } from "../../../../../api/graficosMaqueta";
+import { dibujarAnios } from "./dibujoAnios";
 import { dibujarBarras, dibujarBrecha, dibujarDivergente, dibujarEscala, dibujarGrupos, dibujarHistograma, dibujarRango } from "./dibujosBarras";
 import { dibujarCalor, dibujarCifra, dibujarCuadrantes, dibujarMapa, dibujarNube, dibujarRadar, dibujarSerie, dibujarTabla, dibujarTorta } from "./dibujosOtros";
 import { dibujarPaneles, dibujarPendiente, dibujarPuntos } from "./dibujosPuntos";
@@ -115,6 +116,7 @@ function dibujar(t: Trazador, d: DibujoMaqueta, c: Caja, titulo: string | null, 
     case "rango": dibujarRango(t, d, c); break;
     case "paneles": dibujarPaneles(t, d, c); break;
     case "pendiente": dibujarPendiente(t, d, c); break;
+    case "anios": dibujarAnios(t, d, c); break;
     case "puntos": dibujarPuntos(t, d, c); break;
     case "cifra": dibujarCifra(t, d, c); break;
     case "partes": partes(t, d, c); break;

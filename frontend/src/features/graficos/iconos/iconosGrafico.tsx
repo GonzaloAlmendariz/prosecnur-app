@@ -184,6 +184,20 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       <Acento><Trazo d="M5.25 18L18.75 10.5" tono="pleno" /></Acento>
     </>
   ),
+  // Síntesis: resultado por año, dos paneles con las mediciones anteriores en claro y la actual en acento.
+  p_sintesis_anios: () => (
+    <>
+      <Trazo d="M3 20.25H10.5M13.5 20.25H21" />
+      <Bloque x={3} y={9.75} w={2.25} h={10.5} />
+      <Bloque x={5.625} y={7.5} w={2.25} h={12.75} />
+      <Bloque x={13.5} y={12.75} w={2.25} h={7.5} />
+      <Bloque x={16.125} y={11.25} w={2.25} h={9} />
+      <Acento>
+        <Bloque x={8.25} y={4.5} w={2.25} h={15.75} tono="pleno" />
+        <Bloque x={18.75} y={8.25} w={2.25} h={12} tono="pleno" />
+      </Acento>
+    </>
+  ),
   // Fortalezas y alertas (ADR 0135): las más altas a la izquierda, las más bajas a la derecha; la mayor en acento.
   p_fortalezas: () => (
     <>
