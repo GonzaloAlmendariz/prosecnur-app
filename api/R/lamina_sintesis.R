@@ -86,9 +86,47 @@
     NULL)
 }
 
-#' ¿La síntesis cabe con piezas nativas?
+#' Inicio vertical de las filas: bajo el título, o en la zona de datos sin él (la consulta de si cabe). En una serie, bajo el más alto
+#' de los dos títulos, para que todas las láminas empiecen a la misma altura.
 #' @keywords internal
-.lam_sintesis_cabe <- function(espec) is.list(espec) && grepl("^sintesis_", espec$tipo %||% "") && !is.null(.lam_sint_geom(espec))
+.lam_sint_y0 <- function(espec, titulo, sub) {
+  if (is.null(titulo)) return(.std_geom("zona_datos_y0"))
+  y <- .lam_titulo_fin(titulo, sub); if (!is.null(espec$tramo)) y <- max(y, .lam_titulo_fin(.particion_titulo_cont(titulo)))
+  y + .LAM_AIRE_BAJO_TITULO_IN
+}
+
+#' Láminas de más que puede tener un mapa de calor o unas barras por público cuyas filas no caben en una
+#' @keywords internal
+.LAM_SINT_PARTES_MAX <- 6L
+
+#' Filas de cada una de las `p` láminas de una serie: seguidas y repartidas en partes iguales; la última lleva el resto
+#' @keywords internal
+.lam_sint_tramos <- function(n, p) {
+  alto <- ceiling(n / p); todos <- unname(split(seq_len(n), (seq_len(n) - 1L) %/% alto))
+  lapply(seq_along(todos), function(k) list(filas = todos[[k]], alto = alto, ultima = k == length(todos), todos = todos))
+}
+
+#' La síntesis en las láminas que necesita: `list(list(espec, ge), ...)`, o `NULL` si no cabe con piezas nativas
+#'
+#' El mapa de calor y las barras por público continúan en otra lámina cuando sus filas no caben. Todas comparten el inicio, el ancho de
+#' las columnas, el alto de la fila y la escala del color.
+#' @keywords internal
+.lam_sint_partes <- function(espec, titulo = NULL, sub = NULL) {
+  ge <- .lam_sint_geom(espec, titulo, sub) %||% if (!is.null(titulo)) .lam_sint_geom(espec)
+  if (!is.null(ge)) return(list(list(espec = espec, ge = ge)))
+  if (!espec$tipo %in% c("sintesis_calor", "sintesis_premisas")) return(NULL)
+  n <- if (identical(espec$tipo, "sintesis_calor")) length(.cgr_calor_rejilla(espec)$filas) else length(espec$items)
+  for (p in seq_len(min(.LAM_SINT_PARTES_MAX, n %/% 2L))[-1]) {
+    tramos <- .lam_sint_tramos(n, p); uno <- espec; uno$tramo <- tramos[[1]]
+    ge <- .lam_sint_geom(uno, titulo, sub); if (is.null(ge)) next
+    return(lapply(tramos, function(t) { e <- espec; e$tramo <- t; list(espec = e, ge = ge) }))
+  }
+  NULL
+}
+
+#' ¿La síntesis cabe con piezas nativas, en una lámina o en varias?
+#' @keywords internal
+.lam_sintesis_cabe <- function(espec) is.list(espec) && grepl("^sintesis_", espec$tipo %||% "") && !is.null(.lam_sint_partes(espec))
 
 #' Lámina de una síntesis
 #' @keywords internal
@@ -96,16 +134,20 @@
                                   layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
   force(folio)
   forma <- sub("^sintesis_", "", espec$tipo)
-  ge <- .lam_sint_geom(espec, titulo, sub) %||% .lam_sint_geom(espec)
-  doc <- officer::add_slide(doc, layout = layout, master = master)
-  doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
-  lz <- .lam_lienzo()
-  switch(forma, premisas = .lam_sint_premisas(lz, espec, ge), calor = .cgr_calor_dibujar(lz, espec, ge),
-         columnas = .lam_columnas_dibujar(lz, espec, ge),
-         puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge))
-  doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:sintesis_", forma))
-  doc <- .lam_pie(doc, .lam_unir_base(base, .lam_sintesis_nota(espec)), folio)
-  list(doc = por_lamina(doc), partes = 1L)
+  partes <- .lam_sint_partes(espec, titulo, sub) %||% .lam_sint_partes(espec)
+  for (k in seq_along(partes)) {
+    espec <- partes[[k]]$espec; ge <- partes[[k]]$ge
+    doc <- officer::add_slide(doc, layout = layout, master = master)
+    doc <- .lam_titulo(doc, if (k > 1L) .particion_titulo_cont(titulo) else titulo, ante = ante, sub = if (k == 1L) sub, avisar = k == 1L)
+    lz <- .lam_lienzo()
+    switch(forma, premisas = .lam_sint_premisas(lz, espec, ge), calor = .cgr_calor_dibujar(lz, espec, ge),
+           columnas = .lam_columnas_dibujar(lz, espec, ge),
+           puntos = .lam_sint_puntos(lz, espec, ge), pendiente = .lam_sint_pendiente(lz, espec, ge))
+    doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:sintesis_", forma))
+    doc <- .lam_pie(doc, .lam_unir_base(base, .lam_sintesis_nota(espec)), if (is.null(folio)) NULL else folio + k - 1L)
+    doc <- por_lamina(doc)
+  }
+  list(doc = doc, partes = length(partes))
 }
 
 #' Lo que el pie agrega a la base en una síntesis: lo escriben igual la lámina y la vista del editor

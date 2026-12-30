@@ -33,7 +33,7 @@
   medida_color = .cgr_op("Medida del color", "choice", "porcentaje",
     .cgr_ch(porcentaje = "Porcentaje", promedio_fila = "Distancia al promedio de la fila"),
     "La cifra de la celda es siempre el porcentaje. Con la distancia, el color dice cuánto se aparta del promedio simple de los públicos de esa pregunta."),
-  escala_calor = .cgr_op("Escala del color", "choice", "cien", .cgr_ch(cien = "De 0 a 100 %", datos = "Según los datos", propia = "Límites propios")),
+  escala_calor = .cgr_op("Escala del color", "choice", "datos", .cgr_ch(datos = "Según los datos", cien = "De 0 a 100 %", propia = "Límites propios")),
   escala_min = .cgr_op("Color más bajo en", "number", min = -100, max = 100, step = 5),
   escala_max = .cgr_op("Color más alto en", "number", min = -100, max = 100, step = 5),
   ejes_calor = .cgr_op("Filas del mapa", "choice", "preguntas", .cgr_ch(preguntas = "Preguntas", publicos = "Públicos o grupos")),
@@ -193,6 +193,15 @@
   if (any(fuera)) .pulso_aviso(.aviso_en_lamina(sprintf("El gráfico tiene %d filas: no se muestra %s.", n,
     paste0("\"", vapply(s[fuera], `[[`, "", "texto"), "\"", collapse = ", "))))
   s[!fuera]
+}
+
+#' Títulos entre filas de una lámina de la serie: los suyos y, si empieza a mitad de un grupo, el del grupo que continúa
+#' @param filas Filas seguidas que lleva la lámina.
+#' @keywords internal
+.cgr_secciones_tramo <- function(secciones, filas) {
+  d <- vapply(secciones, `[[`, 1L, "desde"); antes <- which(d <= filas[1])
+  usar <- c(if (length(antes)) antes[length(antes)], which(d > filas[1] & d <= filas[length(filas)]))
+  lapply(secciones[usar], function(e) list(desde = max(1L, e$desde - filas[1] + 1L), texto = e$texto))
 }
 
 #' Valor de una opción: el declarado o el de fábrica

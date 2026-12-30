@@ -200,11 +200,13 @@ graficar_sintesis_premisas <- function(data, var_publico = "publico", var_item =
     ggplot2::theme(axis.text.x = ggplot2::element_blank())
   if (length(publicos) > 1L) {
     p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$publico), nrow = 1L) +
-      ggplot2::theme(strip.text = ggplot2::element_text(colour = .std_color("azul"), face = "bold", size = 11, hjust = 0),
+      ggplot2::theme(strip.clip = "off", strip.text = ggplot2::element_text(colour = .std_color("azul"), face = "bold", size = 11, hjust = 0),
                      panel.spacing.x = grid::unit(14, "pt"))
   }
-  p <- .sintesis_ajustar_filas(p, rev(items), rot, ancho_rotulo, ancho, alto, titulo,
+  alto_filas <- if (is.null(alto)) .sintesis_alto_filas(rot[items], ancho_rotulo)
+  p <- .sintesis_ajustar_filas(p, rev(items), rot, ancho_rotulo, ancho, alto %||% alto_filas, titulo,
                                fraccion_rotulo = if (length(publicos) > 2L) 0.3 else 0.38, extra_escala = list(drop = FALSE))
+  attr(p, "alto_word_sugerido") <- alto_filas
   attr(p, "pulso_espec") <- espec
   p
 }
@@ -251,7 +253,7 @@ graficar_sintesis_calor <- function(data, var_publico = "publico", var_item = "i
   rot <- .sintesis_rotulo_de(d)
   espec <- .sintesis_espec("calor", d, items, rot, indicador, dec, list(orden = orden, opciones = opciones, claves = claves))
   p <- .cgr_calor_gg(espec, font_family, ancho_rotulo, titulo, subtitulo,
-                     .sintesis_nota_partida(nota_pie %||% .cgr_calor_nota(espec), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN)))
+                     .sintesis_nota_partida(nota_pie %||% .cgr_calor_nota(espec), .sintesis_medida(ancho, .SINTESIS_ANCHO_IN)), alto = alto, ancho = ancho)
   attr(p, "pulso_espec") <- espec
   p
 }

@@ -21,19 +21,21 @@
   base <- rep(if (is.na(r)) espec$color_barra %||% .std_color("azul") else .std_color("no_sustantivo"), k)
   if (!is.na(r)) base[r] <- espec$color_barra %||% .std_color("azul")
   casos <- if (k > 1L && isTRUE(.cgr_valor(op, "casos_publico"))) vapply(seq_len(k), function(j) { b <- .base_n(N[, j]); if (is.na(b)) "" else paste0("N = ", b) }, "") else rep("", k)
-  list(V = V, texto = Tx, poco = poco, ocultar = identical(.cgr_valor(op, "pocos_casos"), "ocultar"), nombres = .cgr_nombres(op, pub, espec$claves), casos = casos,
-       colores = .cgr_colores(op, base, pub, espec$claves), tenue = !is.na(r) & seq_len(k) != (if (is.na(r)) 0L else r), secciones = .cgr_secciones_de(op, n))
+  s <- .cgr_secciones_de(op, n); tr <- espec$tramo; f <- tr$filas %||% seq_len(n)   # en una serie, sólo las filas de su lámina
+  list(filas = f, alto = tr$alto %||% n, n_secciones = if (is.null(tr)) length(s) else max(vapply(tr$todos, function(g) length(.cgr_secciones_tramo(s, g)), 1L)),
+       V = V[f, , drop = FALSE], texto = Tx[f, , drop = FALSE], poco = poco[f, , drop = FALSE], ocultar = identical(.cgr_valor(op, "pocos_casos"), "ocultar"), nombres = .cgr_nombres(op, pub, espec$claves), casos = casos,
+       colores = .cgr_colores(op, base, pub, espec$claves), tenue = !is.na(r) & seq_len(k) != (if (is.na(r)) 0L else r), secciones = if (is.null(tr)) s else .cgr_secciones_tramo(s, f))
 }
 
 #' Geometría de las premisas, o `NULL` si no caben
 #' @keywords internal
 .lam_sint_premisas_geom <- function(espec, titulo = NULL, sub = NULL, r = .lam_sint_premisas_resolver(espec)) {
-  g_ <- .std_geom; n <- length(espec$items); k <- length(espec$publicos); if (n < 1L || k < 1L) return(NULL)
+  g_ <- .std_geom; n <- r$alto; k <- length(espec$publicos); if (n < 1L || k < 1L) return(NULL)
   ml <- g_("margen_izq"); fin <- g_("ancho") - g_("margen_der"); apretado <- k > 5L; gap <- if (apretado) 0.2 else 0.3; w_cifra <- if (apretado) 0.55 else 0.7; barra <- if (apretado) 0.75 else 1
-  y0 <- if (is.null(titulo)) g_("zona_datos_y0") else .lam_titulo_fin(titulo, sub) + .LAM_AIRE_BAJO_TITULO_IN
-  y1 <- g_("contenido_y1") - 0.1; libre <- y1 - y0 - 0.36 * length(r$secciones)
+  y0 <- .lam_sint_y0(espec, titulo, sub)
+  y1 <- g_("contenido_y1") - 0.1; libre <- y1 - y0 - 0.36 * r$n_secciones
   for (ang in c(Inf, 3.2, 2.8, 2.4, 2)) for (h in c(0.6, 0.52, 0.45, 0.38, 0.32, 0.28, 0.24)) {
-    ini <- .cgr_inicio(espec$rotulos, rep(h, n), (barra + w_cifra) * k + gap * (k - 1), cuerpos = .LAM_SINT_PT, angosta = ang)
+    ini <- .cgr_inicio(espec$rotulos, rep(h, length(espec$rotulos)), (barra + w_cifra) * k + gap * (k - 1), cuerpos = .LAM_SINT_PT, angosta = ang)
     if (is.null(ini)) next
     wp <- (fin - ini$x - gap * (k - 1)) / k
     enc <- if (k > 1L) max(.lam_lineas_tinta(r$nombres, wp + min(0.2, gap) - 0.05, 12, TRUE)) * 0.2 + (if (any(nzchar(r$casos))) 0.19 else 0) + 0.14 else 0
@@ -46,10 +48,10 @@
 
 #' @keywords internal
 .lam_sint_premisas <- function(lz, espec, ge, r = .lam_sint_premisas_resolver(espec)) {
-  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); pista <- .std_color("banda_clara"); n <- length(espec$items)
+  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); pista <- .std_color("banda_clara"); n <- length(r$filas)
   wb <- ge$wp - ge$w_cifra; g <- min(0.32, ge$h * 0.6); rep_ <- .cgr_repartir_filas(rep(ge$h, n), r$secciones, ge$yf)
   for (s in seq_along(r$secciones)) .cgr_titulo_seccion(lz, r$secciones[[s]]$texto, rep_$titulos[s], 0.36, ge$ml, ge$fin)
-  for (i in seq_len(n)) .lam_txt(lz, espec$rotulos[i], ge$ml - 0.1, rep_$filas[i], ge$ini$w + 0.1, ge$h, ge$ini$size, azul, nombre = "sintesis:rotulo", anclaje = "ctr")
+  for (i in seq_len(n)) .lam_txt(lz, espec$rotulos[r$filas[i]], ge$ml - 0.1, rep_$filas[i], ge$ini$w + 0.1, ge$h, ge$ini$size, azul, nombre = "sintesis:rotulo", anclaje = "ctr")
   for (j in seq_along(espec$publicos)) {
     xp <- ge$ini$x + (j - 1) * (ge$wp + ge$gap); tono <- if (r$tenue[j]) suave else azul
     if (length(espec$publicos) > 1L) {
