@@ -138,7 +138,9 @@
     tabla <- ggplot2::ggplot_gtable(armado)
     fila <- max(tabla$layout$b[grepl("^panel", tabla$layout$name)])
     # El alto de las cifras del eje se mide en un dispositivo propio: sin uno abierto, grid crearía un Rplots.pdf.
-    grDevices::pdf(NULL); on.exit(grDevices::dev.off(), add = TRUE)
+    # Al cerrarlo se vuelve al que estaba activo: `dev.off()` solo pasa al siguiente y el gráfico se dibujaría en otro.
+    previo <- grDevices::dev.cur(); grDevices::pdf(NULL)
+    on.exit({ grDevices::dev.off(); if (previo > 1L) grDevices::dev.set(previo) }, add = TRUE)
     medir <- function(i) if (length(i)) sum(grid::convertHeight(tabla$heights[i], "in", valueOnly = TRUE)) else 0
     abajo <- medir(seq_len(nrow(tabla))[seq_len(nrow(tabla)) > fila]); arriba <- medir(seq_len(fila - 1L))
     libre <- alto_in - abajo - arriba

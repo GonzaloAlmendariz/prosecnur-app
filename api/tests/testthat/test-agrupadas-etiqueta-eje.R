@@ -87,3 +87,16 @@ test_that("cada rótulo queda a la altura de su barra, con las marcas del eje y 
     expect_equal(.agrupadas_centros_fila(p, n, alto), esperado, tolerance = 1e-3, info = paste(marcas, n))
   }
 })
+
+test_that("medir las filas no cambia el dispositivo en el que se está dibujando", {
+  skip_if_not_installed("ggplot2")
+  # Con dos dispositivos abiertos, `dev.off()` pasa al siguiente y no al anterior: el gráfico se iba al otro.
+  grDevices::pdf(NULL); uno <- grDevices::dev.cur(); grDevices::pdf(NULL); dos <- grDevices::dev.cur()
+  on.exit({ grDevices::dev.off(uno); grDevices::dev.off(dos) }, add = TRUE)
+  p <- ggplot2::ggplot(data.frame(x = c("a", "b"), y = 1:2), ggplot2::aes(x, y)) + ggplot2::geom_col() + ggplot2::coord_flip()
+  for (actual in c(uno, dos)) {
+    grDevices::dev.set(actual)
+    .agrupadas_centros_fila(p, 2L, 4)
+    expect_equal(unname(grDevices::dev.cur()), unname(actual))
+  }
+})
