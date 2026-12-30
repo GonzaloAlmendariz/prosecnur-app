@@ -69,3 +69,22 @@ test_that("la base de la barra \"Otros\" es la de la pregunta, no la suma de las
   rotulos <- unlist(lapply(ggplot2::ggplot_build(p)$data, function(x) as.character(x$label)))
   expect_true("n = 10" %in% rotulos); expect_false("n = 40" %in% rotulos)
 })
+
+test_that("de fábrica salen todas las opciones hasta 20; desde la 21, el resto va en \"Otros\" y cuenta personas", {
+  de_fabrica <- list(barras_agrupadas = list(args = .PRESETS_DEFAULT_PULSO$barras_agrupadas))
+  salen <- function(k) {
+    ops <- paste("Medio", seq_len(k)); oye <- new.env(); previo <- .lam_espec_de
+    testthat::local_mocked_bindings(.lam_espec_de = function(p) { e <- previo(p); if (is.list(e)) oye$e <- e; e }, .package = "prosecnurapp")
+    d <- data.frame(m = c(rep(paste(seq_len(k), collapse = " "), 4), rep("1", 6)), grupo = "a", stringsAsFactors = FALSE)
+    out <- withr::local_tempfile(fileext = ".pptx")
+    suppressMessages(suppressWarnings(reporte_ppt_plan(data = d, instrumento = om_ins(o = ops), path_ppt = out, presets = de_fabrica, mensajes_progreso = FALSE,
+                                                       plan = p_plan(p_slide_1_grafico(p_barras_agrupadas("m"), titulo = "Medios")))))
+    c(oye$e, nativa = grepl("prosecnur:grafico:categorica", .pptx_leer_parte(out, .pptx_slide_paths(out)[[1]]), fixed = TRUE))
+  }
+  e <- salen(20)
+  expect_setequal(e$rotulos, paste("Medio", 1:20))
+  expect_true(e$nativa)   # con 18 a 20 filas caía al dibujo de respaldo
+  e <- salen(21)
+  expect_length(e$rotulos, 20)
+  expect_equal(om_otros(e), 0.4)
+})

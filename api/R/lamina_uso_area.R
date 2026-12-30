@@ -19,7 +19,8 @@
 .lam_uso_area_fila <- function(n, disp) {
   U <- .LAM_USO_AREA; n <- max(1L, n)
   fila <- min(U$fila_max, disp / n)
-  list(fila = fila, g = min(U$barra_max, fila * 0.62))
+  # Con 18 a 20 filas la barra cede aire y no grosor: es lo que pide una cifra de 10 pt dentro de ella.
+  list(fila = fila, g = min(U$barra_max, max(fila * 0.62, min(0.165, fila - 0.06))))
 }
 
 #' Desplazamiento vertical (in) desde `zona_datos_y0` del primer renglón: el bloque se centra en el alto disponible
