@@ -84,7 +84,7 @@
 .base_filtros_como_reglas <- function(filtros) {
   if (is.null(filtros) || !length(filtros)) return(list())
   if (is.data.frame(filtros) && all(c("variable", "op", "value") %in% names(filtros))) {
-    return(lapply(seq_len(nrow(filtros)), function(i) as.list(filtros[i, c("variable", "op", "value"), drop = FALSE])))
+    return(lapply(seq_len(nrow(filtros)), function(i) as.list(filtros[i, intersect(c("variable", "op", "value", "literal"), names(filtros)), drop = FALSE])))
   }
   if (is.list(filtros) && all(vapply(filtros, function(x) is.list(x) && any(c("variable", "op", "value") %in% names(x)), logical(1)))) {
     return(unname(filtros))

@@ -1,11 +1,12 @@
 // Filtrar respuestas de un gráfico (18-12): el modelo puro detrás del panel. El motor lee `args.filtros` como reglas
 // `{ variable, op, value }` que se combinan todas (reporte_filter_helpers.R, `.apply_named_filters`); `in` y `notin`
-// aceptan varios códigos unidos por comas. Antes el panel pedía escribir esos códigos a mano; ahora una pregunta con
+// aceptan varios códigos unidos por comas, o una lista con `literal: true` si algún código lleva una coma. Antes el panel pedía escribir esos códigos a mano; ahora una pregunta con
 // lista se filtra marcando sus respuestas, varias a la vez ("Región es Lima o Cusco").
 
 export type OperadorFiltro = "eq" | "neq" | "gt" | "lt" | "gte" | "lte" | "in" | "notin" | "contains";
 
-export type ReglaFiltro = { id: string; variable: string; op: OperadorFiltro; value: string };
+/** `literal`: `value` es la lista de códigos y no se parte por comas ("Letras, Artes y Diseño" es un solo código). */
+export type ReglaFiltro = { id: string; variable: string; op: OperadorFiltro; value: string | string[]; literal?: true };
 
 /** Cómo se filtra una pregunta: por sus respuestas, por un número o por un texto. */
 export type ClaseFiltro = "lista" | "numero" | "texto";
@@ -78,7 +79,7 @@ export function leerReglas(filtros: unknown): ReglaFiltro[] | { fijo: { variable
         id: typeof r.id === "string" && r.id ? r.id : `f-guardada-${i}`,
         variable: typeof r.variable === "string" ? r.variable : "",
         op: typeof r.op === "string" && OPERADORES.has(r.op as OperadorFiltro) ? (r.op as OperadorFiltro) : "eq",
-        value: texto(r.value),
+        ...(r.literal === true && Array.isArray(r.value) ? { value: r.value.map(texto).filter(Boolean), literal: true as const } : { value: texto(r.value) }),
       }));
   }
   if (filtros && typeof filtros === "object") {
@@ -96,7 +97,13 @@ export function reglasAGuardar(reglas: readonly ReglaFiltro[]): ReglaFiltro[] | 
 }
 
 export function codigosDe(regla: Pick<ReglaFiltro, "value">): string[] {
+  if (Array.isArray(regla.value)) return regla.value;
   return regla.value.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+/** Lo que guarda una regla al elegir respuestas: los códigos unidos por comas o, si alguno lleva una, la lista literal. */
+export function valorDeCodigos(codigos: readonly string[]): Pick<ReglaFiltro, "value" | "literal"> {
+  return codigos.some((c) => c.includes(",")) ? { value: [...codigos], literal: true } : { value: codigos.join(","), literal: undefined };
 }
 
 /** Una regla acota la base sólo con pregunta y valor (el motor salta las incompletas). */
