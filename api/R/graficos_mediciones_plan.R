@@ -58,8 +58,10 @@ p_sintesis_anios <- function(vars,
 .med_nota <- function(variables, corte, sources, informe, dibujadas = NULL) {
   med <- informe$mediciones; out <- character(0)
   unidades <- .med_unidades(variables, corte, .med_preguntas(sources, .med_bases_anteriores(med)), med)
-  for (a in med$anteriores) for (u in unidades) {
-    p <- u$pregunta; f <- .med_fuente(u, a); q <- f$q; cel <- f$cifras; d <- (a$detalles %||% list())[[q$id]]
+  # Las entradas que dan alguna cifra: los públicos de una respuesta pueden leerse de distintas.
+  fuentes <- function(u, a) { f <- lapply(unique(vapply(a$cifras, function(c_) as.character(c_$publico), "")), function(k) .med_fuente(u, a, k)); f[!duplicated(vapply(f, function(x) x$q$id, ""))] }
+  for (a in med$anteriores) for (u in unidades) for (f in fuentes(u, a)) {
+    p <- u$pregunta; q <- f$q; cel <- f$cifras; d <- (a$detalles %||% list())[[q$id]]
     if (!length(cel) || !identical(.med_comparabilidad(q, p, d, cel)$estado, "no_comparable")) next
     n_act <- sum(p$opciones$sustantiva)
     causa <- if (identical(p$tipo, "una") && !is.null(d$opciones) && d$opciones != n_act) sprintf("la escala tenía %d opciones", d$opciones) else "las respuestas no son equivalentes"

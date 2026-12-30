@@ -485,11 +485,12 @@
 #' La entrada que da las cifras de una respuesta en una medición, con sus cifras
 #'
 #' Un porcentaje escrito vale solo para las respuestas con que se escribió; lo leído de una base vale para cualquiera.
+#' Se busca por público: uno puede tener su cifra escrita en una entrada y otro, la suya leída de una base en otra.
 #' @return `list(q, cifras)`. @keywords internal
-.med_fuente <- function(u, a) {
+.med_fuente <- function(u, a, publico) {
   for (q in u$comparadas) {
     cel <- Filter(function(c_) identical(c_$pregunta, q$id) && (q$exacta || length(c_$opciones)), a$cifras)
-    if (length(cel)) return(list(q = q, cifras = cel))
+    if (any(vapply(cel, function(c_) identical(c_$publico, publico) && (length(c_$opciones) > 0L || !is.null(c_$valor)), TRUE))) return(list(q = q, cifras = cel))
   }
   list(q = u$comparadas[[1]], cifras = list())
 }
@@ -518,9 +519,12 @@
   sources <- list(data_sources = data_sources, inst_sources = inst_sources); informe <- .informe_vigente() %||% list()
   tryCatch({
     pubs <- .med_publicos_del_grafico(sources, informe, .refs_bases_nombradas(el$vars), el$publicos)
+    # Con el total de una base, sus demás públicos ya están contados.
+    con_total <- vapply(Filter(function(p) isTRUE(p$total), pubs), `[[`, "", "base")
+    cuentan <- Filter(function(p) isTRUE(p$total) || !p$base %in% con_total, pubs)
     preg <- .med_preguntas(sources, .med_bases_anteriores(informe$mediciones))
     vars <- unique(vapply(el$vars, function(r) .graficos_ref_parts(r)$name, ""))
-    n <- max(vapply(vars, function(v) sum(vapply(pubs, function(pu) .med_actual(preg[[v]], pu, .med_datos_de(pu, sources), preg[[v]]$opciones$codigo)$n, 0)), 0))
+    n <- max(vapply(vars, function(v) sum(vapply(cuentan, function(pu) .med_actual(preg[[v]], pu, .med_datos_de(pu, sources), preg[[v]]$opciones$codigo)$n, 0)), 0))
     if (n < 1) return(NULL)
     texto <- sprintf(formato, format(n, big.mark = ",", scientific = FALSE, trim = TRUE))
     if (length(pubs) > 1L || isTRUE(pubs[[1]]$total)) return(texto)
@@ -554,7 +558,7 @@
       if (r$n == 0L && length(informe$edicion)) next   # la edición no trae a este público
       suyas <- list()
       for (a in med$anteriores) {
-        f <- .med_fuente(u, a); q <- f$q; cel <- f$cifras
+        f <- .med_fuente(u, a, pu$clave); q <- f$q; cel <- f$cifras
         comp <- .med_comparabilidad(q, p, (a$detalles %||% list())[[q$id]], cel)
         c_ <- Filter(function(c_) identical(c_$publico, pu$clave), cel)
         x <- if (length(c_)) .med_valor_guardado(c_[[1]], q$corte, decimales) else NA_real_

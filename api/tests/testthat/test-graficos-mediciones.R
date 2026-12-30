@@ -358,6 +358,15 @@ test_that("varias respuestas de una múltiple llevan un panel cada una, sin suma
   expect_match(.med_nota("medios", "a,b", .me_src(), egr), "2024, \"Redes\": las respuestas no son equivalentes.", fixed = TRUE)
 })
 
+test_that("cada público toma su cifra de la entrada que la tiene", {
+  inf <- .me_multiple(list(list(id = "qm", variable = "medios", corte = "a"), list(id = "qb", variable = "medios", corte = "b")))
+  m1 <- inf$mediciones$anteriores[[1]]$cifras
+  m1[[2]]$opciones <- list(a = 30, b = 25); m1[[3]] <- list(pregunta = "qb", publico = .ME_DOC, valor = 48, n = 80)
+  inf$mediciones$anteriores[[1]]$cifras <- m1
+  t <- .med_tabla("medios", "b", .me_src(), inf); t <- t[t$medicion == "2024", ]
+  expect_equal(t$valor[match(c("Docentes", "Egresados"), t$publico)], c(48, 25))
+})
+
 test_that("varias respuestas con varios públicos se rechazan con la salida, y una sola respuesta los admite", {
   inf <- .me_multiple()
   expect_error(.me_render(p_sintesis_anios("medios", c("a", "b")), inf), "2 respuestas y 2 públicos: con más de una, se elige un solo público")
@@ -375,4 +384,5 @@ test_that("el gráfico elige sus públicos por clave o nombre, también el total
   src$inst_sources$default$choices$label[src$inst_sources$default$choices$name == "1" & src$inst_sources$default$choices$list_name == "pub"] <- "Mujer"
   expect_identical(base("Mujer"), "Base: 5 (Mujer)")   # nunca "5 mujer"
   expect_identical(base(NULL), "Base: 9"); expect_identical(base(.ME_EGR), "Base: 4 egresados"); expect_identical(base("Total"), "Base: 9")
+  expect_identical(base(c(.ME_EGR, "Total")), "Base: 9")   # el total ya cuenta a los egresados
 })
