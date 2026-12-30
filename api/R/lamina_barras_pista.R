@@ -15,10 +15,10 @@
 #   - "nunca": como antes, la barra sola.
 # Sólo cambia el dibujo: largos y cifras son los de la espec.
 #
-# Dónde va la cifra depende del ancho del gráfico (Gonzalo, 2026-12-23): a lo ancho de la lámina sigue al final de la barra,
-# dentro de la pista; en media lámina o menos la pista es corta y la cifra terminaba montada sobre su borde, así que todas
-# las del gráfico van afuera, en una columna a la derecha de la pista. Dos gráficos de barras de una misma lámina llevan la
-# cifra en el mismo lugar, salvo el que ocupa todo el ancho.
+# Dónde va la cifra (Gonzalo, 2026-12-29; reemplaza la regla del 2026-12-23): dentro de la barra en todos los anchos, también
+# con dos gráficos lado a lado, y al lado solo si no entra. Lo que sigue rige únicamente cuando el informe la pide afuera
+# (`formato_informe.cifra_barra = "fuera"`): en media lámina o menos, en una columna a la derecha de la pista; dos gráficos de
+# barras de una misma lámina la llevan en el mismo lugar, salvo el que ocupa todo el ancho.
 
 #' Valores válidos del mando `pista_barras`
 #' @keywords internal
@@ -52,7 +52,7 @@
 #' @param w Ancho del gráfico, con sus rótulos y sus cifras (in). @param junto ¿Otro gráfico de barras de la lámina ya las lleva ahí?
 #' @keywords internal
 .lam_barras_cifra_afuera <- function(w, pista, junto = FALSE) {
-  isTRUE(pista) && w <= .std_comp("barra_pista", if (isTRUE(junto)) "cifra_fuera_junto" else "cifra_fuera_hasta") * .std_geom("ancho") + 1e-6
+  !.lam_cifra_va_dentro() && isTRUE(pista) && w <= .std_comp("barra_pista", if (isTRUE(junto)) "cifra_fuera_junto" else "cifra_fuera_hasta") * .std_geom("ancho") + 1e-6
 }
 
 #' Marca las categóricas de una lámina cuando alguno de sus gráficos de barras lleva las cifras a la derecha de la pista

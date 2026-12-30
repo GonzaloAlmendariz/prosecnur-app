@@ -17,6 +17,7 @@
       "leyenda_y": 6.42,
       "base_y": 6.88,
       "ancho_contenido": 12.523,
+      "ancho_titulo": 10.8,
       "separacion_paneles": 0.5,
       "columna_top_two_box": 1,
       "aire_cifra_chica": 0.36,
@@ -43,7 +44,7 @@
       "unidad": "pt",
       "titulo": 24,
       "antetitulo": 10,
-      "subtitulo": 18,
+      "subtitulo": 16,
       "pregunta": 13,
       "cifra": 14,
       "cifra_fuera": 12,
@@ -55,8 +56,8 @@
       "rotulo_barra": 14,
       "resumen_capitulo": 10,
       "resumen_ejecutivo_capitulo": 11,
-      "base": 10,
-      "n": 10,
+      "base": 11,
+      "n": 11,
       "cuerpo": 14,
       "narrativa": 15,
       "lectura": 18,
@@ -79,11 +80,12 @@
       "azul": "#081F5C",
       "tenue": "#8E9DBD",
       "texto_suave": "#5A6480",
-      "texto_tenue": "#8A93A8",
+      "texto_tenue": "#5A6480",
+      "no_sustantivo": "#8A93A8",
       "filete": "#D5D9DF",
       "cebra": "#E9ECF1",
       "fondo": "#F2F2F2",
-      "verde_top_two_box": "#70AD47",
+      "verde_top_two_box": "#3B7A2A",
       "naranja_bottom_two_box": "#B4541F",
       "naranja_bottom_two_box_texto": "#A44A1F",
       "azul_medio": "#4F7FAF",
@@ -456,7 +458,7 @@
         "sobre_fila": 1.25
       },
       "barras_paneles": {
-        "barra_min": 0.15,
+        "barra_min": 0.17,
         "aire_cifras": 0.045,
         "alto_numero": 0.73,
         "rotulo_pt": [14, 13.5, 13, 12.5, 12, 11.5, 11],
@@ -472,8 +474,9 @@
         "bajo_franja": 0.06,
         "entre": 0.22,
         "sep_rotulo": 0.08,
-        "fila_max": 0.62,
-        "barra_max": 0.36,
+        "fila_max": 0.8,
+        "aire_fila": 0.24,
+        "barra_max": 0.44,
         "barra_frac": 0.6
       },
       "escala_unica": {
@@ -524,6 +527,19 @@
         "cifra_fuera_junto": 0.65,
         "aire_cifra": 0.1
       },
+      "inicio": {
+        "corto": 3.6,
+        "minimo": 3.9,
+        "maximo": 6.5,
+        "pasos": [0, 0.6, 1.2],
+        "aire": 0.12
+      },
+      "rotulo_niveles": {
+        "nombre_pt": [14, 13, 12],
+        "nota_pt": [11, 10],
+        "aire": 0.1,
+        "nota_larga": 20
+      },
       "perfil": {
         "titulo_pt": 16,
         "rotulo_pt": [13, 12.5, 12, 11.5, 11],
@@ -539,9 +555,11 @@
         "aire_bajo_titulo": 0.28
       },
       "pie": {
-        "base_x": 0.35,
+        "base_x": 0.495,
         "base_y": 7.06,
-        "base_negrita": true
+        "base_negrita": false,
+        "base_ancho": 10.5,
+        "capitulo_max": 4.5
       },
       "portada_plantilla": {
         "encargo": {
@@ -854,6 +872,48 @@
           "barra_in": 0.26
         },
         "uso": "Dos gráficos y el texto a la derecha"
+      },
+      {
+        "id": "p_slide_resumen_publico",
+        "nombre": "Resumen de un público",
+        "layout": "4_paneles",
+        "ranuras": [
+          {
+            "tipo": "grafico",
+            "x": 0.495,
+            "y": 1.6,
+            "w": 12.523,
+            "h": 1.85
+          },
+          {
+            "tipo": "grafico",
+            "x": 0.495,
+            "y": 3.75,
+            "w": 3.874,
+            "h": 2.5
+          },
+          {
+            "tipo": "grafico",
+            "x": 4.819,
+            "y": 3.75,
+            "w": 3.875,
+            "h": 2.5
+          },
+          {
+            "tipo": "grafico",
+            "x": 9.144,
+            "y": 3.75,
+            "w": 3.874,
+            "h": 2.5
+          }
+        ],
+        "familia": {
+          "escala": 0.4,
+          "cifra_pt": 12,
+          "rotulo_pt": 11,
+          "barra_in": 0.26
+        },
+        "uso": "Cuatro preguntas de un público, una a lo ancho arriba"
       },
       {
         "id": "p_slide_2_graficos_vertical",

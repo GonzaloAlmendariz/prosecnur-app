@@ -16,11 +16,13 @@ import { DatosGrafico } from "./DatosGrafico";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
 import { ResumenDelGrafico } from "./editorGrafico/ResumenDelGrafico";
 import { AvisosLamina } from "./AvisosLamina";
-import { UnaLaminaSalida } from "./UnaLaminaSalida";
+import { UnaLaminaSalida, vaEnUnaLamina } from "./UnaLaminaSalida";
 import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
 import { nombreTipo } from "../catalogoGraficos";
+import { llevaFormaDeDibujo } from "./tarjetaGrafico/formaDeDibujo";
+import { nombreEnCatalogo } from "./selectores/tiposGrafico";
 import { conSlideMeta, leerSlideMeta } from "../slideMeta";
 import { IconoTipo } from "../iconos/IconoTipo";
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
@@ -32,6 +34,11 @@ import { estadoDeLamina, motivoDeEstado, type LaminaVisor } from "./estadoLamina
 import type { LaminaEnEstructura } from "./modeloEstructura";
 import { useLaminasUi } from "./laminasStore";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
+import { LAMINA_RESUMEN_PUBLICO } from "./resumenPublico/modeloResumenPublico";
+import { ResumenPublico } from "./resumenPublico/ResumenPublico";
+import { llevaSugerencias } from "./sugerencia/modeloSugerencia";
+import { SugerenciaGrafico, SugerenciaSiNo } from "./sugerencia/SugerenciaGrafico";
+import { useInventarioPublicos } from "./sugerencia/useInventarioPublicos";
 import "./inspectorLamina.css";
 import "./panelGrafico.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -44,6 +51,13 @@ import { useFormatoVigente } from "../formato/useFormatos";
 import { nBaseDeLamina } from "./modeloMaqueta";
 import { useNBaseFiltrada } from "./maqueta/useNBaseFiltrada";
 import { useVariables } from "../useVariables";
+import { NombreConAyuda } from "./AyudaGlobo";
+import { guiaEnTexto } from "./selectores/GuiaDeUsoFilas";
+
+/** "Barras" y sus formas de dibujo llevan en el panel el nombre que tienen en el catálogo; los demás tipos, el suyo. */
+const nombreDeBarras = (tecnico: string): string | null => (llevaFormaDeDibujo(tecnico) ? nombreEnCatalogo(tecnico) : null);
+const nombreEnPanel = (tecnico: string, p: { nombre: string | null; version: string | null } | null): string | null =>
+  (p?.version ? p.nombre : nombreDeBarras(tecnico) ?? p?.nombre ?? null);
 
 type Props = {
   slide: Slide;
@@ -185,7 +199,8 @@ export function InspectorLamina({
       >
         {activo === null && (
           <PestanaLamina slide={slide} lamina={lamina} ranura={ranura}
-            graficos={conGraficos ? <GraficosDeLaLamina slide={slide} slots={slots} onElegir={verGrafico} onCambiarGrafico={onCambiarGrafico} /> : null} />
+            graficos={slide.tipo === LAMINA_RESUMEN_PUBLICO ? <ResumenPublico slide={slide} onElegir={verGrafico} onCambiarGrafico={onCambiarGrafico} />
+              : conGraficos ? <GraficosDeLaLamina slide={slide} slots={slots} onElegir={verGrafico} onCambiarGrafico={onCambiarGrafico} /> : null} />
         )}
         {activo !== null && (
           <>
@@ -234,6 +249,9 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
 }) {
   const { registry, graficadoresById, slidesById } = useGraficosRegistry();
   const payload = slide.payload as Record<string, unknown>;
+  // Láminas de perfil: bajo cada gráfico, el que se sugiere para su pregunta. Nada cambia sin Aplicar.
+  const sugiere = llevaSugerencias(slide.tipo);
+  const inventario = useInventarioPublicos(sugiere, useVariables().scope);
   return (
     <div className="pulso-f6-graficos-lamina" role="group" aria-label="Gráficos de la lámina"
       data-qa-geometry-group="graficos/f6-graficos-lamina" data-qa-geometry-contract="intrinsic">
@@ -245,7 +263,7 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
           const tecnico = v?.graficador ?? "";
           const retirado = tecnico ? fichaRetirado(tecnico, registry) : null;
           const nombre = retirado ? retirado.titulo_humano
-            : tecnico ? presentacionDeGrafico(tecnico, (v?.args ?? {}) as Record<string, unknown>)?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+            : tecnico ? nombreEnPanel(tecnico, presentacionDeGrafico(tecnico, (v?.args ?? {}) as Record<string, unknown>)) ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
           const lugarSlot = slots.length > 1 ? nombreSlot(slot, slidesById[slide.tipo], slide) : "Gráfico";
           return (
             <li key={slot} className="pulso-f6-graficos-item">
@@ -258,10 +276,12 @@ function GraficosDeLaLamina({ slide, slots, onElegir, onCambiarGrafico }: {
                 aria-label={tecnico ? `Ajustar el gráfico ${lugarSlot.toLowerCase()}` : `Elegir el gráfico ${lugarSlot.toLowerCase()}`}>
                 {tecnico ? "Ajustar" : "Elegir"}
               </PulsoButton>
+              {sugiere && <SugerenciaGrafico slide={slide} slot={slot} inventario={inventario} />}
             </li>
           );
         })}
       </ul>
+      {sugiere && <SugerenciaSiNo slide={slide} />}
     </div>
   );
 }
@@ -293,7 +313,8 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
   // ADR 0135 §1: el panel dice la clase de lo que hay en la ranura y lo nombra como su ficha del catálogo.
   const presentacion = tecnico && !retirado ? presentacionDeGrafico(tecnico, (valor?.args ?? {}) as Record<string, unknown>) : null;
   const nombre = retirado ? retirado.titulo_humano
-    : tecnico ? presentacion?.nombre ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+    : tecnico ? nombreEnPanel(tecnico, presentacion) ?? graficadorDisplayName(tecnico, graficadoresById[tecnico]) : "Sin gráfico";
+  const guia = retirado ? "" : guiaEnTexto(graficadoresById[tecnico]?.guia);
   const rotulo = lugar ? `gráfico de ${lugarConArticulo(lugar)}` : "gráfico";
 
   // En la mesa de edición el tipo encabeza el panel, sobre sus pestañas.
@@ -301,7 +322,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
     <EnZona zona="tipo">
       {tecnico && <span className="pulso-mesa-tipo-miniatura" aria-hidden="true"><GlifoGrafico tipo={tecnico} /></span>}
       <span className="pulso-mesa-tipo-texto">
-        <strong>{presentacion?.version ? nombreTipo(tecnico) : nombre}</strong>
+        <strong><NombreConAyuda nombre={presentacion?.version ? nombreDeBarras(tecnico) ?? nombreTipo(tecnico) : nombre} rotulo={nombre} detalle={guia} /></strong>
         <ResumenDelGrafico slideId={slide.id} slot={slot} version={presentacion?.version ?? null} />
       </span>
       <PulsoButton ref={cambiarRef} variant="secondary" size="sm" className="pulso-mesa-tipo-cambiar" data-qa="forma-del-grafico" aria-haspopup="dialog"
@@ -314,7 +335,7 @@ function PanelGrafico({ slide, slot, k, lugar, onCambiarGrafico }: {
       <div className="pulso-f6-ranura-cabeza">
         {tecnico && <span className="pulso-f6-ranura-miniatura"><GlifoGrafico tipo={tecnico} /></span>}
         <span className="pulso-f6-ranura-texto">
-          <strong>{nombre}</strong>
+          <strong><NombreConAyuda nombre={nombre} rotulo={nombre} detalle={guia} /></strong>
           {/* En el panel de un gráfico, "Gráfico" no dice nada nuevo: la clase solo se nombra cuando es otra (una lámina). */}
           {presentacion && presentacion.clase !== "grafico" && (
             <span className="pulso-f6-ranura-clase" data-clase-tarjeta={presentacion.clase}>{ROTULO_CLASE[presentacion.clase]}</span>
@@ -391,7 +412,7 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
   const partida = !!(estado && visor && visor.partes.length > 1);
   // Varios gráficos que no caben juntos: sale partida y el analista puede dejarla en una (UnaLaminaSalida).
   const varios = (SLIDE_GRAF_SLOTS[slide.tipo]?.length ?? 0) >= 2;
-  const unaLamina = leerSlideMeta(slide).una_lamina === true;
+  const unaLamina = vaEnUnaLamina(slide, partida);
   if (!apagado && estado !== "ruta_anterior" && !partida && !(varios && unaLamina)) return null;
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-salida" data-qa-geometry-contract="intrinsic">
@@ -414,7 +435,7 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
           Sale en {formatoConteo(visor.partes.length)} láminas: {visor.partes.map((p) => `${p.indice}${p.continuacion ? " (cont.)" : ""}`).join(", ")}.
         </p>
       )}
-      {varios && (partida || unaLamina) && <UnaLaminaSalida slide={slide} />}
+      {varios && (partida || unaLamina) && <UnaLaminaSalida slide={slide} partida={partida} />}
     </div>
   );
 }

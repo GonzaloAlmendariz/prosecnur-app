@@ -161,6 +161,20 @@ test_that("el gráfico lleva una columna por medición y dice en el pie lo que n
   expect_error(p_sintesis_anios("p1", "3,4", filtros = list(publico = "1")), "no admite filtros", class = "pulso_plan_spec_error")
 })
 
+test_that("los pocos casos van como los demás de fábrica, y en gris o sin cifra solo si se pide", {
+  inf <- .me_informe(list(.me_med("2025", 70, 55)))   # Docentes tiene 5 casos en 2026 y Egresados, 4
+  pide <- function(...) attr(.me_render(p_sintesis_anios("p1", "3,4", ...), inf), "pulso_espec")
+  fila <- function(e) e$celdas[e$celdas$publico == "Egresados" & e$celdas$actual, ]
+  de_fabrica <- pide(casos_minimos = 5); expect_false(any(de_fabrica$celdas$poco)); expect_no_match(de_fabrica$pie_mediciones, "menos de")
+  gris <- pide(pocos_casos = "gris", casos_minimos = 5)
+  expect_identical(sum(gris$celdas$poco), 1L); expect_true(fila(gris)$poco); expect_identical(fila(gris)$texto, fila(de_fabrica)$texto)
+  expect_match(gris$pie_mediciones, "En gris: menos de 5 casos.", fixed = TRUE)
+  sin <- pide(pocos_casos = "ocultar", casos_minimos = 5)
+  expect_true(is.na(fila(sin)$valor)); expect_identical(fila(sin)$texto, ""); expect_match(sin$pie_mediciones, "Sin cifra: menos de 5 casos.", fixed = TRUE)
+  m <- .mq_anios(gris); expect_identical(unlist(m$paneles[[2]]$gris), c("", .std_color("no_sustantivo")))
+  expect_error(p_sintesis_anios("p1", "3,4", pocos_casos = "quitar"), "pocos_casos", class = "pulso_plan_spec_error")
+})
+
 test_that("la lámina sale en piezas nativas, con las columnas y los textos en su lugar", {
   skip_if_not_installed("officer")
   inf <- .me_informe(list(.me_med("2023", 74, 55, detalles = list(q1 = list(opciones = 5))), .me_med("2025", 70)))

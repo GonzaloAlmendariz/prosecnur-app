@@ -99,7 +99,7 @@
   paso <- .lam_paso_guias(lo, hi)
   if (paso >= 5) { lo <- floor(lo / paso) * paso; hi <- ceiling(hi / paso) * paso; paso <- .lam_paso_guias(lo, hi) }
   wr <- .lam_num_ancho_rotulo((espec$todo %||% G)$rotulo, 1.75, 12)   # rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
-  xl <- ml + wr + 0.15; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
+  xl <- .lam_inicio_eje(ml + wr + 0.15, W - mr - 1.7, rotulos = (espec$todo %||% G)$rotulo, pt = 12, bold = TRUE); wr <- xl - ml - 0.15; wl <- W - mr - xl - 1.7; px <- function(v) xl + wl * (v - lo) / (hi - lo); fila <- (yf - yt - 0.9) / k
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
@@ -168,7 +168,7 @@
   if (dom[1] <= lo && (lo - paso >= 0 || dom[1] < 0)) lo <- lo - paso
   dn <- if (isTRUE(espec$denso)) .lam_numericos_denso(espec)   # muchos grupos: filas juntas (lamina_numericos_muchos.R)
   wr <- dn$w %||% .lam_num_ancho_rotulo((espec$todo %||% espec)$rotulos, 2.05, 13)   # al cuerpo mayor que puede tocarle; rótulos largos: la columna crece y el eje cede (lamina_rotulos_numericos.R)
-  xl <- ml + wr + 0.15; wl <- W - mr - xl - 1.8
+  xl <- .lam_inicio_eje(ml + wr + 0.15, W - mr - 1.8, rotulos = (espec$todo %||% espec)$rotulos, pt = 13, bold = TRUE); wr <- xl - ml - 0.15; wl <- W - mr - xl - 1.8
   # Si el mínimo sigue en el borde (el eje no baja de cero), el eje se corre a la derecha lo que mide ese número, que
   # así se escribe a su costado como los demás en vez de subirse encima de la barra.
   if (dom[1] <= lo) { corre <- .lam_ancho_tinta(.lam_num(lo), 10.5) + 0.3; xl <- xl + corre; wl <- wl - corre }
@@ -250,9 +250,11 @@
     }
   }
   dn <- if (isTRUE(espec$denso)) .lam_numericos_denso(espec)   # muchas filas: juntas, con la columna más ancha (lamina_numericos_muchos.R)
+  if (is.null(tp) && nzchar(titulo %||% "")) yt <- min(yt, .lam_titulo_fin(titulo, sub) + .LAM_AIRE_BAJO_TITULO_IN)   # bajo el título, como el contraste
+  arriba <- is.null(tp); sin_pct <- function(x) if (arriba) sub("\\s*%$", "", x) else x   # sin tabla, la misma disposición que con tres públicos o más
   if (!is.null(dn)) con_n <- FALSE else espec$rotulos <- .lam_pesas_rotulos(espec$rotulos, con_dif, avisar = TRUE)   # R3: completos; recorte con aviso sólo si no caben en 3 líneas
   wrot0 <- dn$w %||% .lam_pesas_ancho_rotulo(if (is.null(espec$todo)) espec$rotulos else .lam_pesas_rotulos(espec$todo$rotulos, con_dif), con_dif); if (!is.finite(wrot0)) wrot0 <- if (con_dif) 2.8 else 2.2   # L10-1
-  xl <- ml + wrot0 + 0.2; wl <- x_der - xl - (if (con_dif) 2.4 else 1.0)
+  xl <- .lam_inicio_eje(ml + wrot0 + 0.2, x_der - (if (con_dif) 2.4 else 1.0), rotulos = (espec$todo %||% espec)$rotulos, pt = 13, bold = TRUE); wrot0 <- xl - ml - 0.2; wl <- x_der - xl - (if (con_dif) 2.4 else 1.0)
   yb <- yt + 0.75; fila <- (yf - yb - 0.6) / k
   tp <- .lam_pesas_tabla_alinear(tp, yb, fila)   # la tabla al costado ocupa el alto del gráfico, fila con fila (lamina_tabla_costado.R)
   lo <- espec$eje[["lo"]]; hi <- espec$eje[["hi"]]; paso <- espec$eje[["paso"]]
@@ -264,9 +266,9 @@
   lz <- .lam_lienzo()
   for (v in seq(lo, hi, by = paso)) {
     .lam_caja(lz, px(v), yb, 0.006, k * fila, .std_color("filete"), nombre = "pesas:guia")
-    .lam_txt(lz, paste0(format(v, trim = TRUE), "%"), px(v) - 0.35, yb - 0.3, 0.7, 0.24, 10, tenue, align = "center", nombre = "pesas:eje")
+    .lam_txt(lz, paste0(format(v, trim = TRUE), "%"), px(v) - 0.35, if (arriba) yb + k * fila + 0.03 else yb - 0.3, 0.7, 0.24, 10, tenue, align = "center", nombre = "pesas:eje")
   }
-  if (!is.null(espec$titulo_eje) && nzchar(espec$titulo_eje)) .lam_txt(lz, espec$titulo_eje, xl, yb - 0.58, 6, 0.26, 10, suave, bold = TRUE, nombre = "pesas:titulo_eje")
+  if (!is.null(espec$titulo_eje) && nzchar(espec$titulo_eje)) .lam_txt(lz, espec$titulo_eje, xl, if (arriba) yb + k * fila + 0.27 else yb - 0.58, 6, 0.26, 10, suave, bold = TRUE, nombre = "pesas:titulo_eje")
   # Separadores entre bloques de preguntas: la línea punteada tenue del contraste (lamina_contraste.R), a lo ancho.
   for (s in espec$separadores %||% integer(0)) .lam_linea(lz, ml, yb + s * fila, x_der, yb + s * fila, tenue, pt = 0.9, nombre = "pesas:separador", dash = "dash")
   if (con_dif && !is.null(espec$encabezado_diferencia) && nzchar(espec$encabezado_diferencia)) {
@@ -279,15 +281,15 @@
   for (i in seq_len(k)) {
     yc <- yb + (i - 0.5) * fila; a <- espec$a[i]; b <- espec$b[i]; wrot <- wrot0
     if (!is.null(dn)) {
-      .lam_txt(lz, dn$rotulos[i], ml, yc - dn$alto[i] / 2, wrot, dn$alto[i], dn$pt, azul, align = "right", nombre = "pesas:rotulo")
+      .lam_txt(lz, dn$rotulos[i], ml, yc - dn$alto[i] / 2, wrot, dn$alto[i], dn$pt, azul, align = "left", nombre = "pesas:rotulo")
     } else if (con_n && is.finite(espec$n_fila[i])) {
       hr <- .lam_alto_txt(espec$rotulos[i], wrot, 13, TRUE)
-      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.27 - max(0, hr - 0.317), wrot, hr, 13, azul, bold = TRUE, align = "right", nombre = "pesas:rotulo")
+      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.27 - max(0, hr - 0.317), wrot, hr, 13, azul, bold = TRUE, align = "left", nombre = "pesas:rotulo")
       .lam_txt(lz, sprintf("%s %s", format(round(espec$n_fila[i]), big.mark = ",", trim = TRUE), unidad_n), ml, yc + 0.02, wrot, 0.26, 10, tenue,
-               align = "right", nombre = "pesas:casos")
+               align = "left", nombre = "pesas:casos")
     } else {
       hr <- .lam_alto_txt(espec$rotulos[i], wrot, 13, TRUE)
-      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.15 - max(0, hr - 0.317) / 2, wrot, hr, 13, azul, bold = TRUE, align = "right", nombre = "pesas:rotulo")
+      .lam_txt(lz, espec$rotulos[i], ml, yc - 0.15 - max(0, hr - 0.317) / 2, wrot, hr, 13, azul, bold = TRUE, align = "left", nombre = "pesas:rotulo")
     }
     .lam_caja(lz, px(min(a, b)), yc - hs / 2, max(0.01, px(max(a, b)) - px(min(a, b))), hs, tenue, nombre = "pesas:segmento")
     # D7: borde blanco, como las marcas del contraste (lamina_contraste.R).
@@ -300,13 +302,13 @@
     # entra en la columna de rótulos ni tapa el punto del otro grupo.
     piso <- ml + wrot + 0.05
     sube_a <- xa < piso; sube_b <- xb < piso
-    .lam_txt(lz, espec$cifras_a[i], if (sube_a) px(a) - 0.35 else xa, if (sube_a) yc - 0.46 else yc - 0.16, 0.7, 0.3, 12, tc[1], bold = TRUE,
+    .lam_txt(lz, sin_pct(espec$cifras_a[i]), if (sube_a) px(a) - 0.35 else xa, if (sube_a) yc - 0.46 else yc - 0.16, 0.7, 0.3, 12, tc[1], bold = TRUE,
              align = if (sube_a) "center" else if (mayor_a) "left" else "right", nombre = "pesas:cifra_a")
-    .lam_txt(lz, espec$cifras_b[i], if (sube_b) px(b) - 0.35 else xb, if (sube_b) yc - 0.46 else yc - 0.16, 0.7, 0.3, 12, tc[2], bold = TRUE,
+    .lam_txt(lz, sin_pct(espec$cifras_b[i]), if (sube_b) px(b) - 0.35 else xb, if (sube_b) yc - 0.46 else yc - 0.16, 0.7, 0.3, 12, tc[2], bold = TRUE,
              align = if (sube_b) "center" else if (mayor_a) "right" else "left", nombre = "pesas:cifra_b")
     if (con_dif) .lam_txt(lz, espec$textos_diferencia[i], W - mr - 1.3, yc - 0.15, 1.3, 0.3, 13, azul, bold = TRUE, align = "center", nombre = "pesas:diferencia")
   }
-  if (is.null(tp$publicos)) .lam_leyenda(lz, ley_y, espec$leyenda, espec$colores, centrar_en = ley_c)   # con la tabla de públicos, va bajo ella
+  if (is.null(tp$publicos)) .lam_leyenda(lz, if (arriba) yt + 0.05 else ley_y, espec$leyenda, espec$colores, centrar_en = ley_c)   # con la tabla de públicos, va bajo ella
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:pesas")
   doc <- .lam_pesas_tabla_emitir(doc, espec, tp)
   doc <- .lam_pie(doc, base, folio)

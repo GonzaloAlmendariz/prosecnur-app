@@ -721,6 +721,9 @@ p_barras_divergentes <- function(vars = NULL,
 #'   cuatro grupos va; con dos, como el dumbbell de siempre (graficos_dumbbell_tres_grupos.R).
 #' @param universos_no_confiables Lo tecleado como padrón de un grupo con «Padrón confiable» apagado («Docentes TC:
 #'   24»): se conserva en el elemento y no entra a ningún cálculo (graficos_padron_confiable.R).
+#' @param forma_diferencia "auto" (puntos en una línea por tema), "extremos" (el más alto y el más bajo con su nombre) o "barras" (dos públicos).
+#' @param titulo_diferencia,secciones,nombres_publicos,colores_publicos,pocos_casos,casos_minimos,marcar_diferencias,umbral_diferencia,lados_diferencia,texto_lado_izquierdo,texto_lado_derecho,cifras_publicos,casos_publico,signo_diferencia,color_diferencia,color_barra_diferencia,banda_diferencia,filas_alternas,grosor_diferencia,limite_diferencia,nota_grafico,texto_nota
+#'   Opciones de la comparación, con su valor de fábrica en graficos_comparacion_opciones.R; `NULL` no opina.
 #' @export
 p_dumbbell <- function(vars = NULL,
                        corte,
@@ -745,7 +748,14 @@ p_dumbbell <- function(vars = NULL,
                        bases = NULL,
                        leyenda_con_n = NULL,
                        continuar_desde = NULL,
-                       hasta = NULL) {
+                       hasta = NULL,
+                       forma_diferencia = NULL, titulo_diferencia = NULL, secciones = NULL, nombres_publicos = NULL, colores_publicos = NULL,
+                       pocos_casos = NULL, casos_minimos = NULL, marcar_diferencias = NULL, umbral_diferencia = NULL,
+                       lados_diferencia = NULL, texto_lado_izquierdo = NULL, texto_lado_derecho = NULL, cifras_publicos = NULL,
+                       casos_publico = NULL, signo_diferencia = NULL, color_diferencia = NULL, color_barra_diferencia = NULL,
+                       banda_diferencia = NULL, filas_alternas = NULL, grosor_diferencia = NULL, limite_diferencia = NULL,
+                       nota_grafico = NULL, texto_nota = NULL) {
+  opciones <- .cgr_opciones(.CGR_OPCIONES_DIFERENCIAS, environment(), "p_dumbbell()")
   no_confiables <- .graficos_universos_no_confiables(universos_no_confiables, "p_dumbbell()")
   desde <- .graf_continuar_desde(continuar_desde, "p_dumbbell()")   # P14 (graficos_continuar_desde.R)
   hasta <- .graf_hasta(hasta, desde, "p_dumbbell()")                 # S6, S7: la última pregunta de la lámina
@@ -756,7 +766,7 @@ p_dumbbell <- function(vars = NULL,
     el <- .p_dumbbell_grupos(vars, corte, corte_etiqueta, orden, mostrar_brecha, umbral_brecha_pct, titulo,
                              overrides, base, filtros, etiqueta_brecha, cruce, grupos, estilo, universos, separar_tras, base_en, leyenda_con_n)
     el$universos_no_confiables <- no_confiables
-    el$continuar_desde <- desde; el$hasta <- hasta
+    el$continuar_desde <- desde; el$hasta <- hasta; el$opciones <- opciones
     return(.regla_preguntas_en_constructor(el, regla, "p_dumbbell()"))   # ADR 0135
   }
   # ADR 0135: sin temas, el contraste los arma solo desde `bases` o, con una regla, desde las dos bases del estudio
@@ -778,7 +788,7 @@ p_dumbbell <- function(vars = NULL,
     el <- list(.element_type = "dumbbell", var = NULL, vars = NULL, corte = .graf_corte_unido(corte),
                corte_etiqueta = as.character(corte_etiqueta %||% "")[1], title_slide = titulo, overrides = ov, base = base,
                filtros = .ppt_norm_filters(filtros), universos_no_confiables = no_confiables)
-    el$continuar_desde <- desde; el$hasta <- hasta
+    el$continuar_desde <- desde; el$hasta <- hasta; el$opciones <- opciones
     class(el) <- c("ppt_element", "list")
     return(.regla_preguntas_en_constructor(el, regla, "p_dumbbell()"))
   }
@@ -801,11 +811,11 @@ p_dumbbell <- function(vars = NULL,
   for (i_tema in seq_along(vars_norm)) {
     tema <- if (nzchar(names(vars_norm)[i_tema])) names(vars_norm)[i_tema] else paste0("par ", i_tema)
     refs_tema <- vars_norm[[i_tema]]
-    # De dos a cuatro públicos (graficos_dumbbell_tres_grupos.R): los elige el analista, tema por tema.
+    # De dos a seis públicos (graficos_dumbbell_tres_grupos.R): los elige el analista, tema por tema.
     if (length(refs_tema) < 2L || length(refs_tema) > .DUMBBELL_GRUPOS_MAX) {
       .plan_spec_abort(
         "p_dumbbell(): el tema `", tema,
-        "` debe declarar de dos a cuatro referencias de fuentes distintas."
+        "` debe declarar de dos a seis referencias de fuentes distintas."
       )
     }
     fuentes <- .ola4_fuentes_de_refs(refs_tema, "p_dumbbell()", tema)
@@ -842,7 +852,7 @@ p_dumbbell <- function(vars = NULL,
     filtros = .ppt_norm_filters(filtros)
   )
   el$universos_no_confiables <- no_confiables
-  el$continuar_desde <- desde; el$hasta <- hasta
+  el$continuar_desde <- desde; el$hasta <- hasta; el$opciones <- opciones
   class(el) <- c("ppt_element", "list")
   .regla_preguntas_en_constructor(el, regla, "p_dumbbell()")   # ADR 0135
 }
@@ -898,6 +908,8 @@ p_dumbbell <- function(vars = NULL,
     subtitulo = el$corte_etiqueta %||% NULL
   )
   args <- utils::modifyList(base_args, args_usuario)
+  args$opciones <- .dif_opciones_de_la_regla(el, datos, sources)   # la regla de diferencias del estudio (graficos_diferencias_regla.R)
+  args$claves <- if (is.null(el$cruce)) levels(datos$grupo) %||% unique(as.character(datos$grupo)) else as.character(unlist(el$grupos))
   args <- .dumbbell_estilo_por_grupos(args)   # tres o cuatro grupos: el dibujo del contraste (graficos_dumbbell_tres_grupos.R)
   # ADR 0134: los públicos llevan su nombre («Docentes adm egresados», no la clave de la base), como la leyenda del radar; el
   # padrón se empareja sin mayúsculas, así que «docentes: 123» sigue casando. Los colores declarados por clave la siguen.
@@ -917,6 +929,7 @@ p_dumbbell <- function(vars = NULL,
 #' Ranking tipo lollipop de las opciones de una pregunta
 #' @param orden `NULL` no opina (O7c): rige el preset del tipo y, sin él, el
 #'   defecto de `graficar_lollipop()` («mayor_menor», el que tenía este constructor).
+#' @param dibujo `barras` (de fábrica) o `puntos`: el tallo fino con un punto.
 #' @export
 p_lollipop <- function(var,
                        orden = NULL,
@@ -927,13 +940,15 @@ p_lollipop <- function(var,
                        base = list(),
                        filtros = list(),
                        excluir_opciones = NULL,
-                       residuales_gris = NULL) {
+                       residuales_gris = NULL,
+                       dibujo = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
     .plan_spec_abort("p_lollipop(): `var` debe ser character(1) no vacío.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
 
   ov <- .ppt_slot_override(overrides, "orden", orden, "opcion", opciones = c("mayor_menor", "menor_mayor", "declarado"))
+  ov <- .ppt_slot_override(ov, "dibujo", dibujo, "opcion", opciones = c("barras", "puntos"))
   if (!is.null(top_n)) ov$top_n <- suppressWarnings(as.integer(top_n)[1])
   if (!is.null(resaltar)) ov$resaltar <- as.character(resaltar)
   ov <- .ppt_slot_override(ov, "residuales_gris", residuales_gris, "bool")   # residuales en gris: opción del gráfico, apagada por defecto

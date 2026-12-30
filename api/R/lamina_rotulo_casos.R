@@ -18,13 +18,13 @@
 #' @param debajo `TRUE`: en la línea siguiente; `FALSE`: en la misma línea, separados por `aire`.
 #' @keywords internal
 .lam_txt_casos <- function(lz, s, casos, l, t, w, h, size = 12, color = .std_color("azul"), bold = FALSE, align = "left",
-                           nombre = "texto", debajo = FALSE, aire = "  ", size_casos = min(size, .std_pt("n")), color_casos = .std_color("texto_suave")) {
+                           nombre = "texto", debajo = FALSE, aire = "  ", size_casos = min(size, .std_pt("n")), color_casos = .std_color("texto_suave"), cursiva = TRUE) {
   .lam_txt(lz, s, l, t, w, h, size, color, bold = bold, align = align, nombre = nombre)
   casos <- as.character(casos %||% "")[1]
   if (is.na(casos) || !nzchar(casos)) return(invisible(lz))
   k <- length(lz$formas); xml <- lz$formas[[k]]
   rpr <- regmatches(xml, regexpr("<a:rPr .*?</a:rPr>", xml, perl = TRUE))
-  letra <- sub('sz="[0-9]+" b="[01]" i="0"', sprintf('sz="%d" b="0" i="1"', as.integer(round(size_casos * 100))), rpr)
+  letra <- sub('sz="[0-9]+" b="[01]" i="0"', sprintf('sz="%d" b="0" i="%d"', as.integer(round(size_casos * 100)), as.integer(cursiva)), rpr)
   letra <- sub('<a:srgbClr val="[0-9A-Fa-f]{6}"/>', sprintf('<a:srgbClr val="%s"/>', .lam_hex(color_casos)), letra)
   cola <- paste0(if (debajo) paste0("<a:br>", letra, "</a:br>"), "<a:r>", letra, "<a:t>",
                  .lam_xml_esc(.texto_espacio_duro(paste0(if (!debajo) aire, casos))), "</a:t></a:r>")

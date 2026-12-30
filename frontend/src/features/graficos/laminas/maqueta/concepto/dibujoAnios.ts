@@ -30,11 +30,11 @@ export function dibujarAnios(t: Trazador, d: DibujoAnios, c: Caja): void {
     const piso = y + ph - pie, util = Math.max(8, piso - y - cab - 22);
     t.marco(x, piso, pw, 1, TINTA.linea);
     d.mediciones.forEach((med, j) => {
-      const xc = x + ancho * 0.55 + paso * j, v = p.v[j] ?? null, actual = p.actual[j] === true;
+      const xc = x + ancho * 0.55 + paso * j, v = p.v[j] ?? null, actual = p.actual[j] === true, gris = p.gris[j] || "";
       if (v !== null) {
         const h = Math.max(1, util * Math.min(1, Math.max(0, v)));
-        t.datos("y", xc, piso, i, [{ x: xc - ancho / 2, y: piso - h, w: ancho, h, color: actual ? d.color : d.colorAnterior }]);
-        t.texto(xc, piso - h - 5, p.cifras[j] ?? "", paso >= 44 ? 15 : LETRA_MINIMA, { ancla: "middle", peso: actual ? 700 : 400, cifra: true });
+        t.datos("y", xc, piso, i, [{ x: xc - ancho / 2, y: piso - h, w: ancho, h, color: gris ? gris : actual ? d.color : d.colorAnterior }]);
+        t.texto(xc, piso - h - 5, p.cifras[j] ?? "", paso >= 44 ? 15 : LETRA_MINIMA, { ancla: "middle", peso: actual ? 700 : 400, cifra: true, ...(gris ? { color: TINTA.suave } : {}) });
       } else if (p.cifras[j]) {
         // Si una palabra no cabe en el ancho de la columna, el texto va en vertical y se lee entero.
         const s = p.cifras[j], corta = s.split(" ").every((q) => t.ancho(q, LETRA_MINIMA) <= paso + 2);

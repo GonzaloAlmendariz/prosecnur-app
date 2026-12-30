@@ -15,6 +15,8 @@ paths:
 
 **Composición.** Cada pieza se ubica desde el borde medido de su vecina, no desde una constante. El texto se mide con `.lam_lineas_tinta()`. Ninguna cifra ni categoría se pierde. En una lámina de escala, cuando algo no cabe cede el aire y después se parte la lámina: la letra no baja y el grosor lo fija el número de barras (ADR 0164). En las demás, primero más ancho, luego la letra hasta su mínimo, después otra forma con los mismos datos y al final otra lámina con el mismo eje; un tope de cantidad no la manda al gráfico de respaldo (ADR 0165).
 
+**Pregunta partida en láminas.** Cada lámina "k de N" divide entre el total de la pregunta. `excluir_opciones` saca una respuesta también del total. Las que van en otra lámina se declaran en `opciones_otra_lamina`.
+
 **Varios públicos y varias bases.** El color de un público es el mismo en todo el informe. En el radar, si dos se parecen, el segundo va con línea discontinua. El pie dice la base mayor, y la fila que contestó bastante menos gente que las demás de su público lleva su "N = ". La pregunta que comparten dos gráficos de una lámina se escribe una vez. Un público se nombra como en el estudio, nunca con el título del cuestionario ni con el nombre interno de su base. Dentro de una frase va en minúscula, salvo una sigla: "24 docentes y 91 estudiantes de pregrado". "Top Two Box" nombra solo a las dos respuestas del extremo favorable de una escala. Otro corte se llama por sus respuestas.
 
 **Cambio en el motor.** Antes de proponerlo, `Rscript api/scripts/comparar_informes_ppt.R` genera los informes con las dos versiones y termina con código 1 si se pierde una cifra o un texto.
@@ -26,8 +28,12 @@ paths:
 - En tortas y donas el porcentaje va grande sobre la figura y la leyenda lleva solo la categoría. Los casos bajo cada una ("150 de 178 egresados") van apagados de fábrica y se encienden en el panel del gráfico. Una categoría en 0 % conserva su cifra.
 - En líneas por nivel, la leyenda va abajo y el gráfico usa todo el ancho.
 - El gráfico empieza en el margen de la lámina, también si lleva una tabla debajo: la tabla se acomoda al gráfico. En una línea, la primera y la última medición van cerca de los bordes.
-- El porcentaje de una barra va junto a ella si el gráfico ocupa todo el ancho, y en columna a la derecha si ocupa media lámina o menos.
-- Los comparativos entre públicos llevan tabla con una franja de color por público y la leyenda debajo. Cobertura y participación, una fila por público con barra, tasa, casos y meta.
+- Todos los gráficos empiezan en el mismo lugar de una lámina a otra y ocupan todo el ancho a su derecha. Hay dos inicios: el corto, si todos los rótulos entran en una línea ("Agua", "Grupos de mensajería"), y el común. Solo un rótulo que no entra corre el común, a un escalón fijo. La columna sale de `.lam_inicio_columna()` o `.lam_inicio_pasos()`, con los rótulos del gráfico entero (ADR 0172).
+- El porcentaje de una barra va dentro de ella y sale solo si no entra. Las barras agrupadas no llevan tabla de fábrica.
+- Dos públicos de la misma pregunta van en una sola lista aunque su formulario difiera en alguna opción. La celda dice "Opción no incluida", nunca 0 %. Si cada gráfico tiene un máximo de respuestas, la lista lleva la unión con sus valores. La base y la "N" de cada columna son los casos de sus porcentajes.
+- Una lista ordenada va en barras. Las líneas y círculos son para mostrar diferencias entre grupos.
+- Marcar diferencias, resaltar un público y atenuar grupos con pocos casos son opciones apagadas de fábrica. Lo que el motor rotula es neutro y se edita o se quita desde el panel.
+- Los comparativos entre públicos en líneas, puntos o radar llevan tabla con una franja de color por público y la leyenda debajo. Cobertura y participación, una fila por público con barra, tasa, casos y meta.
 - En una barra apilada, el "N = x" va siempre sobre su extremo derecho y no se mueve. Si choca con un porcentaje de afuera, el porcentaje se corre a la izquierda con su guía.
 - Los casos de un público van bajo su nombre como "N = 627", más chicos, en cursiva y en gris. Si la fila es baja, van al lado.
 - La llave de una pregunta filtro sale de la barra de la respuesta que abre la subpregunta. Si no se sabe a qué altura está, no se dibuja.

@@ -201,7 +201,7 @@ const unicas = (xs: readonly string[]) => [...new Set(xs.filter(Boolean))];
 /**
  * Las bases que son públicos de la lámina, en su orden:
  *   - cobertura: todas las del estudio (las que entran las marca `bases`);
- *   - contraste entre bases: las de dos a cuatro declaradas en `bases` (graficos_dumbbell_auto.R) o, sin ellas, las del primer tema
+ *   - contraste entre bases: las de dos a seis declaradas en `bases` (graficos_dumbbell_auto.R) o, sin ellas, las del primer tema
  *     (cada tema declara las mismas, en el mismo orden);
  *   - fortalezas: la base de sus preguntas (un solo público). En un estudio de una base la pregunta se guarda sin ella.
  */

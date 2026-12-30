@@ -16,16 +16,17 @@
 }
 .pc_titulo_largo <- paste(rep("ESTUDIO DE OPINIÓN SOBRE EL SERVICIO EDUCATIVO OFRECIDO EN LA ETAPA DE FORMACIÓN GENERAL", 3), collapse = " ")
 
-test_that("«Base:» va a 10 pt en negrita en la caja de Conta (0,35/7,06) y el folio en su misma línea", {
+test_that("«Base:» va alineada con el título, en el texto secundario y sin negrita, y el folio en su misma línea (Gonzalo, 2026-12-29)", {
   skip_if_not_installed("officer")
   doc <- officer::add_slide(officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp")),
                             layout = "Graficos", master = "Office Theme")
   doc <- .lam_pie(doc, "Base: 279 estudiantes", 6L)
   x <- doc$slide$get_slide(doc$cursor)$get()
   base <- .pc_sp(x, "Base lamina"); folio <- .pc_sp(x, "Folio lamina")
-  expect_equal(unname(.pc_off(base)), c(0.35, 7.06), tolerance = 0.005)
+  expect_equal(unname(.pc_off(base)), c(0.495, 7.06), tolerance = 0.005)
   rpr <- xml2::xml_find_first(base, ".//a:rPr")
-  expect_identical(xml2::xml_attr(rpr, "b"), "1")   # en negrita (Gonzalo, 2026-10-30)
+  expect_identical(xml2::xml_attr(rpr, "b"), "0")
+  expect_identical(paste0("#", xml2::xml_attr(xml2::xml_find_first(rpr, ".//a:srgbClr"), "val")), .lam_secundario()$color)
   expect_identical(xml2::xml_attr(rpr, "sz"), as.character(round(.std_pt("base") * 100)))
   expect_equal(unname(.pc_off(folio))[2], .std_comp("pie", "base_y"), tolerance = 0.005)   # ítem 23: el folio se queda, en la línea de «Base:»
   # La caja de la base no se sale de la lámina (7,5 in) ni se cruza con la del folio.

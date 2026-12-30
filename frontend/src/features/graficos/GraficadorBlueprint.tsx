@@ -332,21 +332,17 @@ function BlueprintMarks({
         </>
       );
     case "lollipop":
-      // Tallo fino y punto: la misma lectura que una barra con menos tinta.
+      // Lista ordenada: una barra por respuesta, de la mayor a la menor.
       return (
         <>
           <ChartAxes />
           <g className="pulso-graficador-library-blueprint-soft">
-            <line x1="28" y1="22" x2="122" y2="22" strokeWidth="2" strokeLinecap="round" />
-            <line x1="28" y1="36" x2="98" y2="36" strokeWidth="2" strokeLinecap="round" />
-            <line x1="28" y1="50" x2="76" y2="50" strokeWidth="2" strokeLinecap="round" />
-            <line x1="28" y1="64" x2="58" y2="64" strokeWidth="2" strokeLinecap="round" />
+            <rect x="28" y="31" width="70" height="9" rx="1.5" />
+            <rect x="28" y="45" width="48" height="9" rx="1.5" />
+            <rect x="28" y="59" width="30" height="9" rx="1.5" />
           </g>
           <g className="pulso-graficador-library-blueprint-primary">
-            <circle cx="122" cy="22" r="4" />
-            <circle cx="98" cy="36" r="4" />
-            <circle cx="76" cy="50" r="4" />
-            <circle cx="58" cy="64" r="4" />
+            <rect x="28" y="17" width="94" height="9" rx="1.5" />
           </g>
         </>
       );

@@ -11,6 +11,7 @@ import type {
   GraficadorDataRequirement,
   GraficadorMetadata,
   GraficadorRetirado,
+  GuiaDeUso,
   PresetCalculosMeta,
   PresetsRegistry,
   Registry,
@@ -43,6 +44,9 @@ const ARG_TIPO_INPUTS: Record<ArgTipoInput, true> = {
   categorias_escala: true,
   orden_categorias: true,
   base_labels: true,
+  base_colors: true,
+  publico: true,
+  secciones_filas: true,
   series_colors: true,
   partes: true,
   hallazgos_capitulos: true,
@@ -353,6 +357,14 @@ function normalizeSlideSlotSpecs(value: unknown): SlideSlotSpec[] {
   return specs;
 }
 
+/** La guía de uso completa; a medias no se muestra. */
+function guiaDeUso(value: unknown): { guia?: GuiaDeUso } {
+  const g = asRecord(value);
+  if (!g) return {};
+  const [responde, compara, medida, no_conviene] = [g.responde, g.compara, g.medida, g.no_conviene].map((x) => safeText(x).trim());
+  return responde && compara && no_conviene ? { guia: { responde, compara, ...(medida ? { medida } : {}), no_conviene } } : {};
+}
+
 function normalizeSlideMetadata(value: unknown): SlideMetadata {
   const slide = asRecord(value) ?? {};
   const name = safeText(slide.name).trim();
@@ -369,6 +381,7 @@ function normalizeSlideMetadata(value: unknown): SlideMetadata {
       ? { slot_specs: normalizeSlideSlotSpecs(slide.slot_specs) }
       : {}),
     slots: normalizedStrings(slide.slots),
+    ...guiaDeUso(slide.guia),
     ...(hasOwn(slide, "en_selector") ? { en_selector: slide.en_selector !== false } : {}),
     args: Array.isArray(slide.args) ? slide.args.map(normalizeArgMetadata) : [],
     args_extra: normalizedStrings(slide.args_extra),
@@ -407,6 +420,7 @@ function normalizeGraficadorMetadata(value: unknown): GraficadorMetadata {
       ? { data_requirement: isGraficadorDataRequirement(rawDataRequirement) ? rawDataRequirement : "unknown" }
       : {}),
     ...(hasOwn(graf, "preset_key") ? { preset_key: safeText(graf.preset_key).trim() } : {}),
+    ...guiaDeUso(graf.guia),
     ...(hasOwn(graf, "en_selector") ? { en_selector: graf.en_selector !== false } : {}),
     args: Array.isArray(graf.args) ? graf.args.map(normalizeArgMetadata) : [],
     args_extra: normalizedStrings(graf.args_extra),

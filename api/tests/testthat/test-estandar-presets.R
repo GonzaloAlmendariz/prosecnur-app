@@ -12,7 +12,7 @@ presets_viejos <- function() {
 
 test_that("las claves del estándar se imponen sobre las guardadas en base", {
   p <- .std_imponer_base(presets_viejos())
-  expect_equal(p$base$size_nota_pie, 10)
+  expect_equal(p$base$size_nota_pie, 11)
   expect_equal(p$base$size_leyenda, 12)
   expect_equal(p$base$size_titulo_slide, 24)
   expect_equal(p$base$size_texto_barras * 72.27 / 25.4, 14, tolerance = 0.02)
@@ -25,13 +25,13 @@ test_that("también se impone dentro de base$args, que es lo que hereda el motor
   v <- presets_viejos()
   v$base$args <- list(size_nota_pie = 14, size_leyenda = 16)
   p <- .std_imponer_base(v)
-  expect_equal(p$base$args$size_nota_pie, 10)
+  expect_equal(p$base$args$size_nota_pie, 11)
   expect_equal(p$base$args$size_leyenda, 12)
 })
 
 test_that("el render avisa con nombre qué cambió, y calla si ya estaba conforme", {
   expect_message(.std_imponer_base(presets_viejos(), avisar = TRUE),
-                 "tamaño de la base 14 → 10.*tamaño de la leyenda 16 → 12")
+                 "tamaño de la base 14 → 11.*tamaño de la leyenda 16 → 12")
   conforme <- .std_imponer_base(presets_viejos())
   expect_silent(.std_imponer_base(conforme, avisar = TRUE))
 })

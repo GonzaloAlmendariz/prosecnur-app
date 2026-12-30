@@ -2939,7 +2939,7 @@ reporte_ppt_plan <- function(
     if (!is.null(title)) return(title)
 
     refs <- c(
-      .extract_ref_values(el$var %||% NULL),
+      .extract_ref_values(el$var %||% .gn_pregunta_titulo(el)),
       .extract_ref_values(el$vars %||% NULL)
     )
     refs <- unique(refs[!is.na(refs) & nzchar(trimws(refs))])
@@ -5206,7 +5206,8 @@ reporte_ppt_plan <- function(
 
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
-    if (!is.finite(N_total) || N_total <= 0) return(.blank_canvas(preset_args, overrides))
+    tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) .exclusion_for_ctx(ctx_var, x))   # después de la base: graficos_opciones_otra_lamina.R
+    if (!is.finite(N_total) || N_total <= 0 || !nrow(tab)) return(.blank_canvas(preset_args, overrides))
 
     # ----------------------------
     # LONG: 1 fila por opcion
@@ -5301,7 +5302,7 @@ reporte_ppt_plan <- function(
         etiquetas_series[[pct_col]] <- group_labels[[j]]
         cols_n[[pct_col]] <- n_col
         group_totals[[pct_col]] <- group_total; group_totals_casos[[pct_col]] <- group_base$n_casos
-      }
+      }; attr(df_long, "casos_serie") <- group_totals_casos   # contados en la base, sin despejarlos de una proporción ponderada
 
       if (!length(etiquetas_series)) return(.blank_canvas(preset_args, overrides))
       series_keys <- .graficos_norm_text_key(unname(etiquetas_series))
@@ -5454,7 +5455,8 @@ reporte_ppt_plan <- function(
     tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
-    if (!is.finite(N_total) || N_total <= 0) return(.blank_canvas(preset_args, overrides))
+    tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) if (is.null(ctx)) x else .exclusion_for_ctx(ctx, x))   # después de la base: graficos_opciones_otra_lamina.R
+    if (!is.finite(N_total) || N_total <= 0 || !nrow(tab)) return(.blank_canvas(preset_args, overrides))
 
     df_cat <- tibble::tibble(
       categoria = as.character(tab$Opciones),
@@ -7116,6 +7118,10 @@ reporte_ppt_plan <- function(
         log_rows[[length(log_rows) + 1]] <- tibble::tibble(slide_i = i, slide_type = "text_slide", element = NA_character_, var = NA_character_); next
       }
 
+      if (length(slots$temas)) {   # conclusiones con el tema a la izquierda: lamina_texto_temas.R
+        if (!isTRUE(solo_lista)) doc <- .lam_laminas_temas(doc, slots$temas, title_slide, slide$meta$antetitulo, slots$base, contract$layout, master, presets$base$args$size_titulo_slide, .add_partner_footer_logo)
+        log_rows[[length(log_rows) + 1]] <- tibble::tibble(slide_i = i, slide_type = "text_slide", element = NA_character_, var = NA_character_); next
+      }
       if (!isTRUE(solo_lista)) {
         doc <- .add_slide_strict(doc, contract$layout)
 

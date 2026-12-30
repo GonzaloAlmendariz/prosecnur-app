@@ -68,8 +68,10 @@
   rot <- nombres(espec); todos <- nombres(espec$todo %||% espec)
   fila <- (g("contenido_y1") - g("zona_datos_y0") - if (rango) 1.0 else 1.35) / (espec$todo$filas %||% k)
   if (fila < C("fila_min")) return(NULL)
-  for (pt in C("rotulo_pt")) {
-    w <- min(C("columna_densa"), max(1.6, .lam_ancho_tinta(todos, pt) + 0.3)); alto <- vapply(rot, .lam_alto_txt, 0, w = w, size = pt, USE.NAMES = FALSE)
+  # Las líneas y puntos empiezan en el inicio común de los gráficos si los nombres caben ahí (lamina_inicio.R).
+  comun <- if (!rango) .lam_inicio_pasos()[1] - g("margen_izq") - 0.2
+  for (tope in c(comun, C("columna_densa"))) for (pt in C("rotulo_pt")) {
+    w <- min(tope, max(1.6, .lam_ancho_tinta(todos, pt) + 0.3)); alto <- vapply(rot, .lam_alto_txt, 0, w = w, size = pt, USE.NAMES = FALSE)
     if (all(vapply(todos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96) && all(.lam_lineas_tinta(todos, w, pt) <= 2L)) return(list(rotulos = rot, w = w, pt = pt, alto = alto))
   }
   NULL
@@ -89,7 +91,7 @@
   for (pt in C("rotulo_pt")) for (frac in C("columna")) {
     w <- min((fin - ml) * frac, max(1, .lam_ancho_tinta(todo$rotulos, pt) + 0.3))
     if (all(vapply(todo$rotulos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96)) {
-      xb <- ml + w + 0.1
+      xb <- .lam_inicio_eje(ml + w + 0.1, fin - w_casos - w_cifra, rotulos = todo$rotulos, pt = pt); w <- xb - ml - 0.1
       return(list(ml = ml, w = w, pt = pt, xb = xb, wb = fin - w_casos - w_cifra - xb, w_cifra = w_cifra, w_casos = w_casos, fin = fin, casos = casos,
                   y0 = y0, fila = fila, g = min(C("barra_max"), fila * C("barra_frac"))))
     }

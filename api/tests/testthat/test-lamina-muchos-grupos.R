@@ -60,7 +60,7 @@ test_that("los puntos comparativos aceptan más de doce grupos", {
 
 test_that("un ranking con puntos de veinte opciones se reparte en dos láminas con la misma escala", {
   skip_if_not_installed("officer")
-  m <- .ld_lamina(p_lollipop("est$op20"))
+  m <- .ld_lamina(p_lollipop("est$op20", dibujo = "puntos"))
   expect_length(m, 2L)
   expect_equal(as.integer(table(.ld_formas(m, "lollipop:rotulo")$lamina)), c(10L, 10L))
   eje <- lapply(1:2, function(k) { f <- m[[k]]$formas; f$texto[f$nombre == "lollipop:eje"] })
@@ -109,9 +109,9 @@ test_that("doce afirmaciones divergentes van en dos láminas de seis, con el mis
   expect_gte(min(seg$h), 0.3)                                   # la cifra cabe en su barra
 })
 
-test_that("el mapa de calor de la síntesis ensancha la columna antes de achicar la letra", {
+test_that("el mapa de calor de la síntesis parte el rótulo o corre el gráfico antes de achicar la letra", {
   items <- paste("Los procesos y servicios de la Unidad responden a lo que necesito, aspecto", 1:12)
   e <- list(tipo = "sintesis_calor", items = items, rotulos = items, publicos = c("a", "b", "c"))
   g <- .lam_sint_geom(e)
-  expect_gte(g$size, 11)
+  expect_gte(g$ini$size, 10); expect_true(any(abs(g$ini$x - .lam_inicio_pasos()) < 1e-6))
 })

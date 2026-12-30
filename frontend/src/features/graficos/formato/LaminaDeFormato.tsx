@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { GraficoDeFormato } from "./GraficoDeFormato";
 import type { EjemploLamina } from "./ejemploDelEstudio";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { esOscuro, textoBase, type AparienciaFormato, type GraficoMaqueta, type LogoFormato } from "./modeloFormato";
+import { esOscuro, textoBase, TINTA_SECUNDARIA, type AparienciaFormato, type GraficoMaqueta, type LogoFormato } from "./modeloFormato";
 import "../plantillas/marcasPlantilla.css";
 import "./laminaDeFormato.css";
 
@@ -183,9 +183,9 @@ export function LaminaDeFormato({
       <div className="pulso-lm-graf" {...p("grafico")}>
         <GraficoDeFormato f={f} grafico={grafico} dona={dona} datos={pregunta?.barras} />
       </div>
-      <div className={`pulso-lm-base is-${L.base.lugar}${L.base.modelo === "corto" ? " is-corta" : ""}`}
-        style={L.base.modelo === "corto" ? { color: f.graf.cifras } : undefined} {...p("base")}>
-        {pregunta ? textoBase(f, formatoConteo(pregunta.n)) : vacio(L.base.modelo === "corto" ? f.graf.cifras : "var(--plantilla-marca-lamina-texto)", "12cqw")}
+      <div className={`pulso-lm-base is-${L.base.lugar}`}
+        style={L.base.modelo === "corto" ? { color: TINTA_SECUNDARIA } : undefined} {...p("base")}>
+        {pregunta ? textoBase(f, formatoConteo(pregunta.n)) : vacio(L.base.modelo === "corto" ? TINTA_SECUNDARIA : "var(--plantilla-marca-lamina-texto)", "12cqw")}
       </div>
       {pieComun()}
     </>

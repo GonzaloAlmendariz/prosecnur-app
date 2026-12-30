@@ -17,6 +17,7 @@
 #' @param casos_medicion `TRUE`: los casos de cada medición bajo su año, en lugar de los de la actual bajo el público.
 #' @param nota_mediciones `TRUE`: el pie dice los casos de cada medición, cuál no se compara y por qué.
 #' @param texto_nota_mediciones Texto que reemplaza esa nota.
+#' @param pocos_casos,casos_minimos Trato de las columnas con pocos casos: "igual", "gris" u "ocultar", y desde cuántos.
 #' @param rotulo_panel Encabezado cuando el gráfico tiene un solo panel. Vacío: el nombre del público, y ninguno si es el total.
 #' @export
 p_sintesis_anios <- function(vars,
@@ -29,6 +30,8 @@ p_sintesis_anios <- function(vars,
                              nota_mediciones = TRUE,
                              texto_nota_mediciones = NULL,
                              rotulo_panel = NULL,
+                             pocos_casos = NULL,
+                             casos_minimos = NULL,
                              titulo = NULL,
                              overrides = list(),
                              base = list(),
@@ -41,7 +44,7 @@ p_sintesis_anios <- function(vars,
     espacios_vacios = !isFALSE(espacios_vacios), texto_sin_dato = .sintesis_texto(texto_sin_dato),
     texto_no_compara = .sintesis_texto(texto_no_compara), casos_medicion = isTRUE(casos_medicion),
     nota_mediciones = !isFALSE(nota_mediciones), texto_nota_mediciones = .sintesis_texto(texto_nota_mediciones),
-    rotulo_panel = .sintesis_texto(rotulo_panel)
+    rotulo_panel = .sintesis_texto(rotulo_panel), opciones = .cgr_opciones(.CGR_OPCIONES_MEDICIONES, environment(), fn)
   ))
 }
 
@@ -109,13 +112,14 @@ p_sintesis_anios <- function(vars,
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("sintesis_anios")
   args <- utils::modifyList(
     list(data = datos, indicador = .corte_indicador(el, sources$inst_sources), texto_sin_dato = el$texto_sin_dato %||% "Sin dato",
-         texto_no_compara = el$texto_no_compara %||% "No se compara", casos_medicion = isTRUE(el$casos_medicion), nota = nota,
+         texto_no_compara = el$texto_no_compara %||% "No se compara", casos_medicion = isTRUE(el$casos_medicion), nota = nota, opciones = el$opciones %||% list(),
          rotulo_panel = if (nlevels(datos$panel) == 1L) el$rotulo_panel %||% (if (n_preg == 1L && isTRUE(datos$total[1])) "") else NULL,
          titulo = el$title_slide),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list())))
   p <- do.call(graficar_sintesis_anios, .keep_formals(graficar_sintesis_anios, args, contexto = "graficar_sintesis_anios"))
   # En la lámina la nota va en el pie; en el Word, bajo la figura: ahí se dibuja sin su texto inferior.
-  if (isTRUE(el$.word_render) && nzchar(nota)) attr(p, "note_outside") <- nota
+  pie <- attr(p, "pulso_espec")$pie_mediciones
+  if (isTRUE(el$.word_render) && nzchar(pie)) attr(p, "note_outside") <- pie
   p
 }
 
@@ -128,24 +132,28 @@ p_sintesis_anios <- function(vars,
 #' @param texto_sin_dato,texto_no_compara Lo que se escribe donde no hay columna.
 #' @param casos_medicion `TRUE` pone los casos bajo cada medición.
 #' @param nota Nota de las mediciones, para el pie.
+#' @param opciones Trato de los pocos casos (`pocos_casos`, `casos_minimos`), como lo devuelve `.cgr_opciones()`.
 #' @param rotulo_panel Encabezado del único panel: `NULL`, el nombre del público; `""`, sin encabezado.
 #' @family graficador
 #' @export
 graficar_sintesis_anios <- function(data, indicador = "Top Two Box", valores_decimales = 0L, color_actual = NULL,
                                     color_anterior = NULL, texto_sin_dato = "Sin dato", texto_no_compara = "No se compara",
                                     casos_medicion = FALSE, nota = "", rotulo_panel = NULL, titulo = NULL, subtitulo = NULL, nota_pie = NULL,
-                                    font_family = "Arial", ancho = NULL, alto = NULL) {
+                                    font_family = "Arial", ancho = NULL, alto = NULL, opciones = list()) {
   d <- data; dec <- .sintesis_dec(valores_decimales); paneles <- levels(d$panel); med <- levels(d$medicion)
   d$texto <- ifelse(d$estado == "cifra", .pulso_fmt_pct_half_up(d$valor, dec, escala = 1), ifelse(d$estado == "sin_dato", texto_sin_dato, texto_no_compara))
+  # Las columnas con pocos casos van aparte solo si el analista lo pide; sin cifra, su lugar queda en blanco y el pie dice por qué.
+  d$poco <- d$estado == "cifra" & is.finite(d$n) & d$n < .cgr_valor(opciones, "casos_minimos") & !identical(.cgr_valor(opciones, "pocos_casos"), "igual")
+  if (identical(.cgr_valor(opciones, "pocos_casos"), "ocultar")) { d$texto[d$poco] <- ""; d$valor[d$poco] <- NA_real_; d$estado[d$poco] <- "pocos_casos" }
   azul <- color_actual %||% .std_color("azul"); claro <- color_anterior %||% .med_color_anterior()
   casos <- .lam_n_texto
   act <- d[d$actual, , drop = FALSE]; n_panel <- act$n[match(paneles, act$panel)]
   d$casos <- casos(d$n)
   espec <- list(version = "sintesis_anios/1", tipo = "sintesis_anios", publicos = paneles, nombres = if (length(paneles) == 1L) rotulo_panel %||% paneles else paneles, items = med, rotulos = med,
                 celdas = data.frame(publico = as.character(d$panel), item = as.character(d$medicion), valor = d$valor, texto = d$texto,
-                                    estado = d$estado, actual = d$actual, casos = d$casos, stringsAsFactors = FALSE),
-                casos = casos(n_panel), casos_medicion = isTRUE(casos_medicion), colores = c(actual = azul, anterior = claro),
-                indicador = indicador, decimales = dec, vacios = data.frame(), pie_mediciones = nota %||% "")
+                                    estado = d$estado, actual = d$actual, casos = d$casos, poco = d$poco, stringsAsFactors = FALSE),
+                casos = casos(n_panel), casos_medicion = isTRUE(casos_medicion), colores = c(actual = azul, anterior = claro, poco_actual = .std_color("no_sustantivo"), poco_anterior = .std_color("filete")),
+                indicador = indicador, decimales = dec, vacios = data.frame(), pie_mediciones = .lam_unir_base(nota, .cgr_nota_pocos(opciones, any(d$poco))))
   # En el Word los paneles van más juntos que en la lámina: con cinco mediciones, dos por fila.
   filas <- .med_filas(length(paneles), length(med), columnas = if (isTRUE(casos_medicion)) 8 else 14)
   cab <- stringr::str_wrap(espec$nombres, max(14, floor(76 / ceiling(length(paneles) / filas))))
@@ -155,14 +163,15 @@ graficar_sintesis_anios <- function(data, indicador = "Top Two Box", valores_dec
   d <- d[order(d$panel, d$medicion), , drop = FALSE]; eje <- paste(as.integer(d$panel), d$medicion, sep = "\r")
   d$eje <- factor(eje, levels = eje)
   rotulos <- stats::setNames(if (isTRUE(casos_medicion)) trimws(paste0(d$medicion, "\n", d$casos)) else as.character(d$medicion), eje)
+  d$tono <- paste0(ifelse(d$poco, "poco_", ""), ifelse(d$actual, "actual", "anterior"))   # en gris, la actual sigue más oscura que las anteriores
   hay <- d[d$estado == "cifra", , drop = FALSE]; falta <- d[d$estado != "cifra", , drop = FALSE]
   pie <- paste(c(.sintesis_nota(indicador, data.frame(), nota_pie), if (nzchar(espec$pie_mediciones)) espec$pie_mediciones), collapse = " ")
   p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$eje, y = .data$valor)) +
     ggplot2::geom_blank(ggplot2::aes(y = 0)) +
-    ggplot2::geom_col(data = hay, ggplot2::aes(fill = .data$actual), width = 0.84) +
+    ggplot2::geom_col(data = hay, ggplot2::aes(fill = .data$tono), width = 0.84) +
     ggplot2::geom_text(data = hay, ggplot2::aes(label = .data$texto, fontface = ifelse(.data$actual, "bold", "plain")), vjust = -0.5,
-                       size = .sintesis_pt(.SINTESIS_PT_CIFRA), colour = .std_color("azul"), family = font_family) +
-    ggplot2::scale_fill_manual(values = c(`TRUE` = azul, `FALSE` = claro), guide = "none") +
+                       size = .sintesis_pt(.SINTESIS_PT_CIFRA), colour = ifelse(hay$poco, .std_color("texto_suave"), .std_color("azul")), family = font_family) +
+    ggplot2::scale_fill_manual(values = espec$colores, guide = "none") +
     ggplot2::scale_x_discrete(labels = function(x) unname(rotulos[x])) +
     ggplot2::scale_y_continuous(limits = c(0, 118), expand = c(0, 0)) +
     ggplot2::facet_wrap(ggplot2::vars(.data$cab), nrow = filas, drop = FALSE, scales = "free_x") +

@@ -120,9 +120,9 @@
     stop("path_data_adaptada debe ser data.frame o ruta a XLSX con la data adaptada.")
   }
   if (!length(cols)) return(character(0))
-  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", col_rec), "[\\._/][^\\._/]+$")
+  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", col_rec, perl = TRUE), "[\\._/][^\\._/]+$")
   dummy_cols <- cols[grepl(rx, cols, perl = TRUE)]
-  suffix <- sub(paste0("^", gsub("([\\W])", "\\\\\\1", col_rec), "[\\._/]"), "", dummy_cols, perl = TRUE)
+  suffix <- sub(paste0("^", gsub("([\\W])", "\\\\\\1", col_rec, perl = TRUE), "[\\._/]"), "", dummy_cols, perl = TRUE)
   dummy_cols[!tolower(suffix) %in% c("label", "labels", "etiqueta", "etiquetas")]
 }
 
@@ -285,7 +285,7 @@
   label_row <- as.character(tpl[1, , drop = TRUE])
   names(label_row) <- cols
 
-  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent), "/[^/]+_(?i:recod)$")
+  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "/[^/]+_(?i:recod)$")
   sm_cols <- cols[grepl(rx, cols, perl = TRUE)]
   sm_cols <- sm_cols[!tolower(sm_cols) %in% tolower(c(
     paste0(parent, "/ejemplo_recod"),
@@ -439,7 +439,7 @@
 .collect_child_cols <- function(df_or_path, parent){
   # Devuelve nombres de columnas hijas *_recod a lo largo de todas las hojas:
   # ^<parent>_.+_recod$, excluyendo <parent>_recod
-  rx   <- paste0("^", gsub("([\\W])","\\\\\\1", parent), "_.+_recod$")
+  rx   <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "_.+_recod$")
   main <- paste0(parent, "_recod")
 
   if (is.character(df_or_path) && file.exists(df_or_path)) {
@@ -478,7 +478,7 @@
 
   is_text <- grepl("^text\\b", trimws(as.character(survey$type)))
   rel <- as.character(survey[[rel_col]] %||% "")
-  parent_rx <- paste0("\\$\\{", gsub("([\\W])", "\\\\\\1", parent), "\\}")
+  parent_rx <- paste0("\\$\\{", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "\\}")
   hits <- is_text & grepl(parent_rx, rel, perl = TRUE)
   unique(as.character(survey$name[hits]))
 }

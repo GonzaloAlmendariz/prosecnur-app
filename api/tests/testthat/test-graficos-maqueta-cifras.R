@@ -225,7 +225,7 @@ test_that("las síntesis llegan con la forma de su lámina: calor, puntos, panel
   calor <- .maqueta_dibujo(e)
   expect_identical(calor$forma, "calor")
   expect_identical(unlist(calor$filas[[1]]$cifras), c("20%", "90%"))
-  expect_identical(unlist(calor$filas[[1]]$colores), .sintesis_tonos(c(20, 90))$fill)
+  expect_identical(unlist(calor$filas[[1]]$colores), .lam_calor_color(c(20, 90), 20, 90))   # la escala de los datos
   expect_identical(calor$filas[[2]]$cifras[[2]], "")
   de <- function(t) { e$tipo <- paste0("sintesis_", t); .maqueta_dibujo(e) }
   puntos <- de("puntos"); expect_identical(puntos$forma, "brecha"); expect_equal(unlist(puntos$filas[[1]]$v), c(20, 90)); expect_equal(unlist(puntos$eje), c(0, 100))
@@ -267,4 +267,82 @@ test_that("el resultado por año llega con todas las mediciones de cada público
   con <- .maqueta_dibujo(list(tipo = "sintesis_anios", items = c("2024", "2025", "2026"), publicos = c("Estudiantes", "Docentes"), celdas = cel, casos_medicion = TRUE,
                               casos = c("N = 213", "N = 96"), colores = c(actual = "#081F5C", anterior = "#B5BCCE")))
   expect_identical(unlist(con$paneles[[1]]$casos_medicion), rep("N = 40", 3)); expect_length(m$paneles[[1]]$casos_medicion, 0L)
+})
+
+test_that("las barras de varios grupos llegan como las reparte la lámina: juntas o en columnas con sus casos", {
+  skip_if_not_installed("ggplot2")
+  pide <- function(en) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(titulo = "A", grafico = list(graficador = "p_barras_agrupadas",
+    args = list(var = "s1", cruces = "sexo", overrides = list(series_en = en)))), "p_slide_1_grafico")))$graficos$grafico
+  g <- pide("grupos"); expect_identical(g$forma, "grupos"); expect_true(g$dentro); expect_gt(g$inicio, 0.2); expect_lt(g$inicio, 0.6)
+  p <- pide("columnas"); expect_identical(p$forma, "paneles")
+  expect_length(p$colores, 2L); expect_identical(unlist(p$casos), c("N = 60", "N = 40"))
+  # Las 30 personas de "4" son hombres: entre las mujeres dice 0 %.
+  cuatro <- Filter(function(f) f$rotulo == "4", p$filas)[[1]]
+  expect_identical(unlist(cuatro$cifras), c("0%", "75%")); expect_false(cuatro$tenue)
+})
+
+test_that("dos gráficos que van en una sola lista llegan así a la maqueta", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  g <- function(q, t) list(graficador = "p_barras_agrupadas", args = list(var = "s1", titulo = t, filtros = list(sexo = q)))
+  pide <- function(meta = NULL) { x <- .maq_ctx(list(titulo = "A", izquierda = g("1", "Mujeres"), derecha = g("2", "Hombres")))
+    x$data_sources$base$sexo <- rep(c("1", "1", "2"), length.out = 100L)   # los dos grupos eligieron las mismas respuestas
+    x$slide$payload$meta <- meta; suppressMessages(.maqueta_composicion(x)) }
+  l <- pide()$lista
+  expect_identical(l$forma, "paneles"); expect_identical(unlist(l$columnas), c("Mujeres", "Hombres")); expect_identical(unlist(l$casos), c("N = 67", "N = 33"))
+  expect_true(is.na(pide(list(lista_unica = FALSE))$lista))
+})
+
+test_that("la maqueta respeta el inicio y el lugar de la cifra que fija el informe, y no los deja puestos", {
+  skip_if_not_installed("ggplot2")
+  antes <- options()[c("prosecnur.cifra_barra", "prosecnur.inicio_grafico_in")]
+  pide <- function(presets = NULL) suppressMessages(.maqueta_cifras_lamina(.maq_ctx(list(grafico = list(graficador = "p_barras_agrupadas", args = list(var = "s1"))), "p_slide_1_grafico", presets)))$graficos$grafico
+  fabrica <- pide(); propio <- pide(list(base = list(cifra_barra = "fuera", inicio_grafico = 16)))
+  expect_true(fabrica$dentro); expect_false(propio$dentro)
+  expect_gt(propio$inicio, fabrica$inicio)
+  expect_identical(options()[names(antes)], antes)
+})
+
+test_that("con las primeras respuestas de cada grupo, una que se recortó no se anota como 0 %", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  g <- function(q, t, ...) list(graficador = "p_lollipop", args = list(var = "s1", titulo = t, filtros = list(sexo = q), ...))
+  pide <- function(...) { x <- .maq_ctx(list(titulo = "A", izquierda = g("1", "Mujeres", ...), derecha = g("2", "Hombres", ...)))
+    x$data_sources$base <- data.frame(sexo = rep(c("1", "2"), each = 50L), s1 = c(rep(c("1", "2", "3", "4"), c(20, 15, 10, 5)), rep(c("1", "2", "3", "4"), c(20, 15, 5, 10))), stringsAsFactors = FALSE)
+    suppressMessages(.maqueta_composicion(x))$lista }
+  r <- pide(top_n = 3)   # 1, 2, 3 y 1, 2, 4: las cuatro tienen casos en los dos grupos
+  expect_identical(r$forma, "paneles"); v <- unlist(lapply(r$filas, `[[`, "cifras")); expect_length(v, 8L); expect_false(any(grepl("^0", v)))
+  expect_identical(pide()$forma, "paneles")
+  expect_identical(pide(top_n = 2)$forma, "paneles")   # las mismas dos en ambos
+})
+
+test_that("lo que recorta u oculta un gráfico se lee del gráfico, de sus ajustes y del informe", {
+  el <- function(...) utils::modifyList(list(.element_type = "lollipop", overrides = list()), list(...))
+  expect_identical(.lam_lista_faltantes(el(), 3L), list(recortada = FALSE, excluidas = NULL))
+  expect_true(.lam_lista_faltantes(el(overrides = list(top_n = 3L)), 3L)$recortada)
+  expect_identical(.lam_lista_faltantes(el(overrides = list(excluir_opciones = "Otro")), 3L)$excluidas, "Otro")
+  informe <- list(lollipop = list(args = list(max_categorias = 12, excluir_opciones = "Otro")))
+  expect_identical(.lam_lista_faltantes(el(), 3L, informe), list(recortada = FALSE, excluidas = "Otro"))
+  expect_true(.lam_lista_faltantes(el(), 12L, informe)$recortada)
+})
+
+test_that("en la lista de dos públicos, un cero real se dice aunque el informe excluya respuestas de otras preguntas", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  celda <- function(presets = NULL, ...) {
+    g <- function(q, t, ...) list(graficador = "p_lollipop", args = list(var = "s1", titulo = t, filtros = list(sexo = q), ...))
+    x <- .maq_ctx(list(titulo = "A", izquierda = g("1", "Mujeres"), derecha = g("2", "Hombres", ...)), presets = presets)
+    x$data_sources$base <- data.frame(sexo = rep(c("1", "2"), each = 50L), s1 = c(rep(c("1", "2", "3"), c(25, 15, 10)), rep(c("1", "2"), c(30, 20))), stringsAsFactors = FALSE)
+    f <- suppressMessages(.maqueta_composicion(x))$lista$filas
+    unlist(f[[which(vapply(f, `[[`, "", "rotulo") == "De acuerdo")]]$cifras)[2]
+  }
+  expect_identical(celda(), "0%")
+  expect_identical(celda(list(lollipop = list(excluir_opciones = "Egresados sin grado"))), "0%")
+  expect_identical(celda(excluir_opciones = list("De acuerdo")), "")   # la 3, oculta en ese gráfico
+})
+
+test_that("una exclusión oculta su respuesta por código o por rótulo, y ninguna si no es de la pregunta", {
+  ctx <- list(survey = .maq_fuentes()$inst_sources$base$survey, row_idx = 2L, inst = .maq_fuentes()$inst_sources$base)
+  cats <- c("Muy en desacuerdo", "De acuerdo")
+  expect_identical(.lam_lista_ocultas(cats, "Egresados sin grado", ctx), character(0))
+  expect_identical(.lam_lista_ocultas(cats, "3", ctx), "De acuerdo")
+  expect_identical(.lam_lista_ocultas(cats, "de acuerdo", ctx), "De acuerdo")
+  expect_identical(.lam_lista_ocultas(c(cats, "Acuerdo total"), "3", ctx), c("De acuerdo", "Acuerdo total"))   # rótulo cambiado
 })

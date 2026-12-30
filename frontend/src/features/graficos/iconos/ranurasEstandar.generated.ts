@@ -70,6 +70,15 @@ export const RANURAS_ESTANDAR: Readonly<Record<string, { nombre: string; ranuras
       { tipo: "texto", x: 9.25, y: 1.9, w: 3.768, h: 3 },
     ],
   },
+  "p_slide_resumen_publico": {
+    nombre: "Resumen de un público",
+    ranuras: [
+      { tipo: "grafico", x: 0.495, y: 1.6, w: 12.523, h: 1.85 },
+      { tipo: "grafico", x: 0.495, y: 3.75, w: 3.874, h: 2.5 },
+      { tipo: "grafico", x: 4.819, y: 3.75, w: 3.875, h: 2.5 },
+      { tipo: "grafico", x: 9.144, y: 3.75, w: 3.874, h: 2.5 },
+    ],
+  },
   "p_slide_2_graficos_vertical": {
     nombre: "Dos gráficos apilados",
     ranuras: [

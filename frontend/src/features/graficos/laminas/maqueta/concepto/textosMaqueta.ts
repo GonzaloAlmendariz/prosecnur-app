@@ -21,13 +21,18 @@ export function lineaDelGrafico(p: { subtitulo: string | null; dibujo: DibujoMaq
 /** ¿El motor ya dibujó la columna de Top Two Box en toda escala que la admite? Entonces no falta elegir sus respuestas. */
 export function dibujaLaCaja(dibujo: DibujoMaqueta | null | undefined): boolean {
   const partes = !dibujo ? [] : dibujo.forma === "partes" ? dibujo.partes.map((p) => p.dibujo) : [dibujo];
-  const escalas = partes.flatMap((d) => (d.forma === "escala" && d.categorias.length >= 3 ? [d] : []));
+  const escalas = partes.flatMap((d) => (d.forma === "escala" && !d.parcial && d.categorias.length >= 3 ? [d] : []));
   return escalas.length > 0 && escalas.every((d) => d.filas.some((f) => f.caja !== null));
 }
 
-/** Por qué la ficha no trae cifras, cuando la causa no está ya a la vista. */
-export function avisoSinCifras(dibujo: DibujoMaqueta | null | undefined, faltaPregunta: boolean): string[] {
+/** Por qué la lámina no sigue la disposición elegida para las barras. */
+export function avisoDeDisposicion(dibujo: DibujoMaqueta | null | undefined): string[] {
+  return dibujo && "aviso" in dibujo && dibujo.aviso ? [dibujo.aviso] : [];
+}
+
+/** Por qué la ficha no trae cifras, cuando la causa no está ya a la vista. `falta`: el dato que aún no se eligió. */
+export function avisoSinCifras(dibujo: DibujoMaqueta | null | undefined, faltaPregunta: boolean, falta: string | null = null): string[] {
   if (!dibujo || faltaPregunta) return [];
-  if (dibujo.forma === "sin_datos") return ["Sin respuestas para graficar"];
+  if (dibujo.forma === "sin_datos") return [falta ?? "Sin respuestas para graficar"];
   return dibujo.forma === "error" ? ["No se pudieron calcular las cifras"] : [];
 }

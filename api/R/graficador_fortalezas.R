@@ -20,7 +20,7 @@
 #' @keywords internal
 .fortalezas_colores <- function() {
   lk <- unname(.std_paleta("likert"))
-  c(altas = .std_color("verde_top_two_box") %||% lk[4], bajas = lk[1])
+  c(altas = lk[4], bajas = lk[1])
 }
 
 #' Especificación de fortalezas y alertas (`fortalezas/1`)

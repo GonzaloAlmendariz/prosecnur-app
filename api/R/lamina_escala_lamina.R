@@ -28,16 +28,17 @@
   cb <- .lam_escala_columnas_box(espec, ex); sin_actor <- .lam_escala_sin_actor(premisas)
   un_tema <- isTRUE(encabezar) && length(premisas) == 1L && !sin_actor
   wp <- .lam_escala_ancho_prem(premisas); x_bar <- L$x_barra; w_bar <- cb$ancho_barra
-  if (sin_actor && !(isTRUE(encabezar) && length(premisas) == 1L)) {   # en un cruce la columna mide sus rótulos y la barra arranca ahí
+  a_barra <- FALSE
+  if (sin_actor && !(isTRUE(encabezar) && length(premisas) == 1L)) {   # la columna del inicio común, salvo la declarada o con tarjetas al lado
+    a_barra <- isTRUE(espec$premisas_son_grupos)   # en un cruce los rótulos son nombres cortos: van junto a su barra
     w2 <- .lam_escala_columna_premisa(premisas, wp, espec, auto = isTRUE(solo))
     x_bar <- x_bar - (wp - w2); w_bar <- w_bar + (wp - w2); wp <- w2
   }
+  corto <- if (isTRUE(b$inicio_corto)) .lam_inicio_corto()   # rótulos cortos: la barra empieza más a la izquierda (lamina_inicio.R)
+  if (!is.null(corto) && x_bar > corto) { w_bar <- w_bar + x_bar - corto; x_bar <- corto; wp <- corto - L$x_premisa - 0.25 }
   actores <- unlist(lapply(premisas, function(p) vapply(p$filas, function(fl) fl$actor, "")))
   w_act <- .lam_actor_ancho(actores, L$ancho_actor); x_act <- L$x_actor - (w_act - L$ancho_actor)   # crece hacia el enunciado, que ya le deja su tinta
-  if (un_tema) {   # el tema va arriba: los públicos usan el ancho desde el margen y la barra arranca tras el rótulo más ancho
-    x_act <- L$x_premisa; w_act <- max(1.3, max(.lam_ancho_tinta(actores, .std_pt("actor"), TRUE), 0) + 0.35)
-    w_bar <- w_bar + (x_bar - (L$x_premisa + w_act + 0.2)); x_bar <- L$x_premisa + w_act + 0.2
-  }
+  if (un_tema) { x_act <- L$x_premisa; w_act <- x_bar - 0.2 - x_act }   # el tema va arriba: los públicos usan todo el ancho hasta la barra, que no se mueve (lamina_inicio.R)
   # La afirmación que encabeza crece hacia arriba: con dos líneas, la segunda pisaba la cifra chica de la primera barra (2026-12-28).
   tema_w <- L$x_top_two_box - L$x_premisa - 0.2; tema_sobre <- if (un_tema) (max(1L, .lam_lineas_tinta(premisas[[1]]$texto %||% "", tema_w, .std_pt("enunciado"), !isFALSE(premisas[[1]]$negrita))) - 1L) * .std_pt("enunciado") * 1.2 / 72 else 0
   con_n <- isTRUE(espec$mostrar_respuestas); hay_chica <- con_n && .lam_base_chica(espec)
@@ -50,7 +51,7 @@
     hn = if (un_tema) 0 else .lam_premisa_alto(p, wp), nf = length(p$filas),
     chica = vapply(p$filas, function(fl) !is.null(fl$n) || .lam_tiene_peq(.lam_escala_seg(espec, fl$i), w_bar), TRUE),
     lab = max(vapply(p$filas, lado, 0))))
-  list(x_premisa = L$x_premisa, wp = wp, x_act = x_act, w_act = w_act, x_bar = x_bar, w_bar = w_bar, x_box = L$x_top_two_box, cb = cb,
+  list(a_barra = a_barra, x_premisa = L$x_premisa, wp = wp, x_act = x_act, w_act = w_act, x_bar = x_bar, w_bar = w_bar, x_box = L$x_top_two_box, cb = cb,
        un_tema = un_tema, tema_w = tema_w, tema_sobre = tema_sobre, con_n = con_n, hay_chica = hay_chica, lineas = lineas, temas = temas)
 }
 
@@ -64,12 +65,30 @@
   max(w, max(.lam_ancho_tinta(palabras, .std_pt("actor"), TRUE)) + 0.22)
 }
 
+#' Marca los bloques cuyos rótulos entran en el inicio corto (lamina_inicio.R): o todos los de la escala, o ninguno
+#'
+#' Rótulos son las afirmaciones, o los públicos si la única afirmación va encima. Con una columna de afirmaciones y otra de
+#' públicos, o con un ancho declarado, la barra sigue en su lugar.
+#' @keywords internal
+.lam_escala_marcar_corto <- function(bloques, encabezar = FALSE) {
+  if (!length(bloques) || !is.null(bloques[[1]]$inicio_corto)) return(bloques)
+  de <- function(b) {
+    if (!is.null((b$espec$tamanos %||% list())$w_etiquetas) || .std_enunciado_extra_in() > 0) return(FALSE)
+    uno <- isTRUE(encabezar) && length(bloques) == 1L && length(b$premisas) == 1L
+    actores <- unlist(lapply(b$premisas, function(p) vapply(p$filas, function(f) f$actor, "")))
+    if (.lam_escala_sin_actor(b$premisas)) !uno && .lam_inicio_es_corto(vapply(b$premisas, function(p) as.character(p$texto %||% "")[1], ""), .std_pt("enunciado"), TRUE, aire = 0.45)
+    else uno && .lam_inicio_es_corto(actores, .std_pt("actor"), TRUE, aire = 0.45)
+  }
+  corto <- all(vapply(bloques, de, NA))
+  lapply(bloques, function(b) { b$inicio_corto <- corto; b })
+}
+
 #' Plan de una lámina de escala: sus medidas y su reparto
 #' @param bloques Bloques de la lámina. @param encabezar Ver `.lam_escala_medir`.
 #' @return `list(cabe, leyenda_unica, medidas, reparto)`.
 #' @keywords internal
 .lam_escala_plan <- function(bloques, encabezar = FALSE) {
-  unica <- .lam_escala_leyenda_unica(bloques); m <- length(bloques)
+  unica <- .lam_escala_leyenda_unica(bloques); m <- length(bloques); bloques <- .lam_escala_marcar_corto(bloques, encabezar)
   medidas <- lapply(bloques, .lam_escala_medir, encabezar = encabezar && m == 1L, solo = m == 1L)
   filas_ley <- vapply(bloques, function(b) .lam_escala_filas_leyenda(b$espec), 1L)
   hay_titulo <- function(b) nzchar(b$titulo %||% "") || nzchar(b$subtitulo %||% "")
@@ -94,7 +113,7 @@
   cabe <- function(bs) .lam_escala_plan(bs, encabezar)$cabe
   alto <- function(bs) .lam_escala_plan(bs, encabezar)$reparto$alto
   con <- function(b, ps) { b$premisas <- ps; b }
-  trozos <- list()
+  bloques <- .lam_escala_marcar_corto(bloques, encabezar); trozos <- list()   # todas las partes empiezan igual
   for (b in bloques) {
     if (cabe(list(b))) { trozos[[length(trozos) + 1L]] <- b; next }
     ps <- unlist(lapply(b$premisas, function(p) if (cabe(list(con(b, list(p))))) list(p) else .lam_escala_partir_publicos(p, function(q) cabe(list(con(b, list(q)))))), recursive = FALSE)
@@ -186,9 +205,10 @@
         .lam_txt(lz, p$texto, x_txt, r$y_base - sobre - med$tema_sobre, med$tema_w, 0.3 + med$tema_sobre, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa")
     } else {
       w <- .lam_premisa_ancho_de(p, med$wp); hp <- .lam_alto_premisa_txt(p$texto, w, p$negrita); hn <- .lam_premisa_alto(p, med$wp)
-      .lam_txt(lz, p$texto, x_txt, t$y + (t$alto - hn) / 2, w, hp, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa",
+      lado <- if (isTRUE(med$a_barra)) "right" else "left"; x_p <- if (isTRUE(med$a_barra)) med$x_bar - 0.12 - w else x_txt
+      .lam_txt(lz, p$texto, x_p, t$y + (t$alto - hn) / 2, w, hp, .std_pt("enunciado"), azul, bold = !isFALSE(p$negrita), nombre = "premisa", align = lado,
                anclaje = if (is.null(p$nota)) "ctr" else "t")   # si PowerPoint la escribe en menos líneas, sigue centrada en su barra
-      if (!is.null(p$nota)) .lam_txt(lz, p$nota, x_txt, t$y + (t$alto - hn) / 2 + hp - 0.04, med$wp, 0.26, .std_pt("n"), .std_color("texto_tenue"), nombre = "premisa:n")
+      if (!is.null(p$nota)) .lam_txt(lz, p$nota, if (isTRUE(med$a_barra)) med$x_bar - 0.12 - med$wp else x_txt, t$y + (t$alto - hn) / 2 + hp - 0.04, med$wp, 0.26, .std_pt("n"), .std_color("texto_tenue"), align = lado, nombre = "premisa:n")
     }
     for (j in seq_along(p$filas)) {
       fl <- p$filas[[j]]; yb <- t$barras[j]

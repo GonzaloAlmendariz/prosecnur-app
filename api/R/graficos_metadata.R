@@ -35,6 +35,10 @@
 # "base_config"      → editor de la base automática/manual (avanzado)
 # "resumen_capitulos" → capítulos {titulo, filas: [{var, fila, rotulo}]} del resumen de diferencias
 # "hallazgos_capitulos" → capítulos {titulo, titular, cifras: [{var, fila, texto, comparacion}]} del resumen ejecutivo
+# "color"            → un color con selector y "Automático"
+# "base_labels"      → {base: texto}; "base_colors", {base: color}: una fila por público del gráfico
+# "publico"          → uno de los públicos del gráfico
+# "secciones_filas"  → [{desde, texto}]: títulos que el analista escribe entre las filas de un gráfico
 # "partes"           → filas {rotulo, codigos} de la pregunta elegida (líneas por nivel); conserva `y` y `color`
 # "cierre_hallazgos" → hallazgos {lamina, cifra, texto, cifra_al_escribir?} del cierre (ADR 0135); las cifras de cada
 #                      lámina salen de POST /api/graficos/resumenes/cifras
@@ -103,6 +107,26 @@
 .args_referencia_barra <- function() list(
   list(value = "pista", label = "Con barra de fondo", hint = "Cada barra sobre una barra gris que mide el 100 %."),
   list(value = "eje", label = "Sin barra de fondo", hint = "La barra sola, con un eje sobrio y sus marcas abajo."))
+
+.args_rotulo_niveles <- function() list(
+  list(name = "rotulo_niveles", label = "Rótulo en dos niveles", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
+       choices = list(list(value = "auto", label = "Automático", hint = "Debajo del nombre cuando la mayoría de las respuestas trae una explicación larga."),
+                      list(value = "si", label = "En dos niveles", hint = "El nombre en negrita y la explicación debajo, más pequeña."),
+                      list(value = "no", label = "En uno", hint = "El texto completo, como en el cuestionario.")),
+       descripcion = "Dónde va la explicación entre paréntesis de cada respuesta."))
+
+#' Marca de las diferencias entre dos públicos (lamina_lista_publicos.R); opcional y apagada de fábrica
+#' @keywords internal
+.args_resaltar_diferencias <- function() list(
+  list(name = "resaltar_diferencias", label = "Color según la diferencia", tipo_input = "bool", grupo = "estilo", default = FALSE, via_overrides = TRUE,
+       descripcion = "El color intenso queda en las respuestas donde los grupos se separan los puntos de la regla del estudio o más, sin prueba estadística. La nota al pie lo indica."))
+
+#' Barras o puntos en las listas ordenadas (lamina_lollipop.R)
+#' @keywords internal
+.args_dibujo_lista <- function() list(
+  list(name = "dibujo", label = "Dibujo", tipo_input = "choice", grupo = "estilo", default = "barras",
+       choices = list(list(value = "barras", label = "Barras"), list(value = "puntos", label = "Líneas y círculos")),
+       descripcion = "Una barra por respuesta, o una línea fina con un círculo en su extremo."))
 
 .args_graf_comunes <- function() list(
   list(name = "titulo",     label = "Título del gráfico", tipo_input = "string",      grupo = "textos",
@@ -531,6 +555,8 @@
            descripcion = "Texto principal, típicamente 1-3 párrafos."),
       list(name = "bullets", label = "Bullets",    tipo_input = "textarea", grupo = "textos",
            descripcion = "Lista de puntos, uno por línea. Se renderiza con viñetas."),
+      list(name = "tema_izquierda", label = "Tema a la izquierda", tipo_input = "bool", grupo = "textos", default = FALSE,
+           descripcion = "Cada punto escrito como \"Tema: conclusión\" lleva su tema en una columna a la izquierda."),
       list(name = "base",    label = "Base",       tipo_input = "string",   grupo = "textos",
            descripcion = "Texto pequeño al pie (ej. 'Base: 350 encuestados').")
     )
@@ -891,6 +917,22 @@
     slot_specs    = list(
       superior = list(role = "chart", label = "Superior"),
       inferior_izquierda = list(role = "chart", label = "Inferior izquierda"),
+      inferior_derecha = list(role = "chart", label = "Inferior derecha")
+    ),
+    args = .args_slide_poblacion_basico(c("titulo", "base"))
+  ),
+
+  p_slide_resumen_publico = list(
+    titulo_humano = "Resumen de un público",
+    descripcion   = "Cuatro preguntas de un público, una a lo ancho arriba.",
+    icono_ui      = "LayoutGrid",
+    categoria     = "4graficos",
+    render_key    = "resumen_publico",
+    blueprint     = list(kind = "grid4_1up", ppt_layout = "4_paneles", structure_label = "Uno ancho + tres abajo"),
+    slot_specs    = list(
+      superior = list(role = "chart", label = "Superior"),
+      inferior_izquierda = list(role = "chart", label = "Inferior izquierda"),
+      inferior_centro = list(role = "chart", label = "Inferior centro"),
       inferior_derecha = list(role = "chart", label = "Inferior derecha")
     ),
     args = .args_slide_poblacion_basico(c("titulo", "base"))
@@ -1265,6 +1307,10 @@
            default = TRUE, descripcion = "Dibuja las barras en el orden contrario."),   # O7c: formal del constructor desde 383c1fe2b
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+      # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
+      list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
+           via_overrides = TRUE,
+           descripcion = "No se dibujan aquí y siguen en el total de la pregunta. Sirve para repartir una pregunta larga en varias láminas."),
       # C40: `max_categorias`, `agrupar_resto_en_otros` y `etiqueta_otros` son formales de `p_barras_agrupadas()` (antes
       # se caían en `.clean_rebuild_args` y la tarjeta prometía un recorte que la lámina no hacía). Defaults = los de la
       # casa (`.PRESETS_DEFAULT_PULSO$barras_agrupadas`).
@@ -1318,6 +1364,12 @@
            descripcion = "Pinta bajo cada barra una pista gris suave que llega al 100%, para leer cada parte frente al total."),
       # B8 (Gonzalo, 2026-11-09): fondo gris hasta el 100% o eje sobrio abajo. Manda sobre `pista_barras`; vacío, lo de
       # siempre (lamina_referencia_barra.R).
+      .args_rotulo_niveles()[[1]], .args_resaltar_diferencias()[[1]],
+      list(name = "series_en", label = "Grupos", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
+           choices = list(list(value = "auto", label = "Automático", hint = "Juntos en cada respuesta mientras las barras no queden muy delgadas."),
+                          list(value = "grupos", label = "Juntos en cada respuesta", hint = "Las barras de todos los grupos, una bajo otra. Si no entran en la lámina, salen en columnas."),
+                          list(value = "columnas", label = "Una columna por grupo", hint = "Las respuestas se escriben una sola vez.")),
+           descripcion = "Con una variable de grupo: las barras de cada respuesta juntas, o cada grupo en su columna."),
       list(name = "referencia_barra", label = "Barra de fondo", tipo_input = "choice", grupo = "estilo",
            via_overrides = TRUE, choices = .args_referencia_barra(),
            descripcion = "Una barra gris hasta el 100 % detrás de cada barra, o la barra sola con un eje abajo. Sin elegir, sigue la barra de fondo del informe (Formato)."),
@@ -1372,11 +1424,22 @@
            descripcion = "Pinta bajo cada barra una pista gris suave que llega al 100%, para leer cada parte frente al total."),
       # B8 (Gonzalo, 2026-11-09): fondo gris hasta el 100% o eje sobrio abajo. Manda sobre `pista_barras`; vacío, lo de
       # siempre (lamina_referencia_barra.R).
+      .args_rotulo_niveles()[[1]], .args_resaltar_diferencias()[[1]],
       list(name = "referencia_barra", label = "Barra de fondo", tipo_input = "choice", grupo = "estilo",
            via_overrides = TRUE, choices = .args_referencia_barra(),
            descripcion = "Una barra gris hasta el 100 % detrás de cada barra, o la barra sola con un eje abajo. Sin elegir, sigue la barra de fondo del informe (Formato)."),
+      list(name = "direccion_barras", label = "Dirección", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
+           choices = list(
+             list(value = "auto", label = "Automática", hint = "Columnas si el gráfico va solo en la lámina y sus rótulos caben. Con otros gráficos al lado, barras horizontales."),
+             list(value = "columnas", label = "Columnas", hint = "Para respuestas con orden, como edad o ciclo. Si los rótulos no caben, salen barras horizontales."),
+             list(value = "barras", label = "Barras horizontales", hint = "Para rótulos largos.")),
+           descripcion = "Rige en las láminas. En el Word, las barras van horizontales."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+      # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
+      list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
+           via_overrides = TRUE,
+           descripcion = "No se dibujan aquí y siguen en el total de la pregunta. Sirve para repartir una pregunta larga en varias láminas."),
       list(name = "max_categorias", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
            default = 10, min = 1, max = 10, step = 1,
            descripcion = "Este motor está pensado para gráficos pequeños y legibles. Para más categorías conviene usar barras agrupadas."),
@@ -1991,8 +2054,8 @@
   # PUNTOS COMPARATIVOS (un indicador por grupo, sin conectores)
   # =========================================================================
   p_puntos_comparativos = list(
-    titulo_humano = "Puntos comparativos",
-    descripcion   = "Compara un porcentaje descriptivo entre grupos de una sola base. Muestra un punto y los casos válidos de cada grupo; no incluye intervalos ni pruebas.",
+    titulo_humano = "Un porcentaje por grupo",
+    descripcion   = "Compara un porcentaje descriptivo entre grupos de una sola base. Muestra una barra y los casos válidos de cada grupo. No incluye intervalos ni pruebas.",
     icono_ui      = "CircleDot",
     categoria     = "comparison",
     blueprint     = "comparison-dots",
@@ -2008,8 +2071,12 @@
       list(name = "excluir_grupos", label = "Excluir grupos", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Grupos de esa variable que no entran en el gráfico. Salen del dibujo y de la base, y el pie de la lámina lo dice. Los de menos de 5 casos salen solos."),
       list(name = "orden_grupos", label = "Orden completo de grupos", tipo_input = "codigos_list", grupo = "estilo",
-           descripcion = "Opcional. Todos los grupos, en el orden en que deben salir; vacío conserva el orden del cuestionario.")
-    ), .args_graf_comunes())
+           descripcion = "Opcional. Todos los grupos, en el orden en que deben salir. Vacío conserva el orden del cuestionario."),
+      list(name = "mostrar_encabezado_barras", label = "Encabezado de las barras", tipo_input = "bool", grupo = "textos", default = TRUE, via_overrides = TRUE,
+           descripcion = "La línea sobre las barras que dice qué porcentaje muestran."),
+      list(name = "encabezado_barras", label = "Texto del encabezado", tipo_input = "string", grupo = "textos", via_overrides = TRUE, placeholder = "Automático",
+           descripcion = "Reemplaza el texto automático, que nombra las respuestas sumadas.")
+    ), .args_dibujo_lista(), .args_graf_comunes())
   ),
 
   # Dónde están los encuestados (decisión de Gonzalo, 2026-12-19): la pregunta de lugar del estudio, por el nivel y el
@@ -2197,11 +2264,11 @@
   # =========================================================================
   p_dumbbell = list(
     titulo_humano = "Brecha entre grupos",
-    descripcion   = "La distancia entre dos a cuatro grupos o públicos en cada pregunta: grupos de una base (mujeres y hombres) o bases con preguntas equivalentes (docentes y estudiantes). Con dos, la diferencia es el primero menos el segundo; con tres o cuatro, el mayor menos el menor.",
+    descripcion   = "La distancia entre dos y seis grupos o públicos en cada pregunta: grupos de una base (mujeres y hombres) o bases con preguntas equivalentes (docentes y estudiantes). Con dos, la diferencia es el primero menos el segundo; con más, el mayor menos el menor.",
     icono_ui      = "MoveHorizontal",
     categoria     = "comparison",
     blueprint     = "dumbbell",
-    requisito     = "Entre grupos de una base: una pregunta que define de dos a cuatro grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a cuatro públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
+    requisito     = "Entre grupos de una base: una pregunta que define de dos a seis grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a seis públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
     args = c(list(
       # G17 (Gonzalo, 2026-10-13): la brecha también entre dos grupos de una base (lámina 250 del diseño).
       list(name = "cruce", label = "Comparar dos grupos de", tipo_input = "variable_opt", grupo = "datos",
@@ -2216,30 +2283,30 @@
            descripcion = "Regla con que se eligen los temas del contraste de públicos: las comunes, las de mayor diferencia, las de diferencia mínima o a mano."),
       # ADR 0135 (graficos_dumbbell_auto.R): el par del contraste entre públicos; los temas son sus preguntas comunes.
       list(name = "bases", label = "Públicos que se comparan", tipo_input = "codigos_list", grupo = "datos",
-           descripcion = "De dos a cuatro bases. Con dos, la diferencia es la primera menos la segunda; con más, el mayor menos el menor."),
+           descripcion = "De dos a seis bases. Con dos, la diferencia es la primera menos la segunda; con más, el mayor menos el menor."),
       list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "estilo",
            default = "brecha",
            choices = list(
-             list(value = "brecha", label = "Por brecha", hint = "La lectura de ranking: la diferencia mayor, con su signo, arriba."),
+             list(value = "brecha", label = "Por diferencia", hint = "La diferencia mayor, con su signo, arriba."),
              list(value = "valor", label = "Por valor del primer grupo"),
              list(value = "declarado", label = "Orden declarado")
            )),
-      list(name = "mostrar_brecha", label = "Mostrar la brecha", tipo_input = "bool", grupo = "valores",
+      list(name = "mostrar_brecha", label = "Mostrar la diferencia", tipo_input = "bool", grupo = "valores",
            default = TRUE,
            descripcion = "Escribe al margen el primer grupo menos el segundo (+6 pts si el primero está 6 puntos arriba). En antes y después, va primero la medición más reciente."),
-      list(name = "umbral_brecha_pct", label = "Umbral de brecha (pp)", tipo_input = "number", grupo = "valores",
+      list(name = "umbral_brecha_pct", label = "Umbral de diferencia (pp)", tipo_input = "number", grupo = "valores",
            default = 0, min = 0, max = 50, step = 1, unidad = "pp",
-           descripcion = "Sólo se rotulan las brechas de al menos este tamaño."),
+           descripcion = "Solo se escriben las diferencias de al menos este tamaño."),
       # D6: vacía por defecto («+6»; el pie dice «en puntos»). Quien quiere «pts», la escribe.
-      list(name = "etiqueta_brecha", label = "Unidad de la brecha", tipo_input = "string", grupo = "valores",
+      list(name = "etiqueta_brecha", label = "Unidad de la diferencia", tipo_input = "string", grupo = "valores",
            default = "",
            descripcion = "Texto opcional junto a la diferencia, por ejemplo \"pts\"."),
       # ADR 0134: el contraste del resumen ejecutivo (Arte y Diseño FG 2026): formas por grupo y tabla de base.
       list(name = "estilo", label = "Estilo", tipo_input = "choice", grupo = "estilo",
            default = "recetario",
            choices = list(
-             list(value = "recetario", label = "Estándar", hint = "Láminas 85 y 86: dos grupos y la diferencia al margen."),
-             list(value = "resumen", label = "Contraste de públicos", hint = "La del resumen ejecutivo: una forma por grupo, bandas alternas, la diferencia fuera del gráfico y la base en la nota, sólo con los casos. Con un cruce admite hasta cuatro grupos.")
+             list(value = "recetario", label = "Estándar", hint = "Dos grupos y la diferencia al margen."),
+             list(value = "resumen", label = "Contraste de públicos", hint = "De dos a seis grupos en una línea por pregunta, con la base de cada uno en la nota.")
            ),
            descripcion = "Cómo se compone la lámina. La diferencia se calcula igual."),
       list(name = "universos", label = "Padrón de cada grupo", tipo_input = "string", grupo = "datos",
@@ -2255,13 +2322,13 @@
            ),
            descripcion = "Por defecto la base va en la nota, abajo a la izquierda, y la tabla lleva sólo la diferencia."),
       # Gonzalo, 2026-11-09: el n en la leyenda es una opción del analista (graficos_dumbbell_tres_grupos.R). Sin declarar:
-      # con tres o cuatro grupos va; con dos, como el dumbbell de siempre.
+      # con tres grupos o más va; con dos, como el dumbbell de siempre.
       list(name = "leyenda_con_n", label = "N en la leyenda", tipo_input = "bool", grupo = "estilo",
-           descripcion = "Escribe junto a cada grupo sus casos sin ponderar: TC (24). Sin elegir, va con tres o cuatro grupos."),
+           descripcion = "Escribe junto a cada grupo sus casos sin ponderar: TC (24). Sin elegir, va con tres grupos o más."),
       list(name = "separar_tras", label = "Separador después de la fila", tipo_input = "number", grupo = "estilo",
            default = 0, min = 0, max = 30, step = 1,
            descripcion = "Una línea punteada entre dos grupos de preguntas (competencias de salida y genéricas). 0: sin separador. Fija el orden declarado.")
-    ), .args_graf_comunes())
+    ), .args_comparacion(.CGR_OPCIONES_DIFERENCIAS), .args_graf_comunes())
   ),
 
   # =========================================================================
@@ -2423,8 +2490,8 @@
   # LOLLIPOP (ranking)
   # =========================================================================
   p_lollipop = list(
-    titulo_humano = "Ranking (lollipop)",
-    descripcion   = "Tallo fino y punto: la misma lectura que una barra con una fracción de la tinta. Para preguntas con muchas opciones, donde quince barras llenan la lámina.",
+    titulo_humano = "Lista ordenada",
+    descripcion   = "Las respuestas de una pregunta, de la más a la menos mencionada, con una barra por respuesta.",
     icono_ui      = "ListOrdered",
     categoria     = "distribution",
     blueprint     = "lollipop",
@@ -2450,7 +2517,7 @@
       list(name = "residuales_gris", label = "Residuales en gris", tipo_input = "bool", grupo = "estilo",
            default = FALSE,
            descripcion = "Pinta de gris “Prefiero no responder”, “No sabe”, “Otros”…; apagado por defecto. Siguen al final de la lista, con o sin gris.")
-    ), .args_graf_comunes())
+    ), .args_dibujo_lista(), .args_rotulo_niveles(), .args_graf_comunes())
   ),
 
   # =========================================================================
@@ -2471,7 +2538,8 @@
              list(value = "promedio", label = "Lugar en el eje", hint = "Un punto por opción en el eje de lugares; al lado, la parte que la puso en primer lugar."),
              list(value = "primeros", label = "Primeros lugares", hint = "La parte que la puso en primer lugar, o entre los primeros."),
              list(value = "mapa", label = "Mapa de lugares", hint = "Una celda por opción y lugar, más oscura cuanta más gente la puso ahí."),
-             list(value = "pares", label = "Preferencia por pares", hint = "Qué parte puso cada opción antes que cada otra, y a cuántas les gana.")
+             list(value = "pares", label = "Preferencia por pares", hint = "Qué parte puso cada opción antes que cada otra, y a cuántas les gana."),
+             list(value = "dos_tonos", label = "Primer lugar y otros lugares", hint = "La barra en dos tonos: quienes la ubicaron primero y quienes la ubicaron en otro lugar.")
            ),
            descripcion = "Qué lectura del orden muestra la lámina. El orden de las opciones es el mismo en todas."),
       list(name = "centro", label = "Centro de los lugares", tipo_input = "choice", grupo = "estilo", default = "promedio",
@@ -2509,7 +2577,17 @@
       list(name = "realce_n", label = "Cuántas se realzan", tipo_input = "number", grupo = "estilo", min = 1, max = 10, step = 1, default = 3,
            descripcion = "De partida, las tres primeras."),
       list(name = "mostrar_sin_ubicar", label = "Mostrar quienes no la ubicaron", tipo_input = "bool", grupo = "estilo", default = TRUE,
-           descripcion = "Cuando cada persona ordena sólo algunas opciones, la barra termina con la parte que no ubicó la opción, en gris.")
+           descripcion = "Cuando cada persona ordena sólo algunas opciones, la barra termina con la parte que no ubicó la opción, en gris."),
+      list(name = "encabezado_primero", label = "Encabezado del primer lugar", tipo_input = "string", grupo = "textos", placeholder = "En primer lugar",
+           descripcion = "Texto sobre la primera columna de porcentajes. Vacío: En primer lugar."),
+      list(name = "mostrar_total", label = "Columna de cualquier lugar", tipo_input = "bool", grupo = "estilo", default = TRUE,
+           descripcion = "Segunda columna: la parte que ubicó la opción en cualquiera de los lugares. No sale si todas las personas ordenaron todas las opciones."),
+      list(name = "encabezado_total", label = "Encabezado de cualquier lugar", tipo_input = "string", grupo = "textos", placeholder = "En cualquier lugar",
+           descripcion = "Texto sobre la segunda columna de porcentajes. Vacío: En cualquier lugar."),
+      list(name = "rotulo_otro_lugar", label = "Leyenda de los otros lugares", tipo_input = "string", grupo = "textos", placeholder = "En otro lugar",
+           descripcion = "Vacío: En otro lugar."),
+      list(name = "rotulo_sin_ubicar", label = "Leyenda de quienes no la ubicaron", tipo_input = "string", grupo = "textos", placeholder = "No la ubicó",
+           descripcion = "Vacío: No la ubicó.")
     ), .args_graf_comunes())
   ),
 
@@ -2823,14 +2901,18 @@
   # =========================================================================
   p_sintesis_premisas = list(
     titulo_humano = "Premisas ordenadas",
-    descripcion   = "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+    descripcion   = "Una barra horizontal por pregunta con su porcentaje, ordenadas. Con varios públicos o grupos, un panel para cada uno con las preguntas en las mismas filas.",
     icono_ui      = "ArrowUpDown",
     categoria     = "comparison",
     blueprint     = "bars-categorical",
-    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador. Para preguntas de Sí o No, el indicador es la respuesta Sí.",
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
-           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+           descripcion = "Preguntas de escala o de Sí o No; base$* toma todas las de escala de una base. Cada base es un público."),
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
+      list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los códigos de los grupos, en su orden. Vacío, todos los que tienen casos."),
       list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
       list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
@@ -2841,11 +2923,11 @@
       list(name = "orden_por", label = "Cifra que ordena", tipo_input = "choice", grupo = "datos", default = "primero",
            choices = list(list(value = "primero", label = "La del primer público"), list(value = "promedio", label = "El promedio de los públicos")),
            descripcion = "Con varios públicos, las filas siguen el mismo orden en todos los paneles.")
-    ), .args_graf_comunes())
+    ), .args_comparacion(.CGR_OPCIONES_PREMISAS), .args_graf_comunes())
   ),
   p_sintesis_calor = list(
     titulo_humano = "Mapa de calor",
-    descripcion   = "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+    descripcion   = "Preguntas en filas y públicos o grupos en columnas. Cada celda lleva su porcentaje y su tono. La paleta, la escala del color, las filas y los textos se eligen.",
     icono_ui      = "LayoutGrid",
     categoria     = "comparison",
     blueprint     = "dimension-heatmap",
@@ -2853,14 +2935,37 @@
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
+      list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los códigos de los grupos, en su orden. Vacío, todos los que tienen casos."),
       list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
            descripcion = "Las respuestas que suman el porcentaje de cada pregunta (ej. De acuerdo y Totalmente de acuerdo)."),
       list(name = "corte_etiqueta", label = "Nombre del indicador", tipo_input = "string", grupo = "datos"),
       list(name = "orden", label = "Orden de las filas", tipo_input = "choice", grupo = "datos", default = "mayor",
            choices = list(list(value = "mayor", label = "Mayor a menor"), list(value = "menor", label = "Menor a mayor"),
+                          list(value = "diferencia", label = "Por diferencia", hint = "Arriba, la pregunta donde más se apartan el público más alto y el más bajo."),
                           list(value = "declarado", label = "Orden declarado")),
            descripcion = "Por el promedio de los públicos.")
-    ), .args_graf_comunes())
+    ), .args_comparacion(.CGR_OPCIONES_CALOR), .args_graf_comunes())
+  ),
+  p_sintesis_columnas = list(
+    titulo_humano = "Respuestas en columnas",
+    descripcion   = "Una pregunta de escala con una columna por respuesta y un panel por público o por grupo, con los mismos colores y cifras de la barra apilada.",
+    icono_ui      = "BarChart3",
+    categoria     = "comparison",
+    blueprint     = "bars-categorical",
+    requisito     = "La misma pregunta de escala en uno a cinco públicos, o una pregunta y la que divide a su base en grupos.",
+    args = c(list(
+      list(name = "vars", label = "Pregunta de cada público", tipo_input = "variables_list", grupo = "datos",
+           descripcion = "Una pregunta por público, en el orden de los paneles."),
+      list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
+           descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
+      list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Los códigos de los grupos, en su orden. Vacío, todos los que tienen casos."),
+      list(name = "corte", label = "Indicador", tipo_input = "codigos_list", grupo = "datos",
+           descripcion = "Respuestas que suman la cifra bajo cada panel. Vacío, sin esa cifra.")
+    ), .args_comparacion(.CGR_OPCIONES_COLUMNAS), .args_graf_comunes())
   ),
   p_sintesis_puntos = list(
     titulo_humano = "Puntos por grupo",
@@ -2933,9 +3038,11 @@
            descripcion = "Solo con un público. Vacío: el nombre del público, y ninguno si es el total del estudio."),
       list(name = "texto_sin_dato", label = "Texto donde falta la cifra", tipo_input = "string", grupo = "textos", descripcion = "Vacío: Sin dato."),
       list(name = "texto_no_compara", label = "Texto donde no se compara", tipo_input = "string", grupo = "textos", descripcion = "Vacío: No se compara.")
-    ), Filter(function(a) !identical(a$name, "filtros"), .args_graf_comunes()))
+    ), .args_comparacion(.CGR_OPCIONES_MEDICIONES, pocos_casos = list(label = "Mediciones con pocos casos", descripcion = "En gris o sin cifra, el pie lo dice.")), Filter(function(a) !identical(a$name, "filtros"), .args_graf_comunes()))
   )
 )
+
+.GRAFICADORES_META <- c(.GRAFICADORES_META, .graficos_fichas_publico(.args_graf_comunes()))   # graficos_fichas_publico.R
 
 # Familia del selector "Tipo de gráfico" (la de su forma, graficos_formas.R) y salida de la lámina (K4, plan F6 §5.2). La salida se
 # verificó contra el motor el 2026-10-10 (`.lam_compositor_aplica` y el clasificador de la vista previa) y la contrasta
@@ -2959,7 +3066,7 @@
   p_boxplot = list("distribuciones", "nativa"),
   p_media_rango = list("distribuciones", "nativa"),
   p_barras_divergentes = list("barras_100", "nativa"),
-  p_puntos_comparativos = list("comparadas", "nativa", condicion = "Sale como ranking con puntos; si los rótulos no caben, sale como imagen."),
+  p_puntos_comparativos = list("comparadas", "nativa", condicion = "Sale como lista de barras. Si los rótulos no caben, sale como imagen."),
   p_mapa_resultado_distrital = list("mapa", "nativa", condicion = "Si el mapa no cabe en la lámina, sale por la ruta anterior."),
   p_mapa_distribucion = list("mapa", "nativa"),
   p_cifra = list("distribuciones", "nativa", condicion = "Va en las ranuras de cifra; en una ranura de gráfico sale por la ruta anterior."),
@@ -2985,10 +3092,12 @@
   # Síntesis (D3): sin pieza nativa del recetario; el dibujo ggplot va dentro del marco de la lámina.
   p_sintesis_premisas = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_calor = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
+  p_sintesis_columnas = list("sintesis", "nativa", condicion = "Si las columnas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_puntos = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_anios = list("sintesis", "nativa", condicion = "Si los paneles no caben en la lámina, sale como imagen dentro de ella.")
 )
+.GRAFICOS_SALIDA_EDITOR <- c(.GRAFICOS_SALIDA_EDITOR, .graficos_fichas_publico_salida())
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {
   meta$familia_editor <- s[[1]]
@@ -3041,9 +3150,12 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_lineas_nivel = "",
   p_sintesis_premisas = "",   # Síntesis (D3): no leen presets; tamaños propios de graficador_sintesis.R
   p_sintesis_calor = "",
+  p_sintesis_columnas = "barras_apiladas",
   p_sintesis_puntos = "",
   p_sintesis_pendiente = "",
-  p_sintesis_anios = ""
+  p_sintesis_anios = "",
+  p_opciones_publico = "", p_opciones_tipo = "", p_tipos_respuesta = "", p_opcion_frecuencia = "",   # tamaños de lamina_nuevos_piezas.R
+  p_puestos = "", p_diferencias_total = "", p_opciones_juntas = "", p_casos_publico = ""
 )
 
 .graf_operational_contract <- function(name, meta) {
@@ -3080,6 +3192,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     "Las preguntas de escala de un público y las respuestas que suman."
   } else if (identical(name, "p_cobertura")) {
     "Los públicos, con su padrón y su meta confirmados."
+  } else if (name %in% names(.graficos_fichas_publico_salida())) {
+    meta$requisito
   } else if (identical(name, "p_filtro_subpregunta")) {
     "La pregunta filtro, las respuestas que habilitan y la subpregunta, de la misma base."
   } else {
@@ -4295,8 +4409,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   ),
 
   puntos_comparativos = list(
-    titulo_humano = "Puntos comparativos",
-    descripcion   = "Estilo global de la comparación descriptiva: un punto y una etiqueta con porcentaje y n válido por grupo. El subtítulo y la nota metodológica los fija el motor y este preset no los reemplaza.",
+    titulo_humano = "Un porcentaje por grupo",
+    descripcion   = "Estilo global de la comparación descriptiva: una barra y una etiqueta con porcentaje y n válido por grupo. El subtítulo y la nota metodológica los fija el motor y este preset no los reemplaza.",
     icono_ui      = "CircleDot",
     args = list(
       .arg_textos_negrita(c("titulo", "subtitulo", "nota_pie", "valores", "ejes")),
@@ -4338,7 +4452,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       list(name = "size_valores", label = "Tamaño de las cifras", tipo_input = "number", grupo = "valores",
            default = 3.0, min = 1.5, max = 8, step = 0.1),
       # D6: vacía por defecto, como el motor (`graficar_dumbbell()`); el pie dice «en puntos».
-      list(name = "etiqueta_brecha", label = "Unidad de la brecha", tipo_input = "string", grupo = "valores",
+      list(name = "etiqueta_brecha", label = "Unidad de la diferencia", tipo_input = "string", grupo = "valores",
            default = "",
            descripcion = "Texto opcional junto a la diferencia, por ejemplo \"pts\"."),
       list(name = "mostrar_leyenda", label = "Mostrar leyenda", tipo_input = "bool", grupo = "estilo",
@@ -4362,8 +4476,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   ),
 
   lollipop = list(
-    titulo_humano = "Ranking (lollipop)",
-    descripcion   = "Estilo global del ranking: tamaño del punto, grosor del tallo y color de énfasis.",
+    titulo_humano = "Lista ordenada",
+    descripcion   = "Estilo global de la lista ordenada: color de énfasis y, en la versión con líneas y círculos, tamaño del círculo y grosor de la línea.",
     icono_ui      = "ListOrdered",
     args = list(
       .arg_textos_negrita(c("titulo", "subtitulo", "nota_pie", "valores", "ejes")),
@@ -4613,7 +4727,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   azul = "#081F5C",
   rojo = "#CA5651",
   verde = "#85BB85",
-  verde_top2 = "#70AD47",
+  verde_top2 = "#3B7A2A",
   amarillo = "#EFD25E",
   gris = "#BFBFBF",
   naranja = "#E4A34C",
@@ -4650,7 +4764,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     size_ejes         = 12,
     # La base de la lámina va a 10 pt, como en el recetario (ADR 0092, `.std_pt("base")`);
     # test-estandar-tokens.R falla si este literal se aparta del estándar.
-    size_nota_pie     = 10,
+    size_nota_pie     = 11,
     size_texto_barras = 4.92,
     slide_1_plot_height_cm = 14.00,
     slide_1_narrativo_plot_top_cm = 3.10,
@@ -4662,7 +4776,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     color_subtitulo   = .PULSO_PPT_COLORS$azul,
     color_leyenda     = .PULSO_PPT_COLORS$azul,
     color_ejes        = .PULSO_PPT_COLORS$azul,
-    color_nota_pie    = .PULSO_PPT_COLORS$azul,
+    color_nota_pie    = .PULSO_PPT_COLORS$azul,   # también es el color del texto de una lámina de conclusiones
 
     # UNA sola regla de negrita para todos los tipos de gráfico: lo que nombra
     # la lámina y lo que el lector va a citar. Título, subtítulo y las cifras
@@ -4679,7 +4793,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   ),
 
   barras_apiladas = list(
-    color_barra_extra        = "#70AD47",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
+    color_barra_extra        = "#3B7A2A",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
 
     canvas_w_etiquetas       = 0.18,
     canvas_w_buf_etq_bars    = 0.03,
@@ -4778,7 +4892,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     legend_gap_npc           = 0.012,
 
     color_texto_barras       = "white",
-    color_barra_extra        = "#70AD47",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
+    color_barra_extra        = "#3B7A2A",  # ADR 0092: verde_top_two_box del estándar (Conta, 2026-10-29)
     # Mismo criterio que en apiladas: la columna extra de una multiapilada es
     # el Top 2 Box. `mostrar_barra_extra` lo enciende el plan con `top2box` o
     # el propio preset; el preset del indicador tiene que estar puesto para que
@@ -5300,7 +5414,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
         # imponía igual en cada render y avisaba "se ajustó al estándar" en todo export ACNUR. El PPT no cambia.
         size_leyenda = 12,
         size_ejes = 16,
-        size_nota_pie = 10,
+        size_nota_pie = 11,
         size_texto_barras = 4.92,
         size_titulo_portada = 50,
         size_subtitulo_portada = 22,
@@ -6379,6 +6493,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       slots         = lapply(slot_specs, function(spec) spec$name),
       estandar      = .graficos_estandar_de_slide(nm),   # K1: tipo del recetario o NA (graficos_estandar_api.R)
       en_selector   = !identical(meta$en_selector, FALSE),  # FALSE: registrado y renderizable, fuera del selector
+      guia          = .graficos_guia_uso(nm),   # qué responde, qué compara, con qué medida y cuándo no conviene
       args          = .normalize_args_for_ui(meta$args %||% list()),
       args_extra    = as.list(args_extra)
     )
@@ -6420,6 +6535,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       en_selector = meta$en_selector,             # FALSE: registrado y renderizable, pero no se ofrece en el selector
       available     = available,
       disabled_reason = disabled_reason,
+      guia          = .graficos_guia_uso(nm),   # qué responde, qué compara, con qué medida y cuándo no conviene
       args          = .normalize_args_for_ui(meta$args %||% list()),
       args_extra    = as.list(args_extra),
       # `filtros` no viaja en `args` (tiene su panel propio, "Filtrar respuestas"): sin esta marca el inspector no sabía

@@ -11,7 +11,8 @@ test_that("el estándar trae la geometría y la tipografía de la lámina del re
   expect_equal(.std_geom("columna_top_two_box"), 1)
   expect_equal(.std_aire_chica(), 0.36)
   expect_equal(.std_pt("titulo"), 24)
-  expect_equal(.std_pt("base"), 10)
+  expect_equal(.std_pt("base"), 11)
+  expect_equal(.std_pt("n"), .std_pt("base"))   # un solo texto secundario (Gonzalo, 2026-12-29)
   expect_equal(.std_pt("leyenda"), 12)
   expect_equal(.std_pt("cifra"), 14)
   expect_equal(.std_color("coral"), "#CA5651")
@@ -39,9 +40,9 @@ test_that("el grosor de barra sale de la tabla por número de filas, escalonado"
   expect_true(all(diff(g) <= 0))
 })
 
-test_that("los 22 tipos de lámina del recetario traen ranuras dentro de la lámina", {
+test_that("los 23 tipos de lámina del recetario traen ranuras dentro de la lámina", {
   ids <- .std_tipos_lamina()
-  expect_length(ids, 22L)
+  expect_length(ids, 23L)
   expect_false(anyDuplicated(ids) > 0)
   for (id in ids) {
     t <- .std_tipo_lamina(id)
@@ -75,7 +76,7 @@ test_that("los presets literales del motor no se apartan del estándar", {
   expect_equal(base$size_leyenda, .std_pt("leyenda"))
   expect_equal(base$font_family, .std_pt("fuente"))
   expect_equal(base$color_titulo, .std_color("coral"))
-  expect_equal(base$color_nota_pie, .std_color("azul"))
+  expect_equal(base$color_nota_pie, .std_color("azul"))   # es también el texto de las conclusiones
   expect_equal(.PULSO_PPT_COLORS$azul, .std_color("azul"))
   expect_equal(.PULSO_PPT_COLORS$rojo, .std_color("coral"))
   # Literales del suelo (código de primer nivel, no puede leer el JSON al

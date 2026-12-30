@@ -108,6 +108,8 @@
                                                                              por_lamina, titulo_de_var),
                                      ps = ps, els = els, titulo = titulo %||% "", titulo_de_var = titulo_de_var))
   }
+  lista <- .lam_slide_2_lista(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, por_lamina, titulo_de_var, motor)
+  if (!is.null(lista)) return(lista)   # las mismas respuestas, una sola lista (lamina_lista_publicos.R)
   if (isTRUE(.lam_compositor_aplica_paneles(ps, slide))) {
     return(.lam_slide_paneles_nativa(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, nota_de,
                                      por_lamina, titulo_de_var))

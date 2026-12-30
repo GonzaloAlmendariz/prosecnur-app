@@ -35,6 +35,8 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
                             "Práctica en campo, talleres y laboratorios", "Rubros de alta demanda", "Vinculación docente con la industria",
                             "Orientación sobre perfiles profesionales", "Comunicación, liderazgo y habilidades blandas",
                             "Gestión de proyectos y finanzas", "Apoyo a la inserción laboral", "No sabe / Ninguna sugerencia"), sin_inf = FALSE),
+    # Frecuencia de cada canal marcado (p_opcion_frecuencia).
+    .cr_escala("frecuencia", c("Cada semana", "Cada mes", "Una o dos veces por ciclo"), sin_inf = FALSE),
     # Ordenamiento (p_ranking): cinco prioridades que el egresado ordena de más a menos importante.
     .cr_escala("prioridades", .CR_PRIORIDADES, sin_inf = FALSE),
     # Dona con tajadas chicas y «<1%» (checklist-recetario-desfase T1, T4): una modalidad con un solo caso de 178.
@@ -106,7 +108,10 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
     ),
     estudiantes = rbind(
       .cr_fila("select_one ciclo", "ciclo", "Nivel curricular del estudiante"),          # barras categóricas (p68)
-      .cr_fila("integer", "horas_estudio", "Horas de estudio a la semana")
+      .cr_fila("integer", "horas_estudio", "Horas de estudio a la semana"),
+      # Una pregunta de frecuencia por canal, que se abre al marcarlo (p_opcion_frecuencia).
+      do.call(rbind, lapply(1:7, function(i) .cr_fila("select_one frecuencia", paste0("canales_", i), "¿Con qué frecuencia lo usa?",
+                                                      relevant = sprintf("selected(${canales}, '%d')", i))))
     ),
     egresados = rbind(
       .cr_fila("select_one si_no", "titulo", "¿Cuenta con título universitario?"),        # torta (p69)
@@ -211,6 +216,10 @@ CATALOGO_RECETARIO_SEMILLA <- 20261014L
   if (startsWith(publico, "estudiantes")) {
     d$ciclo <- sample(1:6, n, replace = TRUE, prob = c(0.13, 0.11, 0.2, 0.19, 0.21, 0.16))
     d$horas_estudio <- pmax(2L, as.integer(round(stats::rnorm(n, 18, 6))))
+    # Sin sorteo: no mueve la secuencia aleatoria del resto del catálogo.
+    marco <- strsplit(d$canales, " ", fixed = TRUE)
+    for (i in 1:7) d[[paste0("canales_", i)]] <- ifelse(vapply(marco, function(m) as.character(i) %in% m, TRUE),
+                                                        c(1L, 1L, 2L, 3L, 2L)[(seq_len(n) * (i + 2L)) %% (5L - i %% 2L) + 1L], NA_integer_)
   }
   if (identical(publico, "egresados")) {
     d$titulo <- sample(1:2, n, replace = TRUE, prob = c(0.31, 0.69))

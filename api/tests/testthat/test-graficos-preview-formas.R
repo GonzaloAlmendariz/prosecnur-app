@@ -36,7 +36,7 @@ test_that("una lámina nativa de escala entrega sus formas con rol, caja en pulg
   expect_true(all(roles[names(roles) == "leyenda:texto"] == "leyenda"))
   tit <- .pf_por_nombre(formas, "Titulo lamina")[[1]]
   expect_equal(tit$x, .std_geom("margen_izq"), tolerance = 1e-3)
-  expect_equal(tit$w, 10.4, tolerance = 1e-3)
+  expect_equal(tit$w, .lam_titulo_ancho(), tolerance = 1e-3)
   expect_equal(tit$pt_max, .std_pt("titulo"))
   expect_identical(tit$lineas, 1L)
   expect_false(tit$recortado)

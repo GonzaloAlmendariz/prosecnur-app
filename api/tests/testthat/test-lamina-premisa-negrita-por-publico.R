@@ -27,10 +27,10 @@ test_that("con subtítulo de público las preguntas van sin negrita; sin subtít
   expect_true(all(xml2::xml_attr(sin, "b") %in% "1"))
 })
 
-test_that("el subtítulo de público sale a 18 pt azul", {
+test_that("el subtítulo de público sale a 16 pt azul", {
   r <- .runs_pn(.pie_pn("DOCENTES"), "Subtitulo lamina")
   expect_gt(length(r), 0L)
-  expect_true(all(xml2::xml_attr(r, "sz") == "1800"))
+  expect_true(all(xml2::xml_attr(r, "sz") == "1600"))
   col <- xml2::xml_attr(xml2::xml_find_all(r, ".//a:srgbClr"), "val")
   expect_true(all(toupper(col) == toupper(sub("#", "", .std_color("azul")))))
 })

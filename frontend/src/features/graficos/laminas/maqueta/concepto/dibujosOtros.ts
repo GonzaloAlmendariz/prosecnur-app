@@ -1,8 +1,8 @@
 // Dibujos conceptuales de torta y dona, mapa de calor, cuadrantes, serie, radar, tabla, nube, mapa y cifra.
 
-import type { DibujoCalor, DibujoCifra, DibujoCuadrantes, DibujoMapa, DibujoNube, DibujoRadar, DibujoSerie, DibujoTabla, DibujoTorta } from "../../../../../api/graficosMaqueta";
+import type { DibujoCalor, LeyendaCalor, DibujoCifra, DibujoCuadrantes, DibujoMapa, DibujoNube, DibujoRadar, DibujoSerie, DibujoTabla, DibujoTorta } from "../../../../../api/graficosMaqueta";
 import { repartirFilas } from "./dibujosBarras";
-import { medirTexto } from "./medirTexto";
+import { medirTexto, partirPalabras, renglones } from "./medirTexto";
 import { altoLeyenda, figura, LETRA_MINIMA, mayores, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
@@ -57,26 +57,57 @@ export function dibujarTorta(t: Trazador, d: DibujoTorta, c: Caja): void {
   if (f.resto) t.texto(x, c.y + c.h - 4, plural(f.resto, "opción", "opciones"), LETRA_MINIMA, { color: TINTA.suave });
 }
 
+/** La letra más grande con la que ningún nombre de columna se corta, hasta tres renglones. Con ocho o nueve públicos baja de
+    LETRA_MINIMA, como en la lámina: tres columnas que dicen "Posgr…" no se distinguen. Si ni así cabe, parte palabras por sílabas. */
+function nombresDeColumna(t: Trazador, nombres: readonly string[], w: number, muchas: boolean): { z: number; lineas: number; titulos: readonly string[] } {
+  const minimo = muchas ? 8.5 : LETRA_MINIMA;
+  const probar = (titulos: readonly string[], z: number) => {
+    const filas = titulos.map((s) => renglones(s, w, z, 700, 4, t.familia));
+    return filas.every((f) => f.length <= 3 && !f.some((l) => l.endsWith("…"))) ? { z, lineas: Math.max(1, ...filas.map((f) => f.length)), titulos } : null;
+  };
+  for (let z = LETRA_MINIMA; z >= minimo; z -= 0.5) { const r = probar(nombres, z); if (r) return r; }
+  for (let z = LETRA_MINIMA; z >= minimo; z -= 0.5) { const r = probar(nombres.map((s) => partirPalabras(s, w, z, 700, t.familia)), z); if (r) return r; }
+  return { z: LETRA_MINIMA, lineas: 2, titulos: nombres };
+}
+
 export function dibujarCalor(t: Trazador, d: DibujoCalor, c: Caja): void {
   const wCaja = d.caja ? 88 : 0, z = 14;
   const wRot = Math.min(c.w * 0.32, Math.max(80, Math.max(...d.filas.map((f) => t.ancho(f.rotulo, z))) + 14));
-  const libre = c.w - wRot - wCaja, nc = Math.max(1, Math.min(d.columnas.length, Math.floor(libre / 46))), cw = libre / nc;
-  const dos = d.columnas.slice(0, nc).some((r) => t.ancho(r, LETRA_MINIMA, 700) > cw - 8), cab = dos ? 36 : 21, y0 = c.y + cab;
-  d.columnas.slice(0, nc).forEach((r, j) => t.bloque(c.x + wRot + cw * (j + 0.5), c.y + cab / 2 - 2, r, cw - 8, cab, LETRA_MINIMA, { ancla: "middle", peso: 700 }));
-  if (d.caja) t.texto(c.x + c.w, c.y + cab / 2 + 3, d.caja, LETRA_MINIMA, { ancla: "end", peso: 700, color: TINTA.mejor, max: wCaja - 6 });
+  const wN = d.casos && c.w >= 420 ? 46 : 0, x0 = c.x + wRot + wN, hl = d.leyenda && c.h >= 180 ? (d.leyenda.escala ? 34 : 22) : 0;
+  const libre = c.w - wRot - wN - wCaja, nc = Math.max(1, Math.min(d.columnas.length, Math.floor(libre / 46))), cw = libre / nc;
+  const { z: zn, lineas, titulos } = nombresDeColumna(t, d.columnas.slice(0, nc), cw - 5, nc > 6), conN = !!d.casosColumnas?.every((n) => t.ancho(n, zn) <= cw - 2), wn = conN ? 15 : 0;
+  const cab = Math.max(21, lineas * zn * 1.2 + 6) + wn, y0 = c.y + cab;
+  titulos.forEach((r, j) => {
+    const x = x0 + cw * (j + 0.5);
+    t.bloque(x, c.y + (cab - wn) / 2 - 2, r, cw - 5, cab - wn + 4, zn, { ancla: "middle", peso: 700 });
+    if (conN) t.texto(x, y0 - 5, d.casosColumnas?.[j] ?? "", zn, { ancla: "middle", color: TINTA.suave, max: cw - 2 });
+  });
+  if (d.caja) t.texto(c.x + c.w, c.y + cab / 2 + 3, d.caja, LETRA_MINIMA, { ancla: "end", peso: 700, color: d.neutra ? TINTA.suave : TINTA.mejor, max: wCaja - 6 });
+  if (wN) t.texto(x0 - 10, c.y + cab / 2 + 3, d.casos ?? "", LETRA_MINIMA, { ancla: "end", color: TINTA.suave, max: wN - 6 });
   // Las filas de una tabla se leen más apretadas que las barras.
-  const r = repartirFilas(d.filas.length, c.h - cab, 8), paso = Math.min(44, r.alto / r.filas);
+  const r = repartirFilas(d.filas.length, c.h - cab - hl, d.leyenda ? 14 : 8), paso = Math.min(44, r.alto / r.filas);
   d.filas.slice(0, r.filas).forEach((f, i) => {
     const y = y0 + paso * i;
     t.bloque(c.x, y + paso / 2, f.rotulo, wRot - 12, paso, z, { peso: /^total\b/i.test(f.rotulo) ? 700 : 400 });
+    if (wN && f.n) t.texto(x0 - 10, y + paso / 2 + 4, f.n, LETRA_MINIMA, { ancla: "end", color: TINTA.suave, cifra: true });
     for (let j = 0; j < nc; j++) {
-      t.marco(c.x + wRot + cw * j + 1, y + 1, cw - 2, paso - 2, f.colores[j] || TINTA.pista);
-      t.texto(c.x + wRot + cw * (j + 0.5), y + paso / 2 + 5, f.cifras[j] ?? "", z, { ancla: "middle", color: f.textos[j] || TINTA.texto, peso: 700, cifra: true });
+      t.marco(x0 + cw * j + 1, y + 1, cw - 2, paso - 2, f.colores[j] || TINTA.pista);
+      t.texto(x0 + cw * (j + 0.5), y + paso / 2 + 5, f.cifras[j] ?? "", z, { ancla: "middle", color: f.textos[j] || TINTA.texto, peso: 700, cifra: true });
     }
-    if (f.caja) t.texto(c.x + c.w, y + paso / 2 + 5, f.caja, z, { ancla: "end", peso: 700, color: TINTA.mejor, cifra: true });
+    if (f.caja) t.texto(c.x + c.w, y + paso / 2 + 5, f.caja, z, { ancla: "end", peso: 700, color: d.neutra ? TINTA.texto : TINTA.mejor, cifra: true });
   });
   const sobran = [r.resto ? plural(r.resto, "fila", "filas") : "", d.columnas.length > nc ? plural(d.columnas.length - nc, "columna", "columnas") : ""].filter(Boolean);
-  if (sobran.length) t.texto(c.x, c.y + c.h - 4, sobran.join(" "), LETRA_MINIMA, { color: TINTA.suave });
+  if (sobran.length) t.texto(c.x, c.y + c.h - hl - 4, sobran.join(" "), LETRA_MINIMA, { color: TINTA.suave });
+  if (d.leyenda && hl) leyendaDeTabla(t, d.leyenda, c);
+}
+
+/** La leyenda al pie de una tabla: claves con su nombre, o una franja con sus cortes. */
+function leyendaDeTabla(t: Trazador, l: LeyendaCalor, c: Caja): void {
+  if (!l.escala) { t.leyenda(l.colores.map((color, i) => ({ color, rotulo: l.rotulos[i] ?? "" })), c.x, c.x + c.w, c.y + c.h - 3); return; }
+  const wt = l.titulo ? t.ancho(l.titulo, LETRA_MINIMA) + 14 : 0, w = Math.min(44, (c.w - wt) / l.colores.length), x = c.x + (c.w - wt - w * l.colores.length) / 2, y = c.y + c.h - 28;
+  if (l.titulo) t.texto(x, y + 10, l.titulo, LETRA_MINIMA, { color: TINTA.suave });
+  l.colores.forEach((color, i) => t.marco(x + wt + w * i, y, w, 11, color));
+  l.rotulos.forEach((r, i) => { if (r) t.texto(x + wt + w * i, y + 25, r, LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, cifra: true }); });
 }
 
 export function dibujarCuadrantes(t: Trazador, d: DibujoCuadrantes, c: Caja): void {

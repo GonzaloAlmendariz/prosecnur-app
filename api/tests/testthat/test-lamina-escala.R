@@ -33,13 +33,13 @@ test_that("once afirmaciones se parten en dos láminas de 5 y 6, como 221 y 222"
   expect_identical(unlist(lapply(partes, function(p) vapply(p, function(q) q$filas[[1]]$i, 0L))), e$orden$aplicado)
 })
 
-test_that("la batería ocupa las columnas del estándar: barra en 5.2 in de 6.2 in y Top Two Box en 11.5 in (G13, medido sobre Contabilidad)", {
+test_that("la batería ocupa las columnas del estándar: barra desde su inicio hasta 11.4 in y Top Two Box en 11.5 in (G13, medido sobre Contabilidad)", {
   e <- .espec_bateria(5)
   o <- .lam_laminas_escala(.doc_vacio(), e, "Competencias", ante = "Perfil de egreso", base = "Base: 51 docentes", folio = 221)
   expect_identical(o$partes, 1L)
   seg <- .formas(o$doc, "segmento")
   inicio <- tapply(seg$x, round(seg$y, 3), min); fin <- tapply(seg$x + seg$w, round(seg$y, 3), max)
-  expect_true(all(abs(inicio - 5.2) < 0.01))
+  expect_true(all(abs(inicio - .lam_inicio_corto()) < 0.01))   # afirmaciones cortas: el inicio corto (lamina_inicio.R)
   expect_true(all(abs(fin - 11.4) < 0.01))   # G13 (Gabriela, 2026-10-28): «más largas las barras»
   box <- .formas(o$doc, "box:cifra")
   expect_true(all(abs(box$x - 11.5) < 0.01))   # G13: como Contabilidad (barra hasta 11,4; cifra centrada en 12,25 in)

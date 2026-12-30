@@ -52,6 +52,10 @@ export class Trazador {
   bloqueActual = 0;
   /** Una línea entre temas: solo si el gráfico la pide (`filete_temas`), como en la lámina. */
   filete = false;
+  /** Dónde empieza el gráfico, como parte del ancho (lamina_inicio.R): el mismo en todas las láminas de un gráfico. */
+  inicio: number | null = null;
+  /** Dónde empieza si todos sus rótulos entran ahí en una línea. */
+  inicioCorto: number | null = null;
   constructor(readonly familia: string, readonly maxFilas: number = MAX_FILAS) {}
 
   zona(fila: string, c: Caja): void { this.piezas.push({ tipo: "zona", fila, ...c }); }
@@ -136,4 +140,16 @@ export function figura(t: Trazador, x: number, c: Caja, cifra: string, rotulo: s
   const z = c.h >= 78 && c.w >= 200 ? 30 : 22;
   t.texto(x, y + z * 0.12, cifra, z, { peso: 700, cifra: true });
   t.bloque(x, y + z * 0.12 + 19, rotulo, w, c.h / 2 - 12, 14, { color: TINTA.suave });
+}
+
+/** Dónde va cada punto a lo alto: al centro y, si pisa a otro, al sitio libre más cercano dentro de la fila. */
+export function enjambre(xs: readonly number[], d: number, tope: number): number[] {
+  const puestos: { x: number; y: number }[] = [];
+  return xs.map((x) => {
+    const opciones = [0];
+    for (let q = d; q <= tope; q += d) opciones.push(-q, q);
+    const y = opciones.find((o) => !puestos.some((p) => Math.abs(p.x - x) < d && Math.abs(p.y - o) < d)) ?? 0;
+    puestos.push({ x, y });
+    return y;
+  });
 }

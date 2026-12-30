@@ -13,7 +13,8 @@
 #
 #   {slide, config?, scope?} -> list(ok, graficos = list(<slot> = list(forma, ...)))
 #
-#   escala       categorias [{rotulo, color, especial}], filas [{rotulo, tema, total, n, u, cifras, caja, caja2}], caja, caja2
+#   escala       categorias [{rotulo, color, especial}], filas [{rotulo, tema, total, n, u, cifras, caja, caja2}], caja, caja2,
+#                parcial (la barra no llega al 100 % y la caja es su total)
 #   divergente   categorias [{rotulo, color, lado}], filas [{rotulo, u, neg, pos}]
 #   barras       orientacion, filas [{rotulo, v, cifra, color, destacada}], tope, encabezado, punto (línea con punto)
 #   torta        hueco, partes [{rotulo, v, cifra, color}]
@@ -21,7 +22,7 @@
 #   cuadrantes   puntos [{rotulo, x, y, cuadrante}], cx, cy, lim_x, lim_y, eje_x, eje_y, nombres, destacado
 #   brecha       grupos [{rotulo, color}], filas [{rotulo, v, cifras, diferencia}], eje, encabezado
 #   serie        periodos, series [{rotulo, color, v, cifras, diferencia}], eje, eje_fijo
-#   paneles      columnas, filas [{rotulo, v, cifras}]: una columna de barras por público
+#   paneles      columnas, colores?, casos?, filas [{rotulo, v, cifras, tenue}]: una columna de barras por público
 #   anios        mediciones, color, color_anterior, paneles [{rotulo, casos, v, cifras, actual}]: columnas por medición
 #   pendiente    mediciones (dos), filas [{rotulo, v, cifras}], color
 #   puntos       filas [{rotulo, color, v, centro, cifra, detalle}], eje, referencia, encabezado, encabezado_detalle
@@ -37,6 +38,7 @@
 #
 # Cada dibujo suma, si la lámina lleva un solo gráfico: `laminas` (en cuántas sale), `base` (el pie que escribe el motor),
 # `subtitulo` (el que pone el gráfico si la lámina no trae uno) y `con_pregunta` (la lámina escribe su pregunta).
+# También `inicio` (dónde empieza el gráfico, de 0 a 1), `inicio_corto` (dónde, si todos sus rótulos entran en una línea) y, en las barras, `dentro` (la cifra va dentro si cabe) y `aviso`.
 # Con varios gráficos lo dice `.maqueta_composicion()`, que se pide aparte porque compone la lámina entera.
 
 .MAQUETA_PALABRAS <- 28L
@@ -74,7 +76,7 @@
     radar = .mq_radar, barras_series = .mq_series, histograma = .mq_histograma, histograma_grupos = .mq_histograma_grupos,
     tabla = .mq_tabla, nube = .mq_nube, mapa = .mq_mapa, boxplot = .mq_boxplot, media_rango = .mq_media_rango,
     numerico = .mq_numerico, cifra = .mq_cifra, fortalezas = .mq_fortalezas, panorama = .mq_panorama, cobertura = .mq_cobertura,
-    ranking = .mq_ranking, filtro_sub = .mq_filtro_sub, multilista = .mq_multilista, total_y_cruce = .mq_total_y_cruce,
+    ranking = .mq_ranking, filtro_sub = .mq_filtro_sub, multilista = .mq_multilista, total_y_cruce = .mq_total_y_cruce, gn_tabla = .mq_gn_tabla, gn_barras = .mq_gn_barras,
     if (grepl("^sintesis_", tipo)) .mq_sintesis else NULL)
   out <- if (is.function(fn)) fn(e, el) else NULL
   out %||% list(forma = "sin_dibujo", tipo = tipo)
@@ -113,7 +115,8 @@
   color <- if (length(colores) == n) unname(as.character(colores)) else rep(NA_character_, n)
   list(forma = "barras", orientacion = orientacion, tope = .mq_n(tope), encabezado = if (length(encabezado)) .mq_t(encabezado) else NA_character_,
        filas = lapply(seq_len(n), function(i) list(rotulo = rotulos[i], v = valores[i], cifra = cifras[i], color = color[i],
-                                                   destacada = if (length(destacada) == n) isTRUE(destacada[i]) else FALSE)))
+                                                   destacada = if (length(destacada) == n) isTRUE(destacada[i]) else FALSE)),
+       dentro = .lam_cifra_va_dentro())
 }
 
 .mq_categorica <- function(e, el = NULL) {
@@ -127,6 +130,7 @@
   out <- .mq_barras(e$rotulos, e$valores, e$cifras, col, destacada, if (identical(forma, "columnas")) "columnas" else "barras",
                     tope = if (isTRUE(e$escala_completa %||% TRUE)) 1 else max(e$valores, na.rm = TRUE))
   if (identical(e$forma, "lollipop")) out$punto <- TRUE
+  if (identical(forma, "columnas") && identical(.lam_direccion_pedida(e), "columnas")) out$pedida <- TRUE   # las eligió el analista: también en un panel bajo
   out
 }
 
@@ -168,8 +172,18 @@
 }
 .mq_pesas <- function(e, el = NULL) .mq_brecha(e$leyenda %||% e$grupos, e$colores, e$rotulos, cbind(e$a, e$b), cbind(e$cifras_a, e$cifras_b),
                                                if (isTRUE(e$mostrar_diferencia %||% TRUE)) e$textos_diferencia, e$eje, e$encabezado_diferencia)
-.mq_contraste <- function(e, el = NULL) .mq_brecha(e$leyenda %||% e$grupos, e$colores, e$rotulos, e$valores, e$cifras, e$textos_diferencia,
-                                                   e$eje, e$encabezado_diferencia)
+.mq_contraste <- function(e, el = NULL) {
+  d <- .mq_brecha(.cgr_nombres(e$opciones, e$grupos, e$claves) %||% e$grupos, e$colores, e$rotulos, e$valores, e$cifras, e$textos_diferencia, e$eje, e$encabezado_diferencia)
+  if (identical(.dif_dibujo(e), "extremos")) d$extremos <- TRUE   # solo el más alto y el más bajo llevan color y nombre
+  if (identical(.dif_dibujo(e), "barras")) {   # la diferencia en barras desde el cero
+    d$barras <- TRUE; d$con_cifras <- isTRUE(.dif_op(e, "cifras_publicos"))
+    l <- .dif_barras_lados(e); if (length(l) == 2L) d$lados <- .mq_l(.mq_t(l))
+  }
+  # La marca de las diferencias grandes: recuadro en la cifra o, en las barras, gris en las demás.
+  if (isTRUE(.dif_op(e, "marcar_diferencias"))) for (i in seq_along(d$filas)) d$filas[[i]]$marca <- if (.dif_grande(e, i)) "grande" else "menor"
+  if (isTRUE(d$barras) && isTRUE(.dif_op(e, "casos_publico")) && is.matrix(e$casos)) d$casos <- .mq_l(vapply(seq_along(e$grupos), function(j) { b <- .base_n(e$casos[, j]); if (is.na(b)) "" else paste0("N = ", b) }, ""))
+  d
+}
 
 .mq_serie_de <- function(periodos, series, colores, V, C, eje, dif = NULL) {
   list(forma = "serie", periodos = .mq_l(.mq_t(periodos)), eje = .mq_l(.mq_n(eje[1:2])),
@@ -187,9 +201,18 @@
                                                              v = .mq_l(.mq_n(e$valores[, j])), cifras = .mq_l(.mq_t(e$cifras[, j])))))
 }
 
+#' Barras de varias series: juntas o, si la lámina las reparte así, una columna por grupo con su color y sus casos
+#' @keywords internal
 .mq_series <- function(e, el = NULL) {
+  forma <- tryCatch(.lam_barras_series_forma(e, .lam_barras_series_caja(TRUE), .lam_barras_series_caja(FALSE)), error = function(err) NULL)
+  marcadas <- .lam_diferencia_filas(e)   # NULL: ninguna fila cede su color
+  filas <- lapply(seq_along(e$categorias), function(i) list(rotulo = .mq_t(e$categorias[i]), v = .mq_l(.mq_n(e$valores[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])),
+                                                            tenue = !is.null(marcadas) && !marcadas[i]))
+  aviso <- c(.lam_barras_series_aviso(e, forma), .lam_diferencia_aviso(e)); aviso <- if (length(aviso)) paste(aviso, collapse = ". ") else NA_character_
+  if (identical(forma, "paneles")) return(list(forma = "paneles", columnas = .mq_l(.mq_t(e$series)), colores = .mq_l(unname(e$colores[e$series])),
+                                               casos = .mq_l(.lam_bs_casos(e)), filas = filas, dentro = .lam_cifra_va_dentro(), aviso = aviso))
   list(forma = "grupos", series = .mq_grupos(e$series, e$colores[e$series]), tope = if (isTRUE(e$escala_completa)) 1 else .mq_n(max(e$valores, na.rm = TRUE)),
-       filas = lapply(seq_along(e$categorias), function(i) list(rotulo = .mq_t(e$categorias[i]), v = .mq_l(.mq_n(e$valores[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])))))
+       filas = filas, dentro = .lam_cifra_va_dentro(), aviso = aviso)
 }
 
 .mq_histograma <- function(e, el = NULL) {
@@ -320,8 +343,8 @@
   list(forma = "escala",
        categorias = lapply(seq_len(nrow(e$categorias)), function(j) list(rotulo = .mq_t(e$categorias$rotulo[j]), color = e$categorias$color[j], especial = FALSE, leyenda = TRUE)),
        filas = lapply(seq_along(e$rotulos), function(i) list(rotulo = .mq_t(e$rotulos[i]), tema = NA_character_, total = FALSE, n = NA_real_,
-         u = .mq_l(.mq_n(e$anchos[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])), caja = .mq_t(e$cifras_promedio[i]), caja2 = NA_character_)),
-       caja = if (identical(e$centro, "mediana")) "Mediana" else "Promedio", caja2 = NA_character_)
+         u = .mq_l(.mq_n(e$anchos[i, ])), cifras = .mq_l(.mq_t(e$cifras[i, ])), caja = .mq_t(if (identical(e$forma, "dos_tonos")) e$columna$cifras[i] else e$cifras_promedio[i]), caja2 = NA_character_)),
+       caja = if (identical(e$forma, "dos_tonos")) .mq_t(e$columna$encabezado) else if (identical(e$centro, "mediana")) "Mediana" else "Promedio", caja2 = NA_character_, caja_neutra = TRUE)   # no es un Top Two Box: va en el color de las cifras
 }
 .mq_filtro_sub <- function(e, el = NULL) {
   # Cada lado conserva la orientación de su lámina: barras horizontales.
@@ -337,20 +360,34 @@
 }
 .mq_sintesis <- function(e, el = NULL) {
   if (identical(e$tipo, "sintesis_anios")) return(.mq_anios(e))
+  if (identical(e$tipo, "sintesis_columnas")) {   # las respuestas en filas y los públicos en paneles
+    op <- e$opciones %||% list(); con_box <- isTRUE(.cgr_valor(op, "mostrar_corte")) && !is.null(e$box); ex <- .lam_columnas_extremos(e)
+    return(list(forma = "paneles", vertical = TRUE, resumen = .mq_l(if (con_box) .mq_t(paste(e$box$rotulo, e$box$cifras)) else ""), color_resumen = if (con_box) unname(e$box$color) else NA_character_,
+                extremos = if (nzchar(ex)) paste0(ex, ".") else NA_character_, columnas = .mq_l(.mq_t(.cgr_nombres(e$opciones, e$publicos, e$claves))),
+                casos = .mq_l(if (isTRUE(.cgr_valor(e$opciones %||% list(), "casos_publico"))) paste0("N = ", vapply(e$casos, .base_n, "")) else ""), filas = lapply(seq_len(nrow(e$categorias)), function(i)
+      list(rotulo = .mq_t(e$categorias$rotulo[i]), color = unname(e$categorias$color[i]), v = .mq_l(.mq_n(e$valores[, i] / 100)), cifras = .mq_l(.mq_t(e$cifras[, i]))))))
+  }
   d <- e$celdas; V <- matrix(NA_real_, length(e$items), length(e$publicos)); C <- matrix("", nrow(V), ncol(V))
   ij <- cbind(match(as.character(d$item), e$items), match(as.character(d$publico), e$publicos)); ok <- !is.na(ij[, 1]) & !is.na(ij[, 2])
   V[ij[ok, , drop = FALSE]] <- d$valor[ok] / 100; C[ij[ok, , drop = FALSE]] <- d$texto[ok]
   filas <- function() lapply(seq_along(e$rotulos), function(i) list(rotulo = .mq_t(e$rotulos[i]), v = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(.mq_t(C[i, ]))))
   switch(sub("^sintesis_", "", e$tipo),
-    calor = list(forma = "calor", columnas = .mq_l(.mq_t(e$publicos)), caja = NA_character_, filas = lapply(seq_along(e$rotulos), function(i) {
-      tono <- .sintesis_tonos(V[i, ] * 100); vacia <- !is.finite(V[i, ])
-      list(rotulo = .mq_t(e$rotulos[i]), cifras = .mq_l(.mq_t(C[i, ])), colores = .mq_l(ifelse(vacia, .std_color("cebra"), tono$fill)),
-           textos = .mq_l(ifelse(vacia, .std_color("azul"), tono$texto)), caja = NA_character_)
-    })),
+    calor = {
+      r <- .cgr_calor_rejilla(e); aparte <- r$poco | r$vacia
+      list(forma = "calor", columnas = .mq_l(.mq_t(r$columnas)), casos_columnas = .mq_l(.mq_t(r$casos_columna)), neutra = TRUE,
+           caja = if (r$transpuesta || is.null(r$diferencia)) NA_character_ else .mq_t(r$encabezado_diferencia), filas = lapply(seq_along(r$filas), function(i)
+        list(rotulo = .mq_t(r$filas[i]), cifras = .mq_l(.mq_t(ifelse(r$vacia[i, ], "", r$texto[i, ]))), colores = .mq_l(ifelse(aparte[i, ], .std_color("cebra"), r$fondo[i, ])),
+             textos = .mq_l(ifelse(aparte[i, ], .std_color("azul"), r$letra[i, ])),
+             caja = if (r$transpuesta || is.null(r$diferencia)) NA_character_ else .mq_t(r$diferencia[i]))))
+    },
     puntos = .mq_brecha(e$publicos, e$colores %||% .sintesis_colores(e$publicos), e$rotulos, V * 100, C, NULL, c(0, 100), ""),
     pendiente = if (ncol(V) == 2L) list(forma = "pendiente", mediciones = .mq_l(.mq_t(e$mediciones %||% e$publicos)), color = .std_color("azul"), filas = filas()),
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
-    else list(forma = "paneles", columnas = .mq_l(.mq_t(e$publicos)), filas = filas()))
+    else {
+      r <- .lam_sint_premisas_resolver(e)
+      list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), filas_de = "preguntas", dentro = .lam_cifra_va_dentro(),
+           colores = if (length(unique(r$colores)) > 1L || !identical(toupper(unname(r$colores[1])), toupper(.std_color("azul")))) .mq_l(unname(r$colores)), filas = filas())
+    })
 }
 
 #' Resultado por medición: los mismos paneles y colores de la lámina
@@ -361,9 +398,56 @@
        paneles = lapply(seq_along(e$publicos), function(j) {
          k <- match(e$items, ifelse(d$publico == e$publicos[j], as.character(d$item), NA_character_))
          list(rotulo = .mq_t((e$nombres %||% e$publicos)[j]), casos = if (isTRUE(e$casos_medicion) || !any(nzchar(e$nombres %||% e$publicos))) "" else .mq_t(e$casos[j]), v = .mq_l(.mq_n(d$valor[k] / 100)),
-              cifras = .mq_l(.mq_t(d$texto[k])), actual = .mq_l(d$actual[k] %in% TRUE),
+              cifras = .mq_l(.mq_t(d$texto[k])), actual = .mq_l(d$actual[k] %in% TRUE), gris = .mq_l(ifelse(d$poco[k] %in% TRUE, unname(e$colores[ifelse(d$actual[k] %in% TRUE, "poco_actual", "poco_anterior")]), "")),
               casos_medicion = .mq_l(if (isTRUE(e$casos_medicion)) .mq_t(d$casos[k]) else character(0)))
        }))
+}
+
+#' Puestos, opciones que se eligen juntas y diferencias con el total
+#' @keywords internal
+.mq_gn_tabla <- function(e, el = NULL) {
+  ley <- e$leyenda
+  list(forma = "calor", columnas = .mq_l(.mq_t(e$columnas$rotulo)), caja = NA_character_,
+       casos = if (isTRUE(e$con_n)) .mq_t(e$enc_n), leyenda = if (!is.null(ley)) list(
+         titulo = .mq_t(ley$titulo %||% ""), escala = identical(ley$tipo, "escala"), colores = .mq_l(ley$colores),
+         rotulos = .mq_l(.mq_t(ley$rotulos %||% ley$cortes))), filas = lapply(seq_len(nrow(e$filas)), function(i) {
+    col <- e$fondo[i, ]; col[is.na(col)] <- .std_color("cebra")
+    txt <- ifelse(is.na(e$texto[i, ]), "", e$texto[i, ])
+    if (!is.null(e$cola) && ncol(e$texto) <= 5L) txt <- trimws(paste(txt, ifelse(is.na(e$cola[i, ]), "", trimws(e$cola[i, ]))))
+    list(rotulo = .mq_t(e$filas$rotulo[i]), n = if (isTRUE(e$con_n)) .dumbbell_fmt_casos(e$filas$n[i]), cifras = .mq_l(.mq_t(txt)), colores = .mq_l(col),
+         textos = .mq_l(vapply(col, .lam_texto_sobre, "", USE.NAMES = FALSE)), caja = NA_character_)
+  }))
+}
+
+#' Opciones por público, por tipo, por tramos y casos
+#' @keywords internal
+.mq_gn_barras <- function(e, el = NULL) {
+  F <- e$filas; tema <- if (!is.null(e$secciones)) e$secciones$titulo[F$seccion] else rep("", nrow(F))
+  rot <- ifelse(nzchar(F$rotulo), F$rotulo, tema)
+  P <- length(e$tramos); derecha <- if (length(e$derecha)) e$derecha[[1]]$textos
+  if (P > 1L) {
+    V <- vapply(e$tramos, function(m) as.numeric(m[, 1]), numeric(nrow(F))); V <- matrix(V, nrow = nrow(F))
+    C <- ifelse(is.finite(V), .gn_pct(V), "")
+    return(list(forma = "paneles", columnas = .mq_l(.mq_t(e$paneles$rotulo)), colores = .mq_l(e$paneles$color),
+                casos = .mq_l(sprintf("N = %s", .dumbbell_fmt_casos(e$paneles$n))), dentro = identical(e$cifra, "dentro") && .lam_cifra_va_dentro(),
+                filas = lapply(seq_along(rot), function(i) list(rotulo = .mq_t(rot[i]), v = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(C[i, ])))))
+  }
+  V <- e$tramos[[1]]
+  V[!is.finite(V)] <- 0
+  con_tema <- any(nzchar(tema)) && any(duplicated(tema))
+  if (ncol(V) == 1L && !con_tema) return(.mq_barras(rot, V[, 1], derecha %||% .gn_pct(V[, 1])))
+  # La barra no llega al 100 %: lo que falta va en el color de la pista, sin nombre en la leyenda.
+  falta <- pmax(0, 1 - rowSums(V)); parcial <- any(falta > 0.005); cif <- matrix(.gn_pct(V), nrow(V)); cols <- e$leyenda$colores; nom <- e$leyenda$rotulos
+  if (ncol(V) == 1L) { derecha <- derecha %||% cif[, 1]; cif[] <- ""; cols <- .std_color("azul"); nom <- "" }
+  if (parcial) { V <- cbind(V, falta); cif <- cbind(cif, ""); cols <- c(cols, .gn_color_pista()); nom <- c(nom, "") }
+  if (con_tema) rot <- F$rotulo
+  suma <- if (length(e$derecha) > 1L) e$derecha[[2]]
+  list(forma = "escala", parcial = parcial, suma = if (!is.null(suma)) .mq_t(suma$titulo),
+       categorias = lapply(seq_len(ncol(V)), function(j) list(rotulo = .mq_t(nom[j]), color = cols[j], especial = FALSE, leyenda = nzchar(nom[j]))),
+       filas = lapply(seq_along(rot), function(i) list(rotulo = .mq_t(rot[i]), tema = if (con_tema) .mq_t(tema[i]) else NA_character_, total = FALSE, n = .mq_n(F$n[i]),
+         u = .mq_l(.mq_n(V[i, ])), cifras = .mq_l(cif[i, ]), caja = if (length(derecha)) derecha[i] else NA_character_, caja2 = NA_character_,
+         suma = if (!is.null(suma)) suma$textos[i])),
+       caja = if (length(e$derecha)) .mq_t(e$derecha[[1]]$titulo) else NA_character_, caja2 = NA_character_)
 }
 
 #' La especificación que la lámina dibuja de un gráfico ya renderizado, con los ajustes del compositor
@@ -373,7 +457,7 @@
   if (!is.null(ml)) return(list(tipo = "multilista", bloques = ml$bloques))
   e <- .lam_espec_de(p) %||% .lam_bs_de(p)
   # Una batería de afirmaciones sale por Top Two Box, como en la lámina (lamina_compositor.R); los niveles de un cruce no.
-  if (identical(e$tipo, "escala") && identical(el$.element_type, "barras_multiapiladas") && identical(el$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+  if (identical(e$tipo, "escala") && identical(el$.element_type, "barras_multiapiladas") && identical(el$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, el)
   e
 }
 
@@ -412,14 +496,17 @@
   list(p = p, el = el)
 }
 
+#' Dónde empieza el gráfico, como parte del ancho útil de la lámina (lamina_inicio.R)
+#' @keywords internal
+.maqueta_inicio <- function(x = .lam_inicio_x()) .mq_n(if (is.null(x)) NA_real_ else (x - .std_geom("margen_izq")) / (.std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")))
+
 #' Un gráfico de la lámina leído como dibujo conceptual
 #' @keywords internal
 .maqueta_grafico <- function(ctx, g, presets) {
   r <- .maqueta_render(ctx, g, presets)
   if (!is.null(r$ausente)) return(r$ausente)
   e <- .maqueta_espec(r$p, r$el); pie <- attr(r$p, "pulso_pie", exact = TRUE)
-  if (identical(e$tipo, "sintesis_anios")) pie <- .lam_unir_base(pie, .sintesis_nota(e$indicador, data.frame(), NULL), e$pie_mediciones)
-  c(.maqueta_dibujo(e, r$el), list(laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(pie), subtitulo = .mq_t(e$subtitulo)))
+  c(.maqueta_dibujo(e, r$el), list(inicio = if (identical(ctx$slide$tipo, "p_slide_1_grafico")) .maqueta_inicio() else NA_real_, inicio_corto = .maqueta_inicio(.lam_inicio_corto()), laminas = .maqueta_laminas(r$p, e, ctx$slide), base = .mq_t(pie), subtitulo = .mq_t(e$subtitulo)))
 }
 
 #' En cuántas láminas sale un gráfico solo, con el mismo reparto que lo compone
@@ -446,6 +533,9 @@
   attr(p, "pulso_pie") <- tryCatch({
     b <- .lam_unir_base(base); n <- .lam_unir_base(nota)
     if (!nzchar(b) && !nzchar(n)) b <- .lam_unir_base(attr(p, "pulso_espec")$nota)   # la base de una categórica viaja en su nota
+    e <- attr(p, "pulso_espec")
+    if (startsWith(as.character(e$tipo %||% "")[1], "sintesis_")) n <- .lam_unir_base(.lam_sintesis_nota(e))
+    if (identical(e$tipo, "contraste") && length(e$nota_base)) return({ attr(p, "pulso_pie") <- .lam_unir_base(.lam_contraste_pie(e), e$nota_filas_chicas, e$nota_omitidas); p })   # trae la base de cada grupo
     publico <- .lam_base_visible(el)
     if (nzchar(b) && any(grepl("$", el$var %||% "", fixed = TRUE)) && nzchar(publico)) b <- .lam_base_con_publico(b, publico)
     .lam_unir_base(b, n)
@@ -457,10 +547,13 @@
 #'
 #' Si los gráficos no caben juntos, el motor la reparte (lamina_partir_composicion.R). Esa decisión mide cada panel, así que
 #' se compone la lámina con las especificaciones, sin dibujar los gráficos ni pasar por LibreOffice, y se cuentan sus partes.
-#' @return `list(ok, laminas, base)`.
+#' Si los dos gráficos van en una sola lista de respuestas (lamina_lista_publicos.R), vuelve además su dibujo en `lista`.
+#' @return `list(ok, laminas, base, lista)`.
 #' @keywords internal
 .maqueta_composicion <- function(ctx) {
-  previo <- options(prosecnur.solo_espec = TRUE); on.exit(options(previo), add = TRUE)
+  ajustes <- .casos_junto_fijar(if (length(ctx$presets_json)) .build_presets(ctx$presets_json)); on.exit(options(ajustes), add = TRUE)
+  oye <- new.env(parent = emptyenv())
+  previo <- options(prosecnur.solo_espec = TRUE, prosecnur.maqueta_lista = oye); on.exit(options(previo), add = TRUE)
   f <- tempfile(fileext = ".pptx"); on.exit(unlink(f), add = TRUE)
   suppressWarnings(suppressMessages(.mini_render_pptx(ctx, f)))
   laminas <- .pptx_slide_paths(f)
@@ -468,7 +561,8 @@
   forma <- grep('name="Base lamina"', regmatches(xml, gregexpr("(?s)<p:sp>.*?</p:sp>", xml, perl = TRUE))[[1]], fixed = TRUE, value = TRUE)
   base <- if (length(forma)) regmatches(forma[1], gregexpr("(?<=<a:t>)[^<]*", forma[1], perl = TRUE))[[1]] else ""
   base <- gsub("&amp;", "&", gsub("&gt;", ">", gsub("&lt;", "<", paste(base, collapse = ""), fixed = TRUE), fixed = TRUE), fixed = TRUE)
-  list(ok = TRUE, laminas = max(1L, length(laminas)), base = .mq_t(base))
+  lista <- if (!is.null(oye$espec)) c(.mq_series(oye$espec), list(inicio = .maqueta_inicio(), inicio_corto = .maqueta_inicio(.lam_inicio_corto()))) else NA
+  list(ok = TRUE, laminas = max(1L, length(laminas)), base = .mq_t(base), lista = lista)
 }
 
 #' Los gráficos unidos por una dependencia, cada uno en su ranura
@@ -497,6 +591,7 @@
   o1 <- .sig_informe_activar(ctx$opciones_motor[["prosecnur.sig_informe"]]); on.exit(options(o1), add = TRUE)
   o2 <- options(prosecnur.rotulos_base = ctx$opciones_motor[["prosecnur.rotulos_base"]]); on.exit(options(o2), add = TRUE)
   o3 <- .informe_activar(ctx$opciones_motor[["prosecnur.informe"]]); on.exit(options(o3), add = TRUE)
+  o4 <- .casos_junto_fijar(presets); on.exit(options(o4), add = TRUE)   # el dibujo se lee después del render: inicio y lugar de la cifra siguen vigentes
   ctx$slide <- .sig_slide_como_leer(ctx$slide)
   payload <- as.list(ctx$slide$payload %||% list())
   con <- names(payload)[vapply(payload, function(x) is.list(x) && length(x$graficador) == 1L && nzchar(as.character(x$graficador)), NA)]

@@ -5,7 +5,7 @@
 # PROBLEMA. Una pregunta de ordenamiento ("Ordene de más a menos importante") no tenía gráfico propio: como opción
 # múltiple sólo decía quién la marcó, nunca en qué lugar, y el orden elegido se perdía.
 #
-# DISEÑO. Cinco lecturas del mismo resumen (graficos_ranking_orden.R), todas ordenadas por el ranking (la opción con
+# DISEÑO. Seis lecturas del mismo resumen (graficos_ranking_orden.R), todas ordenadas por el ranking (la opción con
 # más puntaje arriba) y numeradas con su puesto:
 #   - `distribucion` (de fábrica): una barra al 100 % por opción con la parte que la puso en cada lugar, del primer
 #     lugar en azul oscuro al último en celeste, y la posición promedio en una columna a la derecha. Es la que cuenta
@@ -17,13 +17,15 @@
 #   - `mapa`: la tabla opción por lugar (la matriz de marginales de Marden, 1995) con cada celda teñida según su %.
 #   - `pares`: preferencia por pares (Condorcet): % que puso la opción de la fila antes que la de la columna, y a
 #     cuántas les gana cada una.
+#   - `dos_tonos`: el primer lugar en azul oscuro y los demás lugares en azul claro, con las dos cifras a la derecha
+#     (aprobado por Gonzalo, 2026-12-29). Los encabezados son del analista.
 # CENTRO. De fábrica, la posición promedio: es el rango medio de Friedman y equivale al orden de Borda con
 # ordenamientos completos (Gonzalo, 2026-12-18). Como los lugares son ordinales (Stevens, 1946), la posición
 # mediana con el rango intercuartílico queda como `centro = "mediana"`.
 # La pieza nativa de las dos primeras vive en lamina_ranking.R; este archivo arma la especificación y el dibujo ggplot
 # de respaldo (ranuras de dos gráficos y Word).
 
-.RANKING_ESTILOS <- c("distribucion", "promedio", "primeros", "mapa", "pares")
+.RANKING_ESTILOS <- c("distribucion", "promedio", "primeros", "mapa", "pares", "dos_tonos")
 .RANKING_REALCES <- c("ninguno", "insignias", "coral", "llave", "contorno", "banda", "filete")
 .RANKING_CENTROS <- c("promedio", "mediana")
 
@@ -71,7 +73,7 @@
 #' Gráfico de una pregunta de ordenamiento
 #'
 #' @param resumen Resumen de `.ranking_resumen()`.
-#' @param estilo `distribucion`, `promedio`, `primeros`, `mapa` o `pares`.
+#' @param estilo `distribucion`, `promedio`, `primeros`, `mapa`, `pares` o `dos_tonos`.
 #' @param centro Centro de los lugares: `mediana` (posición mediana, con el rango intercuartílico en el estilo
 #'   `promedio`) o `promedio` (posición promedio).
 #' @param primeros En el estilo `primeros`, cuántos lugares suman (1 = el primer lugar); también en la columna
@@ -87,11 +89,15 @@
 #'   "Los tres primeros"), `contorno` (un filo azul alrededor de la barra), `banda` (fondo blanco detrás de esas filas)
 #'   o `filete` (una línea tras la última). En todas, el rótulo de las primeras va en negrita.
 #' @param realce_n Cuántas opciones se realzan (de partida, las tres primeras).
+#' @param encabezado_primero,encabezado_total En `dos_tonos`, los encabezados de las dos columnas; vacío, los de fábrica. El
+#'   primero nombra también su color en la leyenda.
+#' @param rotulo_otro_lugar,rotulo_sin_ubicar En `dos_tonos`, los otros dos textos de la leyenda.
+#' @param mostrar_total En `dos_tonos`, la segunda columna: la parte que la ubicó en cualquier lugar.
 #' @family graficador
 #' @export
 graficar_ranking <- function(
     resumen,
-    estilo = c("distribucion", "promedio", "primeros", "mapa", "pares"),
+    estilo = c("distribucion", "promedio", "primeros", "mapa", "pares", "dos_tonos"),
     centro = c("promedio", "mediana"),
     primeros = 1L,
     cifra_derecha = c("auto", "centro", "primeros"),
@@ -100,6 +106,11 @@ graficar_ranking <- function(
     mostrar_sin_ubicar = TRUE,
     realce = c("insignias", "coral", "llave", "contorno", "banda", "filete", "ninguno"),
     realce_n = 3L,
+    encabezado_primero = NULL,
+    encabezado_total = NULL,
+    rotulo_otro_lugar = NULL,
+    rotulo_sin_ubicar = NULL,
+    mostrar_total = TRUE,
     mostrar_valores = TRUE,
     titulo = NULL,
     subtitulo = NULL,
@@ -124,12 +135,18 @@ graficar_ranking <- function(
   }
   ops <- resumen$opciones; dist <- resumen$dist; sin <- resumen$sin_ubicar; L <- resumen$lugares
   total <- nrow(ops)
+  if (identical(estilo, "dos_tonos")) {   # se ordena por el primer lugar y los demás lugares se juntan
+    o <- order(-dist[, 1L], -rowSums(dist), seq_len(total))
+    ops <- ops[o, , drop = FALSE]; dist <- dist[o, , drop = FALSE]; sin <- sin[o]; ops$puesto <- seq_len(total)
+    if (L > 1L) { dist <- cbind(dist[, 1L], rowSums(dist[, -1L, drop = FALSE])); L <- 2L }
+  }
   k <- suppressWarnings(as.integer(top_n)[1])
   nota_recorte <- NULL
   if (is.finite(k) && k > 0L && k < total) {
     ops <- ops[seq_len(k), , drop = FALSE]; dist <- dist[seq_len(k), , drop = FALSE]; sin <- sin[seq_len(k)]
     nota_recorte <- sprintf("Se muestran las %d primeras de %d opciones.", k, total)
   }
+  dos <- identical(estilo, "dos_tonos")
   resaltar <- .ranking_norm(unlist(resaltar %||% character(0), use.names = FALSE))
   destacada <- .ranking_norm(ops$etiqueta) %in% resaltar | .ranking_norm(ops$codigo) %in% resaltar
   rot <- paste0(ops$puesto, ". ", ops$etiqueta)
@@ -171,11 +188,12 @@ graficar_ranking <- function(
     attr(p, "pulso_espec") <- e
     return(p)
   }
-  cols_lug <- .ranking_colores_lugares(L)
+  cols_lug <- if (dos) c(.std_color("azul"), .std_paleta("categorica")[4])[seq_len(L)] else .ranking_colores_lugares(L)
   con_sin <- isTRUE(mostrar_sin_ubicar) && any(sin > 0.0005)
-  lug_rot <- .ranking_rotulo_posicion(seq_len(L))
+  propio <- function(x, fabrica) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x) || !nzchar(x)) fabrica else x }
+  lug_rot <- if (dos) c(propio(encabezado_primero, "En primer lugar"), propio(rotulo_otro_lugar, "En otro lugar"))[seq_len(L)] else .ranking_rotulo_posicion(seq_len(L))
   anchos <- if (con_sin) cbind(dist, sin) else dist
-  colnames(anchos) <- c(lug_rot, if (con_sin) "No la ubicó")
+  colnames(anchos) <- c(lug_rot, if (con_sin) propio(if (dos) rotulo_sin_ubicar, "No la ubicó"))
   colores <- c(cols_lug, if (con_sin) .ranking_color_sin_ubicar())
   cifras <- matrix(.pulso_fmt_pct_half_up(anchos, 0L), nrow = nrow(anchos))
   espec <- list(
@@ -198,7 +216,10 @@ graficar_ranking <- function(
   # Con `cifra_derecha = "primeros"` el analista elige cuántos lugares suma la columna (los dos o tres primeros).
   p_col <- suppressWarnings(as.integer(primeros)[1]); if (!is.finite(p_col)) p_col <- 1L
   p_col <- max(1L, min(L, p_col))
-  espec$columna <- if (identical(estilo, "promedio")) {
+  espec$columna <- if (dos) {
+    if (isTRUE(mostrar_total) && any(.pulso_fmt_pct_half_up(rowSums(dist), 0L) != "100%")) espec$columna2 <- list(encabezado = propio(encabezado_total, "En cualquier lugar"), cifras = .pulso_fmt_pct_half_up(rowSums(dist), 0L))
+    list(encabezado = propio(encabezado_primero, "En primer lugar"), cifras = .pulso_fmt_pct_half_up(dist[, 1L], 0L))
+  } else if (identical(estilo, "promedio")) {
     list(encabezado = "En primer lugar", cifras = .pulso_fmt_pct_half_up(ops$pct_primero, 0L))
   } else if (identical(cifra_derecha, "primeros")) {
     list(encabezado = if (p_col <= 1L) "En primer lugar" else sprintf("Entre los %s primeros", .ranking_numero_en_letras(p_col)),
@@ -285,21 +306,29 @@ graficar_ranking <- function(
                       valor = as.numeric(anchos), cifra = as.character(cifras), stringsAsFactors = FALSE)
   largo$rot <- factor(largo$rot, levels = y_lev)
   largo$lugar <- factor(largo$lugar, levels = rev(colnames(anchos)))
-  largo$texto <- ifelse(largo$valor >= 0.06, largo$cifra, "")
+  largo$texto <- ifelse(largo$valor >= 0.06 & !dos, largo$cifra, "")   # en dos tonos la cifra ya va en su columna, como en la lámina
   largo$color_texto <- vapply(colores[match(as.character(largo$lugar), colnames(anchos))], .lam_texto_sobre, "")
   p <- ggplot2::ggplot(largo, ggplot2::aes(x = .data$valor, y = .data$rot, fill = .data$lugar)) +
     ggplot2::geom_col(width = 0.66, colour = "white", linewidth = 0.3) +
     ggplot2::scale_fill_manual(values = stats::setNames(colores, colnames(anchos)), breaks = colnames(anchos)) +
-    ggplot2::scale_x_continuous(limits = c(0, 1.18), breaks = seq(0, 1, 0.25), labels = function(x) paste0(round(x * 100), "%"), expand = c(0, 0)) +
+    ggplot2::scale_x_continuous(limits = c(0, if (is.null(espec$columna2)) 1.18 else 1.36), breaks = seq(0, 1, 0.25), labels = function(x) paste0(round(x * 100), "%"), expand = c(0, 0)) +
     ggplot2::scale_y_discrete(labels = etiquetas_y) +
     ggplot2::labs(title = titulo, subtitle = subtitulo, caption = nota, x = NULL, y = NULL) + tema +
     ggplot2::guides(fill = ggplot2::guide_legend(nrow = if (ncol(anchos) > 6L) 2L else 1L))
+  if (dos) p <- p + ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(), axis.text.x = ggplot2::element_blank())
   if (isTRUE(mostrar_valores)) {
+    # El encabezado va sobre su columna, en las líneas que pida y sin que el borde del panel lo corte.
+    enc <- function(x) paste(strwrap(x, 12), collapse = "\n"); lineas <- max(1L, lengths(strsplit(c(enc(espec$columna$encabezado), enc(espec$columna2$encabezado %||% "")), "\n", fixed = TRUE)))
+    p <- p + ggplot2::coord_cartesian(clip = "off") + ggplot2::theme(plot.margin = ggplot2::margin(6 + 11 * lineas, 16, 8, 12))
     p <- p + ggplot2::geom_text(ggplot2::aes(label = .data$texto, colour = I(.data$color_texto)),
                                 position = ggplot2::position_stack(vjust = 0.5), size = size_valores, fontface = "bold", family = font_family) +
       ggplot2::annotate("text", x = 1.1, y = rot, label = espec$columna$cifras, size = size_valores + 0.4,
                         colour = .std_color("azul"), fontface = "bold", family = font_family) +
-      ggplot2::annotate("text", x = 1.1, y = length(rot) + 0.6, label = espec$columna$encabezado, size = size_valores - 0.2,
+      ggplot2::annotate("text", x = 1.1, y = length(rot) + 0.45, vjust = 0, lineheight = 0.9, label = enc(espec$columna$encabezado), size = size_valores - 0.2,
+                        colour = .std_color("texto_suave"), fontface = "bold", family = font_family)
+    if (!is.null(espec$columna2)) p <- p +
+      ggplot2::annotate("text", x = 1.27, y = rot, label = espec$columna2$cifras, size = size_valores + 0.4, colour = .std_color("texto_suave"), family = font_family) +
+      ggplot2::annotate("text", x = 1.27, y = length(rot) + 0.45, vjust = 0, lineheight = 0.9, label = enc(espec$columna2$encabezado), size = size_valores - 0.2,
                         colour = .std_color("texto_suave"), fontface = "bold", family = font_family)
   }
   attr(p, "pulso_espec") <- espec

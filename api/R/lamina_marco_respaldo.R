@@ -87,7 +87,7 @@
 .lam_titulo_lineas <- function(titulo) {
   t <- trimws(as.character(titulo %||% "")[1])
   if (is.na(t) || !nzchar(t)) return(1L)
-  max(1L, as.integer(.lam_lineas_tinta(t, 10.4, .lam_titulo_pt(t), TRUE)[1]))
+  max(1L, as.integer(.lam_lineas_tinta(t, .lam_titulo_ancho(), .lam_titulo_pt(t), TRUE)[1]))
 }
 
 #' Lo que baja el subtítulo por las líneas de título de más (pulgadas)

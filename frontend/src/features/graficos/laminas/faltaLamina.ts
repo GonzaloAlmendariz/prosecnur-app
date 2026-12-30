@@ -14,6 +14,9 @@ import { corteDe, esEntreGrupos, faltaEnBrecha } from "./brecha/modeloBrechaGrup
 /** Lo que dice la maqueta cuando falta el indicador: el mismo texto que la brecha entre grupos. */
 export const FALTA_INDICADOR = "Faltan las respuestas que suman el indicador.";
 
+/** La combinación de respuestas no se dibuja sin los tipos que reúnen las opciones. */
+export const FALTAN_TIPOS = "Falta definir los tipos de respuesta.";
+
 /** Un gráfico elegido sin su pregunta: el motor deja la lámina en blanco. */
 export const FALTA_PREGUNTA = "Falta elegir la pregunta del gráfico.";
 
@@ -29,11 +32,15 @@ const SUMAN_INDICADOR: ReadonlySet<string> = new Set(["p_panorama", "p_fortaleza
 const comoRef = (v: unknown): GraficadorRef | null =>
   v && typeof v === "object" && !Array.isArray(v) && typeof (v as GraficadorRef).graficador === "string" ? (v as GraficadorRef) : null;
 
+const conTipos = (grupos: unknown): boolean =>
+  Array.isArray(grupos) && grupos.some((x) => Array.isArray((x as { codigos?: unknown } | null)?.codigos) && (x as { codigos: unknown[] }).codigos.length > 0);
+
 /** Lo que falta en un gráfico, o `null`. */
 export function faltaEnGrafico(g: GraficadorRef): string | null {
   const args = g.args ?? {};
   if (g.graficador === "p_dumbbell" && esEntreGrupos(args)) return faltaEnBrecha(args);
   if (SUMAN_INDICADOR.has(g.graficador) && !corteDe(args).length) return FALTA_INDICADOR;
+  if (g.graficador === "p_tipos_respuesta" && !conTipos(args.grupos) && hasConfiguredChartDataArgs(args, "var_or_vars")) return FALTAN_TIPOS;
   return null;
 }
 

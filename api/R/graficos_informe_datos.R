@@ -249,19 +249,38 @@
   if (length(bases) != 1L) return(NULL)
   base <- bases[[1]]
   if (nzchar(pub$base %||% "") && !identical(pub$base, base)) return(NULL)
+  .grupos_como_fuentes(refs, sources, pub$variable, base, de = "Los públicos del informe")
+}
+
+#' Reparte una base en una fuente por categoría de una variable: cada grupo se calcula como si fuera un público
+#'
+#' @param variable Pregunta que divide a los casos. @param grupos Códigos que entran, en su orden; vacío, todos los que tienen
+#'   casos. @param de De qué son las categorías, para los mensajes ("Los públicos del informe").
+#' @return `list(refs, rotulos, codigos, sources)`; `codigos` va en el mismo orden que `rotulos`.
+#' @keywords internal
+.grupos_como_fuentes <- function(refs, sources, variable, base, grupos = NULL, de = "Los grupos del gráfico") {
   dat <- sources$data_sources[[base]]
-  if (!is.data.frame(dat) || !pub$variable %in% names(dat)) {
+  if (!is.data.frame(dat) || !variable %in% names(dat)) {
     stop_api(400, "E_INFORME_PUBLICO",
-             sprintf("Los públicos del informe salen de %s, que no está en la base %s.", pub$variable, base),
-             details = list(variable = pub$variable, base = base))
+             sprintf("%s salen de %s, que no está en la base %s.", de, variable, base),
+             details = list(variable = variable, base = base))
   }
   inst <- sources$inst_sources[[base]]
-  cats <- .informe_categorias(dat, inst, pub$variable)
+  cats <- .informe_categorias(dat, inst, variable)
+  grupos <- trimws(as.character(unlist(grupos))); grupos <- unique(grupos[!is.na(grupos) & nzchar(grupos)])
+  if (length(grupos)) {
+    sin <- setdiff(grupos, cats$codigo)
+    if (length(sin)) {
+      stop_api(400, "E_INFORME_PUBLICO", sprintf("%s salen de %s, y en la base %s no hay casos con %s.", de, variable, base, paste(sin, collapse = ", ")),
+               details = list(variable = variable, base = base, grupos = as.list(sin)))
+    }
+    cats <- cats[match(grupos, cats$codigo), , drop = FALSE]
+  }
   if (nrow(cats) < 2L) {
     stop_api(400, "E_INFORME_PUBLICO",
-             sprintf("Los públicos del informe salen de %s, que en la base %s tiene %d categoría con respuestas: no hay qué comparar.",
-                     pub$variable, base, nrow(cats)),
-             details = list(variable = pub$variable, base = base))
+             sprintf("%s salen de %s, que en la base %s tiene %d con respuestas: no hay qué comparar.",
+                     de, variable, base, nrow(cats)),
+             details = list(variable = variable, base = base))
   }
   # Cada público es una fuente con un identificador propio (`publico_<i>`): el rótulo puede repetirse entre códigos o
   # traer "$", que parte las referencias. El rótulo se pone después, al nombrar los públicos (`rotulos`).
@@ -271,7 +290,7 @@
   rot[repetidos] <- sprintf("%s (%s)", rot[repetidos], cats$codigo[repetidos])
   ds <- list(); is <- list()
   for (i in seq_len(nrow(cats))) {
-    sub <- dat[!is.na(dat[[pub$variable]]) & as.character(dat[[pub$variable]]) == cats$codigo[i], , drop = FALSE]
+    sub <- dat[!is.na(dat[[variable]]) & as.character(dat[[variable]]) == cats$codigo[i], , drop = FALSE]
     for (a in setdiff(names(attributes(dat)), c("names", "row.names", "class"))) {
       if (is.null(attr(sub, a, exact = TRUE))) attr(sub, a) <- attr(dat, a, exact = TRUE)
     }
@@ -280,13 +299,13 @@
   }
   nombres <- vapply(refs, function(r) .graficos_ref_parts(r)$name, "")
   refs_nuevas <- unlist(lapply(ids, function(id) paste0(id, "$", nombres)), use.names = FALSE)
-  list(refs = refs_nuevas, rotulos = stats::setNames(rot, ids),
+  list(refs = refs_nuevas, rotulos = stats::setNames(rot, ids), codigos = stats::setNames(cats$codigo, ids),
        sources = c(list(data_sources = ds, inst_sources = is), sources[setdiff(names(sources), c("data_sources", "inst_sources"))]))
 }
 
 #' Pone el rótulo de cada categoría a los públicos que `.panorama_datos` nombró por su identificador
 #' @keywords internal
-.informe_rotular_publicos <- function(datos, rotulos) {
+.informe_rotular_publicos <- function(datos, rotulos, codigos = NULL) {
   ids <- names(rotulos)
   actual <- as.character(datos$publico)
   # `.panorama_datos` pasa el identificador por `.panorama_rotulo_publico` (primera letra en mayúscula y los guiones
@@ -294,6 +313,9 @@
   forma <- function(x) tolower(trimws(gsub("_+", " ", x)))
   pos <- match(forma(actual), forma(ids))
   datos$publico <- factor(unname(rotulos[pos]), levels = unname(rotulos[ids[ids %in% ids[pos]]]))
+  # La clave de cada grupo es su código: con ella se guardan su nombre, su color y su encabezado.
+  quedan <- ids[ids %in% ids[pos]]; attr(datos, "claves_publico") <- if (is.null(codigos)) quedan else unname(codigos[quedan])
+  attr(datos, "de_grupos") <- TRUE
   datos
 }
 

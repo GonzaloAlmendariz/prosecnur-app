@@ -37,7 +37,7 @@
   args <- graf$args %||% list()
   ov <- args$overrides %||% list()
   ref <- .graficos_scalar_chr(args$var, "")
-  comunes <- ov[intersect(names(ov), c("nota_pie", "subtitulo", "excluir_opciones", "unidad_base", "color_fondo"))]
+  comunes <- ov[intersect(names(ov), c("nota_pie", "subtitulo", "excluir_opciones", "opciones_otra_lamina", "unidad_base", "color_fondo"))]
   agrupadas <- function(extra_ov = list()) {
     list(graficador = "p_barras_agrupadas",
          args = c(args[setdiff(names(args), "overrides")], list(overrides = utils::modifyList(ov, extra_ov))))
@@ -57,7 +57,7 @@
 #' @keywords internal
 .graficos_aplicar_grafico_por_pregunta <- function(slides, mapa) {
   if (!length(mapa) || !length(slides)) return(slides)
-  lapply(slides, function(s) {
+  out <- lapply(slides, function(s) {
     graf <- (s$payload %||% list())$grafico
     ref <- .graficos_scalar_chr(((graf %||% list())$args %||% list())$var, "")
     clave <- if (nzchar(ref)) mapa[[ref]] else NULL
@@ -65,7 +65,13 @@
         length((graf$args %||% list())$cruces %||% NULL)) {
       return(s)
     }
+    # Una torta o una barra al 100 % lleva todas las opciones: una pregunta partida en páginas queda en una lámina.
+    if (clave %in% c("torta", "barra_100")) {
+      if (.graficos_es_pagina_siguiente(graf)) return(NULL)
+      graf <- .graficos_sin_paginas(graf)
+    }
     s$payload$grafico <- .graficos_grafico_elegido(graf, clave)
     s
   })
+  Filter(Negate(is.null), out)
 }

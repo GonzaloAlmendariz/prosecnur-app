@@ -76,9 +76,14 @@
 #' @keywords internal
 .lam_partir_opcion <- function(slide) options(prosecnur.lam_una_lamina = .lam_partir_una_lamina(slide))
 
-#' ¿El analista pidió dejar la lámina en una sola, achicada? (`meta$una_lamina`, opción en Gráficos)
+#' ¿La lámina va en una sola, achicada? (`meta$una_lamina`, opción en Gráficos)
+#'
+#' Lo pide el analista. "Resumen de un público" nace así, mientras se lea (`.lam_resumen_publico_ajuste`).
 #' @keywords internal
-.lam_partir_una_lamina <- function(slide) isTRUE((slide$meta %||% list())$una_lamina)
+.lam_partir_una_lamina <- function(slide) {
+  pedido <- (slide$meta %||% list())$una_lamina
+  if (is.null(pedido)) identical(slide$.slide_type, "resumen_publico") else isTRUE(pedido)
+}
 
 #' Aviso al analista (vista previa de la lámina y export): la lámina no cabía y salió partida
 #' @keywords internal

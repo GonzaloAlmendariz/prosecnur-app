@@ -41,6 +41,7 @@
 #' @param orden_grupos Permutacion exacta opcional de los grupos observados.
 #' @param excluir_opciones Codigos o etiquetas que salen del denominador.
 #' @param excluir_grupos Grupos de `cruces` (rótulos o códigos) que no entran en el gráfico ni en su base.
+#' @param dibujo `barras` (de fábrica) o `puntos`.
 #' @export
 p_puntos_comparativos <- function(
     var,
@@ -52,7 +53,8 @@ p_puntos_comparativos <- function(
     filtros = list(),
     orden_grupos = NULL,
     excluir_opciones = NULL,
-    excluir_grupos = NULL
+    excluir_grupos = NULL,
+    dibujo = NULL
 ) {
   var <- .puntos_comparativos_ref(var, "var")
   cruces <- .puntos_comparativos_ref(cruces, "cruces")
@@ -60,6 +62,7 @@ p_puntos_comparativos <- function(
   corte <- .puntos_comparativos_codigos(corte, "corte")
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
+  overrides <- .ppt_slot_override(overrides, "dibujo", dibujo, "opcion", opciones = c("barras", "puntos"))
 
   orden <- if (is.null(orden_grupos)) {
     NULL

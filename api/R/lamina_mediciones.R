@@ -44,7 +44,7 @@
 
 #' @keywords internal
 .lam_sint_anios <- function(lz, espec, ge) {
-  azul <- .std_color("azul"); suave <- .std_color("texto_suave"); cel <- espec$celdas
+  azul <- .std_color("azul"); sec <- .lam_secundario(); suave <- sec$color; cel <- espec$celdas
   pt_cifra <- if (ge$paso >= 0.62) 13 else if (ge$paso >= 0.5) 11 else 10
   for (j in seq_along(espec$publicos)) {
     x0 <- ge$z$x0 + ((j - 1L) %% ge$cols) * (ge$wp + ge$gap)
@@ -52,7 +52,7 @@
     nombre <- (espec$nombres %||% espec$publicos)[j]
     if (nzchar(nombre)) .lam_txt(lz, nombre, x0 - 0.1, y0 - 0.05, ge$wp + 0.2, ge$h_nom[r] + 0.1, ge$pt, azul, bold = TRUE, nombre = "sintesis:publico")
     if (ge$con_n && nzchar(espec$casos[j])) {
-      .lam_txt_cursiva(lz, espec$casos[j], x0 - 0.1, y0 + ge$h_nom[r] - 0.03, ge$wp + 0.2, 0.26, 11, suave, nombre = "sintesis:casos")
+      .lam_txt_cursiva(lz, espec$casos[j], x0 - 0.1, y0 + ge$h_nom[r] - 0.03, ge$wp + 0.2, 0.26, sec$pt, suave, nombre = "sintesis:casos")
     }
     y_lin <- y0 + ge$cab[r]
     if (ge$cab[r] > 0) .lam_linea(lz, x0, y_lin, x0 + ge$wp, y_lin, azul, pt = 1.5, nombre = "sintesis:cabecera")
@@ -61,14 +61,14 @@
       xc <- x0 + ge$wc * 0.05 + ge$wc / 2 + (i - 1) * ge$paso
       f <- which(cel$publico == espec$publicos[j] & cel$item == espec$items[i])
       if (length(f)) {
-        f <- f[1]; es_actual <- isTRUE(cel$actual[f])
+        f <- f[1]; es_actual <- isTRUE(cel$actual[f]); poco <- isTRUE(cel$poco[f])
         if (identical(cel$estado[f], "cifra")) {
           h <- max(0.01, ge$hb * max(0, min(100, cel$valor[f])) / 100)
-          .lam_caja(lz, xc - ge$wc / 2, yb - h, ge$wc, h, espec$colores[[if (es_actual) "actual" else "anterior"]],
+          .lam_caja(lz, xc - ge$wc / 2, yb - h, ge$wc, h, espec$colores[[paste0(if (poco) "poco_", if (es_actual) "actual" else "anterior")]],
                     nombre = if (es_actual) "sintesis:columna_actual" else "sintesis:columna", borde = NA)
-          .lam_txt(lz, cel$texto[f], xc - ge$paso / 2 - 0.1, yb - h - 0.29, ge$paso + 0.2, 0.3, pt_cifra, azul, bold = es_actual,
+          .lam_txt(lz, cel$texto[f], xc - ge$paso / 2 - 0.1, yb - h - 0.29, ge$paso + 0.2, 0.3, pt_cifra, if (poco) suave else azul, bold = es_actual,
                    align = "center", nombre = "sintesis:cifra")
-        } else {
+        } else if (nzchar(cel$texto[f])) {   # sin texto: columna sin cifra por sus pocos casos
           t_ <- cel$texto[f]; w <- ge$paso + 0.16; pt <- if (ge$paso < 0.55) 8 else 9
           h <- .lam_lineas_tinta(t_, w, pt, FALSE) * pt * 1.2 / 72 + 0.1
           .lam_txt_cursiva(lz, t_, xc - w / 2, yb - h, w, h, pt, suave, align = "center", nombre = "sintesis:sin_cifra")

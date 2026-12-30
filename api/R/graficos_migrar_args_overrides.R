@@ -21,12 +21,14 @@
 .GRAFICOS_ARGS_ESPEJO_OVERRIDES <- c("pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia",   # mostrar_frecuencia: histograma (U10)
                                      "referencia_barra",   # B8: agrupadas y categóricas (lamina_referencia_barra.R)
                                      "paleta_calor", "color_calor",   # mapa de calor (lamina_calor_paleta.R)
+                                     "rotulo_niveles", "series_en", "direccion_barras", "resaltar_diferencias", "encabezado_barras", "mostrar_encabezado_barras",   # barras (lamina_rotulo_niveles.R, lamina_lista_publicos.R)
+                                     "opciones_otra_lamina",   # páginas de una pregunta (graficos_opciones_otra_lamina.R)
                                      "color_barra_extra")   # color del Top Two Box (lamina_color_box.R)
 
 # Mandos del espejo que en algún graficador son formales del constructor: ahí van sólo en `args` y el constructor los pasa
 # él a `overrides` (`p_cobertura` con `referencia_barra`, graficos_cobertura_plan.R). La misma excepción que la tarjeta
 # (`FORMAL_EN`, laminas/mandosPorOverrides.ts).
-.GRAFICOS_ARGS_ESPEJO_FORMAL_EN <- list(referencia_barra = "p_cobertura")
+.GRAFICOS_ARGS_ESPEJO_FORMAL_EN <- list(referencia_barra = "p_cobertura", paleta_calor = "p_sintesis_calor", color_calor = "p_sintesis_calor")
 
 #' Copia a `overrides` los mandos de presentación que vienen sueltos en `args`
 #' @keywords internal

@@ -157,8 +157,12 @@
 }
 
 #' @noRd
-.map_from_attr_labels <- function(tab, var, df){
+.map_from_attr_labels <- function(tab, var, df, orders_list = NULL, mostrar_todo = FALSE){
   if (is.null(df) || !(var %in% names(df))) return(tab)
+  # Una escala con texto solo en los extremos se lee por código (`.freq_scale_labels_should_be_codes`). Con el texto de la
+  # columna, los extremos salían dos veces al completar la lista: "7" en cero y "Totalmente de acuerdo" con sus casos.
+  ord <- if (isTRUE(mostrar_todo) && !is.null(orders_list)) orders_list[[var]]
+  if (length(ord$names) && .freq_scale_labels_should_be_codes(ord$names, ord$labels)) return(tab)
 
   lab_attr <- attr(df[[var]], "labels", exact = TRUE)
   if (is.null(lab_attr) || length(lab_attr) == 0) return(tab)
@@ -646,6 +650,9 @@ split_sm_tokens <- function(x) {
 
   vals <- as.character(data[[var]])
   vals <- vals[!is.na(vals) & nzchar(vals) & vals != "NA"]
+  # Un valor que ya es una opción completa no es una lista de códigos: "Los Olivos" es un distrito, no "Los" y "Olivos".
+  opciones <- c(valid_codes, tryCatch(as.character(orders_list[[var]][["labels"]]), error = function(e) character(0)))
+  vals <- vals[!trimws(vals) %in% trimws(opciones) | !grepl("[;[:space:]]", trimws(vals))]
   if (!length(vals)) return(FALSE)
 
   token_list <- split_sm_tokens(vals)
@@ -667,7 +674,7 @@ split_sm_tokens <- function(x) {
 .has_var_or_dummies <- function(data, var) {
   if (!is.data.frame(data)) return(FALSE)
   if (var %in% names(data)) return(TRUE)
-  var_esc <- gsub("([\\W])", "\\\\\\1", var)
+  var_esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   any(grepl(paste0("^", var_esc, "[/\\.]"), names(data)))
 }
 
@@ -1018,7 +1025,7 @@ mk_styles_spss <- function() {
                                      orders_list = NULL) {
   has_main <- var %in% names(data)
 
-  var_escaped   <- gsub("([\\W])", "\\\\\\1", var)
+  var_escaped   <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   subvars_slash <- names(data)[grepl(paste0("^", var_escaped, "/"), names(data))]
   subvars_dot   <- names(data)[grepl(paste0("^", var_escaped, "\\.[^.]+$"), names(data))]
 
@@ -1029,7 +1036,8 @@ mk_styles_spss <- function() {
   if (has_main || has_dummies) {
     tipo <- tipo_pregunta_spss(var, survey, sm_vars_force)
     if (tipo != "sm" && has_dummies) tipo <- "sm"
-    if (tipo != "sm" && .looks_like_select_multiple_main(data, var, orders_list)) {
+    # El tipo lo dice el formulario: una pregunta declarada de una sola respuesta no se infiere múltiple.
+    if (tipo == "so_or_open" && .looks_like_select_multiple_main(data, var, orders_list)) {
       tipo <- "sm"
     }
   }
@@ -1154,7 +1162,7 @@ freq_table_spss <- function(data, var, survey = NULL, sm_vars_force = NULL,
           n_casos  = n_casos
         )
 
-      tab <- .map_from_attr_labels(tab, var, data)
+      tab <- .map_from_attr_labels(tab, var, data, orders_list, mostrar_todo)
       tab <- .map_to_labels(tab, var, orders_list)
       tab <- .completar_categorias(
         tab, var, orders_list, denom,
@@ -1252,7 +1260,7 @@ freq_table_spss <- function(data, var, survey = NULL, sm_vars_force = NULL,
     dplyr::mutate(pct = if (denom > 0) n / denom else NA_real_) |>
     dplyr::rename(Opciones = .op)
 
-  tab <- .map_from_attr_labels(tab, var, data)
+  tab <- .map_from_attr_labels(tab, var, data, orders_list, mostrar_todo)
   tab <- .map_to_labels(tab, var, orders_list)
   tab <- .completar_categorias(
     tab, var, orders_list, denom,

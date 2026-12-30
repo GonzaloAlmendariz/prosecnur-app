@@ -95,12 +95,12 @@ test_that("PPT 39: la leyenda de pesas va centrada a la lámina, al tamaño est�
   # Tamaño: el de las leyendas de las demás láminas.
   sz <- as.numeric(xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]//a:rPr"), "sz")) / 100
   expect_true(all(sz == .std_pt("leyenda")))
-  # Centro del bloque = centro de la lámina; altura estándar; bajo el título.
+  # Centro del bloque = centro de la lámina; sobre los puntos, como con tres públicos o más; bajo el título.
   nombres <- xml2::xml_text(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='leyenda:texto']]"))
   ult <- which.max(txt$x)
   fin <- txt$x[ult] + 0.12 + .lam_ancho_tinta(nombres[ult], .std_pt("leyenda"))
   expect_lt(abs((min(cua$x) + fin) / 2 - .std_geom("ancho") / 2), 0.02)
-  expect_lt(abs(min(txt$y) - (.std_geom("leyenda_y") - 0.05)), 0.02)
+  expect_lt(max(txt$y + txt$h), min(.fg_ext(xml, "pesas:punto_a")$y))
   tit <- .fg_ext(xml, "Titulo lamina")
   expect_gt(min(txt$y), tit$y + tit$h - 1e-6)
   # Y ya no sube al antetítulo.

@@ -61,6 +61,9 @@ export type AparienciaFormato = {
 
 type Maestro = Omit<AparienciaFormato, "id" | "nombre" | "origen" | "plantilla">;
 
+/** Casos, base y subtítulo: `texto_suave` del estándar (`.lam_secundario()`, lamina_inicio.R). */
+export const TINTA_SECUNDARIA = "#5a6480";
+
 export const PLANTILLA_PULSO = "generic_16_9";
 export const PLANTILLA_ACNUR = "acnur_16_9";
 

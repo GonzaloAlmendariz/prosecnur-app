@@ -21,6 +21,9 @@ source("setup-load-all.R")
 test_that("la base de cada serie sale de sus casos (opción única) o de casos / proporción (opción múltiple)", {
   d <- data.frame(.col_pct = rep(c("a", "b"), each = 2), .valor_raw_plot = c(.5, .5, .6, .3), .n_label_val = c(3, 3, 12, 6))
   expect_equal(.casos_junto_base_por_serie(d), c(a = 6, b = 20))
+  # Con la proporción redondeada, la base sigue siendo la contada: 384 y no 383.
+  n <- c(275, 243, 149, 127, 107, 72, 40, 21, 12, 5)
+  expect_equal(unname(.casos_junto_base_por_serie(data.frame(.col_pct = "a", .valor_raw_plot = round(n / 384, 3), .n_label_val = n))), 384)
 })
 
 test_that("un grupo chico lleva sus casos y los grupos grandes no", {
@@ -35,4 +38,16 @@ test_that("con 'nunca' en el informe o una decisión del gráfico, manda eso", {
   expect_false(any(grepl("\\(", .etiquetas_barras(.barras_por_sexo()))))
   options(prosecnur.casos_junto = list(cuando = "menos", umbral = 30))
   expect_false(any(grepl("\\(", .etiquetas_barras(.barras_por_sexo(mostrar_n_en_etiquetas = FALSE)))))
+})
+
+test_that("con ponderador, los casos de cada grupo se cuentan en la base y no salen de la proporción ponderada", {
+  d <- data.frame(serv = rep(c("a", "a b", "b", "a b", "b"), length.out = 60), sexo = rep(c("1", "2"), c(38, 22)),
+                  peso = rep(c(2.4, 0.3, 1.1, 0.7), length.out = 60), stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(type = c("select_multiple s", "select_one sx"), name = c("serv", "sexo"), label = c("Servicios", "Sexo"), list_name = c("s", "sx"), stringsAsFactors = FALSE),
+               choices = data.frame(list_name = c("s", "s", "sx", "sx"), name = c("a", "b", "1", "2"), label = c("Farmacia", "Laboratorio", "Mujer", "Hombre"), stringsAsFactors = FALSE), orders_list = NULL)
+  r <- suppressWarnings(suppressMessages(reporte_ppt_plan(data = d, instrumento = inst, plan = p_plan(p_slide_1_grafico(p_barras_agrupadas("serv", cruces = "sexo"), titulo = "A")),
+                                                          solo_lista = TRUE, mensajes_progreso = FALSE)))
+  e <- attr(r$rendered[[1]], "pulso_series_espec")
+  expect_false(isTRUE(all.equal(unname(e$valores[, 1]), c(23, 23) / 38)))   # las cifras sí van ponderadas
+  expect_equal(unname(e$casos), c(38, 22))
 })

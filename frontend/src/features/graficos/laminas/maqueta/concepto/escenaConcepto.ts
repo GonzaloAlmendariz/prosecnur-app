@@ -155,6 +155,8 @@ function filtroConLlave(t: Trazador, d: DibujoMaqueta & { forma: "barras" }, c: 
 export function escenaConcepto(e: EntradaConcepto): Pieza[] {
   const t = new Trazador(e.familia, e.maxFilas), chica = e.h < 150, z = chica || e.w < 420 ? 14 : 15, peso = chica || e.w < 420 ? 700 : 400;
   t.filete = !!e.filete;
+  t.inicio = e.dibujo?.inicio ?? null;
+  t.inicioCorto = e.dibujo?.inicioCorto ?? null;
   // La cifra suelta lleva su rótulo debajo, no una cabecera.
   const cifra = e.dibujo?.forma === "cifra";
   // El rótulo de la columna de cifras comparte el último renglón de la pregunta: las filas ganan ese alto.

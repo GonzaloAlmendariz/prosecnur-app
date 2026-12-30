@@ -38,7 +38,7 @@ test_that("`referencia_barra` manda sobre `pista_barras`; sin declarar, lo de ho
   expect_null(attr(graficar_cobertura(data.frame(publico = "Docentes", casos = 10)), "pulso_espec")$referencia)
 })
 
-test_that("la cifra entra a la barra sólo si no cabe a la derecha dentro del área, en blanco con contraste de 4,5:1", {
+test_that("la cifra va dentro de la barra, con contraste de 4,5:1, y sale solo si no entra; `fuera` la deja al lado", {
   for (fill in c(.std_color("azul"), unname(.std_paleta("actores")), "#7F7F7F")) {
     expect_gte(.lam_contraste_ratio(.lam_cifra_dentro_color(fill), fill), 4.5)
   }
@@ -49,6 +49,10 @@ test_that("la cifra entra a la barra sólo si no cabe a la derecha dentro del á
   expect_false(.lam_cifra_cabe_fuera(xb = 1, lb = 2.8, tw = 0.5, x_tope = 4))
   lz <- .lam_lienzo()
   expect_true(.lam_cifra_barra(lz, "99%", 1, 2.95, 0, 0.3, 10.5, "#333333", .std_color("azul"), x_tope = 4, w_fuera = 0.7))
+  expect_true(.lam_cifra_barra(lz, "40%", 1, 1.2, 0, 0.3, 10.5, "#333333", .std_color("azul"), x_tope = 4, w_fuera = 0.7))
+  expect_false(.lam_cifra_barra(lz, "4%", 1, 0.2, 0, 0.3, 10.5, "#333333", .std_color("azul"), x_tope = 4, w_fuera = 0.7))
+  expect_false(.lam_cifra_barra(lz, "40%", 1, 1.2, 0, 0.3, 10.5, "#333333", .std_color("azul"), x_tope = 4, w_fuera = 0.7, g = 0.08))   # barra más delgada que su cifra
+  op <- options(prosecnur.cifra_barra = "fuera"); on.exit(options(op))
   expect_false(.lam_cifra_barra(lz, "40%", 1, 1.2, 0, 0.3, 10.5, "#333333", .std_color("azul"), x_tope = 4, w_fuera = 0.7))
 })
 

@@ -2,33 +2,74 @@
 // dos mediciones y puntos por pregunta con su mediana.
 
 import type { DibujoPaneles, DibujoPendiente, DibujoPuntos } from "../../../../../api/graficosMaqueta";
-import { columnaRotulos, letraFila, repartirFilas, rotulosDistintivos } from "./dibujosBarras";
-import { LETRA_MINIMA, plural, TINTA, type Caja, type Trazador } from "./piezas";
+import { cifraDeBarra, colorTenue, columnaRotulos, letraFila, repartirFilas, rotulosDistintivos } from "./dibujosBarras";
+import { enjambre, LETRA_MINIMA, plural, TINTA, type Caja, type Trazador } from "./piezas";
 
 const resto = (t: Trazador, c: Caja, n: number, uno: string, varios: string): void => {
   if (n) t.texto(c.x, c.y + c.h - 4, plural(n, uno, varios), LETRA_MINIMA, { color: TINTA.suave });
 };
 
+/** Una columna por respuesta en cada panel, con su número debajo. */
+function dibujarColumnas(t: Trazador, d: DibujoPaneles, c: Caja): void {
+  const k = Math.max(1, d.columnas.length), n = Math.max(1, d.filas.length), sep = 24, w = (c.w - sep * (k - 1)) / k, paso = w / n, ancho = paso * 0.84;
+  const tope = Math.max(0.01, ...d.filas.flatMap((f) => f.v.map((v) => v ?? 0))), y0 = c.y + (d.casos ? 56 : 44), y1 = c.y + c.h - 22 - (d.resumen ? 20 : 0) - (d.extremos ? 19 : 0);
+  const mayor = (f: (s: string) => string) => Math.max(...d.filas.flatMap((r) => r.cifras.map((s) => t.ancho(f(s), LETRA_MINIMA, 700)))) <= paso + 2;
+  const sinSigno = (s: string) => s.replace("%", ""), entera = mayor((s) => s), conCifra = entera || mayor(sinSigno);   // en columnas angostas, sin el signo
+  d.columnas.forEach((s, j) => {
+    const x0 = c.x + j * (w + sep);
+    t.texto(x0 + w / 2, c.y + 12, s, LETRA_MINIMA, { ancla: "middle", peso: 700, max: w + sep - 4 });
+    if (d.casos) t.texto(x0 + w / 2, c.y + 28, d.casos[j] ?? "", LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: w });
+    d.filas.forEach((f, i) => {
+      const v = Math.max(0, f.v[j] ?? 0), h = (y1 - y0) * (v / tope), xc = x0 + paso * (i + 0.5);
+      if (h > 0) t.datos("y", xc, y1, i, [{ x: xc - ancho / 2, y: y1 - h, w: ancho, h, color: f.color || TINTA.principal }]);
+      if (conCifra) t.texto(xc, y1 - h - 5, entera ? f.cifras[j] ?? "" : sinSigno(f.cifras[j] ?? ""), LETRA_MINIMA, { ancla: "middle", peso: 700, cifra: true });
+      t.texto(xc, y1 + 17, String(i + 1), LETRA_MINIMA, { ancla: "middle", color: TINTA.suave });
+    });
+    t.marco(x0, y1, w, 1, TINTA.linea);
+    if (d.resumen) t.texto(x0 + w / 2, y1 + 38, d.resumen[j] ?? "", LETRA_MINIMA, { ancla: "middle", peso: 700, color: d.colorResumen || TINTA.principal, max: w + sep - 4 });
+  });
+  if (d.extremos) t.texto(c.x + c.w / 2, c.y + c.h - 4, d.extremos, LETRA_MINIMA, { ancla: "middle", color: TINTA.suave, max: c.w });
+}
+
+/** Una lista de respuestas a toda la lámina las muestra todas si hay alto, como el PPT; el límite general es para ranuras. */
+const FILAS_LISTA = 12;
+
+/** Una columna de barras por grupo, encabezada por su nombre, sus casos y la franja de su color si los trae. */
 export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
-  const k = Math.max(1, d.columnas.length), y0 = c.y + 22, r = repartirFilas(d.filas.length, c.h - 22, t.maxFilas), filas = d.filas.slice(0, r.filas);
-  const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, paso * 0.56);
+  if (d.vertical) { dibujarColumnas(t, d, c); return; }
+  const k = Math.max(1, d.columnas.length), conColor = d.colores?.length === k;
+  // Los casos van junto al nombre si entran en todas las columnas; si no, debajo de él.
+  const wMenor = (c.w * 0.6) / k - 14, bajo = d.columnas.some((s, j) => !!d.casos?.[j] && t.ancho(s, LETRA_MINIMA, 700) + 8 + t.ancho(d.casos[j], LETRA_MINIMA) > wMenor);
+  const cab = (conColor ? 28 : 22) + (bajo ? 17 : 0), y0 = c.y + cab, r = repartirFilas(d.filas.length, c.h - cab, conColor ? Math.max(FILAS_LISTA, t.maxFilas) : t.maxFilas), filas = d.filas.slice(0, r.filas);
+  const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, Math.max(paso * 0.56, d.dentro ? Math.min(15, paso - 5) : 0));   // la cifra de 14 px entra en su barra
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), sep = 14, w = (c.w - wRot - sep * (k - 1)) / k;
+  // Sin barra y con texto: el formulario de ese público no ofrece la opción, y la celda lo dice.
+  const sinOpcion = (f: (typeof filas)[number], j: number) => (f.v[j] ?? null) === null && !!f.cifras[j];
   // En un panel angosto la cifra ocupa todo el ancho: la barra se retira antes que montarse con ella.
-  const wc = Math.max(...filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, 14, 700)))) + 6, conBarra = w - wc >= 18;
-  d.columnas.forEach((s, j) => t.texto(c.x + wRot + j * (w + sep), c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w }));
+  const mayor = Math.max(...filas.flatMap((f) => f.cifras.map((s, j) => (sinOpcion(f, j) ? 0 : t.ancho(s, 14, 700))))) + 6, dentro = !!d.dentro && w >= mayor * 2, wc = dentro ? 0 : mayor, conBarra = w - wc >= 18;
+  d.columnas.forEach((s, j) => {
+    const x = c.x + wRot + j * (w + sep), casos = d.casos?.[j] ?? "", al = bajo ? 0 : t.ancho(s, LETRA_MINIMA, 700) + 8;
+    t.texto(x, c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w });
+    if (casos) t.texto(x + al, c.y + (bajo ? 29 : 12), casos, LETRA_MINIMA, { color: TINTA.suave, cifra: true, max: w - al });
+    if (conColor) t.marco(x, y0 - 10, w, 3, d.colores![j]);
+  });
   filas.forEach((f, i) => {
     const y = y0 + paso * (i + 0.5);
+    if (conColor && i) t.marco(c.x, y0 + paso * i - 0.5, c.w, 1, TINTA.linea);
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
     d.columnas.forEach((_, j) => {
-      const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null;
+      const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null, base = conColor ? d.colores![j] : TINTA.principal, largo = (w - wc) * Math.min(1, Math.max(0, v ?? 0));
+      if (sinOpcion(f, j)) return t.texto(x, y + 4, f.cifras[j], LETRA_MINIMA, { color: TINTA.suave, max: w });
       if (conBarra) {
         t.marco(x, y - h / 2, w - wc, h, TINTA.pista);
-        if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: (w - wc) * Math.min(1, Math.max(0, v)), h, color: TINTA.principal }]);
+        if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: largo, h, color: f.tenue ? colorTenue(base) : base }]);
       }
-      t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
+      if (dentro) cifraDeBarra(t, f.cifras[j] ?? "", x, y, largo, h, f.tenue ? "#ffffff" : base, x + w);
+      else t.texto(conBarra ? x + w : x, y + 5, f.cifras[j] ?? "", 14, { ancla: conBarra ? "end" : "start", peso: 700, cifra: true, max: w });
     });
   });
-  resto(t, c, r.resto, "pregunta", "preguntas");
+  const opciones = conColor && d.filasDe !== "preguntas";
+  resto(t, c, r.resto, opciones ? "opción" : "pregunta", opciones ? "opciones" : "preguntas");
 }
 
 /** Separa los rótulos lo justo para que no se pisen, sin salir de [arriba, abajo]. */
@@ -71,18 +112,6 @@ export function dibujarPendiente(t: Trazador, d: DibujoPendiente, c: Caja): void
     t.texto(xb + 21 + wc, der[i] + 5, rotulos[i], LETRA_MINIMA, { max: wRot });
   });
   resto(t, c, falta, "pregunta", "preguntas");
-}
-
-/** Dónde va cada punto a lo alto: al centro y, si pisa a otro, al sitio libre más cercano dentro de la fila. */
-export function enjambre(xs: readonly number[], d: number, tope: number): number[] {
-  const puestos: { x: number; y: number }[] = [];
-  return xs.map((x) => {
-    const opciones = [0];
-    for (let q = d; q <= tope; q += d) opciones.push(-q, q);
-    const y = opciones.find((o) => !puestos.some((p) => Math.abs(p.x - x) < d && Math.abs(p.y - o) < d)) ?? 0;
-    puestos.push({ x, y });
-    return y;
-  });
 }
 
 export function dibujarPuntos(t: Trazador, d: DibujoPuntos, c: Caja): void {

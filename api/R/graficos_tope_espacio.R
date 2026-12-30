@@ -15,14 +15,14 @@
 # En una ranura (lámina de dos o cuatro gráficos) el contraste no se recorta aquí: recorta la ranura con lo que de verdad
 # cabe, por la misma prioridad (`espec$prioridad`, lamina_resumen_ranura.R).
 # El tope es el de la lámina nativa: 20 filas en la escala del resumen (`.LAM_DIV_RESUMEN_MAX_FILAS`) y 14 pares en el
-# contraste (o las preguntas que caben en 27 sub-filas con tres o cuatro grupos, `.lam_contraste_cabe`).
+# contraste (o 9 preguntas con tres grupos o más, `.contraste_tope_filas`).
 
-#' Pares que caben en el contraste según cuántos grupos compara (el tope de `.lam_contraste_cabe`)
+#' Preguntas que caben en el contraste según cuántos grupos compara (el tope de `.lam_contraste_cabe`)
 #' @keywords internal
 .contraste_tope_filas <- function(k) {
   k <- as.integer(k)[1]
   if (!is.finite(k) || k <= 2L) return(14L)
-  as.integer(floor((27 + 0.7) / (k + 0.7)))   # n·k + (n − 1)·0,7 ≤ 27 sub-filas
+  9L   # una línea por pregunta, con las cifras del medio sobre sus puntos (lamina_diferencias.R)
 }
 
 #' Cómo se nombra, en el pie, el orden con que se recortan las filas

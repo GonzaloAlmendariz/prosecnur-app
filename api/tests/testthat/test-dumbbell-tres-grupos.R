@@ -1,7 +1,7 @@
 source("setup-load-all.R")
 
-# El dumbbell con tres o cuatro grupos o públicos (Gonzalo, 2026-11-09, sobre el resumen de Arte y Diseño): una sub-fila por
-# grupo con su forma y su color, "Diferencia" = mayor menos menor sin signo, la leyenda con el n de cada grupo y la base de
+# El dumbbell con tres o cuatro grupos o públicos (Gonzalo, 2026-12-29: "así debería ser"): una sola línea por pregunta con
+# el punto de cada grupo en su color; reemplaza las sub-filas del 2026-11-09. "Diferencia" = mayor menos menor sin signo, la leyenda con el n de cada grupo y la base de
 # cada grupo en la nota de la base, sin tabla al costado. Con dos grupos, el dumbbell de siempre.
 
 .d3_inst <- function(vars = paste0("p", 1:4)) list(
@@ -38,10 +38,10 @@ source("setup-load-all.R")
   d
 }
 
-test_that("con tres grupos: una sub-fila por grupo, diferencia = mayor menos menor sin signo y las bases en la nota", {
+test_that("con tres grupos: una línea por pregunta, diferencia = mayor menos menor sin signo y las bases en la nota", {
   p <- graficar_dumbbell(.d3_tidy(3), estilo = "resumen")
   e <- attr(p, "pulso_espec")
-  expect_identical(e$tipo, "contraste"); expect_identical(e$modo, "subfilas")
+  expect_identical(e$tipo, "contraste"); expect_identical(e$modo, "linea")
   R <- matrix(.pulso_round_half_up(e$valores, 0), nrow(e$valores))
   expect_equal(e$diferencia, apply(R, 1, max) - apply(R, 1, min))
   expect_false(any(grepl("^[+-]", e$textos_diferencia)))
@@ -49,13 +49,13 @@ test_that("con tres grupos: una sub-fila por grupo, diferencia = mayor menos men
   expect_identical(e$nota_base, "Base: 129 a 139 de 2do ciclo, 15 a 25 de 3er ciclo y 105 a 115 de 4to ciclo")
   expect_identical(e$leyenda, c("2do ciclo (139)", "3er ciclo (25)", "4to ciclo (115)"))
   expect_length(.lam_contraste_anchos(e), 1L)                        # sin columnas de base: sólo "Diferencia"
-  expect_identical(e$formas, c("ellipse", "rect", "triangle"))
+  expect_identical(e$formas, rep("ellipse", 3))
 })
 
-test_that("con cuatro grupos: cuatro sub-filas, cuatro formas y la leyenda con su n", {
+test_that("con cuatro grupos: cuatro puntos en la línea y la leyenda con su n", {
   e <- attr(graficar_dumbbell(.d3_tidy(4), estilo = "resumen"), "pulso_espec")
-  expect_identical(ncol(e$valores), 4L); expect_identical(e$modo, "subfilas")
-  expect_identical(e$formas, c("ellipse", "rect", "triangle", "diamond"))
+  expect_identical(ncol(e$valores), 4L); expect_identical(e$modo, "linea")
+  expect_identical(e$formas, rep("ellipse", 4))
   expect_identical(e$leyenda[4], "5to ciclo (60)")
   expect_match(e$nota_base, "50 a 60 de 5to ciclo", fixed = TRUE)
   expect_length(.lam_contraste_anchos(e), 1L)
@@ -68,13 +68,13 @@ test_that("con dos grupos nada cambia: diferencia con signo, leyenda sin n y el 
   expect_true(all(grepl("^[+-]|^0$", e$textos_diferencia)))
   rec <- attr(graficar_dumbbell(.d3_tidy(2)), "pulso_espec")
   expect_identical(rec$tipo, "pesas")
-  # El recetario con tres grupos ya no se niega: se dibuja como el contraste. Con cinco, sí.
+  # El recetario con tres grupos se dibuja como el contraste. Con siete se niega.
   expect_identical(attr(graficar_dumbbell(.d3_tidy(3)), "pulso_espec")$tipo, "contraste")
-  d5 <- rbind(.d3_tidy(4), transform(.d3_tidy(4)[1:4, ], grupo = "6to ciclo"))
-  expect_error(graficar_dumbbell(d5), "de dos a 4 grupos y llegaron 5")   # P6: el mensaje dice el rango que acepta
+  otros <- lapply(c("6to", "7mo", "8vo"), function(g) transform(.d3_tidy(4)[1:4, ], grupo = g))
+  expect_error(graficar_dumbbell(do.call(rbind, c(list(.d3_tidy(4)), otros))), "de dos a 6 grupos y llegaron 7")   # P6: el mensaje dice el rango que acepta
 })
 
-test_that("el dumbbell entre públicos acepta de dos a cuatro: el analista los elige en los temas o en `bases`", {
+test_that("el dumbbell entre públicos acepta de dos a seis: el analista los elige en los temas o en `bases`", {
   src <- .d3_fuentes(3)
   el <- p_dumbbell(vars = .d3_vars(3), corte = c("3", "4"))
   expect_length(el$vars[[1]], 3L)
@@ -92,14 +92,14 @@ test_that("el dumbbell entre públicos acepta de dos a cuatro: el analista los e
   r <- .regla_preguntas_conteo("p_dumbbell", list(bases = list("docentes", "estudiantes", "administrativos"), corte = list("3", "4"),
                                                   regla = list(tipo = "comunes")), .heq_con_matriz(src))   # matriz declarada (ADR 0138 §5)
   expect_identical(r$total, 4L)
-  # Sin elegir y con tres en el estudio, el motor no decide: pide elegir. Con cinco temas por público, tampoco.
+  # Sin elegir y con tres en el estudio, el motor no decide: pide elegir. Con siete públicos por tema, tampoco.
   falla <- tryCatch(.regla_preguntas_conteo("p_dumbbell", list(corte = list("3", "4"), regla = list(tipo = "comunes")), src),
                     api_error = function(e) conditionMessage(e))
-  expect_identical(falla, "El contraste compara de dos a cuatro públicos: elige cuáles.")
-  expect_error(p_dumbbell(vars = list(T = paste0(c("a", "b", "c", "d", "e"), "$p1")), corte = "4"), "de dos a cuatro")
+  expect_identical(falla, "El contraste compara de dos a seis públicos: elige cuáles.")
+  expect_error(p_dumbbell(vars = list(T = paste0(letters[1:7], "$p1")), corte = "4"), "de dos a seis")
 })
 
-test_that("la lámina de un gráfico con tres públicos sale nativa: sub-filas, leyenda con n, bases al pie y sin tabla de base", {
+test_that("la lámina de un gráfico con tres públicos sale nativa: una línea por pregunta, leyenda con n, bases al pie y sin tabla de base", {
   skip_if_not_installed("officer")
   src <- .d3_fuentes(3)
   plan <- p_plan(slides = list(p_slide_1_grafico(p_dumbbell(vars = .d3_vars(3), corte = c("3", "4")), titulo = "Tres públicos")))
@@ -109,7 +109,7 @@ test_that("la lámina de un gráfico con tres públicos sale nativa: sub-filas, 
   expect_match(xml, "prosecnur:grafico:contraste", fixed = TRUE)
   expect_false(grepl("<p:pic>", xml, fixed = TRUE))                                   # nada como imagen
   expect_identical(lengths(regmatches(xml, gregexpr('name="puntos:marca"', xml, fixed = TRUE))), 4L * 3L)   # una marca por grupo y pregunta
-  expect_identical(lengths(regmatches(xml, gregexpr('name="puntos:tallo"', xml, fixed = TRUE))), 4L * 3L)   # su línea desde el eje
+  expect_false(grepl('name="puntos:tallo"', xml, fixed = TRUE))                       # sin sub-filas: ninguna línea desde el eje por grupo
   expect_false(grepl('name="puntos:base"', xml, fixed = TRUE))                        # sin columna de base
   expect_false(grepl(">Base</a:t>", xml, fixed = TRUE))
   txt <- vapply(xml2::xml_find_all(xml2::read_xml(xml), "//a:p"), xml2::xml_text, "")
@@ -138,7 +138,7 @@ test_that("en dos y en cuatro ranuras el contraste de tres grupos va nativo y el
   }
 })
 
-test_that("la base de la lámina con más de dos líneas sube sin salirse; con dos o menos, nada cambia", {
+test_that("la base de la lámina con más de dos líneas sube sin salirse; con una, nada cambia", {
   corta <- .lam_pie_caja("Base: 172", bold = TRUE)
   expect_equal(corta, list(y = .std_comp("pie", "base_y"), h = 0.4, size = as.numeric(.std_pt("base"))))
   larga <- .lam_pie_caja(strrep("Base: Segundo ciclo 139; Tercer ciclo 25; Cuarto ciclo 115. ", 6), bold = TRUE)

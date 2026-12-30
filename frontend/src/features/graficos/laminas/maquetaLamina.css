@@ -165,11 +165,11 @@
   overflow: hidden;
   color: var(--pulso-text-muted);
   font-size: max(1.667cqw, 13px);
-  /* Una base larga («Las dos líneas se calculan…») se parte en dos líneas en vez de cortarse: es contenido, no adorno. */
+  /* Una base larga («Las dos líneas se calculan…») se parte hasta en tres líneas en vez de cortarse: es contenido, no adorno. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow-wrap: anywhere;
   white-space: normal;   /* el botón global va en una línea (theme.css) */
 }
@@ -383,7 +383,12 @@
 .pulso-f6-maqueta.is-con-formato .pulso-f6-maqueta-pie.is-abajo-izq {
   left: 3.2cqw;
   bottom: 1.4cqw;
-  font-weight: 700;
+}
+
+/* La lista única de dos gráficos: se dibuja sobre sus ranuras, que siguen recibiendo el clic. */
+.pulso-f6-maqueta-lista {
+  position: absolute;
+  pointer-events: none;
 }
 
 /* "Sobre el pie, a la derecha" (ACNUR): encima de la línea del pie, alineada a la derecha. */

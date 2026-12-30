@@ -11,12 +11,12 @@ W <- 13.333; H <- 7.5; MR <- 0.315; ML0 <- 0.315; ML <- ML0 + 0.18
 XC <- ML; AC <- W - MR - ML
 geom <- list(unidad = "in", ancho = W, alto = H, margen_izq_borde = ML0, margen_izq = ML, margen_der = MR, titulo_y = 0.355, titulo_sube_dos_lineas = 0.139,
              zona_datos_y0 = 1.65, zona_datos_y1 = 6.42, contenido_y1 = 6.72, leyenda_y = 6.42, base_y = 6.88,
-             ancho_contenido = r3(AC), separacion_paneles = 0.5, columna_top_two_box = 1.0, aire_cifra_chica = 0.36,
+             ancho_contenido = r3(AC), ancho_titulo = 10.8, separacion_paneles = 0.5, columna_top_two_box = 1.0, aire_cifra_chica = 0.36,
              likert = list(x_premisa = ML, ancho_premisa = 3.0, x_actor = 3.45, ancho_actor = 1.5, x_barra = 5.2, ancho_barra = 6.2, x_top_two_box = 11.5),
              # K15: la cifra de las láminas de composición es la pieza `cifra()` (recetario_piezas.R:51-56): valor de 0.62,
              # rótulo debajo (0.3), detalle en +0.9 (0.26); ocupa 1.15 y sus separadores van de y + 0.05 a y + 1.2 (p171).
              cifra_pieza = list(valor_h = 0.62, rotulo_dy = 0.62, rotulo_h = 0.3, detalle_dy = 0.9, detalle_h = 0.26, alto = 1.15, separador_dy = 0.05))
-tipografia_ppt <- list(unidad = "pt", titulo = 24, antetitulo = 10, subtitulo = 18, pregunta = 13, cifra = 14, cifra_fuera = 12, leyenda = 12,
+tipografia_ppt <- list(unidad = "pt", titulo = 24, antetitulo = 10, subtitulo = 16, pregunta = 13, cifra = 14, cifra_fuera = 12, leyenda = 12,
                        # Láminas de escala (Gonzalo, 2026-12-22, "Letra mayor"): enunciado, público y leyenda.
                        enunciado = 14, actor = 13, leyenda_escala = 14,
                        # Rótulo de cada categoría en barras, columnas y circulares (el `actor` es el público de la escala).
@@ -24,7 +24,7 @@ tipografia_ppt <- list(unidad = "pt", titulo = 24, antetitulo = 10, subtitulo = 
                        # Ronda 2 de CCSS 2026 (1e2ed05dd): rótulo de cada barra (se reduce si no cabe), rótulos de tema de los
                        # resúmenes por capítulo y del ejecutivo, y texto de las láminas de lectura.
                        rotulo_barra = 14, resumen_capitulo = 10, resumen_ejecutivo_capitulo = 11,
-                       base = 10, n = 10, cuerpo = 14, narrativa = 15, lectura = 18, cifra_destacada = 34, rotulo_top_two_box = 12,
+                       base = 11, n = 11, cuerpo = 14, narrativa = 15, lectura = 18, cifra_destacada = 34, rotulo_top_two_box = 12,
                        # Piso de las cifras tras el paso de letra del cliente (K13 en el PPT, como `grafico_minimo` en el Word) y la
                        # portada del recetario (lámina 23 y sus variantes 24 «izquierda» y 25 «banda», lamina_identidad.R).
                        # Encargo de la portada a 20 pt en varias líneas y fecha al pie (lamina_portada_pie.R), ronda 2 de CCSS 2026.
@@ -32,8 +32,8 @@ tipografia_ppt <- list(unidad = "pt", titulo = 24, antetitulo = 10, subtitulo = 
                        portada_encargo_izquierda = 20, portada_fecha_izquierda = 14, portada_encargo_banda = 15, portada_fecha_banda = 13,
                        portada_fecha_pie = 16,
                        fuente = "Arial")
-colores <- list(coral = "#CA5651", azul = "#081F5C", tenue = "#8E9DBD", texto_suave = "#5A6480", texto_tenue = "#8A93A8", filete = "#D5D9DF",
-                cebra = "#E9ECF1", fondo = "#F2F2F2", verde_top_two_box = "#70AD47", naranja_bottom_two_box = "#B4541F", naranja_bottom_two_box_texto = "#A44A1F", azul_medio = "#4F7FAF",
+colores <- list(coral = "#CA5651", azul = "#081F5C", tenue = "#8E9DBD", texto_suave = "#5A6480", texto_tenue = "#5A6480", no_sustantivo = "#8A93A8", filete = "#D5D9DF",
+                cebra = "#E9ECF1", fondo = "#F2F2F2", verde_top_two_box = "#3B7A2A", naranja_bottom_two_box = "#B4541F", naranja_bottom_two_box_texto = "#A44A1F", azul_medio = "#4F7FAF",
                 azul_rango = "#B9C5DC",   # caja del 50 % central (boxplot) y barra del rango (media y rango), recetario_m3b.R
                 anillo_radar = "#C9CED8",   # anillos del radar, recetario_m3c.R:82
                 mapa_aplicada = "#2F4B7C", mapa_medio = "#9FB1D1", mapa_fuera = "#E2E6EC", mapa_borde = "#B8C2D3",   # mapas, recetario_m3e.R:85
@@ -171,12 +171,12 @@ composicion <- list(unidad = "in",
     aire_lineas = list(preferido = 0.07, minimo = 0.03),   # entre un rótulo de dos o tres líneas y el de la fila vecina (in)
     sobre_fila = 1.25),   # un rótulo partido entre dos de una línea pasa de su fila hasta esta proporción
   barras_paneles = list(             # barras de varias series: agrupadas o un panel por serie (lamina_barras_series_paneles.R; Gonzalo, 2026-12-23)
-    barra_min = 0.15,                # barra agrupada más delgada (in); por debajo, un panel por serie
+    barra_min = 0.17,                # barra agrupada más delgada (in); por debajo, un panel por serie
     aire_cifras = 0.045, alto_numero = 0.73,   # aire entre dos cifras vecinas (in) y alto de un número por unidad de cuerpo
     rotulo_pt = c(14, 13.5, 13, 12.5, 12, 11.5, 11), columna = c(0.3, 0.35, 0.4), rotulo_min = 1.4, aire_lineas = 0.06,
     cifra_pt = 12, sep_cifra = 0.06, barra_larga_min = 0.7,   # largo de una barra al 100 % en el panel más angosto (in)
     nombre_pt = 13, sobre_franja = 0.04, franja = 0.07, bajo_franja = 0.06,
-    entre = 0.22, sep_rotulo = 0.08, fila_max = 0.62, barra_max = 0.36, barra_frac = 0.6),
+    entre = 0.22, sep_rotulo = 0.08, fila_max = 0.8, aire_fila = 0.24, barra_max = 0.44, barra_frac = 0.6),
   escala_unica = list(               # una pregunta de escala con un solo público, en la lámina entera (lamina_escala_categorias.R)
     forma = "categorias",            # "categorias": una barra por categoría con la llave del box; "apilada": una sola barra
     texto_pt = 20, alto_texto = 0.65, fila_max = 0.86, fila_min = 0.42, barra_frac = 0.62, columna_min = 1.6, columna_max = 0.4, llave = 0.32),
@@ -191,6 +191,14 @@ composicion <- list(unidad = "in",
     cifra_fuera_hasta = 0.5,         # con esta fracción del ancho de la lámina o menos, la cifra va a la derecha del fondo
     cifra_fuera_junto = 0.65,        # y hasta esta, si otro gráfico de barras de la misma lámina ya la lleva ahí
     aire_cifra = 0.1),               # del fin del fondo a la columna de cifras (in)
+  inicio = list(corto = 3.6,         # dónde empieza el gráfico, el mismo en todas las láminas (lamina_inicio.R; Gonzalo, 2026-12-29)
+    minimo = 3.9, maximo = 6.5,      # lo que puede elegir el informe (in desde el borde de la lámina)
+    pasos = c(0, 0.6, 1.2),          # cuánto se corre si un rótulo no entra
+    aire = 0.12),                    # entre los rótulos y el gráfico
+  rotulo_niveles = list(             # el nombre y debajo su explicación (lamina_rotulo_niveles.R; Gonzalo, 2026-12-29)
+    nombre_pt = c(14, 13, 12), nota_pt = c(11, 10),   # la explicación baja solo si ningún cuerpo del nombre entra con 11
+    aire = 0.1,                      # entre un rótulo y el siguiente (in)
+    nota_larga = 20),                # letras desde las que una explicación va debajo sin pedirlo
   perfil = list(                     # paneles de las láminas de perfil y mixtas, como Conta (lamina_perfil_panel.R; ítems 18–20)
     titulo_pt = 16,                  # pregunta del panel, centrada
     rotulo_pt = c(13, 12.5, 12, 11.5, 11),   # categoría: 13 pt y baja medio punto sólo si así quedan más paneles nativos
@@ -205,7 +213,7 @@ composicion <- list(unidad = "in",
     # la cabecera, y deja este aire bajo el título.
     zona_y0_min = 1.15,
     aire_bajo_titulo = 0.28),
-  pie = list(base_x = 0.35, base_y = 7.06, base_negrita = TRUE),   # «Base:» y folio; la base en negrita (Gonzalo, 2026-10-30)
+  pie = list(base_x = 0.495, base_y = 7.06, base_negrita = FALSE, base_ancho = 10.5, capitulo_max = 4.5),   # «Base:» alineada con el título, folio y capítulo, en el texto secundario (Gonzalo, 2026-12-29)
   portada_plantilla = list(         # encargo y fecha de la portada sobre «Title Slide», como Conta (ítem 26; lamina_portada_plantilla.R)
     encargo = list(left = 3.30, top = 5.50, width = 6.75, height = 0.56), fecha = list(left = 9.17, top = 6.21, width = 3.06, height = 0.40),
     encargo_pt = 18, fecha_pt = 18),
@@ -248,6 +256,8 @@ tipos <- list(
   # las fichas del recetario (recetario_fichas.R): texto de 3.5 in y gráficos de 4.2 in (4.1 en la de texto a la derecha).
   tipo("p_slide_2_graficos_texto_izquierda", "Dos gráficos con texto a la izquierda", "left_2graficos_texto", list(Tx(xS, 1.9, 3.5, 3.0), G(4.4, y1, 4.2, h1), G(8.85, y1, xE - 8.85, h1)), f3, "El texto a la izquierda y dos gráficos al lado"),
   tipo("p_slide_2_graficos_texto_derecha", "Dos gráficos con texto a la derecha", "right_2graficos_texto", list(G(xS, y1, 4.1, h1), G(4.85, y1, 4.1, h1), Tx(9.25, 1.9, xE - 9.25, 3.0)), f3, "Dos gráficos y el texto a la derecha"),
+  # 2026-12-29: un público en cuatro preguntas, una a lo ancho y tres debajo.
+  tipo("p_slide_resumen_publico", "Resumen de un público", "4_paneles", c(list(G(xS, 1.6, aw, 1.85)), Map(function(x, w) G(x, 3.75, w, 2.5), c(0.495, 4.819, 9.144), c(3.874, 3.875, 3.874))), f3, "Cuatro preguntas de un público, una a lo ancho arriba"),
   tipo("p_slide_2_graficos_vertical", "Dos gráficos apilados", "graficos_2_vertical", list(G(xS, y1, aw, h2), G(xS, y2, aw, h2)), fam(1, 14, 12, 0.30), "Dos gráficos apilados con una sola leyenda"),
   # K15: p146: principal de 8.4 y apoyo desde 9.35, preguntas en 1.6
   tipo("p_slide_2_graficos_asimetrico", "Gráfico principal y de apoyo", "graficos_2_asimetrico", list(G(xS, 1.6, 8.4, 6.25 - 1.6), G(9.35, 1.6, xE - 9.35, 6.25 - 1.6)), fam(0.65, 14, 12, 0.36), "Un gráfico ancho y otro angosto al lado"),

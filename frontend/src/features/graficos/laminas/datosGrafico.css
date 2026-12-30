@@ -45,6 +45,10 @@
   display: inline-grid;
 }
 
+.pulso-f6-ayuda-ultima {
+  white-space: nowrap;
+}
+
 .pulso-f6-ayuda-boton {
   display: inline-grid;
   place-items: center;
@@ -83,7 +87,7 @@
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);
   line-height: 1.45;
-  white-space: normal;
+  white-space: pre-line;
   /* Cerrado no ocupa lugar: invisible pero en el flujo inflaba el área de desplazamiento del rótulo (QA 2026-10-15). */
   display: none;
   opacity: 0;

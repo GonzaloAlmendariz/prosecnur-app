@@ -9,7 +9,7 @@ describe("gruposSinPadron", () => {
     const args = { grupos: ["3", "1", "2"], universos: "TP: 103", universos_no_confiables: "Contratado: 150" };
     const inc = incluidosEnOrden(filasGrupos(OPCIONES, null, args), args);
     expect(gruposSinPadron(inc)).toEqual(["TC"]);
-    expect(textoSinPadron(["TC", "TP"])).toBe("Sin padrón: TC, TP. La base va sólo con n.");
+    expect(textoSinPadron(["TC", "TP"])).toBe("Sin padrón: TC, TP. La base va solo con n.");
     expect(textoSinPadron([])).toBeNull();
   });
 

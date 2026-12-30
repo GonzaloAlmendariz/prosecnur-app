@@ -38,10 +38,10 @@ describe("conEspejoEnOverrides", () => {
       .replace(/#[^\n]*/g, "");
     const cuerpo = (nombre: string) => r.match(new RegExp(`\\${nombre}\\s*<-\\s*(?:c|list)\\(([^)]*)\\)`))?.[1] ?? "";
     const espejo = [...cuerpo(".GRAFICOS_ARGS_ESPEJO_OVERRIDES").matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(espejo).toEqual(["color_barra_extra", "color_calor", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "paleta_calor", "pista_barras", "referencia_barra"]);
+    expect(espejo).toEqual(["color_barra_extra", "color_calor", "colorear_por_opcion", "direccion_barras", "encabezado_barras", "marca_mediana", "mostrar_encabezado_barras", "mostrar_frecuencia", "opciones_otra_lamina", "paleta_calor", "pista_barras", "referencia_barra", "resaltar_diferencias", "rotulo_niveles", "series_en"]);
     expect([...MANDOS_ESPEJO_OVERRIDES].sort()).toEqual(espejo);
     const formal = Object.fromEntries([...cuerpo(".GRAFICOS_ARGS_ESPEJO_FORMAL_EN").matchAll(/(\w+)\s*=\s*"([^"]+)"/g)].map((m) => [m[1], [m[2]]]));
-    expect(formal).toEqual({ referencia_barra: ["p_cobertura"] });
+    expect(formal).toEqual({ referencia_barra: ["p_cobertura"], paleta_calor: ["p_sintesis_calor"], color_calor: ["p_sintesis_calor"] });
     expect(Object.fromEntries(Object.entries(FORMAL_EN).map(([k, v]) => [k, [...v]]))).toEqual(formal);
   });
 });

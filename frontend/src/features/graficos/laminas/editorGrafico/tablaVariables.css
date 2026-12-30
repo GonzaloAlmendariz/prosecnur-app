@@ -50,3 +50,15 @@
   .pulso-tv-celda .pulso-gv2-variable-picker.is-celda .pulso-gv2-variable-trigger,
   .pulso-tv-celda .pulso-gv2-variable-picker.is-celda.has-clear .pulso-gv2-variable-trigger { padding-inline: 4px 0; }
 }
+
+/* Con cuatro públicos o más, cada tema ocupa su propio bloque: nombre y menú arriba, y debajo un público por casilla con
+   su nombre completo. Una tabla de seis columnas escondía las últimas y el menú. */
+.pulso-tv.is-apilada :is(table, tbody) { display: block; min-width: 0; }
+.pulso-tv.is-apilada thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pulso-tv.is-apilada tbody tr:not(.pulso-tv-debajo) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 30px; gap: 0 var(--pulso-space-1); padding: var(--pulso-space-2) var(--lb-margen); border-top: 1px solid var(--pulso-border); }
+.pulso-tv.is-apilada tbody :is(th, td) { padding: 0; border-top: 0; }
+.pulso-tv.is-apilada tbody th.pulso-tv-enunciado { position: static; grid-area: 1 / 1 / 2 / 4; width: auto; padding: 0 0 var(--pulso-space-1); }
+.pulso-tv.is-apilada tbody td.pulso-tv-acciones { grid-area: 1 / 4; width: auto; }
+.pulso-tv.is-apilada tbody td:not(.pulso-tv-acciones) { align-self: start; padding-block: var(--pulso-space-1); }
+.pulso-tv.is-apilada tbody td[data-columna]::before { content: attr(data-columna); display: block; padding-inline: 6px; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.25; }
+.pulso-tv.is-apilada tbody td:nth-of-type(3n + 1):not(.pulso-tv-acciones) { grid-column: 1; }

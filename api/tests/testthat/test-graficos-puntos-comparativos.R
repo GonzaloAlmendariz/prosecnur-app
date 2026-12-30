@@ -69,7 +69,7 @@ source("setup-load-all.R")
 }
 
 .pc_point_values <- function(plot) {
-  idx <- .pc_geom_index(plot, "GeomPoint")
+  idx <- .pc_geom_index(plot, "GeomCol")   # una barra por grupo desde el 2026-12-29
   expect_length(idx, 1L)
   if (length(idx) != 1L) return(numeric(0))
   as.numeric(ggplot2::ggplot_build(plot)$data[[idx]]$x)
@@ -119,7 +119,7 @@ test_that("p_puntos_comparativos conserva su firma y todos los codigos del corte
     names(formals(p_puntos_comparativos)),
     c(
       "var", "cruces", "corte", "titulo", "overrides", "base", "filtros",
-      "orden_grupos", "excluir_opciones", "excluir_grupos"
+      "orden_grupos", "excluir_opciones", "excluir_grupos", "dibujo"
     )
   )
 

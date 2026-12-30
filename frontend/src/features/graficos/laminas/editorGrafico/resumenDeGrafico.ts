@@ -14,7 +14,11 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
       const barras = d.partes.reduce((n, p) => n + barrasDe(p.dibujo), 0);
       return [de(d.partes.length, "bloque", "bloques"), ...(barras ? [de(barras, "barra", "barras")] : [])].join(", ");
     }
-    case "escala":
+    case "escala": {
+      // El tramo de lo que falta para el 100 % no es una respuesta.
+      const n = d.parcial ? d.categorias.filter((c) => c.leyenda).length : d.categorias.length;
+      return [de(d.filas.length, "barra", "barras"), ...(n ? [respuestas(n)] : [])].join(", ");
+    }
     case "divergente": return `${de(d.filas.length, "barra", "barras")}, ${respuestas(d.categorias.length)}`;
     case "barras": return de(d.filas.length, d.punto ? "fila" : "barra", d.punto ? "filas" : "barras");
     case "torta": return respuestas(d.partes.length);
@@ -22,7 +26,7 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
     case "calor":
     case "tabla": return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
     case "cuadrantes": return de(d.puntos.length, "punto", "puntos");
-    case "brecha": return `${de(d.filas.length, "fila", "filas")}, ${de(d.grupos.length, "punto por fila", "puntos por fila")}`;
+    case "brecha": if (d.barras) return de(d.filas.length, "barra", "barras"); return `${de(d.filas.length, "fila", "filas")}, ${de(d.grupos.length, "punto por fila", "puntos por fila")}`;
     case "serie": return `${de(d.series.length, "línea", "líneas")}, ${de(d.periodos.length, "medición", "mediciones")}`;
     case "radar": return `${de(d.ejes.length, "eje", "ejes")}, ${de(d.grupos.length, "línea", "líneas")}`;
     case "histograma": return de(d.filas.length || d.rotulos.length, "intervalo", "intervalos");
@@ -30,7 +34,7 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
     case "mapa": return de(d.filas.length, "área en la lista", "áreas en la lista");
     case "rango":
     case "puntos": return de(d.filas.length, "fila", "filas");
-    case "paneles": return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
+    case "paneles": if (d.vertical) return `${respuestas(d.filas.length)}, ${de(d.columnas.length, "panel", "paneles")}`; return `${de(d.filas.length, "fila", "filas")}, ${de(d.columnas.length, "columna", "columnas")}`;
     case "pendiente": return `${de(d.filas.length, "línea", "líneas")}, ${de(d.mediciones.length, "medición", "mediciones")}`;
     case "anios": return `${de(d.paneles.length, "panel", "paneles")}, ${de(d.mediciones.length, "medición", "mediciones")}`;
     default: return null;

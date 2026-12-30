@@ -49,6 +49,7 @@ source("setup-load-all.R")
   p_slide_3_graficos_1mas2 = c(kind = "grid3_1p2", ppt_layout = "graficos_3_1mas2", structure_label = "Uno alto + dos apilados"),
   p_slide_3_graficos_fila = c(kind = "grid3_row", ppt_layout = "graficos_3_fila", structure_label = "Tres en fila"),
   p_slide_3_graficos_1arriba = c(kind = "grid3_1up", ppt_layout = "graficos_3_1arriba", structure_label = "Uno ancho + dos abajo"),
+  p_slide_resumen_publico = c(kind = "grid4_1up", ppt_layout = "4_paneles", structure_label = "Uno ancho + tres abajo"),
   p_slide_2_graficos_vertical = c(kind = "grid2_col", ppt_layout = "graficos_2_vertical", structure_label = "Dos apilados"),
   p_slide_2_graficos_asimetrico = c(kind = "grid2_asym", ppt_layout = "graficos_2_asimetrico", structure_label = "Principal + apoyo"),
   p_slide_3_graficos_poblacion = c(kind = "population3", ppt_layout = "poblacion_3", structure_label = "Dos apilados + uno alto + ícono"),
@@ -148,6 +149,12 @@ source("setup-load-all.R")
     inferior_izquierda = .gm_slot("chart", "Inferior izquierda"),
     inferior_derecha = .gm_slot("chart", "Inferior derecha")
   ),
+  p_slide_resumen_publico = list(
+    superior = .gm_slot("chart", "Superior"),
+    inferior_izquierda = .gm_slot("chart", "Inferior izquierda"),
+    inferior_centro = list(role = "chart", label = "Inferior centro"),
+    inferior_derecha = .gm_slot("chart", "Inferior derecha")
+  ),
   p_slide_2_graficos_vertical = list(
     superior = .gm_slot("chart", "Superior"),
     inferior = .gm_slot("chart", "Inferior")
@@ -230,9 +237,18 @@ source("setup-load-all.R")
   # Síntesis (D3 del revamp de Gráficos, graficos_sintesis_plan.R)
   p_sintesis_premisas = c(categoria = "comparison", blueprint = "bars-categorical"),
   p_sintesis_calor = c(categoria = "comparison", blueprint = "dimension-heatmap"),
+  p_sintesis_columnas = c(categoria = "comparison", blueprint = "bars-categorical"),
   p_sintesis_puntos = c(categoria = "comparison", blueprint = "comparison-dots"),
   p_sintesis_pendiente = c(categoria = "comparison", blueprint = "line-series"),
-  p_sintesis_anios = c(categoria = "comparison", blueprint = "bars-categorical")
+  p_sintesis_anios = c(categoria = "comparison", blueprint = "bars-categorical"),
+  p_opciones_publico = c(categoria = "comparison", blueprint = "bars-grouped"),
+  p_opciones_tipo = c(categoria = "comparison", blueprint = "bars-categorical"),
+  p_tipos_respuesta = c(categoria = "comparison", blueprint = "bars-stacked"),
+  p_opcion_frecuencia = c(categoria = "comparison", blueprint = "bars-stacked"),
+  p_puestos = c(categoria = "comparison", blueprint = "dimension-heatmap"),
+  p_diferencias_total = c(categoria = "comparison", blueprint = "dimension-heatmap"),
+  p_opciones_juntas = c(categoria = "comparison", blueprint = "dimension-heatmap"),
+  p_casos_publico = c(categoria = "comparison", blueprint = "bars-categorical")
 )
 
 .gm_preset_keys <- c(
@@ -273,9 +289,12 @@ source("setup-load-all.R")
   p_lineas_nivel = "",
   p_sintesis_premisas = "",
   p_sintesis_calor = "",
+  p_sintesis_columnas = "barras_apiladas",
   p_sintesis_puntos = "",
   p_sintesis_pendiente = "",
-  p_sintesis_anios = ""
+  p_sintesis_anios = "",
+  p_opciones_publico = "", p_opciones_tipo = "", p_tipos_respuesta = "", p_opcion_frecuencia = "",
+  p_puestos = "", p_diferencias_total = "", p_opciones_juntas = "", p_casos_publico = ""
 )
 
 .gm_slide_kinds <- c(
@@ -283,7 +302,7 @@ source("setup-load-all.R")
   "single", "singleNarrative", "splitRight", "splitLeft", "two",
   "twoNarrative", "twoTextLeft", "twoTextRight", "grid4", "population2",
   "population3_row", "population3_crown", "population3_kpi", "kpi_band",
-  "grid3_2p1", "grid3_1p2", "grid3_row", "grid3_1up", "grid2_col", "grid2_asym",
+  "grid3_2p1", "grid3_1p2", "grid3_row", "grid3_1up", "grid4_1up", "grid2_col", "grid2_asym",
   "population3", "population4", "population5", "population6", "closing"
 )
 
@@ -303,8 +322,8 @@ test_that("registry: cada slide y graficador expone el shape completo con nombre
   reg <- .graficos_registry_payload()
   # `familias_editor` (K4, plan F6 §5.2): el orden de las familias del selector «Tipo de gráfico».
   expect_setequal(names(reg), c("slides", "graficadores", "familias_editor", "retirados", "variantes"))   # `retirados`: ADR 0137
-  expect_length(reg$slides, 37L)
-  expect_length(reg$graficadores, 40L)   # + las cinco de Síntesis (D3 y ADR 0171); + p_ranking (preguntas de ordenamiento); ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
+  expect_length(reg$slides, 38L)
+  expect_length(reg$graficadores, 49L)   # + las seis de Síntesis (D3 y ADR 0171); + p_ranking (preguntas de ordenamiento); ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
 
   slide_names <- vapply(reg$slides, function(s) s$name, character(1))
   graf_names <- vapply(reg$graficadores, function(g) g$name, character(1))
@@ -397,7 +416,7 @@ test_that("registry G2-L1: los 37 graficadores publican contrato operativo cerra
   expect_identical(territory$data_requirement, "capability")
 
   points <- by_name$p_puntos_comparativos
-  expect_identical(points$titulo_humano, "Puntos comparativos")
+  expect_identical(points$titulo_humano, "Un porcentaje por grupo")
   expect_identical(points$icono_ui, "CircleDot")
   expect_identical(points$categoria, "comparison")
   expect_identical(points$blueprint, "comparison-dots")
@@ -417,12 +436,12 @@ test_that("registry G2-L1: los 37 graficadores publican contrato operativo cerra
   expect_true(all(vapply(direct, `[[`, character(1), "data_requirement") == "var_or_vars"))
 })
 
-test_that("registry G2-L1: getExportedValue acredita los 40 constructores públicos", {
+test_that("registry G2-L1: getExportedValue acredita los 48 constructores públicos", {
   exported <- lapply(.graf_names(), function(name) {
     tryCatch(getExportedValue("prosecnurapp", name), error = identity)
   })
   names(exported) <- .graf_names()
-  expect_length(exported, 40L)   # + las cinco de Síntesis (D3 y ADR 0171)
+  expect_length(exported, 49L)   # + las seis de Síntesis (D3 y ADR 0171)
   for (name in names(exported)) {
     expect_true(is.function(exported[[name]]), label = name)
   }
@@ -511,7 +530,7 @@ test_that("metadata G2-L0.1 declara direccion de escala y exclusion del denomina
   }
 })
 
-test_that("registry L4: los 37 blueprints de slides siguen la tabla PPT acreditada", {
+test_that("registry L4: los 38 blueprints de slides siguen la tabla PPT acreditada", {
   reg <- .graficos_registry_payload()
   expect_identical(.slide_names(), names(.gm_slide_blueprints))
 
@@ -806,16 +825,16 @@ test_that("población sin ícono (Gonzalo, 2026-10-14): ni ranura, ni arg, ni «
   expect_s3_class(sl, "ppt_slide")
 })
 
-test_that("P4: el dumbbell se llama «Brecha entre grupos» (acepta de dos a cuatro) en el registro, los presets y el catálogo", {
+test_that("P4: el dumbbell se llama «Brecha entre grupos» (acepta de dos a seis) en el registro, los presets y el catálogo", {
   expect_identical(.GRAFICADORES_META$p_dumbbell$titulo_humano, "Brecha entre grupos")
   expect_identical(.PRESETS_META$dumbbell$titulo_humano, "Brecha entre grupos")
   txt <- paste(readLines(system.file("catalogos", "graficos_tipos.json", package = "prosecnurapp"), encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("Brecha entre dos grupos", txt, fixed = TRUE))
   expect_true(grepl("Brecha entre grupos", txt, fixed = TRUE))
-  # La descripción y el requisito dicen de dos a cuatro grupos o públicos, no «la distancia entre ambos».
+  # La descripción y el requisito dicen de dos a seis grupos o públicos, no «la distancia entre ambos».
   m <- .GRAFICADORES_META$p_dumbbell
-  expect_match(m$descripcion, "^La distancia entre dos a cuatro grupos o públicos en cada pregunta")
-  expect_match(m$requisito, "de dos a cuatro grupos")
+  expect_match(m$descripcion, "^La distancia entre dos y seis grupos o públicos en cada pregunta")
+  expect_match(m$requisito, "de dos a seis grupos")
   expect_false(grepl("entre ambos|Entre dos bases|define los dos grupos", paste(m$descripcion, m$requisito, txt)))
 })
 
