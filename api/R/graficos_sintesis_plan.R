@@ -265,6 +265,12 @@ p_sintesis_pendiente <- function(vars,
     if (is.null(rot[[v]])) rot[[v]] <- lab else if (!identical(rot[[v]], lab)) distintos <- c(distintos, v)
   }
   out <- unlist(rot)
+  if (length(out)) {
+    distinguidos <- stats::setNames(.rotulos_distinguir(unname(out), names(out)), names(out)); cambian <- unique(trimws(out[distinguidos != out]))
+    if (length(cambian)) .pulso_aviso(.aviso_en_lamina(paste0("Más de una pregunta se llama ", paste0("\"", cambian, "\"", collapse = ", "),
+                                                              ": cada una lleva su código. Un nombre corto distinto para cada una lo reemplaza.")))
+    out <- distinguidos
+  }
   attr(out, "rotulos_distintos") <- unique(distintos)
   out
 }

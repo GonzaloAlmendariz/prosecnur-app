@@ -94,7 +94,7 @@
     } else ""
     nm[i] <- if (!is.na(lab) && nzchar(trimws(lab))) trimws(lab) else sub("^.*\\$", "", refs[[i]])
   }
-  stats::setNames(refs, make.unique(nm, sep = " "))
+  stats::setNames(refs, .rotulos_distinguir(nm, .temas_primera_ref(refs)))
 }
 
 #' `p_dumbbell()` con `cruce`: una ref por tema, todas de una base, y los dos códigos de grupo

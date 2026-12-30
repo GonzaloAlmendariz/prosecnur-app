@@ -130,11 +130,24 @@
   largo
 }
 
+#' Dos preguntas con el mismo rótulo llevan entre paréntesis el código de cada una, para saber cuál es cuál
+#' @param rot Rótulos. @param ids Identificador de la pregunta de cada rótulo, en el mismo orden (con o sin su base).
+#' @keywords internal
+.rotulos_distinguir <- function(rot, ids) {
+  clave <- tolower(trimws(rot)); rep_ <- clave %in% clave[duplicated(clave)]
+  rot[rep_] <- sprintf("%s (%s)", trimws(rot[rep_]), sub("^.*\\$", "", ids[rep_]))
+  make.unique(rot, sep = " ")   # la misma pregunta dos veces
+}
+
+#' Primera pregunta de cada tema de una lista de temas
+#' @keywords internal
+.temas_primera_ref <- function(temas) vapply(temas, function(x) as.character(unlist(x))[1] %||% "", "", USE.NAMES = FALSE)
+
 #' Los nombres de los temas de un resumen con sus rótulos cortos (únicos)
 #' @param temas Lista nombrada tema -> refs.
 #' @keywords internal
 .resumen_temas_cortos <- function(temas) {
   if (!length(temas) || is.null(names(temas))) return(temas)
   nm <- vapply(seq_along(temas), function(i) .resumen_rotulo_corto(temas[[i]], names(temas)[i]), "")
-  stats::setNames(temas, make.unique(nm, sep = " "))
+  stats::setNames(temas, .rotulos_distinguir(nm, .temas_primera_ref(temas)))
 }
