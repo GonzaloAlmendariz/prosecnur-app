@@ -142,3 +142,6 @@ api/tests/testthat/testthat-problems.rds
 # Salidas sueltas en la raíz (casos exportados, capturas de smoke)
 /tmp_*
 /*-smoke.png
+
+# Paquete de R generado desde el motor (packaging/paquete-r/generar.R, ADR 0173).
+build/paquete-r/

@@ -1,0 +1,10 @@
+test_that("el recorrido de la guía se ejecuta entero", {
+  guia <- readLines(system.file("GUIA.md", package = "prosecnur"), encoding = "UTF-8")
+  abre <- which(guia == "```r")
+  cierra <- which(guia == "```")
+  codigo <- unlist(lapply(abre, function(i) guia[(i + 1):(min(cierra[cierra > i]) - 1)]))
+  amb <- new.env()
+  utils::capture.output(suppressWarnings(suppressMessages(source(textConnection(enc2utf8(codigo)), local = amb, echo = FALSE, print.eval = TRUE))))
+  expect_true(all(file.exists(file.path(amb$salida, c("base.sav", "libro_de_codigos.xlsx", "frecuencias.xlsx", "decisiones.xlsx", "sexo.png")))))
+  expect_false(any(tabla_hallazgos(amb$estudio)$pendientes > 0))
+})

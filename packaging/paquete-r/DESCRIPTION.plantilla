@@ -1,0 +1,18 @@
+Package: prosecnur
+Type: Package
+Title: Procesamiento de encuestas
+Version: {{version}}
+Authors@R: person("Gonzalo", "Almendariz", role = c("aut", "cre"), email = "gonzaloalmendariz@gmail.com")
+Description: Carga, validación, codificación y análisis de encuestas con
+    formulario XLSForm. Hace en R lo que hace la sección Procesamiento de la
+    aplicación Prosecnur, con el mismo motor y las mismas cifras.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Language: es
+Depends:
+    R (>= 4.2)
+Imports:
+{{importa}}
+Suggests:
+{{sugiere}}
+Config/testthat/edition: 3
