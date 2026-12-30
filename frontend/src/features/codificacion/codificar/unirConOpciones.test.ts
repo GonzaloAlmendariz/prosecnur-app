@@ -22,6 +22,12 @@ describe("unirConOpciones", () => {
     ]);
   });
 
+  it("el código de reemplazo no repite un número desde 70 ni el de otro reemplazo", () => {
+    const conEspeciales = [{ codigo: "1", etiqueta: "Mañana" }, { codigo: "69", etiqueta: "Tarde" }, { codigo: "70", etiqueta: "Otro" }];
+    const codigos = unirConOpciones([grupo("1", "Noche", []), grupo("69", "Madrugada", [])], conEspeciales).map((g) => g.codigo);
+    expect(codigos).toEqual(["1", "69", "70", "71", "72"]);
+  });
+
   it("un código importado con el nombre de la opción es esa opción", () => {
     expect(resumen(unirConOpciones([grupo("1", "mañana", ["temprano"])], opciones))[0]).toEqual(["1", "Mañana", "temprano", "existente"]);
   });
