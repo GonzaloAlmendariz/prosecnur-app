@@ -1173,6 +1173,11 @@ graficar_barras_agrupadas <- function(
     frac_panel_agr <- .agrupadas_frac_panel(alto, titulo, subtitulo, canvas_h_header_in, mostrar_leyenda && !legend_is_side && length(cols_porcentaje) > 1L,
                                             canvas_h_legend_in, nzchar(paste0(nota_pie %||% "", nota_pie_derecha %||% "")), canvas_h_caption_in,
                                             canvas_h_reserva_pie_in, canvas_h_toprow_in)
+    # Con marcas del eje la fila es más baja: las cifras del eje toman su alto y el panel deja un décimo de fila en cada borde.
+    # El 1.11 es lo que tres líneas miden de más al dibujarse: el dispositivo separa las líneas 1.2 veces el interlineado.
+    if (isTRUE(marcas_eje) && !isTRUE(usar_eje_libre) && isTRUE(as.numeric(alto)[1] > 0)) {
+      frac_panel_agr <- max(0.3, frac_panel_agr - 0.2 / as.numeric(alto)[1]) * n_categorias / (n_categorias + 0.2) / 1.11
+    }
     # CCSS-7: en un cruce la columna de rótulos mide lo que sus rótulos y el resto va a las barras (graficador_barras_agrupadas_cruce.R).
     aj_cruce <- if (!forzar_ancho_max_eje_y && isTRUE(es_cruce_agr)) .agrupadas_cruce_rotulos(
       cat_lvls, ancho, canvas_w_etiquetas, canvas_w_bars,
@@ -2253,7 +2258,7 @@ graficar_barras_agrupadas <- function(
     cowplot::draw_plot(p_panel, x = x_bars0, y = y_main0, width = w_bars, height = main_h)
 
   # coords Y por fila
-  y_npc <- (seq_len(n_categorias) - 0.5) / n_categorias
+  y_npc <- .agrupadas_centros_fila(p_panel, n_categorias, main_h * (if (isTRUE(alto_hueco > 0)) alto_hueco else h_total_in))
   y_abs <- y_main0 + y_npc * main_h
 
   # etiquetas izquierda
