@@ -61,6 +61,18 @@ p_panorama <- function(vars,
 #' @keywords internal
 .panorama_es_escala <- function(inst, var, codigos, baterias = NULL) .regla_preguntas_es_escala(inst, var, codigos, baterias)
 
+#' ¿Pregunta de dos opciones y el corte es una de ellas? Nombrada a mano entra como una fila más (la parte que respondió
+#' "Sí"); `base$*` sigue tomando solo las de escala.
+#' @keywords internal
+.panorama_es_si_no <- function(inst, var, codigos) {
+  sv <- (inst %||% list())$survey
+  if (!is.data.frame(sv)) return(FALSE)
+  fila <- which(as.character(sv$name) == var)[1]
+  if (is.na(fila) || !grepl("^select_one(?:\\s|$)", trimws(as.character(sv$type[[fila]])), perl = TRUE)) return(FALSE)
+  esc <- .regla_preguntas_escala(inst, var); propias <- esc$codigos[!esc$no_sustantivo]
+  length(propias) == 2L && length(codigos) == 1L && codigos %in% propias
+}
+
 #' Expande `base$*` a las preguntas de escala de esa base
 #' @keywords internal
 .panorama_expandir <- function(refs, codigos, sources) {
@@ -101,7 +113,7 @@ p_panorama <- function(vars,
   for (ref in refs) {
     ctx <- .graficos_consolidado_ref_context(ref, sources)
     if (!isTRUE(ctx$exists)) stop("panorama: la pregunta `", ref, "` no existe en su base.", call. = FALSE)
-    if (!isTRUE(if (solo_escala) .panorama_es_escala(ctx$inst, ctx$resolved_variable, codigos) else .panorama_tiene_respuestas(ctx, codigos))) {
+    if (!isTRUE(if (solo_escala) .panorama_es_escala(ctx$inst, ctx$resolved_variable, codigos) || .panorama_es_si_no(ctx$inst, ctx$resolved_variable, codigos) else .panorama_tiene_respuestas(ctx, codigos))) {
       if (!solo_escala) stop_api(400, "E_INFORME_PREGUNTA", sprintf("La pregunta %s no es de respuesta única o no tiene las respuestas %s.", ctx$resolved_variable, paste(codigos, collapse = ", ")), details = list(variable = ref))
       stop("panorama: `", ref, "` no es una pregunta de escala con los códigos ", paste(codigos, collapse = ", "), ".", call. = FALSE)
     }

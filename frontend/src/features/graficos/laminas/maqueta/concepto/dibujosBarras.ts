@@ -4,6 +4,7 @@
 import type { DibujoBarras, DibujoBrecha, DibujoDivergente, DibujoEscala, DibujoGrupos, DibujoHistograma, DibujoRango, FilaEscala } from "../../../../../api/graficosMaqueta";
 import { cifraSobreBarra, textoSobre } from "../../../estilo/modeloColoresRespuestas";
 import { claveDeBarra } from "../../editorGrafico/clavesDeBarra";
+import { partirPalabras, renglones } from "./medirTexto";
 import { altoLeyenda, enjambre, figura, LETRA_MINIMA, MAX_FILAS, mayores, plural, suma, TINTA, type Caja, type Trazador } from "./piezas";
 
 /** Alto mínimo de una fila con su rótulo en un renglón. */
@@ -121,32 +122,45 @@ export function dibujarEscala(t: Trazador, d: DibujoEscala, c: Caja, conRotulos 
   const conCaja = d.filas.some((f) => f.caja), conCaja2 = d.filas.some((f) => f.caja2) && c.w >= 420;
   const ley = d.categorias.filter((k, i) => k.leyenda && d.filas.some((f) => f.u[i] > 0));
   const hl = altoLeyenda(ley, c.x, c.x + c.w, t.familia);
-  let y0 = c.y + (conCaja ? 18 : 0);
+  // La segunda columna de cifras va al borde y la primera, a su izquierda; sus títulos, en uno a tres renglones.
+  const wSuma = d.suma && c.w >= 420 ? 88 : 0, tituloSuma = wSuma ? partirPalabras(d.suma ?? "", wSuma - 4, LETRA_MINIMA, 400, t.familia) : "";
+  const cabeza = wSuma ? [18, 36, 56][renglones(tituloSuma, wSuma - 4, LETRA_MINIMA, 400, c.h >= 260 ? 3 : 2, t.familia).length - 1] ?? 18 : 18;
+  let y0 = c.y + (conCaja ? cabeza : 0);
   const conLeyenda = leyenda && hl > 0 && c.h - hl - (y0 - c.y) >= FILA_MIN * Math.min(3, d.filas.length);
   const libre = c.h - (y0 - c.y) - (conLeyenda ? hl : 0);
   const r = repartirFilas(d.filas.length, libre, t.maxFilas), filas = filasPorTema(d.filas, r.filas), resto = d.filas.length - filas.length;
   const temas = [...new Set(filas.map((f) => f.tema))].filter((x): x is string => !!x);
   // Los temas van en su columna sólo si agrupan filas y hay ancho; si no, acompañan al rótulo.
-  const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(210, Math.max(90, c.w * 0.27)) : 0;
+  const colTema = temas.length && c.w >= 520 && filas.length > temas.length ? Math.min(210, c.w * 0.27, Math.max(90, 18 + Math.max(...temas.map((x) => t.ancho(x, 14, 700))))) : 0;
+  // Las filas sin tema cierran la lista, separadas como un tema más.
+  const sinTema = colTema > 0 && filas.some((f) => !f.tema), huecos = colTema ? temas.length - 1 + (sinTema ? 1 : 0) : 0;
   // Entre dos temas hay aire, que es lo que los separa cuando la línea está apagada.
-  const util = resto ? libre - 19 : libre, aire = colTema && temas.length > 1 ? Math.min(16, (util / filas.length) * 0.3) : 0;
-  const paso = Math.min(PASO_MAX, (util - aire * Math.max(0, temas.length - 1)) / filas.length), z = letraFila(paso), h = Math.min(26, paso * 0.6);
+  const util = resto ? libre - 19 : libre, aire = huecos ? Math.min(16, (util / filas.length) * 0.3) : 0;
+  const paso = Math.min(PASO_MAX, (util - aire * huecos) / filas.length), z = letraFila(paso), h = Math.min(26, paso * 0.6);
   const rotulo = (f: FilaEscala) => (f.tema && !colTema && temas.length > 1 ? (f.rotulo ? `${f.tema}, ${f.rotulo}` : f.tema) : f.rotulo);
-  const wCaja = conCaja ? (c.w >= 420 ? 64 : 50) : 0, wCaja2 = conCaja2 ? 64 : 0;
+  const xCaja = c.x + c.w - wSuma;
+  const wCaja = (conCaja ? (c.w >= 420 ? 64 : 50) : 0) + wSuma, wCaja2 = conCaja2 ? 64 : 0;
   const rotulos = rotulosDistintivos(filas.map(rotulo), (r) => dosRenglones(paso, z) || t.ancho(r, z) <= (c.w - colTema) * (c.w - colTema < 420 ? 0.5 : 0.42) - 16);
   // El inicio común cuenta desde el margen: la columna de temas es parte de él.
-  const wRot = colTema && t.inicio ? Math.max(90, c.w * t.inicio - colTema) : columnaRotulos(t, rotulos, c.w - colTema, z, paso);
+  // Con grupos y rótulos cortos cabe en el inicio corto si las dos columnas, con la letra de la lámina (13 pt), entran en él.
+  const mayor = (xs: readonly string[], q: number, peso: number) => Math.max(...xs.map((x) => t.ancho(x, q, peso)));
+  const corto = colTema && t.inicioCorto && mayor(temas, c.w * 0.0144, 700) + mayor(rotulos, c.w * 0.0144, 400) + c.w * 0.038 <= c.w * t.inicioCorto
+    && (dosRenglones(paso, z) || colTema + mayor(rotulos, z, 400) + 16 <= c.w * t.inicioCorto) ? t.inicioCorto : null;
+  const wRot = colTema && t.inicio ? (corto ? c.w * corto - colTema : Math.max(90, c.w * t.inicio - colTema)) : columnaRotulos(t, rotulos, c.w - colTema, z, paso);
   const bx = c.x + colTema + wRot, bw = c.w - colTema - wRot - wCaja - wCaja2;
   // Con dos o tres filas el bloque no se estira a todo el alto: queda junto y centrado.
-  if (!resto) y0 += (libre - paso * filas.length - aire * Math.max(0, temas.length - 1)) / 2;
-  if (conCaja) t.texto(c.x + c.w, c.y + 11, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: d.cajaNeutra ? TINTA.texto : TINTA.mejor, max: conCaja2 ? 84 : c.w * 0.5 });
+  if (!resto) y0 += (libre - paso * filas.length - aire * huecos) / 2;
+  const colorCaja = d.parcial ? undefined : d.cajaNeutra ? TINTA.texto : TINTA.mejor;
+  if (conCaja) t.texto(xCaja, c.y + cabeza - 7, d.caja ?? "", LETRA_MINIMA, { ancla: "end", peso: 700, color: colorCaja, max: wSuma ? 110 : conCaja2 ? 84 : c.w * 0.5 });
+  if (wSuma) t.bloque(c.x + c.w, c.y + cabeza / 2 - 2, tituloSuma, wSuma - 4, cabeza, LETRA_MINIMA, { ancla: "end", color: TINTA.suave });
   if (conCaja2) t.texto(bx, c.y + 11, `${d.caja2 ?? ""}, a la izquierda`, LETRA_MINIMA, { peso: 700, color: TINTA.peor, max: bw * 0.6 });
   filas.forEach((f, i) => {
-    const y = y0 + paso * (i + 0.5) + (aire && f.tema ? aire * temas.indexOf(f.tema) : 0), xb = bx + wCaja2;
+    const y = y0 + paso * (i + 0.5) + (aire ? aire * (f.tema ? temas.indexOf(f.tema) : huecos) : 0), xb = bx + wCaja2;
     t.bloque(c.x + colTema, y, rotulos[i], wRot - 16, paso, z, { peso: f.total ? 700 : 400 });
-    apilada(t, f, colores, xb, y, bw, h, i, !conCaja);
+    apilada(t, f, colores, xb, y, bw, h, i, !conCaja || !!d.parcial);
     if (conCaja2 && f.caja2) t.texto(xb - 10, y + 6, f.caja2, z, { ancla: "end", peso: 700, color: TINTA.peor, cifra: true });
-    if (f.caja) t.texto(c.x + c.w, y + z * 0.36, f.caja, z, { ancla: "end", peso: 700, color: d.cajaNeutra ? TINTA.texto : TINTA.mejor, cifra: true });
+    if (wSuma && f.suma) t.texto(c.x + c.w, y + z * 0.36, f.suma, z, { ancla: "end", color: TINTA.suave, cifra: true });
+    if (f.caja) t.texto(xCaja, y + z * 0.36, f.caja, z, { ancla: "end", peso: 700, color: colorCaja, cifra: true });
     t.zona(claveDeBarra(t.bloqueActual, f), { x: c.x + colTema - 6, y: y - paso / 2 + 1, w: c.w - colTema + 12, h: paso - 2 });
   });
   if (colTema) {
@@ -198,7 +212,7 @@ const colorBarra = (f: { color: string | null; destacada: boolean }, hayDestacad
 
 /** Devuelve dónde quedaron las filas, para la llave de una dependencia. */
 export function dibujarBarras(t: Trazador, d: DibujoBarras, c: Caja): { y0: number; paso: number; h: number; n: number } | null {
-  if (d.orientacion === "columnas" && c.h >= 110 && c.w / d.filas.length >= 44) { columnas(t, d, c); return null; }
+  if (d.orientacion === "columnas" && c.h >= (d.pedida ? 80 : 110) && c.w / d.filas.length >= 44) { columnas(t, d, c); return null; }
   const y0 = c.y + (d.encabezado ? 18 : 0), alto = c.h - (y0 - c.y);
   const r = repartirFilas(d.filas.length, alto, t.maxFilas), filas = d.filas.slice(0, r.filas), paso = r.alto / filas.length, z = letraFila(paso), zc = letraCifra(paso);
   if (r.resto && c.h < 130) { barrasResumen(t, d, c); return null; }

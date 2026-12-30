@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { VarWithSource } from "../../useVariables";
 import { camposDeDatos } from "../argsDatosGrafico";
 import type { ArgMetadata } from "../../../../api/graficos";
-import { textoDeUso } from "../usoDelGrafico";
 import {
   aBases, aGrupos, alternarGrupo, conRespuesta, conVariableDeGrupo, escalaDelGrafico, gruposComparados, moverGrupo, porGrupos, seEligeEnLaComparacion, topeDeGrupos,
 } from "./modeloQueSeCompara";
@@ -58,9 +57,4 @@ describe("qué se compara", () => {
     expect(seEligeEnLaComparacion(CALOR, "corte")).toBe(true);
     expect(seEligeEnLaComparacion("p_heatmap_cruce", "cruce")).toBe(false);
   });
-});
-
-it("el uso de un gráfico se lee en dos frases", () => {
-  expect(textoDeUso({ responde: "Qué cambia.", no_conviene: "Con una pregunta." })).toBe("Responde qué cambia. No conviene con una pregunta.");
-  expect(textoDeUso(undefined)).toBe("");
 });

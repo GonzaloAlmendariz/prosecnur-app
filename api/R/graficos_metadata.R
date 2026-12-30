@@ -555,6 +555,8 @@
            descripcion = "Texto principal, típicamente 1-3 párrafos."),
       list(name = "bullets", label = "Bullets",    tipo_input = "textarea", grupo = "textos",
            descripcion = "Lista de puntos, uno por línea. Se renderiza con viñetas."),
+      list(name = "tema_izquierda", label = "Tema a la izquierda", tipo_input = "bool", grupo = "textos", default = FALSE,
+           descripcion = "Cada punto escrito como \"Tema: conclusión\" lleva su tema en una columna a la izquierda."),
       list(name = "base",    label = "Base",       tipo_input = "string",   grupo = "textos",
            descripcion = "Texto pequeño al pie (ej. 'Base: 350 encuestados').")
     )
@@ -915,6 +917,22 @@
     slot_specs    = list(
       superior = list(role = "chart", label = "Superior"),
       inferior_izquierda = list(role = "chart", label = "Inferior izquierda"),
+      inferior_derecha = list(role = "chart", label = "Inferior derecha")
+    ),
+    args = .args_slide_poblacion_basico(c("titulo", "base"))
+  ),
+
+  p_slide_resumen_publico = list(
+    titulo_humano = "Resumen de un público",
+    descripcion   = "Cuatro preguntas de un público, una a lo ancho arriba.",
+    icono_ui      = "LayoutGrid",
+    categoria     = "4graficos",
+    render_key    = "resumen_publico",
+    blueprint     = list(kind = "grid4_1up", ppt_layout = "4_paneles", structure_label = "Uno ancho + tres abajo"),
+    slot_specs    = list(
+      superior = list(role = "chart", label = "Superior"),
+      inferior_izquierda = list(role = "chart", label = "Inferior izquierda"),
+      inferior_centro = list(role = "chart", label = "Inferior centro"),
       inferior_derecha = list(role = "chart", label = "Inferior derecha")
     ),
     args = .args_slide_poblacion_basico(c("titulo", "base"))
@@ -1410,6 +1428,12 @@
       list(name = "referencia_barra", label = "Barra de fondo", tipo_input = "choice", grupo = "estilo",
            via_overrides = TRUE, choices = .args_referencia_barra(),
            descripcion = "Una barra gris hasta el 100 % detrás de cada barra, o la barra sola con un eje abajo. Sin elegir, sigue la barra de fondo del informe (Formato)."),
+      list(name = "direccion_barras", label = "Dirección", tipo_input = "choice", grupo = "estilo", default = "auto", via_overrides = TRUE,
+           choices = list(
+             list(value = "auto", label = "Automática", hint = "Columnas si el gráfico va solo en la lámina y sus rótulos caben. Con otros gráficos al lado, barras horizontales."),
+             list(value = "columnas", label = "Columnas", hint = "Para respuestas con orden, como edad o ciclo. Si los rótulos no caben, salen barras horizontales."),
+             list(value = "barras", label = "Barras horizontales", hint = "Para rótulos largos.")),
+           descripcion = "Rige en las láminas. En el Word, las barras van horizontales."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
            descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
       # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
@@ -2245,8 +2269,6 @@
     categoria     = "comparison",
     blueprint     = "dumbbell",
     requisito     = "Entre grupos de una base: una pregunta que define de dos a seis grupos y, por tema, una pregunta de esa misma base. Entre bases: de dos a seis públicos, cada tema con su pregunta en cada base; la pregunta de cada público se elige y la matriz de equivalencias sugiere la equivalente.",
-    uso           = list(responde = "En qué preguntas se diferencian más dos o más públicos o grupos.",
-                         no_conviene = "Para ordenar las respuestas de una pregunta, que van en barras, ni con más de 8 preguntas y tres o más grupos, que se leen mejor en un mapa de calor."),
     args = c(list(
       # G17 (Gonzalo, 2026-10-13): la brecha también entre dos grupos de una base (lámina 250 del diseño).
       list(name = "cruce", label = "Comparar dos grupos de", tipo_input = "variable_opt", grupo = "datos",
@@ -2883,12 +2905,10 @@
     icono_ui      = "ArrowUpDown",
     categoria     = "comparison",
     blueprint     = "bars-categorical",
-    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
-    uso           = list(responde = "Qué preguntas tienen el porcentaje más alto y el más bajo, en total o en cada público.",
-                         no_conviene = "Para medir la distancia entre públicos, que se ve en la brecha entre grupos."),
+    requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador. Para preguntas de Sí o No, el indicador es la respuesta Sí.",
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
-           descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
+           descripcion = "Preguntas de escala o de Sí o No; base$* toma todas las de escala de una base. Cada base es un público."),
       list(name = "cruce", label = "Variable de grupo", tipo_input = "variable_opt", grupo = "datos",
            descripcion = "Pregunta que divide a una base en los grupos que se comparan. Vacía, cada base es un público."),
       list(name = "grupos", label = "Grupos que se comparan", tipo_input = "codigos_list", grupo = "datos",
@@ -2912,8 +2932,6 @@
     categoria     = "comparison",
     blueprint     = "dimension-heatmap",
     requisito     = "Las preguntas de escala de uno o más públicos (base$* toma todas las de una base) y las respuestas que suman el indicador.",
-    uso           = list(responde = "Cómo cambian varias preguntas entre muchos públicos o grupos a la vez.",
-                         no_conviene = "Con una sola pregunta, que va en barras apiladas, ni con dos grupos, que van en la brecha entre grupos."),
     args = c(list(
       list(name = "vars", label = "Preguntas", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Preguntas de escala; base$* toma todas las de una base. Cada base es un público."),
@@ -2938,8 +2956,6 @@
     categoria     = "comparison",
     blueprint     = "bars-categorical",
     requisito     = "La misma pregunta de escala en uno a cinco públicos, o una pregunta y la que divide a su base en grupos.",
-    uso           = list(responde = "Cómo se reparten las respuestas de una pregunta de escala en cada público o grupo.",
-                         no_conviene = "Con más de cinco grupos ni con varias preguntas a la vez."),
     args = c(list(
       list(name = "vars", label = "Pregunta de cada público", tipo_input = "variables_list", grupo = "datos",
            descripcion = "Una pregunta por público, en el orden de los paneles."),
@@ -2997,6 +3013,8 @@
   )
 )
 
+.GRAFICADORES_META <- c(.GRAFICADORES_META, .graficos_fichas_publico(.args_graf_comunes()))   # graficos_fichas_publico.R
+
 # Familia del selector "Tipo de gráfico" (la de su forma, graficos_formas.R) y salida de la lámina (K4, plan F6 §5.2). La salida se
 # verificó contra el motor el 2026-10-10 (`.lam_compositor_aplica` y el clasificador de la vista previa) y la contrasta
 # test-graficos-metadata-editor.R: «nativa» = piezas del recetario (puede caer a la ruta anterior si no cabe, lo dice
@@ -3049,6 +3067,7 @@
   p_sintesis_puntos = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella."),
   p_sintesis_pendiente = list("sintesis", "nativa", condicion = "Si las filas no caben en la lámina, sale como imagen dentro de ella.")
 )
+.GRAFICOS_SALIDA_EDITOR <- c(.GRAFICOS_SALIDA_EDITOR, .graficos_fichas_publico_salida())
 stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
 .GRAFICADORES_META <- Map(function(meta, s) {
   meta$familia_editor <- s[[1]]
@@ -3103,7 +3122,9 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
   p_sintesis_calor = "",
   p_sintesis_columnas = "barras_apiladas",
   p_sintesis_puntos = "",
-  p_sintesis_pendiente = ""
+  p_sintesis_pendiente = "",
+  p_opciones_publico = "", p_opciones_tipo = "", p_tipos_respuesta = "", p_opcion_frecuencia = "",   # tamaños de lamina_nuevos_piezas.R
+  p_puestos = "", p_diferencias_total = "", p_opciones_juntas = "", p_casos_publico = ""
 )
 
 .graf_operational_contract <- function(name, meta) {
@@ -3140,6 +3161,8 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
     "Las preguntas de escala de un público y las respuestas que suman."
   } else if (identical(name, "p_cobertura")) {
     "Los públicos, con su padrón y su meta confirmados."
+  } else if (name %in% names(.graficos_fichas_publico_salida())) {
+    meta$requisito
   } else if (identical(name, "p_filtro_subpregunta")) {
     "La pregunta filtro, las respuestas que habilitan y la subpregunta, de la misma base."
   } else {
@@ -6439,6 +6462,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       slots         = lapply(slot_specs, function(spec) spec$name),
       estandar      = .graficos_estandar_de_slide(nm),   # K1: tipo del recetario o NA (graficos_estandar_api.R)
       en_selector   = !identical(meta$en_selector, FALSE),  # FALSE: registrado y renderizable, fuera del selector
+      guia          = .graficos_guia_uso(nm),   # qué responde, qué compara, con qué medida y cuándo no conviene
       args          = .normalize_args_for_ui(meta$args %||% list()),
       args_extra    = as.list(args_extra)
     )
@@ -6466,7 +6490,6 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       categoria     = as.character(meta$categoria),
       blueprint     = as.character(meta$blueprint),
       requisito     = requisito,
-      uso           = meta$uso,                   # qué pregunta responde y cuándo no conviene; sin declarar, no viaja
       feature_kind  = feature_kind,
       capability_key = operational$capability_key,
       requirement_label = operational$requirement_label,
@@ -6481,6 +6504,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
       en_selector = meta$en_selector,             # FALSE: registrado y renderizable, pero no se ofrece en el selector
       available     = available,
       disabled_reason = disabled_reason,
+      guia          = .graficos_guia_uso(nm),   # qué responde, qué compara, con qué medida y cuándo no conviene
       args          = .normalize_args_for_ui(meta$args %||% list()),
       args_extra    = as.list(args_extra),
       # `filtros` no viaja en `args` (tiene su panel propio, "Filtrar respuestas"): sin esta marca el inspector no sabía

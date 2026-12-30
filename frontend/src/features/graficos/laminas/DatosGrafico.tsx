@@ -78,6 +78,10 @@ import { CifraGrafico } from "./CifraGrafico";
 import { CitasAprobadas } from "./citas/CitasAprobadas";
 import { CortesNumericos } from "./CortesNumericos";
 import { PartesLineas } from "./PartesLineas";
+import { GruposDePregunta, GruposRespuestas } from "./GruposRespuestas";
+import { avisoDetalle, preguntaDeFrecuencia } from "./modeloGruposRespuestas";
+import { PublicosDeCasos } from "./PublicosDeCasos";
+import { nombreBase } from "./modeloMaqueta";
 import { AgruparLista } from "./AgruparLista";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import { opcionesNumeroEnBotones } from "./numerosEnBotones";
@@ -243,12 +247,17 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   // Excluir respuestas y Corte usan las categorías de la pregunta; Excluir grupos, las de la variable de grupo.
   const grupoVar = variableQueExcluye(valor.graficador, args);
   const categoriasDe = (name: string): CategoriasFila | undefined => {
-    if (name === "excluir_opciones" || name === "opciones_otra_lamina" || name === "corte" || name === "series" || name === "segmentos_total") {
+    // "Opciones y su detalle": lo que se agrupa y se suma son las respuestas de la pregunta que abre cada opción.
+    if (valor.graficador === "p_opcion_frecuencia" && (name === "grupos" || name === "suma")) {
+      const frecuencia = preguntaDeFrecuencia(args, variables, baseActiva ?? null);
+      return { variable: frecuencia ? varCalificada(frecuencia, baseActiva, scope) : "", scope, modo: "elegir", nota: "Las marcadas se suman en una columna a la derecha." };
+    }
+    if (name === "excluir_opciones" || name === "opciones_otra_lamina" || name === "corte" || name === "series" || name === "segmentos_total" || name === "opcion_aparte" || name === "grupos" && valor.graficador !== "p_lineas_nivel") {
       // Varias preguntas de la misma escala (radar, divergentes): las categorías de la primera, que todas comparten.
       // Con temas por público (objeto, no lista) o con `base$*` (panorama, ADR 0134) no hay una sola lista: queda el texto.
       const primera = !variable && Array.isArray(args.vars) && typeof args.vars[0] === "string" && !args.vars[0].endsWith("$*") ? args.vars[0] : "";
-      if (!variable && !primera) return nVars > 0 ? undefined : { variable: "", scope, modo: name === "corte" ? "elegir" : "excluir" };
-      return { variable: varCalificada(variable || primera, baseActiva, scope), scope, modo: name === "corte" ? "elegir" : "excluir", filtros: filtrosDeLaLamina(args.filtros), variasPreguntas: !variable && Array.isArray(args.vars) && args.vars.length > 1 };
+      if (!variable && !primera) return nVars > 0 ? undefined : { variable: "", scope, modo: MARCA_LO_QUE_CUENTA.has(name) ? "elegir" : "excluir" };
+      return { variable: varCalificada(variable || primera, baseActiva, scope), scope, modo: MARCA_LO_QUE_CUENTA.has(name) ? "elegir" : "excluir", nota: name === "opcion_aparte" ? "Las marcadas van al final, bajo una línea." : undefined, filtros: filtrosDeLaLamina(args.filtros), variasPreguntas: !variable && Array.isArray(args.vars) && args.vars.length > 1 };
     }
     // R6-15: sin `grupo` (histograma), los grupos son los del cruce (`cruces`) de las barras.
     // R7-16: por rótulo (los códigos de la lista original no son los del recodificado que agrupa el render).
@@ -518,6 +527,9 @@ function Tarjeta({ titulo, tema, children }: { titulo: string; tema: TemaDeAjust
   );
 }
 
+/** Los campos de respuestas donde se marca lo que cuenta, no lo que se quita. */
+const MARCA_LO_QUE_CUENTA: ReadonlySet<string> = new Set(["corte", "opcion_aparte"]);
+
 /** Los rótulos de `propiosDeAspecto` que el Detalle muestra a la vista: no se cuentan en la cabecera de "Más ajustes". */
 const ROTULOS_A_LA_VISTA: ReadonlySet<string> = new Set(["Orden", "Destacar"]);
 
@@ -578,7 +590,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
   /** La base de la pregunta del gráfico: «Dividir por» sólo ofrece las suyas (R7-1). */
   basePregunta?: string | null;
   /** Las preguntas del estudio, para saber si el cruce existe en la base de la pregunta (R7-18). */
-  variables?: readonly VariableDeBase[];
+  variables?: ReturnType<typeof useVariables>["variables"];
   /** Oleada I2, ítem 5: el control de siempre, sin la línea de corte (el respaldo de MaximoCategorias). */
   sinCifra?: boolean;
   /** El alcance del informe (activo o compartido): el conteo de la regla se pide sobre las mismas fuentes que la vista previa. */
@@ -658,12 +670,14 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     );
   }
   if (control === "variables") {
+    const detalle = arg.name === "frecuencias" ? avisoDetalle(args, variables, basePregunta) : null;
     return (
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
         <div id={id} className="pulso-f6-dato-control">
           <ListaPreguntas ordenLamina={ordenLamina} valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
         </div>
+        {detalle && <span className="pulso-f6-dato-ayuda">{detalle}</span>}
       </div>
     );
   }
@@ -754,6 +768,14 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
   if (control === "grupos_lista") {
     return <AgruparLista id={id} etiqueta={etiqueta} nota={null} valor={valor} args={args} onCambio={onCambio} />;
   }
+  if (control === "partes" && arg.name === "grupos") {
+    if (graficador === "p_casos_publico") return <GruposRespuestas id={id} etiqueta={etiqueta} rotulo={rotulo} valor={valor} onCambio={onCambio} nombreOpcion="Base"
+      opciones={[...new Set(variables.map((v) => v.source ?? ""))].filter(Boolean).map((b) => ({ codigo: b, etiqueta: nombreBase(b) }))} />;
+    return <GruposDePregunta id={id} etiqueta={etiqueta} rotulo={rotulo} valor={valor} onCambio={onCambio} variable={categorias?.variable ?? ""}
+      scope={categorias?.scope ?? "active"} graficador={graficador}
+      falta={graficador === "p_opcion_frecuencia" && args.var ? "Falta elegir la pregunta de cada opción." : "Falta elegir la pregunta."} />;
+  }
+  if (arg.name === "bases" && graficador === "p_casos_publico") return <PublicosDeCasos etiqueta={etiqueta} rotulo={rotulo} args={args} onCambio={onCambio} />;
   if (control === "partes") {
     return <PartesLineas id={id} arg={arg.name} etiqueta={etiqueta} nota={null} valor={valor} variable={categorias?.variable ?? ""}
       scope={categorias?.scope ?? "active"} graficador={graficador} onCambio={onCambio} />;

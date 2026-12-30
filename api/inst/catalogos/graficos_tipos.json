@@ -469,6 +469,35 @@
       ]
     },
     {
+      "name": "p_slide_resumen_publico",
+      "titulo_humano": "Resumen de un público",
+      "categoria": "4graficos",
+      "estandar": "p_slide_resumen_publico",
+      "en_selector": true,
+      "ranuras": [
+        {
+          "name": "superior",
+          "role": "chart",
+          "label": "Superior"
+        },
+        {
+          "name": "inferior_izquierda",
+          "role": "chart",
+          "label": "Inferior izquierda"
+        },
+        {
+          "name": "inferior_centro",
+          "role": "chart",
+          "label": "Inferior centro"
+        },
+        {
+          "name": "inferior_derecha",
+          "role": "chart",
+          "label": "Inferior derecha"
+        }
+      ]
+    },
+    {
       "name": "p_slide_2_graficos_vertical",
       "titulo_humano": "Dos gráficos apilados",
       "categoria": "2graficos",
@@ -1205,6 +1234,110 @@
         "padron": false,
         "cruce": false
       }
+    },
+    {
+      "name": "p_opciones_publico",
+      "titulo_humano": "Opciones por público",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_opciones_tipo",
+      "titulo_humano": "Opciones por tipo",
+      "familia_editor": "barras",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_tipos_respuesta",
+      "titulo_humano": "Combinación de respuestas",
+      "familia_editor": "barras_100",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_opcion_frecuencia",
+      "titulo_humano": "Opciones y su detalle",
+      "familia_editor": "barras_100",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_puestos",
+      "titulo_humano": "Puestos por público",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_diferencias_total",
+      "titulo_humano": "Diferencias con el total",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica", "escala"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": true
+      }
+    },
+    {
+      "name": "p_opciones_juntas",
+      "titulo_humano": "Opciones que se eligen juntas",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_casos_publico",
+      "titulo_humano": "Casos por público",
+      "familia_editor": "especiales",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["cualquiera"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
     }
   ],
   "familias_editor": [
@@ -1319,6 +1452,10 @@
         {
           "graficador": "p_dicotomica",
           "nombre": "Dicotómica"
+        },
+        {
+          "graficador": "p_opciones_tipo",
+          "nombre": "Opciones por tipo"
         }
       ]
     },
@@ -1355,6 +1492,14 @@
         {
           "graficador": "p_barras_divergentes",
           "nombre": "Divergente"
+        },
+        {
+          "graficador": "p_tipos_respuesta",
+          "nombre": "Combinación de respuestas"
+        },
+        {
+          "graficador": "p_opcion_frecuencia",
+          "nombre": "Opciones y su detalle"
         }
       ]
     },
@@ -1371,6 +1516,10 @@
         {
           "graficador": "p_barras_indicadores",
           "nombre": "Por indicador"
+        },
+        {
+          "graficador": "p_opciones_publico",
+          "nombre": "Opciones por público"
         }
       ]
     },
@@ -1407,6 +1556,18 @@
         {
           "graficador": "p_tabla_indicadores",
           "nombre": "Indicadores"
+        },
+        {
+          "graficador": "p_puestos",
+          "nombre": "Puestos por público"
+        },
+        {
+          "graficador": "p_diferencias_total",
+          "nombre": "Diferencias con el total"
+        },
+        {
+          "graficador": "p_opciones_juntas",
+          "nombre": "Opciones que se eligen juntas"
         }
       ]
     },
@@ -1643,6 +1804,18 @@
         {
           "graficador": "p_cobertura",
           "nombre": "Por públicos"
+        }
+      ]
+    },
+    {
+      "id": "casos",
+      "familia": "especiales",
+      "nombre": "Casos por público",
+      "descripcion": "Una barra por público con sus casos y su porcentaje sobre el total de personas que respondieron.",
+      "versiones": [
+        {
+          "graficador": "p_casos_publico",
+          "nombre": "Casos por público"
         }
       ]
     }

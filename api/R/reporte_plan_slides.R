@@ -317,6 +317,7 @@ p_slide_seccion <- function(titulo, subtitulo = NULL, introduccion_word = NULL, 
 #' @param texto Texto libre o vector de parrafos.
 #' @param bullets Vector opcional de bullets; se convierte en listado.
 #' @param base Texto/base opcional al final del cuerpo.
+#' @param tema_izquierda Con `TRUE`, cada viñeta escrita como "Tema: conclusión" lleva su tema en una columna a la izquierda.
 #' @param meta Lista libre para notas internas.
 #'
 #' @return Objeto con clase `"ppt_slide"`.
@@ -335,6 +336,7 @@ p_slide_texto <- function(
     diagrama = NULL,
     ejemplos = NULL,
     base_texto = NULL,
+    tema_izquierda = FALSE,
     meta = list()
 ) {
   titulo <- .ppt_norm_text1(titulo)
@@ -361,6 +363,7 @@ p_slide_texto <- function(
       base  = body_base,
       diagrama = .ppt_norm_text1(diagrama %||% .slide_texto_diagrama_auto(titulo),
                                blank = NULL),
+      temas = if (isTRUE(as.logical(tema_izquierda)[1])) .texto_temas(texto, bullets),   # lamina_texto_temas.R
       ejemplos = ejemplos,
       base_texto = .ppt_norm_text1(base_texto, blank = NULL)
     ),

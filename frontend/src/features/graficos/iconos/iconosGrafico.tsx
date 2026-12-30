@@ -3,6 +3,7 @@
 // numérico = columnas de promedios con su valor, p82). La categoría mayor va en el acento.
 // Fuente: docs/qa/inventario-iconos-recetario-2026-10-10.md §B y §C.
 
+import { ICONOS_PUBLICO } from "./iconosPublico";
 import { TONO } from "./geometriaLamina";
 import { Acento, Bloque, Circulo, Trazo } from "./rasgosLamina";
 
@@ -22,6 +23,7 @@ const pentagono = (cx: number, cy: number, r: number, k: readonly number[] = [1,
   }).join(" ");
 
 const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
+  ...ICONOS_PUBLICO,
   // Barras categóricas (p68): columnas, de mayor a menor.
   p_barras_categoricas: () => (
     <>

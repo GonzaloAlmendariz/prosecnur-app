@@ -110,6 +110,20 @@ export const GRAFICADORES_NO_NATIVOS: ReadonlySet<string> = new Set<string>([
 ]);
 const TABLA = ["p_tabla"];
 const SINTESIS = ["p_sintesis_premisas", "p_sintesis_calor", "p_sintesis_puntos", "p_sintesis_pendiente"];
+/** Los gráficos por público y por opción (graficos_nuevos_plan.R). */
+const POR_PUBLICO = ["p_opciones_publico", "p_tipos_respuesta", "p_puestos"];
+const DE_UNA_PREGUNTA = ["p_opciones_tipo", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas"];
+const NUEVOS = [...POR_PUBLICO, ...DE_UNA_PREGUNTA, "p_casos_publico"];
+/** Quien usa estos gráficos lee los grupos con el nombre de lo que reúnen. */
+const ROTULO_GRUPOS: Readonly<Record<string, Pick<Entrada, "rotulo" | "ayuda">>> = {
+  p_opciones_publico: { rotulo: "Grupos de opciones", ayuda: "Opcional." },
+  p_opciones_tipo: { rotulo: "Tipos" },
+  p_tipos_respuesta: { rotulo: "Tipos" },
+  p_opcion_frecuencia: { rotulo: "Respuestas agrupadas", ayuda: "Opcional." },
+  p_casos_publico: { rotulo: "Grupos de públicos", ayuda: "Opcional." },
+};
+/** ¿Hay al menos un grupo completo guardado? */
+const conGrupos = (v: Valores) => partesAFilas(v.grupos).some(filaCompleta);
 const CUADRANTES = ["p_matriz_cuadrantes", "p_cuadrantes_indicadores"];
 
 /**
@@ -243,7 +257,10 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   vars: {
     rotulo: "Preguntas", excepto: ["p_barras_multiapiladas", "p_dumbbell", "p_matriz_cuadrantes", "p_cuadrantes_indicadores"],
     // F3.4 (ADR 0153 §5): en los graficadores de indicadores la lista sólo cita indicadores (indicadoresEnLamina.ts).
-    textosEn: Object.fromEntries(GRAFICADORES_SOLO_INDICADORES.map((g) => [g, () => ({ rotulo: "Indicadores" })])),
+    textosEn: {
+      ...Object.fromEntries(GRAFICADORES_SOLO_INDICADORES.map((g) => [g, () => ({ rotulo: "Indicadores" })])),
+      ...Object.fromEntries(POR_PUBLICO.map((g) => [g, () => ({ rotulo: "Pregunta en cada base" })])),
+    },
   },
   // ADR 0135 §2: la lámina de resumen elige sus preguntas con una regla (reglaPreguntas/ReglaPreguntas.tsx). En la brecha
   // y la divergente la regla es del estilo resumen (el constructor la rechaza con «recetario»); una ya guardada se muestra.
@@ -252,6 +269,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     soloEn: GRAFICADORES_REGLA,
     porGraficador: { p_dumbbell: { cuando: resumenOConRegla }, p_barras_divergentes: { cuando: resumenOConRegla } },
   },
+  // Gráficos por público y por opción (2026-12-29): la frecuencia de cada opción y las bases que son públicos.
+  frecuencias: { rotulo: "Pregunta de cada opción", soloEn: ["p_opcion_frecuencia"] },
+  bases: { rotulo: "Públicos", soloEn: ["p_casos_publico"] },
   // En multiapiladas el modo se elige en «Bloques» (G12/U2, 2026-10-13): una fila «Modo» aparte era un segundo camino.
   modo: { rotulo: "Modo", excepto: ["p_barras_multiapiladas"] },
   // Mapa de cobertura territorial: la lámina nativa lee los cuatro (p_mapa_cobertura_territorial, graficador_mapa_cobertura.R).
@@ -322,12 +342,18 @@ const LISTA_BLANCA: Record<string, Entrada> = {
       p_lineas_nivel: () => ({ rotulo: "Niveles del eje", ayuda: "Un punto por nivel, de menor a mayor." }),
       // ADR 0137: en el mapa de calor por cruce el cruce no es opcional; sus grupos son las filas de la tabla.
       p_heatmap_cruce: () => ({ rotulo: "Cruce", ayuda: "Sus grupos van en las filas, después del Total." }),
+      p_diferencias_total: () => ({ rotulo: "Variable de grupo", ayuda: "Cada respuesta es una fila de la tabla." }),
     },
   },
   // U5 del checklist del mazo (2026-11-05): los textos y los niveles de la línea por nivel se escribían a mano en el plan.
   // Formales de p_lineas_nivel (graficos_lineas_nivel.R) y declarados en el registro (graficos_metadata.R). El texto vacío
   // dice lo que el motor escribe sin valor: «Total», «casos», «nivel» y, sobre las líneas, nada.
-  grupos: { rotulo: "Niveles que se muestran", soloEn: ["p_lineas_nivel"] },
+  grupos: {
+    rotulo: "Niveles que se muestran", soloEn: ["p_lineas_nivel", ...Object.keys(ROTULO_GRUPOS)],
+    textosEn: Object.fromEntries(Object.entries(ROTULO_GRUPOS).map(([g, t]) => [g, () => t])),
+  },
+  opcion_aparte: { rotulo: "Opciones al final", soloEn: ["p_opciones_publico"], cuando: (v) => !conGrupos(v) },
+  suma: { rotulo: "Segunda columna", soloEn: ["p_opcion_frecuencia"] },
   titulo_seccion: {
     rotulo: "Título de las líneas", control: "texto", soloEn: ["p_lineas_nivel"], placeholder: "Sin título", ayuda: 'P. ej. "Según nivel curricular".',
   },
@@ -341,16 +367,29 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   },
   // Gonzalo (revisión del PPT v7.11, lámina 45): la nota en gris bajo la línea por nivel se escribía a mano en el plan.
   lectura: {
-    rotulo: "Lectura", control: "texto", soloEn: ["p_lineas_nivel"],
+    rotulo: "Lectura", soloEn: ["p_lineas_nivel", "p_tipos_respuesta"],
     ayuda: "Una o dos frases en gris junto al gráfico. Vacío, no se muestra.",
     placeholder: "La diferencia por nivel se mantiene al comparar estudiantes de la misma edad.",
+    textosEn: { p_tipos_respuesta: () => ({ rotulo: "Lectura", ayuda: undefined, placeholder: undefined }) },
   },
+  combinaciones: { rotulo: "Separar las combinaciones", soloEn: ["p_tipos_respuesta"], cuando: (v) => v.lectura !== "alguna" },
+  valor: { rotulo: "Cifra de la celda", soloEn: ["p_diferencias_total"] },
+  color: { rotulo: "Color de las celdas", soloEn: ["p_opciones_juntas"] },
+  umbral: { rotulo: "Puntos de diferencia", placeholder: "Regla del estudio", soloEn: ["p_opciones_juntas", "p_diferencias_total"],
+    porGraficador: { p_diferencias_total: {} }, cuando: (v) => v.color === "diferencia" },
+  color_puestos: { rotulo: "Color en los tres primeros puestos", soloEn: ["p_puestos"] },
+  porcentaje: { rotulo: "Porcentaje junto al puesto", soloEn: ["p_puestos"] },
+  total_grupo: { rotulo: "Porcentaje de cada tipo", soloEn: ["p_opciones_tipo"], cuando: conGrupos },
+  resaltar_mayor: { rotulo: "Resaltar la opción mayor", soloEn: ["p_opciones_publico"] },
+  ocultar_pocos: { rotulo: "Ocultar grupos con pocos casos", soloEn: ["p_diferencias_total", "p_opciones_juntas"] },
+  minimo_casos: { rotulo: "Mínimo de casos", placeholder: "Regla del estudio", soloEn: ["p_diferencias_total", "p_opciones_juntas"], siActivo: "ocultar_pocos" },
   // Gonzalo (2026-11-04): las líneas y las partes de la franja del total se escribían a mano en el plan. Filas
   // { rotulo, codigos } sobre las respuestas de la pregunta (PartesLineas.tsx); `y` y `color` se conservan sin editarse.
   series: { rotulo: "Líneas", ayuda: "Hasta tres.", soloEn: ["p_lineas_nivel"] },
   total_arriba: { rotulo: "Total arriba", ayuda: "La franja con el total de la pregunta.", soloEn: ["p_lineas_nivel"] },
   rotulo_total: {
-    rotulo: "Título del total", control: "texto", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba", placeholder: "Total",
+    rotulo: "Título del total", control: "texto", soloEn: ["p_lineas_nivel", "p_diferencias_total", "p_opciones_juntas"], siActivo: "total_arriba", placeholder: "Total",
+    porGraficador: { p_diferencias_total: {}, p_opciones_juntas: {} },
   },
   segmentos_total: {
     rotulo: "Partes del total", ayuda: "Vacío, la franja se arma sola.", soloEn: ["p_lineas_nivel"], siActivo: "total_arriba",
@@ -413,7 +452,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   n_negativas: { rotulo: "Categorías negativas", placeholder: "La mitad" },
   incluir_neutro: { rotulo: "Incluir el punto medio" },
   orden_barras: { rotulo: "Orden" },
-  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores", ...SINTESIS] },
+  orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores", ...SINTESIS, ...NUEVOS] },
+  maximo: { rotulo: "Máximo de opciones", soloEn: NUEVOS },
   // Las cuatro formas de Síntesis (lamina_sintesis.R): el orden de las preguntas y, en la batería, con qué público se ordena.
   orden_por: { rotulo: "Público que ordena", soloEn: ["p_sintesis_premisas"], textosEn: { p_sintesis_premisas: (v) => ({ rotulo: v.cruce ? "Grupo que ordena" : "Público que ordena" }) }, cuando: (v) => v.orden !== "declarado" },
   etiqueta_anterior: { rotulo: "Nombre de la medición anterior", control: "texto", soloEn: ["p_sintesis_pendiente"] },
@@ -549,6 +589,37 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     cuando: (v) => typeof v.cruce === "string" && v.cruce.trim() !== "",
   },
   encabezado: { rotulo: "Encabezado de la primera columna", control: "texto", placeholder: "Indicador", soloEn: ["p_tabla_indicadores"] },
+  // Textos de los gráficos por público y por opción: vacío, el rótulo neutro que escribe el motor.
+  encabezado_filas: {
+    rotulo: "Título de las filas", placeholder: "El nombre de la pregunta", soloEn: ["p_diferencias_total", "p_opciones_juntas"],
+    textosEn: { p_opciones_juntas: () => ({ rotulo: "Título de las filas", placeholder: "Opción marcada" }) },
+  },
+  encabezado_casos: { rotulo: "Título de los casos", placeholder: "N", soloEn: ["p_diferencias_total", "p_opciones_juntas"] },
+  leyenda: {
+    rotulo: "Leyenda de colores", soloEn: ["p_diferencias_total", "p_opciones_juntas", "p_puestos"],
+    porGraficador: {
+      p_opciones_juntas: { cuando: (v) => v.color !== "ninguno" }, p_puestos: { cuando: (v) => v.color_puestos !== false },
+    },
+  },
+  titulo_leyenda: {
+    rotulo: "Título de la leyenda", placeholder: "Diferencia con el total, en puntos", soloEn: ["p_diferencias_total", "p_opciones_juntas"], siActivo: "leyenda",
+    textosEn: { p_opciones_juntas: () => ({ rotulo: "Título de la leyenda", placeholder: "Porcentaje" }) },
+    porGraficador: { p_opciones_juntas: { cuando: (v) => v.leyenda !== false && (v.color ?? "porcentaje") === "porcentaje" } },
+  },
+  nota_opciones: {
+    rotulo: "Nota de opciones mostradas", soloEn: ["p_opciones_publico", "p_puestos", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas"],
+  },
+  encabezados: { rotulo: "Títulos de las columnas", soloEn: ["p_opcion_frecuencia"] },
+  titulo_total: { rotulo: "Primera columna", placeholder: "Total", soloEn: ["p_opcion_frecuencia"], siActivo: "encabezados" },
+  titulo_suma: {
+    rotulo: "Segunda columna", placeholder: "Las respuestas que suma", soloEn: ["p_opcion_frecuencia"],
+    cuando: (v) => v.encabezados !== false && Array.isArray(v.suma) && v.suma.length > 0,
+  },
+  rotulo_varios: {
+    rotulo: "Tramo con más de un tipo", placeholder: "Más de un tipo", soloEn: ["p_tipos_respuesta"],
+    cuando: (v) => v.lectura !== "alguna" && v.combinaciones !== true,
+  },
+  rotulo_resto: { rotulo: "Tramo sin tipo", placeholder: "Otras respuestas", soloEn: ["p_tipos_respuesta"], cuando: (v) => v.lectura !== "alguna" },
   // Pregunta filtro y subpregunta (recetario p192–p194): las preguntas y lo que habilita van en su tarjeta.
   grafico_sub: { rotulo: "Gráfico de la subpregunta", soloEn: ["p_filtro_subpregunta"] },
   disposicion: { rotulo: "Disposición", soloEn: ["p_filtro_subpregunta"], cuando: (v) => v.grafico_filtro !== "torta" && v.grafico_filtro !== "dona" },
@@ -621,6 +692,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   // Aprobados el 2026-12-29. Los tres primeros viajan por `overrides` (mandosPorOverrides.ts); `dibujo` es formal y en la
   // lista ordenada se elige en "Forma de dibujo" (DibujoDeBarras.tsx).
   series_en: { rotulo: "Grupos", ayuda: "En columnas, cada grupo tiene su propia columna de barras. Si los grupos juntos no entran en la lámina, salen en columnas.", soloEn: ["p_barras_agrupadas"], cuando: (v) => primerTexto(v.cruces) !== "" },
+  direccion_barras: {
+    rotulo: "Dirección", soloEn: ["p_barras_categoricas"],
+  },
   resaltar_diferencias: {
     rotulo: "Color según la diferencia", ayuda: "El color intenso queda en las respuestas donde los grupos se separan los puntos de la regla del estudio o más, sin prueba estadística. La nota al pie lo indica.",
     soloEn: ["p_barras_agrupadas", "p_barras_categoricas"],
@@ -689,6 +763,7 @@ const CONTROL_POR_TIPO: Partial<Record<ArgMetadata["tipo_input"], ControlDato>> 
   number: "numero",
   choice: "opciones",
   string: "texto",
+  textarea: "texto",
   codigos_list: "codigos",
   base_labels: "nombres_base",
   partes: "partes",
@@ -871,7 +946,7 @@ export function filasAPartes(filas: readonly FilaParte[], arg: string): Record<s
   const partes = filas
     .filter((f, i) => filaCompleta(f) && !fueraDelTope(arg, i))
     .map((f) => ({ rotulo: f.rotulo.trim(), codigos: [...f.codigos], ...f.resto }));
-  return partes.length ? partes : arg === "segmentos_total" ? null : [];
+  return partes.length ? partes : arg === "series" ? [] : null;
 }
 
 /** El aviso discreto de una fila que no se guarda (o `null` si se guarda). */

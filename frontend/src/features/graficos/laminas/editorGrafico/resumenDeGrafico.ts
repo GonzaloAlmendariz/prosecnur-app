@@ -14,7 +14,11 @@ export function resumenDeGrafico(d: DibujoMaqueta | undefined): string | null {
       const barras = d.partes.reduce((n, p) => n + barrasDe(p.dibujo), 0);
       return [de(d.partes.length, "bloque", "bloques"), ...(barras ? [de(barras, "barra", "barras")] : [])].join(", ");
     }
-    case "escala":
+    case "escala": {
+      // El tramo de lo que falta para el 100 % no es una respuesta.
+      const n = d.parcial ? d.categorias.filter((c) => c.leyenda).length : d.categorias.length;
+      return [de(d.filas.length, "barra", "barras"), ...(n ? [respuestas(n)] : [])].join(", ");
+    }
     case "divergente": return `${de(d.filas.length, "barra", "barras")}, ${respuestas(d.categorias.length)}`;
     case "barras": return de(d.filas.length, d.punto ? "fila" : "barra", d.punto ? "filas" : "barras");
     case "torta": return respuestas(d.partes.length);

@@ -34,6 +34,25 @@ export function cortarTexto(t: string, max: number, z: number, peso = 400, famil
   return s ? `${s}…` : "";
 }
 
+const VOCAL = /[aeiouáéíóúü]/i;
+/** Dos consonantes que no se separan: "ecogra-fía", "regis-tro". */
+const JUNTAS = /^(?:[bcdfgpt]r|[bcfgp]l|ch|ll|rr|qu)$/i;
+
+/** Una palabra que no entra en `max` se parte con guion al final de una sílaba; la que entra, o la que no se puede partir, queda igual. */
+export function partirPalabras(t: string, max: number, z: number, peso = 400, familia = "Arial"): string {
+  return t.split(/\s+/).filter(Boolean).map((palabra, k, todas) => {
+    if (medirTexto(palabra, z, peso, familia) <= max) return palabra;
+    // Una palabra corta delante ("y", "de") comparte el renglón con la primera parte.
+    const antes = k > 0 && todas[k - 1].length <= 2 ? `${todas[k - 1]} ` : "";
+    for (let i = palabra.length - 2; i >= 2; i--) {
+      const par = palabra.slice(i, i + 2), sigue = JUNTAS.test(par) ? palabra[i + 2] : palabra[i + 1];
+      const silaba = !VOCAL.test(palabra[i]) && !!sigue && VOCAL.test(sigue) && !JUNTAS.test(palabra.slice(i - 1, i + 1)) && VOCAL.test(palabra.slice(0, i));
+      if (silaba && medirTexto(`${antes}${palabra.slice(0, i)}-`, z, peso, familia) <= max) return `${palabra.slice(0, i)}- ${palabra.slice(i)}`;
+    }
+    return palabra;
+  }).join(" ");
+}
+
 /** Hasta `n` renglones de `max` de ancho; el último se corta. */
 export function renglones(t: string, max: number, z: number, peso = 400, n = 2, familia = "Arial"): string[] {
   const salida: string[] = [];

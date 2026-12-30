@@ -2939,7 +2939,7 @@ reporte_ppt_plan <- function(
     if (!is.null(title)) return(title)
 
     refs <- c(
-      .extract_ref_values(el$var %||% NULL),
+      .extract_ref_values(el$var %||% .gn_pregunta_titulo(el)),
       .extract_ref_values(el$vars %||% NULL)
     )
     refs <- unique(refs[!is.na(refs) & nzchar(trimws(refs))])
@@ -7118,6 +7118,10 @@ reporte_ppt_plan <- function(
         log_rows[[length(log_rows) + 1]] <- tibble::tibble(slide_i = i, slide_type = "text_slide", element = NA_character_, var = NA_character_); next
       }
 
+      if (length(slots$temas)) {   # conclusiones con el tema a la izquierda: lamina_texto_temas.R
+        if (!isTRUE(solo_lista)) doc <- .lam_laminas_temas(doc, slots$temas, title_slide, slide$meta$antetitulo, slots$base, contract$layout, master, presets$base$args$size_titulo_slide, .add_partner_footer_logo)
+        log_rows[[length(log_rows) + 1]] <- tibble::tibble(slide_i = i, slide_type = "text_slide", element = NA_character_, var = NA_character_); next
+      }
       if (!isTRUE(solo_lista)) {
         doc <- .add_slide_strict(doc, contract$layout)
 

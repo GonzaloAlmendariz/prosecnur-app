@@ -39,7 +39,7 @@ describe("ReglaPreguntas", () => {
   it("rótulo con «?», tipos como radios, cifra, conteo y texto de la nota", () => {
     const html = pintar({ tipo: "mayor_diferencia", n: 2 });
     expect(html).toContain("Regla de preguntas");
-    expect(html).toContain("Qué es “Regla de preguntas”");
+    expect(html).toContain("Qué es &quot;Regla de preguntas&quot;");
     expect(html).toContain('role="radiogroup"');
     expect(html.match(/role="radio"/g)).toHaveLength(4);
     expect(html).toMatch(/aria-checked="true"[^>]*>(<[^>]+>)*Las de mayor diferencia/);

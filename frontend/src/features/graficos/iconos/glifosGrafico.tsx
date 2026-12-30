@@ -7,6 +7,7 @@
 
 import { BarrasComparativas, filasDe, filaY, PuntosComparativos } from "./glifoRadarPocos";
 import { GLIFOS_INDICADORES } from "./glifosIndicadores";
+import { GLIFOS_PUBLICO } from "./glifosPublico";
 
 type Tono = "p" | "a" | "e1" | "e2" | "e3" | "e4" | "n" | "v" | "r";
 /**
@@ -169,6 +170,7 @@ function Radar({ cx, cy, r, lados, series, ejes = false }: {
 const ESCALA: readonly Tono[] = ["e1", "e2", "e3", "e4", "n"];
 
 const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
+  ...GLIFOS_PUBLICO,
   ...GLIFOS_INDICADORES,   // F3.4: los graficadores de indicadores (glifosIndicadores.tsx)
   // Columnas de mayor a menor con su cifra encima (recetario p68).
   // Con grupos (maqueta): cada categoría con una columna por grupo y la leyenda arriba.

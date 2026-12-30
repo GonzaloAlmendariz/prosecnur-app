@@ -128,11 +128,34 @@ describe("escena conceptual", () => {
     expect(x(["Agua", "Página web del establecimiento de salud"])).toBeCloseTo(731 * 0.36, 0);
   });
 
+  it("con grupos, el inicio corto pide que entren el nombre del grupo y el rótulo", () => {
+    const x = (tema: string, rotulos: string[]) => Math.min(...escenaConcepto(entrada(normalizarDibujo({ ...(CRUDOS.escala as object), inicio: 0.36, inicio_corto: 0.24, caja: "", suma: "",
+      filas: rotulos.map((rotulo) => ({ rotulo, tema, u: [1, 1, 1], cifras: ["33%", "33%", "33%"], caja: "" })) }))).flatMap((p) => (p.tipo === "datos" ? p.rects.map((r) => r.x) : [])));
+    expect(x("Docentes", ["Mujer", "Hombre"])).toBeCloseTo(731 * 0.24, 0);
+    expect(x("Correo electrónico", ["Instagram del campus", "Boletín semanal"])).toBeCloseTo(731 * 0.36, 0);
+  });
+
   it("las cifras salen con el texto del motor y las filas que no caben se cuentan", () => {
     const p = dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.barras))));
     expect(p).toEqual(expect.arrayContaining(["40%", "37%", "34%", "31%", "28%", "25%", "y 3 opciones más"]));
     expect(p).not.toContain("22%");
     expect(dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.escala))))).toContain("y 2 filas más");
+  });
+
+  it("una barra que no llega al 100 % escribe sus cifras y su total, y el resto no va en la leyenda", () => {
+    const crudo = { forma: "escala", parcial: true, caja: "Lo mencionan", caja2: null, categorias: [{ rotulo: "Grave", color: "#081F5C", leyenda: true }, { rotulo: "", color: "#E1E6EF", leyenda: false }],
+      filas: [{ rotulo: "Ruido", u: [0.4, 0.6], cifras: ["40%", ""], caja: "41%" }, { rotulo: "Agua", u: [0.3, 0.7], cifras: ["30%", ""], caja: "31%" }] };
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo(crudo))))).toEqual(expect.arrayContaining(["40%", "41%", "30%", "31%", "Grave"]));
+    expect(dichos(escenaConcepto(entrada(normalizarDibujo({ ...crudo, parcial: false }))))).not.toContain("40%");
+  });
+
+  it("las filas sin tema van al final sin pisar las del último tema", () => {
+    const fila = (rotulo: string, tema: string | null) => ({ rotulo, tema, u: [0.5, 0.5], cifras: ["", ""], caja: "50%" });
+    const crudo = { forma: "escala", parcial: true, categorias: [{ rotulo: "", color: "#081F5C", leyenda: false }, { rotulo: "", color: "#E1E6EF", leyenda: false }],
+      filas: [fila("Uno", "Tema A"), fila("Dos", "Tema A"), fila("Tres", "Tema B"), fila("Cuatro", "Tema B"), fila("Cinco", ""), fila("Seis", "")] };
+    const y = textos(escenaConcepto(entrada(normalizarDibujo(crudo)))).filter((t) => /^(Uno|Dos|Tres|Cuatro|Cinco|Seis)$/.test(t.texto)).map((t) => t.y);
+    expect(y).toHaveLength(6);
+    for (let i = 1; i < y.length; i++) expect(y[i] - y[i - 1]).toBeGreaterThan(14);
   });
 
   it("la pendiente escribe una vez la cifra que comparten dos preguntas y no pisa sus rótulos", () => {
@@ -300,6 +323,7 @@ describe("textos de la maqueta", () => {
   });
   it("dice por qué no hay cifras, salvo cuando ya se pide la pregunta", () => {
     expect(avisoSinCifras({ forma: "sin_datos" }, false)).toEqual(["Sin respuestas para graficar"]);
+    expect(avisoSinCifras({ forma: "sin_datos" }, false, "Falta X.")).toEqual(["Falta X."]);
     expect(avisoSinCifras({ forma: "error" }, false)).toEqual(["No se pudieron calcular las cifras"]);
     expect(avisoSinCifras({ forma: "sin_datos" }, true)).toEqual([]);
     expect(avisoSinCifras({ forma: "sin_dibujo" }, false)).toEqual([]);
@@ -374,6 +398,32 @@ describe("la llave de la pregunta con filtro", () => {
   it("quiénes responden va bajo la pregunta", () => {
     const t = textos(escenaConcepto({ ...entrada(normalizarDibujo(barras(3)), 350, 267), quienes: "Sólo quienes trabajan" }));
     expect(t.find((x) => x.texto === "Sólo quienes trabajan")!.y).toBeLessThan(60);
+  });
+});
+
+describe("las tablas con casos y leyenda, y la segunda columna de cifras", () => {
+  const leer = (d: unknown) => textos(escenaConcepto(entrada(normalizarDibujo(d), 900, 340))).map((t) => t.texto);
+  const fila = (i: number) => ({ rotulo: `Zona ${i}`, n: `${100 + i}`, cifras: ["+3", "-12"], colores: ["#DCE6F3", "#F3B796"], textos: ["#081F5C", "#081F5C"] });
+  it("la tabla lleva su columna N, sus doce filas y los cortes de la escala", () => {
+    const t = leer({ forma: "calor", columnas: ["A", "B"], casos: "N", leyenda: { titulo: "Diferencia", escala: true, colores: ["#E98A5B", "#5B84B8"], rotulos: ["-10", "0", "+10"] }, filas: Array.from({ length: 12 }, (_, i) => fila(i)) });
+    for (const x of ["N", "100", "111", "Diferencia", "-10", "+10"]) expect(t).toContain(x);
+  });
+  it("la suma de respuestas va en su columna, además del total", () => {
+    const t = leer({ ...(CRUDOS.escala as object), suma: "Satisfechos", filas: [{ ...filaEscala("Biblioteca"), suma: "31%" }, { ...filaEscala("Tutoría"), suma: "12%" }] });
+    for (const x of ["79%", "31%", "12%"]) expect(t).toContain(x);
+  });
+});
+
+describe("los títulos de columna completos", () => {
+  it("una palabra que no entra se parte por sílabas y ninguna se recorta", async () => {
+    const { partirPalabras } = await import("./medirTexto");
+    expect(partirPalabras("Laboratorio", 62, 13, 700)).toBe("Labora- torio");
+    expect(partirPalabras("Ecografía", 50, 13, 700)).toBe("Eco- grafía");
+    expect(partirPalabras("Agua", 60, 13, 700)).toBe("Agua");
+    const columnas = ["Consulta externa", "Farmacia", "Laboratorio", "Vacunación", "Emergencia", "Rayos X y ecografía", "Odontología", "Psicología", "Terapia física", "Control prenatal"];
+    const fila = { rotulo: "Centro de salud Oeste", n: "62", cifras: columnas.map(() => "+3"), colores: [], textos: [] };
+    const t = textos(escenaConcepto(entrada(normalizarDibujo({ forma: "calor", columnas, casos: "N", filas: Array.from({ length: 11 }, () => fila) }), 900, 340))).map((x) => x.texto);
+    expect(t.filter((x) => x.endsWith("…"))).toEqual([]);
   });
 });
 

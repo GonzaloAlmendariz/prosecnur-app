@@ -11,8 +11,8 @@ import type { Slide } from "./graficos";
 
 export type CategoriaEscala = { rotulo: string; color: string; leyenda: boolean };
 /** `id` y `grupoId` ubican la barra en la tabla de variables del editor: la pregunta, o el tema y su público. */
-export type FilaEscala = { id?: string; grupoId?: string | null; n?: number | null; rotulo: string; tema: string | null; total: boolean; u: number[]; cifras: string[]; caja: string | null; caja2: string | null };
-export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null; /** La columna de cifras no es un Top Two Box. */ cajaNeutra?: boolean };
+export type FilaEscala = { id?: string; grupoId?: string | null; n?: number | null; rotulo: string; tema: string | null; total: boolean; u: number[]; cifras: string[]; caja: string | null; caja2: string | null; suma?: string };
+export type DibujoEscala = { forma: "escala"; categorias: CategoriaEscala[]; filas: FilaEscala[]; caja: string | null; caja2: string | null; /** La columna de cifras no es un Top Two Box. */ cajaNeutra?: boolean; /** La barra no llega al 100 % y la caja es su total. */ parcial?: boolean; /** Título de la segunda columna de cifras. */ suma?: string };
 export type DibujoDivergente = {
   forma: "divergente"; categorias: { rotulo: string; color: string; lado: string }[]; ordenNeg: number[]; ordenPos: number[];
   filas: { rotulo: string; u: number[]; neg: string; pos: string }[];
@@ -20,9 +20,11 @@ export type DibujoDivergente = {
 /** `dentro`: la cifra va dentro de su barra si cabe. `aviso`: por qué la lámina no sigue la disposición elegida. */
 type EnBarras = { dentro?: boolean; aviso?: string };
 export type FilaBarra = { rotulo: string; v: number; cifra: string; color: string | null; destacada: boolean };
-export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; filas: FilaBarra[] } & EnBarras;
+export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; /** Columnas elegidas por el analista. */ pedida?: boolean; filas: FilaBarra[] } & EnBarras;
 export type DibujoTorta = { forma: "torta"; hueco: boolean; centro?: { cifra: string; rotulo: string }; partes: { rotulo: string; v: number; cifra: string; color: string }[] };
-export type DibujoCalor = { forma: "calor"; columnas: string[]; /** "N = 640" bajo cada columna. */ casosColumnas?: string[]; /** La columna del final es una diferencia, no una nota mejor. */ neutra?: boolean; caja: string | null; filas: { rotulo: string; cifras: string[]; colores: string[]; textos: string[]; caja: string | null }[] };
+/** Los colores de una tabla: por clave (un rótulo por color) o en una escala con sus cortes (uno más que colores). */
+export type LeyendaCalor = { titulo: string; escala: boolean; colores: string[]; rotulos: string[] };
+export type DibujoCalor = { forma: "calor"; columnas: string[]; caja: string | null; /** Título de la columna de casos. */ casos?: string; /** "N = 640" bajo cada columna. */ casosColumnas?: string[]; /** La columna del final es una diferencia, no una nota mejor. */ neutra?: boolean; leyenda?: LeyendaCalor; filas: { rotulo: string; n?: string; cifras: string[]; colores: string[]; textos: string[]; caja: string | null }[] };
 export type DibujoCuadrantes = {
   forma: "cuadrantes"; puntos: { rotulo: string; x: number; y: number; cuadrante: string }[]; cx: number; cy: number;
   limX: [number, number]; limY: [number, number]; ejeX: string; ejeY: string; corteX: string; corteY: string; linea: string;
@@ -77,6 +79,10 @@ const grupo = (v: unknown): GrupoColor => { const o = obj(v); return { rotulo: t
 const conCasos = (r: Obj): { casos?: string[] } => { const casos = textos(r.casos); return casos.some(Boolean) ? { casos } : {}; };
 const filaCifras = (f: Obj): FilaCifras => ({ rotulo: texto(f.rotulo), v: conHuecos(f.v), cifras: textos(f.cifras), ...(f.tenue === true ? { tenue: true } : {}) });
 const enBarras = (r: Obj): EnBarras => ({ ...(uno(r.dentro) === true ? { dentro: true } : {}), ...(texto(r.aviso) ? { aviso: texto(r.aviso) } : {}) });
+const leyendaCalor = (v: unknown): { leyenda?: LeyendaCalor } => {
+  const o = obj(v), colores = textos(o.colores);
+  return colores.length ? { leyenda: { titulo: texto(o.titulo), escala: uno(o.escala) === true, colores, rotulos: textos(o.rotulos) } } : {};
+};
 const AUSENTE: DibujoAusente = { forma: "sin_dibujo" };
 
 /** Los dibujos cuyas filas son lo que se dibuja: sin ellas no hay nada que mostrar. */
@@ -95,9 +101,9 @@ function normalizarForma(r: Obj): DibujoMaqueta {
   switch (texto(r.forma)) {
     case "escala":
       return conFilas({
-        forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2), ...(uno(r.caja_neutra) === true ? { cajaNeutra: true } : {}),
+        forma: "escala", caja: textoONulo(r.caja), caja2: textoONulo(r.caja2), ...(uno(r.caja_neutra) === true ? { cajaNeutra: true } : {}), ...(r.parcial === true ? { parcial: true } : {}), ...(texto(r.suma) ? { suma: texto(r.suma) } : {}),
         categorias: lista(r.categorias).map(obj).map((c) => ({ rotulo: texto(c.rotulo), color: texto(c.color), leyenda: c.leyenda !== false })),
-        filas: filas.map((f) => ({ id: texto(f.id), grupoId: textoONulo(f.grupo_id), n: numero(f.n), rotulo: texto(f.rotulo), tema: textoONulo(f.tema), total: f.total === true, u: numeros(f.u), cifras: textos(f.cifras), caja: textoONulo(f.caja), caja2: textoONulo(f.caja2) })),
+        filas: filas.map((f) => ({ id: texto(f.id), grupoId: textoONulo(f.grupo_id), n: numero(f.n), rotulo: texto(f.rotulo), tema: textoONulo(f.tema), total: f.total === true, u: numeros(f.u), cifras: textos(f.cifras), caja: textoONulo(f.caja), caja2: textoONulo(f.caja2), ...(texto(f.suma) ? { suma: texto(f.suma) } : {}) })),
       }, filas.length);
     case "divergente":
       return conFilas({
@@ -107,7 +113,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
       }, filas.length);
     case "barras":
       return conFilas({
-        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}), ...enBarras(r),
+        forma: "barras", orientacion: texto(r.orientacion) === "columnas" ? "columnas" : "barras", tope: numero(r.tope) || 1, encabezado: textoONulo(r.encabezado), ...(uno(r.punto) === true ? { punto: true } : {}), ...(uno(r.pedida) === true ? { pedida: true } : {}), ...enBarras(r),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), v: Math.max(0, numero(f.v) ?? 0), cifra: texto(f.cifra), color: textoONulo(f.color), destacada: f.destacada === true })),
       }, filas.length);
     case "torta": {
@@ -117,8 +123,8 @@ function normalizarForma(r: Obj): DibujoMaqueta {
     }
     case "calor":
       return conFilas({
-        forma: "calor", columnas: textos(r.columnas), ...(textos(r.casos_columnas).some(Boolean) ? { casosColumnas: textos(r.casos_columnas) } : {}), ...(uno(r.neutra) === true ? { neutra: true } : {}), caja: textoONulo(r.caja),
-        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), cifras: textos(f.cifras), colores: textos(f.colores), textos: textos(f.textos), caja: textoONulo(f.caja) })),
+        forma: "calor", columnas: textos(r.columnas), ...(textos(r.casos_columnas).some(Boolean) ? { casosColumnas: textos(r.casos_columnas) } : {}), ...(uno(r.neutra) === true ? { neutra: true } : {}), caja: textoONulo(r.caja), ...(texto(r.casos) ? { casos: texto(r.casos) } : {}), ...leyendaCalor(r.leyenda),
+        filas: filas.map((f) => ({ rotulo: texto(f.rotulo), ...(texto(f.n) ? { n: texto(f.n) } : {}), cifras: textos(f.cifras), colores: textos(f.colores), textos: textos(f.textos), caja: textoONulo(f.caja) })),
       }, filas.length);
     case "cuadrantes": {
       const puntos = lista(r.puntos).map(obj).flatMap((p) => {

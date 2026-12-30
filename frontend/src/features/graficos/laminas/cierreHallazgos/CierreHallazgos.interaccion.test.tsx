@@ -56,7 +56,7 @@ describe("CierreHallazgos", () => {
   it("rótulo con «?», tres filas de partida y la frase vacía, sin texto sugerido", () => {
     montar([PANORAMA, cierre([])]);
     expect(host.textContent).toContain("Hallazgos");
-    expect(host.querySelector("[aria-label='Qué es “Hallazgos”']")).toBeTruthy();
+    expect(host.querySelector("[aria-label='Qué es \"Hallazgos\"']")).toBeTruthy();
     const filas = host.querySelectorAll("[role='group'][aria-label^='Hallazgo ']");
     expect(filas).toHaveLength(3);
     const frases = [...host.querySelectorAll("textarea")];

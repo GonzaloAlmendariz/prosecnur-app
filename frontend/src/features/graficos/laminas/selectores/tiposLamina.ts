@@ -33,7 +33,7 @@ export const INTENCIONES: readonly Intencion[] = [
       "p_slide_2_graficos", "p_slide_2_graficos_narrativo", "p_slide_2_graficos_vertical", "p_slide_2_graficos_asimetrico",
       "p_slide_2_graficos_texto_izquierda", "p_slide_2_graficos_texto_derecha",
       "p_slide_3_graficos_fila", "p_slide_3_graficos_2mas1", "p_slide_3_graficos_1mas2", "p_slide_3_graficos_1arriba",
-      "p_slide_3_graficos_poblacion_tira", "p_slide_3_graficos_poblacion_corona", "p_slide_4_graficos",
+      "p_slide_3_graficos_poblacion_tira", "p_slide_3_graficos_poblacion_corona", "p_slide_4_graficos", "p_slide_resumen_publico",
       "p_slide_5_graficos_poblacion", "p_slide_6_graficos_poblacion",
       "p_slide_cifras_y_graficos", "p_slide_3_graficos_poblacion_cifras",
       "p_slide_resumen_diferencias",

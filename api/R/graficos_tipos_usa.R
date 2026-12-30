@@ -64,7 +64,15 @@
   p_sintesis_calor            = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_columnas         = list(pregunta = "escala",       publicos = "uno_o_varios"),
   p_sintesis_puntos           = list(pregunta = "escala",       publicos = "varios"),
-  p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios")   # dos bases, o una con `anterior`
+  p_sintesis_pendiente        = list(pregunta = "escala",       publicos = "uno_o_varios"),   # dos bases, o una con `anterior`
+  p_opciones_publico          = list(pregunta = c("multiple", "opcion_unica"), publicos = "uno_o_varios"),
+  p_opciones_tipo             = list(pregunta = c("multiple", "opcion_unica"), publicos = "uno"),
+  p_tipos_respuesta           = list(pregunta = "multiple",     publicos = "uno_o_varios"),
+  p_opcion_frecuencia         = list(pregunta = "multiple",     publicos = "uno"),
+  p_puestos                   = list(pregunta = c("multiple", "opcion_unica"), publicos = "uno_o_varios"),
+  p_diferencias_total         = list(pregunta = c("multiple", "opcion_unica", "escala"), publicos = "uno"),
+  p_opciones_juntas           = list(pregunta = "multiple",     publicos = "uno"),
+  p_casos_publico             = list(pregunta = "cualquiera",   publicos = "uno_o_varios")
 )
 
 .GRAFICOS_USA_PREGUNTAS <- c("escala", "opcion_unica", "multiple", "orden", "numerica", "abierta", "cualquiera")

@@ -20,6 +20,7 @@
   graficos_3_1mas2 = c("izquierda", "superior_derecha", "inferior_derecha"),
   graficos_3_fila = c("izquierda", "centro", "derecha"),
   graficos_3_1arriba = c("superior", "inferior_izquierda", "inferior_derecha"),
+  resumen_publico = c("superior", "inferior_izquierda", "inferior_centro", "inferior_derecha"),   # lamina_resumen_publico.R
   graficos_2_vertical = c("superior", "inferior"),
   graficos_2_asimetrico = c("principal", "apoyo"),
   poblacion_3_tira = c("superior", "medio", "inferior"),
