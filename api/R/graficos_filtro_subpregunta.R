@@ -187,6 +187,8 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
           else if (identical(gf, "torta")) p_pie(var = el$filtro, filtros = el$filtros, overrides = ov)
           else if (identical(gf, "dona")) p_donut(var = el$filtro, filtros = el$filtros, overrides = ov)
           else p_barras_agrupadas(var = el$filtro, filtros = el$filtros, overrides = ov)
+  presets <- dynGet("presets", ifnotfound = NULL)
+  el_f <- .fsub_tope(.fsub_orden(el_f, ctx_f, presets), presets, niveles$label, .fsub_enunciado(ctx_f))
   # La respuesta que habilita conserva su barra aunque el gráfico agrupe las menos frecuentes en "Otros": de ella sale la llave.
   if (identical(el_f$.element_type, "barras_agrupadas")) {
     el_f$overrides <- utils::modifyList(el_f$overrides %||% list(), list(opciones_visibles = unique(c(el$habilita, el$habilita2, niveles$label[niveles$code %in% codigos]))))
@@ -214,8 +216,35 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     f2 <- el$filtros[setdiff(names(el$filtros), names(el$dependiente2$filtros))] %||% list(); f2[[ctx_f$var]] <- codigos2
     el_s2 <- el$dependiente2; if (!otra_base(el_s2)) el_s2$filtros <- utils::modifyList(el_s2$filtros %||% list(), f2)
   }
+  el_s <- .fsub_orden(el_s, ctx_s, presets)
   list(el_f = el_f, el_s = el_s, el_s2 = el_s2, ctx_f = ctx_f, ctx_s = ctx_s, niveles = niveles, codigos = codigos, codigos2 = codigos2,
        gf = gf, ov = ov, resolver = resolver)
+}
+
+#' Las barras de la lámina, en el orden de las demás del informe (`.goc_traducir`)
+#'
+#' El plan ordena los gráficos que van solos en su lugar; los dos de esta lámina se arman aquí y salían en el orden del
+#' formulario (DCI, lámina 18, 2026-12-30: antes los ordenaba, de paso, la agrupación en "Otros").
+#' @param ctx La pregunta resuelta. @param presets Los ajustes del informe.
+#' @keywords internal
+.fsub_orden <- function(el, ctx, presets = NULL) {
+  if (!(el$.element_type %||% "") %in% c("barras_agrupadas", "barras_categoricas")) return(el)
+  tryCatch(.goc_traducir(el, list(inst = ctx$instrumento, var = ctx$var), presets), error = function(e) el)
+}
+
+#' El filtro va en media lámina: sin un máximo escrito en el gráfico, muestra las respuestas que caben ahí
+#'
+#' Son 16, o menos (hasta 12) si los rótulos largos no entran en sus filas.
+#' @param rotulos Las respuestas de la pregunta. @param enunciado El que va encima: sus líneas le quitan alto a las filas.
+#' @keywords internal
+.fsub_tope <- function(el, presets = NULL, rotulos = character(0), enunciado = "") {
+  if (!identical(el$.element_type, "barras_agrupadas") || !is.null((el$overrides %||% list())$max_categorias)) return(el)
+  informe <- suppressWarnings(as.numeric(((presets %||% list())$barras_agrupadas %||% list())$args$max_categorias)[1])
+  largos <- rotulos[order(-nchar(rotulos))]; alto <- .lam_filtro_sub_alto(list(pregunta_filtro = enunciado))
+  caben <- .LAM_FILTRO_SUB_TOPE
+  while (caben > 12L && is.null(.lam_filtro_sub_filas(list(rotulos = utils::head(largos, caben)), .lam_filtro_sub_col(), alto))) caben <- caben - 1L
+  el$overrides <- utils::modifyList(el$overrides %||% list(), list(max_categorias = min(informe, caben, na.rm = TRUE)))
+  el
 }
 
 .render_filtro_subpregunta <- function(el, preset_args = list()) {
