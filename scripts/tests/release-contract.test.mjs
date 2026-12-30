@@ -356,7 +356,7 @@ test('el workflow separa preview interno de publicación stable y falla cerrado'
   // que un release sin DMG no pase inadvertido en el log.
   assert.match(workflow, /::warning::Release sin los dos DMG de macOS/)
   assert.doesNotMatch(workflow, /artifacts\/mac\/latest-mac\.yml/)
-  assert.match(workflow, /needs: \[contract, precheck, quality, build-windows, build-mac\]/)
+  assert.match(workflow, /needs: \[contract, precheck, quality, build-windows, build-mac, paquete-r\]/)
   assert.match(workflow, /fail_on_unmatched_files:\s*true/)
   // Corte 0.9.6: los builds pasaron y el release murió al subir el payload
   // («Artifact storage quota has been hit»). El payload stable viaja por la
@@ -430,8 +430,11 @@ test('precheck reusa Quality del mismo SHA sin abrir un canal sin gate', () => {
   assert.match(publish, /needs\['build-windows'\]\.result == 'success'/)
   assert.doesNotMatch(publish, /needs\['build-mac'\]\.result == 'success'\n\s*&&/)
   // macOS se espera (esta en needs) pero solo se descarga si construyo bien.
-  assert.match(publish, /needs: \[contract, precheck, quality, build-windows, build-mac\]/)
+  assert.match(publish, /needs: \[contract, precheck, quality, build-windows, build-mac, paquete-r\]/)
   assert.match(publish, /if: needs\['build-mac'\]\.result == 'success'/)
+  // El paquete de R tampoco bloquea: se adjunta solo si su job terminó bien (ADR 0173).
+  assert.doesNotMatch(publish, /&& needs\['paquete-r'\]/)
+  assert.match(publish, /if: needs\['paquete-r'\]\.result == 'success'/)
   // La garantia de Windows no se afloja: sus tres archivos se exigen con
   // `test -s`, y la lista compuesta conserva fail_on_unmatched_files en true.
   for (const asset of [

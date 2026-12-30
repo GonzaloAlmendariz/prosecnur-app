@@ -448,9 +448,44 @@ jobs:
           path: |
             dist.nosync/mac-builder-output/*.dmg
 
+  # Paquete de R (ADR 0173), generado desde el motor del mismo commit. No bloquea
+  # el release. Su comprobación completa corre en paquete-r.yml.
+  paquete-r:
+    name: Build R package
+    needs: [contract, precheck]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
+        with:
+          r-version: '4.5.1'
+          use-public-rspm: true
+
+      - name: Build the package
+        shell: bash
+        run: |
+          set -euo pipefail
+          Rscript -e 'install.packages("openxlsx")'
+          Rscript packaging/paquete-r/generar.R build/paquete-r/prosecnur
+          mkdir -p artifacts/paquete-r
+          cd artifacts/paquete-r
+          R CMD build ../../build/paquete-r/prosecnur
+
+      - name: Save the package
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          key: stable-paquete-r-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            artifacts/paquete-r
+
   publish:
     name: Publish stable GitHub Release
-    needs: [contract, precheck, quality, build-windows, build-mac]
+    needs: [contract, precheck, quality, build-windows, build-mac, paquete-r]
     # `always()` es obligatorio porque `quality` puede quedar SKIPPED cuando
     # precheck reusa un verde previo, y un `needs` saltado saltaria tambien a
     # este job. La condicion no se relaja por eso: cada dependencia bloqueante se
@@ -515,6 +550,15 @@ jobs:
           done
           for dmg in dist.nosync/mac-builder-output/*.dmg; do mv "$dmg" artifacts/mac/; done
 
+      # Igual que el DMG: el paquete de R se adjunta si su job terminó bien.
+      - name: Download R package (best-effort)
+        if: needs['paquete-r'].result == 'success'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          key: stable-paquete-r-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            artifacts/paquete-r
+
       - name: Verify publication payload
         shell: bash
         run: |
@@ -536,6 +580,11 @@ jobs:
             echo "::warning::Release sin los dos DMG de macOS (${#dmgs[@]} presentes). Se publica solo Windows."
           fi
 
+          paquetes=(artifacts/paquete-r/prosecnur_*.tar.gz)
+          if [ "${#paquetes[@]}" -ne 1 ]; then
+            echo "::warning::Release sin el paquete de R."
+          fi
+
       # La lista se compone aqui para conservar `fail_on_unmatched_files: true`
       # sin volver obligatorio el DMG: los tres archivos de Windows se listan
       # siempre, y los de macOS solo si existen. Con la bandera en `false` un
@@ -553,6 +602,7 @@ jobs:
             echo "artifacts/windows/Prosecnur-Windows-self-contained.zip"
             echo "artifacts/windows/latest.yml"
             for dmg in artifacts/mac/*.dmg; do echo "$dmg"; done
+            for paquete in artifacts/paquete-r/prosecnur_*.tar.gz; do echo "$paquete"; done
             echo "PROSECNUR_EOF"
           } >> "$GITHUB_OUTPUT"
 

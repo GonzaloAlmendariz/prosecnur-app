@@ -1,0 +1,77 @@
+name: Paquete de R
+
+# El paquete `prosecnur` se genera desde el motor (ADR 0173). Un cambio del motor
+# puede romperlo sin que ninguna prueba de la app lo note, así que aquí se
+# genera, se instala y se comprueba en los tres sistemas.
+on:
+  pull_request:
+    paths:
+      - 'api/R/**'
+      - 'api/DESCRIPTION'
+      - 'packaging/paquete-r/**'
+      - '.github/workflows/paquete-r.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'api/R/**'
+      - 'api/DESCRIPTION'
+      - 'packaging/paquete-r/**'
+      - '.github/workflows/paquete-r.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paquete-r-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comprobar:
+    name: ${{ matrix.sistema }}
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-24.04, windows-2025, macos-26]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2
+        with:
+          r-version: '4.5.1'
+          use-public-rspm: true
+
+      # El generador solo usa R y openxlsx, para los datos del ejemplo. El resto
+      # se lee del DESCRIPTION que escribe, igual que hará quien lo instale.
+      - name: Generar el paquete
+        shell: bash
+        run: |
+          Rscript -e 'install.packages("openxlsx")'
+          Rscript packaging/paquete-r/generar.R build/paquete-r/prosecnur
+
+      - name: Instalar sus dependencias
+        shell: bash
+        run: |
+          Rscript -e 'd <- read.dcf("build/paquete-r/prosecnur/DESCRIPTION", c("Imports", "Suggests")); p <- trimws(sub("[(].*", "", unlist(strsplit(d, ",")))); p <- setdiff(p, rownames(installed.packages())); if (length(p)) install.packages(p)'
+
+      - name: Comprobar el paquete
+        shell: bash
+        env:
+          _R_CHECK_FORCE_SUGGESTS_: 'false'
+        run: |
+          cd build/paquete-r
+          R CMD build prosecnur
+          R CMD check --no-manual prosecnur_*.tar.gz
+
+      - name: Mostrar lo que falló
+        if: failure()
+        shell: bash
+        run: |
+          cd build/paquete-r/prosecnur.Rcheck
+          tail -n 60 00check.log 00install.out 2>/dev/null || true
+          find . -name '*.Rout.fail' -exec tail -n 120 {} +
