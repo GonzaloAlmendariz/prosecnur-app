@@ -51,13 +51,13 @@ jobs:
       - name: Generar el paquete
         shell: bash
         run: |
-          Rscript -e 'install.packages("openxlsx")'
+          Rscript -e 'install.packages("openxlsx", repos = Sys.getenv("RSPM"))'
           Rscript packaging/paquete-r/generar.R build/paquete-r/prosecnur
 
       - name: Instalar sus dependencias
         shell: bash
         run: |
-          Rscript -e 'd <- read.dcf("build/paquete-r/prosecnur/DESCRIPTION", c("Imports", "Suggests")); p <- trimws(sub("[(].*", "", unlist(strsplit(d, ",")))); p <- setdiff(p, rownames(installed.packages())); if (length(p)) install.packages(p)'
+          Rscript -e 'd <- read.dcf("build/paquete-r/prosecnur/DESCRIPTION", c("Imports", "Suggests")); p <- trimws(sub("[(].*", "", unlist(strsplit(d, ",")))); p <- setdiff(p, rownames(installed.packages())); if (length(p)) install.packages(p, repos = Sys.getenv("RSPM"))'
 
       - name: Comprobar el paquete
         shell: bash
@@ -72,6 +72,6 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          cd build/paquete-r/prosecnur.Rcheck
+          cd build/paquete-r/prosecnur.Rcheck 2>/dev/null || exit 0
           tail -n 60 00check.log 00install.out 2>/dev/null || true
           find . -name '*.Rout.fail' -exec tail -n 120 {} +

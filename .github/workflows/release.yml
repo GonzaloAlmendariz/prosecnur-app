@@ -470,7 +470,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          Rscript -e 'install.packages("openxlsx")'
+          Rscript -e 'install.packages("openxlsx", repos = Sys.getenv("RSPM"))'
           Rscript packaging/paquete-r/generar.R build/paquete-r/prosecnur
           mkdir -p artifacts/paquete-r
           cd artifacts/paquete-r
