@@ -89,7 +89,7 @@
   for (pt in C("rotulo_pt")) for (frac in C("columna")) {
     w <- min((fin - ml) * frac, max(1, .lam_ancho_tinta(todo$rotulos, pt) + 0.3))
     if (all(vapply(todo$rotulos, .lam_alto_txt, 0, w = w, size = pt) - 0.1 <= fila * 0.96)) {
-      xb <- ml + w + 0.1
+      xb <- .lam_inicio_eje(ml + w + 0.1, fin - w_casos - w_cifra, rotulos = todo$rotulos, pt = pt); w <- xb - ml - 0.1
       return(list(ml = ml, w = w, pt = pt, xb = xb, wb = fin - w_casos - w_cifra - xb, w_cifra = w_cifra, w_casos = w_casos, fin = fin, casos = casos,
                   y0 = y0, fila = fila, g = min(C("barra_max"), fila * C("barra_frac"))))
     }

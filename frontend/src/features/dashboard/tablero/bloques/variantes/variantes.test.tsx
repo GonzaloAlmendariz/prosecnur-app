@@ -92,7 +92,7 @@ describe("variantes", () => {
     const barras = bloqueDePrueba("barras", {}, { variante: "lollipop" });
     const g = galeriaDeTipos({ bloque: barras, perfil, opciones: 2, conVista: () => true });
     const nombres = g.disponibles.map((o) => o.nombre);
-    expect(nombres.slice(0, 3)).toEqual(["Barras", "Columnas", "Lollipop"]);
+    expect(nombres.slice(0, 3)).toEqual(["Barras", "Columnas", "Líneas y círculos"]);
     expect(g.disponibles.find((o) => o.estado === "elegida")?.variante).toBe("lollipop");
     expect(g.disponibles.find((o) => o.tipo === "barras" && !o.variante)?.estado).toBe("disponible");
     // Las barras divergentes son solo para escalas: con una pregunta de una opción no aparecen.

@@ -240,7 +240,7 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
-  // Ranking con puntos (p72).
+  // Lista ordenada, en barras desde el 2026-12-29.
   // Con «Conservar sólo las primeras» (maqueta) salen menos filas, más holgadas; «Destacar» pinta una en énfasis.
   p_lollipop: (o) => {
     const fines = [136, 114, 98, 80, 64];
@@ -255,8 +255,7 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
           return (
             <g key={i}>
               <Rotulo x={12} y={y - 1.5} w={22} />
-              <Trazo d={`M42 ${y}H${x}`} ancho={1.5} t={t === "r" ? "r" : "a"} />
-              <Punto cx={x} cy={y} r={4} t={t} />
+              <Barra x={42} y={y - 4.5} w={x - 42} h={9} t={t} />
             </g>
           );
         })}
@@ -671,27 +670,22 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
-  // Puntos comparativos: tres públicos sobre la misma guía.
-  p_puntos_comparativos: () => {
-    const filas: ReadonlyArray<readonly [number, number, number]> = [[118, 92, 70], [104, 80, 128], [86, 112, 60], [130, 98, 76]];
-    return (
-      <>
-        {filas.map(([p, a, n], i) => {
-          const y = 18 + i * 18;
-          return (
-            <g key={y}>
-              <Rotulo x={12} y={y - 1.5} w={24} />
-              <Trazo d={`M44 ${y}H146`} ancho={1} t="n" />
-              <Punto cx={n} cy={y} r={3.5} t="n" />
-              <Punto cx={a} cy={y} r={3.5} t="a" />
-              <Punto cx={p} cy={y} r={3.5} t="p" />
-            </g>
-          );
-        })}
-        <Leyenda x={44} y={88} tonos={["p", "a", "n"]} />
-      </>
-    );
-  },
+  // Un porcentaje por grupo: una barra por grupo, en su orden, con la cifra y los casos al lado.
+  p_puntos_comparativos: () => (
+    <>
+      {[70, 92, 58, 80].map((w, i) => {
+        const y = 14 + i * 19;
+        return (
+          <g key={y}>
+            <Rotulo x={12} y={y + 3} w={22} />
+            <Barra x={42} y={y} w={w} h={9} t={i === 1 ? "p" : "a"} />
+            <Valor x={46 + w} y={y + 2.75} />
+          </g>
+        );
+      })}
+      <Eje d="M40 10V88" />
+    </>
+  ),
   // Total y línea por nivel (CCSS 2026): arriba la franja del total partida en sus segmentos; abajo, una línea por serie
   // con un punto por nivel del eje, la primera en el principal. Con `cifras`, un rótulo sobre cada punto de esa línea.
   p_lineas_nivel: (o) => {

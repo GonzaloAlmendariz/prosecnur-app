@@ -53,6 +53,7 @@
   if (.lam_reserva_inferior() > 0) tope <- w * 0.55   # con tarjetas debajo (ADR 0129 §6) el rótulo gana ancho en vez de líneas
   tinta <- if (length(espec$rotulos)) max(.lam_ancho_tinta(espec$rotulos, size, nb)) else 0
   wlab <- min(tope, max(rb$wlab %||% 1.2, tinta + 0.3))
+  if (.lam_inicio_rige(x, w)) wlab <- .lam_inicio_columna(wlab, x, 0.12, rotulos = espec$rotulos, pt = size, bold = nb)$w   # a todo el ancho, uno sobre otro: el inicio común (lamina_inicio.R)
   altos <- vapply(espec$rotulos, function(r) .lam_alto_tinta(r, wlab, size, nb), 0)
   if (ancho && size > min(unlist(.std_comp("perfil", "rotulo_pt")))) altos <- .lam_barras_alto_rotulo(espec$rotulos, wlab, size, nb, "preferido") + 0.08   # dos rótulos partidos no se pegan
   # Los topes del recetario (0.42: la cuadrícula); un rótulo que a 13 pt va en dos líneas («Tiempo parcial por asignaturas

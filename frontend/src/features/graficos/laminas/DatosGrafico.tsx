@@ -120,6 +120,8 @@ import { ajusteALaVista, temaDeCampo, TITULO_TEMA, tituloDelDibujo, type TemaDeA
 import { OpcionesConDibujo, seDibujan } from "./opcionesDibujadas/OpcionesConDibujo";
 import { MaximoCategorias } from "./recorte/MaximoCategorias";
 import { ARGS_RECORTE } from "./recorte/modeloRecorte";
+import { DibujoDeBarras } from "./tarjetaGrafico/DibujoDeBarras";
+import { llevaFormaDeDibujo } from "./tarjetaGrafico/formaDeDibujo";
 import { GruposDelCruce } from "./cruce/GruposDelCruce";
 import { ARGS_CRUCE } from "./cruce/modeloGrupos";
 import { baseDeLaPregunta, cruceEnOtraBase, patchFijarBaseCruce, textoCruceEnOtraBase, type VariableDeBase } from "./cruce/baseDelCruce";
@@ -404,6 +406,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
       {/* Forma: lo que cuenta y lo que se le suma (Agregados). La forma elegida encabeza el panel. */}
       <GrupoFijo seccion="forma">
         <Tarjeta titulo={tituloDelDibujo(valor.graficador)} tema="dibujo">
+        {llevaFormaDeDibujo(valor.graficador) && <DibujoDeBarras slideId={slideId} slot={slot} valor={valor} />}
         {delTema("dibujo")}
         {campos.some(deLados) && <LadosEscala id={`${slideId}-${slot}-lados`} graficador={valor.graficador} scope={scope} args={args} onCambio={set} respaldo={campos.filter(deLados).map(filaDe)} />}
         </Tarjeta>

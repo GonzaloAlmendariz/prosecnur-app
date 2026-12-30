@@ -1,5 +1,5 @@
 // La maqueta conceptual: cifras del motor tal cual, letra de 13 px o más, hasta seis filas y nada fuera de su ranura.
-import { avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./textosMaqueta";
+import { avisoDeDisposicion, avisoSinCifras, lineaDelGrafico, subtituloDeLamina } from "./textosMaqueta";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { normalizarCifrasMaqueta, normalizarDibujo, type DibujoEscala, type DibujoMaqueta } from "../../../../../api/graficosMaqueta";
@@ -88,6 +88,45 @@ describe("escena conceptual", () => {
       }
     });
   }
+
+  it("en columnas, cada grupo lleva su franja, sus casos y su cifra dentro de la barra", () => {
+    const d = normalizarDibujo({ forma: "paneles", columnas: ["Mujer", "Hombre"], colores: ["#081F5C", "#8E9BBE"], casos: ["N = 384", "N = 236"], dentro: true, aviso: "Sale en columnas: 2 grupos y 9 respuestas no entran juntos",
+      filas: [{ rotulo: "Farmacia", v: [0.64, 0.6], cifras: ["64%", "60%"] }, { rotulo: "Emergencia", v: [0.3, 0], cifras: ["30%", "0%"], tenue: true }] });
+    const p = escenaConcepto(entrada(d)), t = textos(p);
+    expect(t.map((x) => x.texto)).toEqual(expect.arrayContaining(["N = 384", "N = 236", "0%"]));
+    const [blanca, azul] = ["64%", "60%"].map((c) => t.find((x) => x.texto === c));
+    expect(blanca?.ancla).toBe("end"); expect(azul?.ancla).toBe("end");
+    expect(blanca?.color).not.toBe(azul?.color);   // sobre el azul grisáceo la blanca no se lee
+    expect(avisoDeDisposicion(d).join()).toContain("no entran juntos");
+  });
+
+  it("una lista única a toda la lámina muestra las diez respuestas, como el PPT, y cuenta las que no entran en una baja", () => {
+    const d = normalizarDibujo({ forma: "paneles", columnas: ["Mujer", "Hombre"], colores: ["#081F5C", "#8E9BBE"], casos: ["N = 384", "N = 236"], dentro: true,
+      filas: Array.from({ length: 10 }, (_, i) => ({ rotulo: `Servicio ${i + 1}`, v: [0.6, 0.4], cifras: ["60%", "40%"] })) });
+    const t = dichos(escenaConcepto(entrada(d)));
+    expect(t).toContain("Servicio 10"); expect(t.join()).not.toContain("más");
+    expect(dichos(escenaConcepto(entrada(d, 731, 150))).join()).toMatch(/y \d opciones más/);
+  });
+
+  it("los casos bajan de línea cuando no entran junto al nombre", () => {
+    const d = normalizarDibujo({ forma: "paneles", columnas: ["18 a 29 años", "30 a 44 años", "45 a 59 años", "60 años o más"], colores, casos: ["N = 113", "N = 173", "N = 171", "N = 163"], dentro: true,
+      filas: [{ rotulo: "Farmacia", v: [0.6, 0.6, 0.6, 0.6], cifras: ["60%", "60%", "60%", "60%"] }] });
+    const t = textos(escenaConcepto(entrada(d, 480, 267))), y = (s: string) => t.find((x) => x.texto === s)?.y ?? 0;
+    expect(y("N = 113")).toBeGreaterThan(y("18 a 29 años") + 10);
+  });
+
+  it("las barras empiezan en el inicio común aunque sus rótulos sean cortos", () => {
+    const corto = { forma: "barras", orientacion: "barras", tope: 1, inicio: 0.36, filas: ["Sí", "No"].map((rotulo) => ({ rotulo, v: 0.5, cifra: "50%", color: null })) };
+    const x = escenaConcepto(entrada(normalizarDibujo(corto))).flatMap((p) => (p.tipo === "datos" ? p.rects.map((r) => r.x) : []));
+    expect(Math.min(...x)).toBeCloseTo(731 * 0.36, 0);
+  });
+
+  it("con todos los rótulos cortos empiezan en el inicio corto; uno largo las devuelve al común", () => {
+    const x = (rotulos: string[]) => Math.min(...escenaConcepto(entrada(normalizarDibujo({ forma: "barras", orientacion: "barras", tope: 1, inicio: 0.36, inicio_corto: 0.24,
+      filas: rotulos.map((rotulo) => ({ rotulo, v: 0.5, cifra: "50%", color: null })) }))).flatMap((p) => (p.tipo === "datos" ? p.rects.map((r) => r.x) : [])));
+    expect(x(["Agua", "Grupos de WhatsApp"])).toBeCloseTo(731 * 0.24, 0);
+    expect(x(["Agua", "Página web del establecimiento de salud"])).toBeCloseTo(731 * 0.36, 0);
+  });
 
   it("las cifras salen con el texto del motor y las filas que no caben se cuentan", () => {
     const p = dichos(escenaConcepto(entrada(normalizarDibujo(CRUDOS.barras))));

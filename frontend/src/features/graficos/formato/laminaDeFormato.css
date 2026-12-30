@@ -99,10 +99,6 @@
   white-space: nowrap;
 }
 
-.pulso-lm-base.is-corta {
-  font-weight: 700;
-}
-
 .pulso-lm-base.is-abajo-izq {
   left: 3.2cqw;
   bottom: 1.8cqw;

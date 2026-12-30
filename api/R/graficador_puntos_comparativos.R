@@ -361,6 +361,7 @@
 #' @param var_grupo Columna con la etiqueta del grupo.
 #' @param var_valor Columna con el porcentaje (escala 0--100).
 #' @param var_n Columna con el numero crudo de casos validos.
+#' @param dibujo `barras` (de fábrica, Gonzalo, 2026-12-29) o `puntos`.
 #' @family graficador
 #' @export
 graficar_puntos_comparativos <- function(
@@ -368,6 +369,8 @@ graficar_puntos_comparativos <- function(
     var_grupo = "grupo",
     var_valor = "porcentaje",
     var_n = "n",
+    dibujo = c("barras", "puntos"),
+    encabezado_barras = NULL, mostrar_encabezado_barras = TRUE,   # el encabezado sobre las barras de la lámina (.lam_lista_encabezado)
     titulo = NULL,
     subtitulo = NULL,
     nota_pie = NULL,
@@ -389,6 +392,7 @@ graficar_puntos_comparativos <- function(
     textos_negrita = NULL,
     font_family = "Arial"
 ) {
+  dibujo <- match.arg(dibujo)
   if (!is.data.frame(data) || !nrow(data)) {
     stop("`data` debe ser un data frame con al menos dos grupos.", call. = FALSE)
   }
@@ -435,7 +439,7 @@ graficar_puntos_comparativos <- function(
   face <- .graficos_face_de(textos_negrita)
 
   g <- ggplot2::ggplot(df, ggplot2::aes(x = .data$.valor, y = .data$.grupo)) +
-    ggplot2::geom_point(colour = color_punto, size = size_punto) +
+    (if (identical(dibujo, "barras")) ggplot2::geom_col(fill = color_punto, width = 0.62) else ggplot2::geom_point(colour = color_punto, size = size_punto)) +
     ggplot2::geom_text(
       ggplot2::aes(label = .data$.etiqueta, hjust = .data$.hjust),
       colour = color_etiqueta,
@@ -485,7 +489,7 @@ graficar_puntos_comparativos <- function(
       plot.margin = ggplot2::margin(10, 48, 8, 12)
     )
   # G11 (Gonzalo, 2026-10-13: «aún hay gráficos sin motor, como el de puntos comparativos»): la especificación del ranking
-  # con puntos del recetario (lámina 72, forma «lollipop»), para que la lámina salga con piezas editables. Un punto por
+  # del recetario (lámina 72), en barras o con puntos, para que la lámina salga con piezas editables. Una marca por
   # grupo en el orden dado; un grupo en 0 % se conserva.
   attr(g, "pulso_espec") <- tryCatch({
     # G11: cada público dice su n, como en la imagen; sin él, la nota define una «n» que no se ve. Va con el nombre y no
@@ -496,8 +500,7 @@ graficar_puntos_comparativos <- function(
     # La lámina y el Word escriben el nombre solo y los casos en letra secundaria (lamina_rotulo_casos.R).
     e$nombres <- as.character(df$.grupo); e$n_rotulo <- df$.n
     e$nota <- nota_pie
-    e$forma <- "lollipop"
-    e
+    .espec_lista_dibujo(e, dibujo)
   }, error = function(e) NULL)
   g
 }

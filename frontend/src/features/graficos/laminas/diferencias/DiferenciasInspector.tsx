@@ -5,6 +5,7 @@
 // Seis estados, cada uno con `data-estado` legible: con marcas · sin cruce (vacío) · calculando · ninguna diferencia ·
 // abstención · error. Apagado es el séptimo, sin pedir nada. La marca de readiness sólo vale `false` mientras calcula.
 
+import { AyudaGlobo } from "../AyudaGlobo";
 import { useId } from "react";
 import { AlertTriangle, Copy, RotateCcw, Scale } from "../../../../vendor/lucide-react";
 import { REGLA_DIFERENCIAS_POR_DEFECTO, type ReglaDiferencias, type ResultadoDiferencias } from "../../../../api/graficosDiferencias";
@@ -123,7 +124,10 @@ export function DiferenciasInspectorVista(props: VistaProps) {
       data-qa-geometry-contract="intrinsic"
     >
       <div className="pulso-f6-dato" data-qa-geometry-member="">
-        <span className="pulso-f6-dato-rotulo" id={`${id}-rotulo`}>Marcas de diferencias</span>
+        <span className="pulso-f6-dato-rotulo" id={`${id}-rotulo`}>
+          Marcas de diferencias
+          <AyudaGlobo rotulo="Marcas de diferencias" detalle="Una letra junto a la cifra cuando la prueba estadística de la regla del estudio encuentra una diferencia entre grupos." />
+        </span>
         <Switch checked={encendido} ariaLabel="Marcar diferencias entre grupos en este gráfico" onToggle={() => onAlternar(!encendido)} />
       </div>
       <div className="pulso-sig-cuerpo" data-qa-geometry-member="" aria-live="polite" aria-busy={estado === "calculando"}>

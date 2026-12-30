@@ -5302,7 +5302,7 @@ reporte_ppt_plan <- function(
         etiquetas_series[[pct_col]] <- group_labels[[j]]
         cols_n[[pct_col]] <- n_col
         group_totals[[pct_col]] <- group_total; group_totals_casos[[pct_col]] <- group_base$n_casos
-      }
+      }; attr(df_long, "casos_serie") <- group_totals_casos   # contados en la base, sin despejarlos de una proporción ponderada
 
       if (!length(etiquetas_series)) return(.blank_canvas(preset_args, overrides))
       series_keys <- .graficos_norm_text_key(unname(etiquetas_series))

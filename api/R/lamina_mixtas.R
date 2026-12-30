@@ -191,6 +191,7 @@
     nb <- .std_negrita_forzada("categorias")   # O8a: con «todas en negrita» el rótulo se mide con su negrita
     size <- if (max(.lam_ancho_tinta(espec$rotulos, .std_pt("rotulo_categoria"), nb)) + 0.3 > tope) 11 else .std_pt("rotulo_categoria")
     wlab <- min(tope, max(rb$wlab %||% 1.2, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))
+    if (.lam_inicio_rige(x, w)) wlab <- .lam_inicio_columna(wlab, x, 0.12, rotulos = espec$rotulos, pt = size, bold = nb)$w   # a todo el ancho, uno sobre otro: el inicio común
     # Alto con la tinta medida: la estimación por carácter partía en dos «Secretario(a) académico(a)», que en la
     # lámina 193 del recetario cabe en una línea, y mandaba la cuadrícula entera a la ruta anterior.
     # Lo que debe caber en la fila es la tinta del rótulo (el cuadro menos sus 0.1 in de márgenes internos, que
@@ -292,7 +293,8 @@
                           cols = d$colores))   # ADR 0097: la paleta del usuario de la escala o la categórica
   }
   if (identical(geo$tipo, "barras")) {
-    return(.lam_barras_h(lz, espec, geo$x, geo$y0, geo$w, wlab = geo$wlab, g = geo$g, fila = geo$fila, size = geo$size))
+    return(.lam_barras_h(lz, espec, geo$x, geo$y0, geo$w, wlab = geo$wlab, g = geo$g, fila = geo$fila, size = geo$size,
+                         niveles = if (!is.null(p <- .lam_niveles_de(espec))) .lam_niveles_en(p, geo$wlab, geo$fila, geo$size)))
   }
   if (identical(geo$tipo, "circular")) return(.lam_panel_circular(lz, espec, geo))
   if (identical(geo$tipo, "columnas")) {
@@ -323,6 +325,7 @@
 .lam_laminas_mixta <- function(doc, especs, tipo, preguntas, publicos = NULL, titulo, ante = NULL, base = NULL, folio = NULL,
                                sub = NULL, layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc,
                                respaldo = NULL) {
+  corto <- .lam_inicio_corto_comun(especs); on.exit(options(corto), add = TRUE)   # uno sobre otro, los dos empiezan igual (lamina_inicio.R)
   force(folio)
   geo <- .lam_mixta_geo(tipo)
   if (is.null(geo)) return(NULL)   # disposición sin geometría del recetario: quien llama sigue con la ruta anterior
@@ -483,6 +486,7 @@
 #' Qué paneles caben en piezas nativas (el resto va con su gráfico de respaldo)
 #' @keywords internal
 .lam_mixta_caben <- function(especs, geo, els = NULL, titulo_de_var = NULL, enc = NULL, titulo = NULL, sub = NULL) {
+  corto <- .lam_inicio_corto_comun(especs); on.exit(options(corto), add = TRUE)   # uno sobre otro, los dos empiezan igual (lamina_inicio.R)
   # `enc`: los encabezados que la lámina dibujará (sin el público que G9/D3 quitan); sin ellos, los de cada gráfico.
   enc <- enc %||% .lam_mixta_encabezados(lapply(especs, function(e) e %||% list(tipo = "respaldo")), els, titulo_de_var, c(titulo, sub))
   compartida <- .lam_mixta_compartida(lapply(especs, function(e) e %||% list(tipo = "respaldo")), geo$paneles)
@@ -514,7 +518,7 @@
       (if (is.character(slots$footer)) texto(slots$footer))
   especs <- lapply(seq_along(rendered), function(k) {
     e <- .lam_espec_de(rendered[[k]])
-    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     # P2: la cifra que sale de un indicador numérico dice qué mide (el título del gráfico o su pregunta), no «Media».
     if (.lam_es_cifra(e) && isTRUE(e$item$desde_numerico)) {
       q <- .lam_mixta_encabezados(list(list(tipo = "numerico")), list(els[[k]]), titulo_de_var)$preguntas[[1]]

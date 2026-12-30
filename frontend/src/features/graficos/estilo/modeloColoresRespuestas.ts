@@ -202,12 +202,21 @@ export function grupoCoincide(g: GrupoRespuestas, consulta: string): boolean {
 
 /** Si el texto sobre un color va claro u oscuro (luminancia relativa, como la que usa el motor para las etiquetas). */
 export function textoSobre(hex: string | undefined): "claro" | "oscuro" {
+  return luzDe(hex) < 0.4 ? "claro" : "oscuro";
+}
+
+/** Cifra dentro de una barra simple: blanca o azul, la que más contrasta, como el PPT (`.lam_cifra_dentro_color`). */
+export function cifraSobreBarra(hex: string | undefined): "claro" | "oscuro" {
+  return luzDe(hex) <= 0.211 ? "claro" : "oscuro";
+}
+
+/** Luminancia relativa de un color; un color que no se puede leer cuenta como claro. */
+function luzDe(hex: string | undefined): number {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
-  if (!m) return "oscuro";
+  if (!m) return 1;
   const n = parseInt(m[1], 16);
   const lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return l < 0.4 ? "claro" : "oscuro";
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
 }
 
 /** G7: lo que la leyenda resumida de una fila deja sin nombrar ("y 3 respuestas más"); la lista completa está al abrirla. */

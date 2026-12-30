@@ -27,7 +27,7 @@ export const COLORES_DE_LA_CASA: ReadonlyArray<MuestraDeColor> = [
 
 /** Colores que se leen como cifra sobre el blanco de la lámina, con el verde del estándar primero (columna Top Two Box). */
 export const COLORES_TOP_TWO_BOX: ReadonlyArray<MuestraDeColor> = [
-  { nombre: "Verde", hex: "#70AD47" },
+  { nombre: "Verde", hex: "#3B7A2A" },
   { nombre: "Azul", hex: "#081F5C" },
   { nombre: "Azul medio", hex: "#4F7FAF" },
   { nombre: "Azul gris", hex: "#5A6480" },

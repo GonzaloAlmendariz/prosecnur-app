@@ -9,13 +9,13 @@ test_that("un título de hasta cuatro líneas va al cuerpo del estándar; uno m�
   pt <- .lam_titulo_pt(medio)
   expect_lt(pt, base)
   expect_gte(pt, LAM_TITULO_PT_MIN)
-  expect_lte(.lam_lineas_tinta(medio, 10.4, pt, TRUE), LAM_TITULO_MAX_LINEAS)
+  expect_lte(.lam_lineas_tinta(medio, .lam_titulo_ancho(), pt, TRUE), LAM_TITULO_MAX_LINEAS)
   # El subtítulo y el gráfico bajan lo que mide el título al cuerpo achicado, no a 24 pt.
   expect_lte(.lam_titulo_lineas(medio), LAM_TITULO_MAX_LINEAS)
   # Uno que ni a 16 pt entra en cuatro líneas queda a 16 pt y entero (no se recorta el texto del analista).
   largo <- paste(rep(frase, 12), collapse = " ")
   expect_equal(.lam_titulo_pt(largo), LAM_TITULO_PT_MIN)
-  expect_lt(.lam_titulo_lineas(largo), .lam_lineas_tinta(largo, 10.4, base, TRUE))
+  expect_lt(.lam_titulo_lineas(largo), .lam_lineas_tinta(largo, .lam_titulo_ancho(), base, TRUE))
 })
 
 test_that("una figura del Word más alta que la página se reduce entera y en proporción", {

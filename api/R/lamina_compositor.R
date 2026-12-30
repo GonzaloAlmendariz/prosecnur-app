@@ -12,7 +12,7 @@
 .lam_titulo <- function(doc, titulo, ante = NULL, sub = NULL, avisar = TRUE, leyenda = NULL) {
   g <- .std_geom; ml0 <- g("margen_izq_borde"); ml <- g("margen_izq"); yt <- g("titulo_y")
   titulo <- .texto_espacio_duro(titulo); sub <- .texto_espacio_duro(sub)   # C6: «38 %» no se parte (texto_espacio_duro.R)
-  if (isTRUE(avisar)) .lam_aviso_titulo(titulo, 10.4)  # K12b: un título de más de dos líneas se avisa (lamina_avisos_lineas.R)
+  if (isTRUE(avisar)) .lam_aviso_titulo(titulo, .lam_titulo_ancho())  # K12b: un título de más de dos líneas se avisa (lamina_avisos_lineas.R)
   lz <- .lam_lienzo()
   # La barra acompaña a un rótulo: una lámina sin título, antetítulo ni subtítulo no la dibuja sola (cierre con hallazgos
   # recién insertado, ADR 0135). El cuadro del título queda vacío y sin relleno: no se ve y la vista previa sigue
@@ -20,13 +20,13 @@
   hay_rotulo <- any(vapply(list(titulo, ante, sub), function(x) any(nzchar(trimws(as.character(x %||% "")))), logical(1)))
   color_ante <- if (!is.null(ante) && .lam_ante_es_subcapitulo(ante)) .std_color("coral") else .std_color("texto_suave")   # G8: subcapítulo sin lámina
   if (length(leyenda)) {   # G4: el antetítulo hace de leyenda (lamina_antetitulo_leyenda.R)
-    .lam_txt_ante_leyenda(lz, ante, leyenda, ml, yt - 0.17, 10.4, 0.26, .std_pt("antetitulo"), color_ante)
+    .lam_txt_ante_leyenda(lz, ante, leyenda, ml, yt - 0.17, .lam_titulo_ancho(), 0.26, .std_pt("antetitulo"), color_ante)
   } else if (!is.null(ante) && nzchar(ante)) {
     .lam_txt(lz, toupper(ante), ml, yt - 0.17, 9, 0.26, .std_pt("antetitulo"), color_ante, bold = TRUE,
              nombre = "Antetitulo lamina")
   }
   tpt <- .lam_titulo_pt(titulo)   # más de cuatro líneas: achica hasta 16 pt (lamina_titulo_largo.R)
-  n_lin <- max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), 10.4, tpt, TRUE))
+  n_lin <- max(1L, .lam_lineas_tinta(trimws(as.character(titulo %||% "")[1]), .lam_titulo_ancho(), tpt, TRUE))
   # Ítem 16 de la ronda 2 de CCSS (decisión de Gonzalo, 2026-12-03): un título de dos líneas sube unos 10 pt
   # (`titulo_sube_dos_lineas`, la revisora lo subió entre 3 y 14 pt). Con antetítulo no sube: lo pisaría.
   sin_ante <- !length(leyenda) && !(!is.null(ante) && nzchar(ante))
@@ -36,17 +36,17 @@
     alto_barra <- max(if (is.null(sub)) 0.72 else 0.98 + aire_sub, if (n_lin >= 3L) 0.23 + n_lin * tpt * 1.2 / 72 else 0)
     .lam_caja(lz, ml0, yt - 0.12, 0.05, alto_barra, .std_color("azul"), nombre = "titulo:barra")
   }
-  .lam_txt(lz, titulo, ml, yt + 0.06 - sube, 10.4, 0.5, tpt, .lam_titulo_color(), bold = TRUE, nombre = "Titulo lamina")   # lamina_titulo_color.R
+  .lam_txt(lz, titulo, ml, yt + 0.06 - sube, .lam_titulo_ancho(), 0.5, tpt, .lam_titulo_color(), bold = TRUE, nombre = "Titulo lamina")   # lamina_titulo_color.R
   # P8: un título de dos o más líneas empuja el subtítulo lo que miden las líneas de más (lamina_titulo_alto.R).
   baja <- (n_lin - 1L) * tpt * 1.2 / 72
-  if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja + aire_sub, 10.4, 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
+  if (!is.null(sub) && nzchar(sub)) .lam_txt(lz, sub, ml, yt + 0.55 + baja + aire_sub, .lam_titulo_ancho(), 0.4, .std_pt("subtitulo"), .std_color("azul"), nombre = "Subtitulo lamina")   # 18 pt azul, como Conta
   .lam_agrupar(doc, lz, nombre = "prosecnur:titulo")
 }
 
 #' Pie de la lámina: base en peso normal y folio a la derecha
 #' @keywords internal
 .lam_pie <- function(doc, base, folio) {
-  g <- .std_geom; lz <- .lam_lienzo()
+  g <- .std_geom; lz <- .lam_lienzo(); fin_base <- .std_comp("pie", "base_x")
   # La vista previa arma un mini-plan de una lámina y la corre a su lugar en el plan (K2, graficos_preview_lamina.R).
   desplazo <- getOption("prosecnur.lam_folio_desplazo", 0L)
   if (!is.null(folio) && desplazo != 0L) folio <- folio + desplazo
@@ -55,11 +55,16 @@
   if (!is.null(base) && nzchar(base) && is.numeric(der) && der > 0) {
     .lam_base_derecha_dibujar(lz, base, der)
   } else if (!is.null(base) && nzchar(base)) {
-    cj <- .lam_pie_caja(base, bold = isTRUE(.std_comp("pie", "base_negrita")))   # más de dos líneas: sube sin salirse (lamina_pie_largo.R)
-    .lam_txt(lz, base, .std_comp("pie", "base_x"), cj$y, 10.5, cj$h, cj$size, .std_color("azul"), bold = isTRUE(.std_comp("pie", "base_negrita")), nombre = "Base lamina")   # ítem 24: como Conta (composicion.pie del estándar)
+    negrita <- isTRUE(.std_comp("pie", "base_negrita")); x_b <- .std_comp("pie", "base_x"); w_b <- .std_comp("pie", "base_ancho")
+    cj <- .lam_pie_caja(base, bold = negrita, w = w_b)   # más de dos líneas: sube sin salirse (lamina_pie_largo.R)
+    .lam_txt(lz, base, x_b, cj$y, w_b, cj$h, cj$size, .lam_secundario()$color, bold = negrita, nombre = "Base lamina")   # texto secundario (lamina_inicio.R)
+    fin_base <- x_b + min(w_b, .lam_ancho_tinta(base, cj$size, negrita) + 0.1)
   }
-  if (!is.null(folio)) .lam_txt(lz, as.character(folio), .std_valor("ppt", "geometria", "ancho") - .std_valor("ppt", "geometria", "margen_der") - 0.6, .std_comp("pie", "base_y"), 0.6, 0.3, .std_pt("base"),   # en la línea de «Base:»; folio crudo: un panel a la derecha (tarjetas) no lo corre
-                                .std_color("texto_suave"), align = "right", nombre = "Folio lamina")
+  if (!is.null(folio)) {   # en la línea de «Base:»; folio crudo: un panel a la derecha (tarjetas) no lo corre
+    s <- .lam_secundario(); x_fin <- .std_valor("ppt", "geometria", "ancho") - .std_valor("ppt", "geometria", "margen_der")
+    .lam_txt(lz, as.character(folio), x_fin - 0.6, .std_comp("pie", "base_y"), 0.6, 0.3, s$pt, s$color, align = "right", nombre = "Folio lamina")
+    .lam_capitulo_dibujar(lz, x_fin - 0.1 - .lam_ancho_tinta(as.character(folio), s$pt), fin_base)   # opcional (lamina_pie_capitulo.R)
+  }
   .lam_agrupar(doc, lz, nombre = "prosecnur:pie")
 }
 
@@ -201,7 +206,7 @@
     # Se decide con la cabecera que tendrá al dibujarse (título de dos líneas con subtítulo), como `.lam_slide_1_nativa`.
     op_cab <- options(prosecnur.lam_desplazo_cabecera = .lam_cabecera_desplazo(.lam_texto_plano((slide$slots %||% list())$title %||% slide$title), .lam_texto_plano((slide$slots %||% list())$subtitle))); on.exit(options(op_cab), add = TRUE)
     return(.lam_dicotomia_cabe(espec, .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")) ||
-             !is.na(.lam_categorica_forma(espec)))
+             !is.na(.lam_categorica_forma(espec)) || length(.lam_lista_partes(espec)) > 1L)
   }
   if (!identical(espec$tipo, "escala") || NROW(espec$filas) < 1L) return(FALSE)
   if (identical((slide$meta %||% list())$motor_nativo, FALSE)) return(FALSE)
@@ -413,7 +418,7 @@
     # La nota del recorte («Se muestran 5 de 12 categorías.») va siempre en el pie, junto a la base.
     return(.lam_laminas_lollipop(doc, espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                                  base = paste(c(texto(base), texto(pie), texto(espec$nota_recorte)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
-                                 encabezado = espec$encabezado,
+                                 encabezado = .lam_lista_encabezado(espec, el_plot),
                                  layout = layout, master = master, por_lamina = por_lamina)$doc)
   }
   if (.lam_dicotomia_cabe(espec, .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der"))) {
@@ -431,6 +436,13 @@
                                   vertical = identical((el_plot$overrides %||% list())$orientacion_dicotomica, "vertical"),
                                   actor = .crc_mayuscula_inicial(base_var))$doc)   # rótulo de fila de la Sí/No como escala
   }
+  if (identical(espec$tipo, "categorica") && isTRUE(espec$lista)) {   # lista en barras (lamina_lollipop.R); el recorte va en el pie
+    partes <- .lam_lista_partes(espec); folio <- length(doc)
+    for (z in seq_along(partes)) doc <- .lam_laminas_categorica(doc, partes[[z]], if (z == 1L) texto(titulo) %||% "" else .particion_titulo_cont(texto(titulo) %||% ""),
+      ante = texto(antetitulo), base = paste(c(texto(base), texto(pie), texto(espec$nota_recorte)), collapse = ". "), folio = folio + z, sub = texto(subtitulo),
+      forma = "barras", encabezado = .plan_tt_encabezado(el_plot) %||% .lam_lista_encabezado(espec, el_plot), layout = layout, master = master, por_lamina = por_lamina)$doc
+    return(doc)
+  }
   if (identical(espec$tipo, "categorica")) {
     # La pregunta categórica va en columnas (lámina 68); «N estudiantes» nombra al público de la base.
     unidad <- if (any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var)) base_var else "respuestas"
@@ -446,7 +458,7 @@
   }
   # Una batería de afirmaciones se ordena por Top Two Box (lámina 221); los niveles de un cruce no.
   if (identical(el_plot$.element_type, "barras_multiapiladas") && identical(el_plot$modo %||% "var", "var")) {
-    espec <- .espec_ordenar_por_box(espec)
+    espec <- .espec_ordenar_filas(espec, el_plot)
   }
   if (identical(el_plot$.element_type, "barras_multiapiladas")) {   # M1; una sola premisa por públicos admite nueve
     gid <- espec$filas$grupo_id[!(espec$filas$es_total %in% TRUE)]
@@ -541,7 +553,7 @@
   })
   especs <- lapply(seq_along(ps), function(k) {
     e <- .lam_con_estilo_dicotomia(attr(ps[[k]], "pulso_espec"), els[[k]])
-    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     e
   })
   ante <- texto(antetitulo)
@@ -578,7 +590,7 @@
   })
   especs <- lapply(seq_along(rendered), function(k) {
     e <- attr(rendered[[k]], "pulso_espec")
-    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_por_box(e)
+    if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     e
   })
   .lam_laminas_vertical(doc, especs, preguntas, titulo = texto(slots$title %||% slide$title) %||% "",
@@ -742,5 +754,5 @@
 .lam_base_derecha_dibujar <- function(lz, base, alto) {
   e <- .lam_base_derecha_estilo()
   .lam_txt(lz, base, .std_geom("margen_izq"), .std_comp("pie", "base_y") - alto, .std_valor("ppt", "geometria", "ancho_contenido"),
-           alto, e$pt, .std_color("azul"), bold = e$bold, align = "right", nombre = "Base lamina")
+           alto, e$pt, .lam_secundario()$color, bold = e$bold, align = "right", nombre = "Base lamina")
 }

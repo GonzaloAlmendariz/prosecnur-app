@@ -1,7 +1,7 @@
 # Gonzalo, 2026-12-23 (galería, K4): "que el color del Top Two Box sea editable". Sale de un solo lugar (lamina_color_box.R):
 # el del gráfico, el del informe o el verde del estándar.
 
-.cb_verde <- "70AD47"; .cb_informe <- "7B3FA0"; .cb_grafico <- "CA5651"
+.cb_verde <- sub("#", "", .std_color("verde_top_two_box")); .cb_informe <- "7B3FA0"; .cb_grafico <- "CA5651"
 .cb_presets <- function(color = NULL) { p <- .ola2_presets(); p$base$args$color_top_two_box <- color; p }
 
 test_that("sin elección el Top Two Box va en el verde del estándar y la opción del informe no queda puesta tras el render", {

@@ -53,16 +53,23 @@
 #' @param pie Alto reservado bajo las filas (eje y leyenda de los puntos).
 #' @param w_resto Ancho mínimo (in) de lo que va a la derecha: la columna de rótulos crece hasta dejar ese ancho antes de
 #'   que baje la letra (regla de las láminas que no son de escala).
+#' @param aire Separación (in) entre los rótulos y el gráfico. Con ella el gráfico empieza donde los demás (lamina_inicio.R) y los
+#'   rótulos parten de la letra de las barras; sin ella, la columna mide lo que pide su texto.
 #' @keywords internal
-.lam_sint_filas <- function(espec, frac_rotulo, enc = 0, pie = 0, h_max = 0.6, w_resto = Inf) {
+.lam_sint_filas <- function(espec, frac_rotulo, enc = 0, pie = 0, h_max = 0.6, w_resto = Inf, aire = NULL) {
   z <- .lam_sint_zona(); n <- length(espec$items)
   if (n < 1L) return(NULL)
   wr <- min(3.8, (z$x1 - z$x0) * frac_rotulo)
   h <- min(h_max, (z$y1 - z$y0 - enc - pie) / n)
   if (h < 0.24) return(NULL)
-  r <- NULL; w0 <- wr; tope <- max(w0, min(5.6, z$x1 - z$x0 - 0.2 - w_resto))
-  for (s in .LAM_SINT_PT) {
-    for (wr in unique(c(seq(w0, tope, by = 0.2), tope))) { r <- .lam_sint_rotulos(espec$rotulos, wr, h, s); if (!is.null(r)) break }
+  r <- NULL; w0 <- wr; tope <- max(w0, min(if (is.null(aire)) 5.6 else 5.8, z$x1 - z$x0 - 0.2 - w_resto))
+  anchos <- unique(c(seq(w0, tope, by = 0.2), tope)); cuerpos <- .LAM_SINT_PT
+  if (!is.null(aire)) {
+    pt <- .std_pt("rotulo_barra"); cuerpos <- unique(c(seq(pt, 12, by = -1), cuerpos))
+    anchos <- .lam_inicio_pasos(espec$rotulos, pt) - aire - z$x0; anchos <- if (any(anchos <= tope)) anchos[anchos <= tope] else tope
+  }
+  for (s in cuerpos) {
+    for (wr in anchos) { r <- .lam_sint_rotulos(espec$rotulos, wr, h, s); if (!is.null(r)) break }
     if (!is.null(r)) break
   }
   if (is.null(r)) return(NULL)
@@ -81,11 +88,12 @@
   k <- length(espec$publicos)
   switch(sub("^sintesis_", "", espec$tipo %||% ""),
     premisas = {
-      g <- .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0, w_resto = 2.4 * k + 0.3 * (k - 1))
+      g <- .lam_sint_filas(espec, if (k > 2L) 0.3 else 0.38, enc = if (k > 1L) 0.45 else 0, h_max = 0.95, w_resto = 1.7 * k + 0.3 * (k - 1), aire = 0.2)
       # Cada público lleva su panel con pista y cifra: con muchos públicos la barra no tendría ancho para comparar.
       if (!is.null(g)) {
         g$wp <- (g$z$x1 - (g$z$x0 + g$wr + 0.2) - 0.3 * (k - 1)) / max(1L, k)
         if (g$wp - 0.7 < 1.0) g <- NULL
+        else g$wb <- g$wp - if (.lam_cifra_va_dentro()) 0 else 0.7   # la cifra va dentro: la barra llega al borde
       }
       g
     },
@@ -100,7 +108,7 @@
       }
       g
     },
-    puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, w_resto = 6),
+    puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, h_max = 0.8, w_resto = 6, aire = 0.3),
     pendiente = .lam_sint_pendiente_geom(espec),
     NULL)
 }
@@ -140,7 +148,7 @@
 .lam_sint_premisas <- function(lz, espec, ge) {
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); pista <- .std_color("banda_clara")
   k <- length(espec$publicos); x0 <- ge$z$x0 + ge$wr + 0.2; gap <- 0.3
-  wp <- ge$wp; wb <- wp - 0.7; g <- min(0.3, ge$h * 0.6)
+  wp <- ge$wp; wb <- ge$wb; g <- min(0.5, ge$h * 0.6); pt <- min(14, max(12, ge$size))
   for (j in seq_len(k)) {
     xp <- x0 + (j - 1) * (wp + gap)
     if (k > 1L) .lam_txt(lz, espec$publicos[j], xp - 0.1, ge$y0, wp, 0.4, 12, azul, bold = TRUE, nombre = "sintesis:publico")
@@ -155,8 +163,8 @@
       .lam_caja(lz, xp, yc - g / 2, wb, g, pista, nombre = "sintesis:pista", borde = NA)
       lb <- max(0.01, wb * max(0, min(100, v)) / 100)
       .lam_caja(lz, xp, yc - g / 2, lb, g, azul, nombre = "sintesis:barra", borde = NA)
-      .lam_txt(lz, .lam_sint_celda(espec, espec$publicos[j], espec$items[i], "texto"), xp + wb + 0.02, .lam_y_centrada(yc, 12),
-               0.68, 0.3, 12, azul, bold = TRUE, nombre = "sintesis:cifra")
+      .lam_cifra_barra(lz, .lam_sint_celda(espec, espec$publicos[j], espec$items[i], "texto"), xp, lb, .lam_y_centrada(yc, pt), 0.3, pt,
+                       azul, azul, x_tope = xp + wp, w_fuera = 0.68, bold = TRUE, nombre = "sintesis:cifra", g = g)
     }
   }
   invisible(lz)

@@ -57,8 +57,8 @@
 
 #' Ranking de las palabras más mencionadas junto a la nube (lámina 101 del diseño)
 #'
-#' Encabezado, cuántas respuestas abiertas hubo y una fila por palabra: la palabra, una línea proporcional a sus
-#' menciones con su punto, y la cifra. Todo en piezas editables.
+#' Encabezado, cuántas respuestas abiertas hubo y una fila por palabra: la palabra y una barra proporcional a sus
+#' menciones con su cifra dentro, o al lado si no entra. Todo en piezas editables.
 #' @keywords internal
 .lam_ranking_palabras <- function(doc, rk, x0, ancho, y0) {
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue")
@@ -75,15 +75,15 @@
   } else NA_character_
   if (!is.na(rotulo_resp)) .lam_txt(lz, rotulo_resp, x0, y0 + 0.26, ancho, 0.26, 10, tenue, nombre = "ranking:respuestas")
   wl <- 1.55; xl <- x0 + wl + 0.15; wmax <- max(0.5, ancho - wl - 0.15 - 0.8)
-  .lam_txt(lz, if (identical(rk$unidad, "personas")) "personas" else "menciones", xl, y0 + 0.42, 2, 0.24, 9, tenue, nombre = "ranking:menciones")
+  .lam_txt(lz, if (identical(rk$unidad, "personas")) "personas" else "menciones", xl, y0 + 0.36, 2, 0.24, 9, tenue, nombre = "ranking:menciones")
   nmax <- max(rk$n, na.rm = TRUE); if (!is.finite(nmax) || nmax <= 0) nmax <- 1
   for (i in seq_along(rk$palabras)) {
     y <- y0 + 0.61 + (i - 1L) * 0.42
     w <- max(0.05, wmax * rk$n[i] / nmax)
     .lam_txt(lz, rk$palabras[i], x0, y, wl, 0.28, 11, azul, nombre = "ranking:palabra")
-    .lam_caja(lz, xl, y + 0.13, w, 0.02, azul, nombre = "ranking:linea")
-    .lam_caja(lz, xl + w - 0.08, y + 0.06, 0.16, 0.16, azul, nombre = "ranking:punto", geom = "ellipse")
-    .lam_txt(lz, format(rk$n[i], big.mark = ","), xl + w + 0.12, y, 0.6, 0.28, 11, azul, bold = TRUE, nombre = "ranking:cifra")
+    .lam_caja(lz, xl, y + 0.01, w, 0.26, azul, nombre = "ranking:barra")
+    .lam_cifra_barra(lz, format(rk$n[i], big.mark = ","), xl, w, y, 0.28, 11, azul, azul, x_tope = xl + wmax + 0.8, w_fuera = 0.7, bold = TRUE,
+                     nombre = "ranking:cifra", g = 0.26)
   }
   .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:ranking")
 }

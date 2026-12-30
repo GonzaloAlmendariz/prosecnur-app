@@ -3,6 +3,7 @@
 // cambia se guarda en `estilo_cliente.formato_informe` y viaja con "Guardar como formato". Modelo: modeloFormatoInforme.ts.
 
 import type { EstiloCliente } from "../../../api/graficosEstilo";
+import { Switch } from "../../../components/Switch";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { RotateCcw } from "../../../vendor/lucide-react";
 import { RadioSegmentado, type OpcionSegmentada } from "../subpestanas/RadioSegmentado";
@@ -82,10 +83,16 @@ export function SeccionFormatoInforme({ estilo, onCambiar }: { estilo: EstiloCli
             <p className="pulso-f6-fi-nota">La portada y los separadores sin color propio también toman el color del título.</p>
           </div>
           <div className="pulso-f6-fi-grupo" role="group" aria-labelledby="f6-fi-pie">
-            <h4 id="f6-fi-pie" className="pulso-f6-fi-grupo-titulo">Línea del pie</h4>
+            <h4 id="f6-fi-pie" className="pulso-f6-fi-grupo-titulo">Pie de las láminas</h4>
             <Opciones id="f6-fi-pie-linea" rotulo="Línea sobre la base" clave="pie_linea"
               opciones={[{ clave: "si", rotulo: "Con línea" }, { clave: "no", rotulo: "Sin línea" }]} estilo={estilo} onCambiar={onCambiar} />
             <Color clave="pie_linea_color" estilo={estilo} onCambiar={onCambiar} />
+            {/* Gonzalo, 2026-12-29: opcional y apagado (lamina_pie_capitulo.R). */}
+            <div className="pulso-f6-fi-fila">
+              <label htmlFor="f6-fi-capitulo-pie" className="pulso-f6-fi-fila-rotulo">Capítulo junto al número</label>
+              <Switch id="f6-fi-capitulo-pie" checked={leerFormatoInforme(estilo).capitulo_pie === "si"} ariaLabel="Nombre del capítulo junto al número de lámina"
+                onToggle={() => onCambiar((e) => conFormatoInforme(e, "capitulo_pie", leerFormatoInforme(e).capitulo_pie === "si" ? undefined : "si"))} />
+            </div>
           </div>
           <div className="pulso-f6-fi-grupo" role="group" aria-labelledby="f6-fi-seccion">
             <h4 id="f6-fi-seccion" className="pulso-f6-fi-grupo-titulo">Separador de sección</h4>

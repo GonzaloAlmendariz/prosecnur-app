@@ -40,7 +40,9 @@
   pt <- .std_pt("rotulo_barra"); rot <- as.character(espec$categorias$rotulo)[k]
   x0 <- caja$x0 %||% (g_("margen_izq") + .LAM_SANGRIA_TXT); x1 <- caja$x1 %||% (g_("ancho") - g_("margen_der"))
   w_box <- if (!con_box) 0 else max(.lam_ancho_tinta(.lam_rotulo_box(espec$box$rotulo %||% .PPT_ROTULO_TOP_TWO_BOX), .std_pt("rotulo_top_two_box"), TRUE), 1) + 0.25
-  wlab <- min(E$columna_max * (x1 - x0), max(E$columna_min, max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3))
+  # En la lámina entera, la columna del inicio común de los gráficos (lamina_inicio.R).
+  wlab <- if (is.null(caja)) .lam_inicio_columna(max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3, x0, 0.12, rotulos = rot, pt = pt)$w else
+    min(E$columna_max * (x1 - x0), max(E$columna_min, max(.lam_ancho_tinta(rot, pt, FALSE)) + 0.3))
   h_txt <- if (nzchar(texto)) .lam_alto_txt(texto, x1 - g_("margen_izq"), E$texto_pt, TRUE) else 0
   y0 <- g_("zona_datos_y0") + (if (h_txt > 0) max(E$alto_texto, h_txt + 0.15 + (if (isTRUE(espec$mostrar_respuestas)) 0.26 else 0)) else 0.1); y1 <- g_("contenido_y1") - 0.05
   if (!is.null(caja)) { y0 <- caja$y0; y1 <- caja$y1 }
@@ -79,7 +81,7 @@
     .lam_barras_pista(lz, G$xb, yb, G$wb, G$g)
     if (bw > 0.004) .lam_caja(lz, G$xb, yb, bw, G$g, G$seg$color[k], nombre = "barra", borde = NA)
     cifra <- G$seg$cifra[k]; if (!nzchar(cifra)) cifra <- "0%"
-    .lam_cifra_barra(lz, cifra, G$xb, bw + 0.02, yc - hc / 2, hc, pt_c, azul, G$seg$color[k], x_tope = G$xb + G$wb, w_fuera = 1, bold = TRUE, nombre = "cifra")
+    .lam_cifra_barra(lz, cifra, G$xb, bw + 0.02, yc - hc / 2, hc, pt_c, azul, G$seg$color[k], x_tope = G$xb + G$wb, w_fuera = 1, bold = TRUE, nombre = "cifra", g = G$g)
   }
   filas <- which(G$k %in% match(espec$box$cols, espec$categorias$col))
   if (length(filas) && !is.null(espec$box$unidades)) .lam_escala_categorias_llave(lz, espec, i, G, G$y0 + (min(filas) - 0.5) * G$fila - G$g / 2, G$y0 + (max(filas) - 0.5) * G$fila + G$g / 2)

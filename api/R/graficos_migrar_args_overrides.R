@@ -21,6 +21,7 @@
 .GRAFICOS_ARGS_ESPEJO_OVERRIDES <- c("pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia",   # mostrar_frecuencia: histograma (U10)
                                      "referencia_barra",   # B8: agrupadas y categóricas (lamina_referencia_barra.R)
                                      "paleta_calor", "color_calor",   # mapa de calor (lamina_calor_paleta.R)
+                                     "rotulo_niveles", "series_en", "resaltar_diferencias", "encabezado_barras", "mostrar_encabezado_barras",   # barras (lamina_rotulo_niveles.R, lamina_lista_publicos.R)
                                      "opciones_otra_lamina",   # páginas de una pregunta (graficos_opciones_otra_lamina.R)
                                      "color_barra_extra")   # color del Top Two Box (lamina_color_box.R)
 
