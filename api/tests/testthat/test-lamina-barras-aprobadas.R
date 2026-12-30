@@ -224,3 +224,21 @@ test_that("la lista de dos públicos lleva la base de sus dos columnas, sobre lo
   expect_match(base(x[2]), "50 docentes y 50 egresados. Solo titulares", fixed = TRUE)
   n <- casos(x[3]); expect_true(all(n < 50L)); expect_match(base(x[3]), sprintf("%d docentes y %d egresados", n[1], n[2]))
 })
+
+test_that("la misma pregunta con una opción distinta en cada formulario va en una lista y la celda sin opción lo dice", {
+  op <- list(hogares = c("Radio", "Redes sociales", "Página web", "Televisión", "Afiches"), promotoras = c("Radio", "Redes sociales", "Página web", "Televisión", "Reuniones"))
+  ins <- function(o) list(survey = data.frame(type = "select_one m", name = c("m", "otro"), label = c("Medio", "Otro medio"), list_name = "m", stringsAsFactors = FALSE),
+                          choices = data.frame(list_name = "m", name = o, label = o, stringsAsFactors = FALSE), orders_list = NULL)
+  datos <- lapply(op, function(o) data.frame(m = rep(o, c(20L, 15L, 10L, 8L, 7L)), otro = rep(o, 12L), stringsAsFactors = FALSE))
+  hacer <- function(...) {
+    ruta <- withr::local_tempfile(fileext = ".pptx")
+    suppressMessages(suppressWarnings(reporte_ppt_plan(data = datos, instrumento = lapply(op, ins), path_ppt = ruta, mensajes_progreso = FALSE, plan = p_plan(p_slide_2_graficos(..., titulo = "Medios")))))
+    dir <- withr::local_tempdir(); utils::unzip(ruta, "ppt/slides/slide1.xml", exdir = dir)
+    trimws(ba_textos(paste(readLines(file.path(dir, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")))
+  }
+  t <- hacer(p_barras_agrupadas("hogares$m", titulo = "Hogares"), p_barras_agrupadas("promotoras$m", titulo = "Promotoras"))
+  expect_identical(sum(t == "Radio"), 1L); expect_identical(sum(t == "Opción no incluida"), 2L); expect_false(any(grepl("^0", t)))
+  t <- hacer(p_barras_agrupadas("hogares$m", titulo = "Hogares"), p_barras_agrupadas("promotoras$otro", titulo = "Promotoras"))
+  expect_identical(sum(t == "Radio"), 2L)   # otra pregunta con otra lista: dos gráficos
+  expect_false(.lam_lista_misma_pregunta(list(list(var = "a$m"), list(var = "b$m")), list(letters[1:5], letters[3:8])))
+})

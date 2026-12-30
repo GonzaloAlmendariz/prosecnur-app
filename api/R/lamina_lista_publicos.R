@@ -7,7 +7,7 @@
 # por público con su franja de color, su nombre y sus casos (`.lam_bs_paneles_dibujar`, lamina_barras_series_paneles.R).
 #
 # Procede en la lámina de dos gráficos cuando los dos son barras de una serie sobre la misma lista de respuestas del
-# formulario y sus encabezados son distintos. El analista la apaga en la lámina ("Una sola lista de respuestas"). El orden es
+# formulario (o la misma pregunta con listas casi iguales, `.lam_lista_misma_pregunta`) y sus encabezados son distintos. El analista la apaga en la lámina ("Una sola lista de respuestas"). El orden es
 # el del gráfico de la izquierda; las respuestas que solo tiene el otro van después.
 #
 # En las barras agrupadas por una variable la misma disposición se pide en el gráfico (`series_en = "columnas"`).
@@ -41,6 +41,24 @@
   if (is.na(firma) || !nzchar(firma)) NA_character_ else firma
 }
 
+#' Las opciones que cada formulario ofrece en la pregunta de su gráfico (rótulos normalizados)
+#' @keywords internal
+.lam_lista_ofrecidas <- function(els, env) lapply(els, function(e) {
+  ctx <- .lam_lista_ctx(e$var, env); inst <- ctx$inst %||% list()
+  if (is.null(ctx)) character(0) else .reporte_plan_norm_option_alias(.reporte_plan_choice_levels_for_list(.graficos_list_name_for_row(ctx$survey, ctx$row_idx), inst$choices %||% inst$choices_raw)$label)
+})
+
+#' ¿Es la misma pregunta con listas casi iguales? El mismo nombre en dos bases y al menos tres cuartos de sus opciones en común
+#'
+#' Dos cuestionarios de un estudio suelen diferir en una o dos opciones propias de cada público (DCI, 2026-12-29: 11 de 13
+#' iguales) y salían en dos gráficos, cada uno en su orden. La opción que un formulario no ofreció se dice en su celda.
+#' @keywords internal
+.lam_lista_misma_pregunta <- function(els, ofrecidas) {
+  nombre <- vapply(els, function(e) .graficos_ref_parts(e$var)$name, "")
+  comunes <- length(intersect(ofrecidas[[1]], ofrecidas[[2]]))
+  identical(nombre[1], nombre[2]) && comunes >= 3L && comunes / max(lengths(ofrecidas)) >= 0.75
+}
+
 #' El nombre de cada gráfico cuando los dos muestran la misma pregunta de una base y solo cambia la respuesta de un filtro
 #' @return Los rótulos de esas dos respuestas, o `NULL`.
 #' @keywords internal
@@ -66,15 +84,17 @@
 #' Las dos especificaciones de una serie, juntas en una lista
 #' @param especs Dos categóricas. @param nombres Encabezado de cada columna. @param colores Uno por columna.
 #' @param ocultas Por gráfico, las respuestas que el analista ocultó: su celda queda vacía. Cualquier otra que falte tuvo 0 casos y se dice.
+#' @param sin_opcion Por gráfico, las respuestas que su formulario no ofrece: la celda lo dice y no lleva barra ni fondo.
 #' @return Especificación `barras_series/1` con `casos` por serie.
 #' @keywords internal
-.espec_lista_publicos <- function(especs, nombres, casos = rep(NA_real_, 2L), colores = NULL, ocultas = list(NULL, NULL)) {
+.espec_lista_publicos <- function(especs, nombres, casos = rep(NA_real_, 2L), colores = NULL, ocultas = list(NULL, NULL), sin_opcion = list(NULL, NULL)) {
   cats <- unique(unlist(lapply(especs, `[[`, "rotulos")))
   resid <- grepl(.CATEGORIAS_RESIDUALES, cats, ignore.case = TRUE); cats <- c(cats[!resid], cats[resid])
   V <- C <- NULL
   for (k in seq_along(especs)) {
-    e <- especs[[k]]; i <- match(cats, e$rotulos); cero <- is.na(i) & (cats %in% e$ceros | !cats %in% ocultas[[k]])
-    V <- cbind(V, ifelse(cero, 0, e$largos[i])); C <- cbind(C, ifelse(cero, "0%", ifelse(is.na(i), "", e$cifras[i])))
+    e <- especs[[k]]; i <- match(cats, e$rotulos); no <- is.na(i) & cats %in% sin_opcion[[k]]
+    cero <- is.na(i) & !no & (cats %in% e$ceros | !cats %in% ocultas[[k]])
+    V <- cbind(V, ifelse(cero, 0, e$largos[i])); C <- cbind(C, ifelse(no, "Opción no incluida", ifelse(cero, "0%", ifelse(is.na(i), "", e$cifras[i]))))
   }
   nombres <- as.character(nombres)
   s <- preparar_barras_series(cats, nombres, V, C, stats::setNames(colores %||% .lam_lista_colores(nombres), nombres))
@@ -118,7 +138,11 @@
                                            is.null(e$n_rotulo) && length(e$rotulos) >= 2L && !.lam_es_dicotomia(e) && !.lam_jer_activa(e), TRUE))) return(NULL)
   if (!all(vapply(els, function(e) e$.element_type %in% c("barras_agrupadas", "barras_categoricas", "lollipop"), TRUE))) return(NULL)
   listas <- vapply(els, function(e) .lam_lista_de_pregunta(e$var, env), "")
-  if (anyNA(listas) || listas[1] != listas[2] || length(intersect(especs[[1]]$rotulos, especs[[2]]$rotulos)) < 2L) return(NULL)
+  if (anyNA(listas)) return(NULL)
+  ofrecidas <- if (listas[1] != listas[2]) .lam_lista_ofrecidas(els, env)
+  norma <- .reporte_plan_norm_option_alias
+  # Con listas distintas, un código escrito como rótulo puede ser otra respuesta en la otra base: se cruzan solo los rótulos.
+  if (!is.null(ofrecidas) && !(.lam_lista_misma_pregunta(els, ofrecidas) && all(vapply(1:2, function(k) sum(norma(especs[[k]]$rotulos) %in% ofrecidas[[k]]) >= 2L, TRUE))) || length(intersect(especs[[1]]$rotulos, especs[[2]]$rotulos)) < 2L) return(NULL)
   nombres <- trimws(vapply(.lam_mixta_encabezados(especs, els, titulo_de_var)$preguntas, function(x) as.character(x %||% "")[1], ""))
   repetidos <- any(!nzchar(nombres)) || identical(tolower(nombres[1]), tolower(nombres[2]))
   grupos <- if (repetidos) .lam_lista_nombres_de_filtro(els, env)   # la misma pregunta en dos grupos: los distingue su filtro
@@ -134,7 +158,9 @@
   if (any(vapply(falta, `[[`, NA, "recortada")) && !setequal(especs[[1]]$rotulos, especs[[2]]$rotulos)) return(NULL)
   cats <- unique(unlist(lapply(especs, `[[`, "rotulos")))
   ocultas <- Map(function(e, f) .lam_lista_ocultas(cats, f$excluidas, .lam_lista_ctx(e$var, env)), els, falta)
-  s <- .espec_lista_publicos(especs, nombres, casos, ocultas = unname(ocultas))
+  # Sin opción: la ofrece el otro formulario y no el suyo.
+  sin_opcion <- if (!is.null(ofrecidas)) lapply(1:2, function(k) cats[norma(cats) %in% setdiff(ofrecidas[[3 - k]], ofrecidas[[k]])]) else list(NULL, NULL)
+  s <- .espec_lista_publicos(especs, nombres, casos, ocultas = unname(ocultas), sin_opcion = sin_opcion)
   if (isTRUE(.lam_bs_paneles_geom(s, .lam_barras_series_caja(FALSE))$cabe)) s
 }
 

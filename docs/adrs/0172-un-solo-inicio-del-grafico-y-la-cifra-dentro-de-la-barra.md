@@ -40,7 +40,8 @@ Una lista ordenada va en barras. Las líneas y círculos quedan para mostrar la 
 
 Dos gráficos de barras con las mismas respuestas comparten una sola columna de rótulos. Pueden ser dos bases o dos grupos de una
 misma base. El encabezado de cada columna es el título del gráfico y, si no tiene, el nombre del público o del grupo del filtro.
-Si las respuestas no coinciden, la lámina conserva los dos gráficos.
+La misma pregunta en dos bases va también en una lista si comparten al menos tres cuartos de sus opciones. La celda de una opción
+que un formulario no ofreció dice "Opción no incluida". Si las respuestas difieren más, la lámina conserva los dos gráficos.
 
 ### 5. Lo opcional nace apagado
 
