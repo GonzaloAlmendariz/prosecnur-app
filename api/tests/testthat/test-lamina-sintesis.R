@@ -122,3 +122,19 @@ test_that("en el Word, las filas del mapa toman el alto que piden sus rótulos",
     expect_null(attr(f(d[d$item %in% c("p1", "p2"), ]), "alto_word_sugerido"))
   }
 })
+
+test_that("premisas y puntos empiezan donde los demás gráficos y la cifra de una premisa va dentro de su barra", {
+  skip_if_not_installed("officer")
+  x_de <- function(l, nombre) {
+    n <- xml2::xml_find_all(l$xml, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]//a:off | //p:cxnSp[p:nvCxnSpPr/p:cNvPr[@name='%s']]//a:off", nombre, nombre))
+    as.numeric(xml2::xml_attr(n, "x")) / 914400
+  }
+  l <- .ls_lamina(p_sintesis_premisas(vars = "estudiantes$*", corte = "4,5"))
+  expect_equal(min(x_de(l, "sintesis:pista")), .lam_inicio_corto(), tolerance = 0.002)   # rótulos cortos (lamina_inicio.R)
+  p <- .ls_lamina(p_sintesis_puntos(vars = c("estudiantes$*", "docentes$*"), corte = "4,5"))
+  expect_equal(min(x_de(p, "sintesis:fila")), .lam_inicio_corto(), tolerance = 0.002)
+  e <- list(tipo = "sintesis_premisas", publicos = "A", items = letters[1:4], rotulos = c("Trato", "Horario", "Limpieza", strrep("La claridad con la que se explica ", 3)))
+  g <- .lam_sint_geom(e); expect_equal(g$ini$x, .lam_inicio_x())
+  expect_gt(g$h, 0.9); expect_equal(g$wb, g$wp)   # las filas usan el alto y la barra llega al borde
+  withr::with_options(list(prosecnur.cifra_barra = "fuera"), { g <- .lam_sint_geom(e); expect_lt(g$wb, g$wp) })
+})

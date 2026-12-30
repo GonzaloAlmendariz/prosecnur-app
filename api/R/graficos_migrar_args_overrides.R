@@ -22,6 +22,7 @@
                                      "referencia_barra",   # B8: agrupadas y categóricas (lamina_referencia_barra.R)
                                      "paleta_calor", "color_calor",   # mapa de calor (lamina_calor_paleta.R)
                                      "rotulo_niveles", "series_en", "resaltar_diferencias", "encabezado_barras", "mostrar_encabezado_barras",   # barras (lamina_rotulo_niveles.R, lamina_lista_publicos.R)
+                                     "opciones_otra_lamina",   # páginas de una pregunta (graficos_opciones_otra_lamina.R)
                                      "color_barra_extra")   # color del Top Two Box (lamina_color_box.R)
 
 # Mandos del espejo que en algún graficador son formales del constructor: ahí van sólo en `args` y el constructor los pasa

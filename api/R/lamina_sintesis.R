@@ -55,16 +55,23 @@
 #' @param pie Alto reservado bajo las filas (eje y leyenda de los puntos).
 #' @param w_resto Ancho mínimo (in) de lo que va a la derecha: la columna de rótulos crece hasta dejar ese ancho antes de
 #'   que baje la letra (regla de las láminas que no son de escala).
+#' @param aire Separación (in) entre los rótulos y el gráfico. Con ella el gráfico empieza donde los demás (lamina_inicio.R) y los
+#'   rótulos parten de la letra de las barras; sin ella, la columna mide lo que pide su texto.
 #' @keywords internal
-.lam_sint_filas <- function(espec, frac_rotulo, enc = 0, pie = 0, h_max = 0.6, w_resto = Inf) {
+.lam_sint_filas <- function(espec, frac_rotulo, enc = 0, pie = 0, h_max = 0.6, w_resto = Inf, aire = NULL) {
   z <- .lam_sint_zona(); n <- length(espec$items)
   if (n < 1L) return(NULL)
   wr <- min(3.8, (z$x1 - z$x0) * frac_rotulo)
   h <- min(h_max, (z$y1 - z$y0 - enc - pie) / n)
   if (h < 0.24) return(NULL)
   r <- NULL; w0 <- wr; tope <- max(w0, min(5.6, z$x1 - z$x0 - 0.2 - w_resto))
-  for (s in .LAM_SINT_PT) {
-    for (wr in unique(c(seq(w0, tope, by = 0.2), tope))) { r <- .lam_sint_rotulos(espec$rotulos, wr, h, s); if (!is.null(r)) break }
+  anchos <- unique(c(seq(w0, tope, by = 0.2), tope)); cuerpos <- .LAM_SINT_PT
+  if (!is.null(aire)) {
+    pt <- .std_pt("rotulo_barra"); cuerpos <- unique(c(seq(pt, 12, by = -1), cuerpos))
+    anchos <- .lam_inicio_pasos(espec$rotulos, pt) - aire - z$x0; anchos <- if (any(anchos <= tope)) anchos[anchos <= tope] else tope
+  }
+  for (s in cuerpos) {
+    for (wr in anchos) { r <- .lam_sint_rotulos(espec$rotulos, wr, h, s); if (!is.null(r)) break }
     if (!is.null(r)) break
   }
   if (is.null(r)) return(NULL)
@@ -81,7 +88,7 @@
     premisas = .lam_sint_premisas_geom(espec, titulo, sub),
     calor = .cgr_calor_geom(espec, titulo, sub),
     columnas = .lam_columnas_geom(espec, titulo, sub),
-    puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, w_resto = 6),
+    puntos = .lam_sint_filas(espec, 0.38, pie = 0.75, h_max = 0.8, w_resto = 6, aire = 0.3),
     pendiente = .lam_sint_pendiente_geom(espec),
     NULL)
 }

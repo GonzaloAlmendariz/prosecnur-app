@@ -705,7 +705,7 @@ test_that("el paginado de categorias reparte equitativamente, no llena y desbord
   n_por_lamina <- function(n, tope) {
     pages <- .graficos_acnur_choice_pages(mk(n), max_per_slide = tope)
     vapply(pages, function(p) {
-      excl <- unique(as.character(p$exclude_options %||% character(0)))
+      excl <- unique(as.character(c(p$exclude_options, p$otra_lamina)))
       sum(!(as.character(seq_len(n)) %in% excl))
     }, numeric(1))
   }

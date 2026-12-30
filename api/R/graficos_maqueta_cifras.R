@@ -381,7 +381,7 @@
     if (ncol(V) == 1L) .mq_barras(e$rotulos, V[, 1], C[, 1], encabezado = e$indicador)
     else {
       r <- .lam_sint_premisas_resolver(e)
-      list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), filas_de = "preguntas",
+      list(forma = "paneles", columnas = .mq_l(.mq_t(r$nombres)), casos = .mq_l(.mq_t(r$casos)), filas_de = "preguntas", dentro = .lam_cifra_va_dentro(),
            colores = if (length(unique(r$colores)) > 1L || !identical(toupper(unname(r$colores[1])), toupper(.std_color("azul")))) .mq_l(unname(r$colores)), filas = filas())
     })
 }

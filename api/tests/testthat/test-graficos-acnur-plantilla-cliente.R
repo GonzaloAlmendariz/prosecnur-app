@@ -87,7 +87,7 @@ test_that("con más opciones con casos que el tope se pagina sólo sobre esas", 
   pages <- .graficos_acnur_choice_pages(v, max_per_slide = 12L, con_casos = .graficos_acnur_codigos_con_casos(ctx, v))
   expect_length(pages, 2L)
   for (pg in pages) expect_true("P150" %in% pg$exclude_options)
-  dibujadas <- lapply(pages, function(pg) setdiff(sprintf("P%03d", 1:20), pg$exclude_options))
+  dibujadas <- lapply(pages, function(pg) setdiff(sprintf("P%03d", 1:20), c(pg$exclude_options, pg$otra_lamina)))
   expect_setequal(unlist(dibujadas), sprintf("P%03d", 1:20))
   expect_length(intersect(dibujadas[[1]], dibujadas[[2]]), 0L)
 })

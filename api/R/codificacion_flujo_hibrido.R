@@ -827,7 +827,7 @@ resolve_parent_col_original <- function(parent_name, name_map){
 find_text_other_for_parent <- function(parent_original, name_map){
   if (!nzchr(parent_original)) return(NA_character_)
   suf <- c("_other","_otra","_otro","_specify","_text","_elsewhere","_elswhere")
-  rx  <- paste0("^", gsub("([\\W])","\\\\\\1", parent_original),
+  rx  <- paste0("^", gsub("([\\W])", "\\\\\\1", parent_original, perl = TRUE),
                 "(", paste0(suf, collapse="|"), ")$")
   hit <- name_map$original[grepl(rx, name_map$original, ignore.case = TRUE, perl = TRUE)]
   hit[1] %||% NA_character_
@@ -842,7 +842,7 @@ find_text_other_for_parent <- function(parent_original, name_map){
 #' @export
 find_dummy_cols_for_parent <- function(parent_original, name_map){
   if (!nzchr(parent_original)) return(character(0))
-  rx  <- paste0("^", gsub("([\\W])","\\\\\\1", parent_original), "\\s*/\\s*[^/]+$")
+  rx  <- paste0("^", gsub("([\\W])", "\\\\\\1", parent_original, perl = TRUE), "\\s*/\\s*[^/]+$")
   name_map$original[grepl(rx, name_map$original, perl = TRUE)]
 }
 

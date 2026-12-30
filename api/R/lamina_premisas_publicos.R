@@ -31,17 +31,17 @@
 #' @keywords internal
 .lam_sint_premisas_geom <- function(espec, titulo = NULL, sub = NULL, r = .lam_sint_premisas_resolver(espec)) {
   g_ <- .std_geom; n <- r$alto; k <- length(espec$publicos); if (n < 1L || k < 1L) return(NULL)
-  ml <- g_("margen_izq"); fin <- g_("ancho") - g_("margen_der"); apretado <- k > 5L; gap <- if (apretado) 0.2 else 0.3; w_cifra <- if (apretado) 0.55 else 0.7; barra <- if (apretado) 0.75 else 1
+  ml <- g_("margen_izq"); fin <- g_("ancho") - g_("margen_der"); apretado <- k > 5L; gap <- if (apretado) 0.2 else 0.3; w_cifra <- if (.lam_cifra_va_dentro()) 0 else if (apretado) 0.55 else 0.7; barra <- if (apretado) 0.75 else 1
   y0 <- .lam_sint_y0(espec, titulo, sub)
   y1 <- g_("contenido_y1") - 0.1; libre <- y1 - y0 - 0.36 * r$n_secciones
   for (ang in c(Inf, 3.2, 2.8, 2.4, 2)) for (h in c(0.6, 0.52, 0.45, 0.38, 0.32, 0.28, 0.24)) {
-    ini <- .cgr_inicio(espec$rotulos, rep(h, length(espec$rotulos)), (barra + w_cifra) * k + gap * (k - 1), cuerpos = .LAM_SINT_PT, angosta = ang)
+    ini <- .cgr_inicio(espec$rotulos, rep(h, length(espec$rotulos)), (barra + if (apretado) 0.55 else 0.7) * k + gap * (k - 1), cuerpos = .LAM_SINT_PT, angosta = ang)
     if (is.null(ini)) next
     wp <- (fin - ini$x - gap * (k - 1)) / k
     enc <- if (k > 1L) max(.lam_lineas_tinta(r$nombres, wp + min(0.2, gap) - 0.05, 12, TRUE)) * 0.2 + (if (any(nzchar(r$casos))) 0.19 else 0) + 0.14 else 0
     if (h * n > libre - enc + 1e-6) next
-    h <- min(0.6, (libre - enc) / n)
-    return(list(ini = ini, wp = wp, gap = gap, w_cifra = w_cifra, enc = enc, h = h, y0 = y0, yf = y0 + enc, ml = ml, fin = fin))
+    h <- min(0.95, (libre - enc) / n)
+    return(list(ini = ini, wp = wp, wb = wp - w_cifra, gap = gap, w_cifra = w_cifra, enc = enc, h = h, y0 = y0, yf = y0 + enc, ml = ml, fin = fin))
   }
   NULL
 }
@@ -49,7 +49,7 @@
 #' @keywords internal
 .lam_sint_premisas <- function(lz, espec, ge, r = .lam_sint_premisas_resolver(espec)) {
   azul <- .std_color("azul"); suave <- .std_color("texto_suave"); pista <- .std_color("banda_clara"); n <- length(r$filas)
-  wb <- ge$wp - ge$w_cifra; g <- min(0.32, ge$h * 0.6); rep_ <- .cgr_repartir_filas(rep(ge$h, n), r$secciones, ge$yf)
+  wb <- ge$wb; g <- min(0.5, ge$h * 0.6); pt <- min(14, max(12, ge$ini$size)); rep_ <- .cgr_repartir_filas(rep(ge$h, n), r$secciones, ge$yf)
   for (s in seq_along(r$secciones)) .cgr_titulo_seccion(lz, r$secciones[[s]]$texto, rep_$titulos[s], 0.36, ge$ml, ge$fin)
   for (i in seq_len(n)) .lam_txt(lz, espec$rotulos[r$filas[i]], ge$ml - 0.1, rep_$filas[i], ge$ini$w + 0.1, ge$h, ge$ini$size, azul, nombre = "sintesis:rotulo", anclaje = "ctr")
   for (j in seq_along(espec$publicos)) {
@@ -63,8 +63,10 @@
       if (!is.finite(v)) { .lam_txt(lz, "Sin cifra", xp - 0.1, .lam_y_centrada(yc, 10), 1.2, 0.3, 10, suave, nombre = "sintesis:sin_cifra"); next }
       .lam_caja(lz, xp, yc - g / 2, wb, g, pista, nombre = "sintesis:pista", borde = NA)
       if (r$poco[i, j] && r$ocultar) next
-      .lam_caja(lz, xp, yc - g / 2, max(0.01, wb * max(0, min(100, v)) / 100), g, if (r$poco[i, j]) .std_color("no_sustantivo") else r$colores[j], nombre = "sintesis:barra", borde = NA)
-      .lam_txt(lz, r$texto[i, j], xp + wb + 0.02, .lam_y_centrada(yc, 12), ge$w_cifra + 0.02, 0.3, 12, if (r$poco[i, j]) suave else tono, bold = TRUE, nombre = "sintesis:cifra")
+      lb <- max(0.01, wb * max(0, min(100, v)) / 100); tinta <- if (r$poco[i, j]) .std_color("no_sustantivo") else unname(r$colores[j])
+      .lam_caja(lz, xp, yc - g / 2, lb, g, tinta, nombre = "sintesis:barra", borde = NA)
+      .lam_cifra_barra(lz, r$texto[i, j], xp, lb, .lam_y_centrada(yc, pt), 0.3, pt, if (r$poco[i, j]) suave else tono, tinta, x_tope = xp + ge$wp, w_fuera = 0.68,
+                       bold = TRUE, nombre = "sintesis:cifra", g = g)
     }
   }
   invisible(lz)

@@ -650,6 +650,9 @@ split_sm_tokens <- function(x) {
 
   vals <- as.character(data[[var]])
   vals <- vals[!is.na(vals) & nzchar(vals) & vals != "NA"]
+  # Un valor que ya es una opción completa no es una lista de códigos: "Los Olivos" es un distrito, no "Los" y "Olivos".
+  opciones <- c(valid_codes, tryCatch(as.character(orders_list[[var]][["labels"]]), error = function(e) character(0)))
+  vals <- vals[!trimws(vals) %in% trimws(opciones) | !grepl("[;[:space:]]", trimws(vals))]
   if (!length(vals)) return(FALSE)
 
   token_list <- split_sm_tokens(vals)
@@ -671,7 +674,7 @@ split_sm_tokens <- function(x) {
 .has_var_or_dummies <- function(data, var) {
   if (!is.data.frame(data)) return(FALSE)
   if (var %in% names(data)) return(TRUE)
-  var_esc <- gsub("([\\W])", "\\\\\\1", var)
+  var_esc <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   any(grepl(paste0("^", var_esc, "[/\\.]"), names(data)))
 }
 
@@ -1022,7 +1025,7 @@ mk_styles_spss <- function() {
                                      orders_list = NULL) {
   has_main <- var %in% names(data)
 
-  var_escaped   <- gsub("([\\W])", "\\\\\\1", var)
+  var_escaped   <- gsub("([\\W])", "\\\\\\1", var, perl = TRUE)
   subvars_slash <- names(data)[grepl(paste0("^", var_escaped, "/"), names(data))]
   subvars_dot   <- names(data)[grepl(paste0("^", var_escaped, "\\.[^.]+$"), names(data))]
 
@@ -1033,7 +1036,8 @@ mk_styles_spss <- function() {
   if (has_main || has_dummies) {
     tipo <- tipo_pregunta_spss(var, survey, sm_vars_force)
     if (tipo != "sm" && has_dummies) tipo <- "sm"
-    if (tipo != "sm" && .looks_like_select_multiple_main(data, var, orders_list)) {
+    # El tipo lo dice el formulario: una pregunta declarada de una sola respuesta no se infiere múltiple.
+    if (tipo == "so_or_open" && .looks_like_select_multiple_main(data, var, orders_list)) {
       tipo <- "sm"
     }
   }

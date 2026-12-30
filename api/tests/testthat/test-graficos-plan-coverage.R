@@ -613,8 +613,10 @@ test_that("plan ACNUR pagina categorias extensas sin perder opciones", {
   expect_length(pages, 2L)
   expect_equal(vapply(pages, `[[`, integer(1), "page"), 1:2)
   expect_equal(vapply(pages, `[[`, integer(1), "pages"), c(2L, 2L))
-  expect_true(all(c("c9", "Categoria 9", "c13", "Categoria 13") %in% pages[[1]]$exclude_options))
-  expect_true(all(c("c1", "Categoria 1", "c7", "Categoria 7") %in% pages[[2]]$exclude_options))
+  expect_true(all(c("c9", "Categoria 9", "c13", "Categoria 13") %in% pages[[1]]$otra_lamina))
+  expect_true(all(c("c1", "Categoria 1", "c7", "Categoria 7") %in% pages[[2]]$otra_lamina))
+  # Salen del dibujo y no del total: `exclude_options` las quitaría también de la base.
+  expect_null(pages[[1]]$exclude_options)
   expect_equal(.graficos_acnur_page_subtitle("Lima Norte", pages[[1]]), "Lima Norte (1 de 2)")
   expect_equal(.graficos_acnur_page_subtitle("Lima Norte", pages[[2]]), "Lima Norte (2 de 2)")
 })
@@ -627,8 +629,8 @@ test_that("paginacion ACNUR trata Otro y Otros como la misma categoria", {
 
   pages <- .graficos_acnur_choice_pages(list(choices = choices), max_per_slide = 8L)
 
-  expect_true(all(c("Otro", "Otros", "Otra", "Otras", "Other", "Others") %in% pages[[1]]$exclude_options))
-  expect_false(any(c("Otro", "Otros", "Otra", "Otras", "Other", "Others") %in% pages[[2]]$exclude_options))
+  expect_true(all(c("Otro", "Otros", "Otra", "Otras", "Other", "Others") %in% pages[[1]]$otra_lamina))
+  expect_false(any(c("Otro", "Otros", "Otra", "Otras", "Other", "Others") %in% pages[[2]]$otra_lamina))
 })
 
 # Ítem 48 (RMS 2026): "Otro (especifique)" se dibuja como "Otros"; sin ese rótulo en la exclusión, la barra salía en las
@@ -641,8 +643,8 @@ test_that("paginacion ACNUR excluye la opcion Otro con especificacion por el rot
   pages <- .graficos_acnur_choice_pages(list(choices = choices), max_per_slide = 8L)
   dibujada <- .etiqueta_opcion_imprimible("Otro (especifique)")
   expect_identical(dibujada, "Otros")
-  expect_true(dibujada %in% pages[[1]]$exclude_options)
-  expect_false(dibujada %in% pages[[2]]$exclude_options)
+  expect_true(dibujada %in% pages[[1]]$otra_lamina)
+  expect_false(dibujada %in% pages[[2]]$otra_lamina)
 })
 
 # Ítem 48 (RMS 2026): Codificación deja el nombre de la pregunta en `label` de la recodificada y el enunciado en la columna
