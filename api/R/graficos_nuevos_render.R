@@ -402,7 +402,7 @@
        columnas = list(rotulo = op$etiqueta[match(cd, op$codigo)], n = rep(NA_real_, length(cd)), color = rep(NA_character_, length(cd))),
        texto = rbind(.gn_pct(tot), matrix(texto, nrow(V))), cola = NULL, fondo = rbind(rep(azul, length(cd)), fondo),
        negrita = rbind(rep(TRUE, length(cd)), matrix(FALSE, nrow(V), ncol(V))), con_n = TRUE, total_lleno = TRUE,
-       enc_filas = el$encabezado_filas %||% .explorar_label_var(cx$var, cx$instrumento) %||% "", enc_n = el$encabezado_casos %||% "N",
+       enc_filas = el$encabezado_filas %||% .rotulo_sin_codigo(.explorar_label_var(cx$var, cx$instrumento), cx$var, "Escríbelo en \"Encabezado de los grupos\"") %||% "", enc_n = el$encabezado_casos %||% "N",
        leyenda = if (el$leyenda) list(tipo = "escala", titulo = el$titulo_leyenda %||% "Diferencia con el total, en puntos",
                                       colores = .GN_DIVERGENTE, cortes = c("", sprintf("%+d", c(-2L, -1L) * el$umbral), "0", sprintf("%+d", c(1L, 2L) * el$umbral), "")),
        nota_base = .gn_nota(.gn_nota_base(list(p)), r$nota, .gn_nota_opciones(o, el), .gn_nota_pocos(if (any(pocos)) "x", el), .gn_nota_sin_color(claros, el)))

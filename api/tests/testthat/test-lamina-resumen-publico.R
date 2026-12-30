@@ -33,3 +33,31 @@ test_that("el tema es lo que va antes de los dos puntos y solo se separa si se p
   expect_true(b %in% .pub_ppt(list(p_slide_texto(titulo = "Conclusiones", bullets = b)))$text)
   expect_true("Correo" %in% .pub_ppt(list(p_slide_texto(titulo = "Conclusiones", bullets = b, tema_izquierda = TRUE)))$text)
 })
+
+test_that("el resumen con muchas opciones arriba sigue en una lámina, salvo que el analista pida partirla", {
+  e <- structure(list(.slide_type = "resumen_publico"), class = "list")
+  expect_true(.lam_partir_una_lamina(e))
+  expect_false(.lam_partir_una_lamina(c(e, list(meta = list(una_lamina = FALSE)))))
+  expect_false(.lam_partir_una_lamina(list(.slide_type = "graficos_4")))
+  # Trece opciones en el alto que le puede tocar arriba: no caben con la regla general y sí en una lámina que va en una sola.
+  f <- 13L; barras <- list(tipo = "gn_barras", filas = data.frame(rotulo = paste("Medio", seq_len(f)), n = NA_real_, seccion = 1L, separada = FALSE),
+                           tramos = list(matrix(0.5, f, 1L)), colores = list(matrix("#081F5C", f, 1L)), cifra = "dentro")
+  cabe <- function(una) { op <- options(prosecnur.lam_una_lamina = una, prosecnur.lam_panel_ajustar = una); on.exit(options(op)); .gn_panel_geo(barras, 0.5, 1.6, 12.5, 4.4, "Medios", 0, FALSE)$cabe }
+  expect_false(cabe(FALSE)); expect_true(cabe(TRUE))
+})
+
+test_that("una variable sin enunciado no deja su nombre interno en la lámina", {
+  avisos <- character(0)
+  r <- withCallingHandlers(.rotulo_sin_codigo("publico_eval", "Estudiantes$publico_eval"),
+                           message = function(m) { avisos <<- c(avisos, conditionMessage(m)); invokeRestart("muffleMessage") })
+  expect_identical(r, ""); expect_true(any(grepl("publico_eval no tiene enunciado", avisos)))
+  expect_identical(.rotulo_sin_codigo("Edad", "Edad"), "Edad")
+  expect_identical(.rotulo_sin_codigo("Público evaluado", "publico_eval"), "Público evaluado")
+  e <- list(tipo = "escala", filas = data.frame(rotulo = "dedicacion", stringsAsFactors = FALSE))
+  expect_identical(.lam_escala_sin_codigo(e, list(var = "dedicacion"))$filas$rotulo, "")
+})
+
+test_that("un panel sin enunciado conserva sus casos", {
+  lz <- .lam_lienzo(); .lam_panel_titulo(lz, 1, 1, 4, "", "172 respuestas")
+  expect_true(any(grepl("172 respuestas", unlist(lz$formas))))
+})

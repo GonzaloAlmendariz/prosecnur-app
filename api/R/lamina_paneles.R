@@ -22,6 +22,11 @@
 #'   La caja crece con el tamaño (0.3 in la primera línea y 0.22 cada una más, a 13 pt).
 #' @keywords internal
 .lam_panel_titulo <- function(lz, x, y, w, texto, base = NULL, size = .std_pt("pregunta"), align = "left") {
+  if (is.null(texto) || !nzchar(texto)) {   # sin enunciado, los casos del panel se escriben igual: si no, su base se perdía
+    if (is.null(base) || !nzchar(base)) return(invisible(y))
+    .lam_txt(lz, base, x, y, w, 0.26, .std_pt("n"), .std_color("texto_tenue"), align = align, nombre = "panel:base")
+    return(invisible(y + 0.26))
+  }
   nl <- .lam_panel_lineas(texto, w, size); k <- size / .std_pt("pregunta")
   alto <- (0.3 + 0.22 * (nl - 1)) * k
   .lam_txt(lz, texto, x, y, w, alto, size, .std_color("azul"), bold = TRUE, align = align, nombre = "panel:pregunta")

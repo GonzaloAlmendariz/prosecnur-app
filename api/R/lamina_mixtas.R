@@ -283,9 +283,7 @@
     return(.lam_panel_mixto(lz, espec, q$x, q$y, q$w, q$h, NULL, NULL, leyenda, receta = utils::modifyList(receta, list(lateral = NULL)),
                             estilo = estilo))
   }
-  if (!is.null(pregunta) && nzchar(pregunta)) {
-    .lam_panel_titulo(lz, x, y, w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"), align = estilo$titulo_align %||% "left")
-  }
+  .lam_panel_titulo(lz, x, y, w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"), align = estilo$titulo_align %||% "left")
   geo <- .lam_panel_geo_dibujo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)   # lamina_panel_ajustado.R
   if (identical(geo$tipo, "resumen")) return(.lam_rr_dibujar(lz, espec, geo))
   if (identical(geo$tipo, "gn")) return(.gn_dibujar(.gn_lienzo_nativo(lz), geo$espec, geo$caja))
@@ -448,6 +446,14 @@
   list(preguntas = preguntas, publicos = publicos)
 }
 
+#' Una barra apilada de una sola pregunta sin enunciado no lleva a su lado el nombre interno de la variable
+#' @keywords internal
+.lam_escala_sin_codigo <- function(espec, el) {
+  if (is.list(espec) && identical(espec$tipo, "escala") && NROW(espec$filas) == 1L && length(unlist(el$var %||% el$vars)) == 1L)
+    espec$filas$rotulo <- .rotulo_sin_codigo(espec$filas$rotulo, el$var %||% el$vars, donde = NULL)
+  espec
+}
+
 #' La única afirmación de una escala no se escribe junto a su barra si ya se lee encima
 #'
 #' Encima está la pregunta de su panel o, con un solo gráfico, el título o el subtítulo de la lámina. La barra toma el ancho de esa columna (`.lam_panel_escala_geo`), como en la lámina de la escala sola.
@@ -526,7 +532,7 @@
     (if (is.character(slots$base)) texto(slots$base) else if (inherits(slots$base, "ppt_element_text")) texto(slots$base$text)) %||%
       (if (is.character(slots$footer)) texto(slots$footer))
   especs <- lapply(seq_along(rendered), function(k) {
-    e <- .lam_espec_de(rendered[[k]])
+    e <- .lam_escala_sin_codigo(.lam_espec_de(rendered[[k]]), els[[k]])
     if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     # P2: la cifra que sale de un indicador numérico dice qué mide (el título del gráfico o su pregunta), no «Media».
     if (.lam_es_cifra(e) && isTRUE(e$item$desde_numerico)) {
@@ -579,6 +585,7 @@
     partida <- .lam_partir_composicion(doc, tipo, rendered, els, slide, titulo_de_var, base = base0, declarada = base_declarada)
     if (!is.null(partida)) return(partida)
   }
+  .lam_resumen_publico_avisar(especs, slide, els, titulo_de_var, enc, titulo, sub)
   # La cobertura por categorías redibujada con su cajón elige con él cuántas bases enteras caben: el pie dice las suyas.
   base <- .lam_cobcat_pie_respaldos(base0, base, especs, r$respaldo)
   viejo <- options(prosecnur.lam_reserva_pie = r$reserva,
@@ -642,10 +649,8 @@
     if (!is.null(pregunta) && nzchar(pregunta)) .lam_panel_titulo(lz, p$x, p$y, lateral$w_titulo, pregunta, publico)
     q <- .lam_panel_lateral_rect(p); y0 <- q$y; x0 <- q$x; w0 <- q$w; h0 <- q$h
   } else {
-    y_fin <- if (!is.null(pregunta) && nzchar(pregunta)) {
-      .lam_panel_titulo(lz, p$x, p$y, p$w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"),
-                        align = estilo$titulo_align %||% "left")
-    } else p$y
+    y_fin <- .lam_panel_titulo(lz, p$x, p$y, p$w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"),
+                               align = estilo$titulo_align %||% "left")
     x0 <- p$x; w0 <- p$w; y0 <- y_fin + 0.1; h0 <- p$y + p$h - y0
   }
   # Sin título, subtítulo ni pie: el panel tiene su enunciado y la lámina su base (antes se repetía «Base: …» dentro).
