@@ -92,10 +92,12 @@
 
 /* Subtítulo de una lámina con varios gráficos: un renglón, a la medida del PowerPoint. */
 .pulso-f6-maqueta-subtitulo {
+  box-sizing: border-box;
   max-width: 100%;
+  padding-left: calc(1cqw + 1.5px);   /* el margen interior del título, para que empiecen juntos */
   overflow: hidden;
   color: var(--pulso-text-soft);
-  font-size: 1.45cqw;
+  font-size: max(1.5cqw, 10px);
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
