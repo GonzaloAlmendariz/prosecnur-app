@@ -578,6 +578,9 @@
     mp <- (els[[k]]$overrides %||% list())$mostrar_publico
     if (isTRUE(mp)) enc$publicos[[k]] <- publicos_todos[[k]] else if (identical(mp, FALSE)) enc$publicos[k] <- list(NULL)
   }
+  ajuste <- .lam_resumen_publico_ajuste(especs, slide, els, titulo_de_var, enc, titulo, sub)   # lamina_resumen_publico.R
+  if (ajuste$dividir) { slide$meta$una_lamina <- FALSE; options(prosecnur.lam_una_lamina = FALSE) }
+  op_anchos <- options(prosecnur.lam_resumen_anchos = ajuste$anchos); on.exit(options(op_anchos), add = TRUE)
   base0 <- base
   base <- .lam_rr_pie(base, especs)   # ADR 0139: base por grupo, sentido y regla de los gráficos de resumen (lamina_resumen_ranura.R)
   # O1 (ola 3): el respaldo se dibuja con su cajón real y su nota de diferencias va al pie (lamina_mixtas_respaldo_alto.R).
@@ -586,7 +589,6 @@
     partida <- .lam_partir_composicion(doc, tipo, rendered, els, slide, titulo_de_var, base = base0, declarada = base_declarada)
     if (!is.null(partida)) return(partida)
   }
-  .lam_resumen_publico_avisar(especs, slide, els, titulo_de_var, enc, titulo, sub)
   # La cobertura por categorías redibujada con su cajón elige con él cuántas bases enteras caben: el pie dice las suyas.
   base <- .lam_cobcat_pie_respaldos(base0, base, especs, r$respaldo)
   viejo <- options(prosecnur.lam_reserva_pie = r$reserva,

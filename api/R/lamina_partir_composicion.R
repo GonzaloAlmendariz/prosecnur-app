@@ -78,7 +78,7 @@
 
 #' ¿La lámina va en una sola, achicada? (`meta$una_lamina`, opción en Gráficos)
 #'
-#' Lo pide el analista. "Resumen de un público" nace así: reunir a un público en una lámina es lo que la define.
+#' Lo pide el analista. "Resumen de un público" nace así, mientras se lea (`.lam_resumen_publico_ajuste`).
 #' @keywords internal
 .lam_partir_una_lamina <- function(slide) {
   pedido <- (slide$meta %||% list())$una_lamina

@@ -68,3 +68,26 @@ test_that("en el resumen las listas van en un tono y las escalas conservan sus c
   e$lista <- NULL
   expect_identical(.lam_resumen_publico_un_tono(e), e)
 })
+
+test_that("los gráficos de abajo se reparten el ancho según sus rótulos, sin cambiar el total", {
+  lista <- function(r) list(tipo = "categorica", rotulos = r)
+  largo <- "Cambios en las normas y los procedimientos internos"
+  especs <- list(lista("Radio"), lista(c("Sí", "No")), lista(largo), lista("Correo institucional"))
+  a <- .lam_resumen_publico_anchos(especs); r <- .resumen_publico_ranuras()[-1]
+  expect_equal(sum(a), sum(vapply(r, `[[`, 0, "w")), tolerance = 1e-9)
+  expect_identical(which.max(a), 2L); expect_gte(min(a), 2.8 - 1e-9)
+  expect_null(.lam_resumen_publico_anchos(especs[c(1, 2, 2, 2)]))
+  op <- options(prosecnur.lam_resumen_anchos = a); on.exit(options(op))
+  P <- .lam_resumen_publico_geo()$paneles
+  expect_equal(P[[4]]$x + P[[4]]$w, r[[3]]$x + r[[3]]$w, tolerance = 1e-9)
+  # Cuando todos los gráficos piden mucho, el mínimo se respeta.
+  expect_gte(min(.lam_resumen_publico_anchos(list(NULL, lista(strrep("a", 90)), lista(strrep("a", 90)), lista("b")))), 2.8 - 1e-9)
+})
+
+test_that("el resumen que solo cabría achicado entero se divide, salvo que el analista pida una sola lámina", {
+  lista <- function(n) list(tipo = "categorica", lista = TRUE, largos = rep(0.5, n), cifras = rep("50%", n),
+                            rotulos = paste(seq_len(n), strrep("Actividades académicas y culturales ", 3)))
+  especs <- list(lista(20L), lista(18L), lista(18L), lista(18L)); enc <- list(preguntas = rep(list("Pregunta"), 4), publicos = vector("list", 4))
+  ajuste <- function(meta = list()) suppressMessages(.lam_resumen_publico_ajuste(especs, list(.slide_type = "resumen_publico", meta = meta), NULL, NULL, enc, "Resumen", NULL))
+  expect_true(ajuste()$dividir); expect_false(ajuste(list(una_lamina = TRUE))$dividir)
+})

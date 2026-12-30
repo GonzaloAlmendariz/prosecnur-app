@@ -412,7 +412,7 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
   const partida = !!(estado && visor && visor.partes.length > 1);
   // Varios gráficos que no caben juntos: sale partida y el analista puede dejarla en una (UnaLaminaSalida).
   const varios = (SLIDE_GRAF_SLOTS[slide.tipo]?.length ?? 0) >= 2;
-  const unaLamina = vaEnUnaLamina(slide);
+  const unaLamina = vaEnUnaLamina(slide, partida);
   if (!apagado && estado !== "ruta_anterior" && !partida && !(varios && unaLamina)) return null;
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-salida" data-qa-geometry-contract="intrinsic">
@@ -435,7 +435,7 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
           Sale en {formatoConteo(visor.partes.length)} láminas: {visor.partes.map((p) => `${p.indice}${p.continuacion ? " (cont.)" : ""}`).join(", ")}.
         </p>
       )}
-      {varios && (partida || unaLamina) && <UnaLaminaSalida slide={slide} />}
+      {varios && (partida || unaLamina) && <UnaLaminaSalida slide={slide} partida={partida} />}
     </div>
   );
 }
