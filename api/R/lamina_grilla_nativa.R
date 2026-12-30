@@ -84,6 +84,7 @@
 #' ¿`p_slide_2_graficos` va en nativo? Por la lámina de paneles si son escalas; si no, por la mixta de dos gráficos
 #' @keywords internal
 .lam_slide_2_aplica <- function(ps, els, slide, titulo_de_var = NULL) {
+  baja <- options(prosecnur.lam_desplazo_titulo = .lam_slide_2_baja(slide)); on.exit(options(baja), add = TRUE)
   isTRUE(.lam_compositor_aplica_paneles(ps, slide)) ||
     isTRUE(.lam_compositor_aplica_mixta(ps, slide, "graficos_2", els, titulo_de_var))
 }
@@ -94,6 +95,7 @@
 .lam_slide_2_despacho <- function(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, nota_de,
                                   por_lamina = function(doc) doc, titulo_de_var = NULL) {
   motor <- parent.frame()
+  baja <- options(prosecnur.lam_desplazo_titulo = .lam_slide_2_baja(slide, titulo)); on.exit(options(baja), add = TRUE)
   # ADR 0129 §9: la cifra al lado y el gráfico con su desglose en línea (lamina_cifra_y_grafico.R).
   if (.lam_cifra_lateral_aplica(slide)) {
     r <- tryCatch(.lam_slide_cifra_y_grafico(doc, ps, els, slide, titulo, presets, antetitulo, base_auto, por_lamina, env = motor,

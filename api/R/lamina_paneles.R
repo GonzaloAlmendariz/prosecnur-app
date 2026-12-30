@@ -97,16 +97,16 @@
 #' @param tipo Id del tipo de lámina en `estandar_pulso.json` (hoy `p_slide_2_graficos`).
 #' @keywords internal
 .lam_laminas_paneles <- function(doc, especs, preguntas, tipo = "p_slide_2_graficos", titulo, ante = NULL, base = NULL,
-                                 folio = NULL, layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
+                                 folio = NULL, layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc, sub = NULL) {
   force(folio)   # antes de add_slide: el documento officer se modifica en sitio
   g_ <- .std_geom
   ranuras <- Filter(function(r) identical(r$tipo, "grafico"), .std_tipo_lamina(tipo)$ranuras)
   ranuras <- ranuras[order(vapply(ranuras, function(r) r$x, 0))]
   doc <- officer::add_slide(doc, layout = layout, master = master)
-  doc <- .lam_titulo(doc, titulo, ante = ante)
+  doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
   preguntas <- lapply(seq_along(especs), function(k) .lam_panel_pregunta(especs[[k]], preguntas[[k]]))   # lamina_panel_grupos.R
-  pr <- .lam_paneles_preguntas(preguntas, titulo); w <- vapply(ranuras, function(r) r$w, 0)[seq_along(especs)]
+  pr <- .lam_paneles_preguntas(preguntas, c(titulo, sub)); w <- vapply(ranuras, function(r) r$w, 0)[seq_along(especs)]
   # La pregunta común va una vez y el alto se reparte (lamina_paneles_reparto.R).
   R <- .lam_paneles_reparto(vapply(especs, function(e) length(e$orden$aplicado), 0L), pr, w)
   if (!is.null(pr$comun)) .lam_panel_titulo(lz, ranuras[[1]]$x, R$y0, g_("ancho") - ranuras[[1]]$x - g_("margen_der"), pr$comun)

@@ -562,7 +562,7 @@
     e
   })
   ante <- texto(antetitulo)
-  .lam_laminas_paneles(doc, especs, preguntas, tipo = tipo, titulo = texto(titulo) %||% "", ante = ante, base = base_txt,
+  .lam_laminas_paneles(doc, especs, preguntas, tipo = tipo, titulo = texto(titulo) %||% "", ante = ante, sub = texto(como_texto(slots$subtitle)), base = base_txt,
                        folio = length(doc) + 1L, layout = layout, master = master, por_lamina = por_lamina)
 }
 

@@ -7602,9 +7602,8 @@ reporte_ppt_plan <- function(
       if (!isTRUE(solo_lista) && !nat2) {
         doc <- .add_slide_strict(doc, contract$layout)
 
-        if (!is.null(title_slide) && nzchar(title_slide)) {
-          doc <- .ph_with_strict(doc, title_slide, contract$slots$title)
-        }
+        if (!is.null(title_slide) && nzchar(title_slide)) doc <- .ph_with_strict(doc, title_slide, contract$slots$title)
+        if (length(slots$subtitle)) doc <- .ph_with_slide_subtitle(doc, subtitle = slots$subtitle, title_spec = contract$slots$title)
 
         doc <- .ph_with_strict(doc, .dml_o_tabla(pL), contract$slots$left)
         doc <- .ph_with_strict(doc, .dml_o_tabla(pR), contract$slots$right)

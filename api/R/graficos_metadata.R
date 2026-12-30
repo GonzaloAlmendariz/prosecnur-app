@@ -681,7 +681,10 @@
       derecha = list(role = "chart", label = "Derecha")
     ),
     # Sin `etiqueta`: el constructor no la acepta (el puente la descartaba).
-    args = .args_slide_titulos_base(c("titulo", "base", "pie"))
+    args = c(.args_slide_titulos_base(c("titulo", "base", "pie")), list(
+      list(name = "subtitulo", label = "Subtítulo", tipo_input = "string", grupo = "textos",
+           descripcion = "Línea secundaria justo debajo del título de la lámina.")
+    ))
   ),
 
   p_slide_2_graficos_narrativo = list(
