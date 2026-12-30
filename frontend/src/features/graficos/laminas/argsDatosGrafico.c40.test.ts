@@ -235,6 +235,8 @@ describe("C40 · ASIGNAR", () => {
     expect(nombres(agrupadas, {}, "p_barras_agrupadas")).toEqual(
       ["var", "max_categorias", "agrupar_resto_en_otros", "etiqueta_otros", "mostrar_ceros", "otros_al_final"]);   // O7c: vuelve a la tarjeta
     expect(nombres(agrupadas, { agrupar_resto_en_otros: false }, "p_barras_agrupadas")).not.toContain("etiqueta_otros");
+    // Sin agrupar se dibujan todas las opciones: el máximo no actúa y no se ofrece.
+    expect(nombres(agrupadas, { agrupar_resto_en_otros: false }, "p_barras_agrupadas")).not.toContain("max_categorias");
     expect(campo(agrupadas, {}, "p_barras_agrupadas", "etiqueta_otros")?.placeholder).toBe("Otros");
     // top_k no cuenta fuera de torta y dona: en agrupadas manda el interruptor.
     expect(nombres(agrupadas, { agrupar_resto_en_otros: false, top_k: 3 }, "p_barras_agrupadas")).not.toContain("etiqueta_otros");

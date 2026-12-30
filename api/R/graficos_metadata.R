@@ -1309,7 +1309,7 @@
       list(name = "invertir_barras", label = "Invertir el orden de las barras", tipo_input = "bool", grupo = "filtro",
            default = TRUE, descripcion = "Dibuja las barras en el orden contrario."),   # O7c: formal del constructor desde 383c1fe2b
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
-           descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+           descripcion = "No se dibujan. En una pregunta de una sola respuesta, los porcentajes se recalculan sobre las opciones visibles. En una de varias respuestas no cambian: siguen sobre quienes respondieron la pregunta."),
       # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
       list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
            via_overrides = TRUE,
@@ -1319,10 +1319,10 @@
       # casa (`.PRESETS_DEFAULT_PULSO$barras_agrupadas`).
       list(name = "max_categorias", label = "Máximo de categorías", tipo_input = "number", grupo = "filtro",
            default = 20,
-           descripcion = "Si hay más categorías, conserva las principales y agrupa el resto como Otros solo en el gráfico."),
+           descripcion = "Las categorías que pasan del máximo se suman en Otros, solo en el gráfico. Se aplica con \"Agrupar excedente en Otros\" activado."),
       list(name = "agrupar_resto_en_otros", label = "Agrupar excedente en Otros", tipo_input = "bool", grupo = "filtro",
            default = TRUE,
-           descripcion = "Cuando se supera el máximo de categorías, combina las opciones restantes en una categoría Otros."),
+           descripcion = "Suma en Otros las categorías que pasan del máximo. Desactivado, el gráfico muestra todas las opciones."),
       list(name = "otros_al_final", label = "Otros al final", tipo_input = "bool", grupo = "estilo",
            default = TRUE,
            descripcion = "Ubica Otro/Otros al final aunque su frecuencia sea alta."),
@@ -1438,7 +1438,7 @@
              list(value = "barras", label = "Barras horizontales", hint = "Para rótulos largos.")),
            descripcion = "Rige en las láminas. En el Word, las barras van horizontales."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
-           descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+           descripcion = "No se dibujan. En una pregunta de una sola respuesta, los porcentajes se recalculan sobre las opciones visibles. En una de varias respuestas no cambian: siguen sobre quienes respondieron la pregunta."),
       # Formal de ningún constructor: viaja por overrides (graficos_opciones_otra_lamina.R).
       list(name = "opciones_otra_lamina", label = "Respuestas en otra lámina", tipo_input = "codigos_list", grupo = "filtro",
            via_overrides = TRUE,
@@ -3857,7 +3857,7 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
            default = FALSE,
            descripcion = "Conserva opciones definidas en el instrumento aunque no tengan casos. Apágalo para graficar solo categorías con N."),
       list(name = "excluir_opciones", label = "Opciones a ocultar", tipo_input = "codigos_list", grupo = "filtro",
-           descripcion = "Etiquetas/códigos que no deben aparecer en el gráfico. Los porcentajes se recalculan sobre las opciones visibles."),
+           descripcion = "No se dibujan. En una pregunta de una sola respuesta, los porcentajes se recalculan sobre las opciones visibles. En una de varias respuestas no cambian: siguen sobre quienes respondieron la pregunta."),
       list(name = "max_categorias",       label = "Máximo de categorías",  tipo_input = "number", grupo = "filtro",
            default = 20,
            descripcion = "Número máximo de opciones visibles. Si hay más, conserva las más frecuentes y agrupa el resto como Otros solo en el gráfico."),

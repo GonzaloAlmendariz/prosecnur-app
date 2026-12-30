@@ -480,7 +480,8 @@ const LISTA_BLANCA: Record<string, Entrada> = {
     placeholder: "Orden declarado",
     soloEn: ["p_serie_temporal"],
   },
-  max_categorias: { rotulo: "Máximo de categorías" },
+  // Sin agrupar el resto se dibujan todas las opciones: el máximo no actúa (categoriasQueSalen.ts).
+  max_categorias: { rotulo: "Máximo de categorías", cuando: (v) => v.agrupar_resto_en_otros !== false },
   // Torta y dona: vacío dibuja todas las porciones; el campo lo dice en vez de quedar en blanco.
   top_k: {
     rotulo: "Máximo de categorías",
