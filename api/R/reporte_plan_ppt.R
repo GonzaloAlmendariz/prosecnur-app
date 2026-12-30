@@ -7589,6 +7589,7 @@ reporte_ppt_plan <- function(
         }
         el_left  <- .resolve_word_title(el_left,  title_slide)
         el_right <- .resolve_word_title(el_right, title_slide)
+        el_left$.word_subtitulo <- el_right$.word_subtitulo <- slots$subtitle   # en las dos figuras, como en la lámina de un gráfico
         .push_render_meta_for_element(el_left,  pL)
         .push_render_meta_for_element(el_right, pR)
       }
