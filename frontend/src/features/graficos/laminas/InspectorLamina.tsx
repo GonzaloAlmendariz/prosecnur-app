@@ -16,7 +16,7 @@ import { DatosGrafico } from "./DatosGrafico";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
 import { ResumenDelGrafico } from "./editorGrafico/ResumenDelGrafico";
 import { AvisosLamina } from "./AvisosLamina";
-import { UnaLaminaSalida } from "./UnaLaminaSalida";
+import { UnaLaminaSalida, vaEnUnaLamina } from "./UnaLaminaSalida";
 import { PestanaLamina } from "./tarjetaLamina/PestanaLamina";
 import { nombreSlot } from "./selectores/etiquetas";
 import { graficadorDisplayName } from "../graficadorDisplay";
@@ -412,7 +412,7 @@ function SalidaDelGrafico({ slide, visor }: { slide: Slide; visor: LaminaVisor |
   const partida = !!(estado && visor && visor.partes.length > 1);
   // Varios gráficos que no caben juntos: sale partida y el analista puede dejarla en una (UnaLaminaSalida).
   const varios = (SLIDE_GRAF_SLOTS[slide.tipo]?.length ?? 0) >= 2;
-  const unaLamina = leerSlideMeta(slide).una_lamina === true;
+  const unaLamina = vaEnUnaLamina(slide);
   if (!apagado && estado !== "ruta_anterior" && !partida && !(varios && unaLamina)) return null;
   return (
     <div className="pulso-f6-pila" data-qa-geometry-group="graficos/f6-salida" data-qa-geometry-contract="intrinsic">

@@ -125,9 +125,9 @@
       if (identical(g2, geo)) next
       gs2 <- geos(est, g2); t2 <- vapply(gs2, tipo, "")
       # La escala que no cabía también gana alto (Gonzalo, 2026-12-20: todo gráfico del PPT en piezas nativas).
-      nuevos <- t0 == "respaldo" & t2 %in% c("barras", "escala")
+      nuevos <- t0 == "respaldo" & t2 %in% c("barras", "escala", "gn")
       # Lo que no pasa a barras se queda como estaba: el panel nativo conserva su forma y el de respaldo, su respaldo.
-      if (sum(nuevos) > sum(vapply(gs, tipo, "") %in% c("barras", "escala") & t0 == "respaldo") && all(t2[t0 != "respaldo"] == t0[t0 != "respaldo"])) {
+      if (sum(nuevos) > sum(vapply(gs, tipo, "") %in% c("barras", "escala", "gn") & t0 == "respaldo") && all(t2[t0 != "respaldo"] == t0[t0 != "respaldo"])) {
         gs2[t0 == "respaldo" & !nuevos] <- list(list(cabe = FALSE)); gs <- gs2; g <- g2
       }
     }
@@ -208,7 +208,7 @@
   t0 <- vapply(seq_along(P), function(k) forma(k, P[[k]]$h), "")
   pide <- function(k) {
     # El panel nativo pide el alto con el que conserva su forma; el de respaldo, el que lo lleva a barras.
-    meta <- if (!identical(t0[k], "respaldo")) t0[k] else if (identical(especs[[k]]$tipo, "escala")) "escala" else "barras"
+    meta <- if (!identical(t0[k], "respaldo")) t0[k] else if (identical(especs[[k]]$tipo, "escala")) "escala" else if (.gn_es(especs[[k]])) "gn" else "barras"
     cabe <- function(h) identical(forma(k, h), meta)
     if (!cabe(total)) return(P[[k]]$h)
     lo <- 0.5; hi <- total

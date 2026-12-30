@@ -30,6 +30,16 @@
   estilo
 }
 
+#' Aviso al analista: el resumen queda en una lámina porque sus gráficos salen con letra más chica que la mínima
+#' @keywords internal
+.lam_resumen_publico_avisar <- function(especs, slide, els, titulo_de_var, enc, titulo, sub) {
+  if (!identical(slide$.slide_type, "resumen_publico") || !.lam_partir_una_lamina(slide)) return(invisible(FALSE))
+  op <- options(prosecnur.lam_una_lamina = FALSE); on.exit(options(op), add = TRUE)
+  if (all(.lam_mixta_caben(especs, .lam_resumen_publico_geo(), els, titulo_de_var, enc = enc, titulo = titulo, sub = sub))) return(invisible(FALSE))
+  .pulso_aviso(.aviso_en_lamina("los cuatro gráficos no caben con sus tamaños mínimos y salen con letra más chica. Con menos opciones en el gráfico de arriba se leen mejor."))
+  invisible(TRUE)
+}
+
 #' Contrato con la plantilla. Se evalúa al cargar el paquete, antes de poder leer el estándar: los rectángulos van escritos y
 #' test-lamina-resumen-publico.R comprueba que son los del estándar.
 #' @keywords internal
