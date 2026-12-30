@@ -234,6 +234,29 @@ test_that("la cifra que no cabe en su tramo sube con una guía, dentro del ancho
   expect_true(.gn_hay_chicas(uno, 6, 12)); expect_false(.gn_hay_chicas(list(tramos = list(matrix(c(0.5, 0.4), 1))), 6, 12))
 })
 
+test_that("las cifras chicas suben solo si la fila tiene lugar, y las columnas de la derecha no se achican con la barra", {
+  uno <- list(tramos = list(matrix(c(0.5, 0.01), 1)))
+  alta <- .gn_grosor(uno, 0.6, 6); baja <- .gn_grosor(uno, 0.4, 6)
+  expect_gt(alta$sube, 0); expect_gte(alta$b, 0.24)
+  # Entre la cifra que sube y la fila de arriba queda aire.
+  expect_gte(0.6 - alta$b - alta$sube, 0.1 - 1e-9)
+  expect_identical(baja$sube, 0); expect_true(baja$omite)
+  expect_identical(baja$pt_columna, 13)
+})
+
+test_that("los encabezados de una tabla con muchas columnas se leen: 10 puntos o más, o más láminas", {
+  nom <- c("Correo electrónico institucional", "Página web de la institución", "Afiches y pantallas en el campus", "WhatsApp de la facultad",
+           "Instagram", "Facebook", "TikTok", "Boletín semanal")
+  tabla <- function(col, fil = nom) list(tipo = "gn_tabla", filas = data.frame(rotulo = c("Total", fil), n = 100, total = c(TRUE, rep(FALSE, length(fil)))),
+    columnas = list(rotulo = col, n = rep(NA_real_, length(col)), color = rep(NA_character_, length(col))), con_n = TRUE,
+    texto = matrix("50%", length(fil) + 1L, length(col)), fondo = matrix("#FFFFFF", length(fil) + 1L, length(col)), negrita = matrix(FALSE, length(fil) + 1L, length(col)))
+  ancho <- .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")
+  expect_gte(.gn_tabla_geo(tabla(nom), ancho, 5)$pt_enc, 11)
+  for (p in .gn_paginas(tabla(rep(c("Comunicaciones institucionales", "Responsabilidad"), 6), nom[1:4]), ancho, 5)) expect_gte(.gn_tabla_geo(p, ancho, 5)$pt_enc, 10)
+  expect_match(.gn_partir_encabezado("Comunicaciones/Institucionales", 1.2, 11), "/\n")
+  expect_identical(.gn_partir_encabezado("Radio/TV", 3, 11), "Radio/TV")
+})
+
 test_that("con rótulos cortos el gráfico toma el espacio de la izquierda y ninguno se parte para lograrlo", {
   ancho <- .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")
   corto <- .lam_inicio_corto(); normal <- .lam_inicio_x()

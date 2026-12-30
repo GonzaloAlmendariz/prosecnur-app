@@ -96,6 +96,13 @@ makeContent.gn_grob <- function(x) {
 .gn_nlin <- function(s) lengths(strsplit(paste0(s, " "), "\n", fixed = TRUE))
 #' @keywords internal
 .gn_partir <- function(s, w, pt, negrita = FALSE) vapply(as.character(s), function(x) .lam_partir_tinta(x, w + 0.22, pt, negrita), "", USE.NAMES = FALSE)
+#' Un encabezado de columna partido; la barra de "Correo/WhatsApp" también admite el corte
+#' @keywords internal
+.gn_partir_encabezado <- function(s, w, pt) {
+  con <- grepl("[^ ]/[^ ]", s)
+  out <- .gn_partir(gsub("/(?=[^ ])", "/ ", s, perl = TRUE), w, pt, TRUE)
+  ifelse(con, gsub("/ ", "/", out, fixed = TRUE), out)
+}
 #' @keywords internal
 .gn_alto_lin <- function(n, pt) n * pt * 1.2 / 72
 
@@ -187,12 +194,20 @@ makeContent.gn_grob <- function(x) {
 .gn_tabla_geo <- function(espec, w, h) {
   nc <- length(espec$columnas$rotulo); nf <- nrow(espec$filas)
   wn <- if (isTRUE(espec$con_n)) 0.62 else 0
-  ini <- .gn_inicio(espec$filas$rotulo, w, reserva = wn, negrita = espec$filas$total, lineas = if (nf > 12L) 1L else 2L, max_x = max(0.24 * w, w - 0.95 * nc))
-  x0 <- ini$w + 0.15 + wn; wc <- (w - x0) / nc
-  for (pt in c(12, 11, 10, 9, 8)) {
-    enc <- .gn_partir(espec$columnas$rotulo, wc - 0.06, pt, TRUE)
-    if (max(.gn_nlin(enc)) <= (if (pt > 10) 3L else 5L) && max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02) break
+  mejor <- NULL
+  # Si los encabezados bajan de 11 puntos, los rótulos de fila ceden ancho a las columnas: se leen bien en dos líneas.
+  for (tope in unique(pmax(0.24 * w, c(w - 0.95 * nc, 0.34 * w, 0.28 * w)))) {
+    ini <- .gn_inicio(espec$filas$rotulo, w, reserva = wn, negrita = espec$filas$total, lineas = if (nf > 12L) 1L else 2L, max_x = tope)
+    x0 <- ini$w + 0.15 + wn; wc <- (w - x0) / nc
+    for (pt in c(12, 11, 10, 9, 8)) {
+      enc <- .gn_partir_encabezado(espec$columnas$rotulo, wc - 0.06, pt)
+      entra <- max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02
+      if (entra && max(.gn_nlin(enc)) <= (if (pt > 10) 4L else 5L)) break
+    }
+    if (is.null(mejor) || (pt > mejor$pt && ini$pt >= 11)) mejor <- list(ini = ini, x0 = x0, wc = wc, pt = pt, enc = enc)
+    if (mejor$pt >= 11) break
   }
+  ini <- mejor$ini; x0 <- mejor$x0; wc <- mejor$wc; pt <- mejor$pt; enc <- mejor$enc
   con_casos <- any(is.finite(espec$columnas$n)); con_franja <- any(!is.na(espec$columnas$color))
   h_enc <- .gn_alto_lin(max(.gn_nlin(enc)), pt) + (if (con_casos) .gn_alto_lin(1, .lam_secundario()$pt) else 0) + (if (con_franja) 0.13 else 0.06)
   ley <- .gn_leyenda_geo(espec$leyenda, w); h_ley <- if (ley$h > 0) ley$h + 0.2 else 0
@@ -318,6 +333,26 @@ makeContent.gn_grob <- function(x) {
   any(vapply(v, function(p) !length(.gn_cabe_en_tramo(.gn_pct(p), largo * min(1, p), pt)), TRUE))
 }, TRUE))
 
+.GN_BARRA_CON_CIFRA_ENCIMA <- 0.24
+.GN_AIRE_CIFRA_ENCIMA <- 0.1
+
+#' El grosor de la barra, y si la fila tiene lugar para las cifras que no caben en su tramo
+#'
+#' Suben con una guía solo si la barra conserva su grosor de lectura y queda aire con la fila de arriba. En una lámina con
+#' muchas filas no se escriben: flotarían entre dos barras (Gonzalo, 2026-12-29). Las cifras de las columnas de la derecha
+#' se miden con la fila, no con la barra que cedió su alto.
+#' @return `list(b, pt, sube, pt_columna, omite)`.
+#' @keywords internal
+.gn_grosor <- function(espec, fila, largo) {
+  b <- min(0.4, 0.68 * fila); pt_de <- function(b) max(7, min(13, floor(b * 72 / 1.05)))
+  out <- list(b = b, pt = pt_de(b), sube = 0, pt_columna = pt_de(b), omite = FALSE)
+  if (!.gn_hay_chicas(espec, largo, out$pt)) return(out)
+  alto <- .gn_alto_lin(1, .GN_PT_CHICA) + 0.03; b2 <- min(b, fila - alto - .GN_AIRE_CIFRA_ENCIMA)
+  if (b2 < .GN_BARRA_CON_CIFRA_ENCIMA) { out$omite <- TRUE; return(out) }
+  out$b <- b2; out$pt <- pt_de(b2); out$sube <- alto
+  out
+}
+
 #' Las cifras que no caben en su tramo, sobre la barra y con su guía; `fuera`: centro de cada tramo, con la cifra de nombre
 #' @keywords internal
 .gn_cifras_chicas <- function(d, fuera, x0, x1, yb, alto) {
@@ -356,13 +391,7 @@ makeContent.gn_grob <- function(x) {
   }
   y <- y + G$h_enc
   pt_rot <- min(G$ini$pt, max(7, floor((G$fila - 0.02) * 72 / 1.2 / (max(.gn_nlin(G$ini$txt)) + if (G$con_n) 0.8 else 0))))
-  b <- min(0.4, 0.68 * G$fila); pt_de <- function(b) max(7, min(13, floor(b * 72 / 1.05))); sube <- 0
-  if (.gn_hay_chicas(espec, largo, pt_de(b))) {
-    # Las cifras que no caben en su tramo suben con una guía: la barra cede el alto de esa línea si la fila lo tiene.
-    alto_ch <- .gn_alto_lin(1, .GN_PT_CHICA) + 0.03; b2 <- min(b, G$fila - alto_ch - 0.05)
-    if (b2 >= 0.13) { b <- b2; sube <- alto_ch }
-  }
-  pt_c <- pt_de(b); y <- y + sube / 2
+  B <- .gn_grosor(espec, G$fila, largo); b <- B$b; sube <- B$sube; pt_c <- B$pt; y <- y + sube / 2
   n_fila <- .lam_n_texto(F$n)
   for (i in seq_len(nf)) {
     nueva <- i > 1L && G$con_sec && F$seccion[i] != F$seccion[i - 1L]
@@ -407,7 +436,7 @@ makeContent.gn_grob <- function(x) {
       xx <- xd
       for (k in seq_along(espec$derecha)) {
         D <- espec$derecha[[k]]
-        d$texto(D$textos[i], xx, y, G$der[[k]]$w, G$fila, pt_c, if (isTRUE(D$suave)) suave else azul, isTRUE(D$negrita), D$alinear %||% "center", "columna_cifra")
+        d$texto(D$textos[i], xx, y, G$der[[k]]$w, G$fila, B$pt_columna, if (isTRUE(D$suave)) suave else azul, isTRUE(D$negrita), D$alinear %||% "center", "columna_cifra")
         xx <- xx + G$der[[k]]$w
       }
     }
@@ -426,9 +455,12 @@ makeContent.gn_grob <- function(x) {
 
 #' @keywords internal
 .gn_geo <- function(espec, w, h) if (identical(espec$tipo, "gn_tabla")) .gn_tabla_geo(espec, w, h) else .gn_barras_geo(espec, w, h)
+#' ¿Cabe con sus tamaños mínimos? `apretado`: en una lámina que va en una sola (lamina_partir_composicion.R), sus filas bajan
+#' hasta la letra de 8 puntos antes que achicar el gráfico entero.
 #' @keywords internal
-.gn_cabe <- function(espec, w, h) {
-  G <- .gn_geo(espec, w, h); ancho <- if (identical(espec$tipo, "gn_tabla")) G$wc >= 0.72 else G$wp >= (if (length(espec$tramos) > 1L) 1.2 else 2)
+.gn_cabe <- function(espec, w, h, apretado = FALSE) {
+  G <- .gn_geo(espec, w, h); ancho <- if (identical(espec$tipo, "gn_tabla")) G$wc >= 0.72 && G$pt_enc >= 10 else G$wp >= (if (length(espec$tramos) > 1L) 1.2 else 2)
+  if (apretado) return(isTRUE(ancho) && G$fila >= max(.gn_nlin(G$ini$txt)) * 8 * 1.2 / 72 + 0.03 - 1e-6)
   isTRUE(ancho) && G$fila >= G$minima - 1e-6
 }
 
@@ -478,6 +510,12 @@ makeContent.gn_grob <- function(x) {
   x <- .std_geom("margen_izq") + 0.1; w <- .std_geom("ancho") - x - .std_geom("margen_der")   # el rótulo empieza donde empieza el título
   y <- max(.std_geom("zona_datos_y0") - 0.1, .lam_titulo_fin(titulo, sub) + 0.2); h <- .std_geom("contenido_y1") - y
   pag <- .gn_paginas(espec, w, h)
+  omite <- vapply(pag, function(e) {
+    if (!identical(e$tipo, "gn_barras")) return(FALSE)
+    G <- .gn_barras_geo(e, w, h); .gn_grosor(e, G$fila, G$wp - G$w_cif)$omite
+  }, TRUE)
+  if (any(omite)) .pulso_aviso(.aviso_en_lamina(
+    "los porcentajes de los tramos más chicos no se escriben, porque no caben en la barra ni entre dos filas. Con menos opciones en la lámina, sí."))
   for (i in seq_along(pag)) {
     doc <- officer::add_slide(doc, layout = layout, master = master)
     doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
@@ -492,8 +530,11 @@ makeContent.gn_grob <- function(x) {
 #' Su sitio en un panel de una lámina de varios gráficos: bajo la pregunta
 #' @keywords internal
 .gn_panel_geo <- function(espec, x, y, w, fin, pregunta, dy, con_pub) {
-  y0 <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.38 + dy + (if (con_pub) 0.26 else 0) else y
-  list(tipo = "gn", espec = espec, caja = c(x, y0, w, fin - y0), cabe = .gn_cabe(espec, w, fin - y0))
+  y0 <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.38 + dy + (if (con_pub) 0.26 else 0) else y + (if (con_pub) 0.3 else 0)
+  x <- x + 0.1; w <- w - 0.1   # el rótulo empieza donde empieza la pregunta
+  # Primero sus tamaños mínimos, con el alto que le ceda la otra fila; apretado solo en la segunda pasada de `.lam_perfil_plan`.
+  apretado <- isTRUE(getOption("prosecnur.lam_una_lamina")) && isTRUE(getOption("prosecnur.lam_panel_ajustar"))
+  list(tipo = "gn", espec = espec, caja = c(x, y0, w, fin - y0), cabe = .gn_cabe(espec, w, fin - y0, apretado = apretado))
 }
 
 #' El elemento con su pregunta donde la busca el título de un panel; sirve solo para leer su enunciado
