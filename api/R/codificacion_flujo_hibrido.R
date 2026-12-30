@@ -3565,7 +3565,8 @@ safe_sheet_name <- function(x, used = character(0)) {
   if (!nzchar(x)) x <- "Hoja"
   if (nchar(x) > 31) x <- substr(x, 1, 31)
   base <- x; k <- 1L
-  while (x %in% used) {
+  # Excel no distingue mayúsculas en el nombre de una hoja.
+  while (tolower(x) %in% tolower(used)) {
     suf <- paste0(" (", k, ")")
     maxlen <- 31 - nchar(suf)
     x <- paste0(substr(base, 1, maxlen), suf)
@@ -3762,10 +3763,10 @@ exportar_plantilla_codificacion_xlsx <- function(plantilla,
   openxlsx::writeData(wb, st_nav, nav, startRow = 1, colNames = TRUE)
 
   if (nrow(nav)){
-    links <- vapply(nav$hoja, function(h){
-      tgt <- safe_sheet_name(h, character(0))
-      sprintf('HYPERLINK("#\'%s\'!A1","%s")', tgt, h)
-    }, FUN.VALUE = character(1))
+    con_hoja <- vapply(nav$hoja, function(h) isTRUE(ncol(plantilla$sheets[[h]]) > 0L), logical(1))
+    destino <- nav$hoja
+    destino[con_hoja] <- .codif_hojas_asignar(nav$hoja[con_hoja], c(used, "FAMILIAS", "CHOICES", "DICCIONARIO"))
+    links <- sprintf('HYPERLINK("#\'%s\'!A1","%s")', destino, nav$hoja)
     openxlsx::writeFormula(wb, st_nav, x = links, startCol = 1, startRow = 2)
 
     if ("tipo" %in% names(nav)){

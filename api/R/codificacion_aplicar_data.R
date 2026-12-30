@@ -180,16 +180,7 @@ read_sheet_ci <- function(path_xlsx, sheet_name){
 # -------- plantilla: resolver hoja --------------------------------------------
 .ppra_clean <- function(x) gsub("[^A-Za-z0-9]+", "", tolower(trimws(as.character(x))))
 ppra_resolve_template_sheet <- function(path_plantilla, parent_var){
-  sh <- readxl::excel_sheets(path_plantilla)
-  hit <- which(sh == parent_var); if (length(hit)) return(sh[hit[1]])
-  hit <- which(tolower(sh) == tolower(parent_var)); if (length(hit)) return(sh[hit[1]])
-  p31 <- substr(parent_var, 1, 31)
-  hit <- which(sh == p31 | tolower(sh) == tolower(p31)); if (length(hit)) return(sh[hit[1]])
-  cl_parent <- .ppra_clean(parent_var); cl_sheets <- .ppra_clean(sh)
-  hit <- which(cl_sheets == cl_parent); if (length(hit)) return(sh[hit[1]])
-  d <- adist(cl_parent, cl_sheets); j <- which.min(d)
-  if (length(j) && is.finite(d[j]) && d[j] <= 5) return(sh[j])
-  NA_character_
+  .codif_hoja_en_archivo(path_plantilla, parent_var)
 }
 
 .ppra_blank_to_na <- function(x){

@@ -1647,11 +1647,12 @@ isTRUE_vec <- function(x) {
     text_col <- as.character(row$text_col %||% "")
     parent_col <- as.character(row$parent_col %||% "")
     parent <- as.character(row$parent %||% group_key)
+    hoja <- .codif_hoja_en_libro(wb, parent)  # codificacion_hoja_variable.R
 
     # Dispatch per arquetipo.
     if (tipo == "text") {
-      # Text solitaria / huerfana not adopted. Sheet == parent.
-      sheet <- parent
+      # Text solitaria / huerfana not adopted.
+      sheet <- hoja
       source_col <- if (nzchar(text_col)) text_col else parent
       recod_col <- paste0(source_col, "_recod")
       # Varios códigos por respuesta (elegido, de la matriz o un texto en dos códigos):
@@ -1665,28 +1666,28 @@ isTRUE_vec <- function(x) {
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_one" && modo_so == "hijo") {
       # SO hijo: texto se codifica en <text_col>_recod.
-      sheet <- parent
+      sheet <- hoja
       if (!nzchar(text_col)) { skipped <- c(skipped, parent); next }
       recod_col <- paste0(text_col, "_recod")
       ok <- .patch_text_sheet(wb, sheet, recod_col, text_col, grupos, data_df)
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_one" && modo_so == "padre") {
       # SO padre: mezcla opciones originales + nuevas del texto "Otros".
-      sheet <- parent
+      sheet <- hoja
       pc <- if (nzchar(parent_col)) parent_col else parent
       reserved <- .codif_choice_codes_for_var(inst, pc)
       ok <- .patch_so_padre_sheet(wb, sheet, pc, text_col, grupos, data_df, reserved_codes = reserved)
       if (isTRUE(ok)) patched <- c(patched, group_key) else skipped <- c(skipped, group_key)
     } else if (tipo == "integer") {
       # Integer: valor original → match de regla (between/gte/lte) → código.
-      sheet <- parent
+      sheet <- hoja
       pc <- if (nzchar(parent_col)) parent_col else parent
       ok <- .patch_integer_sheet(wb, sheet, pc, grupos, data_df)
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_multiple") {
       # SM: cada grupo activa una columna <parent>/<code>_recod. Nuevas
       # columnas se crean al extremo derecho de la hoja.
-      sheet <- parent
+      sheet <- hoja
       pc <- if (nzchar(parent_col)) parent_col else parent
       if (!nzchar(text_col)) { skipped <- c(skipped, parent); next }
       ok <- .patch_sm_sheet(
