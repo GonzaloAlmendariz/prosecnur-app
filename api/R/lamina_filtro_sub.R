@@ -81,9 +81,9 @@
 #' @keywords internal
 .lam_filtro_sub_cabe <- function(espec) isTRUE(.lam_filtro_sub_cabe_filtro(espec)) && isTRUE(.lam_filtro_sub_cabe_sub(espec$sub))
 
-#' ¿El gráfico del que depende tiene pieza nativa? Categórica de 2 a 13 respuestas o torta/dona de 2 a 5, con algo que habilita
+#' ¿El gráfico del que depende tiene pieza nativa? Categórica de 2 a 16 respuestas o torta/dona de 2 a 5, con algo que habilita
 #'
-#' Hasta siete caben siempre. De ocho a trece (una pregunta de opción múltiple), si sus rótulos entran en sus filas.
+#' Hasta siete caben siempre. De ocho a dieciséis (una pregunta de opción múltiple), si sus rótulos entran en sus filas.
 #' @keywords internal
 .lam_filtro_sub_cabe_filtro <- function(espec) {
   f <- espec$filtro
@@ -96,7 +96,7 @@
 #' Respuestas del filtro que caben siempre, y tope con filas delgadas (como una categórica de una lámina)
 #' @keywords internal
 .LAM_FILTRO_SUB_SIEMPRE <- 7L
-.LAM_FILTRO_SUB_TOPE <- 13L
+.LAM_FILTRO_SUB_TOPE <- 16L
 
 #' Ancho de cada lado (el filtro y su subpregunta) y alto que le queda a las filas del filtro bajo su enunciado
 #' @keywords internal
@@ -108,14 +108,14 @@
 
 #' Filas del filtro en su columna: alto de fila, grosor, letra y columna de rótulos
 #'
-#' De ocho a trece respuestas: primero se ensancha la columna de rótulos, luego una fila de texto largo toma el alto que las
+#' De ocho a dieciséis respuestas: primero se ensancha la columna de rótulos, luego una fila de texto largo toma el alto que las
 #' demás no usan y al final baja la letra (ADR 0165). Sin esto, una sola opción de tres líneas mandaba el filtro al gráfico
 #' de respaldo: barras casi pegadas, el texto fuera de la lámina y ninguna opción resaltada (DCI, 2026-12-28).
 #' @return `list(fila, g, wlab, size)`, con un alto por fila, o `NULL` si los rótulos no entran.
 #' @keywords internal
 .lam_filtro_sub_filas <- function(f, col, alto, size = 12) {
   k <- length(f$rotulos); fila <- min(.LAM_FILTRO_SUB_FILA_MAX, alto / k); corta <- min(2.5, col * 0.4)
-  sale <- function(filas, wlab, size) list(fila = rep_len(filas, k), g = min(0.36, min(filas) * 0.6), wlab = wlab, size = size)
+  sale <- function(filas, wlab, size) list(fila = rep_len(filas, k), g = min(0.36, max(min(filas) * 0.6, min(0.165, min(filas) - 0.06))), wlab = wlab, size = size)
   if (k <= .LAM_FILTRO_SUB_SIEMPRE) return(sale(fila, corta, size))
   if (k > .LAM_FILTRO_SUB_TOPE) return(NULL)
   anchos <- c(corta, col * c(0.5, 0.56))
