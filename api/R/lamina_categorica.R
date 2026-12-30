@@ -76,7 +76,8 @@
       if (!is.null(cols) && !length(elegidas)) cols[k] else if ((isTRUE(espec$realce) || length(elegidas)) && !es_max) tenue else azul)
     if (pista) .lam_barras_pista(lz, x + wlab + 0.12, yb, wbar / escala, g)
     if (bw > 0.004) .lam_caja(lz, x + wlab + 0.12, yb, bw, g, fill, nombre = "barra")
-    h_cif <- max(0.3, size_cif * 1.25 / 72)
+    # Con letra chica la caja se ajusta a su línea y sus márgenes: en una de 0.3 in la cifra quedaba más arriba que su barra.
+    h_cif <- if (size_cif < 10) size_cif * 1.2 / 72 + 0.1 else max(0.3, size_cif * 1.25 / 72)
     if (afuera) .lam_barras_cifra_columna(lz, espec$cifras[k], x + w, tinta_cif, yb + (g - h_cif) / 2, h_cif, size_cif, azul, bold = st$cifra_bold %||% TRUE)
     # La caja de la cifra suma sus márgenes internos (0.1 in por lado) a la columna: con 0.12 de holgura «60% (12)» se partía
     # en dos líneas (CCSS 2026, B3). La columna, que decide el largo de las barras, no cambia. B8: si no cabe a la derecha
