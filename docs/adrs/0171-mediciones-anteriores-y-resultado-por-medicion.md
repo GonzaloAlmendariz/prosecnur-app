@@ -58,6 +58,9 @@ escribe diferencias entre años ni conclusiones.
 Los casos de cada medición van en el pie. Con varios paneles el pie dice a qué medición corresponde el N de cada uno. Un
 solo panel no lleva encabezado si es el total del estudio.
 
+Una columna con pocos casos se dibuja como las demás. El analista puede ponerla en gris o sin cifra, y elegir desde cuántos
+casos; el pie lo dice.
+
 Sale con piezas nativas en PowerPoint y como imagen en Word, donde la nota va bajo la figura.
 
 ### 6. Sirve para cualquier estudio que se repite
