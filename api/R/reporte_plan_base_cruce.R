@@ -30,8 +30,8 @@
     v <- as.character(df[[col]]); v <- unique(trimws(v[!is.na(v)])); v <- v[nzchar(v)]
     # En las láminas de síntesis solo entran los grupos elegidos (graficos_sintesis_plan.R).
     if (length(el$grupos) && startsWith(as.character(el$.element_type %||% "")[1], "sintesis_")) v <- intersect(v, as.character(unlist(el$grupos)))
-    if (!length(v) || any(grepl(",", v, fixed = TRUE))) next   # la regla separa por comas: no se arriesga un valor que las lleve
-    reglas[[length(reglas) + 1L]] <- list(variable = col, op = "in", value = paste(v, collapse = ","))
+    if (!length(v)) next
+    reglas[[length(reglas) + 1L]] <- .filter_regla(col, "in", v)
   }
   reglas
 }
@@ -49,7 +49,7 @@
   if (length(refs) < 2L) return(texto)
   # La condición de los grupos comparados la pone la misma función que da la base mayor.
   col <- sub("^.*\\$", "", as.character(el$cruce)[1]); g <- as.character(unlist(el$grupos))
-  filtros <- c(.base_filtros_como_reglas(el$filtros), if (length(g) && !any(grepl(",", g, fixed = TRUE))) list(list(variable = col, op = "in", value = paste(g, collapse = ","))))
+  filtros <- c(.base_filtros_como_reglas(el$filtros), if (length(g)) list(.filter_regla(col, "in", g)))
   n <- vapply(refs, function(r) {
     tb <- tryCatch(tab_freq(r, filtros = filtros, source = if (grepl("$", r, fixed = TRUE)) sub("\\$.*$", "", r)), error = function(e) NULL)
     it <- if (is.data.frame(tb) && "Opciones" %in% names(tb)) which(tb$Opciones == "Total")
@@ -75,7 +75,7 @@
   }
   nm <- names(filtros)
   if (is.list(filtros) && !is.null(nm) && all(nzchar(trimws(nm))) && all(vapply(filtros, is.atomic, logical(1)))) {
-    return(lapply(nm, function(k) list(variable = k, op = "in", value = paste(as.character(filtros[[k]]), collapse = ","))))
+    return(lapply(nm, function(k) .filter_regla(k, "in", filtros[[k]])))
   }
   NULL
 }

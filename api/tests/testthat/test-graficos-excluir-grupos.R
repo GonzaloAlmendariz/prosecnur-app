@@ -4,13 +4,14 @@ source("setup-load-all.R")
 # y de la base, la ruta de cifras con `detalle` lo refleja (el antes y el después del inspector) y la lámina lo dice en
 # su pie. La referencia es el mismo gráfico filtrado a mano a los grupos que quedan.
 
-.eg_inst <- function(rotulo_mujer = "Mujer") {
+.eg_inst <- function(rotulo_mujer = "Mujer", grupos = NULL) {
   lk <- c("1", "2", "3", "4", "5", "9")
   survey <- data.frame(type = c("select_one lk", "select_one sx"), name = c("q1", "sexo"), label = c("Reglamentos", "Sexo"),
                        stringsAsFactors = FALSE)
   choices <- data.frame(list_name = c(rep("lk", 6), rep("sx", 3)), name = c(lk, "1", "2", "3"),
                         label = c("Muy en desacuerdo", "En desacuerdo", "Ni uno ni otro", "De acuerdo", "Muy de acuerdo",
                                   "No sabe", "Hombre", rotulo_mujer, "Otro"), stringsAsFactors = FALSE)
+  if (length(grupos)) choices$name[7:9] <- choices$label[7:9] <- grupos
   x <- tempfile(fileext = ".xlsx")
   openxlsx::write.xlsx(list(survey = survey, choices = choices), x)
   suppressMessages(reporte_instrumento(x))
@@ -158,10 +159,11 @@ test_that("multibase: el cruce sin calificar se lee en la base de la variable, n
   expect_null(o$.excluir_grupos_aplicado)
 })
 
-test_that("filtros: la lista nombrada pasa a reglas sin el NA fantasma; la coma no se arriesga", {
+test_that("filtros: la lista nombrada pasa a reglas sin el NA fantasma; un valor con coma no se parte", {
   expect_identical(.excluir_grupos_filtros_reglas(list(region = c("Lima", "Cusco"), current_code = NA)),
                    list(list(variable = "region", op = "in", value = "Lima,Cusco")))
-  expect_null(.excluir_grupos_filtros_reglas(list(region = "Lima, Callao")))
+  expect_identical(.excluir_grupos_filtros_reglas(list(region = "Lima, Callao")),
+                   list(list(variable = "region", op = "in", value = "Lima, Callao", literal = TRUE)))
   reglas <- list(list(variable = "x", op = "eq", value = "1"))
   expect_identical(.excluir_grupos_filtros_reglas(reglas), reglas)
   # Con filtros previos la regla se suma y el elemento conserva el filtro del analista.
@@ -432,4 +434,41 @@ test_that("un ajuste que el tipo de gráfico no admite se avisa", {
   expect_message(.clean_rebuild_args(list(vars = "a$b", excluir_grupos = "X"), p_barras_divergentes), "no permite excluir grupos")
   expect_message(.clean_rebuild_args(list(vars = "a$b", reparto = list(negativas = "4")), p_barras_divergentes), "respuestas de cada lado")
   expect_no_message(.clean_rebuild_args(list(vars = "a$b", excluir_grupos = NULL, reparto = ""), p_barras_divergentes))
+})
+
+# Bases que guardan el nombre del grupo y no un código: la coma del nombre partía la regla y el grupo no se excluía.
+.eg_src_comas <- function() {
+  g <- c("Letras, Artes y Diseño", "Ciencias, Tecnología", "Derecho")
+  d <- .eg_data(); d$sexo <- ifelse(is.na(d$sexo), NA, g[as.integer(d$sexo)])
+  list(data_sources = list(doc = d), inst_sources = list(doc = .eg_inst(grupos = g)))
+}
+
+test_that("un grupo cuyo nombre lleva comas se excluye entero, y la base cuenta los que quedan", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("ggplot2")
+  src <- .eg_src_comas(); d <- src$data_sources$doc
+  for (g in c("p_barras_apiladas", "p_barras_agrupadas")) {
+    todos <- .eg_render(g, list(var = "doc$q1", cruces = "doc$sexo"), src)
+    sin <- .eg_render(g, list(var = "doc$q1", cruces = "doc$sexo", excluir_grupos = list("Letras, Artes y Diseño")), src)
+    expect_identical(todos$base, sprintf("Base: %d", sum(!is.na(d$sexo))), info = g)
+    expect_identical(sin$base, sprintf("Base: %d", sum(d$sexo %in% c("Ciencias, Tecnología", "Derecho"))), info = g)
+    expect_identical(attr(sin$p, "note_outside", exact = TRUE), "Excluye el grupo Letras, Artes y Diseño.", info = g)
+  }
+  f <- names(.eg_filas(.eg_det("p_barras_apiladas", list(var = "doc$q1", cruces = "doc$sexo", excluir_grupos = list("Letras, Artes y Diseño")), src)))
+  expect_identical(f, c("Ciencias, Tecnología", "Derecho"))
+  # Con un filtro por nombre que también lleva coma, y en la torta.
+  el <- .excluir_grupos_elemento(p_barras_apiladas("doc$q1", cruces = "doc$sexo", excluir_grupos = "Derecho", filtros = list(sexo = c("Letras, Artes y Diseño", "Derecho"))),
+                                 src$data_sources, src$inst_sources, "doc")
+  expect_identical(unique(.apply_named_filters(d, el$filtros)$sexo), "Letras, Artes y Diseño")
+  torta <- .eg_render("p_pie", list(var = "doc$sexo", excluir_opciones = list("Letras, Artes y Diseño")), src)
+  expect_identical(torta$base, sprintf("Base: %d", sum(d$sexo %in% c("Ciencias, Tecnología", "Derecho"))))
+})
+
+test_that("puntos comparativos: un grupo con comas y pocos casos también sale", {
+  src <- .eg_src_puntos()
+  nuevo <- "Autoridades, Decanatos"
+  src$data_sources$doc$area[src$data_sources$doc$area == "d"] <- nuevo
+  src$inst_sources$doc$choices$name[src$inst_sources$doc$choices$name == "d"] <- nuevo
+  el <- .excluir_grupos_pocos_casos(p_puntos_comparativos("doc$q1", "doc$area", corte = c("1", "2")), src$data_sources, src$inst_sources)
+  expect_identical(el$.excluir_grupos_aplicado$codigos, nuevo)
+  expect_false(nuevo %in% .apply_named_filters(src$data_sources$doc, el$filtros)$area)
 })
