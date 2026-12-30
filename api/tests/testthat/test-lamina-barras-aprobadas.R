@@ -211,3 +211,16 @@ test_that("en una escala repartida en varias láminas, todas empiezan en el mism
   expect_identical(marca(b(p("Trato")), b(p("La claridad con la que el personal explica los pasos que siguen"))), c(FALSE, FALSE))
   expect_identical(marca(b(p("Trato", "Docentes"))), FALSE)   # afirmación y público: dos columnas
 })
+
+test_that("la lista de dos públicos lleva la base de sus dos columnas, sobre los casos que calcularon sus porcentajes", {
+  base <- function(x) grep("^Base:", trimws(ba_textos(x)), value = TRUE)
+  casos <- function(x) as.integer(sub("N = ", "", grep("^N = ", trimws(ba_textos(x)), value = TRUE)))
+  g <- function(f, q, ...) f("m", filtros = list(pub = q), titulo = q, ...)
+  x <- ba_plan(p_slide_2_graficos(g(p_barras_categoricas, "Docentes"), g(p_barras_categoricas, "Egresados"), titulo = "Medios"),
+               p_slide_2_graficos(g(p_barras_categoricas, "Docentes", nota_pie = "Solo titulares"), g(p_barras_categoricas, "Egresados"), titulo = "Medios"),
+               p_slide_2_graficos(g(p_barras_agrupadas, "Docentes", overrides = list(excluir_opciones = "Página web")),
+                                  g(p_barras_agrupadas, "Egresados", overrides = list(excluir_opciones = "Página web")), titulo = "Medios"))
+  expect_match(base(x[1]), "50 docentes y 50 egresados")   # las categóricas salían sin base
+  expect_match(base(x[2]), "50 docentes y 50 egresados. Solo titulares", fixed = TRUE)
+  n <- casos(x[3]); expect_true(all(n < 50L)); expect_match(base(x[3]), sprintf("%d docentes y %d egresados", n[1], n[2]))
+})
