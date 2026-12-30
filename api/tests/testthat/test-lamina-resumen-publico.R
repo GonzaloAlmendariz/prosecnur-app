@@ -61,3 +61,10 @@ test_that("un panel sin enunciado conserva sus casos", {
   lz <- .lam_lienzo(); .lam_panel_titulo(lz, 1, 1, 4, "", "172 respuestas")
   expect_true(any(grepl("172 respuestas", unlist(lz$formas))))
 })
+
+test_that("en el resumen las listas van en un tono y las escalas conservan sus colores", {
+  e <- list(tipo = "categorica", lista = TRUE, rotulos = "Correo", colores = c(Correo = "#B9C5DC"))
+  expect_null(.lam_resumen_publico_un_tono(e)$colores)
+  e$lista <- NULL
+  expect_identical(.lam_resumen_publico_un_tono(e), e)
+})

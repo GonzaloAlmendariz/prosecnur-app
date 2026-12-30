@@ -30,6 +30,16 @@
   estilo
 }
 
+#' Las listas del resumen van en un solo tono, como las demás barras de un público
+#'
+#' Una lista toma la paleta que el estudio guarda para sus opciones; con cuatro preguntas juntas, una salía en degradé y otra en
+#' un color. Las escalas conservan los suyos, que dicen algo, y las demás láminas no cambian.
+#' @keywords internal
+.lam_resumen_publico_un_tono <- function(espec) {
+  if (is.list(espec) && identical(espec$tipo, "categorica") && isTRUE(espec$lista)) espec["colores"] <- NULL
+  espec
+}
+
 #' Aviso al analista: el resumen queda en una lámina porque sus gráficos salen con letra más chica que la mínima
 #' @keywords internal
 .lam_resumen_publico_avisar <- function(especs, slide, els, titulo_de_var, enc, titulo, sub) {

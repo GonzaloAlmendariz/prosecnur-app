@@ -533,6 +533,7 @@
       (if (is.character(slots$footer)) texto(slots$footer))
   especs <- lapply(seq_along(rendered), function(k) {
     e <- .lam_escala_sin_codigo(.lam_espec_de(rendered[[k]]), els[[k]])
+    if (identical(slide$.slide_type, "resumen_publico")) e <- .lam_resumen_publico_un_tono(e)
     if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     # P2: la cifra que sale de un indicador numérico dice qué mide (el título del gráfico o su pregunta), no «Media».
     if (.lam_es_cifra(e) && isTRUE(e$item$desde_numerico)) {
