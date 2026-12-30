@@ -258,17 +258,7 @@
 }
 
 .template_sheet_name <- function(path_xlsx, parent_var){
-  sh <- readxl::excel_sheets(path_xlsx)
-  hit <- which(sh == parent_var); if (length(hit)) return(sh[hit[1]])
-  hit <- which(tolower(sh) == tolower(parent_var)); if (length(hit)) return(sh[hit[1]])
-  p31 <- substr(parent_var, 1, 31)
-  hit <- which(sh == p31 | tolower(sh) == tolower(p31)); if (length(hit)) return(sh[hit[1]])
-  cl_parent <- gsub("[^A-Za-z0-9]+", "", tolower(parent_var))
-  cl_sheets <- gsub("[^A-Za-z0-9]+", "", tolower(sh))
-  hit <- which(cl_sheets == cl_parent); if (length(hit)) return(sh[hit[1]])
-  d <- adist(cl_parent, cl_sheets); j <- which.min(d)
-  if (length(j) && is.finite(d[j]) && d[j] <= 5) return(sh[j])
-  NA_character_
+  .codif_hoja_en_archivo(path_xlsx, parent_var)
 }
 
 .collect_sm_code_label_map_from_template <- function(path_plantilla, parent,
