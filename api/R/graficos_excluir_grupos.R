@@ -292,7 +292,8 @@
 
 #' Quita respuestas de una torta o una dona: la regla `notin` sobre su propia pregunta
 #'
-#' Una pregunta de opción múltiple no tiene una sola columna que filtrar: se avisa y sale con todas.
+#' En una pregunta de opción múltiple no se aplica: cada persona marca varias, así que las porciones no son partes de un
+#' total y volver a llevarlas a 100 % daría una cifra que ningún otro gráfico repite. Se avisa y sale con todas.
 #' @inheritParams .excluir_grupos_elemento
 #' @keywords internal
 .excluir_porciones_elemento <- function(el, data_sources, inst_sources, default_source = NULL) {
@@ -307,7 +308,9 @@
   col <- if (is.data.frame(datos)) .reporte_plan_resolve_recod_var(ref$var, datos) else ref$var
   reglas <- .excluir_grupos_filtros_reglas(el$filtros)
   if (!is.data.frame(datos) || !col %in% names(datos) || is.null(reglas)) {
-    .pulso_aviso(sprintf("\"%s\": no se pueden quitar respuestas de este gráfico. Sale con todas.", ref$var))
+    multiple <- is.data.frame(datos) && length(.filter_columnas_multiple(datos, ref$var)) > 0L
+    .pulso_aviso(sprintf(if (multiple) "\"%s\" es de opción múltiple y sus porciones no suman un total: \"Opciones a ocultar\" no se aplica en la torta. Sale con todas. Las barras sí la admiten."
+                         else "\"%s\": no se pueden quitar respuestas de este gráfico. Sale con todas.", ref$var))
     return(el)
   }
   # Como en los grupos: estos filtros solo deciden qué respuestas están presentes; el render los vuelve a aplicar.
