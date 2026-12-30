@@ -15,19 +15,30 @@ import "./disposicion/disposicionLamina.css";
 
 const BARRAS_DE_UNA_LISTA: ReadonlySet<string> = new Set(["p_barras_agrupadas", "p_barras_categoricas", "p_lollipop"]);
 
+const rotulosDe = (v: Pick<VarWithSource, "choices">) => new Set((v.choices ?? []).map((c) => String(c.label ?? "").trim().toLowerCase()).filter(Boolean));
+
+/** La misma pregunta en dos bases con listas casi iguales: tres cuartos de sus opciones en común (`.lam_lista_misma_pregunta`). */
+function casiIguales(a: Pick<VarWithSource, "name" | "choices">, b: Pick<VarWithSource, "name" | "choices">): boolean {
+  const x = rotulosDe(a), y = rotulosDe(b), comunes = [...x].filter((r) => y.has(r)).length;
+  return a.name === b.name && comunes >= 3 && comunes / Math.max(x.size, y.size) >= 0.75;
+}
+
 /** ¿Los dos gráficos son barras sobre las mismas respuestas del formulario? Entonces la lámina las junta. */
 export function admiteListaUnica(slide: Slide, variables: readonly Pick<VarWithSource, "name" | "source" | "choices">[]): boolean {
   if (slide.tipo !== "p_slide_2_graficos" || leerSlideMeta(slide).dependencia) return false;
-  const respuestas = ["izquierda", "derecha"].map((slot) => {
+  const preguntas = ["izquierda", "derecha"].map((slot) => {
     const g = (slide.payload as Record<string, unknown>)?.[slot] as GraficadorRef | undefined;
     if (!g || !BARRAS_DE_UNA_LISTA.has(g.graficador) || typeof g.args?.var !== "string") return null;
     const cruces = g.args.cruces;
     if (Array.isArray(cruces) ? cruces.length > 0 : !!cruces) return null;
     const ref = parseVarRef(g.args.var);
     const v = variables.find((x) => x.name === ref.name && (!ref.source || x.source === ref.source));
-    return v?.choices?.length ? JSON.stringify(v.choices.map((c) => [String(c.name), String(c.label ?? "")])) : null;
+    return v?.choices?.length ? v : null;
   });
-  return respuestas[0] !== null && respuestas[0] === respuestas[1];
+  const [a, b] = preguntas;
+  if (!a || !b) return false;
+  const lista = (v: Pick<VarWithSource, "choices">) => JSON.stringify((v.choices ?? []).map((c) => [String(c.name), String(c.label ?? "")]));
+  return lista(a) === lista(b) || casiIguales(a, b);
 }
 
 export function ListaUnicaLamina({ slide }: { slide: Slide }) {

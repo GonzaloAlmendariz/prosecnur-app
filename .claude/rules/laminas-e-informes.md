@@ -30,6 +30,7 @@ paths:
 - El gráfico empieza en el margen de la lámina, también si lleva una tabla debajo: la tabla se acomoda al gráfico. En una línea, la primera y la última medición van cerca de los bordes.
 - Todos los gráficos empiezan en el mismo lugar de una lámina a otra y ocupan todo el ancho a su derecha. Hay dos inicios: el corto, si todos los rótulos entran en una línea ("Agua", "Grupos de mensajería"), y el común. Solo un rótulo que no entra corre el común, a un escalón fijo. La columna sale de `.lam_inicio_columna()` o `.lam_inicio_pasos()`, con los rótulos del gráfico entero (ADR 0172).
 - El porcentaje de una barra va dentro de ella y sale solo si no entra. Las barras agrupadas no llevan tabla de fábrica.
+- Dos públicos de la misma pregunta van en una sola lista aunque su formulario difiera en alguna opción. La celda dice "Opción no incluida", nunca 0 %. Si cada gráfico tiene un máximo de respuestas, la lista lleva la unión con sus valores. La base y la "N" de cada columna son los casos de sus porcentajes.
 - Una lista ordenada va en barras. Las líneas y círculos son para mostrar diferencias entre grupos.
 - Marcar diferencias, resaltar un público y atenuar grupos con pocos casos son opciones apagadas de fábrica. Lo que el motor rotula es neutro y se edita o se quita desde el panel.
 - Los comparativos entre públicos en líneas, puntos o radar llevan tabla con una franja de color por público y la leyenda debajo. Cobertura y participación, una fila por público con barra, tasa, casos y meta.

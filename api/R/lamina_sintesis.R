@@ -64,7 +64,7 @@
   wr <- min(3.8, (z$x1 - z$x0) * frac_rotulo)
   h <- min(h_max, (z$y1 - z$y0 - enc - pie) / n)
   if (h < 0.24) return(NULL)
-  r <- NULL; w0 <- wr; tope <- max(w0, min(5.6, z$x1 - z$x0 - 0.2 - w_resto))
+  r <- NULL; w0 <- wr; tope <- max(w0, min(if (is.null(aire)) 5.6 else 5.8, z$x1 - z$x0 - 0.2 - w_resto))
   anchos <- unique(c(seq(w0, tope, by = 0.2), tope)); cuerpos <- .LAM_SINT_PT
   if (!is.null(aire)) {
     pt <- .std_pt("rotulo_barra"); cuerpos <- unique(c(seq(pt, 12, by = -1), cuerpos))
