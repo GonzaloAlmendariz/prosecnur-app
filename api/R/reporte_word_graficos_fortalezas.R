@@ -20,6 +20,8 @@
   ancho <- .std_word("pagina", "ancho_util"); nf <- nrow(e$filas)
   tabla <- identical(e$tipo, "gn_tabla"); renglones <- if (!tabla && any(is.finite(e$filas$n))) 0.62 else if (tabla) 0.36 else 0.42
   G <- .gn_geo(e, ancho, 7)
+  # La página tiene alto de sobra: la fila crece hasta que las cifras que no caben en su tramo entran sobre la barra.
+  if (!tabla && isTRUE(.gn_grosor(e, renglones, G$wp - G$w_cif)$omite)) renglones <- .GN_FILA_CON_CIFRA_ENCIMA
   fijo <- G$h_enc + G$h_ley + (if (tabla) G$hueco else G$hueco * if (G$con_sec) max(e$filas$seccion) - 1L else sum(e$filas$separada))
   .word_g_marco(.gn_ggplot(e), alto = min(7, fijo + nf * max(renglones, G$minima) + 0.1))
 }

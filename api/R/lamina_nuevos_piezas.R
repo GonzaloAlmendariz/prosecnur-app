@@ -96,10 +96,25 @@ makeContent.gn_grob <- function(x) {
 .gn_nlin <- function(s) lengths(strsplit(paste0(s, " "), "\n", fixed = TRUE))
 #' @keywords internal
 .gn_partir <- function(s, w, pt, negrita = FALSE) vapply(as.character(s), function(x) .lam_partir_tinta(x, w + 0.22, pt, negrita), "", USE.NAMES = FALSE)
-#' Un encabezado de columna partido; la barra de "Correo/WhatsApp" también admite el corte
+#' Una palabra larga dividida con guion entre sílabas, si no entra en `w`
+#'
+#' Se corta entre una vocal y la consonante que abre la sílaba siguiente ("institucio-nales"), con cuatro letras o más a cada
+#' lado, y solo en palabras de más de 12 letras. Si ningún corte sirve, la palabra queda entera.
 #' @keywords internal
-.gn_partir_encabezado <- function(s, w, pt) {
+.gn_dividir_palabra <- function(p, w, pt) {
+  if (nchar(p) <= 12L || !grepl("^[[:alpha:]]+[[:punct:]]?$", p) || .lam_ancho_tinta(p, pt, TRUE) <= w) return(p)
+  i <- as.integer(gregexpr("[aeiouáéíóúü](?=[bcdfgjklmnñprstvz][aeiouáéíóú])", p, perl = TRUE)[[1]])
+  i <- i[i >= 4L & nchar(p) - i >= 4L]
+  i <- i[.lam_ancho_tinta(paste0(substring(p, 1, i), "-"), pt, TRUE) <= w & .lam_ancho_tinta(substring(p, i + 1L), pt, TRUE) <= w]
+  if (length(i)) paste0(substr(p, 1L, max(i)), "- ", substring(p, max(i) + 1L)) else p
+}
+
+#' Un encabezado de columna partido: también tras la barra de "Correo/WhatsApp" y, con `dividir`, entre sílabas de una palabra
+#' que no entra
+#' @keywords internal
+.gn_partir_encabezado <- function(s, w, pt, dividir = FALSE) {
   con <- grepl("[^ ]/[^ ]", s)
+  if (dividir) s <- vapply(strsplit(as.character(s), " ", fixed = TRUE), function(p) paste(vapply(p, .gn_dividir_palabra, "", w = w, pt = pt), collapse = " "), "")
   out <- .gn_partir(gsub("/(?=[^ ])", "/ ", s, perl = TRUE), w, pt, TRUE)
   ifelse(con, gsub("/ ", "/", out, fixed = TRUE), out)
 }
@@ -199,8 +214,10 @@ makeContent.gn_grob <- function(x) {
   for (tope in unique(pmax(0.24 * w, c(w - 0.95 * nc, 0.34 * w, 0.28 * w)))) {
     ini <- .gn_inicio(espec$filas$rotulo, w, reserva = wn, negrita = espec$filas$total, lineas = if (nf > 12L) 1L else 2L, max_x = tope)
     x0 <- ini$w + 0.15 + wn; wc <- (w - x0) / nc
-    for (pt in c(12, 11, 10, 9, 8)) {
-      enc <- .gn_partir_encabezado(espec$columnas$rotulo, wc - 0.06, pt)
+    # Antes de dividir una palabra se prueba con un punto menos; antes de bajar de 10 puntos, se divide.
+    for (i in 1:6) {
+      pt <- c(12, 11, 11, 10, 9, 8)[i]
+      enc <- .gn_partir_encabezado(espec$columnas$rotulo, wc - 0.06, pt, dividir = i > 2L)
       entra <- max(.lam_ancho_tinta(unlist(strsplit(enc, "\n", fixed = TRUE)), pt, TRUE)) <= wc - 0.02
       if (entra && max(.gn_nlin(enc)) <= (if (pt > 10) 4L else 5L)) break
     }
@@ -335,6 +352,7 @@ makeContent.gn_grob <- function(x) {
 
 .GN_BARRA_CON_CIFRA_ENCIMA <- 0.24
 .GN_AIRE_CIFRA_ENCIMA <- 0.1
+.GN_FILA_CON_CIFRA_ENCIMA <- 0.54   # barra, aire y la línea de la cifra
 
 #' El grosor de la barra, y si la fila tiene lugar para las cifras que no caben en su tramo
 #'

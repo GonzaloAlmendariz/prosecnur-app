@@ -255,6 +255,12 @@ test_that("los encabezados de una tabla con muchas columnas se leen: 10 puntos o
   for (p in .gn_paginas(tabla(rep(c("Comunicaciones institucionales", "Responsabilidad"), 6), nom[1:4]), ancho, 5)) expect_gte(.gn_tabla_geo(p, ancho, 5)$pt_enc, 10)
   expect_match(.gn_partir_encabezado("Comunicaciones/Institucionales", 1.2, 11), "/\n")
   expect_identical(.gn_partir_encabezado("Radio/TV", 3, 11), "Radio/TV")
+  # Una palabra de más de 12 letras que no entra se divide entre sílabas; las demás quedan enteras.
+  expect_identical(.gn_dividir_palabra("institucionalizados", 1, 11), "institucionali- zados")
+  expect_identical(.gn_dividir_palabra("institucionalizados", 3, 11), "institucionalizados")
+  expect_identical(.gn_dividir_palabra("Universidad", 0.5, 11), "Universidad")
+  largos <- c("Correos institucionalizados", "Internacionalización académica", nom[3:8])
+  expect_length(.gn_paginas(tabla(largos, largos), ancho, 5), 1L)
 })
 
 test_that("con rótulos cortos el gráfico toma el espacio de la izquierda y ninguno se parte para lograrlo", {
@@ -273,4 +279,9 @@ test_that("con rótulos cortos el gráfico toma el espacio de la izquierda y nin
     secciones = data.frame(titulo = grupo, detalle = ""), tramos = list(matrix(c(0.6, 0.4), 2)), cifra = "dentro")
   expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Docentes"), ancho, 4)$x0, corto, tolerance = 1e-6)
   expect_equal(.std_geom("margen_izq") + .gn_barras_geo(espec("Correo electrónico", c("Instagram del campus", "TikTok")), ancho, 4)$x0, normal, tolerance = 1e-6)
+})
+
+test_that("en el Word la fila crece para que las cifras chicas entren sobre su barra", {
+  B <- .gn_grosor(list(tramos = list(matrix(c(0.5, 0.01), 1))), .GN_FILA_CON_CIFRA_ENCIMA, 2)
+  expect_false(B$omite); expect_gt(B$sube, 0)
 })
