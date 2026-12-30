@@ -44,3 +44,23 @@ test_that("las columnas anexadas llegan a la base, sirven a una calculada y sobr
   base_columnas_anexadas_quitar(sid, "2026", list("cruce_externo"))
   expect_false("cruce_externo" %in% names(estudio_data_sources(sid)[["2026"]]))
 })
+
+test_that("una columna recién anexada se declara como variable de la base y llega a la analítica", {
+  skip_if_not_installed("haven")
+  sid <- .bv_estudio()
+  on.exit(session_delete(sid), add = TRUE)
+  f <- save_upload(sid, "data", "cruces.xlsx", .bv_xlsx_bytes(list(data = .ca_archivo(30L))))
+  .bv_call(mount_carga_columnas_anexadas, "POST", "/api/estudio/base/anexar", sid,
+           list(nombre = "2026", file_id = f$file_id, clave = "_uuid", columnas = list("cruce_externo")))
+  vista <- base_variables_consultar(sid, "2026")
+  expect_true("cruce_externo" %in% vapply(vista$extras, `[[`, "", "name"))
+  opciones <- list(list(codigo = "1", etiqueta = "Campus"), list(codigo = "2", etiqueta = "Sede"))
+  r <- .bv_call(mount_base_variables, "POST", "/api/carga/base-variables/declarar", sid,
+                list(base = "2026", declarar = list(list(name = "cruce_externo", label = "Lugar", tipo = "select_one", opciones = opciones))))
+  declarada <- Filter(function(e) identical(e$name, "cruce_externo"), r$extras)[[1]]
+  expect_true(declarada$declarada)
+  inst <- estudio_inst_sources(sid)[["2026"]]
+  expect_true("cruce_externo" %in% inst$survey$name)
+  # Una columna que no está ni en la base ni en lo anexado sigue rechazada.
+  expect_error(base_variables_declarar(sid, "2026", list(list(name = "no_existe", tipo = "text"))), class = "api_error")
+})

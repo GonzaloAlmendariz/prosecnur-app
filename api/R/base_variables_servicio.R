@@ -22,7 +22,9 @@
 }
 
 # Instrumento ORIGINAL de la base (sin declaraciones) y su data normalizada: el
-# par de «originales» de Analítica, el mismo que se analiza.
+# par de «originales» de Analítica, el mismo que se analiza. Las columnas anexadas
+# desde otro archivo viven en la meta (carga_columnas_anexadas.R): se unen aquí, o
+# una columna recién anexada no se podría declarar.
 .base_variables_par_original <- function(s, nombre) {
   meta <- s$estudio$bases[[nombre]]
   pair <- .analitica_pair_for_base(s, meta, "originales", nombre)
@@ -34,7 +36,7 @@
   }
   inst <- reporte_instrumento(path = xls_path)
   data <- normalize_data_for_xlsform(.analitica_read_data_file(pair$data), inst)
-  list(inst = inst, data = data, xls_path = xls_path)
+  list(inst = inst, data = .base_columnas_anexadas_unir(data, meta), xls_path = xls_path)
 }
 
 .base_variables_nombres_instrumento <- function(inst) {
