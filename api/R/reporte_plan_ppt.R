@@ -8569,7 +8569,7 @@ reporte_ppt_plan <- function(
   doc <- .lam_pie_linea_cierre(.lam_notas_orador_aplicar(doc, NOTAS_ORADOR), presets, opened_template_path, explicit_template_id); log <- dplyr::bind_rows(log_rows); .lam_avisos_cierre(plan, doc)   # 2b: lamina_pie_linea.R
 
   if (!isTRUE(solo_lista)) {
-    print(doc, target = path_ppt)
+    print(.ppt_titular_archivo(doc, plan), target = path_ppt)  # reporte_ppt_propiedades.R
     # officer escribe las fuentes del `rPr` en un orden que el esquema no
     # admite, y PowerPoint abre el archivo con «found a problem» y lo repara
     # QUITANDO contenido. LibreOffice no se queja, asi que sin este paso el
