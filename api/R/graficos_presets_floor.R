@@ -47,9 +47,11 @@
 #'   rotulo 10 pt, verde #70AD47.
 #' - `6`: ADR 0092 (F2.7) — histograma sin `bins` fijos (una barra por valor) y
 #'   radar sin `limites` fijos y con las cifras de los anillos.
+#' - `7`: las barras agrupadas muestran hasta 20 opciones antes de juntar el
+#'   resto en "Otros" (`max_categorias`; eran 12).
 #'
 #' @keywords internal
-.PRESETS_FLOOR_VERSION <- 6L
+.PRESETS_FLOOR_VERSION <- 7L
 
 #' Sello del suelo editorial vigente
 #'

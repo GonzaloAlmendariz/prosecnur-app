@@ -5202,7 +5202,8 @@ reporte_ppt_plan <- function(
     )
 
     tab_crudo <- tab  # N ponderado y N_casos: reporte_plan_base_casos.R
-    tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
+    marcas <- attr(tab, "marcas", exact = TRUE) %||% .multiple_marcas(.filter_data(filtros, source = ctx_var$source), ctx_var$var, ctx_var$survey, ctx_var$orders_list)   # graficos_otros_multiple.R
+    tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), marcas), excluir_opciones)
 
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
@@ -5230,7 +5231,7 @@ reporte_ppt_plan <- function(
         N_casos = base_tab$n_casos, n_casos = .plan_casos_por_opcion(tab, tab$Opciones)
       )
       etiquetas_series <- c(pct = "Porcentaje")
-      cols_n <- c(pct = "n")
+      cols_n <- c(pct = "n"); attr(df_long, "resto_multiple") <- .multiple_resto(list(list(marcas = marcas, total = N_total, pct = "pct", n = "n")))
       ln <- .list_name_of_var(var)
       colores_categorias <- .paleta_auto(ln, env_diapos)
     } else {
@@ -5266,7 +5267,7 @@ reporte_ppt_plan <- function(
         N = N_total, N_casos = base_tab$n_casos
       )
       etiquetas_series <- character(0)
-      cols_n <- character(0)
+      cols_n <- character(0); series_marcas <- list()
 
       for (j in seq_along(ordered_values)) {
         group_mask <- !is.na(cruce_values) & cruce_values == ordered_values[[j]]
@@ -5287,7 +5288,8 @@ reporte_ppt_plan <- function(
 
         # Base del grupo = Total del grupo (sin recalcular por exclusion, como antes), ponderada y en casos.
         group_crudo <- group_tab
-        group_tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(group_tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
+        group_marcas <- .multiple_marcas(group_data, ctx_var$var, ctx_var$survey, ctx_var$orders_list)
+        group_tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(group_tab, incluir_sin_n = mostrar_ceros), group_marcas), excluir_opciones)
         group_base <- .plan_base_de_tab(group_crudo, NULL); group_total <- group_base$n
         if (!is.finite(group_total) || group_total <= 0 || !nrow(group_tab)) next
 
@@ -5302,7 +5304,8 @@ reporte_ppt_plan <- function(
         etiquetas_series[[pct_col]] <- group_labels[[j]]
         cols_n[[pct_col]] <- n_col
         group_totals[[pct_col]] <- group_total; group_totals_casos[[pct_col]] <- group_base$n_casos
-      }; attr(df_long, "casos_serie") <- group_totals_casos   # contados en la base, sin despejarlos de una proporción ponderada
+        series_marcas[[j]] <- list(marcas = group_marcas, total = group_total, pct = pct_col, n = n_col)
+      }; attr(df_long, "resto_multiple") <- .multiple_resto(series_marcas); attr(df_long, "casos_serie") <- group_totals_casos   # contados en la base, sin despejarlos de una proporción ponderada
 
       if (!length(etiquetas_series)) return(.blank_canvas(preset_args, overrides))
       series_keys <- .graficos_norm_text_key(unname(etiquetas_series))
@@ -5452,7 +5455,8 @@ reporte_ppt_plan <- function(
     )
 
     tab_crudo <- tab  # N ponderado y N_casos: reporte_plan_base_casos.R
-    tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
+    marcas <- if (!is.null(ctx)) .multiple_marcas(.filter_data(filtros, source = ctx$source), ctx$var, ctx$survey, ctx$orders_list)   # graficos_otros_multiple.R
+    tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), marcas), excluir_opciones)
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
     tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) if (is.null(ctx)) x else .exclusion_for_ctx(ctx, x))   # después de la base: graficos_opciones_otra_lamina.R
@@ -5463,7 +5467,7 @@ reporte_ppt_plan <- function(
       n = suppressWarnings(as.numeric(tab$n)),
       pct = suppressWarnings(as.numeric(tab$n)) / N_total,
       n_casos = .plan_casos_por_opcion(tab, tab$Opciones)
-    )
+    ); attr(df_cat, "resto_multiple") <- .multiple_resto(list(list(marcas = marcas, total = N_total, pct = "pct", n = "n")))
 
     promedio_auto <- list(valor = NULL, base = NULL)
     # Solo las opciones sustantivas y solo en preguntas de una opción: graficos_promedio_escala.R.

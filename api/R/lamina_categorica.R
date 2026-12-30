@@ -144,7 +144,8 @@
   # La misma cuenta que eligió la columna (lamina_barras_ancho.R): contando letras, un rótulo de una línea salía en dos y la
   # lámina caía al respaldo.
   altos <- if (!is.null(geo$niveles)) geo$niveles$alto else if (.lam_jer_activa(espec)) .lam_jer_altos(espec, geo$wlab, geo$size) else .lam_barras_fila_rotulo(espec$rotulos, geo$wlab, geo$size, .std_negrita_forzada("categorias"))
-  barras_ok <- geo$fila >= 0.26 && all(altos <= geo$fila + 0.02)   # TXT-26: con jerarquía, por tinta
+  barras_ok <- geo$fila >= 0.23 &&   # 0.23 in: 20 opciones, las que muestra `max_categorias` de fábrica
+    all(altos <= geo$fila + 0.02)   # TXT-26: con jerarquía, por tinta
   if (identical(preferida, "columnas") && cols_ok) return("columnas")
   if (barras_ok) return("barras")
   if (cols_ok) return("columnas")

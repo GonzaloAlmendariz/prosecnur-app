@@ -562,6 +562,7 @@ graficar_barras_agrupadas <- function(
   n_base_casos_agr <- if (!is.null(var_n_casos) && var_n_casos %in% names(data)) unique(suppressWarnings(as.numeric(data[[var_n_casos]]))) else NULL
   # Base ponderada de una serie, antes de que `var_n` pase a casos: el detalle de cifras la publica (graficos_cifras_detalle.R).
   n_base_pond_agr <- if (!is.null(var_n) && var_n %in% names(data)) unique(suppressWarnings(as.numeric(data[[var_n]]))) else NULL
+  resto_multiple <- attr(data, "resto_multiple", exact = TRUE)   # personas que marcaron alguna de las juntadas: graficos_otros_multiple.R
   var_n <- .graficos_col_casos(data, var_n, var_n_casos)
   cols_n <- .graficos_cols_casos(data, cols_n, cols_n_casos)
 
@@ -823,7 +824,8 @@ graficar_barras_agrupadas <- function(
 	      df_otros[[var_categoria]] <- etiqueta_otros
 
       n_vals <- suppressWarnings(as.numeric(df[[var_n]][idx_resto]))
-      df_otros[[var_n]] <- if (all(!is.finite(n_vals) | is.na(n_vals))) {
+      # Con los casos de cada opción en su propia columna, `var_n` es la base de la pregunta: se conserva, no se suma.
+      df_otros[[var_n]] <- if (all(!is.finite(n_vals) | is.na(n_vals)) || (!is.null(cols_n_map) && !var_n %in% cols_n_map && length(unique(n_vals)) == 1L)) {
         df[[var_n]][idx_resto[1]]
       } else {
         sum(n_vals, na.rm = TRUE)
@@ -837,6 +839,11 @@ graficar_barras_agrupadas <- function(
           df_otros[[cc]] <- sum(suppressWarnings(as.numeric(df[[cc]][idx_resto])), na.rm = TRUE)
         }
       }
+
+	      if (is.function(resto_multiple)) {
+	        juntas <- resto_multiple(cat_vals[idx_resto])
+	        for (cc in unique(c(cols_porcentaje, unname(cols_n_map)))) df_otros[[cc]] <- juntas[[cc]] %||% NA_real_   # la medición anterior no trae sus personas
+	      }
 
 	      df <- rbind(df_keep, df_otros)
 	    }
