@@ -370,7 +370,7 @@
   switch(sub("^sintesis_", "", e$tipo),
     calor = {
       r <- .cgr_calor_rejilla(e); aparte <- r$poco | r$vacia
-      list(forma = "calor", columnas = .mq_l(.mq_t(r$columnas)), casos = .mq_l(.mq_t(r$casos_columna)), neutra = TRUE,
+      list(forma = "calor", columnas = .mq_l(.mq_t(r$columnas)), casos_columnas = .mq_l(.mq_t(r$casos_columna)), neutra = TRUE,
            caja = if (r$transpuesta || is.null(r$diferencia)) NA_character_ else .mq_t(r$encabezado_diferencia), filas = lapply(seq_along(r$filas), function(i)
         list(rotulo = .mq_t(r$filas[i]), cifras = .mq_l(.mq_t(ifelse(r$vacia[i, ], "", r$texto[i, ]))), colores = .mq_l(ifelse(aparte[i, ], .std_color("cebra"), r$fondo[i, ])),
              textos = .mq_l(ifelse(aparte[i, ], .std_color("azul"), r$letra[i, ])),

@@ -22,7 +22,7 @@ type EnBarras = { dentro?: boolean; aviso?: string };
 export type FilaBarra = { rotulo: string; v: number; cifra: string; color: string | null; destacada: boolean };
 export type DibujoBarras = { forma: "barras"; orientacion: "barras" | "columnas"; tope: number; encabezado: string | null; /** Línea con un punto al final, en lugar de barra. */ punto?: boolean; filas: FilaBarra[] } & EnBarras;
 export type DibujoTorta = { forma: "torta"; hueco: boolean; centro?: { cifra: string; rotulo: string }; partes: { rotulo: string; v: number; cifra: string; color: string }[] };
-export type DibujoCalor = { forma: "calor"; columnas: string[]; /** "N = 640" bajo cada columna. */ casos?: string[]; /** La columna del final es una diferencia, no una nota mejor. */ neutra?: boolean; caja: string | null; filas: { rotulo: string; cifras: string[]; colores: string[]; textos: string[]; caja: string | null }[] };
+export type DibujoCalor = { forma: "calor"; columnas: string[]; /** "N = 640" bajo cada columna. */ casosColumnas?: string[]; /** La columna del final es una diferencia, no una nota mejor. */ neutra?: boolean; caja: string | null; filas: { rotulo: string; cifras: string[]; colores: string[]; textos: string[]; caja: string | null }[] };
 export type DibujoCuadrantes = {
   forma: "cuadrantes"; puntos: { rotulo: string; x: number; y: number; cuadrante: string }[]; cx: number; cy: number;
   limX: [number, number]; limY: [number, number]; ejeX: string; ejeY: string; corteX: string; corteY: string; linea: string;
@@ -117,7 +117,7 @@ function normalizarForma(r: Obj): DibujoMaqueta {
     }
     case "calor":
       return conFilas({
-        forma: "calor", columnas: textos(r.columnas), ...conCasos(r), ...(uno(r.neutra) === true ? { neutra: true } : {}), caja: textoONulo(r.caja),
+        forma: "calor", columnas: textos(r.columnas), ...(textos(r.casos_columnas).some(Boolean) ? { casosColumnas: textos(r.casos_columnas) } : {}), ...(uno(r.neutra) === true ? { neutra: true } : {}), caja: textoONulo(r.caja),
         filas: filas.map((f) => ({ rotulo: texto(f.rotulo), cifras: textos(f.cifras), colores: textos(f.colores), textos: textos(f.textos), caja: textoONulo(f.caja) })),
       }, filas.length);
     case "cuadrantes": {

@@ -71,12 +71,12 @@ export function dibujarCalor(t: Trazador, d: DibujoCalor, c: Caja): void {
   const wCaja = d.caja ? 88 : 0, z = 14;
   const wRot = Math.min(c.w * 0.32, Math.max(80, Math.max(...d.filas.map((f) => t.ancho(f.rotulo, z))) + 14));
   const libre = c.w - wRot - wCaja, nc = Math.max(1, Math.min(d.columnas.length, Math.floor(libre / 46))), cw = libre / nc;
-  const { z: zn, lineas } = nombresDeColumna(t, d.columnas.slice(0, nc), cw - 5, nc > 6), conN = !!d.casos?.every((n) => t.ancho(n, zn) <= cw - 2), wn = conN ? 15 : 0;
+  const { z: zn, lineas } = nombresDeColumna(t, d.columnas.slice(0, nc), cw - 5, nc > 6), conN = !!d.casosColumnas?.every((n) => t.ancho(n, zn) <= cw - 2), wn = conN ? 15 : 0;
   const cab = Math.max(21, lineas * zn * 1.2 + 6) + wn, y0 = c.y + cab;
   d.columnas.slice(0, nc).forEach((r, j) => {
     const x = c.x + wRot + cw * (j + 0.5);
     t.bloque(x, c.y + (cab - wn) / 2 - 2, r, cw - 5, cab - wn + 4, zn, { ancla: "middle", peso: 700 });
-    if (conN) t.texto(x, y0 - 5, d.casos?.[j] ?? "", zn, { ancla: "middle", color: TINTA.suave, max: cw - 2 });
+    if (conN) t.texto(x, y0 - 5, d.casosColumnas?.[j] ?? "", zn, { ancla: "middle", color: TINTA.suave, max: cw - 2 });
   });
   if (d.caja) t.texto(c.x + c.w, c.y + cab / 2 + 3, d.caja, LETRA_MINIMA, { ancla: "end", peso: 700, color: d.neutra ? TINTA.suave : TINTA.mejor, max: wCaja - 6 });
   // Las filas de una tabla se leen más apretadas que las barras.
