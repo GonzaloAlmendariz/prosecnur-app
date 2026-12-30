@@ -225,7 +225,7 @@ test_that("las síntesis llegan con la forma de su lámina: calor, puntos, panel
   calor <- .maqueta_dibujo(e)
   expect_identical(calor$forma, "calor")
   expect_identical(unlist(calor$filas[[1]]$cifras), c("20%", "90%"))
-  expect_identical(unlist(calor$filas[[1]]$colores), .sintesis_tonos(c(20, 90))$fill)
+  expect_identical(unlist(calor$filas[[1]]$colores), .lam_calor_color(c(20, 90), 20, 90))   # la escala de los datos
   expect_identical(calor$filas[[2]]$cifras[[2]], "")
   de <- function(t) { e$tipo <- paste0("sintesis_", t); .maqueta_dibujo(e) }
   puntos <- de("puntos"); expect_identical(puntos$forma, "brecha"); expect_equal(unlist(puntos$filas[[1]]$v), c(20, 90)); expect_equal(unlist(puntos$eje), c(0, 100))
@@ -253,6 +253,20 @@ test_that("las líneas por nivel llevan la franja del total y las cifras de cada
   expect_equal(unlist(r$partes[[1]]$dibujo$filas[[1]]$u), c(0.21, 0.79))
   expect_identical(unlist(r$partes[[2]]$dibujo$series[[1]]$cifras), c("81%", ""))
   e$total <- NULL; expect_identical(.maqueta_dibujo(e)$forma, "serie")
+})
+
+test_that("el resultado por año llega con todas las mediciones de cada público y su actual marcada", {
+  cel <- expand.grid(item = c("2024", "2025", "2026"), publico = c("Estudiantes", "Docentes"), stringsAsFactors = FALSE)
+  cel$valor <- c(70, NA, 61, 66, 58, 70); cel$texto <- c("70%", "Sin dato", "61%", "66%", "58%", "70%"); cel$actual <- cel$item == "2026"
+  m <- .maqueta_dibujo(list(tipo = "sintesis_anios", items = c("2024", "2025", "2026"), rotulos = c("2024", "2025", "2026"), publicos = c("Estudiantes", "Docentes"),
+                            celdas = cel[rev(seq_len(nrow(cel))), ], casos = c("N = 213", "N = 96"), colores = c(actual = "#081F5C", anterior = "#B5BCCE")))
+  expect_identical(m$forma, "anios"); expect_identical(unlist(m$mediciones), c("2024", "2025", "2026")); expect_length(m$paneles, 2L)
+  expect_identical(unlist(m$paneles[[1]]$cifras), c("70%", "Sin dato", "61%")); expect_equal(unlist(m$paneles[[2]]$v), c(0.66, 0.58, 0.7))
+  expect_identical(unlist(m$paneles[[1]]$actual), c(FALSE, FALSE, TRUE)); expect_identical(m$paneles[[2]]$casos, "N = 96")
+  cel$casos <- "N = 40"
+  con <- .maqueta_dibujo(list(tipo = "sintesis_anios", items = c("2024", "2025", "2026"), publicos = c("Estudiantes", "Docentes"), celdas = cel, casos_medicion = TRUE,
+                              casos = c("N = 213", "N = 96"), colores = c(actual = "#081F5C", anterior = "#B5BCCE")))
+  expect_identical(unlist(con$paneles[[1]]$casos_medicion), rep("N = 40", 3)); expect_length(m$paneles[[1]]$casos_medicion, 0L)
 })
 
 test_that("las barras de varios grupos llegan como las reparte la lámina: juntas o en columnas con sus casos", {

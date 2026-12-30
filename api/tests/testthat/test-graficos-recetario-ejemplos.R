@@ -12,7 +12,8 @@ test_that("el catálogo cubre los 22 tipos de lámina del estándar y cada archi
   expect_identical(rec$id, "recetario-moderna")
   expect_match(rec$sha256, "^[0-9a-f]{64}$")
   laminas <- Filter(function(e) identical(e$clase, "lamina"), cat$ejemplos)
-  expect_setequal(vapply(laminas, `[[`, "", "tipo"), .std_tipos_lamina())        # los 22, ni uno más
+  expect_setequal(vapply(laminas, `[[`, "", "tipo"), 
+                  setdiff(.std_tipos_lamina(), "p_slide_resumen_publico"))   # los 22; el resumen es posterior a este recetario
   dir <- .recetario_ejemplos_dir()
   for (e in cat$ejemplos) {
     f <- file.path(dir, e$archivo)

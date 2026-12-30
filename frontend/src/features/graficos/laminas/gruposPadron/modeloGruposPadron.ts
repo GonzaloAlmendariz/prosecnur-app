@@ -1,5 +1,5 @@
 // Grupos internos de las aperturas (p_dumbbell estilo resumen con cruce; ADR 0135 §6, maqueta graficos-sintesis,
-// Grupos). Modelo puro: qué grupos entran (hasta cuatro, en el orden en que se eligen), su padrón, el aviso del grupo
+// Grupos). Modelo puro: qué grupos entran (hasta seis, en el orden en que se eligen), su padrón, el aviso del grupo
 // chico y la línea «Base:» de la nota escrita con el mismo formato que el motor:
 //   - `.base_frase` (graficos_espec_contraste.R): sólo los casos, sin cobertura, con los grupos dentro de su público:
 //     «Base: 24 docentes de TC y 91 de TPA» (Gonzalo, 2026-11-10). La sigla declarada entre paréntesis manda; un nombre
@@ -137,12 +137,14 @@ function lista(xs: readonly string[]): string {
 
 /**
  * La línea «Base:» que irá en la nota, o `null` si no hay dos grupos con conteo (la vista previa no inventa una base).
- * Con el público del cruce: «Base: 24 docentes de TC y 91 de TPA»; sin él: «Base: 24 de TC y 91 de TPA».
+ * Con el público del cruce: «Base: 24 docentes de TC y 91 de TPA»; sin él: "Base: Mujer 384 y Hombre 236", o "113 de 18 a 29 años" si el nombre trae cifras.
  */
 export function lineaBase(incluidos: readonly FilaGrupo[], publico: string | null = null): string | null {
   if (incluidos.length < 2 || incluidos.some((f) => f.n === null)) return null;
+  const sinCifras = !incluidos.some((f) => /\d/.test(f.etiqueta));
   const piezas = incluidos.map((f, i) => {
     const n = formatoConteo(f.n as number), r = rotuloEnBase(f.etiqueta);
+    if (!publico && sinCifras) return `${f.etiqueta} ${n}`;
     return i === 0 && publico ? `${n} ${publico} de ${r}` : `${n} de ${r}`;
   });
   return `Base: ${lista(piezas)}`;
@@ -151,7 +153,7 @@ export function lineaBase(incluidos: readonly FilaGrupo[], publico: string | nul
 /** Cómo nombra el motor a los casos del cruce: la base en minúscula («docentes»); sin base, «casos». */
 export function unidadDeCruce(cruce: string): string {
   const base = baseDeCruce(cruce);
-  return base ? base.toLowerCase() : "casos";
+  return base && base.toLowerCase() !== "default" ? base.toLowerCase() : "casos";
 }
 
 /** El aviso del grupo chico con el texto del pie del motor, o `null` si ningún grupo incluido queda bajo 30. */
@@ -162,7 +164,7 @@ export function notaGrupoChico(incluidos: readonly FilaGrupo[], unidad: string):
   return `${chicos.length === 1 ? "Grupo chico" : "Grupos chicos"}: ${piezas.join("; ")}.`;
 }
 
-/** «3 de 4». */
+/** "3 de 6". */
 export function textoTope(incluidos: number, tope = MAX_GRUPOS_RESUMEN): string {
   return `${incluidos} de ${tope}`;
 }
@@ -174,7 +176,7 @@ export function gruposSinPadron(incluidos: readonly FilaGrupo[]): string[] {
 
 /** «Sin padrón: TC, TP. La base va sólo con n.», o `null` si todos lo tienen. */
 export function textoSinPadron(etiquetas: readonly string[]): string | null {
-  return etiquetas.length ? `Sin padrón: ${etiquetas.join(", ")}. La base va sólo con n.` : null;
+  return etiquetas.length ? `Sin padrón: ${etiquetas.join(", ")}. La base va solo con n.` : null;
 }
 
 /** La base de la pregunta que divide («docentes$dedicacion» → «docentes»); vacío si no la declara. */

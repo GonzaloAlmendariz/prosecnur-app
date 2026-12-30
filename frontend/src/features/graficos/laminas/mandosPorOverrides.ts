@@ -6,7 +6,7 @@
 
 // U10 (2026-11-05): `mostrar_frecuencia` del histograma tampoco es formal de `p_histograma()`; su `...` lo pasaría a
 // `overrides`, pero `.clean_rebuild_args` descarta antes todo lo que no es formal con nombre (router_graficos.R).
-export const MANDOS_ESPEJO_OVERRIDES: ReadonlySet<string> = new Set(["pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "referencia_barra", "paleta_calor", "color_calor", "color_barra_extra", "opciones_otra_lamina", "rotulo_niveles", "series_en", "resaltar_diferencias", "encabezado_barras", "mostrar_encabezado_barras"]);
+export const MANDOS_ESPEJO_OVERRIDES: ReadonlySet<string> = new Set(["pista_barras", "colorear_por_opcion", "marca_mediana", "mostrar_frecuencia", "referencia_barra", "paleta_calor", "color_calor", "color_barra_extra", "opciones_otra_lamina", "rotulo_niveles", "series_en", "direccion_barras", "resaltar_diferencias", "encabezado_barras", "mostrar_encabezado_barras"]);
 
 /**
  * B8 (ronda 20): «Referencia de las barras» viaja por `overrides` en las barras agrupadas y categóricas, pero en
@@ -14,7 +14,9 @@ export const MANDOS_ESPEJO_OVERRIDES: ReadonlySet<string> = new Set(["pista_barr
  * `args`. El backend tiene la misma excepción (`.GRAFICOS_ARGS_ESPEJO_FORMAL_EN`, 3c70f4ab5) y completa el lado que falte
  * en planes viejos en los demás graficadores.
  */
-export const FORMAL_EN: Readonly<Record<string, ReadonlySet<string>>> = { referencia_barra: new Set(["p_cobertura"]) };
+export const FORMAL_EN: Readonly<Record<string, ReadonlySet<string>>> = {
+  referencia_barra: new Set(["p_cobertura"]), paleta_calor: new Set(["p_sintesis_calor"]), color_calor: new Set(["p_sintesis_calor"]),
+};
 
 /** ¿El mando va en espejo en este graficador? Sin graficador, por el nombre. */
 export function vaEnEspejo(name: string, graficador?: string): boolean {

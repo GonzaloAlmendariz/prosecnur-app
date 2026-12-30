@@ -5,7 +5,7 @@
 // su desplazamiento; las demás partes se desplazan en el cuerpo de esta pestaña (un solo dueño por parte).
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ListaPartes, type GrupoDePartes } from "../../../components/ListaPartes";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -34,6 +34,7 @@ import { modoMultibaseDelPlan } from "../modoMultibase";
 import { useGraficosReportScope } from "../reportScope";
 import { useVariables } from "../useVariables";
 import { PARTES_INFORME, parteDeInforme, publicosDelInforme, reglaEnPalabras, textoVentana, type ParteInforme } from "./modeloInforme";
+import { MedicionesAnteriores } from "./mediciones/MedicionesAnteriores";
 import "../estiloInforme/estiloInforme.css";
 import "../salida/salida.css";
 import "./informe.css";
@@ -46,6 +47,7 @@ const ID_DETALLE = "graficos-informe-detalle";
 
 const DETALLE: Readonly<Record<ParteInforme, string>> = {
   compara: "Públicos, grupos y ediciones",
+  mediciones: "Otros periodos y otras bases",
   ficha: "Estudio, cliente y fechas",
   reglas: "Redondeo, casos y base",
   "estilo-cliente": "Informes que se repiten",
@@ -59,10 +61,10 @@ export default function PestanaInforme() {
   const parte = parteDeInforme(foco);
   const elegir = (k: ParteInforme) => navigate({ pathname, search: conNivel(search, "foco", k) }, { replace: true });
   const grupos: GrupoDePartes<ParteInforme>[] = [
-    { id: "declarar", titulo: "Datos y reglas", partes: PARTES_INFORME.slice(0, 3).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
-    { id: "contenido", titulo: "Contenido", partes: PARTES_INFORME.slice(3).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
+    { id: "declarar", titulo: "Datos y reglas", partes: PARTES_INFORME.slice(0, 4).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
+    { id: "contenido", titulo: "Contenido", partes: PARTES_INFORME.slice(4).map((p) => ({ clave: p.clave, rotulo: p.rotulo, detalle: DETALLE[p.clave] })) },
   ];
-  const propia = parte === "compara" || parte === "ficha" || parte === "llevar";
+  const propia = parte === "compara" || parte === "mediciones" || parte === "ficha" || parte === "llevar";
   const carga = (rotulo: string) => <div data-audit-ready="false"><CargaDeModulo label={rotulo} /></div>;
 
   return (
@@ -76,6 +78,7 @@ export default function PestanaInforme() {
             <div className="pulso-f6-informe-cuerpo" data-qa-scroll-owner="informe" data-audit-ready="graficos-informe">
               <div className="pulso-f6-informe-secciones pulso-informe-secciones" data-qa-geometry-group="graficos/informe-secciones" data-qa-geometry-contract="intrinsic">
                 {parte === "compara" && <LoQueSeCompara />}
+                {parte === "mediciones" && <MedicionesAnteriores />}
                 {parte === "ficha" && <FichaTecnica />}
                 {parte === "llevar" && <LlevarInforme />}
               </div>
@@ -124,7 +127,6 @@ function LoQueSeCompara() {
   const ediciones = respuesta?.informe?.ediciones ?? [];
   const reglaDelInforme = useReglaDelInforme();
   const revisarMarcas = () => navigate({ pathname, search: searchConPanel(searchConNivel(search, "pestana", "laminas"), PANEL_DIFERENCIAS_INFORME) });
-  const variasBases = nBasesPrincipalesDeEstado(sesion?.state) >= 2;
   return (
     <Panel title="Comparaciones" className="pulso-salida-bloque" aria-label="Comparaciones" data-qa-geometry-member>
       <dl className="pulso-informe-ajustes">
@@ -137,21 +139,13 @@ function LoQueSeCompara() {
           <PulsoButton variant="ghost" size="sm" onClick={revisarMarcas}>Revisar por lámina</PulsoButton>
           <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={regla.abrir}>Cambiar la regla</PulsoButton>
         </Ajuste>
-        <Ajuste nombre="Medición anterior"
+        <Ajuste nombre="Mediciones anteriores"
           valor={nCifras > 0 && anterior ? `${anterior.rotulo || "Medición anterior"}, ${nCifras} ${nCifras === 1 ? "cifra escrita" : "cifras escritas"}` : null}
-          vacio={nCifras > 0 ? undefined : "Sin declarar"}
-          nota="Entra como otra base del estudio, emparejada con la actual, o con sus cifras escritas.">
-          {variasBases ? (
-            <>
-              <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/analitica?pestana=comparativos">Ver en Analítica</Link>
-              <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/carga?pestana=equivalencias">Emparejar en Carga</Link>
-            </>
-          ) : (
-            <Link className="pulso-button pulso-button--ghost pulso-button--sm" to="/carga?pestana=bases">Agregar la base en Carga</Link>
+          nota="Resultados de otros periodos o de otras bases, por público.">
+          {nCifras > 0 && (
+            <PulsoButton variant="ghost" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>Cambiar las cifras</PulsoButton>
           )}
-          <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DATOS_INFORME.id} onClick={datosPanel.abrir}>
-            {nCifras > 0 ? "Cambiar las cifras" : "Escribir las cifras"}
-          </PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={() => navigate({ pathname, search: conNivel(search, "foco", "mediciones") }, { replace: true })}>Abrir mediciones</PulsoButton>
         </Ajuste>
         <Ajuste nombre="Ediciones" valor={null} vacio={ediciones.length ? undefined : "Ninguna"} nombres={ediciones.map((e) => e.rotulo)} etiqueta="Ediciones del informe"
           nota={ediciones.length

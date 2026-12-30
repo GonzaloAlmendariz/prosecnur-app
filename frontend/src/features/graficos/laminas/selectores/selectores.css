@@ -398,6 +398,11 @@ label.pulso-f6-opcion:has(input:focus-visible) {
   color: var(--module-accent);
 }
 
+.pulso-f6-chip.is-sugerida {
+  border-color: var(--module-accent-border);
+  color: var(--module-accent);
+}
+
 .pulso-f6-chip.is-aviso {
   border-color: var(--pulso-warn-border);
   background: var(--pulso-warn-bg);

@@ -8,9 +8,9 @@
 
 #' Columnas verticales: eje tenue, columna navy, cifra de 16 pt encima, «N <público>» de 10 pt y rótulo debajo
 #' @keywords internal
-.lam_columnas <- function(lz, espec, x0, ybase, wv, hmax = 3.4, unidad_n = "respuestas") {
+.lam_columnas <- function(lz, espec, x0, ybase, wv, hmax = 3.4, unidad_n = "respuestas", wrot = NULL, casos = TRUE) {
   n_ <- length(espec$largos); if (!n_) return(invisible(lz))
-  paso <- wv / n_; wcol <- paso * 0.56
+  paso <- wv / n_; wcol <- paso * 0.56; wrot <- wrot %||% (wcol + 0.8)   # `wrot`: el rótulo dentro de su paso (lamina_columnas_panel.R)
   esc <- max(espec$largos) * 1.1
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue")
   cols <- .espec_colores_de(espec)   # ADR 0097: la paleta del usuario, si la espec la trae; si no, navy
@@ -23,11 +23,11 @@
     if (hk > 0.004) .lam_caja(lz, xk, ybase - hk, wcol, hk, fill, nombre = "columna")
     .lam_txt(lz, espec$cifras[k], xk - 0.3, ybase - hk - 0.42, wcol + 0.6, 0.36, 16, azul, bold = TRUE, align = "center", nombre = "cifra")
     nk <- .espec_casos(espec)[k]   # casos sin ponderar (contrato base-sin-ponderar F6)
-    if (is.finite(nk)) {
+    if (isTRUE(casos) && is.finite(nk)) {
       .lam_txt(lz, .lam_n_con_unidad(nk, unidad_n), xk - 0.4, ybase - hk - 0.68,
                wcol + 0.8, 0.26, .std_pt("n"), tenue, align = "center", nombre = "n")
     }
-    .lam_txt(lz, espec$rotulos[k], xk - 0.4, ybase + 0.1, wcol + 0.8, max(0.3, .lam_alto_txt(espec$rotulos[k], wcol + 0.8, .std_pt("rotulo_categoria"), TRUE)), .std_pt("rotulo_categoria"),
+    .lam_txt(lz, espec$rotulos[k], xk + (wcol - wrot) / 2, ybase + 0.1, wrot, max(0.3, .lam_alto_txt(espec$rotulos[k], wrot, .std_pt("rotulo_categoria"), TRUE)), .std_pt("rotulo_categoria"),
              azul, bold = TRUE, align = "center", nombre = "rotulo")
   }
   invisible(lz)
@@ -76,7 +76,8 @@
       if (!is.null(cols) && !length(elegidas)) cols[k] else if ((isTRUE(espec$realce) || length(elegidas)) && !es_max) tenue else azul)
     if (pista) .lam_barras_pista(lz, x + wlab + 0.12, yb, wbar / escala, g)
     if (bw > 0.004) .lam_caja(lz, x + wlab + 0.12, yb, bw, g, fill, nombre = "barra")
-    h_cif <- max(0.3, size_cif * 1.25 / 72)
+    # Con letra chica la caja se ajusta a su línea y sus márgenes: en una de 0.3 in la cifra quedaba más arriba que su barra.
+    h_cif <- if (size_cif < 10) size_cif * 1.2 / 72 + 0.1 else max(0.3, size_cif * 1.25 / 72)
     if (afuera) .lam_barras_cifra_columna(lz, espec$cifras[k], x + w, tinta_cif, yb + (g - h_cif) / 2, h_cif, size_cif, azul, bold = st$cifra_bold %||% TRUE)
     # La caja de la cifra suma sus márgenes internos (0.1 in por lado) a la columna: con 0.12 de holgura «60% (12)» se partía
     # en dos líneas (CCSS 2026, B3). La columna, que decide el largo de las barras, no cambia. B8: si no cabe a la derecha
@@ -131,6 +132,7 @@
 #' @keywords internal
 .lam_categorica_forma <- function(espec, preferida = c("columnas", "barras")) {
   preferida <- match.arg(preferida)
+  if (!is.na(d <- .lam_direccion_pedida(espec))) preferida <- d   # la que elige el analista (lamina_columnas_panel.R)
   k <- length(espec$largos); if (!k) return(NA_character_)
   g_ <- .std_geom; ancho <- g_("ancho") - g_("margen_izq") - g_("margen_der")
   wbox <- (ancho - 1.2) / k * 0.56 + 0.8

@@ -103,9 +103,9 @@ describe("tarjetas del catálogo: una por forma, con sus versiones (G15; las var
     }
   });
 
-  it("la forma «Barras» ofrece Barras y Dicotómica (la lista ordenada se elige en sus ajustes); «Puntos» trae la brecha con sus variantes detrás", () => {
+  it("la forma «Barras» ofrece Barras, Dicotómica y Opciones por tipo (la lista ordenada se elige en sus ajustes); «Puntos» trae la brecha con sus variantes detrás", () => {
     const barras = ofrecidos.find((e) => e.id === "barras");
-    expect(barras?.versiones.map((v) => v.graficador)).toEqual(["p_barras_categoricas", "p_dicotomica"]);
+    expect(barras?.versiones.map((v) => v.graficador)).toEqual(["p_barras_categoricas", "p_dicotomica", "p_opciones_tipo"]);
     expect(barras?.graficadores).toContain("p_lollipop");   // una lámina guardada con ella sigue siendo de esta tarjeta
     expect(barras?.nombre).toBe("Barras");
     expect(barras?.descripcion).toBe(formaDe("p_lollipop")?.descripcion);

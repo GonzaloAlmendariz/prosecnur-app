@@ -34,9 +34,10 @@ export type FuenteSelector = { name: string; variables: readonly Pick<VarInfo, "
 /** Cuántas preguntas lleva la muestra de una tarjeta sin preguntas de partida. */
 export const PREGUNTAS_MUESTRA = 6;
 
-/** Gráficos cuyas preguntas no son una lista (el cruce del mapa de calor): sin elegirlas no hay muestra. */
-// El mapa de calor por cruce pide una pregunta y un cruce, no una lista: una muestra de `vars` no le sirve (ADR 0137).
-const SIN_MUESTRA: ReadonlySet<string> = new Set(["p_heatmap_cruce"]);
+/** Gráficos de una sola pregunta, con o sin cruce (ADR 0137): una muestra de `vars` no les sirve y sin elegirla no hay muestra. */
+const SIN_MUESTRA: ReadonlySet<string> = new Set([
+  "p_heatmap_cruce", "p_opciones_tipo", "p_opcion_frecuencia", "p_diferencias_total", "p_opciones_juntas", "p_casos_publico",
+]);
 
 export const NOTA_SIN_PREGUNTAS = "Sin vista previa: falta elegir preguntas.";
 

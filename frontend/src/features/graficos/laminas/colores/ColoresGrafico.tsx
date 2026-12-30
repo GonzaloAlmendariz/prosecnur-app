@@ -35,17 +35,17 @@ export function ColoresGrafico({ slideId, slot, valor, argsDelRegistro }: Props)
 export const AYUDA_COLORES =
   "Se cambia la línea en la lámina y en el Word. Las series sin color propio toman, en orden, los colores libres de la paleta por defecto.";
 
-type ListaProps = { rotulo: string; filas: readonly ColorDeSerie[]; onElegir: (nombre: string, hex: string | null) => void };
+type ListaProps = { rotulo: string; ayuda?: string; filas: readonly ColorDeSerie[]; onElegir: (nombre: string, hex: string | null) => void };
 
 /** La lista pintada, sin store: lo que prueban los tests de render. */
-export function ListaColores({ rotulo, filas, onElegir }: ListaProps) {
+export function ListaColores({ rotulo, ayuda = AYUDA_COLORES, filas, onElegir }: ListaProps) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={`${id}-rot`} className="pulso-f6-dato is-apilado pulso-f6-colores" data-qa-geometry-group="graficos/f6-colores" data-qa-geometry-contract="intrinsic" data-qa="colores-grafico">
       <span id={`${id}-rot`} className="pulso-f6-dato-rotulo">
         {rotulo}
         {/* ADR 0135 §8: lo que hace un color va en el «?» del rótulo; el vacío sigue visible. */}
-        {filas.length > 0 && <AyudaGlobo id={`${id}-ayuda`} rotulo={rotulo} detalle={AYUDA_COLORES} />}
+        {filas.length > 0 && <AyudaGlobo id={`${id}-ayuda`} rotulo={rotulo} detalle={ayuda} />}
       </span>
       {filas.length === 0 ? (
         <span className="pulso-f6-dato-ayuda" role="note">Este gráfico aún no tiene series: salen de los temas que declara el plan.</span>

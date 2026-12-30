@@ -82,31 +82,31 @@ test_that("el recetario sigue siendo el estilo por defecto (láminas 85 y 86)", 
 
 # ---- 2. Aperturas internas ---------------------------------------------------
 
-test_that("con tres grupos cada pregunta lleva una sub-fila por grupo y la diferencia es el mayor menos el menor", {
+test_that("con tres grupos cada pregunta lleva los tres puntos en una línea y la diferencia es el mayor menos el menor", {
   d <- data.frame(eje = rep(c("Dotación de recursos", "Servicio de salud"), 3), grupo = rep(c("2do", "3er", "4to"), each = 2),
                   valor = c(70, 85, 64, 96, 53, 79), n_casos = c(139, 139, 25, 25, 115, 115))
   d$grupo <- factor(d$grupo, levels = c("2do", "3er", "4to"))
   attr(d, "dumbbell_publico") <- "estudiantes"                                # lo anota .dumbbell_grupos_datos
   e <- attr(graficar_dumbbell(d, estilo = "resumen", orden = "declarado"), "pulso_espec")
-  expect_identical(e$modo, "subfilas"); expect_identical(e$formas, c("ellipse", "rect", "triangle"))
+  expect_identical(e$modo, "linea"); expect_identical(e$formas, rep("ellipse", 3))
   expect_identical(e$textos_diferencia, c("17", "17"))
   expect_identical(e$bases[1, ], c("139", "25", "115"))                    # sin padrón del subgrupo: sólo n
   expect_identical(e$nota_base, "Base: 139 estudiantes de 2do, 25 de 3er y 115 de 4to")
   expect_identical(e$colores, unname(.std_paleta("grupos"))[1:3])
   xml <- .re_xml(.lam_laminas_contraste(.re_doc(), e, "Por ciclo", folio = 9)$doc)
   expect_length(.re_sp(xml, "puntos:marca"), 6L)
-  expect_identical(.re_txt(xml, "puntos:cifra"), c("70", "64", "53", "85", "96", "79"))
+  expect_identical(.re_txt(xml, "puntos:cifra"), c("53", "70", "64", "79", "96", "85"))   # primero los extremos, luego los del medio
   expect_true(.lam_contraste_cabe(e))
 })
 
-test_that("con tres o cuatro grupos el recetario se dibuja como el contraste; con cinco, sigue pidiendo dos", {
-  # Gonzalo, 2026-11-09 (test-dumbbell-tres-grupos.R): el dumbbell con tres o cuatro grupos lleva una sub-fila por grupo.
+test_that("con tres a seis grupos el recetario se dibuja como el contraste; con siete, pide menos", {
+  # Gonzalo, 2026-11-09 (test-dumbbell-tres-grupos.R): una línea por pregunta (2026-12-29).
   d <- data.frame(eje = "a", grupo = c("x", "y", "z"), valor = c(1, 2, 3))
   expect_identical(attr(graficar_dumbbell(d), "pulso_espec")$tipo, "contraste")
   expect_s3_class(graficar_dumbbell(d, estilo = "resumen"), "ggplot")
-  expect_error(graficar_dumbbell(data.frame(eje = "a", grupo = letters[1:5], valor = 1:5)), "de dos a 4 grupos y llegaron 5")   # P6
+  expect_error(graficar_dumbbell(data.frame(eje = "a", grupo = letters[1:7], valor = 1:7)), "de dos a 6 grupos y llegaron 7")   # P6
   expect_identical(p_dumbbell(vars = list("b$p1"), corte = "4", cruce = "b$c", grupos = c("1", "2", "3"))$grupos, c("1", "2", "3"))
-  expect_error(p_dumbbell(vars = list("b$p1"), corte = "4", cruce = "b$c", grupos = as.character(1:5)), "entre dos y cuatro")
+  expect_error(p_dumbbell(vars = list("b$p1"), corte = "4", cruce = "b$c", grupos = as.character(1:7)), "entre dos y seis")
   el <- p_dumbbell(vars = list("b$p1"), corte = "4", cruce = "b$c", grupos = c("1", "2", "3"), estilo = "resumen",
                    universos = "1: 20", separar_tras = 0)
   expect_identical(el$overrides$estilo, "resumen"); expect_identical(el$overrides$universos, "1: 20")

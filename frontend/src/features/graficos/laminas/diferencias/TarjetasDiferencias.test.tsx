@@ -119,6 +119,6 @@ describe("OpcionesTarjetas (U1, U2)", () => {
     // La clave interna sólo vive en el atributo del radio (data-gliding-key) y el «;» en el estilo del pulgar del kit;
     // ninguno en el texto que se lee.
     const texto = bloque.replace(/ (data-gliding-key|style)="[^"]*"/g, "");
-    expect(texto).not.toMatch(/en_linea|[;·—]/);
+    expect(texto.replaceAll("&quot;", "\"")).not.toMatch(/en_linea|[;·—]/);
   });
 });

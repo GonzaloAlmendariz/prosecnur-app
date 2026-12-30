@@ -45,5 +45,5 @@
     lab <- .ref_enunciado(r1, insts)
     nm[i] <- if (!is.na(lab)) lab else sub("^.*\\$", "", r1)
   }
-  stats::setNames(vars, make.unique(trimws(nm), sep = " "))
+  stats::setNames(vars, .rotulos_distinguir(trimws(nm), .temas_primera_ref(vars)))
 }

@@ -5,10 +5,11 @@ import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { ReglaDiferencias } from "../../../api/graficosDiferencias";
 import { nombrePrueba, rotuloAlfa } from "../laminas/diferencias/modeloDiferencias";
 
-export type ParteInforme = "compara" | "ficha" | "reglas" | "estilo-cliente" | "llevar";
+export type ParteInforme = "compara" | "mediciones" | "ficha" | "reglas" | "estilo-cliente" | "llevar";
 
 export const PARTES_INFORME: readonly { clave: ParteInforme; rotulo: string }[] = [
   { clave: "compara", rotulo: "Comparaciones" },
+  { clave: "mediciones", rotulo: "Mediciones anteriores" },
   { clave: "ficha", rotulo: "Ficha técnica" },
   { clave: "reglas", rotulo: "Reglas" },
   { clave: "estilo-cliente", rotulo: "Estilo de cliente" },

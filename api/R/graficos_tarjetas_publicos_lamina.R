@@ -25,7 +25,7 @@
   if (!is.list(espec) || !espec$tipo %in% .TPUB_ESPECS || !length(vars_render)) return(NULL)
   cortos <- names(.resumen_temas_cortos(vars_render))
   bases <- names(.tpub_refs(vars_render[[1]]) %||% character(0))
-  # Las pesas comparan dos públicos; el contraste, de dos a cuatro (graficos_dumbbell_tres_grupos.R), en el orden de las refs.
+  # Las pesas comparan dos públicos; el contraste, de dos a seis (graficos_dumbbell_tres_grupos.R), en el orden de las refs.
   nb <- length(bases)
   if (nb < 2L || (identical(espec$tipo, "pesas") && nb != 2L) || (identical(espec$tipo, "contraste") && NCOL(espec$valores) != nb)) return(NULL)
   out <- list()

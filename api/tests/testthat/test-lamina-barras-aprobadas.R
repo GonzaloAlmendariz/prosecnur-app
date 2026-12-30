@@ -266,7 +266,7 @@ test_that("con más respuestas que el límite, los dos públicos van en una list
 
 test_that("con tres públicos, las premisas empiezan en uno de los inicios comunes", {
   e <- function(r) list(tipo = "sintesis_premisas", items = r, rotulos = r, publicos = c("Docentes", "Egresados", "Estudiantes"))
-  x <- function(r) { g <- .lam_sint_geom(e(r)); g$z$x0 + g$wr + 0.2 }
+  x <- function(r) { g <- .lam_sint_geom(e(r)); g$ini$x }
   expect_equal(x(c("Trato", "Limpieza")), .lam_inicio_corto(), tolerance = 0.01)
   expect_equal(x(c("La atención recibida en el establecimiento", "La limpieza de los ambientes de espera")), .lam_inicio_x(), tolerance = 0.01)
 })

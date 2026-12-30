@@ -40,9 +40,9 @@ test_that("el grosor de barra sale de la tabla por número de filas, escalonado"
   expect_true(all(diff(g) <= 0))
 })
 
-test_that("los 22 tipos de lámina del recetario traen ranuras dentro de la lámina", {
+test_that("los 23 tipos de lámina del recetario traen ranuras dentro de la lámina", {
   ids <- .std_tipos_lamina()
-  expect_length(ids, 22L)
+  expect_length(ids, 23L)
   expect_false(anyDuplicated(ids) > 0)
   for (id in ids) {
     t <- .std_tipo_lamina(id)

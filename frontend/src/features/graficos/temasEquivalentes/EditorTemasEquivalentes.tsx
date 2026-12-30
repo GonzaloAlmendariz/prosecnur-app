@@ -1,7 +1,7 @@
 // P21 (enmienda al ADR 0103, «la matriz sugiere, la lámina decide»): el radar entre públicos, la brecha entre dos
 // bases y la serie temporal se arman en la tarjeta del gráfico con el editor tema × público de las multiapiladas
 // (TemasPorPublico), con las sugerencias de la matriz. Cambia qué es un «público» según el gráfico: las bases del
-// estudio (radar), las de dos a cuatro bases elegidas en orden (brecha) o las mediciones en el orden de Carga (serie).
+// estudio (radar), las de dos a seis bases elegidas en orden (brecha) o las mediciones en el orden de Carga (serie).
 
 import { useId, useState } from "react";
 import { RespuestasQueSuman } from "../preguntas/RespuestasQueSuman";
@@ -30,7 +30,7 @@ type Props = {
   ordenLamina?: string | null;
 };
 
-const ORDINAL_PUBLICO: readonly string[] = ["Primero", "Segundo", "Tercero", "Cuarto"];
+const ORDINAL_PUBLICO: readonly string[] = ["Primero", "Segundo", "Tercero", "Cuarto", "Quinto", "Sexto"];
 /** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
 const SIN_PUBLICO = "__ninguno";
 
@@ -43,7 +43,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio, ordenLamina }: P
   const temas = argsATemas(args);
   const basesEstudio = sources.map((s) => s.name);
   const guardadas = basesDeBrecha(temas);
-  // El contraste entre públicos (estilo resumen) guarda sus bases (de dos a cuatro) en `bases` (graficos_dumbbell_auto.R):
+  // El contraste entre públicos (estilo resumen) guarda sus bases (de dos a seis) en `bases` (graficos_dumbbell_auto.R):
   // las leen el emparejado, el conteo de la regla y el motor. En el recetario `bases` sin preguntas implicaría una regla
   // que ese estilo rechaza, así que ahí la brecha guarda sus bases en el orden de las preguntas.
   const resumen = tipo === "brecha" && args.estilo === "resumen";
@@ -91,7 +91,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio, ordenLamina }: P
     ? "Con más de dos públicos, la diferencia es el mayor menos el menor, sin signo."
     : p1 && p2
       ? `La brecha es ${nombrePublico(p1)} menos ${nombrePublico(p2)}: si ${nombrePublico(p1)} está arriba, sale con signo +.`
-      : "Con dos públicos, la brecha es el primero menos el segundo; con tres o cuatro, el mayor menos el menor.";
+      : "Con dos públicos, la brecha es el primero menos el segundo. Con más, el mayor menos el menor.";
   const faltanBases = tipo === "radar" ? basesEstudio.length < 2 : tipo === "serie" ? disponibles.length < 2 : false;
 
   const avisoCriterios = tipo === "radar" ? avisoCriteriosRadar(temas.length) : null;
@@ -111,7 +111,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio, ordenLamina }: P
             {Array.from({ length: casillas }, (_, k) => (
               <label key={k} data-qa-geometry-member>
                 {ORDINAL_PUBLICO[k]}
-                {/* G4 (hallazgo 18): el select del kit; la tercera y la cuarta casilla se vacían con "Ninguno". */}
+                {/* G4 (hallazgo 18): el select del kit; desde la tercera, la casilla se vacía con "Ninguno". */}
                 <PulsoSelect size="sm" className="pulso-f6-dato-select" value={basesBrecha[k] ?? ""}
                   placeholder={k < 2 ? "Sin público" : "Opcional"}
                   onValueChange={(v) => elegirBase(k, v === SIN_PUBLICO ? "" : v)}

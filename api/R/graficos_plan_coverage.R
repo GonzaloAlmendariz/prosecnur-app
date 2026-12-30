@@ -1207,7 +1207,7 @@
 .graficos_collect_refs_from_args <- function(args) {
   if (!is.list(args)) return(character(0))
   refs <- character(0)
-  for (key in intersect(names(args), c("var", "vars", "cruces", "cruce", "variable", "variables", "objetivo"))) {
+  for (key in intersect(names(args), c("var", "vars", "cruces", "cruce", "variable", "variables", "objetivo", "frecuencias"))) {
     refs <- c(refs, .graficos_collect_strings(args[[key]]))
   }
   if (is.list(args$bloques)) {

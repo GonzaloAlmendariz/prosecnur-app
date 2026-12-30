@@ -1,9 +1,6 @@
-// Datos de un gráfico en su tarjeta del inspector (F6.1, parte 2). Reemplaza al editor de ranura viejo incrustado:
-// una sola superficie con filas planas (rótulo y control en una línea), sólo los datos que la salida nativa lee
-// (lista blanca, argsDatosGrafico.ts), sin buscador de ajustes. Lo que no cabe en el inspector (bloques de
-// multiapiladas, filtros) se edita en un panel ancho. ADR 0135 §8: tres secciones para todos los graficadores (Datos,
-// Cálculo y Aspecto, gruposTarjeta.ts) y cada control con su rótulo y un «?» que guarda su descripción; ningún
-// párrafo de ayuda debajo. Lo que sigue visible bajo un control es estado (avisos), no ayuda.
+// Datos de un gráfico en su tarjeta del inspector: filas planas (rótulo y control), solo con lo que la salida nativa lee
+// (argsDatosGrafico.ts). Lo que no cabe se edita en un panel ancho. ADR 0135 §8: tres secciones para todos los graficadores
+// (gruposTarjeta.ts) y la ayuda en el "?" de cada control. Bajo un control solo queda su estado (avisos).
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, type ReactNode, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -11,6 +8,7 @@ import { ArrowUpRight, Filter, Rows3 } from "../../../vendor/lucide-react";
 import { AyudaGlobo } from "./AyudaGlobo";
 import { EnZona, useMesa } from "./editorGrafico/mesaEdicion";
 import { ContextoGrafico, useEdicionUi } from "./editorGrafico/graficoEnEdicion";
+import { IrAMediciones } from "../informe/mediciones/IrAMediciones";
 import { DatosDePregunta } from "./editorGrafico/DatosDePregunta";
 import type { GraficadorRef } from "../../../api/graficos";
 import { Switch } from "../../../components/Switch";
@@ -62,6 +60,7 @@ import { ColoresGrafico } from "./colores/ColoresGrafico";
 import { PaletaDelGrafico } from "./colores/PaletaDelGrafico";
 import { AvisoColorPorOpcion } from "./colores/AvisoColorPorOpcion";
 import { NombresPorBase } from "./datosBase/NombresPorBase";
+import { ControlComparacion, eligeQueSeCompara, esControlComparacion, QueSeCompara, seEligeEnLaComparacion } from "./comparacion";
 import { RedondeoDelGrafico } from "./RedondeoDelGrafico";
 import { EditorMultiapiladas } from "../multiapiladas/EditorMultiapiladas";
 import { bloquesDe, tipoDeBloque } from "../multiapiladas/modeloBloques";
@@ -80,6 +79,10 @@ import { CifraGrafico } from "./CifraGrafico";
 import { CitasAprobadas } from "./citas/CitasAprobadas";
 import { CortesNumericos } from "./CortesNumericos";
 import { PartesLineas } from "./PartesLineas";
+import { GruposDePregunta, GruposRespuestas } from "./GruposRespuestas";
+import { avisoDetalle, preguntaDeFrecuencia } from "./modeloGruposRespuestas";
+import { PublicosDeCasos } from "./PublicosDeCasos";
+import { nombreBase } from "./modeloMaqueta";
 import { AgruparLista } from "./AgruparLista";
 import { RadioSegmentado } from "../subpestanas/RadioSegmentado";
 import { opcionesNumeroEnBotones } from "./numerosEnBotones";
@@ -170,7 +173,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   const padronPropio = (valor.graficador === "p_dumbbell" && args.estilo === "resumen") || llevaPadronPublicos(valor.graficador, args);
   // Los grupos se incluyen o excluyen en su lista, junto a la variable que divide (InterruptoresDeGrupos): no van dos veces.
   const conInterruptoresDeGrupos = (esMulti && bloquesDe(args).some((b) => tipoDeBloque(b) === "grupo")) || conDetalle(valor.graficador) && [...ARGS_CRUCE].some((a) => typeof args[a] === "string" && !!args[a] && (meta?.args ?? []).some((m) => m.name === a));
-  const delEditor = (name: string) => (name === "excluir_grupos" && conInterruptoresDeGrupos) || (esMulti && DEL_EDITOR_MULTI.has(name)) || (cifra && name !== "var") || (citas && name === "citas_aprobadas") ||
+  const delEditor = (name: string) => seEligeEnLaComparacion(valor.graficador, name) || (name === "excluir_grupos" && conInterruptoresDeGrupos) || (esMulti && DEL_EDITOR_MULTI.has(name)) || (cifra && name !== "var") || (citas && name === "citas_aprobadas") ||
     (padronPropio && (name === "universos" || name === "bases" || name === "metas" || name === "extras")) ||
     (radarPublicos || serie) && (name === "vars" || name === "orden_periodos" || (name === "corte" && conCasillas));
   const formaRadar = radarPublicos ? formaEfectivaRadar({ forma: args.forma, fallback_pocos: args.fallback_pocos, tabla: args.tabla, nCriterios: criteriosDelRadar(args) }).forma : "radar";
@@ -245,12 +248,17 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
   // Excluir respuestas y Corte usan las categorías de la pregunta; Excluir grupos, las de la variable de grupo.
   const grupoVar = variableQueExcluye(valor.graficador, args);
   const categoriasDe = (name: string): CategoriasFila | undefined => {
-    if (name === "excluir_opciones" || name === "opciones_otra_lamina" || name === "corte" || name === "series" || name === "segmentos_total") {
+    // "Opciones y su detalle": lo que se agrupa y se suma son las respuestas de la pregunta que abre cada opción.
+    if (valor.graficador === "p_opcion_frecuencia" && (name === "grupos" || name === "suma")) {
+      const frecuencia = preguntaDeFrecuencia(args, variables, baseActiva ?? null);
+      return { variable: frecuencia ? varCalificada(frecuencia, baseActiva, scope) : "", scope, modo: "elegir", nota: "Las marcadas se suman en una columna a la derecha." };
+    }
+    if (name === "excluir_opciones" || name === "opciones_otra_lamina" || name === "corte" || name === "series" || name === "segmentos_total" || name === "opcion_aparte" || name === "grupos" && valor.graficador !== "p_lineas_nivel") {
       // Varias preguntas de la misma escala (radar, divergentes): las categorías de la primera, que todas comparten.
       // Con temas por público (objeto, no lista) o con `base$*` (panorama, ADR 0134) no hay una sola lista: queda el texto.
       const primera = !variable && Array.isArray(args.vars) && typeof args.vars[0] === "string" && !args.vars[0].endsWith("$*") ? args.vars[0] : "";
-      if (!variable && !primera) return nVars > 0 ? undefined : { variable: "", scope, modo: name === "corte" ? "elegir" : "excluir" };
-      return { variable: varCalificada(variable || primera, baseActiva, scope), scope, modo: name === "corte" ? "elegir" : "excluir", filtros: filtrosDeLaLamina(args.filtros), variasPreguntas: !variable && Array.isArray(args.vars) && args.vars.length > 1 };
+      if (!variable && !primera) return nVars > 0 ? undefined : { variable: "", scope, modo: MARCA_LO_QUE_CUENTA.has(name) ? "elegir" : "excluir" };
+      return { variable: varCalificada(variable || primera, baseActiva, scope), scope, modo: MARCA_LO_QUE_CUENTA.has(name) ? "elegir" : "excluir", nota: name === "opcion_aparte" ? "Las marcadas van al final, bajo una línea." : undefined, filtros: filtrosDeLaLamina(args.filtros), variasPreguntas: !variable && Array.isArray(args.vars) && args.vars.length > 1 };
     }
     // R6-15: sin `grupo` (histograma), los grupos son los del cruce (`cruces`) de las barras.
     // R7-16: por rótulo (los códigos de la lista original no son los del recodificado que agrupa el render).
@@ -380,6 +388,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
         <EnZona zona="variables">
           {esMulti && <EditorMultiapiladas key={`${slideId}:${slot}`} memoriaKey={`${slideId}:${slot}`} args={args} onArgs={set}>{filtro}</EditorMultiapiladas>}
           {valor.graficador === "p_dumbbell" && <BrechaEntreGrupos ordenLamina={ordenLamina} args={args} onCambio={set} />}
+          {eligeQueSeCompara(valor.graficador) && <QueSeCompara graficador={valor.graficador} ordenLamina={ordenLamina} args={args} onCambio={set} />}
           {valor.graficador === "p_matriz_cuadrantes" && <MatrizCuadrantes args={args} onCambio={set} />}
           {valor.graficador === "p_cuadrantes_indicadores" && <EjesIndicadores args={args} onCambio={set} />}
           {serie && <EditorTemasEquivalentes tipo="serie" args={args} onCambio={set} />}
@@ -400,6 +409,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
           {camposLista.map((c) => <div key={c.arg.name} className="pulso-mesa-campos">{filaDe(c)}</div>)}
           {cifra && <CifraGrafico args={args} variable={conPregunta} scope={scope} onCambio={set} />}
           {citas && <CitasAprobadas args={args} variable={conPregunta} onCambio={set} />}
+          {valor.graficador === "p_sintesis_anios" && <IrAMediciones />}
           {!esMulti && filtro}
         </EnZona>
       </GrupoFijo>
@@ -444,6 +454,7 @@ export function DatosGrafico({ slideId, slot, valor, forma, rasgos, onIrInforme,
       </GrupoFijo>
       {/* Detalle de la forma: orden, cuántas categorías y rótulos cortos a la vista; lo poco usado, plegado. */}
       <GrupoFijo seccion="detalle">
+        {(["publicos", "diferencia"] as const).map((t) => <Tarjeta key={t} titulo={t === "publicos" && args.cruce ? "Grupos" : TITULO_TEMA[t]} tema={t}>{delTema(t)}</Tarjeta>)}
         <Tarjeta titulo={conOrden && conPregunta ? "Respuestas" : TITULO_TEMA.orden} tema="orden">
         {conOrden && conPregunta && (
           <OrdenCategoriasGrafico variable={conPregunta} graficador={valor.graficador} args={args} scope={scope} onCambio={(o) => set({ orden_categorias: o })} destacar={destacar} />
@@ -518,6 +529,9 @@ function Tarjeta({ titulo, tema, children }: { titulo: string; tema: TemaDeAjust
   );
 }
 
+/** Los campos de respuestas donde se marca lo que cuenta, no lo que se quita. */
+const MARCA_LO_QUE_CUENTA: ReadonlySet<string> = new Set(["corte", "opcion_aparte"]);
+
 /** Los rótulos de `propiosDeAspecto` que el Detalle muestra a la vista: no se cuentan en la cabecera de "Más ajustes". */
 const ROTULOS_A_LA_VISTA: ReadonlySet<string> = new Set(["Orden", "Destacar"]);
 
@@ -578,7 +592,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
   /** La base de la pregunta del gráfico: «Dividir por» sólo ofrece las suyas (R7-1). */
   basePregunta?: string | null;
   /** Las preguntas del estudio, para saber si el cruce existe en la base de la pregunta (R7-18). */
-  variables?: readonly VariableDeBase[];
+  variables?: ReturnType<typeof useVariables>["variables"];
   /** Oleada I2, ítem 5: el control de siempre, sin la línea de corte (el respaldo de MaximoCategorias). */
   sinCifra?: boolean;
   /** El alcance del informe (activo o compartido): el conteo de la regla se pide sobre las mismas fuentes que la vista previa. */
@@ -658,18 +672,19 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     );
   }
   if (control === "variables") {
+    const detalle = arg.name === "frecuencias" ? avisoDetalle(args, variables, basePregunta) : null;
     return (
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
         <div id={id} className="pulso-f6-dato-control">
           <ListaPreguntas ordenLamina={ordenLamina} valor={valor} onCambio={onCambio} describe={describe} {...indicadoresDeRanura(graficador, arg.name)} />
         </div>
+        {detalle && <span className="pulso-f6-dato-ayuda">{detalle}</span>}
       </div>
     );
   }
-  if (control === "nombres_base") {
-    return <NombresPorBase argName={arg.name} rotulo={rotulo} ayuda={ayuda} valor={valor} onCambio={(p) => onCambio(p[arg.name])} />;
-  }
+  if (control === "nombres_base") return <NombresPorBase argName={arg.name} rotulo={rotulo} ayuda={ayuda} valor={valor} onCambio={(p) => onCambio(p[arg.name])} />;
+  if (esControlComparacion(control)) return <ControlComparacion campo={campo} valor={valor} args={args} ayuda={texto} onCambio={onCambio} />;
   if (control === "interruptor") {
     // Sin valor guardado manda el default del registro: un interruptor apagado sobre un dibujo encendido mentiría.
     const encendido = interruptorEncendido(arg, valor);
@@ -751,12 +766,18 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
     return <ReglaPreguntas rotulo={rotulo} ayuda={texto} graficador={graficador} args={args} valor={valor} scope={scope}
       slideId={slideId} onCambio={(r: Regla) => onCambio(r)} />;
   }
-  if (control === "universo_categorias") {
-    return <UniversoCategorias rotulo={rotulo} ayuda={texto} args={args} valor={valor} scope={scope} onCambio={onCambio} />;
-  }
+  if (control === "universo_categorias") return <UniversoCategorias rotulo={rotulo} ayuda={texto} args={args} valor={valor} scope={scope} onCambio={onCambio} />;
   if (control === "grupos_lista") {
     return <AgruparLista id={id} etiqueta={etiqueta} nota={null} valor={valor} args={args} onCambio={onCambio} />;
   }
+  if (control === "partes" && arg.name === "grupos") {
+    if (graficador === "p_casos_publico") return <GruposRespuestas id={id} etiqueta={etiqueta} rotulo={rotulo} valor={valor} onCambio={onCambio} nombreOpcion="Base"
+      opciones={[...new Set(variables.map((v) => v.source ?? ""))].filter(Boolean).map((b) => ({ codigo: b, etiqueta: nombreBase(b) }))} />;
+    return <GruposDePregunta id={id} etiqueta={etiqueta} rotulo={rotulo} valor={valor} onCambio={onCambio} variable={categorias?.variable ?? ""}
+      scope={categorias?.scope ?? "active"} graficador={graficador}
+      falta={graficador === "p_opcion_frecuencia" && args.var ? "Falta elegir la pregunta de cada opción." : "Falta elegir la pregunta."} />;
+  }
+  if (arg.name === "bases" && graficador === "p_casos_publico") return <PublicosDeCasos etiqueta={etiqueta} rotulo={rotulo} args={args} onCambio={onCambio} />;
   if (control === "partes") {
     return <PartesLineas id={id} arg={arg.name} etiqueta={etiqueta} nota={null} valor={valor} variable={categorias?.variable ?? ""}
       scope={categorias?.scope ?? "active"} graficador={graficador} onCambio={onCambio} />;

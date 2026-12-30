@@ -2,7 +2,7 @@
 // compara el informe, la medición anterior escrita y las ediciones por actor. Lo declarado vive en la config de
 // Gráficos del proyecto (router_graficos_informe.R); "Guardar" lo envía entero y el motor lo vuelve a validar.
 
-import { useEffect, useId, useMemo, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { AlertCircle, ClipboardList, Plus, Trash2 } from "../../../../vendor/lucide-react";
 import type { PreguntaCandidata, VariableCandidata } from "../../../../api/graficosDatosInforme";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
@@ -139,6 +139,7 @@ function FormularioInforme({ borrador, variables, preguntas, errores, mostrarFal
   const id = useId();
   const paraEdiciones = useMemo(() => variablesParaEdiciones(variables), [variables]);
   const sinVariables = variables.length === 0;
+  const [conAnterior] = useState(() => borrador.anteriorCifras.length > 0 || !!borrador.anteriorRotulo);
   // Las cifras se validan mientras se escriben; lo que falta, recién al intentar guardar.
   const erroresCifras = mostrarFaltantes ? errores.cifras : leerFilasCifras(borrador.anteriorCifras, false).errores;
   const errorAnterior = mostrarFaltantes ? errores.anterior : undefined;
@@ -167,7 +168,8 @@ function FormularioInforme({ borrador, variables, preguntas, errores, mostrarFal
         )}
       </section>
 
-      <section className="pulso-sig-grupo" aria-labelledby={`${id}-anterior`}>
+      {/* ADR 0171: las mediciones se agregan en Informe, Mediciones anteriores. Esta sección queda para las cifras ya escritas. */}
+      {conAnterior && <section className="pulso-sig-grupo" aria-labelledby={`${id}-anterior`}>
         <h3 id={`${id}-anterior`} className="pulso-sig-eyebrow">Medición anterior</h3>
         <PulsoFieldRow geometryGroup="graficos/datos-informe/anterior" className="pulso-datos-informe-columna">
           <PulsoField label="Nombre de la medición" id={`${id}-ant-rotulo`}>
@@ -200,7 +202,7 @@ function FormularioInforme({ borrador, variables, preguntas, errores, mostrarFal
             <Plus size={14} aria-hidden="true" /> Agregar pregunta
           </PulsoButton>
         </div>
-      </section>
+      </section>}
 
       <section className="pulso-sig-grupo pulso-datos-informe-ediciones" aria-labelledby={`${id}-ediciones`}>
         <div className="pulso-datos-informe-cabeza">

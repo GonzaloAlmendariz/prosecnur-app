@@ -41,7 +41,21 @@
 
 #' Rótulo de la variable de un gráfico con sus etiquetas cortas (para los compositores, que lo piden fuera del dibujo)
 #' @keywords internal
-.plan_titulo_corto <- function(titulo_de_var, el) .plan_con_etiquetas_cortas(el, titulo_de_var(el$var))
+.plan_titulo_corto <- function(titulo_de_var, el) .rotulo_sin_codigo(.plan_con_etiquetas_cortas(el, titulo_de_var(el$var)), el$var)
+
+#' El rótulo de una variable, o vacío si lo único que tiene es su nombre interno
+#'
+#' Una variable creada en Analítica puede no tener enunciado: su rótulo es entonces su nombre ("publico_eval"), que no se
+#' escribe en una lámina. El analista recibe el aviso con el campo donde se escribe. Un nombre que ya se lee como rótulo
+#' ("Edad") se conserva.
+#' @param donde Dónde escribe el analista el rótulo que falta; `NULL`, sin aviso (ya lo dio el título del panel).
+#' @keywords internal
+.rotulo_sin_codigo <- function(rotulo, var, donde = "Escríbelo en el título del gráfico") {
+  r <- trimws(as.character(rotulo %||% "")[1]); v <- sub("^.*\\$", "", trimws(as.character(unlist(var) %||% "")[1]))
+  if (is.na(r) || !nzchar(r) || !identical(r, v) || !grepl("^[[:lower:]]|[_0-9]", v)) return(rotulo)
+  if (length(donde)) .pulso_aviso(.aviso_en_lamina(sprintf("la variable %s no tiene enunciado y su nombre no se muestra. %s.", v, donde)))
+  ""
+}
 
 #' Etiquetas cortas vigentes para las variables de una base, en la forma de `labels_override` de `titulo_var`
 #'

@@ -5,7 +5,7 @@
 
 import { useId, type ReactNode } from "react";
 import { Check } from "../../../../vendor/lucide-react";
-import type { GraficadorRef, SlideType } from "../../../../api/graficos";
+import type { GraficadorRef, GuiaDeUso, SlideType } from "../../../../api/graficos";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { ComposicionLamina } from "../../iconos/ComposicionLamina";
 import { composicionDe } from "../../iconos/composicion";
@@ -14,6 +14,7 @@ import { SLIDE_GRAF_SLOTS } from "../../store";
 import type { CambioTipoLamina } from "./cambioTipoLamina";
 import type { ModoSelectorLamina } from "./selectoresStore";
 import { etiquetaBoton, fraseDetalle, tamanoTexto } from "./detalleLamina";
+import { GuiaDeUsoFilas } from "./GuiaDeUsoFilas";
 import { AvisoCambio } from "./AvisoCambio";
 import { MedidasEstandar } from "./MedidasEstandar";
 import { RepartoGraficos } from "./RepartoGraficos";
@@ -23,6 +24,7 @@ type Props = {
   tipo: SlideType;
   nombre: string;
   descripcion: string;
+  guia?: GuiaDeUso;
   graficos: Readonly<Record<string, string>>;
   variantes: VariantesTipo | null;
   variante: string | null;
@@ -44,7 +46,7 @@ type Props = {
 
 export function DetalleTipoLamina(props: Props) {
   const {
-    tipo, nombre, descripcion, graficos, variantes, variante, onVariante, modo, cambio, confirmando,
+    tipo, nombre, descripcion, guia, graficos, variantes, variante, onVariante, modo, cambio, confirmando,
     nombreGrafico, nombreSlot, nombreCampo, ficha, onAplicar, onVolver,
   } = props;
   const idVariantes = useId();
@@ -78,8 +80,9 @@ export function DetalleTipoLamina(props: Props) {
         {frase && <p>{frase}</p>}
       </div>
 
-      {(!sinGrafico || tamano) && (
+      {(!sinGrafico || tamano || guia) && (
         <dl className="pulso-f6-ficha">
+          <GuiaDeUsoFilas guia={guia} />
           {!sinGrafico && (
             <>
               <dt>Admite</dt>

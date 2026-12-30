@@ -21,7 +21,7 @@ import { usaPublicos } from "../publicosGrafico/modeloPublicos";
 import { cargarCategorias } from "../useCategoriasGrafico";
 import {
   aEntreBases, aEntreGrupos, baseDelCruce, brechaSinPreguntas, comodinDelCruce, conCorte, conCruce, conGrupo, conPreguntas, corteDe,
-  esEntreGrupos, FALTA_CRUCE, faltaEnBrecha, gruposDe, gruposPorDefecto, maxGrupos, mismaBase, opcionesDe, opcionesDeGrupo, preguntasDeclaradas,
+  esEntreGrupos, FALTA_CRUCE, faltaEnBrecha, gruposDe, gruposPorDefecto, mismaBase, opcionesDe, opcionesDeGrupo, preguntasDeclaradas,
   preguntasPorRegla, soloComodinDelCruce,
 } from "./modeloBrechaGrupos";
 import "./brechaEntreGrupos.css";
@@ -33,7 +33,7 @@ import { PulsoSelect } from "../../../../components/PulsoSelect";
 
 type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void; /** Cómo ordena la lámina las filas, si no es en el orden de la lista. */ ordenLamina?: string | null };
 
-const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto"];
+const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto", "Quinto", "Sexto"];
 /** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
 const SIN_GRUPO = "__ninguno";
 
@@ -47,8 +47,8 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   // Las elegidas una por una; el `base$*` del cruce no es una fila (R8-1).
   const preguntas = preguntasDeclaradas(args);
   const opcionesCruce = cruce ? opcionesDe(variables, cruce) : [];
-  const casillas = gruposDe(args);
-  const varios = maxGrupos(args) > 2;
+  // Con todos los grupos de la variable elegidos no se ofrece otra casilla.
+  const casillas = gruposDe(args).filter((g, k) => k < 2 || g || !opcionesCruce.length || k < opcionesCruce.length);
   const escala = grupos && preguntas.length ? opcionesDe(variables, preguntas[0]) : [];
   const corte = new Set(corteDe(args));
   // R9-16: sin «Dividir por» y con regla, la falta la dice la regla (con su camino a «Dividir por», R8-7); aquí se decía
@@ -64,7 +64,7 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   const deLaRegla = grupos && !!cruce && preguntasPorRegla(args);
   const baseCruce = cruce ? baseDelCruce(variables, cruce) : "";
   const sinPreguntas = grupos && brechaSinPreguntas(args) && !!baseCruce;
-  // Q4-4: en el resumen, al elegir la pregunta que divide arrancan encendidos hasta cuatro grupos con respuestas. Se
+  // Q4-4: en el resumen, al elegir la pregunta que divide arrancan encendidos hasta seis grupos con respuestas. Se
   // espera su conteo y se aplica todo en un solo cambio (un Ctrl+Z); una respuesta vieja de otro cruce no pisa la última.
   const pedido = useRef(0);
   // D4: un separador entre dos preguntas con un clic; el motor nunca lo pone solo. Ronda 20: también en la versión base,
@@ -111,12 +111,12 @@ export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
           {cruce && !resumen && (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">
-                {varios ? "Los grupos (hasta cuatro)" : "Los dos grupos"}
-                <AyudaGlobo rotulo={varios ? "Los grupos" : "Los dos grupos"} detalle="La brecha es el primero menos el segundo." />
+                Grupos
+                <AyudaGlobo rotulo="Grupos" detalle="Con dos, la diferencia es el primero menos el segundo. Desde el tercero, hasta seis, el mayor menos el menor." />
               </span>
               <div className="pulso-f6-brecha-grupos" data-grupos={casillas.length}>
                 {casillas.map((g, k) => (
-                  // G4 (hallazgo 18): el select del kit. La tercera y la cuarta casilla son opcionales: "Ninguno" las vacía.
+                  // G4 (hallazgo 18): el select del kit. Desde la tercera, las casillas son opcionales: "Ninguno" las vacía.
                   <PulsoSelect key={k} size="sm" className="pulso-f6-dato-select" ariaLabel={ORDINAL[k] ? `${ORDINAL[k]} grupo` : `Grupo ${k + 1}`}
                     value={g} placeholder={k < 2 ? `${ORDINAL[k]} grupo` : `${ORDINAL[k] ?? "Otro"} grupo (opcional)`}
                     onValueChange={(v) => onCambio(conGrupo(args, k, v === SIN_GRUPO ? "" : v))}

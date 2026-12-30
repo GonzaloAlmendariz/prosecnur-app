@@ -24,16 +24,15 @@ test_that("O2: el tope de la casa es 0.28 del ancho útil en la escala y tambié
   expect_lt(abs(.lam_rotulos_tope("contraste") - 3.56), 0.2)     # la de "Dedicación", que él dejó sin tocar
 })
 
-test_that("O2: en el contraste la columna no pasa del tope; lo que no cabe en una línea se parte, sin puntos suspensivos", {
+test_that("O2: en el contraste la columna acaba en el inicio común de los gráficos; lo que no cabe en una línea se parte, sin puntos suspensivos", {
   ge <- .lam_contraste_geom(.rt_par(.rt_comunes), titulo = "Preguntas comunes a docentes y estudiantes")
   expect_true(ge$cabe)
-  expect_lte(ge$m$wrot, .lam_rotulos_tope("contraste") + 1e-9)
+  # Gonzalo, 2026-12-29: todos los gráficos empiezan en el mismo punto (lamina_inicio.R). Reemplaza el tope de 0.28.
+  expect_lte(.std_geom("margen_izq") + ge$m$wrot, .lam_inicio_pasos()[1] + 1e-9)
   lin <- vapply(.rt_comunes, .lam_rotulo_lineas, 0L, w = ge$m$wrot, size = ge$size)
   expect_identical(unname(lin[c("Servicio de salud", "Comunicación eficaz")]), c(1L, 1L))
   expect_false(any(grepl("…", ge$textos, fixed = TRUE)))
-  # Un rótulo va en una línea sólo si cabe en el tope.
-  una_en_tope <- vapply(.rt_comunes, function(t) .lam_rotulo_lineas(t, .lam_rotulos_tope("contraste"), ge$size) == 1L, TRUE)
-  expect_true(all(lin[!una_en_tope] >= 2L))
+  expect_gte(lin[["La infraestructura de la Unidad es adecuada y se encuentra en buenas condiciones."]], 2L)
 })
 
 test_that("O2: en la escala del resumen la columna no pasa del tope y el área de barras gana el resto", {

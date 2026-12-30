@@ -40,6 +40,7 @@
     graficos_3_1arriba = list(
       paneles = list(P(ml, yt - 0.05, ancho, 2.45), P(ml, yt + 2.55, col2, yf - yt - 2.55), P(xr, yt + 2.55, col2, yf - yt - 2.55)),
       filetes = list(list(tipo = "h", x0 = ml, x1 = W - g_("margen_der"), y = yt + 2.4))),
+    resumen_publico = .lam_resumen_publico_geo(),   # uno ancho arriba y tres debajo (lamina_resumen_publico.R)
     # Tipo 22 (lámina 171): banda de tres cifras arriba, filete, y dos gráficos lado a lado. Las cifras se dibujan juntas
     # con `.lam_cifras_banda` (sus propios separadores); los paneles 1–3 sólo dan la franja que ocupan.
     # Las ranuras sin llenar no reservan lugar (lamina_cifras_graficos.R).
@@ -157,6 +158,8 @@
     y_rr <- if (!is.null(pregunta) && nzchar(pregunta)) y + 0.3 + dy + (if (con_pub) 0.26 else 0) + 0.08 else y
     return(.lam_rr_geo(espec, x, y_rr, w, fin - y_rr))
   }
+  gn <- if (.gn_es(espec)) espec else .gn_de_premisas(espec)   # lamina_nuevos_piezas.R
+  if (!is.null(gn)) return(.gn_panel_geo(gn, x, y, w, fin, pregunta, dy, con_pub))
   if (identical(espec$tipo, "ranking")) return(.lam_panel_ranking_geo(espec, x, y, w, h, dy))   # lamina_ranking_panel.R
   # Junto a una cifra, la escala de una sola fila va con una barra por respuesta (lamina_escala_categorias.R).
   por_categoria <- if (isTRUE(receta$escala_categorias)) .lam_panel_escala_categorias(espec, x, y, w, h, pregunta, publico, dy)
@@ -180,6 +183,11 @@
     # La receta puede correr el bloque hacia adentro (la corona centra las barras de abajo, p160).
     sang <- rb$sangria %||% 0; x <- x + sang; w <- w - 2 * sang
     n <- max(1L, length(espec$largos))
+    if (identical(.lam_direccion_pedida(espec), "columnas")) {   # las pide el analista; si no caben, barras (lamina_columnas_panel.R)
+      y_c <- y + (if (!is.null(pregunta) && nzchar(pregunta)) 0.3 else 0) + (if (con_pub) 0.26 else 0) + 0.05 + dy
+      col <- .lam_columnas_panel_geo(espec, x - sang, w + 2 * sang, y_c, fin)
+      if (!is.null(col)) return(col)
+    }
     # Ítems 18–19 (checklist-arte-vs-conta): con el estilo de la lámina, barras sobre el piso de panel y rótulo común.
     barras_p <- if (!is.null(estilo)) .lam_perfil_barras_geo(espec, x, y, w, h, dy, alto, receta, estilo, con_pub)
     if (isTRUE(barras_p$cabe)) return(barras_p)
@@ -275,11 +283,10 @@
     return(.lam_panel_mixto(lz, espec, q$x, q$y, q$w, q$h, NULL, NULL, leyenda, receta = utils::modifyList(receta, list(lateral = NULL)),
                             estilo = estilo))
   }
-  if (!is.null(pregunta) && nzchar(pregunta)) {
-    .lam_panel_titulo(lz, x, y, w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"), align = estilo$titulo_align %||% "left")
-  }
+  .lam_panel_titulo(lz, x, y, w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"), align = estilo$titulo_align %||% "left")
   geo <- .lam_panel_geo_dibujo(espec, x, y, w, h, pregunta, publico, leyenda, receta = receta, estilo = estilo)   # lamina_panel_ajustado.R
   if (identical(geo$tipo, "resumen")) return(.lam_rr_dibujar(lz, espec, geo))
+  if (identical(geo$tipo, "gn")) return(.gn_dibujar(.gn_lienzo_nativo(lz), geo$espec, geo$caja))
   if (identical(geo$tipo, "ranking")) return(.lam_panel_ranking(lz, espec, geo))
   if (identical(geo$tipo, "escala_categorias")) return(.lam_escala_categorias_barras(lz, espec, 1L, geo$G))
   if (identical(geo$tipo, "dicotomia")) {
@@ -298,8 +305,8 @@
   }
   if (identical(geo$tipo, "circular")) return(.lam_panel_circular(lz, espec, geo))
   if (identical(geo$tipo, "columnas")) {
-    .lam_columnas(lz, espec, x0 = geo$x0, ybase = geo$ybase, wv = geo$wv, hmax = geo$hmax)
-    return(invisible(geo$ybase + 0.42))
+    .lam_columnas(lz, espec, x0 = geo$x0, ybase = geo$ybase, wv = geo$wv, hmax = geo$hmax, wrot = geo$wrot, casos = geo$casos %||% TRUE)
+    return(invisible(geo$ybase + (geo$pie %||% 0.42)))
   }
   # `[["w"]]`: `$` completaría "w" con "wlab" en la geometría que no lo trae.
   yy <- .lam_likert_panel(lz, espec, x, geo$y0, geo[["w"]] %||% w, geo$filas, g = geo$g, fila = geo$fila, wlab = geo$wlab, size_lab = geo$size_lab,
@@ -427,7 +434,7 @@
     el <- if (length(els) >= k) els[[k]] else NULL
     if (is.null(el) || .lam_es_cifra(especs[[k]])) return(NULL)
     .lam_panel_pregunta(especs[[k]], texto(el$overrides$titulo) %||% texto(el$title_slide) %||%   # sin título, su única afirmación (lamina_panel_grupos.R)
-      (if (is.function(titulo_de_var) && !is.null(el$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% "")
+      (if (is.function(titulo_de_var) && !is.null((el <- .gn_con_pregunta(el))$var)) texto(tryCatch(.plan_titulo_corto(titulo_de_var, el), error = function(e) NULL))) %||% "")
   })
   solo <- which(!vapply(especs, .lam_es_cifra, TRUE))
   if (length(solo) == 1L && .lam_mismo_texto_alguno(preguntas[[solo]], titulo)) preguntas[[solo]] <- ""
@@ -437,6 +444,14 @@
     if (is.finite(n) && n > 0) paste(format(round(n), big.mark = ",", trim = TRUE), "respuestas") else NULL
   })
   list(preguntas = preguntas, publicos = publicos)
+}
+
+#' Una barra apilada de una sola pregunta sin enunciado no lleva a su lado el nombre interno de la variable
+#' @keywords internal
+.lam_escala_sin_codigo <- function(espec, el) {
+  if (is.list(espec) && identical(espec$tipo, "escala") && NROW(espec$filas) == 1L && length(unlist(el$var %||% el$vars)) == 1L)
+    espec$filas$rotulo <- .rotulo_sin_codigo(espec$filas$rotulo, el$var %||% el$vars, donde = NULL)
+  espec
 }
 
 #' La única afirmación de una escala no se escribe junto a su barra si ya se lee encima
@@ -517,7 +532,8 @@
     (if (is.character(slots$base)) texto(slots$base) else if (inherits(slots$base, "ppt_element_text")) texto(slots$base$text)) %||%
       (if (is.character(slots$footer)) texto(slots$footer))
   especs <- lapply(seq_along(rendered), function(k) {
-    e <- .lam_espec_de(rendered[[k]])
+    e <- .lam_escala_sin_codigo(.lam_espec_de(rendered[[k]]), els[[k]])
+    if (identical(slide$.slide_type, "resumen_publico")) e <- .lam_resumen_publico_un_tono(e)
     if (identical(els[[k]]$.element_type, "barras_multiapiladas") && identical(els[[k]]$modo %||% "var", "var")) e <- .espec_ordenar_filas(e, els[[k]])
     # P2: la cifra que sale de un indicador numérico dice qué mide (el título del gráfico o su pregunta), no «Media».
     if (.lam_es_cifra(e) && isTRUE(e$item$desde_numerico)) {
@@ -562,6 +578,9 @@
     mp <- (els[[k]]$overrides %||% list())$mostrar_publico
     if (isTRUE(mp)) enc$publicos[[k]] <- publicos_todos[[k]] else if (identical(mp, FALSE)) enc$publicos[k] <- list(NULL)
   }
+  ajuste <- .lam_resumen_publico_ajuste(especs, slide, els, titulo_de_var, enc, titulo, sub)   # lamina_resumen_publico.R
+  if (ajuste$dividir) { slide$meta$una_lamina <- FALSE; options(prosecnur.lam_una_lamina = FALSE) }
+  op_anchos <- options(prosecnur.lam_resumen_anchos = ajuste$anchos); on.exit(options(op_anchos), add = TRUE)
   base0 <- base
   base <- .lam_rr_pie(base, especs)   # ADR 0139: base por grupo, sentido y regla de los gráficos de resumen (lamina_resumen_ranura.R)
   # O1 (ola 3): el respaldo se dibuja con su cajón real y su nota de diferencias va al pie (lamina_mixtas_respaldo_alto.R).
@@ -633,10 +652,8 @@
     if (!is.null(pregunta) && nzchar(pregunta)) .lam_panel_titulo(lz, p$x, p$y, lateral$w_titulo, pregunta, publico)
     q <- .lam_panel_lateral_rect(p); y0 <- q$y; x0 <- q$x; w0 <- q$w; h0 <- q$h
   } else {
-    y_fin <- if (!is.null(pregunta) && nzchar(pregunta)) {
-      .lam_panel_titulo(lz, p$x, p$y, p$w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"),
-                        align = estilo$titulo_align %||% "left")
-    } else p$y
+    y_fin <- .lam_panel_titulo(lz, p$x, p$y, p$w, pregunta, publico, size = estilo$titulo_pt %||% .std_pt("pregunta"),
+                               align = estilo$titulo_align %||% "left")
     x0 <- p$x; w0 <- p$w; y0 <- y_fin + 0.1; h0 <- p$y + p$h - y0
   }
   # Sin título, subtítulo ni pie: el panel tiene su enunciado y la lámina su base (antes se repetía «Base: …» dentro).
