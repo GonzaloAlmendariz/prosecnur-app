@@ -95,9 +95,17 @@ p_panorama <- function(vars,
   unique(out)
 }
 
+#' ¿Pregunta de respuesta única con esas respuestas en su lista? Vale para una escala de tres puntos o un Sí y No escritos
+#' uno por uno; `base$*` sigue tomando solo las de escala.
+#' @keywords internal
+.panorama_tiene_respuestas <- function(ctx, codigos) {
+  tipo <- trimws(as.character((ctx$inst$survey$type)[ctx$row_idx]))
+  isTRUE(grepl("^select_one(?:\\s|$)", tipo, perl = TRUE)) && all(codigos %in% .regla_preguntas_escala(ctx$inst, ctx$resolved_variable)$codigos)
+}
+
 #' Datos del panorama: una fila por (público, pregunta) con su indicador en 0–100
 #' @keywords internal
-.panorama_datos <- function(refs, corte, sources, filtros = list(), decimales = NULL) {
+.panorama_datos <- function(refs, corte, sources, filtros = list(), decimales = NULL, solo_escala = TRUE) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) stop_api(400, "E_RADAR_SIN_CORTE", "El panorama necesita un indicador: al menos un código de la escala.")
   refs <- .panorama_expandir(refs, codigos, sources)
@@ -105,21 +113,29 @@ p_panorama <- function(vars,
   for (ref in refs) {
     ctx <- .graficos_consolidado_ref_context(ref, sources)
     if (!isTRUE(ctx$exists)) stop("panorama: la pregunta `", ref, "` no existe en su base.", call. = FALSE)
-    if (!isTRUE(.panorama_es_escala(ctx$inst, ctx$resolved_variable, codigos)) && !.panorama_es_si_no(ctx$inst, ctx$resolved_variable, codigos)) {
+    if (!isTRUE(if (solo_escala) .panorama_es_escala(ctx$inst, ctx$resolved_variable, codigos) || .panorama_es_si_no(ctx$inst, ctx$resolved_variable, codigos) else .panorama_tiene_respuestas(ctx, codigos))) {
+      if (!solo_escala) stop_api(400, "E_INFORME_PREGUNTA", sprintf("La pregunta %s no es de respuesta única o no tiene las respuestas %s.", ctx$resolved_variable, paste(codigos, collapse = ", ")), details = list(variable = ref))
       stop("panorama: `", ref, "` no es una pregunta de escala con los códigos ", paste(codigos, collapse = ", "), ".", call. = FALSE)
     }
     datos <- .apply_named_filters_safe(sources$data_sources[[ctx$source]], filters = filtros, arg_name = "filtros del panorama", mode = "strict")
     m <- .radar_mb_pct(datos[[ctx$resolved_variable]], codigos, pesos = .radar_mb_pesos(datos), decimales = decimales)
     if (!is.finite(m$valor)) next   # una pregunta sin respuestas en el filtro no es un punto
     filas[[length(filas) + 1L]] <- data.frame(publico = ctx$source, item = ctx$resolved_variable, valor = m$valor, n = m$n,
+                                              n_casos = .panorama_casos(datos[[ctx$resolved_variable]]),   # sin ponderar; `n` es la suma de pesos
                                               stringsAsFactors = FALSE)
   }
   if (!length(filas)) stop_api(400, "E_RADAR_SIN_DATOS", "Ninguna pregunta del panorama tiene respuestas.")
   out <- do.call(rbind, filas)
   rotulos <- .panorama_rotulo_publico(out$publico, names(sources$data_sources %||% list()))
+  claves <- as.character(out$publico)[!duplicated(rotulos)]
   out$publico <- factor(rotulos, levels = unique(rotulos))
+  attr(out, "claves_publico") <- claves
   out
 }
+
+#' Personas con respuesta en una pregunta, sin ponderar
+#' @keywords internal
+.panorama_casos <- function(x) { v <- as.character(x); sum(!is.na(v) & nzchar(trimws(v))) }
 
 #' Rótulo de la fila de un público en el panorama
 #'

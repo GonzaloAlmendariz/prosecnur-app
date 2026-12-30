@@ -22,14 +22,17 @@ import { leerOrden, ordenAGuardar } from "./ordenCategorias";
 import { GRAFICOS_CON_RESALTE, mayorActiva } from "./realce";
 import { GRAFICADORES_LETRA_Y_EJE, leerLetraYEje } from "./tarjetaGrafico/letraYEje";
 import { GRAFICADORES_SOLO_INDICADORES } from "../indicadoresEnLamina";
+import { CAMPOS_COMPARACION, enBarras } from "./comparacion/camposComparacion";
 
 export type ControlDato =
   | "variable" | "variable_opcional" | "variables" | "interruptor" | "numero" | "opciones" | "texto" | "codigos" | "nombres_base"
-  | "partes" | "grupos_lista" | "regla_preguntas" | "universo_categorias" | "triestado";
+  | "partes" | "grupos_lista" | "regla_preguntas" | "universo_categorias" | "triestado"
+  // De la comparación entre grupos (comparacion/ControlComparacion.tsx).
+  | "textos_publico" | "colores_publico" | "publico" | "color" | "secciones_filas";
 
 type Valores = Readonly<Record<string, unknown>>;
 
-type Entrada = {
+export type Entrada = {
   rotulo: string;
   ayuda?: string;
   /** Texto del campo vacío (códigos y textos). */
@@ -64,6 +67,8 @@ type Entrada = {
    * el mando va siempre en segmentado, con esa opción primero (B8: «Como el gráfico»).
    */
   opcionVacia?: string;
+  /** Qué opciones se ofrecen con los valores actuales; la guardada se muestra siempre. */
+  ofrece?: (opcion: string, valores: Valores) => boolean;
 };
 
 // Guardas C40 (docs/qa/revision-c40-args-sin-control-f6-2026-10-11.md): el texto que abre el «?» del control.
@@ -450,7 +455,7 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   orden: { rotulo: "Orden", soloEn: ["p_dumbbell", "p_lollipop", "p_barras_divergentes", "p_barras_indicadores", ...SINTESIS, ...NUEVOS] },
   maximo: { rotulo: "Máximo de opciones", soloEn: NUEVOS },
   // Las cuatro formas de Síntesis (lamina_sintesis.R): el orden de las preguntas y, en la batería, con qué público se ordena.
-  orden_por: { rotulo: "Público que ordena", soloEn: ["p_sintesis_premisas"], cuando: (v) => v.orden !== "declarado" },
+  orden_por: { rotulo: "Público que ordena", soloEn: ["p_sintesis_premisas"], textosEn: { p_sintesis_premisas: (v) => ({ rotulo: v.cruce ? "Grupo que ordena" : "Público que ordena" }) }, cuando: (v) => v.orden !== "declarado" },
   etiqueta_anterior: { rotulo: "Nombre de la medición anterior", control: "texto", soloEn: ["p_sintesis_pendiente"] },
   etiqueta_actual: { rotulo: "Nombre de la medición actual", control: "texto", soloEn: ["p_sintesis_pendiente"] },
   // ADR 0134: formal de p_dumbbell(); lo dibujan el contraste y, desde d2fb002ab, la versión base (ronda 20).
@@ -624,13 +629,13 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   casos_leyenda: {
     rotulo: "Casos en la leyenda", ayuda: 'Por ejemplo, "150 de 178 egresados". Solo en láminas de un gráfico con leyenda.', soloEn: ["p_pie", "p_donut"],
   },
-  mostrar_brecha: { rotulo: "Mostrar la brecha", ayuda: AYUDA_BRECHA, soloEn: ["p_dumbbell"] },
+  mostrar_brecha: { rotulo: "Mostrar la diferencia", ayuda: AYUDA_BRECHA, soloEn: ["p_dumbbell"], cuando: (v) => !enBarras(v) },
   // Formal de p_dumbbell (e93c51d): sólo se escribe junto a la brecha, así que sin brecha no hay qué rotular.
-  etiqueta_brecha: { rotulo: "Unidad de la brecha", placeholder: "pts", siActivo: "mostrar_brecha", soloEn: ["p_dumbbell"] },
+  etiqueta_brecha: { rotulo: "Unidad de la diferencia", placeholder: "pts", siActivo: "mostrar_brecha", soloEn: ["p_dumbbell"] },
   // Ronda 18 (Gonzalo, 2026-11-09): «TC (24)». Sin default en el registro: NULL es «Automático» (con tres o cuatro grupos
   // va el n; con dos, como el dumbbell de siempre), así que va en tres estados y no en un interruptor (tarjetaGrafico/triestado.ts).
   leyenda_con_n: {
-    rotulo: "N en la leyenda", control: "triestado", soloEn: ["p_dumbbell"],
+    rotulo: "N en la leyenda", control: "triestado", soloEn: ["p_dumbbell"], cuando: (v) => !enBarras(v),
     ayuda: "Junto a cada grupo, sus casos sin ponderar: TC (24). Automático: va con tres o cuatro grupos.",
   },
   // ADR 0134: formal de p_panorama(); la mediana de cada público se lee contra esta línea.
@@ -716,8 +721,9 @@ const LISTA_BLANCA: Record<string, Entrada> = {
   },
   // Paleta y color del mapa de calor (Gonzalo, 2026-12-20; api/R/lamina_calor_paleta.R), en espejo como los de U6. En el
   // radar rigen sólo cuando pasa a mapa de calor (más de 5 públicos): con menos, no se ofrecen.
-  paleta_calor: { rotulo: "Paleta del mapa de calor", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true, porGraficador: RADAR_EN_CALOR },
-  color_calor: { rotulo: "Color de las celdas", soloEn: ["p_heatmap_cruce", "p_radar"], estricto: true, porGraficador: RADAR_EN_CALOR },
+  paleta_calor: { rotulo: "Paleta del mapa de calor", soloEn: ["p_heatmap_cruce", "p_sintesis_calor", "p_radar"], estricto: true, porGraficador: RADAR_EN_CALOR },
+  color_calor: { rotulo: "Color de las celdas", soloEn: ["p_heatmap_cruce", "p_sintesis_calor", "p_radar"], estricto: true, porGraficador: RADAR_EN_CALOR },
+  ...CAMPOS_COMPARACION,
 };
 
 /**
@@ -763,6 +769,10 @@ const CONTROL_POR_TIPO: Partial<Record<ArgMetadata["tipo_input"], ControlDato>> 
   partes: "partes",
   regla_preguntas: "regla_preguntas",
   universo_categorias: "universo_categorias",
+  base_colors: "colores_publico",
+  publico: "publico",
+  color: "color",
+  secciones_filas: "secciones_filas",
 };
 
 export type CampoDato = {
@@ -816,7 +826,7 @@ export function camposDeDatos(args: readonly ArgMetadata[], valores: Valores, gr
     const conDefecto = defecto !== undefined && (arg.default === undefined || arg.default === null) ? { ...arg, default: defecto } : arg;
     const guardado = valores[name];
     const retiradas = e.opcionesRetiradas ?? {};
-    const opciones = (arg.choices ?? []).filter((o) => !Object.hasOwn(retiradas, o.value) || o.value === guardado);
+    const opciones = (arg.choices ?? []).filter((o) => o.value === guardado || (!Object.hasOwn(retiradas, o.value) && (!e.ofrece || e.ofrece(o.value, valores))));
     const aviso = typeof guardado === "string" && Object.hasOwn(retiradas, guardado) ? retiradas[guardado] : null;
     const t = { ...e, ...((graficador && e.textosEn?.[graficador]?.(valores)) || {}) };
     salida.push({

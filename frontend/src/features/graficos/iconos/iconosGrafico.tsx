@@ -149,6 +149,19 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       </Acento>
     </>
   ),
+  // Columnas por público: un panel por público con una columna por respuesta de la escala.
+  p_sintesis_columnas: () => (
+    <>
+      <Bloque x={3} y={15} w={2.25} h={6} />
+      <Bloque x={6} y={11.25} w={2.25} h={9.75} />
+      <Bloque x={13.5} y={12.75} w={2.25} h={8.25} />
+      <Bloque x={16.5} y={15.75} w={2.25} h={5.25} />
+      <Acento>
+        <Bloque x={9} y={4.5} w={2.25} h={16.5} tono="pleno" />
+        <Bloque x={19.5} y={7.5} w={2.25} h={13.5} tono="pleno" />
+      </Acento>
+    </>
+  ),
   // Síntesis: puntos por grupo, una fila por pregunta con un punto por grupo sobre su línea.
   p_sintesis_puntos: () => (
     <>

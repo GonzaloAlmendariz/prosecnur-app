@@ -77,8 +77,17 @@ export const SECCION_DE_CAMPO: Readonly<Record<string, SeccionTarjeta>> = {
   otra_respuesta_rotulo: DETALLE, limites: DETALLE,
   orden_por: DETALLE, max_citas: DETALLE, leyenda_series: DETALLE, ancho_mapa: DETALLE, rotulo: DETALLE, prefijo_grupos: DETALLE,
   etiqueta_anterior: DETALLE, etiqueta_actual: DETALLE,
-  maximo: DETALLE, encabezado_filas: DETALLE, encabezado_casos: DETALLE, leyenda: DETALLE, titulo_leyenda: DETALLE, nota_opciones: DETALLE,
+  maximo: DETALLE, encabezado_filas: DETALLE, encabezado_casos: DETALLE, leyenda: DETALLE, nota_opciones: DETALLE,
   encabezados: DETALLE, titulo_total: DETALLE, titulo_suma: DETALLE, rotulo_varios: DETALLE, rotulo_resto: DETALLE,
+  // Comparación entre grupos (comparacion/camposComparacion.ts)
+  forma_diferencia: FORMA, ejes_calor: FORMA, color_bajo: FORMA, color_alto: FORMA, cortes_calor: FORMA, medida_color: FORMA, escala_calor: FORMA,
+  escala_min: FORMA, escala_max: FORMA, leyenda_calor: DETALLE, titulo_leyenda: DETALLE, filas_alternas: DETALLE,
+  publico_resaltado: DETALLE, colores_publicos: DETALLE, nombres_publicos: DETALLE, familias: DETALLE, casos_publico: DETALLE,
+  pocos_casos: DETALLE, casos_minimos: DETALLE, columna_diferencia: DETALLE, titulo_diferencia: DETALLE, marcar_diferencias: DETALLE,
+  umbral_diferencia: DETALLE, color_diferencia: DETALLE, color_barra_diferencia: DETALLE, grosor_diferencia: DETALLE,
+  signo_diferencia: DETALLE, cifras_publicos: DETALLE, banda_diferencia: DETALLE, limite_diferencia: DETALLE, lados_diferencia: DETALLE,
+  texto_lado_izquierdo: DETALLE, texto_lado_derecho: DETALLE, mostrar_cifras: DETALLE, mostrar_corte: DETALLE, neutras_etiquetas: DETALLE,
+  mostrar_extremos: DETALLE, secciones: DETALLE, nota_grafico: DETALLE, texto_nota: DETALLE,
 };
 
 /**
@@ -94,6 +103,7 @@ export const DETALLE_A_LA_VISTA: ReadonlySet<string> = new Set([
   "orden_por", "rotulo", "etiqueta_anterior", "etiqueta_actual",
   "maximo", "encabezado_filas", "encabezado_casos", "leyenda", "titulo_leyenda", "nota_opciones", "rotulo_total", "encabezados", "titulo_total", "titulo_suma",
   "rotulo_varios", "rotulo_resto",
+  "mostrar_cifras", "mostrar_corte", "neutras_etiquetas", "mostrar_extremos", "secciones", "nota_grafico", "texto_nota",
 ]);
 
 /** ¿El campo del Detalle va a la vista o plegado en "Más ajustes"? */

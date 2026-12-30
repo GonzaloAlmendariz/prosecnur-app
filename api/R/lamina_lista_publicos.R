@@ -138,6 +138,19 @@
   if (isTRUE(.lam_bs_paneles_geom(s, .lam_barras_series_caja(FALSE))$cabe)) s
 }
 
+#' La base de un gráfico de la lista: su público y los casos sobre los que se calcularon sus porcentajes
+#'
+#' La base automática no se calcula para la categórica (la lleva en su nota) y no descuenta las respuestas ocultas: sin esto
+#' la lista salía sin base, o con una distinta de la "N" de su columna.
+#' @param nombre El de su columna, si la base no tiene nombre: "43 y 42" no decía de quiénes. @param frase La automática, o `NA`. @param auto Función que la arma para una lista de gráficos.
+#' @keywords internal
+.lam_lista_base <- function(el, n, frase, auto, nombre = "") {
+  if (is.na(frase)) { el$.element_type <- "barras_agrupadas"; frase <- as.character(tryCatch(auto(list(el)), error = function(e) NULL) %||% NA)[1] }
+  if (is.na(frase) || !is.finite(n)) return(frase)
+  if (!grepl("^[[:upper:]]{2}", nombre)) nombre <- paste0(tolower(substr(nombre, 1, 1)), substring(nombre, 2))
+  .lam_base_con_publico(sub("[0-9][0-9.,]*", format(n, big.mark = ",", trim = TRUE), frase), nombre)
+}
+
 #' Dibuja la lámina de dos gráficos en una sola lista; `NULL` si no procede y sigue la lámina de siempre
 #' @keywords internal
 .lam_slide_2_lista <- function(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, por_lamina, titulo_de_var, env) {
@@ -145,11 +158,14 @@
   texto <- function(x) { x <- if (inherits(x, "ppt_element_text")) x$text else x; if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else trimws(as.character(x)[1]) }
   auto <- function(e) base_auto(els = e, sufijo_auto = presets$base$args$sufijo_auto %||% NULL, formato = presets$base$args$formato %||% "Base: %s")
   pg <- .lam_grilla_bases_por_grafico(els, lapply(ps, .lam_espec_de), auto)
-  s <- .lam_lista_publicos_de(ps, els, slide, titulo_de_var, env, pg$n, presets); if (is.null(s)) return(NULL)
+  n <- vapply(ps, function(p) suppressWarnings(as.numeric(.espec_n_base(.lam_espec_de(p)))[1]), 0)   # sobre cuántos casos se calculó cada columna
+  s <- .lam_lista_publicos_de(ps, els, slide, titulo_de_var, env, ifelse(is.finite(n), n, pg$n), presets); if (is.null(s)) return(NULL)
   oye <- getOption("prosecnur.maqueta_lista"); if (is.environment(oye)) oye$espec <- s   # la maqueta de Láminas dibuja la misma lista
-  frases <- unique(pg$frase[!is.na(pg$frase)])
+  # Una nota que el analista escribió en un gráfico va tras la base.
+  notas <- unique(unlist(lapply(els, function(e) texto((e$overrides %||% list())$nota_pie))))
+  frases <- unique(vapply(seq_along(els), function(k) .lam_lista_base(els[[k]], s$casos[k], pg$frase[k], auto, s$series[k]), "")); frases <- frases[!is.na(frases)]
   base <- texto(slots$base) %||% (if (length(frases)) .lam_unir_base(.lam_bases_unir(.lam_bases_sin_repetir(frases)), .lam_grilla_notas_exclusion(ps)))
-  base <- paste(c(base, .lam_diferencia_nota(s), texto(slots$right_text)), collapse = ". ")
+  base <- paste(c(base, notas, .lam_diferencia_nota(s), texto(slots$right_text)), collapse = ". ")
   titulo <- texto(titulo) %||% texto(slots$title) %||% ""; sub <- texto(slots$subtitle)
   doc <- officer::add_slide(doc, layout = layout, master = master); folio <- length(doc)
   doc <- .lam_titulo(doc, titulo, ante = texto(antetitulo), sub = sub)

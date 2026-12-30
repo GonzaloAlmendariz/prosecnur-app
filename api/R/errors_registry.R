@@ -1332,6 +1332,7 @@ errores_registrados <- function() {
     "E_INFORME_EDICION",                                     "graficos_informe_datos.R",          "400",
     "E_INFORME_FILTRO",                                      "graficos_informe_datos.R",          "400",
     "E_INFORME_PUBLICO",                                     "graficos_informe_datos.R",          "400",
+    "E_INFORME_PREGUNTA",                                    "graficos_panorama_plan.R",          "400",
     "E_SIN_COMPONENTES",                                     "calc_muestra_engine.R",             "409",
     "E_SIN_ESTUDIO",                                         "router_calc_muestra.R",             "409",
     "E_SIN_MARCO_AULAS",                                     "router_calc_muestra.R",             "409",

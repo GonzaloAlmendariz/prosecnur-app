@@ -11,6 +11,17 @@
 .SINTESIS_ANCHO_IN <- 9.5           # medidas de la ranura de un gráfico cuando el render no las da
 .SINTESIS_ALTO_IN <- 4.9
 
+#' Alto que piden las filas de una síntesis para que ningún rótulo pise al de al lado, hasta el de una página del Word
+#' @param filas Rótulos. @param ancho Caracteres por línea. @param fijo Pulgadas que no son filas (encabezado, nota y leyenda).
+#' @param extra Alto de los títulos entre filas, en filas.
+#' @return Pulgadas, o `NULL` si basta el alto de fábrica.
+#' @keywords internal
+.sintesis_alto_filas <- function(filas, ancho, fijo = 1.3, extra = 0) {
+  lineas <- .sintesis_lineas(stringr::str_wrap(as.character(filas), ancho))
+  h <- fijo + (length(filas) + extra) * (max(1L, lineas) * .SINTESIS_PT_ROTULO * .SINTESIS_TINTA_LINEA / 72 + 0.06)
+  if (h <= .SINTESIS_ALTO_IN) NULL else min(h, 8.5)
+}
+
 #' Medida de la ranura en pulgadas, o la de fábrica
 #' @keywords internal
 .sintesis_medida <- function(x, defecto) {

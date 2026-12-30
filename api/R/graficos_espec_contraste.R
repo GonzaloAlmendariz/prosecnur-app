@@ -147,13 +147,16 @@
 #' pregunta, su rango: «Base: 200 a 279 estudiantes y 115 docentes».
 #' @param grupos Rótulos de los públicos o de los grupos, en su orden.
 #' @param N Matriz de casos (una fila por pregunta, una columna por grupo), o un vector para un solo grupo.
-#' @param publico Público que se abrió en grupos (`NULL` cuando los grupos ya son públicos).
+#' @param publico Público que se abrió en grupos: `NULL` cuando los grupos ya son públicos, `""` si su base no tiene nombre.
 #' @keywords internal
 .base_frase <- function(grupos, N, publico = NULL) {
   N <- as.matrix(N)
   ns <- vapply(seq_along(grupos), function(j) .base_n(N[, j]), "")
   ok <- !is.na(ns)
   if (!any(ok)) return(NULL)
+  # Grupos de una base sin nombre: el grupo encabeza sus casos ("Base: Mujer 384 y Hombre 236"), porque "384 mujer" no concuerda.
+  # Si el nombre trae cifras, los casos van delante ("113 de 18 a 29 años"): dos números seguidos no se distinguen.
+  if (identical(publico, "") && !any(grepl("[0-9]", grupos))) return(paste0("Base: ", .base_lista(paste(trimws(as.character(grupos)), ns)[ok])))
   rot <- vapply(grupos, .base_rotulo, "", USE.NAMES = FALSE)
   pub <- if (is.null(publico) || is.na(publico[1]) || !nzchar(trimws(publico[1]))) NULL else .base_rotulo(publico)
   # Un público que es el nombre largo de una base ("Encuesta de medios PUCP y comunicación institucional") no encabeza
@@ -164,6 +167,10 @@
     pal <- strsplit(tolower(trimws(pub)), "[[:space:],]+")[[1]]
     if (length(pal) > 3L || any(vapply(sub("e?s$", "", pal[nchar(pal) > 3L]), function(w) any(startsWith(tolower(rot), w)), TRUE))) pub <- NULL
   }
+  # El sexo no admite el "de": "447 mujeres y 453 hombres", y "447 vecinos de sexo femenino" cuando la lista lo escribe así.
+  sexo <- c(mujer = "mujeres", mujeres = "mujeres", hombre = "hombres", hombres = "hombres")
+  if (!is.null(pub) && all(tolower(rot) %in% names(sexo))) { rot <- unname(sexo[tolower(rot)]); pub <- NULL }
+  if (!is.null(pub) && all(tolower(rot) %in% c("femenino", "masculino"))) rot <- paste("sexo", tolower(rot))
   # Sin público, un grupo que empieza con cifra va con «de» para no juntar dos números («129 a 139 de 2do ciclo»).
   items <- if (is.null(pub)) ifelse(grepl("^[[:digit:]]", rot), paste(ns, "de", rot), paste(ns, rot)) else
     c(paste(ns[1], pub, "de", rot[1]), paste(ns[-1], "de", rot[-1]))
@@ -281,7 +288,7 @@
     sentido_diferencia = if (k == 2L) .dumbbell_sentido(grupos[1], grupos[2]) else "mayor menos menor",
     casos = N[o, , drop = FALSE], bases = B[o, , drop = FALSE], con_cobertura = is.finite(uni),
     base_en = base_en, leyenda = leyenda, nota_base = nota_base, universos = uni, leyenda_con_n = leyenda_con_n,
-    separadores = sep, modo = if (k == 2L) "par" else "subfilas",
+    separadores = sep, modo = if (k == 2L) "par" else "linea",
     prioridad = .contraste_prioridad(dif[o], V[o, , drop = FALSE], o, sep),   # P5: qué filas quedan si una ranura no las admite todas
     eje = .dumbbell_eje(V, limite_x, holgura = 4), titulo_eje = titulo_eje, decimales = dec   # D5: 4 o 5 marcas (graficos_dumbbell_eje.R)
   )

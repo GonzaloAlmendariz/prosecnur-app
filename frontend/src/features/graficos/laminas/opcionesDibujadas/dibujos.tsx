@@ -170,11 +170,27 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
     si: <><g transform="translate(-13 0)">{radar()}</g>{[3, 10, 17, 24].map((y) => [R(37, y, 9, 4.4, "n"), R(48, y, 9, 4.4, "n")])}</>,
     no: radar(),
   },
-  paleta_calor: { azul: calor([1, 2, 3, 3, 2, 1, 2, 3, 3, 2, 1, 1]), likert: <g className="od-likert">{calor([1, 2, 3, "n", 2, 1, 2, 3, "n", 3, 2, 1])}</g> },
+  paleta_calor: { azul: calor([1, 2, 3, 3, 2, 1, 2, 3, 3, 2, 1, 1]), likert: <g className="od-likert">{calor([1, 2, 3, "n", 2, 1, 2, 3, "n", 3, 2, 1])}</g>, propia: <>{R(4, 6, 25, 20, 3)}{R(31, 6, 25, 20, 1)}</> },
   color_calor: {
     continuo: <>{Array.from({ length: 13 }, (_, i) => <rect key={i} x={4 + i * 4} y={9} width={4.2} height={14} className="od-1" opacity={0.12 + i * 0.073} />)}</>,
     tramos: <>{[0.16, 0.42, 0.7, 1].map((o, i) => <rect key={o} x={4 + i * 13.2} y={9} width={12.4} height={14} rx={1} className="od-1" opacity={o} />)}</>,
   },
+  // Comparación entre grupos (comparacion/camposComparacion.ts)
+  forma_diferencia: {
+    auto: DISPERSA,
+    extremos: <>{[[10, 50], [16, 44], [8, 38]].map(([a, b], i) => <g key={a}>{L(`M${a} ${6 + i * 10} H${b}`, "guia")}{P((a + b) / 2, 6 + i * 10, "n", 2)}{P((a + b) / 2 + 7, 6 + i * 10, "n", 2)}{P(a, 6 + i * 10, 2, 3)}{P(b, 6 + i * 10, 1, 3)}</g>)}</>,
+    barras: <>{[[-1, 20], [1, 24], [1, 9]].map(([s, w], i) => R(s < 0 ? 30 - w : 30, 4 + i * 9.5, w, 5, s < 0 ? 2 : 1, 0))}{L("M30 1 V31")}</>,
+  },
+  ejes_calor: {
+    preguntas: <>{[4, 13, 22].map((y, i) => [R(1, y + 1.8, 20, 2.6, "t"), ...[0, 1, 2].map((j) => R(25 + j * 11.5, y, 10.5, 7, ([1, 2, 3, 3, 1, 2, 2, 3, 1] as const)[i * 3 + j]))])}</>,
+    publicos: <>{[0, 1, 2, 3].map((j) => R(12.5 + j * 12, 1, 8, 2.6, "t"))}{[7, 15.5, 24].map((y, i) => [R(1, y + 1.8, 8, 2.6, "t"), ...[0, 1, 2, 3].map((j) => R(11.5 + j * 12, y, 11, 7, ([1, 2, 3, 2, 3, 1, 2, 1, 2, 3, 1, 3] as const)[i * 4 + j]))])}</>,
+  },
+  pocos_casos: {
+    igual: calor([1, 2, 2, 3, 2, 1, 3, 2, 3, 2, 1, 1]),
+    gris: calor([1, 2, "n", 3, 2, 1, "n", 2, 3, 2, "n", 1]),
+    ocultar: <>{calor([1, 2, 2, 3, 2, 1, 3, 2, 3, 2, 1, 1]).filter((_, i) => i % 4 !== 2)}{[7, 16, 25].map((y) => R(34, y, 5, 1.6, "t"))}</>,
+  },
+  grosor_diferencia: Object.fromEntries(([["fina", 2.4], ["media", 4.6], ["gruesa", 7.4]] as const).map(([k, h]) => [k, <>{[7, 16, 25].map((y, i) => R(4, y - h / 2, [50, 34, 20][i], h, 1))}</>])),
   leyenda_series: {
     abajo: <>{L("M4 18 L22 12 L40 9 L56 4", "linea")}{L("M4 22 L22 20 L40 17 L56 16", "linea-2")}{R(12, 27, 12, 3, 1)}{R(34, 27, 12, 3, 2)}</>,
     derecha: <>{L("M4 22 L16 16 L28 12 L38 6", "linea")}{L("M4 27 L16 24 L28 22 L38 20", "linea-2")}{R(43, 5, 13, 3, 1)}{R(43, 19, 13, 3, 2)}</>,
@@ -196,7 +212,8 @@ const DIBUJOS: Readonly<Record<string, Readonly<Record<string, ReactNode>>>> = {
 /** Los rótulos del registro que no caben bajo un dibujo. */
 const CORTOS: Readonly<Record<string, string>> = {
   "premisa_posicion.arriba": "Encima", "forma.auto": "Automática", "forma.barras": "Barras", "fallback_pocos.barras": "Barras",
-  "tabla.auto": "Automática", "tabla.si": "Siempre", "tabla.no": "Sin tabla", "encuadre.datos": "Áreas con datos", "paleta_calor.likert": "Naranja a verde",
+  "tabla.auto": "Automática", "tabla.si": "Siempre", "tabla.no": "Sin tabla", "encuadre.datos": "Áreas con datos", "paleta_calor.likert": "Naranja a verde", "paleta_calor.propia": "Dos colores",
+  "forma_diferencia.auto": "Puntos", "forma_diferencia.barras": "Barras", "pocos_casos.igual": "Sin cambio",
   "disposicion.abajo": "Abajo", "series_en.auto": "Automático", "series_en.grupos": "Juntos", "series_en.columnas": "En columnas", "direccion_barras.auto": "Automática", "direccion_barras.barras": "Horizontales", "rotulo_niveles.auto": "Automático", "rotulo_niveles.si": "Dos niveles", "rotulo_niveles.no": "Un nivel", "orden_barras.manual": "A mano", "referencia_barra.pista": "Con fondo", "referencia_barra.eje": "Sin fondo", "realce.coral": "Puesto en coral", "tipo_rango.iqr": "50 % central", "p_barras_divergentes.estilo.resumen": "Sin información aparte",
   "linea.promedio": "Promedio", "linea.total": "Total", "linea.valor": "Un valor", "base_en.auto": "Nota de la base", "base_en.leyenda": "Leyenda", "base_en.tabla": "Columnas",
   "orden.valor": "Por el primer grupo", "orden_por.primero": "Primer público", "orden_por.promedio": "Promedio", "orden.declarado": "Declarado", "orden.instrumento": "Instrumento", "orden_barras.instrumento": "Instrumento",

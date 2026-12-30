@@ -312,3 +312,16 @@ test_that("la mediana no entera de datos enteros se trunca en el texto como el r
   expect_identical(.nm_txt(.nm_xml(.nm_print(o$doc), length(o$doc)), "boxplot:cifra"), "22 años")
   expect_false(preparar_boxplot(rep("A", 3), c(14.2, 14.35, 15))$enteros)
 })
+
+test_that("la comparación de dos públicos se lee como la de tres o más: leyenda arriba, eje abajo y cifras sin signo", {
+  skip_if_not_installed("officer")
+  e <- list(tipo = "pesas", rotulos = c("Trato", "Espera"), a = c(80, 60), b = c(70, 65), cifras_a = c("80%", "60%"), cifras_b = c("70%", "65%"),
+            eje = c(lo = 50, hi = 100, paso = 10), colores = c("#081F5C", "#2A9D8F"), leyenda = c("Docentes", "Estudiantes"), n_fila = c(NA, NA),
+            mostrar_diferencia = TRUE, textos_diferencia = c("+10", "-5"), encabezado_diferencia = "Diferencia")
+  xm <- .nm_xml(.nm_print(.lam_laminas_pesas(.nm_doc(), e, "Título")$doc), 1)
+  expect_setequal(c(.nm_txt(xm, "pesas:cifra_a"), .nm_txt(xm, "pesas:cifra_b")), c("80", "60", "70", "65"))
+  puntos <- .nm_ext(xm, "pesas:punto_a")$y
+  expect_gt(min(.nm_ext(xm, "pesas:eje")$y), max(puntos))
+  ley <- xml2::xml_find_first(xm, "//p:sp[.//a:t[contains(., 'Estudiantes')]]/p:spPr/a:xfrm/a:off")
+  expect_lt(as.numeric(xml2::xml_attr(ley, "y")) / 914400, min(puntos))
+})

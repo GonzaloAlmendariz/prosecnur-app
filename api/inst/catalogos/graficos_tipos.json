@@ -1180,7 +1180,7 @@
         "pregunta": ["escala"],
         "publicos": "uno_o_varios",
         "padron": false,
-        "cruce": false
+        "cruce": true
       }
     },
     {
@@ -1193,7 +1193,20 @@
         "pregunta": ["escala"],
         "publicos": "uno_o_varios",
         "padron": false,
-        "cruce": false
+        "cruce": true
+      }
+    },
+    {
+      "name": "p_sintesis_columnas",
+      "titulo_humano": "Respuestas en columnas",
+      "familia_editor": "sintesis",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": true
       }
     },
     {
@@ -1373,7 +1386,7 @@
       "nombre_version": "Contraste de públicos",
       "familia": "comparadas",
       "icono": "MoveHorizontal",
-      "descripcion": "La misma pregunta en 2 a 4 públicos y su diferencia, ordenadas por diferencia.",
+      "descripcion": "La misma pregunta en 2 a 6 públicos y su diferencia, ordenadas por diferencia.",
       "args_fijos": {
         "estilo": "resumen",
         "cruce": null
@@ -1698,7 +1711,7 @@
       "id": "premisas_ordenadas",
       "familia": "sintesis",
       "nombre": "Premisas ordenadas",
-      "descripcion": "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+      "descripcion": "Una barra horizontal por pregunta con su porcentaje, ordenadas. Con varios públicos o grupos, un panel para cada uno con las preguntas en las mismas filas.",
       "versiones": [
         {
           "graficador": "p_sintesis_premisas",
@@ -1710,11 +1723,23 @@
       "id": "mapa_calor",
       "familia": "sintesis",
       "nombre": "Mapa de calor",
-      "descripcion": "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+      "descripcion": "Preguntas en filas y públicos o grupos en columnas. Cada celda lleva su porcentaje y su tono.",
       "versiones": [
         {
           "graficador": "p_sintesis_calor",
           "nombre": "Mapa de calor"
+        }
+      ]
+    },
+    {
+      "id": "columnas_publico",
+      "familia": "sintesis",
+      "nombre": "Respuestas en columnas",
+      "descripcion": "Una pregunta de escala con una columna por respuesta y un panel por público o por grupo.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_columnas",
+          "nombre": "Respuestas en columnas"
         }
       ]
     },

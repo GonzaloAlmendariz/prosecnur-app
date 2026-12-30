@@ -34,7 +34,7 @@ type Props = {
 
 export function TablaVariables({ etiqueta, cabecera, columnas, filas, pie, ordenLamina }: Props) {
   return (
-    <div className="pulso-tv">
+    <div className={`pulso-tv${columnas.length > 3 ? " is-apilada" : ""}`}>
       {ordenLamina && filas.length > 1 && <p className="pulso-tv-orden">{`Orden en la lámina: ${ordenLamina}`}</p>}
       <div className="pulso-tv-marco">
         <table aria-label={etiqueta} style={{ "--tv-columnas": columnas.length } as CSSProperties}>
@@ -49,7 +49,7 @@ export function TablaVariables({ etiqueta, cabecera, columnas, filas, pie, orden
             <tbody key={f.id}>
               <tr>
                 <th scope="row" className="pulso-tv-enunciado">{f.enunciado}</th>
-                {f.celdas.map((c, i) => <td key={columnas[i]?.id ?? i}>{c}</td>)}
+                {f.celdas.map((c, i) => <td key={columnas[i]?.id ?? i} data-columna={typeof columnas[i]?.titulo === "string" ? columnas[i].titulo as string : undefined}>{c}</td>)}
                 <td className="pulso-tv-acciones">{f.acciones}</td>
               </tr>
               {f.debajo && <tr className="pulso-tv-debajo"><td colSpan={columnas.length + 2}>{f.debajo}</td></tr>}

@@ -412,6 +412,17 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
+  // Columnas por público: un panel por público, una columna por respuesta y su cifra encima.
+  p_sintesis_columnas: () => (
+    <>
+      {[[8, 14, 24, 40, 30], [10, 26, 38, 22, 12]].map((altos, k) => (
+        <g key={k}>
+          <Rotulo x={22 + k * 76} y={10} w={24} />
+          {altos.map((h, j) => <Barra key={j} x={10 + k * 76 + j * 11} y={84 - h * 1.35} w={9} h={h * 1.35} t={(["e1", "e2", "e2", "e3", "e4"] as const)[j]} rx={1} />)}
+        </g>
+      ))}
+    </>
+  ),
   // Síntesis, puntos por grupo: una fila por pregunta, un punto por grupo sobre una línea gris.
   p_sintesis_puntos: () => {
     const filas: ReadonlyArray<readonly number[]> = [[70, 96, 128], [60, 88, 116], [52, 74, 140], [64, 100, 120]];

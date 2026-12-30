@@ -237,6 +237,7 @@ source("setup-load-all.R")
   # Síntesis (D3 del revamp de Gráficos, graficos_sintesis_plan.R)
   p_sintesis_premisas = c(categoria = "comparison", blueprint = "bars-categorical"),
   p_sintesis_calor = c(categoria = "comparison", blueprint = "dimension-heatmap"),
+  p_sintesis_columnas = c(categoria = "comparison", blueprint = "bars-categorical"),
   p_sintesis_puntos = c(categoria = "comparison", blueprint = "comparison-dots"),
   p_sintesis_pendiente = c(categoria = "comparison", blueprint = "line-series"),
   p_opciones_publico = c(categoria = "comparison", blueprint = "bars-grouped"),
@@ -287,6 +288,7 @@ source("setup-load-all.R")
   p_lineas_nivel = "",
   p_sintesis_premisas = "",
   p_sintesis_calor = "",
+  p_sintesis_columnas = "barras_apiladas",
   p_sintesis_puntos = "",
   p_sintesis_pendiente = "",
   p_opciones_publico = "", p_opciones_tipo = "", p_tipos_respuesta = "", p_opcion_frecuencia = "",
@@ -319,7 +321,7 @@ test_that("registry: cada slide y graficador expone el shape completo con nombre
   # `familias_editor` (K4, plan F6 §5.2): el orden de las familias del selector «Tipo de gráfico».
   expect_setequal(names(reg), c("slides", "graficadores", "familias_editor", "retirados", "variantes"))   # `retirados`: ADR 0137
   expect_length(reg$slides, 38L)
-  expect_length(reg$graficadores, 47L)   # + las cuatro de Síntesis (D3); + p_ranking (preguntas de ordenamiento); ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
+  expect_length(reg$graficadores, 48L)   # + las cinco de Síntesis (D3); + p_ranking (preguntas de ordenamiento); ADR 0137: salen la tabla de letras y los cinco de dimensiones; ADR 0153: entran las barras, la tabla y los cuadrantes de indicadores
 
   slide_names <- vapply(reg$slides, function(s) s$name, character(1))
   graf_names <- vapply(reg$graficadores, function(g) g$name, character(1))
@@ -432,12 +434,12 @@ test_that("registry G2-L1: los 37 graficadores publican contrato operativo cerra
   expect_true(all(vapply(direct, `[[`, character(1), "data_requirement") == "var_or_vars"))
 })
 
-test_that("registry G2-L1: getExportedValue acredita los 47 constructores públicos", {
+test_that("registry G2-L1: getExportedValue acredita los 48 constructores públicos", {
   exported <- lapply(.graf_names(), function(name) {
     tryCatch(getExportedValue("prosecnurapp", name), error = identity)
   })
   names(exported) <- .graf_names()
-  expect_length(exported, 47L)   # + las cuatro de Síntesis (D3)
+  expect_length(exported, 48L)   # + las cinco de Síntesis (D3)
   for (name in names(exported)) {
     expect_true(is.function(exported[[name]]), label = name)
   }
@@ -821,16 +823,16 @@ test_that("población sin ícono (Gonzalo, 2026-10-14): ni ranura, ni arg, ni «
   expect_s3_class(sl, "ppt_slide")
 })
 
-test_that("P4: el dumbbell se llama «Brecha entre grupos» (acepta de dos a cuatro) en el registro, los presets y el catálogo", {
+test_that("P4: el dumbbell se llama «Brecha entre grupos» (acepta de dos a seis) en el registro, los presets y el catálogo", {
   expect_identical(.GRAFICADORES_META$p_dumbbell$titulo_humano, "Brecha entre grupos")
   expect_identical(.PRESETS_META$dumbbell$titulo_humano, "Brecha entre grupos")
   txt <- paste(readLines(system.file("catalogos", "graficos_tipos.json", package = "prosecnurapp"), encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("Brecha entre dos grupos", txt, fixed = TRUE))
   expect_true(grepl("Brecha entre grupos", txt, fixed = TRUE))
-  # La descripción y el requisito dicen de dos a cuatro grupos o públicos, no «la distancia entre ambos».
+  # La descripción y el requisito dicen de dos a seis grupos o públicos, no «la distancia entre ambos».
   m <- .GRAFICADORES_META$p_dumbbell
-  expect_match(m$descripcion, "^La distancia entre dos a cuatro grupos o públicos en cada pregunta")
-  expect_match(m$requisito, "de dos a cuatro grupos")
+  expect_match(m$descripcion, "^La distancia entre dos y seis grupos o públicos en cada pregunta")
+  expect_match(m$requisito, "de dos a seis grupos")
   expect_false(grepl("entre ambos|Entre dos bases|define los dos grupos", paste(m$descripcion, m$requisito, txt)))
 })
 

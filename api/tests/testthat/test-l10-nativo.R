@@ -20,7 +20,7 @@ test_that("L10-1: el dumbbell con rótulos largos cabe en su lámina nativa ensa
   expect_false(all(vapply(e$rotulos, function(x) .lam_lineas(x, 2.8, 13, TRUE) <= 2L, TRUE)))   # no cabía en 2.8 in
   expect_true(.lam_numericos_cabe(e))
   w <- .lam_pesas_ancho_rotulo(e$rotulos, TRUE)
-  expect_gt(w, 2.8); expect_lte(w, 4.4)
+  expect_gt(w, 2.8); expect_lte(w, max(4.4, .lam_inicio_pasos()[1] - .std_geom("margen_izq") - 0.2) + 1e-6)   # o la columna del inicio común
   xml <- .l10n_xml(.lam_laminas_pesas(.l10n_doc(), e, "Participación", folio = 1)$doc)
   rot <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='pesas:rotulo']]/p:spPr/a:xfrm/a:ext")
   # La columna tiene al menos lo que piden sus rótulos y termina donde el gráfico empieza en un inicio común.

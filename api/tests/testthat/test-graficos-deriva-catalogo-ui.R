@@ -42,7 +42,9 @@ source("setup-load-all.R")
   "p_opciones_publico", "p_opciones_tipo", "p_tipos_respuesta", "p_opcion_frecuencia", "p_puestos", "p_diferencias_total",
   "p_opciones_juntas", "p_casos_publico",
   # Línea por nivel (ef925428a): lámina nativa propia (lamina_lineas_nivel.R) y figura Word; no pasa por un graficar_*.
-  "p_lineas_nivel"
+  "p_lineas_nivel",
+  # Columnas por público (2026-12-29): toma la espec de la barra apilada y la dibuja en columnas (lamina_columnas_publicos.R).
+  "p_sintesis_columnas"
 )
 
 # Args catalogados que no son formals de NINGUNA de las dos capas porque los
@@ -87,14 +89,14 @@ source("setup-load-all.R")
            nombres(.presets_metadata_payload()$presets)))
 }
 
-test_that("los 47 graficadores del registro resuelven, ninguno se salta", {
+test_that("los 48 graficadores del registro resuelven, ninguno se salta", {
   # 24 + p_cifra y p_mapa_resultado_distrital (F6) y p_mapa_distribucion (CCSS 2026), con renderer graficar_* propio, y
   # p_lineas_nivel (CCSS 2026), sin él. + las tres láminas de resumen del ADR 0135 (p_panorama, p_fortalezas,
   # p_cobertura), cada una con su renderer nativo (graficador_panorama.R, graficador_fortalezas.R,
   # graficador_cobertura.R): por eso NO entran en .deriva_sin_renderer. ADR 0137: + p_heatmap_cruce; salen
   # la tabla de letras entre públicos y los cinco de dimensiones (37 - 6 = 31). F3.4: + p_barras_indicadores (32), p_tabla_indicadores (33) y p_cuadrantes_indicadores (34). + p_ranking (35), con graficar_ranking.
   gs <- .graficos_registry_payload()$graficadores
-  expect_length(gs, 47L)   # + las cuatro de Síntesis (D3), cada una con su graficar_sintesis_*
+  expect_length(gs, 48L)   # + las cinco de Síntesis (D3), cada una con su graficar_sintesis_*
   for (nm in c("p_panorama", "p_fortalezas", "p_cobertura")) {
     expect_true(nm %in% vapply(gs, function(g) g$name, character(1)), info = nm)
     expect_true(is.function(.deriva_renderer(nm)), info = sprintf("%s debería tener su graficar_* nativo", nm))

@@ -41,7 +41,10 @@ export function AyudaGlobo({ rotulo, detalle, id: idPropio }: { rotulo: string; 
           setFijo((v) => !v);
         }}
         onBlur={() => setFijo(false)}
-        onKeyDown={(e) => { if (e.key === "Escape") setFijo(false); }}
+        onKeyDown={(e) => {
+          // Con el globo abierto, Escape cierra solo el globo: quien escucha detrás (la edición de la lámina) lo ve atendido.
+          if (e.key === "Escape" && fijo) { e.preventDefault(); e.stopPropagation(); setFijo(false); }
+        }}
       >
         <HelpCircle size={13} aria-hidden="true" />
       </button>
