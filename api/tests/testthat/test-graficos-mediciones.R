@@ -352,7 +352,7 @@ test_that("varias respuestas de una múltiple llevan un panel cada una, sin suma
   expect_equal(t2$valor[t2$rotulo == "Redes" & t2$medicion == "2024"], 45)   # leída con la otra entrada de la misma pregunta
   e <- attr(.me_render(p_sintesis_anios("medios", c("a", "b"), publicos = "Docentes"), inf), "pulso_espec")
   expect_identical(e$publicos, c("Correo", "Redes"))
-  expect_match(.lam_sintesis_nota(e), "Las cifras son el porcentaje que marcó cada respuesta.", fixed = TRUE)
+  expect_match(.lam_sintesis_nota(e), "Las cifras son el porcentaje de cada respuesta.", fixed = TRUE)
   # Egresados no tiene "Redes" en 2024: la nota nombra la respuesta.
   egr <- .me_multiple(); egr$mediciones$anteriores[[1]]$cifras <- egr$mediciones$anteriores[[1]]$cifras[2]
   expect_match(.med_nota("medios", "a,b", .me_src(), egr), "2024, \"Redes\": las respuestas no son equivalentes.", fixed = TRUE)
@@ -372,5 +372,7 @@ test_that("el gráfico elige sus públicos por clave o nombre, también el total
   previa <- .informe_activar(inf); on.exit(options(previa), add = TRUE)
   src <- .me_src(); base <- function(p) suppressMessages(suppressWarnings(reporte_ppt_plan(data = src$data_sources, instrumento = src$inst_sources, solo_lista = TRUE, build_render_meta = TRUE,
     mensajes_progreso = FALSE, plan = p_plan(slides = list(p_slide_1_grafico(p_sintesis_anios("default$p1", "3,4", publicos = p), titulo = "S"))))))$render_meta[[1]]$base
+  src$inst_sources$default$choices$label[src$inst_sources$default$choices$name == "1" & src$inst_sources$default$choices$list_name == "pub"] <- "Mujer"
+  expect_identical(base("Mujer"), "Base: 5 (Mujer)")   # nunca "5 mujer"
   expect_identical(base(NULL), "Base: 9"); expect_identical(base(.ME_EGR), "Base: 4 egresados"); expect_identical(base("Total"), "Base: 9")
 })

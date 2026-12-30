@@ -523,7 +523,10 @@
     n <- max(vapply(vars, function(v) sum(vapply(pubs, function(pu) .med_actual(preg[[v]], pu, .med_datos_de(pu, sources), preg[[v]]$opciones$codigo)$n, 0)), 0))
     if (n < 1) return(NULL)
     texto <- sprintf(formato, format(n, big.mark = ",", scientific = FALSE, trim = TRUE))
-    if (length(pubs) == 1L && !isTRUE(pubs[[1]]$total)) .lam_base_con_publico(texto, .base_rotulo_minuscula(pubs[[1]]$rotulo)) else texto
+    if (length(pubs) > 1L || isTRUE(pubs[[1]]$total)) return(texto)
+    # "263 estudiantes" se lee seguido; una categoría en singular ("Mujer") va entre paréntesis.
+    r <- pubs[[1]]$rotulo
+    if (grepl("^\\S+s\\b", r)) .lam_base_con_publico(texto, .base_rotulo_minuscula(r)) else sprintf("%s (%s)", texto, r)
   }, error = function(e) NULL)   # el render dice la causa
 }
 
