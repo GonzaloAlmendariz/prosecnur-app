@@ -36,6 +36,22 @@
   reglas
 }
 
+#' Las opciones que un gráfico de barras saca de sus porcentajes, o `NULL`
+#'
+#' El pie cuenta a quienes eligieron las que quedan: con una opción oculta decía "Base: 100" y los porcentajes salían de 64.
+#' En una pregunta de opción múltiple el pie no cambia (`.plan_base_de_tab`), porque ahí tampoco cambian los porcentajes.
+#' Es la misma cascada del render de cada tipo: lo del preset, lo del gráfico y los códigos especiales.
+#' @param el Elemento del plan. @param presets Presets del motor.
+#' @keywords internal
+.base_opciones_ocultas <- function(el, presets) {
+  tipo <- as.character(el$.element_type %||% "")[1]
+  ov <- el$overrides %||% list()
+  switch(tipo,
+    barras_multiapiladas = .reporte_plan_excluir_cascada(presets$barras_apiladas$args, ov, el, preset_args_extra = presets$multi_apiladas$args),
+    barras_apiladas = , barras_agrupadas = , barras_categoricas = .reporte_plan_excluir_cascada(presets[[tipo]]$args, ov, el),
+    NULL)
+}
+
 #' El pie de una comparación entre grupos cuyas preguntas tienen distinta base: el rango y no la mayor
 #'
 #' "Satisfacción con cada servicio" la responde quien usó ese servicio: "Base: 433" era la de una sola fila. Con las bases

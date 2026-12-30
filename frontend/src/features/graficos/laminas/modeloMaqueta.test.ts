@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
-import { baseAutomatica, filtrosDelGraficoUnico, nBaseDeLamina, preguntaDeLamina, preguntaDelHueco, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
+import { baseAutomatica, filtrosDelGraficoUnico, ocultasDelGraficoUnico, nBaseDeLamina, preguntaDeLamina, preguntaDelHueco, ranurasDeMaqueta, ttbDeBloque } from "./modeloMaqueta";
 
 const slide = (grafico: unknown) => ({ tipo: "p_slide_1_grafico", payload: { titulo: "T", grafico } }) as unknown as Slide;
 
@@ -134,6 +134,14 @@ describe("maqueta: qué muestra cada ranura", () => {
     const dos = slide({ graficador: "p_barras_multiapiladas", args: { modo: "multilista", bloques: [{ vars: { t: ["default$transport", "estudiantes$p9"] } }] } });
     expect(nBaseDeLamina(dos, vars)).toBeNull();
     expect(nBaseDeLamina(slide({ graficador: "p_barras_categoricas", args: { var: "egresados$p1" } }), vars)).toBeNull();
+  });
+
+  it("con una opción oculta, la n es la de quienes eligieron las que quedan", () => {
+    const vars = [{ name: "p1", source: "doc", label: "x", n_non_empty: 100 }] as never[];
+    const oculta = slide({ graficador: "p_barras_apiladas", args: { var: "doc$p1", overrides: { excluir_opciones: ["3"] } } });
+    expect(ocultasDelGraficoUnico(oculta)).toEqual(["3"]);
+    expect(nBaseDeLamina(oculta, vars, 64)).toBe(64);
+    expect(nBaseDeLamina(oculta, vars)).toBe(100);   // mientras llega la cuenta, o en una múltiple
   });
 
   // Ítem 23 del checklist de ACNUR: la lámina de satisfacción con ACNUR decía "Base: 868" en el pie (todas las filas de la

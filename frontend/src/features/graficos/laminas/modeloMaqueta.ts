@@ -455,6 +455,19 @@ export function filtrosDelGraficoUnico(slide: Pick<Slide, "tipo" | "payload">): 
   return filtrosConValor(args.filtros) ? filtrosDeLaLamina(args.filtros) : "";
 }
 
+/** Las respuestas que el único gráfico de la lámina oculta ("Opciones a ocultar"), por código o por etiqueta. */
+export function ocultasDelGraficoUnico(slide: Pick<Slide, "tipo" | "payload">): string[] {
+  const graficos = (SLIDE_GRAF_SLOTS[slide.tipo] ?? []).map((sl) => (slide.payload as Record<string, unknown>)[sl]).filter(Boolean);
+  if (graficos.length !== 1) return [];
+  return ocultasDe(((graficos[0] as GraficadorRef).args ?? {}) as Record<string, unknown>);
+}
+
+function ocultasDe(args: Record<string, unknown>): string[] {
+  const ov = (args.overrides && typeof args.overrides === "object" ? args.overrides : {}) as Record<string, unknown>;
+  return [args.excluir_opciones, ov.excluir_opciones].flatMap((v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []))
+    .map((v) => String(v).trim()).filter(Boolean);
+}
+
 /** ¿Algún filtro con valor? Un `{ current_code: "" }` o una regla sin valor no acota nada, como en el motor. */
 function filtrosConValor(f: unknown): boolean {
   const conValor = (v: unknown): boolean => (Array.isArray(v) ? v.some(conValor) : v !== null && v !== undefined && String(v).trim() !== "");
@@ -477,6 +490,11 @@ function basesPorPublico(slide: Pick<Slide, "tipo" | "payload">, variables: read
     const refsFiltradas = gruposDe(args).flatMap((g) => g.refs);
     if (refsFiltradas.length !== 1 || typeof nFiltrada !== "number" || !Number.isFinite(nFiltrada)) return null;
     return new Map([[parseVarRef(refsFiltradas[0]).source ?? "", nFiltrada]]);
+  }
+  // Con una opción oculta la base es la de las que quedan, contada en `useNBaseFiltrada`; en una múltiple no cambia.
+  if (typeof nFiltrada === "number" && ocultasDe(args).length) {
+    const unicas = gruposDe(args).flatMap((g) => g.refs);
+    if (unicas.length === 1) return new Map([[parseVarRef(unicas[0]).source ?? "", nFiltrada]]);
   }
   // Todos los públicos de la lámina, no sólo los de la primera pregunta: con temas de públicos distintos (Arte, lámina 10:
   // docentes y administrativos en el primero, docentes y estudiantes en el resto) el pie decía otra cosa que los chips y
