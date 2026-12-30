@@ -69,6 +69,40 @@
   list(variable = variable, op = op, value = paste(valores, collapse = ","))
 }
 
+#' Los filtros de un gráfico en la forma que usa el resto del motor
+#'
+#' "Filtrar respuestas" guarda reglas (`[{variable, op, value}]`). Las que piden alguna respuesta de una pregunta pasan a
+#' la lista nombrada de siempre (`list(sexo = c("1", "2"))`), y así el pie nombra al público y la pregunta filtro las lee.
+#' Con otra condición ("no es ninguna de", "mayor que") o dos sobre la misma pregunta quedan como reglas. Una a medio
+#' escribir no filtra. Lo que no son reglas sale igual.
+#' @keywords internal
+.filtros_de_reglas <- function(filtros) {
+  reglas <- if (is.data.frame(filtros) && all(c("variable", "op", "value") %in% names(filtros))) .base_filtros_como_reglas(filtros) else filtros
+  es_regla <- function(r) is.list(r) && all(c("variable", "value") %in% names(r))
+  if (!is.list(reglas) || is.data.frame(reglas) || !length(reglas) || !all(vapply(reglas, es_regla, TRUE))) return(filtros)
+  reglas <- Filter(Negate(is.null), lapply(unname(reglas), function(r) {
+    v <- trimws(as.character(unlist(r$variable))[1]); op <- trimws(as.character(unlist(r$op) %||% "eq")[1])
+    x <- as.character(unlist(r$value)); x <- x[!is.na(x)]
+    if (!isTRUE(unlist(r$literal)[1])) x <- unlist(strsplit(x, ",", fixed = TRUE), use.names = FALSE)
+    x <- trimws(x); x <- x[nzchar(x)]
+    if (is.na(v) || !nzchar(v) || !length(x)) NULL else .filter_regla(v, op, x)
+  }))
+  vars <- vapply(reglas, `[[`, "", "variable")
+  if (!all(vapply(reglas, `[[`, "", "op") %in% c("eq", "in")) || anyDuplicated(vars)) return(reglas)
+  stats::setNames(lapply(reglas, function(r) if (isTRUE(r$literal)) r$value else strsplit(r$value, ",", fixed = TRUE)[[1]]), vars)
+}
+
+#' Los filtros `a` más los de `b`, que mandan si son de la misma pregunta; las reglas se conservan como reglas
+#' @keywords internal
+.filtros_sumar <- function(a, b) {
+  a <- a %||% list(); b <- b %||% list()
+  con_nombre <- function(f) !length(f) || (!is.data.frame(f) && !is.null(names(f)) && all(nzchar(names(f))))
+  if (con_nombre(a) && con_nombre(b)) { a[names(b)] <- b; return(a) }
+  a <- .base_filtros_como_reglas(a); b <- .base_filtros_como_reglas(b)
+  de <- vapply(b, function(r) as.character(r$variable)[1], "")
+  c(Filter(function(r) !as.character(r$variable)[1] %in% de, a), b)
+}
+
 #' Igualdad canonica valor-de-columna vs valores de filtro.
 #'
 #' Comparacion textual trimmed + puente numerico cuando la columna es numeric

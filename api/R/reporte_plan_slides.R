@@ -1969,9 +1969,11 @@ p_slide_6_graficos_poblacion <- function(
 .ppt_norm_filters <- function(filtros) {
   if (is.null(filtros)) return(list())
   if (!is.list(filtros)) .plan_spec_abort("`filtros` debe ser lista.")
+  filtros <- .filtros_de_reglas(filtros)   # las de "Filtrar respuestas" (reporte_filter_helpers.R)
 
   nms <- names(filtros)
   if (length(filtros) && is.null(nms)) {
+    if (all(vapply(filtros, function(r) is.list(r) && !is.null(r$variable), TRUE))) return(filtros)
     .plan_spec_abort("`filtros` debe ser una lista nombrada por variable.")
   }
   if (!is.null(nms)) {

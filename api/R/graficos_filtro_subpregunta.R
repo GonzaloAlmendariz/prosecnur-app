@@ -192,8 +192,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     el_f$overrides <- utils::modifyList(el_f$overrides %||% list(), list(opciones_visibles = unique(c(el$habilita, el$habilita2, niveles$label[niveles$code %in% codigos]))))
   }
   # Un filtro propio del dependiente manda sobre el de la lámina.
-  filtros_sub <- el$filtros[setdiff(names(el$filtros), names(el$dependiente$filtros))] %||% list()
-  filtros_sub[[ctx_f$var]] <- codigos
+  filtros_sub <- .filtros_sumar(.filtros_sumar(el$filtros, el$dependiente$filtros), stats::setNames(list(codigos), ctx_f$var))
   # La escala hereda del preset la columna Top Two Box; esta lámina no tiene dónde declarar sus respuestas, así que sin
   # ellas va apagada (si no, el motor la omite y avisa «elígelas en la pestaña Gráfico», un aviso sin salida).
   ov_s <- ov
@@ -203,7 +202,7 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
   otra_base <- function(d) .fsub_dependiente_de_otra_base(as.character(unlist(d$var %||% d$vars))[1] %||% "", el$filtro)
   el_s <- if (!is.null(el$dependiente)) {
     # La dependencia entre dos gráficos: el dependiente es el gráfico que puso el analista, con la base de quienes lo habilitan.
-    d <- el$dependiente; if (!otra_base(d)) d$filtros <- utils::modifyList(d$filtros %||% list(), filtros_sub); d
+    d <- el$dependiente; if (!otra_base(d)) d$filtros <- filtros_sub; d
   } else if (identical(el$grafico_sub, "escala")) p_barras_apiladas(var = el$subpregunta, filtros = filtros_sub, overrides = ov_s)
   else p_barras_agrupadas(var = el$subpregunta, filtros = filtros_sub, overrides = ov)
   el_s2 <- NULL; codigos2 <- NULL
@@ -211,8 +210,8 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
     codigos2 <- .fsub_codigos(niveles, el$habilita2)
     if (!length(codigos2)) stop(sprintf("Filtro y subpregunta: «%s» no tiene las respuestas %s.", el$filtro,
                                         paste0("«", el$habilita2, "»", collapse = ", ")), call. = FALSE)
-    f2 <- el$filtros[setdiff(names(el$filtros), names(el$dependiente2$filtros))] %||% list(); f2[[ctx_f$var]] <- codigos2
-    el_s2 <- el$dependiente2; if (!otra_base(el_s2)) el_s2$filtros <- utils::modifyList(el_s2$filtros %||% list(), f2)
+    el_s2 <- el$dependiente2
+    if (!otra_base(el_s2)) el_s2$filtros <- .filtros_sumar(.filtros_sumar(el$filtros, el_s2$filtros), stats::setNames(list(codigos2), ctx_f$var))
   }
   list(el_f = el_f, el_s = el_s, el_s2 = el_s2, ctx_f = ctx_f, ctx_s = ctx_s, niveles = niveles, codigos = codigos, codigos2 = codigos2,
        gf = gf, ov = ov, resolver = resolver)
