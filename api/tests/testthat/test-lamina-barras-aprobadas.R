@@ -224,3 +224,49 @@ test_that("la lista de dos públicos lleva la base de sus dos columnas, sobre lo
   expect_match(base(x[2]), "50 docentes y 50 egresados. Solo titulares", fixed = TRUE)
   n <- casos(x[3]); expect_true(all(n < 50L)); expect_match(base(x[3]), sprintf("%d docentes y %d egresados", n[1], n[2]))
 })
+
+test_that("la misma pregunta con una opción distinta en cada formulario va en una lista y la celda sin opción lo dice", {
+  op <- list(hogares = c("Radio", "Redes sociales", "Página web", "Televisión", "Afiches"), promotoras = c("Radio", "Redes sociales", "Página web", "Televisión", "Reuniones"))
+  ins <- function(o) list(survey = data.frame(type = "select_one m", name = c("m", "otro"), label = c("Medio", "Otro medio"), list_name = "m", stringsAsFactors = FALSE),
+                          choices = data.frame(list_name = "m", name = o, label = o, stringsAsFactors = FALSE), orders_list = NULL)
+  datos <- lapply(op, function(o) data.frame(m = rep(o, c(20L, 15L, 10L, 8L, 7L)), otro = rep(o, 12L), stringsAsFactors = FALSE))
+  hacer <- function(...) {
+    ruta <- withr::local_tempfile(fileext = ".pptx")
+    suppressMessages(suppressWarnings(reporte_ppt_plan(data = datos, instrumento = lapply(op, ins), path_ppt = ruta, mensajes_progreso = FALSE, plan = p_plan(p_slide_2_graficos(..., titulo = "Medios")))))
+    dir <- withr::local_tempdir(); utils::unzip(ruta, "ppt/slides/slide1.xml", exdir = dir)
+    trimws(ba_textos(paste(readLines(file.path(dir, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")))
+  }
+  t <- hacer(p_barras_agrupadas("hogares$m", titulo = "Hogares"), p_barras_agrupadas("promotoras$m", titulo = "Promotoras"))
+  expect_identical(sum(t == "Radio"), 1L); expect_identical(sum(t == "Opción no incluida"), 2L); expect_false(any(grepl("^0", t)))
+  t <- hacer(p_barras_agrupadas("hogares$m", titulo = "Hogares"), p_barras_agrupadas("promotoras$otro", titulo = "Promotoras"))
+  expect_identical(sum(t == "Radio"), 2L)   # otra pregunta con otra lista: dos gráficos
+  expect_false(.lam_lista_misma_pregunta(list(list(var = "a$m"), list(var = "b$m")), list(letters[1:5], letters[3:8])))
+})
+
+test_that("con más respuestas que el límite, los dos públicos van en una lista con el valor de todas las que muestra alguno", {
+  o <- c(paste("Medio", LETTERS[1:12]), "Otro"); veces <- 26:14
+  datos <- list(hogares = data.frame(m = rep(o, veces), stringsAsFactors = FALSE), promotoras = data.frame(m = rep(o, veces[c(12:1, 13)]), stringsAsFactors = FALSE))
+  ins <- list(survey = data.frame(type = "select_one m", name = "m", label = "Medio", list_name = "m", stringsAsFactors = FALSE),
+              choices = data.frame(list_name = "m", name = o, label = o, stringsAsFactors = FALSE), orders_list = NULL)
+  hacer <- function(datos, f = p_barras_agrupadas, ...) {
+    ruta <- withr::local_tempfile(fileext = ".pptx")
+    suppressMessages(suppressWarnings(reporte_ppt_plan(data = datos, instrumento = list(hogares = ins, promotoras = ins), path_ppt = ruta, mensajes_progreso = FALSE,
+      plan = p_plan(p_slide_2_graficos(f("hogares$m", titulo = "Hogares", ...), f("promotoras$m", titulo = "Promotoras", ...), titulo = "Medios")))))
+    dir <- withr::local_tempdir(); utils::unzip(ruta, "ppt/slides/slide1.xml", exdir = dir)
+    trimws(ba_textos(paste(readLines(file.path(dir, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")))
+  }
+  t <- hacer(datos, overrides = list(max_categorias = 12))
+  expect_identical(vapply(c(o[1:12], "Otros"), function(x) sum(t == x), 1L, USE.NAMES = FALSE), rep(1L, 13L)); expect_identical(sum(grepl("%$", t)), 26L)
+  # Con un límite menor se ven las primeras de cada uno y "Otros" junta solo lo que ninguno mostraba.
+  t <- hacer(datos, overrides = list(max_categorias = 4))
+  expect_identical(sum(grepl("^Medio [A-L]$", t)), 6L); expect_identical(sum(t == "Otros"), 1L); expect_identical(sum(grepl("%$", t)), 14L)
+  t <- hacer(datos, p_barras_categoricas, overrides = list(agrupar_resto_en_otros = TRUE))
+  expect_identical(sum(t == "Medio A"), 1L); expect_false(any(grepl("^0", t)))
+})
+
+test_that("con tres públicos, las premisas empiezan en uno de los inicios comunes", {
+  e <- function(r) list(tipo = "sintesis_premisas", items = r, rotulos = r, publicos = c("Docentes", "Egresados", "Estudiantes"))
+  x <- function(r) { g <- .lam_sint_geom(e(r)); g$ini$x }
+  expect_equal(x(c("Trato", "Limpieza")), .lam_inicio_corto(), tolerance = 0.01)
+  expect_equal(x(c("La atención recibida en el establecimiento", "La limpieza de los ambientes de espera")), .lam_inicio_x(), tolerance = 0.01)
+})

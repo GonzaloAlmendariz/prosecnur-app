@@ -56,7 +56,7 @@
   P <- .std_comp("barras_paneles"); K <- length(espec$categorias); S <- length(espec$series)
   if (K < 1L || S < 2L) return(list(cabe = FALSE))
   cifras <- vapply(seq_len(K * S), function(z) .lam_bs_cifra(espec, (z - 1L) %% K + 1L, (z - 1L) %/% K + 1L), "")
-  w_cifra <- max(c(0, .lam_ancho_tinta(cifras[nzchar(cifras)], P$cifra_pt, TRUE))) + P$sep_cifra + 0.05
+  w_cifra <- max(c(0, .lam_ancho_tinta(cifras[nzchar(cifras) & is.finite(as.vector(espec$valores))], P$cifra_pt, TRUE))) + P$sep_cifra + 0.05
   pista <- .lam_bs_pista(espec); w_aire <- if (.lam_cifra_va_dentro() && pista) 0 else w_cifra   # dentro, la barra usa todo su panel
   panel <- function(wlab) (caja[3] - wlab - P$sep_rotulo - (S - 1) * P$entre) / S
   tope <- caja[3] - P$sep_rotulo - (S - 1) * P$entre - S * (w_cifra + P$barra_larga_min)   # lo que las barras dejan a los criterios
@@ -125,6 +125,10 @@
     .lam_txt(lz, G$txt[i], G$x0, yc - h / 2, G$wlab, h, G$pt, azul, bold = isTRUE(marcadas[i]), nombre = "barras:rotulo", una_linea = TRUE)
     for (j in seq_len(S)) {
       x <- espec$valores[i, j]; w <- if (is.finite(x)) largo * pmin(1, pmax(0, x) / vmax) else 0
+      if (!is.finite(x) && nzchar(espec$cifras[i, j])) {   # el formulario de esta serie no ofrece la opción (lamina_lista_publicos.R)
+        .lam_txt(lz, espec$cifras[i, j], G$xp[j] - 0.1, yc - 0.15, G$wp + 0.1, 0.3, .lam_secundario()$pt, .lam_secundario()$color, nombre = "barras:sin_opcion", anclaje = "ctr")
+        next
+      }
       if (G$pista) .lam_barras_pista(lz, G$xp[j], yc - G$b / 2, largo, G$b)
       if (w > 0) .lam_caja(lz, G$xp[j], yc - G$b / 2, w, G$b, .lam_diferencia_color(espec, j, i, marcadas), nombre = "barras:barra", borde = NA)
       cifra <- .lam_bs_cifra(espec, i, j)

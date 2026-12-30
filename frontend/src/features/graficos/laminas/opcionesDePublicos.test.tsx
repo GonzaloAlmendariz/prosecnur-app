@@ -21,6 +21,13 @@ describe("Una sola lista de respuestas", () => {
     expect(admiteListaUnica(dos("docentes$medio", "egresados$sede"), variables as never)).toBe(false);
     expect(admiteListaUnica(dos("docentes$medio", "egresados$medio", {}, { cruces: ["sexo"] }), variables as never)).toBe(false);
   });
+  it("se ofrece si la misma pregunta difiere en alguna opción, no en otra pregunta ni con listas muy distintas", () => {
+    const con = (name: string, source: string, ...r: string[]) => ({ name, source, choices: r.map((label) => ({ name: label, label })) });
+    const v = [con("m", "a", "Radio", "Redes", "Web", "Afiches"), con("m", "b", "Radio", "Redes", "Web", "Reuniones"), con("n", "b", "Radio", "Redes", "Web", "Reuniones"), con("m", "c", "Radio", "Redes", "Cine", "Diario")];
+    expect(admiteListaUnica(dos("a$m", "b$m"), v as never)).toBe(true);
+    expect(admiteListaUnica(dos("a$m", "b$n"), v as never)).toBe(false);
+    expect(admiteListaUnica(dos("a$m", "c$m"), v as never)).toBe(false);
+  });
   it("va encendida salvo que la lámina la apague", () => {
     expect(renderToStaticMarkup(<ListaUnicaLamina slide={dos("docentes$medio", "egresados$medio")} />)).toContain('aria-checked="true"');
     expect(renderToStaticMarkup(<ListaUnicaLamina slide={dos("docentes$medio", "egresados$medio", { meta: { lista_unica: false } })} />)).toContain('aria-checked="false"');

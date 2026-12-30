@@ -43,8 +43,10 @@ export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
   const cab = (conColor ? 28 : 22) + (bajo ? 17 : 0), y0 = c.y + cab, r = repartirFilas(d.filas.length, c.h - cab, conColor ? Math.max(FILAS_LISTA, t.maxFilas) : t.maxFilas), filas = d.filas.slice(0, r.filas);
   const paso = r.alto / filas.length, z = letraFila(paso), h = Math.min(22, Math.max(paso * 0.56, d.dentro ? Math.min(15, paso - 5) : 0));   // la cifra de 14 px entra en su barra
   const wRot = columnaRotulos(t, filas.map((f) => f.rotulo), c.w, z, paso), sep = 14, w = (c.w - wRot - sep * (k - 1)) / k;
+  // Sin barra y con texto: el formulario de ese público no ofrece la opción, y la celda lo dice.
+  const sinOpcion = (f: (typeof filas)[number], j: number) => (f.v[j] ?? null) === null && !!f.cifras[j];
   // En un panel angosto la cifra ocupa todo el ancho: la barra se retira antes que montarse con ella.
-  const mayor = Math.max(...filas.flatMap((f) => f.cifras.map((s) => t.ancho(s, 14, 700)))) + 6, dentro = !!d.dentro && w >= mayor * 2, wc = dentro ? 0 : mayor, conBarra = w - wc >= 18;
+  const mayor = Math.max(...filas.flatMap((f) => f.cifras.map((s, j) => (sinOpcion(f, j) ? 0 : t.ancho(s, 14, 700))))) + 6, dentro = !!d.dentro && w >= mayor * 2, wc = dentro ? 0 : mayor, conBarra = w - wc >= 18;
   d.columnas.forEach((s, j) => {
     const x = c.x + wRot + j * (w + sep), casos = d.casos?.[j] ?? "", al = bajo ? 0 : t.ancho(s, LETRA_MINIMA, 700) + 8;
     t.texto(x, c.y + 12, s, LETRA_MINIMA, { peso: 700, max: w });
@@ -57,6 +59,7 @@ export function dibujarPaneles(t: Trazador, d: DibujoPaneles, c: Caja): void {
     t.bloque(c.x, y, f.rotulo, wRot - 14, paso, z);
     d.columnas.forEach((_, j) => {
       const x = c.x + wRot + j * (w + sep), v = f.v[j] ?? null, base = conColor ? d.colores![j] : TINTA.principal, largo = (w - wc) * Math.min(1, Math.max(0, v ?? 0));
+      if (sinOpcion(f, j)) return t.texto(x, y + 4, f.cifras[j], LETRA_MINIMA, { color: TINTA.suave, max: w });
       if (conBarra) {
         t.marco(x, y - h / 2, w - wc, h, TINTA.pista);
         if (v !== null) t.datos("x", x, y, i, [{ x, y: y - h / 2, w: largo, h, color: f.tenue ? colorTenue(base) : base }]);
