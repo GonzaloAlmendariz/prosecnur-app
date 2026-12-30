@@ -64,3 +64,26 @@ test_that("sin datos utilizables se devuelve el cuerpo intacto", {
   expect_equal(.agrupadas_size_que_cabe(13, 3, 6, alto_in = NA), 13)
   expect_equal(.agrupadas_size_que_cabe(NA, 3, 6, alto_in = 6), NA)
 })
+
+test_that("cada rótulo queda a la altura de su barra, con las marcas del eje y sin ellas", {
+  skip_if_not_installed("ggplot2")
+  for (marcas in c(TRUE, FALSE)) for (n in c(1L, 2L, 4L, 9L)) {
+    d <- data.frame(x = factor(letters[seq_len(n)]), y = seq_len(n) / 10)
+    p <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + ggplot2::geom_col(width = 0.6) + ggplot2::coord_flip() + ggplot2::theme_void() +
+      ggplot2::theme(plot.margin = ggplot2::margin(0, 0, 0, 0))
+    if (marcas) p <- p + ggplot2::theme(axis.text.x = ggplot2::element_text(size = 12))
+    alto <- 4.8
+    # Se dibuja la caja y se lee dónde cayó cada barra.
+    grDevices::pdf(NULL, width = 5, height = alto)
+    g <- ggplot2::ggplotGrob(p)
+    fila <- g$layout$b[grepl("^panel", g$layout$name)]
+    abajo <- if (fila < nrow(g)) sum(grid::convertHeight(g$heights[(fila + 1L):nrow(g)], "in", valueOnly = TRUE)) else 0
+    barras <- g$grobs[[which(grepl("^panel", g$layout$name))]]$children
+    rect <- barras[[grep("rect", names(barras))[1]]]
+    alto_rect <- as.numeric(rect$height); y0 <- as.numeric(rect$y)
+    centros <- sort(y0 - alto_rect * (rect$vjust %||% 1) + alto_rect / 2)
+    grDevices::dev.off()
+    esperado <- (abajo + centros * (alto - abajo)) / alto
+    expect_equal(.agrupadas_centros_fila(p, n, alto), esperado, tolerance = 1e-3, info = paste(marcas, n))
+  }
+})
