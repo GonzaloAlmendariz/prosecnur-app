@@ -169,7 +169,24 @@ tabla_cruces <- function(estudio, variables = NULL, cruces, orden = "formulario"
   e <- .pq_con_orden(.pq_estudio(estudio), orden)
   .pq_preguntas(e, variables)
   .pq_cruces(e, cruces)
-  t <- .pq_tablas_cruces(e, variables, cruces)
+  t <- .pq_filas_cruces(.pq_tablas_cruces(e, variables, cruces))
+  if (is.null(t)) .pq_error("Ninguna de las preguntas tiene respuestas.")
+  if (.pq_ponderado(e)) {
+    # Con pesos, el motor da la suma de pesos de cada celda. Los casos salen de
+    # la misma tabla sin ponderar.
+    sin <- e
+    sin$cfg$ponderacion$enabled <- FALSE
+    s <- .pq_filas_cruces(.pq_tablas_cruces(sin, variables, cruces))
+    clave <- function(x) do.call(paste, c(x[c("variable", "opcion", "cruce", "grupo")], sep = "\r"))
+    t <- cbind(t[seq_len(match("casos", names(t)))], ponderado = t$casos, t[-seq_len(match("casos", names(t)))])
+    t$casos <- s$casos[match(clave(t), clave(s))]
+  }
+  t$casos <- as.integer(t$casos)
+  row.names(t) <- NULL
+  t
+}
+
+.pq_filas_cruces <- function(t) {
   num <- function(x) if (is.null(x)) NA_real_ else as.numeric(x)
   filas <- lapply(t, function(q) {
     if (isTRUE(q$sin_datos)) return(NULL)
@@ -183,10 +200,7 @@ tabla_cruces <- function(estudio, variables = NULL, cruces, orden = "formulario"
       list(bloque("", "Total", q$total$base_n, q$total$celdas, "")),
       unlist(lapply(q$cruces, function(z) lapply(z$columnas, function(k) bloque(z$variable, k$etiqueta, k$base_n, k$celdas, if (is.na(k$letra)) "" else k$letra))), recursive = FALSE)))
   })
-  t <- do.call(rbind, filas)
-  if (is.null(t)) .pq_error("Ninguna de las preguntas tiene respuestas.")
-  row.names(t) <- NULL
-  t
+  do.call(rbind, filas)
 }
 
 #' @export

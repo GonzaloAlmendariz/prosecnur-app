@@ -168,9 +168,11 @@ unir_columnas <- function(estudio, datos, llave, variables = NULL) {
   if (length(repetidas)) .pq_error("La base ya tiene ", .pq_lista(repetidas), ". Indica en `variables` solo las columnas nuevas.")
   a <- .anexar_valores_clave(e$datos[[llave]])
   b <- .anexar_valores_clave(otra[[llave_otra]])
+  # Un caso sin llave no se empareja con otro sin llave.
+  a[!nzchar(a)] <- NA; b[!nzchar(b)] <- NA
   dobles <- unique(b[duplicated(b) & !is.na(b)])
   if (length(dobles)) .pq_error("En el archivo que se une, \"", llave_otra, "\" se repite: ", .pq_lista(dobles), ".")
-  pos <- match(a, b)
+  pos <- match(a, b, incomparables = NA)
   if (all(is.na(pos))) .pq_error("Ningún valor de \"", llave, "\" coincide entre los dos archivos.")
   propias <- lapply(variables, function(v) .pq_propia(otra[[v]], v, otro))
   for (v in variables) e$datos[[v]] <- otra[[v]][pos]
@@ -211,21 +213,22 @@ unir_estudios <- function(estudios, nombre = "publico", equivalencias = list()) 
   partes <- lapply(names(estudios), function(n) {
     e <- estudios[[n]]
     f <- .pq_ruta(e)
-    s <- .base_variables_leer_hoja(f, "survey"); ch <- .base_variables_leer_hoja(f, "choices")
+    s <- .base_variables_leer_hoja(f, "survey")
+    # Etiquetas vigentes: las del formulario con los cambios de etiquetar_*().
+    v <- as.character(s$name)
+    hay <- !is.na(v) & v %in% names(e$datos)
+    etiquetas <- rep("", length(v))
+    etiquetas[hay] <- .pq_etiqueta(e, v[hay])
+    etiquetas[hay & etiquetas == v] <- ""
+    opciones <- lapply(seq_along(v), function(i) if (hay[i] && grepl("^select_(one|multiple) ", s$type[i])) .pq_opciones(e, v[i]))
     cambio <- vapply(equivalencias, function(eq) if (n %in% names(eq)) unname(eq[[n]]) else NA_character_, "")
     cambio <- cambio[!is.na(cambio)]
     d <- e$datos
     names(d)[match(cambio, names(d))] <- names(cambio)
     s$name[match(cambio, s$name)] <- names(cambio)
-    list(n = n, d = d, s = s, ch = ch)
+    list(n = n, d = d, s = s, etiquetas = etiquetas, opciones = opciones)
   })
-  lab <- function(x) { l <- .base_variables_cols_label(x); if (length(l)) as.character(x[[l[1]]]) else rep("", nrow(x)) }
-  lista <- function(p, v) {
-    t <- as.character(p$s$type[match(v, p$s$name)])
-    if (is.na(t) || !grepl("^select_(one|multiple) ", t)) return(NULL)
-    i <- which(p$ch$list_name == strsplit(trimws(t), "\\s+")[[1]][2])
-    stats::setNames(lab(p$ch)[i], as.character(p$ch$name[i]))
-  }
+  lista <- function(p, v) if (v %in% p$s$name) p$opciones[[match(v, p$s$name)]]
   survey <- list(); choices <- list(); vistas <- character()
   for (p in partes) {
     for (v in setdiff(names(p$d)[names(p$d) %in% p$s$name], vistas)) {
@@ -247,7 +250,7 @@ unir_estudios <- function(estudios, nombre = "publico", equivalencias = list()) 
         t[2] <- paste0("lst_", v)
         choices[[v]] <- data.frame(list_name = t[2], name = names(todas), label = unname(todas))
       }
-      survey[[v]] <- data.frame(type = paste(t, collapse = " "), name = v, label = lab(p$s)[i])
+      survey[[v]] <- data.frame(type = paste(t, collapse = " "), name = v, label = p$etiquetas[i])
       vistas <- c(vistas, v)
     }
   }
@@ -268,8 +271,10 @@ unir_estudios <- function(estudios, nombre = "publico", equivalencias = list()) 
 unir_mediciones <- function(estudios, llave) {
   estudios <- .pq_estudios(estudios)
   for (n in names(estudios)) .pq_variables(estudios[[n]], llave, "llave", una = TRUE)
-  datos <- lapply(estudios, .pq_datos_reporte)
-  inst <- lapply(estudios, .pq_inst)
+  # Con las etiquetas vigentes de cada estudio.
+  r <- lapply(estudios, function(e) .pq_motor(.analitica_apply_data_review(.pq_datos_reporte(e), .pq_inst(e), list(datos = e$cfg$datos))))
+  datos <- lapply(r, function(x) as.data.frame(x$data))
+  inst <- lapply(r, function(x) x$inst)
   w <- .pq_motor(.panel_wide_build(datos, inst, list(key = llave, waves = lapply(names(estudios), function(n) list(base = n, label = n)))))
   ancha <- as.data.frame(w$base_wide, check.names = FALSE)
   form <- attr(w$base_wide, "instrumento_reporte")
@@ -278,6 +283,11 @@ unir_mediciones <- function(estudios, llave) {
   s <- as.data.frame(form$survey)
   for (v in names(ancha)) { ancha[[v]] <- as.vector(ancha[[v]]); if (is.logical(ancha[[v]])) ancha[[v]] <- as.integer(ancha[[v]]) }
   s <- s[s$name %in% names(ancha), c("type", "name", "label"), drop = FALSE]
+  # El motor nombra la medición al inicio y al final: se deja solo al final.
+  for (n in names(estudios)) {
+    i <- startsWith(as.character(s$label), paste0("[", n, "] ")) & endsWith(as.character(s$label), paste0("(", n, ")"))
+    s$label[i %in% TRUE] <- substring(s$label[i %in% TRUE], nchar(n) + 4L)
+  }
   .pq_nuevo(ancha, .pq_formulario_bytes(s, as.data.frame(form$choices)[, c("list_name", "name", "label")]), paste(names(estudios), collapse = " y "))
 }
 

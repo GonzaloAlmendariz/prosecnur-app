@@ -11,8 +11,29 @@ test_that("unir_estudios suma los casos y conserva las cifras de cada uno", {
 
 test_that("un código con dos significados no se une", {
   otro <- etiquetar_opciones(e, "distrito", c("1" = "Oeste"))
-  b <- list(uno = e, dos = otro)
-  expect_true(inherits(try(unir_estudios(b), silent = TRUE), "try-error") || nrow(unir_estudios(b)$datos) == 400)
+  expect_error(unir_estudios(list(uno = e, dos = otro)), "Oeste")
+})
+
+test_that("la unión conserva las etiquetas cambiadas en los estudios", {
+  x <- etiquetar_variables(etiquetar_opciones(e, "distrito", c("1" = "Oeste")), c(distrito = "Zona de residencia"))
+  t <- tabla_frecuencias(unir_estudios(list(uno = x, dos = x)), "distrito")
+  expect_equal(unique(t$pregunta), "Zona de residencia")
+  expect_equal(t$opcion[1], "Oeste")
+  m <- unir_mediciones(list(antes = x, despues = x), llave = "id")
+  v <- grep("^distrito", names(m$datos), value = TRUE)[1]
+  t <- tabla_frecuencias(m, v)
+  expect_true("Oeste" %in% t$opcion)
+  expect_equal(t$pregunta[1], "Zona de residencia (antes)")
+})
+
+test_that("unir_columnas no empareja los casos sin llave", {
+  x <- e
+  x$datos$id <- as.character(x$datos$id)
+  llaves <- x$datos$id
+  x$datos$id[1:3] <- c(NA, "", " ")
+  otra <- data.frame(id = c(NA, "", llaves[4:200]), extra = 1:199)
+  expect_warning(u <- unir_columnas(x, otra, llave = "id"), "3 casos no están")
+  expect_equal(u$datos$extra, c(NA, NA, NA, 3:199))
 })
 
 test_that("unir_mediciones empareja por la llave", {

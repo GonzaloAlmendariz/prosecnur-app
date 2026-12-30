@@ -93,3 +93,18 @@ test_that("las etiquetas nuevas llegan a tablas y cruces, también en respuesta 
   expect_equal(unique(tabla_frecuencias(x, "servicios")$pregunta), "Servicios")
   expect_equal(unique(tabla_cruces(x, "servicios", "sexo")$pregunta), "Servicios")
 })
+
+test_that("un cruce ponderado separa los casos de la suma de pesos", {
+  x <- e
+  x$datos$pesos <- ifelse(crudo$sexo == 1, 2, 0.5)
+  x <- suppressWarnings(ponderar_columna(x, "pesos"))
+  t <- tabla_cruces(x, "frecuencia", cruces = "distrito", orden = "mayor")
+  s <- tabla_cruces(e, "frecuencia", cruces = "distrito", orden = "mayor")
+  k <- function(z) paste(z$opcion, z$grupo)
+  expect_equal(t$casos, s$casos[match(k(t), k(s))])
+  g <- t[t$grupo == "Total", ]
+  f <- tabla_frecuencias(x, "frecuencia", orden = "mayor")
+  expect_equal(g[c("opcion", "casos", "ponderado", "porcentaje", "base")], f[c("opcion", "casos", "ponderado", "porcentaje", "base")])
+  expect_equal(sum(g$casos), g$base[1])
+  expect_false("ponderado" %in% names(s))
+})
