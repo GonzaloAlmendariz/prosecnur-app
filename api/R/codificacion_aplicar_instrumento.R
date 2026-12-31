@@ -1025,7 +1025,9 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
           path_plantilla = path_plantilla,
           parent = pv,
           target_col = cc,
-          known_codes = known_codes,
+          # El texto va en su propia variable: sus códigos pueden repetir los de la
+          # pregunta con otro significado, y vale la etiqueta que se les declaró.
+          known_codes = character(0),
           required_codes = required_new,
           context = cc
         )
@@ -1038,7 +1040,8 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
             context = cc
           )
         }
-        lab_map <- c(known_label_map, lab_map)
+        # Sin etiqueta propia, el código es una opción de la pregunta y toma la suya.
+        lab_map <- c(lab_map, known_label_map[setdiff(names(known_label_map), names(lab_map))])
 
         # base para la etiqueta: versión sin _recod
         base_child_name <- sub("(?i)_recod$", "", cc, perl = TRUE)

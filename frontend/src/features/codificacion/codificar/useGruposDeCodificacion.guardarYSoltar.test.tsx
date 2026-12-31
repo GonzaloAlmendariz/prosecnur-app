@@ -82,3 +82,18 @@ test("si el guardado falla, unir no sigue", async () => {
   asignar();
   await expect(act(async () => mesa.guardarYSoltar())).rejects.toThrow("No se pudieron guardar");
 });
+
+test("un código que cambia de número al cargar se guarda sin que nadie edite", async () => {
+  await act(async () => vi.advanceTimersByTime(5000));
+  expect(api.grupos).not.toHaveBeenCalled();
+
+  act(() => raiz.unmount());
+  const carga = await api.respuestas();
+  api.respuestas.mockResolvedValue({ ...carga, opciones_existentes: [{ codigo: "1", etiqueta: "Correo" }] });
+  raiz = createRoot(contenedor);
+  await act(async () => raiz.render(<Sonda />));
+  await act(async () => undefined);
+  await act(async () => vi.advanceTimersByTime(5000));
+  expect(api.grupos).toHaveBeenCalledTimes(1);
+  expect(api.grupos.mock.calls[0][1].map((g: Grupo) => [g.codigo, g.etiqueta])).toEqual([["1", "Correo"], ["2", "Compañeros"]]);
+});

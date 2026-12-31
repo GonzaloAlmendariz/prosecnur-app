@@ -955,7 +955,10 @@ isTRUE_vec <- function(x) {
   text_to_code <- new.env(parent = emptyenv())
   text_to_codes <- list()
   new_codes <- list()  # codigo -> etiqueta, only for origen == "nuevo"
-  used_codes <- unique(as.character(reserved_codes %||% character(0)))
+  # Las opciones de la pregunta conservan su código aunque un grupo nuevo vaya antes en la lista.
+  existentes <- Filter(function(g) identical(as.character(g$origen %||% ""), "existente"), grupos)
+  used_codes <- unique(c(as.character(reserved_codes %||% character(0)),
+                         vapply(existentes, function(g) as.character(g$codigo %||% ""), character(1))))
   for (g in grupos) {
     codigo <- as.character(g$codigo %||% "")
     if (!nzchar(codigo)) next

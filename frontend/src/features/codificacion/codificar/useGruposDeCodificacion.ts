@@ -8,6 +8,8 @@ import { apiCodifGrupos, apiCodifRespuestas, apiCodifVariosCodigos, type Grupo, 
 import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../../lib/guardadoDeModulos";
 import { cleanCodificacionLabel } from "../codificacionLabels";
 import { podarCasosSugeridos } from "../sugerenciasModulo";
+import { normalizarTexto } from "../agruparCategoriasModel";
+import { siguienteCodigo } from "./asignacionEnLote";
 import { alinearClavesConRespuestas, idsUnicos } from "./clavesDeGrupo";
 import { apilarPaso, deshacerPaso, pasoEntre, type PasoDeHistorial } from "./historialAsignaciones";
 
@@ -27,13 +29,15 @@ type OpcionDelFormulario = { codigo: string; etiqueta: string };
 
 /**
  * Los códigos de la pregunta: primero las opciones del formulario (con las respuestas que ya tuvieran
- * guardadas) y después los creados aquí.
+ * guardadas) y después los creados aquí. Un código creado o importado que repite el número de una opción
+ * con otro nombre no es esa opción: recibe el siguiente número libre, igual que al aplicar.
  */
 /** Marca de "lo del motor no está al día": nunca es la misma lista que los códigos en pantalla. */
 const SIN_GUARDAR: Grupo[] = [];
 
 export function unirConOpciones(guardados: readonly Grupo[], opciones: readonly OpcionDelFormulario[]): Grupo[] {
-  const porCodigo = new Map(guardados.map((g) => [g.codigo, g]));
+  const repetidos = codigosRepetidos(guardados, opciones);
+  const porCodigo = new Map(guardados.filter((g) => !repetidos.includes(g)).map((g) => [g.codigo, g]));
   const lista: Grupo[] = [];
   for (const o of opciones) {
     const previo = porCodigo.get(o.codigo);
@@ -43,7 +47,26 @@ export function unirConOpciones(guardados: readonly Grupo[], opciones: readonly 
     if (previo) porCodigo.delete(o.codigo);
   }
   for (const g of porCodigo.values()) lista.push({ ...g, origen: g.origen ?? "nuevo" });
+  for (const g of repetidos) lista.push({ ...g, codigo: codigoLibre(lista) });
   return lista;
+}
+
+/** Los códigos nuevos que llevan el número de una opción del formulario y otro nombre. */
+export function codigosRepetidos(guardados: readonly Grupo[], opciones: readonly OpcionDelFormulario[]): Grupo[] {
+  const nombre = (texto: string) => normalizarTexto(cleanCodificacionLabel(texto));
+  const nombreDeOpcion = new Map(opciones.map((o) => [o.codigo, nombre(o.etiqueta || o.codigo)]));
+  return guardados.filter((g) => {
+    const propio = nombre(g.etiqueta);
+    return g.origen === "nuevo" && nombreDeOpcion.has(g.codigo) && propio !== "" && propio !== nombreDeOpcion.get(g.codigo);
+  });
+}
+
+/** `siguienteCodigo` no mira los números desde 70: aquí se avanza hasta uno que nadie use. */
+function codigoLibre(grupos: readonly Grupo[]): string {
+  const usados = new Set(grupos.map((g) => g.codigo));
+  let codigo = Number(siguienteCodigo(grupos));
+  while (usados.has(String(codigo))) codigo += 1;
+  return String(codigo);
 }
 
 export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: string) => void) {
@@ -73,11 +96,13 @@ export function useGruposDeCodificacion(parent: string, anunciar: (mensaje: stri
       try {
         const r = await apiCodifRespuestas(parent);
         if (!vivo) return;
-        saltarGuardado.current = true;
+        // Si algún código cambió de número al cargar, la lista en pantalla ya no es la del motor: se guarda.
+        const renumerados = codigosRepetidos(r.grupos ?? [], r.opciones_existentes ?? []).length > 0;
+        saltarGuardado.current = !renumerados;
         // Las claves guardadas se comparan con la lista por su forma normalizada, como lo hace el motor (clavesDeGrupo.ts).
         const unidos = alinearClavesConRespuestas(idsUnicos(unirConOpciones(r.grupos ?? [], r.opciones_existentes ?? [])), r.respuestas);
         actuales.current = unidos;
-        enElMotor.current = unidos;
+        enElMotor.current = renumerados ? SIN_GUARDAR : unidos;
         setGrupos(unidos);
         pila.current = [];
         setUltimoPaso(null);
