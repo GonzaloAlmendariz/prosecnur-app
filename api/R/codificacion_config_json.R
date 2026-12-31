@@ -264,7 +264,7 @@ CODIF_CONFIG_SCHEMA_VERSION <- "prosecnur.coding_config.v1"
   keep <- c(
     "use", "q_order", "tipo", "modo_so", "modo_so_explicit",
     "parent", "parent_label", "list_norm", "parent_col",
-    "other_dummy_col", "text_col", "parent_col_cands",
+    "other_dummy_col", "other_dummy_explicit", "text_col", "parent_col_cands",
     "other_dummy_cands", "text_col_cands", "dummy_cands"
   )
   out <- row[intersect(keep, names(row))]

@@ -566,15 +566,14 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
     }
   }
 
+  # La opción "Otro" que se desmarca cuando su texto recibe un código: la enlazada
+  # en Preguntas o, sin enlace, la que dice su rótulo (codificacion_opcion_otro.R).
+  other_codes <- .codif_codigos_otro_al_aplicar(
+    classic, ch$label, .codif_otro_enlazado_en_familias(parent, path_familias)
+  )
+
   # overrides clásico desde plantilla
-  classic_is_other <- .normcode(classic) == "other"
-  if ("label" %in% names(ch)) {
-    lab_norm_for_other <- .normcode(ch$label)
-    classic_is_other <- classic_is_other |
-      startsWith(lab_norm_for_other, "other") |
-      startsWith(lab_norm_for_other, "otro")
-  }
-  names(classic_is_other) <- classic
+  classic_is_other <- stats::setNames(classic %in% other_codes, classic)
   classic_text_override <- rep(FALSE, nrow(df_work))
   if (!is.null(tpl)) {
     for (code in classic) {
@@ -626,23 +625,6 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
     }
   }
 
-  # Identificar el/los código(s) de la opción "Otros" del SM, para poder
-  # desmarcarlo cuando el analista ya clasificó la respuesta abierta en un
-  # grupo nuevo. Heurísticas combinadas (any-match):
-  #   1) `ch$code` cuyo normalize == "other" (cubre name="other")
-  #   2) `ch$label` que empiece por "otro" o "other" (cubre codes
-  #      numéricos tipo 70/99 cuya label es "Otros")
-  # Si ninguna detecta nada, skip — no rompemos el comportamiento viejo.
-  other_codes <- character(0)
-  other_codes <- c(
-    other_codes,
-    classic[.normcode(classic) == "other"]
-  )
-  if ("label" %in% names(ch)) {
-    lab_norm <- .normcode(ch$label)
-    other_codes <- c(other_codes, as.character(ch$code[startsWith(lab_norm, "other") | startsWith(lab_norm, "otro")]))
-  }
-  other_codes <- unique(other_codes[!is.na(other_codes) & nzchar(other_codes)])
   other_col_idx <- match(other_codes, colnames(mat))
   other_col_idx <- other_col_idx[!is.na(other_col_idx)]
 

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Alert } from "../../../components/Alert";
+import { leerAvisoOtro } from "../../../api/codificacionAvisoOtro";
+import { AvisoOpcionOtros } from "../AvisoOpcionOtros";
 import { ConfirmarDesemparejar } from "./ConfirmarDesemparejar";
 import type { PreguntaAbierta } from "../../../api/codificacion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -41,7 +43,8 @@ export type InspectorUnidadProps = {
   onCambiar: (unidad: Unidad) => void;
   onDesemparejar: (unidad: Unidad) => void;
   onElegirModo: (padre: PreguntaAbierta, modo: ModoSo) => void;
-  onElegirOtros: (padre: PreguntaAbierta, columna: string) => void;
+  /** `confirmar`: deja como elección propia la que ya está puesta (el motor la corrigió o pidió revisarla). */
+  onElegirOtros: (padre: PreguntaAbierta, columna: string, confirmar?: boolean) => void;
   /** Registrar en un clic que la unidad no se codifica, con su motivo. */
   onNoCodificar: (unidad: Unidad, motivo: string) => void;
   /**
@@ -127,8 +130,12 @@ export function InspectorUnidad({
         />
       </section>
     ) : null;
+  const avisoOtros = conOpciones && otros !== "" ? leerAvisoOtro((p.pareja as { aviso_otro?: unknown } | null)?.aviso_otro) : null;
   const opcionOtros = conOpciones ? (
-    <SmDummyPicker key={p.parent} padre={p} opciones={opciones} busy={ocupada} selectedCol={otros} onSelect={(col) => onElegirOtros(p, col)} />
+    <>
+      {avisoOtros ? <AvisoOpcionOtros aviso={avisoOtros} ocupada={ocupada} onConfirmar={() => onElegirOtros(p, otros, true)} /> : null}
+      <SmDummyPicker key={p.parent} padre={p} opciones={opciones} busy={ocupada} selectedCol={otros} onSelect={(col) => onElegirOtros(p, col)} />
+    </>
   ) : null;
   const decision = (
     <>
@@ -136,7 +143,7 @@ export function InspectorUnidad({
       {opcionOtros}
     </>
   );
-  const pendiente = faltaModo(unidad) || (conOpciones && otros === "");
+  const pendiente = faltaModo(unidad) || (conOpciones && (otros === "" || avisoOtros !== null));
   const resultante = resultanteDeUnidad(unidad);
   const encabezado = encabezadoDeUnidad(unidad);
   const identificador = pareceIdentificador(unidad);

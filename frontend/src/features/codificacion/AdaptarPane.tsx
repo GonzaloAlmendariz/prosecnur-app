@@ -19,6 +19,7 @@ import { useSession } from "../../lib/SessionContext";
 import { Database, RefreshCw, Tags } from "../../vendor/lucide-react";
 import { AdaptarAplicacion } from "./AdaptarAplicacion";
 import { AdaptarOmitidas } from "./AdaptarOmitidas";
+import { AvisosOpcionOtrosEnAplicar } from "./AvisoOpcionOtros";
 import { AvisoCodigosCambiados } from "./aplicar/AvisoCodigosCambiados";
 import { rotuloDeCambiadas } from "./aplicar/codigosCambiados";
 import { DetalleAplicar } from "./aplicar/DetalleAplicar";
@@ -251,6 +252,7 @@ function PantallaDeAplicar({ base, onBackToCodificar, baseActual, onRestaurados 
               </div>
             ) : null}
 
+            <AvisosOpcionOtrosEnAplicar preguntas={plan.preguntas} />
             {conCambios && plan.cambios ? (
               <AvisoCodigosCambiados cambios={plan.cambios} enLaLista={new Set(resumen.aplicables.map((p) => p.parent))} onRestaurados={onRestaurados} />
             ) : null}

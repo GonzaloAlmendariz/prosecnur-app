@@ -118,6 +118,8 @@ export type ParejaCommitteada = {
   child_col: string;
   modo_so: "" | "padre" | "hijo";
   dummy_col: string;
+  /** El enlace con "Otros" se corrigió o pide revisión: se lee con `leerAvisoOtro` (codificacionAvisoOtro.ts). */
+  aviso_otro?: unknown;
 };
 
 export type OpcionSM = {
@@ -420,8 +422,8 @@ export function arquetipoOf(p: PreguntaAbierta, adoptedBy?: Map<string, Pregunta
   return "solitaria";
 }
 
-// Infer dummy_col for an SM from its opciones: prefer the option flagged
-// es_otros_sugerido. In normalized ODK data this can be a virtual pN/code
+// Infer dummy_col for an SM from its opciones: the one the engine flags as
+// es_otros_sugerido (at most one, codificacion_opcion_otro.R). In normalized ODK data this can be a virtual pN/code
 // marker backed by the parent column instead of a physical dummy column.
 export function guessDummyColFromOpciones(opciones: OpcionSM[] | undefined): string {
   if (!opciones || opciones.length === 0) return "";
