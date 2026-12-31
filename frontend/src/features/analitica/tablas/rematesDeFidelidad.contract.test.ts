@@ -42,6 +42,14 @@ describe("remates de Frecuencias y Cruces", () => {
     expect(reglas(tablas, ".tablas-pregunta-etiqueta")).toMatch(/-webkit-line-clamp\s*:\s*2/);
   });
 
+  // 22 dic 2026 (Gonzalo): el distintivo iba dentro de la columna del código, que mide lo que el código, y pisaba la pregunta.
+  it("el distintivo recodificada va fuera de la columna del código", () => {
+    const lista = leer("./ListaDePreguntas.tsx");
+    const codigo = lista.match(/<code className="tablas-pregunta-codigo">[\s\S]*?<\/code>/)?.[0];
+    expect(codigo).toBe('<code className="tablas-pregunta-codigo">{p.codigo}</code>');
+    expect(reglas(tablas, ".tablas-pregunta > .tablas-recodificada")).toMatch(/grid-column\s*:\s*2/);
+  });
+
   it("a lo angosto, ajustes y archivo van uno debajo del otro: sin columna vacía junto a los ajustes", () => {
     const lateral = reglas(tablas, ".tablas-lateral");
     expect(lateral).not.toMatch(/grid-template-columns/);
