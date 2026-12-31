@@ -138,7 +138,7 @@ describe("rótulos", () => {
     expect(datos.map((d) => d.clave)).toEqual(["formulario", "revision", "fuente", "importado"]);
     expect(datos[1].valor).toBe("revisión 3");
     expect(datos[2].valor).toBe("Archivo .sav");
-    expect(datos[3].valor).toContain("2026");
+    expect(datos[3].valor).toMatch(/^12 oct, \d\d:04$/);
   });
 });
 

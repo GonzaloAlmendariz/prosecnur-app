@@ -15,6 +15,7 @@ import {
   type PerfilDeKobo,
   type PlataformaDelEnlace,
 } from "../../../../api/mailContactos";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
@@ -24,11 +25,13 @@ import { opcionesDeFormularios } from "./modeloEnlaceKobo";
 import { textoDelResultado } from "./modeloContactos";
 import { useContactosStore } from "./store";
 import { useRevisionDelFormularioKobo } from "./useRevisionDelFormularioKobo";
+import { useAbrirConfiguracion } from "../../../home/useAbrirConfiguracion";
 import { ConectarKobo } from "../ruta/ConectarKobo";
 import { RecorridoDelCodigo } from "./RecorridoDelCodigo";
 
 type Props = {
-  efectivos: number;
+  /** `null` mientras se lee la lista. */
+  efectivos: number | null;
   conEnlace: number;
   onGenerar: () => void;
 };
@@ -50,7 +53,7 @@ function useFormulariosDeKobo(activo: boolean, vuelta: number): FormulariosDeKob
     apiMailContactosFormulariosKobo()
       .then((perfiles) => { if (vigente) setFormularios({ estado: "listo", perfiles }); })
       .catch((causa: unknown) => {
-        if (vigente) setFormularios({ estado: "error", mensaje: causa instanceof Error && causa.message ? causa.message : "No se pudieron leer los formularios de Kobo." });
+        if (vigente) setFormularios({ estado: "error", mensaje: mensajeDeError(causa, "No se pudieron leer los formularios de Kobo.") });
       });
     return () => { vigente = false; };
   }, [activo, vuelta]);
@@ -66,7 +69,8 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
   // Un código real de la página de la lista, para que el recorrido muestre uno de verdad.
   const ejemplo = useContactosStore((s) => s.lista?.rows.find((f) => f.codigo)?.codigo ?? null);
   const kobo = enlace.plataforma === "kobo";
-  // Conectar Kobo aquí mismo (antes remitía a Configuración › Conexiones) vuelve a leer los formularios.
+  const abrirConfiguracion = useAbrirConfiguracion();
+  // Conectar Kobo aquí mismo (antes remitía a Ajustes, Cuentas conectadas) vuelve a leer los formularios.
   const [vuelta, setVuelta] = useState(0);
   const formularios = useFormulariosDeKobo(kobo, vuelta);
   const sinCuentaDeKobo = formularios?.estado === "listo" && !formularios.perfiles.some((p) => p.connected);
@@ -153,7 +157,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
               onChange={(event) => setVariable(event.target.value)}
             />
           </label>
-          <PulsoButton type="submit" variant="primary" size="sm" disabled={enlace.generando || sinEfectivos}>
+          <PulsoButton type="submit" variant={efectivos && conEnlace >= efectivos ? "secondary" : "primary"} size="sm" disabled={enlace.generando || !efectivos}>
             {enlace.generando ? <Loader2 size={14} className="pulso-spin" aria-hidden /> : null}
             {enlace.generando ? "Generando" : "Generar enlaces"}
           </PulsoButton>
@@ -178,7 +182,10 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
                 : 'Se llama igual que la variable de la encuesta de SurveyMonkey que guarda el código ("t" si no se cambió).'}
           </p>
         )}
-        {kobo && opciones?.aviso && !sinCuentaDeKobo ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
+        {kobo && opciones?.aviso && !sinCuentaDeKobo ? <p className="rec-contactos-aviso" role="status">
+          {opciones.aviso}
+          {opciones.sinRespuesta ? <>{" "}<PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>Abrir Cuentas conectadas</PulsoButton></> : null}
+        </p> : null}
         {kobo && formularios?.estado === "error" ? <p className="rec-contactos-error" role="alert">{formularios.mensaje}</p> : null}
       </form>
       {kobo && sinCuentaDeKobo ? (
@@ -201,7 +208,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
         <p className="rec-contactos-aviso" role="status">{enlace.resultado.aviso}</p>
       ) : null}
       {enlace.error || enlace.resultado ? null : sinEfectivos ? (
-        <p className="rec-contactos-enlace-estado">Sin contactos efectivos no hay a quién darle enlace.</p>
+        <p className="rec-contactos-enlace-estado">Ningún contacto tiene un correo válido.</p>
       ) : conEnlace > 0 ? (
         <p className="rec-contactos-enlace-estado" role="status">
           {formatoConteoDe(conEnlace, "contacto ya tiene", "contactos ya tienen")} su enlace. Generar de nuevo los conserva.

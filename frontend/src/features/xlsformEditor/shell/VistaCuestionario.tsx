@@ -95,7 +95,7 @@ function TextoDeNota({ nodo }: { nodo: BuilderNode }) {
   return (
     <>
       <Markdown como="p" texto={ejemplo ? original : nodo.label || nodo.name} />
-      {ejemplo ? <p className="pulso-xf-cue-ejemplo">Ejemplo: los niveles se sortean en cada entrevista.</p> : null}
+      {ejemplo ? <p className="pulso-xf-cue-ejemplo">Ejemplo: los niveles se asignan al azar en cada entrevista.</p> : null}
     </>
   );
 }

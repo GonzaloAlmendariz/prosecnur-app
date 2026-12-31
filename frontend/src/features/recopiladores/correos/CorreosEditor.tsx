@@ -138,9 +138,11 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
   accionesRef.current = acciones;
   useEffect(() => {
     useListaDelCorreo.getState().setAcciones({
-      importar: (file) => accionesRef.current.importar(file),
+      importar: (file, hoja) => accionesRef.current.importar(file, hoja),
+      usarRonda: () => accionesRef.current.usarRonda(),
       mapear: (mapping) => accionesRef.current.mapear(mapping),
       olvidar: () => accionesRef.current.olvidar(),
+      releer: () => accionesRef.current.releer(),
     });
     return () => useListaDelCorreo.getState().setAcciones(null);
   }, []);
@@ -397,8 +399,11 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
     if (!destino || !template) return;
     if (destino.objetivo === SOBRE && (destino.prop === "subject" || destino.prop === "preheader")) {
       const prop = destino.prop;
-      const { valor, cursor } = insertarToken(template[prop], destino.cursor, key);
-      st.editar((t) => ({ ...t, [prop]: valor }));
+      // El campo muestra el texto propio del envío si lo tiene: el dato entra en el que se ve.
+      const propio = envio[prop]?.trim() ? envio[prop] : null;
+      const { valor, cursor } = insertarToken(propio ?? template[prop], destino.cursor, key);
+      if (propio) st.editarEnvios((lista) => editarEnvio(lista, envio.send_id, { [prop]: valor }));
+      else st.editar((t) => ({ ...t, [prop]: valor }));
       st.setDestino({ ...destino, cursor });
       return;
     }
@@ -742,8 +747,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
           onSiguientePersona={st.siguientePersona}
           asunto={asuntoDelEnvio(envio, template)}
           onIrAlAsunto={() => { if (envio.subject?.trim()) irAPestana("envios"); else seleccionar(SOBRE); }}
-          estadoGuardado={st.builtin ? "Plantilla de fábrica" : "Guardado"}
-          guardando={st.ocupado === "guardando"}
+          deFabrica={st.builtin}
           porGuardar={porGuardar}
           puedeGuardar={porGuardar && !ocupado}
           autoguardadoFallido={acciones.autoguardadoFallido}
@@ -829,6 +833,7 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                 destinatarios={st.destinatarios}
                 onIrAPersonas={() => irAPestana("destinatarios")}
                 coloresDeLaMarca={coloresDeLaMarca}
+                propioDelEnvio={{ envio, onEditar: (cambio) => st.editarEnvios((lista) => editarEnvio(lista, envio.send_id, cambio)) }}
               />
             ) : null}
             {pestana === "identidad" ? (
@@ -896,6 +901,8 @@ export function CorreosEditor({ onCargando, onStateRefresh, campanasAcc, cabecer
                 cargando={st.revisionCargando}
                 onIrAlBloque={irAlBloque}
                 template={template}
+                onEditar={editar}
+                onRevisar={() => { void acciones.revisar(st.borrador); }}
                 resaltar={zonaDeRevision}
                 onResaltado={() => setZonaDeRevision(null)}
               />

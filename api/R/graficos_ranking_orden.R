@@ -114,19 +114,46 @@
   out
 }
 
+#' Opciones que marcó cada persona en una pregunta de opción múltiple
+#'
+#' Se leen de la columna madre y, en las filas donde no trae nada, de las columnas por opción (`pX.<código>` o
+#' `pX/<código>`, con 1 en quien la marcó). La base de Gráficos y del tablero solo trae estas últimas: `reporte_data.R`
+#' quita la madre al separar sus opciones.
+#' @return Matriz lógica n x k (`TRUE` = la marcó).
+#' @keywords internal
+.ranking_marcas <- function(data, var, codigos, etiquetas = codigos) {
+  out <- matrix(FALSE, nrow = nrow(data), ncol = length(codigos), dimnames = list(NULL, codigos))
+  if (var %in% names(data)) {
+    out[] <- !is.na(.ranking_posiciones_de_texto(as.character(data[[var]]), codigos, etiquetas))
+  }
+  vacias <- rowSums(out) == 0L
+  for (cod in codigos) {
+    col <- intersect(paste0(var, c(".", "/"), cod), names(data))
+    if (length(col)) out[vacias, cod] <- .dn_is_selected_dummy(data[[col[1]]])[vacias]
+  }
+  out
+}
+
 #' Matriz de posiciones de una pregunta de orden con tabla de lugares (`xlsform_orden_tabla.R`)
 #'
-#' La pregunta madre es de opción múltiple: su columna guarda lo marcado en el orden de la lista (Kobo escribe los
-#' códigos de menor a mayor), no el orden de la persona. El orden está en `pX_l<código>`, el lugar que la persona le
-#' dio a cada opción marcada. Esa tabla solo aparece si marcó más de una; con una sola marcada, esa es la primera.
+#' La pregunta madre es de opción múltiple: lo marcado se guarda en el orden de la lista (Kobo escribe los códigos de
+#' menor a mayor), no en el orden de la persona. El orden está en `pX_l<código>`, el lugar que la persona le dio a cada
+#' opción marcada. Esa tabla solo aparece si marcó más de una; con una sola marcada, esa es la primera
+#' (`.ranking_marcas`). A quien siga sin lugar se le leen sus puestos (`pX_1ra`), si la base los trae.
 #' @return Matriz n x k o `NULL` si la base no trae las columnas `pX_l<código>`.
 #' @keywords internal
 .ranking_posiciones_de_lugares <- function(data, var, codigos, etiquetas = codigos) {
   pos <- .ranking_posiciones_de_columnas(data, var, codigos, formas = "_l")
-  if (is.null(pos) || !var %in% names(data)) return(pos)
-  marcas <- .ranking_posiciones_de_texto(as.character(data[[var]]), codigos, etiquetas)
-  sola <- rowSums(!is.na(pos)) == 0L & rowSums(!is.na(marcas)) == 1L
-  if (any(sola)) pos[sola, ] <- ifelse(is.na(marcas[sola, , drop = FALSE]), NA_integer_, 1L)
+  if (is.null(pos)) return(NULL)
+  sin_lugar <- function() rowSums(!is.na(pos)) == 0L
+  marcas <- .ranking_marcas(data, var, codigos, etiquetas)
+  sola <- sin_lugar() & rowSums(marcas) == 1L
+  pos[sola, ][marcas[sola, ]] <- 1L
+  puestos <- .ranking_posiciones_de_puestos(data, var, codigos, etiquetas)
+  if (!is.null(puestos)) {
+    faltan <- sin_lugar()
+    pos[faltan, ] <- puestos[faltan, ]
+  }
   pos
 }
 

@@ -227,7 +227,7 @@ monitoreo_actor_roster_conflict <- function(sources = list(), incoming = list(),
     return(list(
       code = "E_MONITOREO_ACTOR_UNIVERSO_DUPLICADO",
       message = sprintf(
-        "%s ya tiene una base de universo. Cada actor se mide contra un solo padron: edita el existente o cambia el actor de esta fuente.",
+        "%s ya tiene una base de universo. Cada actor se mide contra un solo padrón: edita el existente o cambia el actor de esta fuente.",
         actor
       )
     ))

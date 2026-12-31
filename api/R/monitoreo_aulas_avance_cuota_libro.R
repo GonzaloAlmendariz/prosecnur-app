@@ -56,6 +56,26 @@ monitoreo_aulas_avance_cuota_del_plan <- function(plan = list(), responses = NUL
   if (!identical(.monitoreo_scalar(monitoreo_aulas_eje(cfg)[["atribucion"]], "aula"), "persona")) {
     return(NULL)
   }
+  .macl_bloque(plan, responses, cfg, padron)
+}
+
+#' El mismo bloque para un estudio SIN cuotas del diseño, o `NULL` si las tiene.
+#'
+#' Es lo que Resumen mide en ese estudio, contra la meta del plan. La hoja
+#' "Avance de campo" lo usa para decir la misma meta y el mismo faltante; no
+#' alimenta la tabla por facultad, que sin cuotas del diseño no se escribe.
+#'
+#' @inheritParams monitoreo_aulas_avance_cuota_del_plan
+#' @keywords internal
+monitoreo_aulas_avance_sin_diseno <- function(plan = list(), responses = NULL,
+                                              cfg = list(), cuotas = NULL, padron = NULL) {
+  if (length((cuotas %||% list())$facultades) || !is.data.frame(responses) || !nrow(responses)) {
+    return(NULL)
+  }
+  tryCatch(.macl_bloque(plan, responses, cfg, padron), error = function(e) NULL)
+}
+
+.macl_bloque <- function(plan, responses, cfg, padron) {
   cfg <- monitoreo_aulas_normalize_config(cfg)
   plan_df <- .monitoreo_aulas_df(monitoreo_aulas_normalize_plan(plan %||% list()), "plan")
   if (!is.data.frame(plan_df) || !nrow(plan_df)) return(NULL)

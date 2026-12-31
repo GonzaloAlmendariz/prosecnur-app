@@ -332,13 +332,12 @@
 # (`fueraDeRecetario` en frontend/src/features/graficos/laminas/guias/modeloGuias.ts compara pt_min y pt_max contra él).
 # Se resuelve por el nombre que el motor da a la pieza (`.lam_txt(..., nombre = )`) y el grupo `prosecnur:*` que la
 # contiene, porque el rol no basta: un «cifra» de la escala va a `cifra` (14) y uno de la categórica a 16 o al cuerpo
-# variable del rótulo; un `box:cifra` de la escala va a 14 en filas y a 28 en la lámina de una sola afirmación.
+# variable del rótulo.
 #
 # Regla de la tabla: una entrada existe sólo si TODAS las llamadas del motor que escriben ese nombre en esos grupos usan
 # el mismo token `.std_pt(...)` (auditado por grep sobre api/R/lamina_*.R, 2026-10-11). Si no hay token o hay variantes
 # deliberadas del recetario, no hay entrada y sale `NA` (la API escribe `null`, el visor no compara):
-#   - `pregunta` (escala): 20 pt literal en la afirmación sola, 13 (`pregunta`) en filas con Total.
-#   - `box:cifra`/`box2:cifra` en la escala: 28 literal en la afirmación sola (lámina 97), 14 (`cifra`) en el resto.
+#   - `pregunta` (escala): 20 pt literal en la afirmación sola, 14 (`enunciado`) en filas con Total.
 #   - `Subtitulo lamina`: 12.5 literal, sin token.
 #   - `cifra` en `prosecnur:grafico:categorica`/`mixta`: 16 literal o el cuerpo variable del rótulo (11/12).
 #   - `leyenda:texto` del mapa: 11 literal; la leyenda de la ruta anterior (`prosecnur:leyenda:texto:k`) encoge
@@ -364,19 +363,21 @@
     e(c("Base lamina", "Folio lamina"), "base", grupos = "prosecnur:pie"),
     # narrativa (lamina_piezas.R `.lam_narrativa`, 15 = `narrativa`)
     e("narrativa:texto", "narrativa", grupos = "prosecnur:narrativa"),
-    # bloque de escala (lamina_escala.R `.lam_bloque_escala`, `.lam_etiqueta_box`; multilista con `solo = FALSE`)
-    e("premisa", "pregunta", grupos = .PF_G_ESCALA),
+    # bloque de escala (`.lam_escala_dibujar_bloque`, `.lam_etiqueta_box`; multilista con `solo = FALSE`)
+    e("premisa", "enunciado", grupos = c(.PF_G_ESCALA, "prosecnur:grafico:filtro_sub")),
     e(c("premisa:n", "respuestas", "box:casos", "box2:casos"), "n", grupos = .PF_G_ESCALA),
     e("actor", "actor", grupos = .PF_G_ESCALA),
     e(c("box:rotulo", "box2:rotulo"), "rotulo_top_two_box", grupos = c(.PF_G_ESCALA, "prosecnur:grafico:paneles")),
-    e(c("box:cifra", "box2:cifra"), "cifra", grupos = c("prosecnur:grafico:multilista", "prosecnur:grafico:paneles")),
+    e(c("box:cifra", "box2:cifra"), "cifra", grupos = .PF_G_BARRA),   # mide lo que las cifras de la barra (Gonzalo, 2026-12-23)
     # barra apilada (lamina_escala.R `.lam_barra_apilada`): dentro a `cifra`, encima con guía a `cifra_fuera`
     e("cifra", "cifra", grupos = .PF_G_BARRA),
     e("cifra_fuera", "cifra_fuera", grupos = .PF_G_BARRA),
-    # leyenda nativa (`.lam_leyenda`, `.lam_leyenda_panel`: 12 = `leyenda`); el mapa escribe 11 literal
+    # leyenda nativa: 14 (`leyenda_escala`) en la lámina de escala y 12 (`leyenda`) en paneles, categóricas y radar; el
+    # mapa escribe 11 literal
+    e("leyenda:texto", "leyenda_escala", grupos = c(.PF_G_ESCALA, "prosecnur:grafico:filtro_sub")),
     e("leyenda:texto", "leyenda", grupo_patron = "^prosecnur:(?!grafico:mapa)"),
     # multilista (lamina_multilista.R)
-    e("bloque:titulo", "pregunta", grupos = "prosecnur:grafico:multilista"),
+    e("bloque:titulo", "enunciado", grupos = "prosecnur:grafico:multilista"),
     e("bloque:subtitulo", "leyenda", grupos = "prosecnur:grafico:multilista"),
     # categórica y paneles
     e("n", "n", grupos = "prosecnur:grafico:categorica"),

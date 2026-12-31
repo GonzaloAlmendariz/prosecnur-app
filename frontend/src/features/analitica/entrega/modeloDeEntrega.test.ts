@@ -6,6 +6,7 @@ import {
   cifrasDeEntrega,
   entregablesDelEstudio,
   estadoDeEntregable,
+  estadoDelFormato,
   notaDeArchivo,
   gruposDeEntrega,
   rotuloDeEstado,
@@ -45,6 +46,15 @@ describe("entregables de Analítica › Entrega", () => {
     // El libro tiene indicador: apagado manda aunque haya un archivo viejo.
     expect(estadoDeEntregable("libro", s)).toBe("por-generar");
     expect(notaDeArchivo("libro", s)).toBeNull();
+  });
+
+  it("la base final dice por formato lo que ya está junto al proyecto, como su fila de la lista", () => {
+    const sav = { archivo: "DEMO_Datos_09_12_26.sav", fecha: "2026-12-09T15:00:00Z" };
+    const s = sesion({ entregables_en_carpeta: { "base-final": sav, "base-final.sav": sav } });
+    expect(estadoDeEntregable("base-final", s)).toBe("generado");
+    expect(estadoDelFormato("sav", s)).toBe("generado");
+    expect(estadoDelFormato("csv", s)).toBeNull();
+    expect(estadoDelFormato("sav", null)).toBeNull();
   });
 
   it("cuentan sobre la lista visible: generados, por generar y sin estado suman el total", () => {

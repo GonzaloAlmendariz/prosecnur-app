@@ -13,21 +13,27 @@
 
 type PendingFlusher = () => Promise<unknown>;
 
-const flushers = new Set<PendingFlusher>();
+type Registro = { flusher: PendingFlusher; area: string };
+const flushers = new Set<Registro>();
 
-/** Registra un flusher y devuelve la función para des-registrarlo. */
-export function registerPendingFlush(flusher: PendingFlusher): () => void {
-  flushers.add(flusher);
+/** Registra un flusher y devuelve la función para des-registrarlo. `area` es
+ *  el módulo que se nombra si su envío falla. */
+export function registerPendingFlush(flusher: PendingFlusher, area = ""): () => void {
+  const registro = { flusher, area };
+  flushers.add(registro);
   return () => {
-    flushers.delete(flusher);
+    flushers.delete(registro);
   };
 }
 
 /** Espera todos los flushes registrados. Nunca rechaza: un flusher caído no
- *  debe bloquear el guardado del proyecto (el backend serializa lo que sí
- *  llegó, igual que hoy — solo que sin la ventana del debounce). */
-export async function flushPendingSyncs(): Promise<void> {
-  await Promise.allSettled(Array.from(flushers, (flusher) => flusher()));
+ *  debe bloquear el guardado del proyecto. Devuelve las áreas cuyo envío
+ *  falló, para decir qué quedó fuera del archivo. */
+export async function flushPendingSyncs(): Promise<string[]> {
+  const registros = [...flushers];
+  const resultados = await Promise.allSettled(registros.map((r) => r.flusher()));
+  const fallidas = registros.filter((r, i) => r.area && resultados[i].status === "rejected").map((r) => r.area);
+  return [...new Set(fallidas)];
 }
 
 /** Solo para tests: vacía el registro. */

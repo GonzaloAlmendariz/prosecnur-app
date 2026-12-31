@@ -42,6 +42,20 @@ export function porHacer(
   filas: readonly FilaDeBase[],
 ): TareaPorHacer[] {
   const tareas: TareaPorHacer[] = [];
+  // Una base cuya codificación quedó atrás va primero: el informe saldría con los códigos anteriores.
+  for (const fila of filas) {
+    const fase = fila.fases?.find((f) => f.fase === "codificacion");
+    if (!fase?.desactualizada || sigue.paso.seccion === "codificacion") continue;
+    tareas.push({
+      clave: `codificacion:${fila.nombre}`,
+      titulo: "Volver a aplicar la codificación",
+      detalle: filas.length > 1 ? `${fila.etiqueta}: ${fase.causa ?? "quedó desactualizada"}` : fase.causa,
+      to: `${RUTA_DE_SECCION.codificacion}?pestana=adaptar`,
+      destino: NOMBRE_DE_SECCION.codificacion,
+      bloqueada: false,
+      base: fila.nombre,
+    });
+  }
   if (!sigue.completo) {
     tareas.push({
       clave: `paso:${sigue.paso.seccion}`,

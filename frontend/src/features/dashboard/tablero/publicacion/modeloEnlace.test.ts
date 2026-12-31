@@ -77,10 +77,10 @@ describe("etapas con enlace público", () => {
 describe("tabla de fallos de la publicación con enlace", () => {
   const filas: [string | null, string, string, string | null][] = [
     ["E_TABLERO_PAQUETE_PII", "", "Un texto del tablero parece un dato personal (un correo, un teléfono o un documento de identidad). Revisa los títulos, rótulos y notas antes de publicar.", "Volver a la revisión"],
-    ["E_CLOUDFLARE_SIN_CREDENCIAL", "", "Falta conectar Cloudflare en Configuración, Conexiones.", "Abrir Conexiones"],
-    ["E_CLOUDFLARE_TOKEN", "", "Cloudflare rechazó el token: revisa que siga activo y que tenga el permiso Workers Scripts: Edit sobre la cuenta.", "Abrir Conexiones"],
-    ["E_CLOUDFLARE_CUENTA", "", "El identificador de cuenta no corresponde a una cuenta que este token pueda usar.", "Abrir Conexiones"],
-    ["E_CLOUDFLARE_SIN_SUBDOMINIO", "", "La cuenta de Cloudflare todavía no tiene subdominio: elígelo en Workers y Pages antes de publicar.", "Abrir Conexiones"],
+    ["E_CLOUDFLARE_SIN_CREDENCIAL", "", "Falta conectar Cloudflare en Ajustes, Cuentas conectadas.", "Abrir Cuentas conectadas"],
+    ["E_CLOUDFLARE_TOKEN", "", "Cloudflare rechazó el token: revisa que siga activo y que tenga el permiso Workers Scripts: Edit sobre la cuenta.", "Abrir Cuentas conectadas"],
+    ["E_CLOUDFLARE_CUENTA", "", "El identificador de cuenta no corresponde a una cuenta que este token pueda usar.", "Abrir Cuentas conectadas"],
+    ["E_CLOUDFLARE_SIN_SUBDOMINIO", "", "La cuenta de Cloudflare todavía no tiene subdominio: elígelo en Workers y Pages antes de publicar.", "Abrir Cuentas conectadas"],
     ["E_CLOUDFLARE_NOMBRE_OCUPADO", "Ya hay un Worker llamado \"x-k3f9qa\" en la cuenta y no es de este tablero: pide otro nombre.", "Ya hay un Worker llamado \"x-k3f9qa\" en la cuenta y no es de este tablero: pide otro nombre.", "Corregir el nombre"],
     ["E_CLOUDFLARE_SUBIDA", "", "No se pudo subir el tablero; el enlace anterior sigue igual.", "Reintentar"],
     ["E_CLOUDFLARE_ACTIVACION", "", "El tablero se subió pero el enlace no quedó activo.", "Reintentar activación"],

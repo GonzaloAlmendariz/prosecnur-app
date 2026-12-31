@@ -51,7 +51,7 @@
 
   tipo <- tipo_pregunta_spss(var, survey, sm_vars_force)
   if (tipo != "sm" && length(subvars)) tipo <- "sm"
-  if (tipo != "sm" && .looks_like_select_multiple_main(data, var, orders_list)) tipo <- "sm"
+  if (tipo == "so_or_open" && .looks_like_select_multiple_main(data, var, orders_list)) tipo <- "sm"
 
   if (identical(tipo, "sm") && has_main && (is.character(data[[var]]) || is.factor(data[[var]]))) {
     tokens <- lapply(split_sm_tokens(as.character(data[[var]])), function(t) unique(trimws(t[nzchar(trimws(t))])))
@@ -99,6 +99,7 @@
   ind$Y <- cbind(ind$Y, y)
   colnames(ind$Y)[ncol(ind$Y)] <- nombre
   ind$codigos[[nombre]] <- unlist(ind$codigos[cols], use.names = FALSE)
+  ind$derivadas[[nombre]] <- cols   # la cifra que se escribe suma lo rotulado de cada una (graficos_corte_rotulado.R)
   ind
 }
 

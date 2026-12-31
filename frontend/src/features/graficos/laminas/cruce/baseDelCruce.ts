@@ -70,8 +70,8 @@ export function cruceEnOtraBase(args: Readonly<Record<string, unknown>>, variabl
 /** El texto del aviso, igual en la tarjeta y en Avisos. */
 export function textoCruceEnOtraBase(c: CruceEnOtraBase): string {
   return c.existeEnBasePregunta
-    ? `"Partir por una variable" está escrito con la base ${c.baseCruce}; la lámina lo lee en ${c.basePregunta}, la base de la pregunta.`
-    : `"Partir por una variable" es de la base ${c.baseCruce} y no existe en ${c.basePregunta}, la base de la pregunta. Para partir el gráfico hace falta una pregunta de ${c.basePregunta}.`;
+    ? `La variable de grupo está escrita con la base ${c.baseCruce}; la lámina la lee en ${c.basePregunta}, la base de la pregunta.`
+    : `La variable de grupo es de la base ${c.baseCruce} y no existe en ${c.basePregunta}, la base de la pregunta. Para dividir el gráfico hace falta una pregunta de ${c.basePregunta}.`;
 }
 
 /** «Fijar base»: el patch que reescribe el prefijo del cruce a la base de la pregunta (lista si era lista). */

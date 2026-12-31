@@ -280,3 +280,13 @@
   if (nzchar(rotulo)) rotulo else grupo
 }
 
+#' Retira la codificación aplicada sobre las tablas de la cascada de `madre`, antes de volver a podarlas.
+#' @noRd
+.limpieza_cascada_retirar_codificacion <- function(sid, madre) {
+  bases <- session_get(sid)$estudio$bases
+  for (tabla in names(bases)) {
+    lin <- bases[[tabla]]$limpieza %||% list()
+    if (isTRUE(lin$enabled) && identical(.ltd_chr(lin$cascada_de), madre)) .limpieza_retirar_codificacion(sid, tabla)
+  }
+  invisible(NULL)
+}

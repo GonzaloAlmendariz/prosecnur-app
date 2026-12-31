@@ -188,7 +188,7 @@
   comun_de <- .word_rotulo_comun_por_capitulo(render_meta)
   op_eje <- options(prosecnur.word_rotulo_comun = NULL)
   on.exit(options(op_eje), add = TRUE)
-  saltar <- integer(0)
+  saltar <- integer(0); sin_titulo <- integer(0)
   for (i in seq_along(render_meta)) {
     if (i %in% saltar) next
     e <- render_meta[[i]]; kind <- e$kind %||% "chart"
@@ -272,6 +272,10 @@
     if (identical(e$etype, "ggplot_raw") && !nzchar(.word_txt1(e$title)) && is.null(attr(p, "pulso_espec"))) {
       avisar("Un dibujo sin título de la lámina ", i, " (íconos de identidad del PPT) no entra al Word como figura."); next }
     if (!inherits(p, "ggplot")) { avisar("El gráfico «", e$title %||% i, "» no tiene dibujo para el Word y se omite."); next }
+    # Una cobertura de un solo público sin padrón es una cifra: va como texto (reporte_word_figura_nombre.R).
+    cifra_suelta <- .word_cobertura_en_texto(p)
+    if (!is.null(cifra_suelta)) { doc <- .word_cuerpo(doc, trimws(paste(cifra_suelta, nota_fig %||% ""))); next }
+    if (!nzchar(.word_rotulo_titulo(titulo_fig))) sin_titulo <- c(sin_titulo, figura)
     pie_fuente <- if (!isTRUE(e$base_multi_source)) fuente
     # W5: la tabla de frecuencias de una pregunta de opciones, junto al gráfico o en su lugar.
     frec <- if (!identical(op$tablas_frecuencias %||% "no", "no")) .word_frecuencias_df(attr(p, "pulso_espec")) else NULL
@@ -302,6 +306,8 @@
       tabla <- tabla + 1L
     }
   }
+  aviso_titulos <- .word_aviso_sin_titulo(sin_titulo)
+  if (!is.null(aviso_titulos)) avisar(aviso_titulos)
   doc <- poner_como_leer(doc)      # un plan sin secciones igual lleva «Cómo leer» si tiene escalas
   for (m in .word_avisos_ponderacion(op$ponderacion, render_meta, como_leer = usa_como_leer)) avisar(m)   # D-b/D-c
   doc <- cerrar(doc)

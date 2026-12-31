@@ -11,6 +11,7 @@
 // La lógica vive en `armonizacionModel`; aquí sólo hay render y eventos.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { GlidingRadioGroup } from "../../components/GlidingRadioGroup";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useInRouterContext, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -90,6 +91,7 @@ import {
 } from "./armonizacionCodigosModel";
 import "./ArmonizacionFilaEditor.css";
 import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { AvisoMalUbicados } from "./AvisoMalUbicados";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { LoadingBlock, ErrorBlock } from "../../components/States";
@@ -739,6 +741,8 @@ function EscalaComun({
 
 // ---- Mapa de una base -----------------------------------------------------------
 
+const COMPARABLE = [{ valor: true, rotulo: "Comparable" }, { valor: false, rotulo: "No comparable" }] as const;
+
 function MapaDeBase({
   anclaId,
   base,
@@ -782,7 +786,6 @@ function MapaDeBase({
   const opciones = codigos
     .filter((c) => c.etiqueta)
     .map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta ?? c.codigo }));
-  const nombreGrupo = `pulso-armon-comparable-${base}`;
 
   return (
     <section
@@ -794,26 +797,16 @@ function MapaDeBase({
         <h3 id={anclaId} tabIndex={-1}>
           {base} <small>{rotulo}</small>
         </h3>
-        <div className="pulso-armon-comparable" role="radiogroup" aria-label={`¿${base} es comparable?`}>
-          <label>
-            <input
-              type="radio"
-              name={nombreGrupo}
-              checked={comparable === true}
-              onChange={() => despachar({ tipo: "comparable", base, valor: true })}
-            />
-            Comparable
-          </label>
-          <label>
-            <input
-              type="radio"
-              name={nombreGrupo}
-              checked={comparable === false}
-              onChange={() => despachar({ tipo: "comparable", base, valor: false })}
-            />
-            No comparable
-          </label>
-        </div>
+        <GlidingRadioGroup<(typeof COMPARABLE)[number], boolean | "">
+          value={comparable ?? ""}
+          options={COMPARABLE}
+          getOptionValue={(o) => o.valor}
+          onValueChange={(valor) => { if (valor !== "") despachar({ tipo: "comparable", base, valor }); }}
+          className="pulso-segmentado is-compacto"
+          aria-label={`¿${base} es comparable?`}
+        >
+          {(o) => o.rotulo}
+        </GlidingRadioGroup>
       </div>
 
       <label className="pulso-armon-nota-campo">
@@ -937,15 +930,12 @@ function MapaDeBase({
                       ].filter(Boolean).join(" ") || undefined}
                     >
                       <td className="pulso-armon-marca">
-                        <input
-                          type="checkbox"
+                        <PulsoSwitch
+                          size="sm"
                           checked={marcados.has(f.codigo)}
                           disabled={escala.length === 0}
-                          aria-label={`Marcar el código ${f.codigo} de ${base}`}
-                          onChange={(e) => {
-                            const marcado = e.currentTarget.checked;
-                            setMarcados((m) => alternarMarca(m, f.codigo, marcado));
-                          }}
+                          ariaLabel={`Marcar el código ${f.codigo} de ${base}`}
+                          onCheckedChange={(marcado) => setMarcados((m) => alternarMarca(m, f.codigo, marcado))}
                         />
                       </td>
                       <td className="pulso-armon-codigo">{f.codigo}</td>

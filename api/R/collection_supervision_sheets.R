@@ -161,8 +161,10 @@ collection_supervision_documentos <- function(s) {
     caso <- lote$casos[[i]]
     fila <- i + 1L
     supervisor <- vapply(cb$fijas, function(f) .mtf_txt(fijos[[f]]), "")
-    # El apóstrofo deja la llave y la fecha como texto: USER_ENTERED se comería el cero de "00123".
-    c(paste0("'", caso$llave), paste0("'", caso$responsable), paste0("'", caso$fecha_llamada),
+    # El apóstrofo deja la llave y la fecha como texto: USER_ENTERED se comería el cero de "00123". El correlativo del
+    # libro es un número en el barrido y un texto no lo encontraría.
+    numero <- identical(cb$llave, .MBP_COD_PULSO) && grepl("^[1-9][0-9]*$", caso$llave)
+    c(if (numero) caso$llave else paste0("'", caso$llave), paste0("'", caso$responsable), paste0("'", caso$fecha_llamada),
       vapply(cb$barrido, function(b) {
         l <- letra(b)
         if (is.na(l)) "" else .mss_formula(url_b, openxlsx::int2col(k_llave), l, fila, sep, hoja_barrido)

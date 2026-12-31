@@ -185,6 +185,10 @@ collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asign
   ids <- vapply(.mta_unidades(envio), `[[`, "", "unit_id")
   filas <- if (is.data.frame(asignacion)) lapply(seq_len(nrow(asignacion)), function(i) as.list(asignacion[i, , drop = FALSE])) else Filter(is.list, asignacion %||% list())
   limpias <- list(); malas <- list()
+  # Quien salió de la lista de Monitoreo conserva lo que ya tenía guardado hasta que se le pase a otra persona: si el
+  # guardado lo rechazara, una sola UMP suya impediría cambiar cualquier otra.
+  par <- function(id, codigo) paste(id, codigo, sep = "\r")
+  ya_guardadas <- if (propia) vapply(g$asignacion, function(a) par(a$id_manzana, a$codigo), "") else character(0)
   por_cuotas <- identical(envio$kind, "cuotas")
   # Etapa 9: un PUT que sólo trae supervisores conserva la asignación guardada tal cual.
   solo_supervisores <- is.null(asignacion) && !is.null(supervisores)
@@ -195,13 +199,13 @@ collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asign
     if (!nzchar(crudo)) next  # vacío = sin asignar
     codigo <- .monitoreo_territorial_clean_code(crudo, eq$code_format)
     if (!id %in% ids) { malas[[length(malas) + 1L]] <- list(id_manzana = id, motivo = "no está en la muestra enviada"); next }
-    if (!codigo %in% codigos) { malas[[length(malas) + 1L]] <- list(id_manzana = id, codigo = crudo, motivo = "no está en el equipo de Monitoreo"); next }
+    if (!codigo %in% codigos && !par(id, codigo) %in% ya_guardadas) { malas[[length(malas) + 1L]] <- list(id_manzana = id, codigo = crudo, motivo = "no está en el equipo de Monitoreo"); next }
     if (por_cuotas) {
       # Varias personas por zona: una fila por persona, con su parte si la declara.
       fila <- list(id_manzana = id, codigo = codigo)
       parte <- .mtaz_parte(a[["parte"]])
       if (!is.na(parte)) fila$parte <- parte
-      limpias[[paste(id, codigo, sep = "\r")]] <- fila
+      limpias[[par(id, codigo)]] <- fila
     } else {
       limpias[[id]] <- list(id_manzana = id, codigo = codigo)
     }

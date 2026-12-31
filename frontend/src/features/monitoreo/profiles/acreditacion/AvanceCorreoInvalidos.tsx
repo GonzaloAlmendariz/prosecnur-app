@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import type { MonitoreoMailchimpEnvio, MonitoreoMailchimpInvalidos } from "../../../../api/monitoreoMailchimp";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -77,7 +78,7 @@ export function AvanceCorreoInvalidos({
               <thead>
                 <tr>
                   <th scope="col">Código personal</th>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   <th scope="col">Motivo</th>
                   <th scope="col">Envío</th>
                   <th scope="col">Fecha</th>

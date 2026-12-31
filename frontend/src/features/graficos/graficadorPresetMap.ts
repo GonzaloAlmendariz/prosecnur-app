@@ -44,6 +44,15 @@ const MAP: Record<string, string | null> = {
   p_barras_indicadores:         null,
   p_tabla_indicadores:          null,
   p_cuadrantes_indicadores:     null,
+  // Gráficos por público y por opción: el registro declara preset_key "" (tamaños de lamina_nuevos_piezas.R).
+  p_opciones_publico:           null,
+  p_opciones_tipo:              null,
+  p_tipos_respuesta:            null,
+  p_opcion_frecuencia:          null,
+  p_puestos:                    null,
+  p_diferencias_total:          null,
+  p_opciones_juntas:            null,
+  p_casos_publico:              null,
 };
 
 export function graficadorToPresetType(

@@ -40,46 +40,6 @@
   .std_paleta_nominal(k)
 }
 
-#' Lámina de una torta con leyenda de cifras (lámina 69, recetario_m3a.R:20-31)
-#'
-#' El disco a la izquierda con la cifra dentro de cada porción (blanca sobre la primera, azul sobre las demás; fuera
-#' si la porción es menor que 12 %), y a la derecha, por porción: cuadro de color, la cifra en 34 pt, su rótulo y
-#' «n de N <unidad>».
-#' @keywords internal
-.lam_laminas_torta <- function(doc, espec, titulo, ante = NULL, base = NULL, folio = NULL, sub = NULL, unidad_n = "respuestas",
-                               layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc,
-                               rotulo_centro = NULL) {   # la torta no tiene centro: comparte la llamada con la dona
-  force(folio)
-  if (!.lam_torta_cabe(espec)) {   # C3: más de tres porciones, como la dona grande sin hueco (lamina_circular_dona_grande.R)
-    return(.lam_laminas_dona_grande(doc, espec, titulo, ante = ante, base = base, folio = folio, sub = sub, unidad_n = unidad_n,
-                                    layout = layout, master = master, por_lamina = por_lamina))
-  }
-  g_ <- .std_geom; ml <- g_("margen_izq"); yt <- g_("zona_datos_y0")
-  azul <- .std_color("azul"); k <- length(espec$valores); cols <- .lam_colores_pie(k, espec)
-  # El disco ocupa el 79.5 % de su caja de 4.4 in, como el coord_polar del recetario.
-  d <- 4.4; xp <- ml + 1.0; yp <- yt + 0.25; cx <- xp + d / 2; cy <- yp + d / 2; r <- d / 2 * 0.795
-  doc <- officer::add_slide(doc, layout = layout, master = master)
-  doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
-  lz <- .lam_lienzo()
-  f <- espec$valores / sum(espec$valores); acum <- c(0, cumsum(f))
-  for (i in seq_len(k)) if (f[i] > 0) .lam_sector(lz, cx, cy, r, acum[i], acum[i + 1], cols[i], nombre = "torta:porcion")
-  # Frente C: la cifra que no cabe en su porción sale fuera con su línea guía (lamina_circular_guia.R).
-  .lam_circular_cifras(lz, espec, cx, cy, r, f, acum, cols, prefijo = "torta")
-  for (i in seq_len(k)) {
-    yk <- yt + 1.0 + (i - 1) * min(1.9, 3.8 / k)
-    .lam_caja(lz, 6.7, yk + 0.12, 0.3, 0.3, cols[i], nombre = "torta:cuadro")
-    .lam_txt(lz, espec$cifras[i], 7.15, yk - 0.05, 2.2, 0.62, .std_pt("cifra_destacada"), if (i == 1L) azul else .std_color("azul_medio"), bold = TRUE, nombre = "torta:cifra_leyenda")
-    .lam_txt(lz, espec$rotulos[i], 7.15, yk + 0.58, 5.5, 0.3, 13, azul, bold = TRUE, nombre = "torta:rotulo")
-    if (is.finite(.espec_casos(espec)[i]) && is.finite(.espec_total_casos(espec))) {
-      .lam_txt(lz, sprintf("%s de %s %s", format(round(.espec_casos(espec)[i]), big.mark = ",", trim = TRUE), format(round(.espec_total_casos(espec)), big.mark = ",", trim = TRUE), unidad_n),
-               7.15, yk + 0.86, 5.5, 0.26, 11, .std_color("texto_tenue"), nombre = "torta:casos")
-    }
-  }
-  doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:torta")
-  doc <- .lam_pie(doc, base, folio)
-  list(doc = por_lamina(doc), partes = 1L)
-}
-
 #' Lámina de una dona con la cifra clave al centro y su lectura al lado (lámina 70, recetario_m3a.R:34-47)
 #' @param lectura Texto de la narrativa (la frase con las cifras); `NULL`, la arma con las dos porciones.
 #' @keywords internal
@@ -102,12 +62,14 @@
   .lam_txt(lz, rotulo_centro %||% espec$rotulos[1], xd, cy + 0.2, d, 0.3, .std_pt("rotulo_categoria"), azul, align = "center", nombre = "dona:rotulo")
   # Lectura con filete coral (narrativa del recetario): «De N <unidad>, n1 <rótulo 1> y n2 (p2) <rótulo 2>».
   if (all(is.finite(.espec_casos(espec))) && is.finite(.espec_total_casos(espec)) && k == 2L) {
-    .lam_caja(lz, 6.9, yt + 1.05, 0.05, 2.5, .std_color("coral"), nombre = "dona:filete")
     fmt <- function(x) format(round(x), big.mark = ",", trim = TRUE)
     tramos <- list(list("De ", FALSE), list(paste(fmt(.espec_total_casos(espec)), unidad_n), TRUE), list(", ", FALSE), list(fmt(.espec_casos(espec)[1]), TRUE),
-                   list(sprintf(" responden «%s» y ", espec$rotulos[1]), FALSE), list(sprintf("%s (%s)", fmt(.espec_casos(espec)[2]), espec$cifras[2]), TRUE),
-                   list(sprintf(" responden «%s».", espec$rotulos[2]), FALSE))
-    .lam_txt_tramos(lz, tramos, 7.12, yt + 1.0, 5.68, 2.6, 17, azul, nombre = "dona:lectura")
+                   list(sprintf(' responden "%s" y ', espec$rotulos[1]), FALSE), list(sprintf("%s (%s)", fmt(.espec_casos(espec)[2]), espec$cifras[2]), TRUE),
+                   list(sprintf(' responden "%s".', espec$rotulos[2]), FALSE))
+    # El filete mide lo que su texto y los dos van a la altura del centro de la dona.
+    hl <- .lam_lineas_tinta(paste(vapply(tramos, `[[`, "", 1L), collapse = ""), 5.68, 17, TRUE) * 17 * 1.2 / 72 + 0.1
+    .lam_caja(lz, 6.9, cy - hl / 2 + 0.05, 0.05, hl - 0.1, .std_color("coral"), nombre = "dona:filete")
+    .lam_txt_tramos(lz, tramos, 7.12, cy - hl / 2, 5.68, hl, 17, azul, nombre = "dona:lectura")
   }
   .lam_leyenda(lz, yd + d + 0.1, espec$rotulos, cols, centrar_en = cx)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:dona")
@@ -115,12 +77,10 @@
   list(doc = por_lamina(doc), partes = 1L)
 }
 
-#' ¿La torta o la dona caben? La torta lleva su leyenda de cifras (hasta 3 porciones con el rótulo en una línea
-#' de 5.5 in); la dona, hasta 4 porciones con su leyenda bajo el disco.
+#' ¿La torta o la dona caben en lámina completa? (la torta, siempre como `.lam_laminas_dona_grande`)
 #' @keywords internal
 .lam_circular_cabe <- function(espec) {
-  # C3: la torta que no cabe en la lámina 69 va como la dona grande sin hueco, no a la imagen ggplot.
-  if (identical(espec$forma, "pie")) return(.lam_torta_cabe(espec) || .lam_dona_grande_cabe(espec))
+  if (identical(espec$forma, "pie")) return(.lam_dona_grande_cabe(espec))
   # La dona del recetario es una dicotomía: la cifra clave al centro y la otra en la lectura, que necesita las
   # frecuencias. Con más porciones o sin n se perderían cifras (verificador de N6): ruta anterior. El rótulo del
   # centro debe caber en el hueco (≈ 1.8 in).
@@ -134,11 +94,4 @@
   k == 2L && all(is.finite(.espec_casos(espec))) && is.finite(.espec_total_casos(espec)) &&
     .lam_ancho_tinta(espec$rotulos[1], .std_pt("rotulo_categoria")) <= 1.6 &&
     sum(0.22 + .lam_ancho_tinta(espec$rotulos, .std_pt("leyenda"))) + 0.3 * (k - 1) <= 4.0
-}
-
-#' ¿Cabe la torta de la lámina 69: dos o tres porciones con el rótulo en una línea de 5.4 in?
-#' @keywords internal
-.lam_torta_cabe <- function(espec) {
-  k <- length(espec$valores)
-  k >= 2L && k <= 3L && all(.lam_ancho_tinta(espec$rotulos, 13, TRUE) <= 5.4)
 }

@@ -18,7 +18,7 @@ import { PulsoButton } from "../../components/PulsoButton";
 import { formatoConteo } from "../../lib/formatoNumero";
 import { ChevronRight, Download } from "../../vendor/lucide-react";
 import { CambiosDeRespuestasAviso } from "./fuentes/CambiosDeRespuestasAviso";
-import { gruposDeAjustes, lecturaDeCompatibilidad, tipoLegible } from "./respuestasResumenModel";
+import { baseLeidaConFormulario, gruposDeAjustes, lecturaDeCompatibilidad, tipoLegible } from "./respuestasResumenModel";
 import "./fuentes/basesDelEstudio.css";
 import "./pestanas/tarjetaSubida.css";
 
@@ -79,7 +79,7 @@ export function RespuestasResumen({
       <CifrasEnTarjeta cifras={cifras} grupo="carga/subida-cifras-respuestas" />
 
       {lectura?.faltantes ? <Alert kind={lectura.ok ? "warn" : "error"}>{lectura.faltantes}</Alert> : null}
-      {preview.normalizacion?.applied ? null : <Alert>La base se prepara al cargar el formulario.</Alert>}
+      {baseLeidaConFormulario(preview) ? null : <Alert>La base se prepara al cargar el formulario.</Alert>}
 
       {mapeo ? (
         <Alert

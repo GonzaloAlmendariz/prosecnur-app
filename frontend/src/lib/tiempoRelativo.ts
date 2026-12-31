@@ -9,7 +9,7 @@
 //   < 7 días  "hace 3 días"
 //   después   "6 dic"             (con el año si no es el de ahora)
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
+import { fechaCorta } from "./formatoFecha";
 
 function inicioDelDia(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -33,9 +33,5 @@ export function haceCuanto(valor: string | null | undefined, ahora: number = Dat
 
 /** "6 dic", con el año si no es el de ahora; "" si la fecha no se puede leer. */
 export function fechaDelDia(valor: string | null | undefined, ahora: number = Date.now()): string {
-  if (!valor) return "";
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return "";
-  const base = `${fecha.getDate()} ${MESES[fecha.getMonth()]}`;
-  return fecha.getFullYear() === new Date(ahora).getFullYear() ? base : `${base} ${fecha.getFullYear()}`;
+  return fechaCorta(valor ? new Date(valor) : null, new Date(ahora));
 }

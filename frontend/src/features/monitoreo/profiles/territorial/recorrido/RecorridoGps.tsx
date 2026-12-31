@@ -245,7 +245,7 @@ export function RecorridoGps({
                 })}
               </span>
             )}
-            {enUmp ? <PulsoSwitch size="sm" checked={solo} onCheckedChange={setSolo} label="Solo los que cuentan" /> : null}
+            {enUmp ? <PulsoSwitch size="sm" checked={solo} onCheckedChange={setSolo} label="Solo efectivas" /> : null}
             <button
               type="button" data-estilo-propio
               className={`mon-rgps-boton mon-rgps-boton-tabla${panelTabla.abierto ? " is-activo" : ""}`}

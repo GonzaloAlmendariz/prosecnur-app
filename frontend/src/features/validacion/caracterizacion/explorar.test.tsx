@@ -37,7 +37,7 @@ describe("Validación, Explorar respuestas", () => {
     fijar("explorar_dos-bases");
   });
 
-  escenario("explorar_sin-datos", "el backend dice que aún no hay base: estado inicial, no avería", async () => {
+  escenario("explorar_sin-datos", "el motor dice que aún no hay base: estado inicial, no avería", async () => {
     await montar({
       ...UNA_BASE,
       pestana: "explorar",

@@ -9,8 +9,9 @@
  * (`shared/EmptyState`): sus estados son estos, con prefijo `tb-`.
  */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ModoDeVista } from "../modelo/contratoVista";
+import type { TipoBloque } from "../modelo/tipos";
 
 /** Guion en el lugar de una cifra que no se publica. Es un trazo, no un carácter: no se lee en voz alta. */
 export function GuionSinCifra({ grande = false }: { grande?: boolean }) {
@@ -28,12 +29,47 @@ export function EstadoSinCifra({ titulo, causa }: { titulo: string; causa: strin
   );
 }
 
-/** Espera de un bloque: estática (nada gira ni late), con su texto para lectores de pantalla. */
-export function EstadoCargando() {
+type FormaDeEspera = "barras" | "pistas" | "lineas" | "cifra" | "anillo" | "area";
+
+/** Forma de la espera de cada tipo de bloque; los que no están aquí esperan como unas barras. */
+const FORMA_DE_ESPERA: Partial<Record<TipoBloque, FormaDeEspera>> = {
+  escala: "pistas",
+  cruce: "pistas",
+  dona: "anillo",
+  radar: "anillo",
+  cifra: "cifra",
+  fila_cifras: "cifra",
+  hallazgo: "cifra",
+  tabla: "lineas",
+  ficha_tecnica: "lineas",
+  texto: "lineas",
+  lineas: "area",
+  dispersion: "area",
+  mapa_calor: "area",
+  mapa_resultado: "area",
+  mapa_cobertura: "area",
+};
+
+/** Largos de las filas de espera, en % de su pista: parejos en todos los bloques, no dicen nada del dato. */
+const LARGOS_DE_ESPERA = [78, 62, 48, 34] as const;
+
+/** Espera de un bloque: estática (nada gira ni late), con la forma de su tipo y su texto para lectores de pantalla. */
+export function EstadoCargando({ tipo }: { tipo?: TipoBloque }) {
+  const forma = tipo ? (FORMA_DE_ESPERA[tipo] ?? "barras") : "lineas";
+  const enFilas = forma === "barras" || forma === "pistas" || forma === "lineas";
   return (
-    <div className="tb-estado tb-estado-espera" aria-busy="true">
-      <span className="tb-estado-espera-linea" aria-hidden="true" />
-      <span className="tb-estado-espera-linea is-corta" aria-hidden="true" />
+    <div className="tb-estado tb-estado-espera" data-forma={forma} aria-busy="true">
+      {enFilas ? (
+        LARGOS_DE_ESPERA.map((largo) => (
+          <span key={largo} className="tb-espera-fila" style={{ "--tb-espera": largo } as CSSProperties} aria-hidden="true">
+            <i />
+            {forma === "lineas" ? null : <i />}
+          </span>
+        ))
+      ) : (
+        <span className="tb-espera-pieza" aria-hidden="true" />
+      )}
+      {forma === "cifra" ? <span className="tb-espera-pieza" aria-hidden="true" /> : null}
       <span className="tb-solo-lector">Cargando cifras</span>
     </div>
   );

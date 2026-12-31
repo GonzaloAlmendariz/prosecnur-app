@@ -72,7 +72,7 @@ function cadena(e: Expr): { tramos: Tramo[]; ref: string; forma: "igual" | "peso
   return { tramos, ref, forma };
 }
 
-const porcentaje = (p: number) => `${Math.round(p * 1000) / 10} %`.replace(".", ",");
+const porcentaje = (p: number) => `${Math.round(p * 1000) / 10} %`;
 
 function frasear(c: NonNullable<ReturnType<typeof cadena>>, ctx: Contexto): Frase {
   const valores = c.tramos.map((tr, i) => {
@@ -82,7 +82,7 @@ function frasear(c: NonNullable<ReturnType<typeof cadena>>, ctx: Contexto): Fras
     return [...base, t(`(${porcentaje(tr.corte - previo)})`)];
   });
   return [
-    t(c.forma === "igual" ? "sortea con la misma probabilidad entre" : "sortea entre"),
+    t(c.forma === "igual" ? "elige al azar con la misma probabilidad entre" : "elige al azar entre"),
     ...enumerar(valores, "o"),
     t("con el número al azar de"),
     pregunta(c.ref, ctx),

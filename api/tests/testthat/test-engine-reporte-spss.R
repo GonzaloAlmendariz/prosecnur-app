@@ -54,6 +54,6 @@ test_that("reporte_spss valida path_sps vacio", {
 
   expect_error(
     prosecnurapp::reporte_spss(df, path_sav = tempfile(fileext = ".sav"), path_sps = ""),
-    "ruta no vacia"
+    "ruta no vacía"
   )
 })

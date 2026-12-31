@@ -46,15 +46,23 @@ export function avisoDeHomonima(c: CampanaConNombre): { texto: string; accion: s
     : { texto: AVISO_NOMBRE_REPETIDO, accion: "Ábrela o usa otro nombre" };
 }
 
+/** El nombre ya lleva el público, con sus palabras completas: escribirlo otra vez al lado no agrega nada. */
+export function nombreDiceElPublico(c: { name: string; actor: string }): boolean {
+  const palabras = (texto: string) => ` ${claveDeNombre(texto).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  return Boolean(c.actor.trim()) && palabras(c.name).includes(palabras(c.actor));
+}
+
 /**
  * Lo que distingue a una campaña en su tarjeta y en la barra: el actor, o el
- * asunto del correo. Vacío si no hay ninguno o si repite el nombre.
+ * asunto del correo. Vacío si no hay ninguno, si repite el nombre o si el
+ * nombre ya dice el público ("Correo, Egresados").
  */
 export function subtituloDeCampana(
   c: { name: string; actor: string },
   asunto: string | null | undefined = null,
 ): string {
   const nombre = claveDeNombre(c.name);
+  if (nombreDiceElPublico(c)) return "";
   for (const candidato of [c.actor, asunto ?? ""]) {
     const limpio = candidato.replace(/\s+/g, " ").trim();
     if (limpio && claveDeNombre(limpio) !== nombre) return limpio;

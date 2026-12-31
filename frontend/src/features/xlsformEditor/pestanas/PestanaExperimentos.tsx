@@ -222,21 +222,21 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         numero: "",
         titulo: "Elección por pares",
           icono: <Columns2 size={13} />,
-        resumen: "Dos perfiles al azar por par; se escoge uno",
+        resumen: "Dos perfiles al azar por par. Se escoge uno",
       }, {
         key: FOCO_NUEVO_VINETAS,
         baseType: "note",
         numero: "",
         titulo: "Viñetas",
           icono: <ScrollText size={13} />,
-        resumen: "Un escenario con atributos al azar; se califica",
+        resumen: "Un escenario con atributos al azar. Se califica",
       }, {
         key: FOCO_NUEVO_VERSIONES,
         baseType: "note",
         numero: "",
         titulo: "Versiones al azar",
           icono: <Split size={13} />,
-        resumen: "Una pregunta en varias redacciones; a cada uno le toca una",
+        resumen: "Una pregunta en varias redacciones. A cada uno le toca una",
       }, {
         key: FOCO_NUEVO_LISTA,
         baseType: "note",
@@ -264,7 +264,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         numero: "",
         titulo: "Tratamiento y control",
         icono: <GitFork size={13} />,
-        resumen: "Grupos al azar; cada uno ve su nota o sus preguntas",
+        resumen: "Grupos al azar. Cada uno ve su nota o sus preguntas",
       }, {
         key: FOCO_NUEVO_MAXDIFF,
         baseType: "note",

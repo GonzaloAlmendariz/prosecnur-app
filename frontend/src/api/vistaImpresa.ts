@@ -29,7 +29,7 @@ function numero(v: unknown, porDefecto: number): number {
 export function normalizarCaraImpresa(crudo: unknown, pedido: PedidoDeCara): CaraImpresa {
   const o = crudo && typeof crudo === "object" ? (crudo as Record<string, unknown>) : {};
   const imagen = typeof o.imagen === "string" && o.imagen.startsWith("data:image/") ? o.imagen : "";
-  if (!imagen) throw new Error("El backend no devolvió la hoja.");
+  if (!imagen) throw new Error("El motor no devolvió la hoja.");
   const cara = numero(o.cara, pedido.cara);
   return {
     pieza: pedido.pieza,

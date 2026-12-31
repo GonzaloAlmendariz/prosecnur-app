@@ -213,6 +213,10 @@ test_that("ADR 0155: la sección A lleva los campos de la ficha de ACNUR Acogida
   for (r in c(rotulos, "Indique líneas de transporte, rutas y paraderos de referencia para llegar a la zona:")) {
     expect_match(txt, r, fixed = TRUE)
   }
+  # Bajo el rótulo del transporte quedan dos renglones para escribir a mano antes de la sección B.
+  pag <- pdftools::pdf_data(out)[[1]]
+  rotulo <- pag[pag$text == "Indique", ]; seccion <- pag[pag$text == "Cuota" & pag$y > rotulo$y, ]
+  expect_gte(min(seccion$y) - (rotulo$y + rotulo$height), 55)
   # Con los responsables en el bloque, salen impresos.
   b$encuestador <- "Encuestador Ejemplo Uno (P844)"; b$supervisor_campo <- "Supervisora Ejemplo Dos"
   out2 <- tempfile(fileext = ".pdf")

@@ -81,7 +81,7 @@ function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): Compone
   let envuelto = CON_BASES.get(tipo);
   if (!envuelto) {
     const Envuelto = (props: BloqueProps) => {
-      // Un gráfico de resumen (brecha, filtro y subpregunta, panorama, fortalezas y alertas, línea por nivel, cobertura) lo
+      // Un gráfico de resumen (brecha, filtro y subpregunta, panorama, puntajes extremos, línea por nivel, cobertura) lo
       // dibuja el suyo, con su capacidad. Va antes que comparar bases: el panorama de varios públicos compara bases.
       const resumen = dibujoDelResumen(props);
       if (!resumen && comparaBases(props.bloque)) return createElement(CompararBases, props);

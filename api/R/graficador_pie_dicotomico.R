@@ -37,6 +37,8 @@
 #' @param mostrar_etiquetas_pct Si `TRUE`, muestra etiquetas de porcentaje.
 #' @param mostrar_n_en_etiquetas Si `TRUE` y `var_n` está disponible, muestra
 #'   la frecuencia junto al porcentaje: `53% (97)`.
+#' @param casos_leyenda Si `TRUE`, la lámina nativa escribe bajo cada respuesta de la leyenda sus casos ("150 de 178
+#'   egresados"). Apagado de fábrica (Gonzalo, 2026-12-24).
 #' @param size_etiquetas_pct,color_etiquetas_pct Estilo de etiquetas de porcentaje.
 #' @param etiquetas_negrita Si `TRUE`, aplica negrita a etiquetas de porcentaje.
 #' @param decimales_pct Decimales para el texto porcentual.
@@ -149,6 +151,8 @@ graficar_pie <- function(
     # Recetario p70 (dona): qué respuesta va al centro y con qué frase («conoce la misión»). Sólo la lámina nativa.
     al_centro          = NULL,
     frase_centro       = NULL,
+    # Los casos en gris bajo cada respuesta de la leyenda. Sólo la lámina nativa de un gráfico.
+    casos_leyenda      = FALSE,
     top_k              = NULL,
     etiqueta_otros     = "Otros",
 
@@ -365,6 +369,7 @@ graficar_pie <- function(
          cifras = .pulso_fmt_pct_unidades(u, decimales_pct), unidades = u, n = df$n,
          total_n = if (all(is.finite(df$n))) sum(df$n) else NA_real_,
          n_casos = df$n_casos, total_n_casos = if (all(is.finite(df$n_casos))) sum(df$n_casos) else NA_real_,
+         casos_leyenda = isTRUE(as.logical(casos_leyenda)[1]),
          nota = nota_pie)   # la base viaja en el caption del gráfico (ruta anterior): la lámina nativa la necesita
   }, error = function(e) NULL)
   espec_pie <- .pie_espec_centro(espec_pie, al_centro, frase_centro)

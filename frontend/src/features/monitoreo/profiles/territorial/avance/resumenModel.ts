@@ -1,4 +1,5 @@
 import { normalizeTerritorialCuotasCabecera, type MonitoreoTerritorialDashboard, type TerritorialCuotasCabecera } from "../../../../../api/client";
+import { cuentanDelDistrito } from "./cuentanDelDistrito";
 import { diaYMes, nombreDeDistrito, pctEntero } from "../rotulos";
 
 /**
@@ -8,7 +9,7 @@ import { diaYMes, nombreDeDistrito, pctEntero } from "../rotulos";
  */
 
 export type PasoDelEmbudo = {
-  clave: "recibidas" | "anuladas" | "corte" | "no-cuentan" | "sin-cuota" | "cuentan" | "observacion" | "sin-observacion";
+  clave: "recibidas" | "anuladas" | "corte" | "no-cuentan" | "sin-cuota" | "sin-celda" | "excedente" | "cuentan" | "observacion" | "sin-observacion";
   rotulo: string;
   valor: number;
   /** Paso que se resta del anterior (anuladas, no cuentan). */
@@ -149,6 +150,21 @@ function noCuentanDeDistrito(fila: { no_defendibles?: unknown; no_elegibles?: un
   return base + Math.round(n(fila.no_elegibles)) + Math.round(n(fila.sin_edad));
 }
 
+/** Las efectivas con cuota que no cierran una celda, en uno o dos pasos según lo que publique el corte. */
+function pasosFueraDeCelda(cabecera: TerritorialCuotasCabecera | null): PasoDelEmbudo[] {
+  if (!cabecera) return [];
+  const fuera = Math.max(0, cabecera.efectivas - cabecera.cuentanParaLaMeta);
+  if (!fuera) return [];
+  if (cabecera.sinCelda + cabecera.excedente !== fuera) {
+    return [{ clave: "sin-celda", rotulo: "Sin celda o sobre la cuota", valor: fuera, resta: true }];
+  }
+  const pasos: PasoDelEmbudo[] = [
+    { clave: "sin-celda", rotulo: "Sin celda asignada", valor: cabecera.sinCelda, resta: true },
+    { clave: "excedente", rotulo: "Sobre su cuota", valor: cabecera.excedente, resta: true },
+  ];
+  return pasos.filter((paso) => paso.valor > 0);
+}
+
 export function construirResumen(reports: MonitoreoTerritorialDashboard | null | undefined): ModeloResumen {
   const advance = reports?.advance;
   const cabecera = normalizeTerritorialCuotasCabecera(advance?.cuotas_cabecera);
@@ -170,9 +186,13 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
     { clave: "no-cuentan", rotulo: "No cuentan", valor: noCuentan, resta: true },
     // Z23: las válidas de distritos sin cuota no suman a ninguna celda; se restan a la vista, no se esconden.
     ...(cabecera ? [{ clave: "sin-cuota" as const, rotulo: "Sin cuota", valor: cabecera.sinCuota, resta: true }] : []),
+    // Con cuotas, lo que cuenta cierra una celda: lo que espera un valor y lo que sobra en una celda ya cerrada se
+    // restan a la vista, y así el embudo termina en la misma cifra que completa la meta con "Faltan".
+    ...pasosFueraDeCelda(cabecera),
     { clave: "cuentan", rotulo: "Cuentan para la meta", valor: cuentan },
     { clave: "observacion", rotulo: "En observación", valor: observacion, nivel: 1 },
-    { clave: "sin-observacion", rotulo: "Sin observación", valor: Math.max(0, cuentan - observacion), nivel: 1 },
+    // Con cuotas la observación se cuenta sobre todas las efectivas: restarla de las que cierran celdas no daría una cifra.
+    ...(cabecera ? [] : [{ clave: "sin-observacion" as const, rotulo: "Sin observación", valor: Math.max(0, cuentan - observacion), nivel: 1 as const }]),
   ];
 
   const filasDeAuditoria = Array.isArray(reports?.response_audit) ? reports.response_audit : [];
@@ -225,9 +245,9 @@ export function construirResumen(reports: MonitoreoTerritorialDashboard | null |
     return {
       distrito: nombre,
       ubigeo: String((fila as { ubigeo?: unknown }).ubigeo ?? "").trim(),
-      cuentan: Math.round(n(fila.validas)),
+      cuentan: cuentanDelDistrito(fila),
       meta: metaDistrito,
-      avance: pctEntero(n(fila.validas), metaDistrito),
+      avance: pctEntero(cuentanDelDistrito(fila), metaDistrito),
       observacion: Math.round(n(fila.revision)),
       noCuentan: noCuentanDeDistrito(fila),
       umps: tirasPorDistrito.get(nombre) ?? { ...SIN_UMP },

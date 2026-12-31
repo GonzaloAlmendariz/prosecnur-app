@@ -27,11 +27,13 @@ test_that("la dona grande: arcos de la marca, la cifra al centro, la leyenda ent
   fills <- toupper(xml2::xml_attr(xml2::xml_find_first(arc, "p:spPr/a:solidFill/a:srgbClr"), "val"))
   expect_identical(fills, toupper(sub("#", "", .lam_colores_pie(4L, e)[1:3])))
   expect_identical(.dl_txt(x, "dona:cifra"), e$cifras[1])
-  expect_identical(.dl_txt(x, "dona:cifra_leyenda"), e$cifras)              # todas, también el 0 %, en el orden de la espec
-  expect_identical(.dl_txt(x, "dona:rotulo_leyenda"), e$rotulos)
+  # Gonzalo, 2026-12-23: la leyenda dice la categoría, no el porcentaje, en el orden de la espec. La de 0 % no tiene porción
+  # donde llevar el suyo y es la única que lo conserva al lado.
+  expect_length(.dl_txt(x, "dona:cifra_leyenda"), 0L)
+  expect_identical(.dl_txt(x, "dona:rotulo_leyenda"), c(e$rotulos[1:3], paste0(e$rotulos[4], " (0%)")))
   expect_true(e$cifras[3] %in% .dl_txt(x, "dona:cifra_fuera"))              # el 2 % sale con su guía
   expect_gte(length(xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='dona:guia']]")), 1L)   # al menos el tramo radial
-  expect_identical(.dl_txt(x, "dona:cifra_aro"), e$cifras[1:2])            # las grandes, en su aro
+  expect_identical(.dl_txt(x, "dona:cifra_aro"), e$cifras[2])              # la grande que no está al centro, en su aro
   expect_identical(paste(.dl_txt(x, "Base lamina"), collapse = ""), "Base: 403 respuestas")
 })
 

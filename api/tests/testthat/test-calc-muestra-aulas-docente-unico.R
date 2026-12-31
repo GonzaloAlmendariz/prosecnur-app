@@ -40,7 +40,7 @@ test_that("el docente repetido en M1 se repara por intercambio en la misma celda
   expect_length(reg$ajustes, 1L)
   expect_identical(reg$ajustes[[1]]$entrante, "A3")
   # El aviso viaja con cifras (VARA 0: registrado, no escondido).
-  expect_match(paste(attr(out, "warnings"), collapse = " "), "Docente unico", fixed = TRUE)
+  expect_match(paste(attr(out, "warnings"), collapse = " "), "Docente único", fixed = TRUE)
 })
 
 test_that("la repeticion que cruza estratos tambien se repara (dedup GLOBAL)", {

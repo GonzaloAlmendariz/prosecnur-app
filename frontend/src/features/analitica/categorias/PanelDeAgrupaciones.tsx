@@ -1,6 +1,6 @@
 // "Agrupar opciones" (Analítica › Categorías, ítem I3 del revamp del Dashboard): unir opciones de
 // la lista y juntar las de pocos casos en "Otras respuestas". Se declara por lista, como el orden,
-// y lo leen Frecuencias, Cruces, Gráficos y el Dashboard; la base final y el libro de códigos
+// y lo leen Frecuencias, Cruces, Gráficos y el tablero; la base final y el libro de códigos
 // conservan las opciones originales (decisión de Gonzalo, 20-12). En una escala no se ofrece: el
 // promedio saldría mal y sus extremos se agrupan en el tablero.
 
@@ -188,7 +188,7 @@ export function PanelDeAgrupaciones({
         {(vista?.avisos ?? []).filter((a) => a.codigo !== "lista_ordinal").map((a) => (
           <Alert key={`${a.codigo}-${a.variable ?? ""}-${a.mensaje}`} kind="warn">{a.mensaje}</Alert>
         ))}
-        <p className="categorias-nota">Lo leen Frecuencias, Cruces, Gráficos y el Dashboard. La base final y el libro de códigos conservan las opciones originales.</p>
+        <p className="categorias-nota">Lo leen Frecuencias, Cruces, Gráficos y el tablero. La base final y el libro de códigos conservan las opciones originales.</p>
       </div>
       <DialogoDeUnion
         abierto={dialogo}

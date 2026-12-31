@@ -556,17 +556,6 @@ div.hr-mapa-aviso { display: flex; flex-direction: column; align-items: flex-sta
 .hr-ocupa small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
 .hr-ocupa small[data-tono="error"] { color: var(--pulso-danger-fg); font-weight: 700; }
 
-/* "¿Se parece al marco?" (B38) */
-.hr-parecido-fila { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 8px; }
-.hr-parecido-fila small { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); white-space: nowrap; }
-.hr-parecido-tabla { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--pulso-type-caption-size); }
-.hr-parecido-tabla li { display: grid; grid-template-columns: 10px minmax(0, 1fr) 48px 48px; align-items: center; gap: 8px; padding: 2px 0; color: var(--pulso-text-soft); }
-.hr-parecido-tabla li i { width: 10px; height: 10px; border-radius: 3px; }
-.hr-parecido-tabla li.hr-parecido-cab { font-size: var(--pulso-type-micro-size); font-weight: 700; }
-.hr-parecido-tabla li.hr-parecido-cab b { font-weight: 700; color: var(--pulso-text-soft); }
-.hr-parecido-tabla li b { text-align: right; font-variant-numeric: tabular-nums; color: var(--pulso-text); }
-.hr-parecido-tabla li[data-lejos] span, .hr-parecido-tabla li[data-lejos] b:last-child { color: var(--pulso-warn-fg); font-weight: 700; }
-
 /* Atajos del mínimo de viviendas (B38) */
 .hr-me-atajos { display: flex; flex-wrap: wrap; gap: 6px; }
 .hr-me-atajos button { border: 1px solid var(--pulso-border); border-radius: 8px; background: var(--pulso-surface); color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-subtitle-size); font-weight: 600; height: 28px; padding: 0 10px; cursor: pointer; }

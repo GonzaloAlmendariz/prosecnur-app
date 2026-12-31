@@ -21,7 +21,7 @@
 #' Con cinco públicos de nombre largo y el capítulo delante, la línea se partía y su segunda línea quedaba sobre el
 #' título (radar de Acreditación, 2026-12-20). Si no cabe, la leyenda vuelve bajo el gráfico.
 #' @keywords internal
-.lam_ante_leyenda_cabe <- function(grupos, ante = NULL, w = 10.4) {
+.lam_ante_leyenda_cabe <- function(grupos, ante = NULL, w = .lam_titulo_ancho()) {
   pt <- .std_pt("antetitulo")
   texto <- paste(c(if (!is.null(ante) && nzchar(trimws(ante))) toupper(trimws(ante)), paste0("● ", toupper(grupos))), collapse = "    ")
   .lam_ancho_tinta(texto, pt, TRUE) <= w - 0.25
@@ -42,7 +42,7 @@
   runs <- character(0)
   if (!is.null(ante) && nzchar(ante)) runs <- c(runs, run(toupper(ante), color_ante), run("   ", color_ante))
   for (k in seq_along(colores)) {
-    runs <- c(runs, run("● ", colores[[k]]), run(toupper(names(colores)[k]), colores[[k]]))
+    runs <- c(runs, run(if (.lam_color_hueco(colores, k)) "○ " else "● ", colores[[k]]), run(toupper(names(colores)[k]), .lam_color_texto_legible(colores[[k]])))   # el nombre se lee aunque la serie sea pálida (lamina_color_legible.R)
     if (k < length(colores)) runs <- c(runs, run("    ", color_ante))
   }
   xml <- paste0(

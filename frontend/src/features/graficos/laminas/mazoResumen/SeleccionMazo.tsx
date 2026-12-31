@@ -1,5 +1,5 @@
 // La barra de elección del mazo «Resumen ejecutivo»: cuántas de las propuestas están elegidas (anunciado en vivo, para
-// quien no ve las casillas cambiar) y los dos atajos, «Elegir todas» y «Ninguna». El mazo arranca sin elegir.
+// quien no ve los interruptores cambiar) y los dos atajos, «Elegir todas» y «Ninguna». El mazo arranca sin elegir.
 // «Elegir todas» marca las que se dibujan solas; la que pide un dato se marca a mano (idsParaElegirTodas).
 
 import { PulsoButton } from "../../../../components/PulsoButton";

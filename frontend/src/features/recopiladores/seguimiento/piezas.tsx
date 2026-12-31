@@ -47,7 +47,7 @@ export function AvisoDeConexiones({ necesita, forma = "aviso" }: { necesita: rea
   const consecuencia = `Sin ${faltan.length > 1 ? "esas conexiones" : "esa conexión"} no se leen las campañas ni las respuestas.`;
   const boton = (
     <PulsoButton variant="secondary" size="sm" onClick={() => abrirConfiguracion("connections")}>
-      <PlugZap size={14} aria-hidden /> Abrir Conexiones
+      <PlugZap size={14} aria-hidden /> Abrir Cuentas conectadas
     </PulsoButton>
   );
   if (forma === "vacio") {
@@ -57,7 +57,7 @@ export function AvisoDeConexiones({ necesita, forma = "aviso" }: { necesita: rea
           tamano="normal"
           icono={<PlugZap size={20} aria-hidden />}
           titulo={claveMala ? "No se pudo leer Mailchimp con la clave guardada" : `Falta conectar ${faltan.join(" y ")}`}
-          descripcion={claveMala ? 'Revisa la clave con "Verificar" en Conexiones.' : consecuencia}
+          descripcion={claveMala ? 'Revisa la clave con "Verificar" en Ajustes, Cuentas conectadas.' : consecuencia}
           accion={boton}
         />
       </div>

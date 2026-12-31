@@ -15,6 +15,7 @@ import "./recorridoEtapa.css";
 import { classroomRowNumber, classroomRowText } from "../shared/format";
 import type { ClassroomLabModel } from "./classroomLabModel";
 import { classroomMethodLabel } from "./classroomLabels";
+import { fechaDeCorrida } from "../../../recopiladores/fechaDeCorrida";
 
 export type AulasNavigate = (section: string, tab?: string) => void;
 export type AulasSurfaceStage =
@@ -67,7 +68,8 @@ function storedSelectionSummary(model: ClassroomLabModel) {
 
 function storedSelectionRunId(model: ClassroomLabModel): string {
   const runId = String(model.storedSelection?.selection_run_id ?? "").trim();
-  return runId ? `Corrida guardada ${runId}` : "Corrida guardada sin identificador publicable";
+  const fecha = fechaDeCorrida(runId);
+  return fecha ? `Selección guardada el ${fecha}` : "Selección guardada sin fecha registrada";
 }
 
 /**
@@ -96,7 +98,7 @@ function resolverCausa(
         ? "El marco de cursos-horario necesita reconstruirse"
         : "Falta el marco de cursos-horario",
       detail: model.marcoDesactualizado
-        ? "Los criterios cambiaron después de construir el marco. Reconstrúyelo en Marco › Cursos-horario antes de acreditar cálculos o corridas."
+        ? "Los criterios cambiaron después de construir el marco. Reconstrúyelo en Marco › Cursos-horario antes de acreditar cálculos o selecciones."
         : "Constrúyelo en Marco › Cursos-horario. Sin esa base no hay unidades elegibles que comparar ni seleccionar.",
       actionLabel: "Ir a Marco",
       destination: { section: "marco", tab: "marco-aulas" },
@@ -113,8 +115,8 @@ function resolverCausa(
         kind: "stored-unaccredited",
         icon: Calculator,
         eyebrow: "Cálculo",
-        title: "La selección existe; falta acreditar el objetivo",
-        detail: `Hay una selección guardada (${summary}), pero no se publica como vigente: ${scenario} todavía no tiene un objetivo de cursos-horario. Calcula esa propuesta; la selección guardada no se borra ni se sustituye.`,
+        title: "La selección existe. Falta acreditar el objetivo",
+        detail: `Hay una selección guardada (${summary}), pero no se publica como vigente: ${scenario} todavía no tiene un objetivo de cursos-horario. Calcula esa propuesta. La selección guardada no se borra ni se sustituye.`,
         referencia: storedSelectionRunId(model),
         actionLabel: "Ir a Cálculo",
         destination: { section: "calculo", tab: "calculo-propuestas" },
@@ -160,9 +162,9 @@ function resolverCausa(
         kind: "missing-comparison",
         icon: BarChart3,
         eyebrow: "Simulación",
-        title: "Faltan las corridas de simulación",
-        detail: "La selección aleatoria ya puede correrse con el método elegido. Las corridas miden, además, la estabilidad de los pesos, la frecuencia con que sale cada aula y la variabilidad del diseño frente a los otros métodos.",
-        actionLabel: "Ejecutar corridas",
+        title: "Faltan las repeticiones de simulación",
+        detail: "La selección aleatoria ya puede correrse con el método elegido. Las repeticiones miden, además, la estabilidad de los pesos, la frecuencia con que sale cada aula y la variabilidad del diseño frente a los otros métodos.",
+        actionLabel: "Ejecutar repeticiones",
         localAction: "compare",
       };
     }
@@ -187,8 +189,8 @@ function resolverCausa(
            re-comparar no reparaba el workspace. Sin diff (difiere el marco o
            el objetivo, no la config), el texto genérico sigue siendo veraz. */
         ? (model.comparisonConfigDiff?.length
-          ? `Existe una corrida previa, pero difiere de la firma vigente en: ${model.comparisonConfigDiff.join("; ")}. Vuelve a comparar sin publicar esa evidencia como actual.`
-          : "Existe una corrida previa, pero su comparación no coincide con el objetivo o la firma vigente. Vuelve a comparar sin publicar esa evidencia como actual.")
+          ? `Existe una comparación previa, pero difiere de la firma vigente en: ${model.comparisonConfigDiff.join("; ")}. Vuelve a comparar sin publicar esa evidencia como actual.`
+          : "Existe una comparación previa, pero su comparación no coincide con el objetivo o la firma vigente. Vuelve a comparar sin publicar esa evidencia como actual.")
         : "Compara representatividad, balance, cobertura, repetidos y riesgos sobre el marco y el objetivo vigentes.",
       actionLabel: stage === "metodo" || stage === "laboratorio"
         ? "Comparar métodos"
@@ -207,11 +209,11 @@ function resolverCausa(
       eyebrow: "Simulación",
       title: partial
         ? "Hay evidencia parcial; falta el resumen por método"
-        : "Faltan las corridas de simulación",
+        : "Faltan las repeticiones de simulación",
       detail: partial
         ? "La estabilidad de pesos o la frecuencia con que sale cada aula al repetir la selección sí están acreditadas y se muestran abajo. Vuelve a comparar para completar el resumen sin ocultar esa evidencia."
-        : "Vuelve a comparar con corridas de auditoría para medir estabilidad, probabilidades y variabilidad del diseño.",
-      actionLabel: "Ejecutar corridas",
+        : "Vuelve a comparar con repeticiones de auditoría para medir estabilidad, probabilidades y variabilidad del diseño.",
+      actionLabel: "Ejecutar repeticiones",
       localAction: "compare",
     };
   }
@@ -227,7 +229,7 @@ function resolverCausa(
         ? "La selección almacenada no es vigente"
         : "Falta generar la selección",
       detail: model.hasStoredSelection
-        ? "La corrida permanece guardada, pero no coincide con el objetivo o la firma vigente. Regenera titulares sin relajar la validación."
+        ? "La selección permanece guardada, pero no coincide con el objetivo o la firma vigente. Regenera titulares sin relajar la validación."
         : model.comparisonReady
           ? "El método ya está comparado. Genera los cursos-horario titulares y sus reservas con esa recomendación."
           : `Se selecciona con ${classroomMethodLabel(model.metodoParaSortear)}, el método elegido. Comparar los cuatro sigue disponible en Método, pero no hace falta para seleccionar.`,

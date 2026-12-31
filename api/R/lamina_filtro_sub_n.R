@@ -9,8 +9,7 @@
 #' @keywords internal
 .lam_filtro_sub_n_texto <- function(espec) {
   n <- suppressWarnings(as.numeric(espec$n_sub %||% NA)[1])
-  if (!is.finite(n)) return(NULL)
-  sprintf("N = %s", format(as.integer(round(n)), big.mark = ",", trim = TRUE))
+  if (is.finite(n)) .lam_n_texto(n)
 }
 
 #' Cuadro de texto de un párrafo en cursiva (el de `.lam_txt`, con `i="1"`)
@@ -23,22 +22,26 @@
   invisible(lz)
 }
 
+#' Hasta dónde llega la tinta de una cifra que va encima de la barra: antes del N, o sin tope si la barra no lo lleva
+#' @param x_der Extremo derecho de la barra (in).
+#' @keywords internal
+.lam_n_encima_tope <- function(texto, x_der, size = .std_pt("n")) {
+  if (is.null(texto)) Inf else x_der - .lam_ancho_tinta(texto, size, FALSE) - .LAM_N_AIRE
+}
+
+#' Aire entre la tinta del N y la de la cifra que tiene a su izquierda (in)
+#' @keywords internal
+.LAM_N_AIRE <- 0.1
+
 #' «N = 77» en cursiva, alineado al extremo derecho de una barra y justo encima de ella
 #'
-#' Si lo dibujado desde `desde` (las cifras chicas que salen sobre la barra) ocupa ese lugar, se corre a la izquierda a su misma altura; sólo si no hay sitio, sube.
+#' No se mueve: en una lámina de varias barras, todos los N quedan en la misma columna. Si una cifra chica sale en ese lugar,
+#' la que se corre a la izquierda es la cifra, con su guía (Gonzalo, 2026-12-29; antes se corría el N). El lugar se lo deja
+#' `.lam_barra_apilada`.
 #' @param x_der Extremo derecho de la barra (in); `yb` su borde superior.
-#' @param desde Número de cajas del lienzo antes de dibujar la barra.
 #' @keywords internal
-.lam_n_encima_barra <- function(lz, texto, x_der, yb, desde = 0L, size = .std_pt("n"), color = .std_color("azul")) {
+.lam_n_encima_barra <- function(lz, texto, x_der, yb, size = .std_pt("n"), color = .std_color("azul")) {
   h <- size * 1.2 / 72 + 0.1; w <- max(1, .lam_ancho_tinta(texto, size, FALSE) + 0.3)
-  l <- x_der - w + 0.1; t <- yb - h + 0.02   # la caja lleva 0,1 in de margen interno: la tinta acaba en el borde de la barra
-  cajas <- if (length(lz$cajas) > desde) lz$cajas[(desde + 1L):length(lz$cajas)] else list()
-  pisa_de <- function(l) Filter(function(b) b[1] < l + w - 0.1 && b[3] > l + 0.1 && b[2] < t + h && b[4] > t && b[4] <= yb + 1e-6, cajas)
-  # Gonzalo, 2026-10-29: si una cifra sale justo al final, el N se corre a la izquierda a su misma altura, sin ir encima.
-  for (i in 1:3) {
-    pisa <- pisa_de(l); if (!length(pisa)) break
-    l <- min(vapply(pisa, `[[`, 0, 1)) + 0.1 - 0.06 - w + 0.1   # tinta del N a 0,06 in de la tinta de la cifra
-  }
-  if (length(pisa <- pisa_de(l))) t <- min(vapply(pisa, `[[`, 0, 2)) - h   # no hubo sitio al costado: arriba, como antes
-  .lam_txt_cursiva(lz, texto, l, t, w, h, size, color, align = "right", nombre = "filtro_sub:n")
+  # La caja lleva 0,1 in de margen interno: la tinta acaba en el borde de la barra.
+  .lam_txt_cursiva(lz, texto, x_der - w + 0.1, yb - h + 0.02, w, h, size, color, align = "right", nombre = "filtro_sub:n")
 }

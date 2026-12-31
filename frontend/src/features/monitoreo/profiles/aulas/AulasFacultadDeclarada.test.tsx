@@ -45,13 +45,15 @@ describe("la pantalla de la facultad declarada", () => {
     expect(html).toContain("2, 3, 10");
   });
 
-  it("no ofrece proponer cuando las listas no miden lo mismo, y dice por qué", () => {
-    // Cuatro códigos y cuatro facultades sí casan; con la variable de sexo (2
-    // valores) contra 4 facultades, no. Proponer ahí correría el catálogo.
-    const si = pinta({ facultadVar: "datos_demo/P7" });
-    expect(si).not.toContain("Emparejar por posición correría");
-    const no = pinta({ facultadVar: "datos_demo/P2" });
-    expect(no).toContain("Emparejar por posición correría el catálogo entero");
+  it("ofrece emparejar solo cuando algún código se llama como una facultad", () => {
+    const conNombres = pinta({
+      variables: [{ name: "facultad", values: ["Arte y diseño", "Derecho", "Otra"] }], facultadVar: "facultad",
+      etiquetas: { "Derecho": "DERECHO" },
+    });
+    expect(conNombres).toContain("2 códigos se llaman igual que una facultad del plan");
+    expect(conNombres.match(/mismo nombre/g)).toHaveLength(1);
+    const conNumeros = pinta({ facultadVar: "datos_demo/P7" });
+    expect(conNumeros).toContain("Ningún código se llama igual que una facultad del plan");
   });
 
   it("enseña el veredicto del cruce cuando el motor lo devuelve", () => {

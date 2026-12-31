@@ -63,8 +63,8 @@ describe("las láminas de origen", () => {
     expect(nombres).toEqual([
       "Lámina 1: Brechas, escala bajo 60%",
       "Lámina 2: Información, las 10 con más Sin información",
-      "Lámina 3: Fortalezas y alertas, docentes",
-      "Lámina 4: Fortalezas y alertas, estudiantes",
+      "Lámina 3: Puntajes extremos, docentes",
+      "Lámina 4: Puntajes extremos, estudiantes",
       "Lámina 5: Lo que valoran los administrativos",
     ]);
     expect(new Set(nombres.map((n) => n.replace(/^Lámina \d+: /, ""))).size).toBe(nombres.length);

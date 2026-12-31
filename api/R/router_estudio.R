@@ -1284,7 +1284,7 @@
   if (!is.data.frame(template_survey) || !is.data.frame(target_survey) ||
       !"name" %in% names(template_survey) || !"name" %in% names(target_survey)) {
     stop_api(400, "E_XLSFORM_SURVEY_INVALIDO",
-             "Los XLSForms deben tener hoja survey con columna 'name'.")
+             "Cada formulario debe tener la hoja \"survey\" con la columna \"name\".")
   }
   logic_cols <- .estudio_logic_columns(template_survey, target_survey)
   if (!length(logic_cols)) {
@@ -1595,7 +1595,7 @@ estudio_apply_template_xlsform_logic <- function(sid,
     new_rp_data <- reporte_data(data_df, instrumento = new_inst)
 
     estudio_preserve_original_base_files(sid, target)
-    estudio_replace_base_files(
+    estudio_reemplazar_conservando(
       sid,
       target,
       xlsform_file_id = new_meta$file_id,
@@ -1817,7 +1817,7 @@ mount_estudio <- function(pr) {
       # endpoint solo convierte single-base legacy.
       if (!is.null(s$estudio) && length(s$estudio$bases) > 0L) {
         stop_api(409, "E_ALREADY_MULTIBASE",
-                 "Este estudio ya tiene bases. Usa POST /api/estudio/base para agregar otras.")
+                 "Este estudio ya tiene bases. Agrega las demás desde Carga, Bases.")
       }
 
       body_raw <- if (!is.null(req$bodyRaw)) rawToChar(req$bodyRaw) else (req$postBody %||% "")
@@ -2087,7 +2087,7 @@ mount_estudio <- function(pr) {
         n_cols_new  <- as.integer(ncol(data_df))
       }
 
-      estudio_replace_base_files(
+      estudio_reemplazar_conservando(
         sid, as.character(nombre),
         xlsform_file_id = if (nzchar(xls_fid)) xls_fid else NULL,
         data_file_id    = if (nzchar(dat_fid)) dat_fid else NULL,

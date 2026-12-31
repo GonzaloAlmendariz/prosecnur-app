@@ -84,7 +84,7 @@ function CamposPapel({
         </InspectorField>
         <InspectorField
           label={<>Salto impreso manual <TechTerm t="paper_skip" /></>}
-          hint="Prima sobre el salto inferido desde Reglas."
+          hint="Reemplaza el salto que se calcula con las condiciones de apertura."
         >
           {(campo) => (
             <input
@@ -144,7 +144,7 @@ function CamposPapel({
           )}
         </InspectorField>
         <InspectorField
-          label={<>Layout impreso <TechTerm t="paper_layout" /></>}
+          label={<>Disposición impresa <TechTerm t="paper_layout" /></>}
           hint="Ancho en la página y forma de las opciones (en fila o en lista)."
         >
           {(campo) => (

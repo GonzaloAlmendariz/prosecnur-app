@@ -9,3 +9,6 @@ export const PANEL_CONTACTOS_VARIABLES: PanelDeclarado = {
   label: "Variables de control",
   clase: "popover",
 };
+
+/** La ficha de una persona de la lista: `?…&pestana=contactos&panel=contacto&foco=<fila de la lista>`. */
+export const PANEL_CONTACTO: PanelDeclarado = { id: "contacto", label: "Ficha de la persona", clase: "sideover", requiereElemento: true };

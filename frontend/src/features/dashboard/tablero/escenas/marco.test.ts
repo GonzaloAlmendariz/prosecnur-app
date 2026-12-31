@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { fichasDelEstado, LARGO_DE_LA_FICHA, nombreEnLaFicha, tamanoDelTitular, textoDeBaseDeEscena } from "./marco";
+import { baseDelResultado, fichasDelEstado, LARGO_DE_LA_FICHA, nombreEnLaFicha, tamanoDelTitular, textoDeBaseDeEscena } from "./marco";
 import type { Escena } from "../modelo/tipos";
 
 describe("base del pie", () => {
@@ -54,5 +54,16 @@ describe("marco", () => {
   it("el titular baja por escalones hasta caber en dos líneas; si ni el menor cabe, null", () => {
     expect(tamanoDelTitular((t) => t <= 34)).toBe(34);
     expect(tamanoDelTitular(() => false)).toBeNull();
+  });
+});
+
+describe("base de un gráfico de varias preguntas", () => {
+  const con = (base: number | null, partes: (number | null)[]) => baseDelResultado({ base, partes: partes.map((b) => ({ resultado: { base: b } })) } as unknown as Parameters<typeof baseDelResultado>[0]);
+
+  it("es la suya o, sin ella, la que comparten sus preguntas", () => {
+    expect(con(612, [])).toBe(612);
+    expect(con(null, [612, 612])).toBe(612);
+    expect(con(null, [612, 590])).toBeNull();
+    expect(con(null, [])).toBeNull();
   });
 });

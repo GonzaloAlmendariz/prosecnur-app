@@ -86,12 +86,28 @@
   identical(fb$lugar, "pie_derecha") || identical(fb$texto, "muestra")
 }
 
+#' Fuente de una referencia: su prefijo, la base activa o, sin ninguna de las dos, la única base del proyecto
+#'
+#' Con una sola base `.graficos_active_base_name()` da "": buscar la fuente "" no encontraba datos, y en esos proyectos la
+#' base no se podía derivar (ni la corrección de opción múltiple ni el texto que pide el formato).
+#' @keywords internal
+.graficos_formato_base_fuente <- function(sid, prefijo = "", base_activa = "default", cache = new.env(parent = emptyenv())) {
+  if (nzchar(prefijo)) return(prefijo)
+  activa <- .graficos_scalar_chr(base_activa, "")
+  if (nzchar(activa)) return(activa)
+  if (is.null(cache[["fuente_unica"]])) {
+    fuentes <- tryCatch(names(.graficos_all_data_sources(sid)), error = function(e) character(0))
+    cache[["fuente_unica"]] <- if (length(fuentes) == 1L) fuentes else "default"
+  }
+  cache[["fuente_unica"]]
+}
+
 #' Semántica de la base de una referencia (`note` de la muestra y `n_base`), o NULL si no se puede derivar
 #' @param cache Environment por pedido: contexto y variables de cada fuente se arman una vez.
 #' @keywords internal
 .graficos_formato_base_semantica <- function(sid, ref, base_activa = "default", cache = new.env(parent = emptyenv())) {
   partes <- .graficos_ref_parts(ref)
-  fuente <- if (nzchar(partes$source)) partes$source else .graficos_scalar_chr(base_activa, "default")
+  fuente <- .graficos_formato_base_fuente(sid, partes$source, base_activa, cache)
   if (!nzchar(partes$name)) return(NULL)
   clave <- paste0("ctx:", fuente)
   if (is.null(cache[[clave]])) {

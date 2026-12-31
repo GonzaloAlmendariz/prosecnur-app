@@ -43,8 +43,6 @@ Antes de seguir uno, revise el estado y la fecha que declara en su cabecera.
   todos los ADR. Los ADR propuestos todavía no alteran el contrato.
 - [Agentic OS](agentic-os.md): compatibilidad Claude–Codex, manifiesto y
   adaptadores generados.
-- [Grafo del Agentic OS](sistema/agentic/README.md): las 16 skills, 13 agentes
-  y 8 ramas de enrutamiento, generadas desde el manifiesto canónico.
 - [Loops de reparación](loops-reparacion.md): protocolo de alcance, iteración,
   evidencia y parada.
 - [Gramática de layout](ui-layout-grammar.md): jerarquía y contrato de las

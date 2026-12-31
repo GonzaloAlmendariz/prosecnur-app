@@ -136,6 +136,13 @@
   min-width: 0;
 }
 
+.pulso-salida-lamina-cabeza.is-repartida { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+
+.pulso-salida-lamina-reparto {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
 .pulso-salida-lamina-numero {
   display: inline-grid;
   place-items: center;
@@ -158,6 +165,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.pulso-salida-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  /* Alineado con el título, como los puntos. */
+  padding-left: calc(26px + var(--pulso-space-3));
+}
+
+.pulso-salida-base dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-5);
+  margin: 0;
+  min-width: 0;
+}
+
+.pulso-salida-base dt {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-salida-base dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-salida-base-acciones { display: flex; gap: var(--pulso-space-2); }
 
 .pulso-salida-puntos {
   display: flex;
@@ -266,4 +304,27 @@
    puntos suspensivos (el detalle sí se corta): "Revisión previa" se leía "Revisión...". */
 @media (max-width: 1280px) {
   :is(.pulso-f6-w-partes, .pulso-informe-partes) .pulso-lista-partes-rotulo { white-space: normal; }
+}
+
+/* Título de una figura del Word, alineado con el de su lámina. */
+.pulso-salida-titulo {
+  display: grid;
+  gap: var(--pulso-space-1);
+  padding-left: calc(26px + var(--pulso-space-3));
+}
+
+.pulso-salida-titulo label {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-salida-titulo > div {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.pulso-salida-titulo input {
+  flex: 1 1 auto;
+  min-width: 0;
 }

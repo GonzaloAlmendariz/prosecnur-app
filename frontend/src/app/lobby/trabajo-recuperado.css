@@ -1,0 +1,111 @@
+/* Tarjeta "Trabajo recuperado" del selector de proyectos (TrabajoRecuperado.tsx). */
+.lobby-rec {
+  container-type: inline-size;
+  padding: 18px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 16px;
+  background: var(--pulso-surface);
+}
+
+.lobby-rec header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lobby-rec h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--pulso-text);
+}
+
+.lobby-rec p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--pulso-text-soft);
+}
+
+.lobby-rec p b {
+  font-weight: 600;
+  color: var(--pulso-text);
+}
+
+.lobby-rec-versiones {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  margin: 12px 0 14px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pulso-text);
+}
+
+.lobby-rec-versiones > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: 24px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--pulso-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-rec-versiones > div:last-child { border-bottom: 0; }
+
+.lobby-rec-versiones > .is-cabecera {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pulso-text-soft);
+}
+
+.lobby-rec-pie {
+  display: grid;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--pulso-text-soft);
+}
+
+.lobby-rec-botones {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@container (max-width: 380px) {
+  .lobby-rec-botones { grid-auto-flow: row; }
+  .lobby-rec-versiones > div { column-gap: 9px; }
+}
+
+.lobby-rec-boton {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.lobby-rec-boton:hover:not(:disabled) { background: var(--pulso-surface-2); }
+.lobby-rec-boton:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.lobby-rec-boton.is-principal {
+  border-color: var(--pulso-primary);
+  background: var(--pulso-primary);
+  color: var(--pulso-surface);
+}
+
+.lobby-rec-boton.is-peligro {
+  border-color: var(--pulso-danger-border);
+  color: var(--pulso-danger-fg);
+}
+
+.lobby-rec-boton.is-principal:hover:not(:disabled) { background: var(--pulso-primary); filter: brightness(1.12); }

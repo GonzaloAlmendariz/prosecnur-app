@@ -81,7 +81,7 @@ export function SupervisoresDelPlan({ datos, error, guardando, errorAlGuardar, g
       data-qa-geometry-member
       className="rec-terr-supervisores"
       title={<><ShieldCheck size={16} aria-hidden /> Supervisores</>}
-      hint="Salen impresos en la ficha de cada UMP y en la hoja de consolidados; Monitoreo los lee de aquí."
+      hint="Salen impresos en la ficha de cada UMP y en la hoja de consolidados. Monitoreo los lee de aquí."
       actions={datos && !bloqueo ? (
         <PulsoButton
           size="sm"

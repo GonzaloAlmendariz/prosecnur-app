@@ -53,6 +53,7 @@ import { esFichaFisica, nCasosEnFicha } from "./fichaFisica";
 import { filtroFueraDeLista, traeValorFueraDeLista } from "./filtroFueraDeLista";
 import { CLAVE_RESPONDIDAS_DE_SECCION, esReglaDeSeccion } from "./seccionDelSalto";
 import { CLAVE_VALOR_MAS_COMUN, SUBTIPO_MODA, rotuloDeValorMasComun, valorMasComun, type ValorMasComun } from "./valorMasComun";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 // ---------------------------------------------------------------------------
 // Palabras
@@ -63,15 +64,9 @@ export function conteo(n: number, singular: string, plural: string): string {
   return `${formatoConteo(n)} ${n === 1 ? singular : plural}`;
 }
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
-
 /** "8 nov" de una fecha ISO, en la hora local; con `conAnio`, "8 nov 2026". `null` si no se puede leer. */
-export function fechaCorta(valor: string | null | undefined, conAnio = false): string | null {
-  if (!valor) return null;
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return null;
-  const base = `${fecha.getDate()} ${MESES[fecha.getMonth()]}`;
-  return conAnio ? `${base} ${fecha.getFullYear()}` : base;
+export function fechaCorta(valor: string | null | undefined): string | null {
+  return formatoFecha.fechaCorta(valor) || null;
 }
 
 /** El mismo día en la hora local. */
@@ -163,6 +158,8 @@ export type ElementoDeCola = {
   noAplicable: boolean;
   /** Casos que la regla marca hoy y no cubre la decisión congelada. */
   nCasosNuevos: number;
+  /** Las otras reglas que marcan los mismos valores y van en este hallazgo. */
+  coincidentes: { id: string; nombre: string }[];
 };
 
 function esCasiIguales(narrativa: NarrativaDeRegla, item: LimpiezaQueueItem): boolean {
@@ -201,8 +198,17 @@ export function elementosDeCola(data: LimpiezaSummary | null, ahora: Date = new 
       tratamiento: lista ? tratamientoHecho(lista.action_type) : null,
       noAplicable: lista ? normalizarAplicabilidad(lista).aplicable === false : false,
       nCasosNuevos: seguimiento?.casos_nuevos?.length ?? 0,
+      coincidentes: (item.reglas_coincidentes ?? []).map((r) => ({ id: r.source_id, nombre: r.nombre_regla || r.source_id })),
     };
   });
+}
+
+/** Cada regla con casos y su hallazgo; las que van dentro de otro conservan su nombre. */
+export function hallazgosPorRegla(elementos: readonly ElementoDeCola[]): Map<string, ElementoDeCola> {
+  return new Map(elementos.flatMap((e) => [
+    [e.id, e] as const,
+    ...e.coincidentes.map((c) => [c.id, { ...e, nombre: c.nombre }] as const),
+  ]));
 }
 
 export type PestanaDeCola = "por-decidir" | "decididos";
@@ -259,7 +265,7 @@ export function vistaDeCola(
 /** El hallazgo abierto: el del foco si está en la cola; si no, el primero por decidir; si no, el primero. */
 export function hallazgoElegido(elementos: readonly ElementoDeCola[], foco: string | null): ElementoDeCola | null {
   if (foco) {
-    const delFoco = elementos.find((e) => e.id === foco);
+    const delFoco = elementos.find((e) => e.id === foco) ?? elementos.find((e) => e.coincidentes.some((c) => c.id === foco));
     if (delFoco) return delFoco;
   }
   const pendientes = elementos.filter((e) => e.pendiente).sort(porCasos);
@@ -577,12 +583,17 @@ function listaDeRol(valor: string | Array<string | null> | null | undefined): st
   return (Array.isArray(valor) ? valor : [valor]).filter((v): v is string => typeof v === "string" && v.trim() !== "");
 }
 
+/** "No (código 2)": entre paréntesis y sin la palabra, el código se leía como una cantidad de casos. */
+export function conCodigo(etiqueta: string, codigo: string): string {
+  return `${etiqueta} (código ${codigo})`;
+}
+
 /** Lo que se escribe de un valor crudo de la base: la etiqueta de su opción si la hay, o el valor; vacío es "Vacía". */
 export function valorEscrito(crudo: unknown, etiquetas: Record<string, string | null> | null | undefined): string {
   if (crudo === null || crudo === undefined || crudo === "" || crudo === "NA") return "Vacía";
   const texto = typeof crudo === "number" ? (Number.isInteger(crudo) ? formatoConteo(crudo) : formatoDecimal(crudo, 2)) : String(crudo);
   const etiqueta = etiquetas?.[String(crudo)];
-  return etiqueta ? `${etiqueta} (${String(crudo)})` : texto;
+  return etiqueta ? conCodigo(etiqueta, String(crudo)) : texto;
 }
 
 /**
@@ -675,7 +686,7 @@ export function tablaDeCasos(drill: InstrumentoDrillResult | null, item: Limpiez
       if (c.clave === "ctx:recopilador") valores[c.clave] = ctx?.recopilador ?? "Sin dato";
       else if (c.clave === "ctx:numero_encuesta") valores[c.clave] = ctx?.numero_encuesta ?? "Sin dato";
       else if (c.clave === "ctx:digitador") valores[c.clave] = ctx?.digitador ?? "Sin dato";
-      else if (c.clave === "ctx:fecha_respuesta") valores[c.clave] = fechaCorta(ctx?.fecha_respuesta, true) ?? ctx?.fecha_respuesta ?? "Sin dato";
+      else if (c.clave === "ctx:fecha_respuesta") valores[c.clave] = fechaCorta(ctx?.fecha_respuesta) ?? ctx?.fecha_respuesta ?? "Sin dato";
       else if (c.clave === CLAVE_PATRON_DE_BATERIA || c.clave === CLAVE_RESPONDIDAS_DE_SECCION) valores[c.clave] = esperado[i]?.hecho ?? "Sin dato";
       else if (c.clave === CLAVE_VALOR_MAS_COMUN) valores[c.clave] = modas[i] ? rotuloDeValorMasComun(modas[i] as ValorMasComun) : "Sin dato";
       else if (c.clave === CLAVE_LECTURA_DE_FECHAS) valores[c.clave] = [esperado[i]?.hecho, esperado[i]?.choque].filter(Boolean).join(", ") || "Sin dato";
@@ -953,7 +964,7 @@ export function lineaDeAlcance(opciones: {
   if (!todos) {
     return `Se aplica solo ${marcados === 1 ? "al caso marcado" : `a los ${formatoConteo(marcados)} casos marcados`}.${encuestado}`;
   }
-  return `Se aplica ${n === 1 ? "al caso" : `a los ${formatoConteo(n)} casos`} que la regla marca hoy; los que marque una auditoría nueva quedan por decidir.${encuestado}`;
+  return `Se aplica ${n === 1 ? "al caso" : `a los ${formatoConteo(n)} casos`} que la regla marca hoy. Los que marque una auditoría nueva quedan por decidir.${encuestado}`;
 }
 
 /**
@@ -1067,7 +1078,7 @@ export function antetituloDelCaso(metadatos: ContextoDeCaso | null): string | nu
   const partes: string[] = [];
   if (metadatos.recopilador) partes.push(`${metadatos.recopilador}.`);
   if (metadatos.digitador) partes.push(`Digitó ${metadatos.digitador}.`);
-  const fecha = fechaCorta(metadatos.fecha_respuesta ?? metadatos.fecha_envio, true);
+  const fecha = fechaCorta(metadatos.fecha_respuesta ?? metadatos.fecha_envio);
   const duracion = metadatos.duracion_min !== null
     ? ` en ${formatoDecimal(metadatos.duracion_min, metadatos.duracion_min % 1 === 0 ? 0 : 1)} ${metadatos.duracion_min === 1 ? "minuto" : "minutos"}`
     : "";
@@ -1087,17 +1098,17 @@ export function respondidasDeSeccion(seccion: SeccionDelCaso): string {
 /** El valor de una respuesta del caso como se lee, con su estado cuando está vacía. */
 export function valorDeRespuesta(v: VariableDelCaso): string {
   if (v.opciones.length) {
-    return v.opciones.map((o) => (o.etiqueta && o.etiqueta.toLowerCase() !== o.codigo.toLowerCase() ? `${o.etiqueta} (${o.codigo})` : o.etiqueta ?? o.codigo)).join(", ");
+    return v.opciones.map((o) => (o.etiqueta && o.etiqueta.toLowerCase() !== o.codigo.toLowerCase() ? conCodigo(o.etiqueta, o.codigo) : o.etiqueta ?? o.codigo)).join(", ");
   }
   if (v.valor === null) {
     if (v.estado === "vacia_por_salto") return "No le correspondía";
     if (v.estado === "relevancia_indeterminada") return "Vacía, sin saber si le correspondía";
     return "Vacía";
   }
-  if (v.especial) return `${v.especial_etiqueta ?? "Código especial"} (${v.valor})`;
+  if (v.especial) return v.especial_etiqueta ? conCodigo(v.especial_etiqueta, v.valor) : `Código especial ${v.valor}`;
   // La etiqueta lleva el código detrás, salvo que diga lo mismo ("Sur" y "sur").
   if (!v.valor_etiqueta || v.valor_etiqueta.toLowerCase() === v.valor.toLowerCase()) return v.valor_etiqueta ?? v.valor;
-  return `${v.valor_etiqueta} (${v.valor})`;
+  return conCodigo(v.valor_etiqueta, v.valor);
 }
 
 /** Las secciones con alguna pregunta de los hallazgos del caso: las que el panel enseña primero. */

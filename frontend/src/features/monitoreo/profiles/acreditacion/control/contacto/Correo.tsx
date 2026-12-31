@@ -1,4 +1,6 @@
+import { SIN_CIFRA } from "../../../../../../lib/formatoNumero";
 import { useMemo } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { EstadoChip } from "../../../../../../components/EstadoChip";
 import { Download, Loader2, Mail, RefreshCw } from "lucide-react";
 import type { MonitoreoMailchimpAudiencia, MonitoreoMailchimpEstado } from "../../../../../../api/monitoreoMailchimp";
@@ -12,9 +14,10 @@ import { archivoCsv } from "../../../../../../components/entregables/archivoLoca
 import { EntregaEnBloque } from "../../../../entregas/EntregaEnBloque";
 import { useEntrega } from "../../../../entregas/useEntrega";
 import { pctConEspacio } from "../../../../core/formatoComun";
-import { campanas, csvDeInvalidos, papelesQueInforman, rotuloDeColumna, secuenciaDeEnvios, tasasPorPublico } from "./correoModelo";
+import { campanas, csvDeInvalidos, papelesQueInforman, respuestasDeOtrosCanales, rotuloDeColumna, secuenciaDeEnvios, tasasPorPublico } from "./correoModelo";
 import { useCorreoMailchimp } from "./useCorreoMailchimp";
 import { RendimientoPorEnvio } from "./RendimientoPorEnvio";
+import { enElCanal } from "./rendimientoPorEnvioModelo";
 import "../../avance/avance.css";
 import "../../paletaPublicos.css";
 import "./contacto.css";
@@ -23,6 +26,7 @@ import { CabeceraDeTarjeta } from "../../navegacion/rotuloDePestana";
 import { AvisosDeTarjeta, VacioDeBloque } from "../../piezas/AvisoDeTarjeta";
 import { clasePublico, paletaDePublicos } from "../../paletaPublicos";
 import { alClicDeFilaQueReenvia } from "../../../../../../components/filaQueReenvia";
+import { Fecha } from "../../../../../../components/Fecha";
 
 type PropsDeVista = {
   estado: MonitoreoMailchimpEstado;
@@ -47,6 +51,8 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
   const elegido = secuencia.filas.find((fila) => fila.publico.actor === foco)?.publico ?? secuencia.filas[0]?.publico ?? null;
   const tramos = elegido ? tramosDelPublico(estado.envios, elegido.actor) : [];
   const respuestasAtribuidas = estado.envios.reduce((suma, envio) => suma + (envio.respuestas ?? 0), 0);
+  const porCorreo = estado.publicos.reduce((suma, publico) => suma + (publico.por_correo ?? 0), 0);
+  const otrosCanales = respuestasDeOtrosCanales(estado.publicos);
   const titulos = new Map(estado.envios.map((envio) => [envio.campaign_id, envio.titulo || envio.campaign_id]));
   const invalidos = estado.invalidos.total ?? estado.invalidos.filas.length;
   const u = estado.umbrales;
@@ -58,7 +64,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
       <div className="acr-co-izquierda">
         <section className="acr-av-panel" aria-label="Secuencia de envíos por público">
           <CabeceraDeTarjeta primera>
-            <h3>Secuencia de envíos por público <span className="acr-av-tenue">Entregados y respuestas atribuidas, en el orden de envío de cada público</span></h3>
+            <h3>Secuencia de envíos por público <span className="acr-av-tenue">Entregados y respuestas por correo, en el orden de envío de cada público</span></h3>
           </CabeceraDeTarjeta>
           {/* Lo que la lectura de Mailchimp avisa va en la tarjeta que esa lectura llena. */}
           <AvisosDeTarjeta avisos={[
@@ -70,7 +76,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
             <table className="acr-pub-tabla acr-co-matriz">
               <thead>
                 <tr>
-                  <th scope="col">Público</th>
+                  <th scope="col"><Termino>Público</Termino></th>
                   <th scope="col" className="is-num" title="Personas del universo con un correo válido en la audiencia">Alcanzable</th>
                   {Array.from({ length: secuencia.columnas }, (_, indice) => <th key={indice} scope="col" className="acr-co-col">{rotuloDeColumna(indice + 1)}</th>)}
                   <th scope="col">Ritmo</th>
@@ -158,7 +164,7 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
                           </ul>
                         ) : null}
                       </th>
-                      <td>{campana.fecha ? fechaCorta(campana.fecha) : "—"}</td>
+                      <td><Fecha valor={campana.fecha}>{campana.fecha ? fechaCorta(campana.fecha) : SIN_CIFRA}</Fecha></td>
                       <td className="is-num">{cifra(campana.entregados)}</td>
                       <td className="is-num">{cifra(campana.respuestas)}</td>
                       <td className="is-num">{campana.entregados && campana.respuestas != null ? pctConEspacio((campana.respuestas / campana.entregados) * 100) : "—"}</td>
@@ -182,9 +188,13 @@ export function CorreoVista({ estado, audiencias, foco, lectura, aviso, error, o
             <span className="acr-av-tenue">{estado.leido_at ? `Leída el ${corteCorto(estado.leido_at)}` : "Sin leer"}</span>
             <dl className="acr-co-cifras">
               <div><dt>Envíos leídos</dt><dd className="acr-av-num">{cifra(estado.envios.length)}</dd></div>
-              <div><dt>Respuestas atribuidas</dt><dd className="acr-av-num">{cifra(respuestasAtribuidas)}</dd></div>
+              <div><dt>Respuestas por correo</dt><dd className="acr-av-num">{cifra(porCorreo)}</dd></div>
+              {respuestasAtribuidas !== porCorreo ? <div><dt>Atribuidas a un envío</dt><dd className="acr-av-num">{cifra(respuestasAtribuidas)}</dd></div> : null}
               <div><dt>Inválidos</dt><dd className="acr-av-num">{cifra(invalidos)}</dd></div>
             </dl>
+            {otrosCanales.map((canal) => (
+              <span key={canal.canal} className="acr-av-tenue">{`${cifra(canal.n)} ${enElCanal(canal.canal)}, no se ${canal.n === 1 ? "atribuye" : "atribuyen"} a un envío`}</span>
+            ))}
             <span className="acr-co-acciones">
               <button type="button" className="acr-av-boton" onClick={onLeer} disabled={Boolean(lectura)}>
                 {lectura ? <Loader2 size={14} className="pulso-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}

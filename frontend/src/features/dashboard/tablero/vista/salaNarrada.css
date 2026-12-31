@@ -228,8 +228,8 @@
   width: min(1040px, 100%);
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: var(--pulso-space-8);
-  align-items: center;
+  gap: calc(var(--pulso-space-8) * 1.5);
+  align-items: start;
 }
 
 .tb-cierre-cab {
@@ -278,10 +278,15 @@
   background: color-mix(in srgb, var(--pulso-surface) 88%, transparent);
 }
 
+/* Lo respondido en vivo va bajo las acciones, en su misma columna. */
+.tb-cierre-cab .tb-resp {
+  width: 100%;
+  max-width: none;
+  margin-top: var(--pulso-space-6);
+}
+
 .tb-cierre-indice {
   min-width: 0;
-  padding-left: var(--pulso-space-8);
-  border-left: 1px solid color-mix(in srgb, var(--pulso-surface) 14%, transparent);
   animation: tb-cierre-sube 640ms var(--motion-ease-out) both;
 }
 
@@ -307,9 +312,10 @@
   grid-template-columns: 32px minmax(0, 1fr);
   align-items: baseline;
   gap: var(--pulso-space-3);
-  padding: var(--pulso-space-3) var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-2);
   border: 0;
-  border-radius: var(--tb-sala-radio-control);
+  border-top: 1px solid color-mix(in srgb, var(--pulso-surface) 12%, transparent);
+  border-radius: 0;
   background: none;
   background-image: none;
   box-shadow: none;
@@ -350,11 +356,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--pulso-space-6);
   }
-
-  .tb-cierre-indice {
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 
 .tb-pres[data-movimiento="reducido"] :is(.tb-cierre-cab > *, .tb-cierre-indice, .tb-trayecto-rotulo, .tb-puntero-reflector),
@@ -390,7 +391,7 @@
 .tb-pres-rejilla-cab {
   flex: none;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1680px;
   margin: 0 auto var(--pulso-space-5);
   display: flex;
   align-items: baseline;
@@ -409,12 +410,20 @@
   color: color-mix(in srgb, var(--pulso-surface) 60%, transparent);
 }
 
+/* Las miniaturas crecen con la sala: en una pantalla grande cinco por fila, no siete chicas con la mitad vacía. */
 .tb-pres-rejilla:has(.tb-pres-rejilla-cab) .tb-pres-rejilla-lista {
   width: 100%;
+  max-width: 1680px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(210px, 18vw, 320px)), 1fr));
 }
 
-/* Con pocas escenas las miniaturas crecen: cuatro por fila en vez de cinco o seis chicas con media sala vacía. */
-.tb-pres-rejilla[data-pocas] .tb-pres-rejilla-lista {
+/* Con pocas escenas las miniaturas crecen: cuatro por fila a todo el ancho de la sala, centradas en el alto que queda. */
+.tb-pres-rejilla[data-pocas]:has(.tb-pres-rejilla-cab) {
+  justify-content: safe center;
+}
+
+
+.tb-pres-rejilla[data-pocas]:has(.tb-pres-rejilla-cab) .tb-pres-rejilla-lista {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   gap: var(--pulso-space-5) var(--pulso-space-4);
 }

@@ -23,7 +23,7 @@ function elemento(id: string, clase: ElementoDeCola["clase"]): ElementoDeCola {
   return {
     id, nombre: id, narrativa: {} as ElementoDeCola["narrativa"], n: 40, unidad: "casos", clase,
     origen: "Regla propia", pendiente: true, decision: null, conBorrador: false, nFicha: 0, decididoHoy: false,
-    tratamiento: null, noAplicable: false, nCasosNuevos: 0,
+    tratamiento: null, noAplicable: false, nCasosNuevos: 0, coincidentes: [],
   };
 }
 

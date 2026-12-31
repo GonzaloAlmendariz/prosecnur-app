@@ -6,6 +6,8 @@ import type { GraficadorMetadata, GraficadorRef, SlideMetadata } from "../../api
 import { useLocation, useNavigate } from "react-router-dom";
 import { panelAbiertoEn, searchConPanel } from "../../lib/navegacion/paneles";
 import { conNivel } from "../../lib/navegacion/direccion";
+import { esSoloDeIndicadores } from "./indicadoresEnLamina";
+import { esRefIndicador } from "./refIndicador";
 import { PANEL_AVISOS_INFORME, searchDePanelRetirado } from "./panelesGraficos";
 import { PANEL_TIPO_GRAFICO } from "./laminas/selectores/panelesSelectores";
 import { MODO_LAMINA_POR_DEFECTO, useSelectoresUi } from "./laminas/selectores/selectoresStore";
@@ -22,6 +24,12 @@ export function compatibleGraficadorRef(
     if (previousArgs[arg.name] !== undefined) {
       args[arg.name] = previousArgs[arg.name];
     }
+  }
+  // Una lista de preguntas no pasa a un gráfico que solo lee indicadores: dejaría el gráfico vacío.
+  if (esSoloDeIndicadores(meta.name) && args.vars !== undefined) {
+    const indicadores = Array.isArray(args.vars) ? args.vars.filter(esRefIndicador) : [];
+    if (indicadores.length) args.vars = indicadores;
+    else delete args.vars;
   }
   return { graficador: meta.name, args };
 }

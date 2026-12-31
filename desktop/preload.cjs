@@ -72,9 +72,11 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
     create: () => ipcRenderer.invoke("projects:create"),
     enter: (id) => ipcRenderer.invoke("projects:enter", { id: String(id || "") }),
     close: (id) => ipcRenderer.invoke("projects:close", { id: String(id || "") }),
+    save: (id) => ipcRenderer.invoke("projects:save", { id: String(id || "") }),
     current: () => ipcRenderer.invoke("projects:current"),
     showLobby: () => ipcRenderer.invoke("projects:showLobby"),
     refresh: (id) => ipcRenderer.invoke("projects:refresh", { id: String(id || "") }),
+    anotarGuardado: (resumen) => ipcRenderer.invoke("projects:anotarGuardado", resumen),
     tope: 3,
   },
 
@@ -148,6 +150,24 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
   tamanoInterfaz: {
     leer: () => ipcRenderer.invoke("ventana:tamano"),
     fijar: (factor) => ipcRenderer.invoke("ventana:fijarTamano", { factor: Number(factor) }),
+  },
+
+  // Aviso del sistema al terminar una tarea larga y avance en el icono (avisos.cjs).
+  avisos: {
+    leer: () => ipcRenderer.invoke("avisos:leer"),
+    fijar: (activos) => ipcRenderer.invoke("avisos:fijar", { activos: Boolean(activos) }),
+    tareaTerminada: ({ tarea, estudio, ruta } = {}) => ipcRenderer.invoke("avisos:tareaTerminada", { tarea, estudio, ruta }),
+    avance: (valor) => ipcRenderer.invoke("avisos:avance", { valor }),
+    alAbrir: (callback) => {
+      const handler = (_event, ruta) => callback(ruta);
+      ipcRenderer.on("avisos:abrir", handler);
+      return () => ipcRenderer.removeListener("avisos:abrir", handler);
+    },
+    alEntrar: (callback) => {
+      const handler = (_event, id) => callback(id);
+      ipcRenderer.on("avisos:entrar", handler);
+      return () => ipcRenderer.removeListener("avisos:entrar", handler);
+    },
   },
 
   setAppCloseGuardReady: (ready) => {

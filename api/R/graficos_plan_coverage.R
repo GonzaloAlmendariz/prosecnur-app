@@ -84,7 +84,7 @@
     data <- .graficos_align_recoded_dummy_names(src$data_sources[[name]], src$inst_sources[[name]])
     # Las dummies de una SM original también llegan en minúscula (`a9.1`, `reporte_data`): se recasean al survey con
     # la misma regla de Analítica, para que ambas vean las mismas columnas (G1, CCSS 2026: A9 y B1 salían del mazo).
-    src$data_sources[[name]] <- .analitica_restore_survey_case(data, src$inst_sources[[name]])
+    src$data_sources[[name]] <- .analitica_restore_survey_case(data, src$inst_sources[[name]], codigo_limpio = TRUE)
   }
   src
 }
@@ -1207,7 +1207,7 @@
 .graficos_collect_refs_from_args <- function(args) {
   if (!is.list(args)) return(character(0))
   refs <- character(0)
-  for (key in intersect(names(args), c("var", "vars", "cruces", "cruce", "variable", "variables", "objetivo"))) {
+  for (key in intersect(names(args), c("var", "vars", "cruces", "cruce", "variable", "variables", "objetivo", "frecuencias"))) {
     refs <- c(refs, .graficos_collect_strings(args[[key]]))
   }
   if (is.list(args$bloques)) {
@@ -1395,11 +1395,11 @@
   lapply(seq_along(chunks), function(page_idx) {
     keep_idx <- chunks[[page_idx]]
     exclude_idx <- setdiff(seq_len(n_choices), keep_idx)
-    exclude_options <- unique(c(siempre_fuera, unlist(lapply(choices[exclude_idx], function(item) {
-      .graficos_acnur_choice_exclusion_aliases(item)
-    }), use.names = FALSE)))
+    # Las opciones de las otras páginas salen del dibujo, no del total (graficos_opciones_otra_lamina.R).
+    otra_lamina <- unique(unlist(lapply(choices[exclude_idx], .graficos_acnur_choice_exclusion_aliases), use.names = FALSE))
     list(
-      exclude_options = exclude_options,
+      exclude_options = if (length(siempre_fuera)) siempre_fuera else NULL,
+      otra_lamina = otra_lamina,
       page = as.integer(page_idx),
       pages = as.integer(length(chunks))
     )
@@ -1425,7 +1425,7 @@
 }
 
 .graficos_chart_for_var <- function(v, ref, profile_id = "", comparison_ref = NULL,
-                                    base_label = "", exclude_options = NULL,
+                                    base_label = "", exclude_options = NULL, otra_lamina = NULL,
                                     filtros = list(), subtitulo = "",
                                     comparison_colors = NULL,
                                     base_unit = "", base_pos = "") {
@@ -1451,6 +1451,7 @@
       mostrar_leyenda = comparison_enabled,
       leyenda_posicion = if (comparison_enabled) "abajo" else "ninguna",
       excluir_opciones = exclude_options,
+      opciones_otra_lamina = otra_lamina,
       ceros_a_escala = TRUE,   # largo real cerca de cero y "<0.1%" (graficador_ceros_a_escala.R)
       color_fondo = "#FFFFFF"
     )
@@ -1539,7 +1540,7 @@
           base = base_label,
           pie = "",
           etiqueta = "",
-          meta = list(suppress_base_placeholder = isTRUE(suprimir_base))
+          meta = c(list(suppress_base_placeholder = isTRUE(suprimir_base)), .graficos_plan_base_de_dos(base_label))
         )
       )
       i <- i + 2L
@@ -2069,6 +2070,8 @@
   acnur_cortes <- list(); acnur_ctxs <- list()   # dónde empieza cada fuente (graficos_acnur_repeats_en_seccion.R)
   for (src in coverage_for_plan$sources %||% list()) {
     source <- .graficos_scalar_chr(src$name, "default")
+    # La base de la fuente no es la de cada pregunta: la lámina va sin base escrita y el motor pone la de sus casos.
+    if (!identical(profile_id, "acnur_kobo_cruncher_plus")) src$base_label <- ""
     acnur_cortes[[length(acnur_cortes) + 1L]] <- list(fuente = source, inicio = length(slides))
     vars <- src$variables %||% list()
     vars <- Filter(function(v) {
@@ -2208,7 +2211,7 @@
                 # El texto y el lugar de la base, del formato (graficos_formato_base.R), como en la lámina a mano.
                 base_label = if (is.null(pair_spec)) .graficos_plan_base_label(semantics, formato_base, profile_id) else "",
                 base_pos = if (identical(formato_base$lugar, "abajo_izquierda")) "izquierda" else "",
-                exclude_options = unique(c(semantics$exclude_options, page_exclusions)),
+                exclude_options = unique(c(semantics$exclude_options, page_exclusions)), otra_lamina = page_spec$otra_lamina,
                 filtros = if (is.null(pair_spec)) list() else pair_spec$filters,
                 subtitulo = .graficos_acnur_page_subtitle(pair_subtitle, page_spec),
                 comparison_colors = if (is.null(pair_spec)) NULL else pair_spec$colors,

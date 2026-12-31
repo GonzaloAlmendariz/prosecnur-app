@@ -15,6 +15,7 @@ import { envioVigente } from "./envioVigente";
 import { InformeDiseno } from "./InformeDiseno";
 import { muestraV1 } from "../manzanas/sorteoV1";
 import { useProjectModules } from "../../../project/ProjectModulesContext";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * "Entrega" de Selección (ADR 0118 §2, F3), en el sideover direccionable `?panel=salidas`
@@ -28,13 +29,7 @@ import { useProjectModules } from "../../../project/ProjectModulesContext";
 export const HREF_CAMPANA_TERRITORIAL = "/material-campo?modo=territorial&campana=territorial.principal&seccion=preparacion&pestana=manzanas";
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PE").format(Math.round(Number(n) || 0));
-const fecha = (iso: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
-};
+const fecha = (iso: string | null) => formatoFecha.fechaYHora(iso);
 
 type Props = {
   salidas: HojasRutaWorkspaceOutputs | null | undefined;

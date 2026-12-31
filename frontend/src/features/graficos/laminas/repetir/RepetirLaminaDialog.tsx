@@ -113,6 +113,7 @@ function Contenido({ slide, posicion, variables, cerrar }: Props & { cerrar: () 
       open
       onOpenChange={(abierto) => { if (!abierto) cerrar(); }}
       size="md"
+      cambiosSinGuardar={{ cantidad: n, guardar: crear, etiqueta: "Crear" }}
       // Alto fijo solo con una lista larga: al filtrar no salta el diálogo; con pocas preguntas no queda espacio vacío.
       alto={hayLista && lista.length > 8 ? "fijo" : "contenido"}
       icon={<CopyPlus size={16} aria-hidden="true" />}

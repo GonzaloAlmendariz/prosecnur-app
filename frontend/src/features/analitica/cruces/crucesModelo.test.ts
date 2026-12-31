@@ -250,7 +250,7 @@ describe("la regla de las letras, en llano", () => {
       { rotulo: "Nivel", valor: "p < 0.05" },
       { rotulo: "Diferencia mínima", valor: "10 puntos" },
       { rotulo: "Base mínima", valor: "30 casos sin ponderar por columna" },
-      { rotulo: "Letras", valor: "Hasta 6 columnas; con más, cada una frente al resto" },
+      { rotulo: "Letras", valor: "Hasta 6 columnas. Con más, cada una frente al resto" },
       { rotulo: "Filas sin prueba", valor: "No sabe, No responde, No aplica, Prefiero no responder, Otro y los códigos 90 a 99" },
       { rotulo: "Error estándar", valor: "Con los pesos llevados a media 1, sin el efecto de diseño de la ponderación: marca más diferencias que una prueba con el tamaño efectivo de muestra" },
     ]);

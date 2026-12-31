@@ -55,7 +55,7 @@ export function avisoConversacion(
     }
     // ADR 0125: el documento vacío ya no se siembra desde aquí; lo construye Material.
     if (motivo === "sin_construir") {
-      return { texto: "El libro todavía no se construyó en el Sheets: se construye en Material › Entrega.", tono: "atencion" };
+      return { texto: "El libro todavía no se construyó en el Sheets: se construye en Material › Traspaso a Monitoreo.", tono: "atencion" };
     }
     if (motivo === "publicacion_fallo") {
       const partes: string[] = [];

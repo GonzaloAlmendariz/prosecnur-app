@@ -328,14 +328,14 @@ export function SimulationSummaryPanel({ rows }: { rows?: CalcMuestraAulasSimula
         <article key={row.method_id} data-sin-correr={sinCorrer ? "true" : undefined}>
           <small>{classroomMethodLabel(row.method_id)}</small>
           <strong>{sinCorrer ? "—" : classroomScore(row.score_mean)}</strong>
-          <span>{sinCorrer ? "no se simuló" : `puntaje medio de ${fmtInt(corridas)} corridas`}</span>
+          <span>{sinCorrer ? "no se simuló" : `puntaje medio de ${fmtInt(corridas)} repeticiones`}</span>
           {!sinCorrer && (
           <span className="cmv2-simulation-range-label">
             8 de cada 10 cayeron entre {classroomScore(row.score_p10)} y {classroomScore(row.score_p90)}
           </span>
           )}
           {!sinCorrer && (
-          <div className="cmv2-simulation-range" aria-label={`8 de cada 10 corridas entre ${classroomScore(row.score_p10)} y ${classroomScore(row.score_p90)}`}>
+          <div className="cmv2-simulation-range" aria-label={`8 de cada 10 repeticiones entre ${classroomScore(row.score_p10)} y ${classroomScore(row.score_p90)}`}>
             <i style={{
               left: `${Math.max(0, Math.min(100, safeNumber(row.score_p10, 0)))}%`,
               width: `${Math.max(2, Math.min(100, safeNumber(row.score_p90, 0)) - Math.max(0, safeNumber(row.score_p10, 0)))}%`,

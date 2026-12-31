@@ -5,7 +5,7 @@
  * corto, que es el nombre que ve el lector.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { PulsoButtonEnlace } from "../../../../components/PulsoButton";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
@@ -23,10 +23,10 @@ import { rotuloCorto } from "../modelo/rotulos";
 import { listasDeEscala, PREGUNTAS_SIN_SECCION, preguntasPorSeccion } from "./modeloDatos";
 import { ListasDeEscala } from "./ListasDeEscala";
 import { TiraDeRespuestas } from "./TiraDeRespuestas";
+import { useColorDeOpciones } from "./useColorDeOpciones";
 import { useFrecuencias } from "./useFrecuencias";
 import { useCapasVigentes } from "../estado/baseVigente";
-import { useBasesDeLaVista, useBasesDelEstudio } from "../estado/useBases";
-import { colorDeOpcion } from "../bloques/colorDeOpcion";
+import { useBasesDelEstudio } from "../estado/useBases";
 import { baseDelFiltro } from "../modelo/bases";
 
 /** Una fila es el encabezado de una sección (con su cuenta) o una pregunta. */
@@ -79,11 +79,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
   const capas = useCapasVigentes(tablero);
   const { varias, predeterminada } = useBasesDelEstudio();
   // El color de cada opción es el que tendrá en sus gráficos, el mismo de la biblioteca de Diseño (auditoría estética D4).
-  const listasDeLaBase = useBasesDeLaVista(tablero).listas?.[capas.base_datos];
-  const colorDe = useCallback(
-    (variable: string, codigo: string | null) => colorDeOpcion({ listas: listasDeLaBase, paletas: capas.paletas }, variable, codigo),
-    [listasDeLaBase, capas.paletas],
-  );
+  const colorDe = useColorDeOpciones(tablero);
   const [busqueda, setBusqueda] = useState("");
   const grupos = useMemo(() => preguntasPorSeccion(fuente, capas, busqueda), [fuente, capas, busqueda]);
   const filas: Fila[] = useMemo(
@@ -186,7 +182,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           cuenta={formatoConteoDe(listas.length, "lista")}
           acciones={<PulsoButtonEnlace variant="secondary" size="sm" nav href="/analitica?pestana=orden">Cambiar en Analítica</PulsoButtonEnlace>}
         >
-          <ListasDeEscala listas={listas} />
+          <ListasDeEscala listas={listas} colorDe={colorDe} />
         </SeccionDeHoja>
       ) : null}
       <SeccionDeHoja

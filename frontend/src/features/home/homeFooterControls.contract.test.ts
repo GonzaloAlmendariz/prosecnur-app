@@ -11,7 +11,7 @@ describe("Home footer controls", () => {
 
     expect(page).toMatch(/<Settings2\s+size=\{14\}\s+aria-hidden="true"\s*\/>/);
     expect(page).toMatch(/<Power\s+size=\{14\}\s+aria-hidden="true"\s*\/>/);
-    expect(page).toContain("Configuración");
+    expect(page).toContain("Ajustes");
     expect(page).toContain("Cerrar aplicación");
   });
 

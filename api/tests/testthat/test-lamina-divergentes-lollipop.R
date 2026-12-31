@@ -37,14 +37,14 @@ test_that("la lámina divergente pone el desacuerdo a la izquierda del centro y 
 
 test_that("el ranking con puntos deja las residuales al final (en gris sólo con residuales_gris) y sin ceros", {
   d <- data.frame(cat = c("No sabe / Ninguna", "B", "A", "C", "Nada"), v = c(4, 21, 29, 9, 0))
-  e <- attr(graficar_lollipop(d, "cat", "v", residuales_gris = TRUE), "pulso_espec")
+  e <- attr(graficar_lollipop(d, "cat", "v", residuales_gris = TRUE, dibujo = "puntos"), "pulso_espec")
   expect_identical(e$forma, "lollipop")
   expect_identical(e$rotulos, c("A", "B", "C", "No sabe / Ninguna"))            # «Nada» rotula 0 %: fuera
   o <- .lam_laminas_lollipop(.dl_doc(), e, "Mejoras", folio = 72, encabezado = "% de encuestados que marcó cada opción")
   xml <- .dl_xml(o$doc)
   expect_identical(.dl_txt(xml, "lollipop:cifra"), c("29%", "21%", "9%", "4%"))
   col <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='lollipop:punto']]//a:solidFill/a:srgbClr"), "val")
-  expect_identical(unique(col[seq(1, length(col), 2)])[2], .lam_hex(.std_color("texto_tenue")))   # la residual en gris
+  expect_identical(unique(col[seq(1, length(col), 2)])[2], .lam_hex(.graficos_no_sustantivo_color()))   # la residual en gris
   expect_true(.lam_lollipop_cabe(e))
 })
 
@@ -59,7 +59,7 @@ test_that("en la ruta real p_barras_divergentes y p_lollipop salen nativos", {
                choices = data.frame(list_name = c(rep("lk", 5), rep("op", 3)), name = c(as.character(1:5), "x", "y", "z"),
                                     label = c(.dl_niv, "Equis", "Ye", "Zeta"), stringsAsFactors = FALSE), orders_list = NULL)
   plan <- list(a = p_slide_1_grafico(grafico = p_barras_divergentes(vars = c("a1", "a2"), incluir_neutro = FALSE), titulo = "Divergentes"),
-               b = p_slide_1_grafico(grafico = p_lollipop("m1"), titulo = "Ranking"))
+               b = p_slide_1_grafico(grafico = p_lollipop("m1", dibujo = "puntos"), titulo = "Ranking"))
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = dat, instrumento = inst, plan = plan, path_ppt = out, mensajes_progreso = FALSE)))
   g <- function(k) xml2::xml_attr(xml2::xml_find_all(xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k))), "//p:grpSp/p:nvGrpSpPr/p:cNvPr"), "name")

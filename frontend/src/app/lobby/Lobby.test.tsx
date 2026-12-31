@@ -187,6 +187,16 @@ describe("lobby de proyectos", () => {
     await pintar([abierto("f", "error", { error: "El archivo no es un .pulso válido." })]);
     expect(texto()).toContain("El archivo no es un .pulso válido.");
     expect(boton("Cerrar Proyecto F")).toBeDefined();
+    expect(boton("Entrar")).toBeUndefined();
+  });
+
+  test("si solo falló la preparación, dice la causa y deja entrar", async () => {
+    const api = await pintar([abierto("g", "error", { error: "La preparación no terminó.", motorActivo: true })]);
+    expect(texto()).toContain("La preparación no terminó.");
+    await act(async () => {
+      boton("Entrar")?.click();
+    });
+    expect(api.enter).toHaveBeenCalledWith("g");
   });
 
   test("Editar conserva quitar de recientes", async () => {

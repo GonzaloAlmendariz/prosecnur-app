@@ -113,7 +113,7 @@ describe("OrigenExternoVista", () => {
     expect(tramos.match(/data-qa-geometry-member=""/gu)).toHaveLength(3);
     expect(html).toContain("<dt>crítico</dt><dd>3</dd>");
     expect(html).toContain("<dt>ambiguo</dt><dd>6</dd>");
-    expect(html).toContain("limpieza_hostigamiento.R, versión v3, declarada el 2026-10-13");
+    expect(html).toContain("limpieza_hostigamiento.R, versión v3, declarada el 13 oct");
     expect(html).toContain(">Declarar<");
     expect(html).not.toContain("variables retiradas</strong>");
     expect(html).not.toContain("La declaración habla de una base anterior");

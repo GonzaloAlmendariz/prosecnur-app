@@ -30,6 +30,8 @@ export const ESPERA_ANTES_DE_IMPRIMIR_MS = 450;
 /** Entre el último ajuste y el diálogo: las anotaciones se colocan de nuevo en el cuadro siguiente al ajuste. */
 const MARGEN_PARA_LAS_ANOTACIONES_MS = 150;
 
+const HOJA_DE_LAMINAS = "@media print { @page { size: 1280px 720px; margin: 0; } }";
+
 export type ImpresionDeLaminasProps = {
   total: number;
   /** La lámina `indice`, sin movimiento. Sin `escenas`. */
@@ -101,6 +103,8 @@ export function ImpresionDeLaminas({ total, dibujar, lista, escenas: fuente, alT
 
   return createPortal(
     <div className="tb-impresion" aria-hidden="true">
+      {/* El tamaño de la hoja va con la copia: en la hoja de estilos regía también al imprimir el tablero. */}
+      <style>{HOJA_DE_LAMINAS}</style>
       {fuente && escenas
         ? escenas.map((e, i) => (
             <div key={e.id} className="tb-impresion-pagina">

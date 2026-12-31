@@ -82,8 +82,8 @@ describe("R17: un gráfico con texto sin nada para su columna", () => {
     expect(escena()?.getAttribute("data-composicion")).toBe("uno-ancho");
     expect(host.querySelector(".tb-esc-columna")).toBeNull();
     // A todo el ancho: el 80 % de la zona, centrado (prototipo, "Gráfico a todo el ancho").
-    expect(parseFloat(slot()?.style.width ?? "0")).toBeCloseTo(1136 * 0.8, 0);
-    expect(parseFloat(slot()?.style.left ?? "0")).toBeCloseTo(72 + 1136 * 0.1, 0);
+    expect(parseFloat(slot()?.style.width ?? "0")).toBeCloseTo(1136, 0);
+    expect(parseFloat(slot()?.style.left ?? "0")).toBeCloseTo(72, 0);
   });
 
   it("con texto de apoyo, la columna va a la derecha del gráfico", () => {

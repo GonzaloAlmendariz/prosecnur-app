@@ -30,6 +30,9 @@ export type ProjectLifecycleAction =
   | "exit"
   | null;
 
+/** `comprobando`: el motor todavía no contesta. `fallida`: no se pudo saber si hay cambios. */
+export type VerificacionDeCambios = "lista" | "comprobando" | "fallida";
+
 export { projectRelTime } from "./tiempoRelativo";
 
 /**
@@ -65,6 +68,7 @@ export default function ProjectLifecycleDialog({
   baseClienteRondas,
   motivos = [],
   cierraProyecto = false,
+  verificacion = "lista",
   onCancel,
   onSave,
   onSaveAs,
@@ -83,6 +87,7 @@ export default function ProjectLifecycleDialog({
   motivos?: readonly MotivoSinGuardar[];
   /** Con varios proyectos abiertos (ADR 0154) dejar el proyecto lo cierra y libera su cupo: se dice así. */
   cierraProyecto?: boolean;
+  verificacion?: VerificacionDeCambios;
   busy: boolean;
   action: ProjectLifecycleAction;
   error: string;
@@ -132,7 +137,12 @@ export default function ProjectLifecycleDialog({
     : intent === "selector"
       ? cierraProyecto ? "Cerrar proyecto" : "Volver al selector"
       : "Proyecto actual";
-  const lead = isAppExit
+  const sinConfirmar = verificacion !== "lista";
+  const lead = verificacion === "comprobando"
+    ? "El motor está terminando un cálculo. Puedes esperar, guardar y cerrar cuando termine, o cerrar sin guardar."
+    : verificacion === "fallida"
+      ? "Puede haber cambios que el archivo no tiene. Guarda antes de cerrar para no perderlos."
+      : isAppExit
     ? dirty
       ? "Hay cambios pendientes en el archivo del proyecto. Guarda antes de cerrar o continúa sin guardar."
       : "El proyecto está guardado. Puedes cerrar Prosecnur cuando quieras."
@@ -203,10 +213,10 @@ export default function ProjectLifecycleDialog({
           <div className="pulso-project-confirm-summary">
             <div className={`pulso-project-confirm-state ${dirty ? "is-dirty" : "is-saved"}`}>
               {dirty ? <Circle size={8} fill="currentColor" /> : <CheckCircle2 size={14} />}
-              <span>{dirty ? "Cambios sin guardar" : `Guardado ${projectRelTime(lastSavedAt)}`}</span>
+              <span>{verificacion === "comprobando" ? "Comprobando si hay cambios" : sinConfirmar ? "Sin confirmar si hay cambios" : dirty ? "Cambios sin guardar" : `Guardado ${projectRelTime(lastSavedAt)}`}</span>
             </div>
             <p>{lead}</p>
-            {dirty ? <MotivosSinGuardar motivos={motivos} /> : null}
+            {dirty && !sinConfirmar ? <MotivosSinGuardar motivos={motivos} /> : null}
             {avisoDeContactos(contactosCampanas) ? (
               <p data-testid="proyecto-contactos" role="note">{avisoDeContactos(contactosCampanas)}.</p>
             ) : null}
@@ -264,7 +274,7 @@ export default function ProjectLifecycleDialog({
               )}
               <button
                 type="button"
-                className="pulso-project-confirm-button"
+                className={`pulso-project-confirm-button${error ? " is-primary" : ""}`}
                 onClick={onSaveAs}
                 disabled={busy}
               >
@@ -286,7 +296,7 @@ export default function ProjectLifecycleDialog({
               )}
               <button
                 type="button"
-                className="pulso-project-confirm-button is-primary"
+                className={`pulso-project-confirm-button${error ? "" : " is-primary"}`}
                 onClick={dirty ? onSaveAndContinue : onContinueWithoutSave}
                 disabled={busy}
               >

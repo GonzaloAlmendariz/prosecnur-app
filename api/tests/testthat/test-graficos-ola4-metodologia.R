@@ -84,8 +84,8 @@ source("setup-load-all.R")
 }
 
 test_that("el estimador multibase pondera 9/1 y conserva argumentos opcionales de cola", {
-  expect_identical(names(formals(.radar_mb_pct)), c("valores", "codigos", "pesos"))
-  expect_identical(names(formals(.radar_mb_datos)), c("ejes", "corte", "sources", "filtros"))
+  expect_identical(names(formals(.radar_mb_pct)), c("valores", "codigos", "pesos", "decimales"))
+  expect_identical(names(formals(.radar_mb_datos)), c("ejes", "corte", "sources", "filtros", "decimales"))
 
   src <- .g2_sources(
     base = .g2_fuente(c("1", "0"), pesos = c(9, 1))

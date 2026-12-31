@@ -13,7 +13,7 @@
  */
 
 import { SELECTOR_DE_FILAS } from "../escenas/ajuste";
-import { ZONA, type Caja } from "../escenas/reparto";
+import { zonaDeLaEscena, type Caja } from "../escenas/reparto";
 
 export type HallazgoDeEscena = { codigo: "fuera_de_zona" | "pisa_vecino" | "fuera_de_celda" | "texto_cortado" | "capa_pisa_bloque"; detalle: string };
 export type MedidaDeEscena = { escena: string; bloques: number; hallazgos: HallazgoDeEscena[] };
@@ -68,13 +68,16 @@ const recorta = (el: HTMLElement): boolean => {
   return s.overflowX !== "visible" || s.overflowY !== "visible" || (lineas !== "" && lineas !== "none");
 };
 
+/** La zona más alta que puede tener una escena: la de un titular en una línea. */
+const ZONA_MAYOR = zonaDeLaEscena({ titular: "", subtitulo: "" });
+
 /** Mide una escena con bloques (`.tb-esc`). Las escenas con clase son láminas y las mide el arnés de láminas. */
 export function medirEscena(esc: HTMLElement): MedidaDeEscena {
   const caja = medidor(esc);
   const hallazgos: HallazgoDeEscena[] = [];
   const slots = [...esc.querySelectorAll<HTMLElement>(".tb-esc-bloque")].filter(visible);
   const cajas = slots.map((s) => ({ s, c: caja(s), clave: s.dataset.escClave ?? "zona" }));
-  for (const { c, clave } of cajas) if (fuera(c, ZONA)) hallazgos.push({ codigo: "fuera_de_zona", detalle: clave });
+  for (const { c, clave } of cajas) if (fuera(c, ZONA_MAYOR)) hallazgos.push({ codigo: "fuera_de_zona", detalle: clave });
   for (let i = 0; i < cajas.length; i += 1)
     for (let j = i + 1; j < cajas.length; j += 1) if (pisan(cajas[i].c, cajas[j].c)) hallazgos.push({ codigo: "pisa_vecino", detalle: `${cajas[i].clave} y ${cajas[j].clave}` });
   for (const { s, c, clave } of cajas) {

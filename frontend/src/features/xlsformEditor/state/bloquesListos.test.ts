@@ -96,6 +96,8 @@ describe("insertarCascada", () => {
     expect(f[2]!.choice_filter).toBe("departamento = ${departamento}");
     expect(f[3]!.choice_filter).toBe("provincia = ${provincia}");
     expect(wb.survey.rows).toHaveLength(2);
+    // Queda elegida la última pregunta de la cascada: lo siguiente va después de Distrito.
+    expect(r!.rowIndex).toBe(3);
   });
 });
 

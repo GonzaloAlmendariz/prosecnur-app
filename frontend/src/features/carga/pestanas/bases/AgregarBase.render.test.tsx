@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { useArchivoEnTraslado } from "../../../../lib/archivoEnTraslado";
 import { AgregarBase, type AgregarBaseProps } from "./AgregarBase";
 
 const props = (errorDeCarga: string): AgregarBaseProps => ({
@@ -50,6 +51,14 @@ describe("AgregarBase", () => {
   test("sin error no dibuja el aviso", () => {
     pintar("");
     expect(document.querySelector("[role='dialog']")?.textContent).not.toContain("No se pudo completar la carga");
+  });
+
+  test("el archivo que llega de otro módulo espera al formulario y se retira al cerrar", () => {
+    act(() => useArchivoEnTraslado.getState().dejar(new File(["x"], "Lista de docentes.xlsx")));
+    pintar("");
+    expect(document.querySelector("[role='dialog'] footer")?.textContent).toContain('Falta el formulario de "Lista de docentes.xlsx"');
+    act(() => (document.querySelector("[aria-label='Cerrar el recorrido para agregar una base']") as HTMLButtonElement).click());
+    expect(useArchivoEnTraslado.getState().archivo).toBeNull();
   });
 
   test("con una base cada archivo es un paso: Siguiente espera al formulario y Listo a las respuestas", () => {

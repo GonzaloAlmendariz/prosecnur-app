@@ -795,7 +795,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     if (!strict) return(structure(stored, problems = valid$problems))
     stop_api(
       409, "E_COLLECTION_MAIL_TEMPLATE_STORED_INVALID",
-      "La plantilla de correo guardada no cumple collection_mail_template/v1; ábrela en el editor y vuelve a guardarla.",
+      "La plantilla de correo guardada está incompleta. Ábrela en el editor y vuelve a guardarla.",
       details = list(problems = valid$problems, campaign_id = campaign$campaign_id)
     )
   }

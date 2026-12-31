@@ -47,7 +47,7 @@
 #' Ingenieria tiene 574 PDF y encontrar la de un titular concreto es imposible.
 #'
 #' Los nombres salen del diccionario de la propia ficha que va dentro
-#' (`.crf_role_label`): «Titular», «Reemplazo», «Reserva adicional». Que la
+#' (`.crf_role_label`): «Titular», «Reemplazo», «Adicional». Que la
 #' carpeta se llame como el rol impreso en el papel que contiene es lo que
 #' evita tener que traducir dos veces.
 #'
@@ -262,6 +262,9 @@ collection_material_render_job <- function(snapshot_path, format, result_path,
       brand_assets = snapshot$brand_assets %||% list()
     )
     output_page_map <- rendered$page_map
+  } else if (length(snapshot$entregas)) {
+    report("render", percent = 40, message = "Dibujando las fichas por aplicador")
+    output_page_map <- .cmsel_render_por_aplicador(compiled, snapshot, format, result_path, report)
   } else if (identical(format, "pdf")) {
     report("render", percent = 45, message = "Renderizando PDF final...")
     rendered <- collection_material_render_compiled(
@@ -360,10 +363,10 @@ collection_material_render_job <- function(snapshot_path, format, result_path,
       root = stage, mode = "mirror"
     )
   }
-  report("verify", percent = 92, message = "Verificando checksum y paginas...")
+  report("verify", percent = 92, message = "Verificando checksum y páginas...")
   sha <- paste0("sha256:", tolower(digest::digest(file = result_path, algo = "sha256")))
   bytes <- as.integer(file.info(result_path)$size)
-  if (!is.finite(bytes) || bytes < 1L) stop("El renderer no produjo un artefacto valido.", call. = FALSE)
+  if (!is.finite(bytes) || bytes < 1L) stop("El renderer no produjo un artefacto válido.", call. = FALSE)
   report("done", percent = 100, message = "Material listo.")
   list(
     format = format,
@@ -421,11 +424,11 @@ collection_material_render_on_complete <- function(job) {
   result <- job$result_data
   path <- job$result_path
   if (!is.list(result) || is.null(path) || !file.exists(path)) {
-    stop("El job de materiales termino sin artefacto registrable.", call. = FALSE)
+    stop("El job de materiales terminó sin artefacto registrable.", call. = FALSE)
   }
   actual_sha <- paste0("sha256:", tolower(digest::digest(file = path, algo = "sha256")))
   if (!identical(actual_sha, result$sha256)) {
-    stop("El checksum del artefacto cambio antes de registrarlo.", call. = FALSE)
+    stop("El checksum del artefacto cambió antes de registrarlo.", call. = FALSE)
   }
   meta <- .register_output_file(
     job$sid, paste0("collection_material_", result$format), path,
@@ -434,7 +437,7 @@ collection_material_render_on_complete <- function(job) {
   receipt <- .cmj_receipt(meta, result)
   valid <- collection_artifact_receipt_validate(receipt)
   if (!isTRUE(valid$ok)) {
-    stop("El recibo del artefacto es invalido: ", paste(collection_contract_problem_lines(valid), collapse = "; "), call. = FALSE)
+    stop("El recibo del artefacto es inválido: ", paste(collection_contract_problem_lines(valid), collapse = "; "), call. = FALSE)
   }
 
   # Enriquecer el file store (fuera del .pulso) antes de hacer la mutacion
@@ -478,11 +481,14 @@ collection_material_render_on_complete <- function(job) {
 #' @param page pagina para preview png.
 #' @param resolved_access mapa efimero de accesos restricted.
 #' @param audience field_team, client o internal.
+#' @param unit_refs unidades a dibujar, en ese orden; `NULL` son todas las de la instancia.
+#' @param agrupar facultad (carpetas del ZIP) o aplicador (relación y fichas de cada persona).
 #' @return handle de job.
 #' @export
 collection_material_render_start <- function(sid, instance_id, format,
                                              page = 1L, resolved_access = NULL,
-                                             audience = "field_team") {
+                                             audience = "field_team",
+                                             unit_refs = NULL, agrupar = "facultad") {
   format <- as.character(format %||% "")[[1]]
   if (!(format %in% c("png", "pdf", "bundle"))) {
     stop_api(400, "E_COLLECTION_MATERIAL_FORMAT", "format debe ser png, pdf o bundle.")
@@ -495,11 +501,19 @@ collection_material_render_start <- function(sid, instance_id, format,
   if (is.na(page) || page < 1L) {
     stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "page debe ser un entero positivo.")
   }
-  snapshot <- collection_material_render_snapshot(sid, instance_id, resolved_access)
+  agrupar <- as.character(agrupar %||% "facultad")[[1]]
+  if (!(agrupar %in% c("facultad", "aplicador"))) {
+    stop_api(422, "E_COLLECTION_MATERIAL_RENDER_INVALID", "agrupar debe ser facultad o aplicador.")
+  }
+  snapshot <- collection_material_render_snapshot(
+    sid, instance_id, resolved_access, unit_refs = unit_refs,
+    agrupar = if (identical(format, "png")) "facultad" else agrupar
+  )
   filename <- .export_filename(
     sid,
     if (identical(format, "png")) "preview_material" else "fichas_recopiladores",
-    .cmj_extension(format)
+    .cmj_extension(format),
+    detalle = if (length(snapshot$entregas) == 1L) snapshot$entregas[[1]]$nombre else if (length(snapshot$entregas)) "por aplicador"
   )
   snapshot$output_filename <- filename
   snapshot$audience <- audience

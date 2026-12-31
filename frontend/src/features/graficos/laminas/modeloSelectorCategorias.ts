@@ -56,3 +56,15 @@ export function resumenFichas(n: number, total: number, modo: ModoFichas, s: Sus
   if (n === 0) return `${conGenero(s, "Ninguna", "Ningún")} ${s.uno} ${conGenero(s, "elegida", "elegido")}`;
   return n === 1 ? `${uno(s)} ${conGenero(s, "elegida", "elegido")}` : `${n} ${conGenero(s, "elegidas", "elegidos")}`;
 }
+
+/**
+ * El largo de la barra de cada respuesta (0 a 100) sobre la mayor de las que salen: con el % de la lámina si todas lo
+ * traen; si falta alguno, con sus casos. Nunca se mezclan las dos medidas.
+ */
+export function largosDeBarra(filas: readonly { fuera: boolean; n: number; cifra: string | null }[]): number[] {
+  const pct = (f: { n: number; cifra: string | null }) => (f.cifra?.includes("%") ? parseFloat(f.cifra) : f.n === 0 ? 0 : NaN);
+  const conPct = filas.every((f) => f.fuera || Number.isFinite(pct(f)));
+  const medidas = filas.map((f) => (f.fuera ? 0 : conPct ? pct(f) : Number.isFinite(f.n) ? f.n : 0));
+  const mayor = Math.max(...medidas, 0);
+  return medidas.map((m) => (mayor > 0 ? Math.round((m / mayor) * 100) : 0));
+}

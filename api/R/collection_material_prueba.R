@@ -111,7 +111,7 @@ collection_material_prueba_snapshot <- function(sid, codigo, etiqueta = NULL) {
       422, "E_COLLECTION_PRUEBA_SIN_ENLACE",
       paste(
         "Ninguna unidad del plan tiene todavía un enlace personalizado del que copiar.",
-        "Prepara los accesos en Accesos y vuelve a intentarlo."
+        "Prepara los enlaces en Formulario y vuelve a intentarlo."
       )
     )
   }

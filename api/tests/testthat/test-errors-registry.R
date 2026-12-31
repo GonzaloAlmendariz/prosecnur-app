@@ -10,8 +10,17 @@
   dir_r
 }
 
+# El recorrido de api/R se hace una vez y lo usan las dos direcciones del gate.
+.errores_detectados <- local({
+  detectados <- NULL
+  function() {
+    if (is.null(detectados)) detectados <<- .errores_escanear_codigos(.errores_dir_fuente())
+    detectados
+  }
+})
+
 test_that("todo codigo E_* literal del backend esta registrado (gate de vocabulario)", {
-  detectados <- .errores_escanear_codigos(.errores_dir_fuente())
+  detectados <- .errores_detectados()
   registro <- errores_registrados()
 
   # El escáner encontrando ~600 códigos es también un canario: si un refactor lo
@@ -32,7 +41,7 @@ test_that("todo codigo E_* literal del backend esta registrado (gate de vocabula
 })
 
 test_that("el registro no tiene codigos huerfanos (registrados pero ya inexistentes)", {
-  detectados <- .errores_escanear_codigos(.errores_dir_fuente())
+  detectados <- .errores_detectados()
   registro <- errores_registrados()
 
   huerfanos <- setdiff(registro$codigo, detectados$codigo)

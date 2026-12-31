@@ -1,3 +1,4 @@
+import { aulaAplicada } from "./aulaAplicada";
 import type { MonitoreoAulasPlanRow, MonitoreoAulasEfectividadSeguimiento } from "../../../../api/monitoreo";
 import { deudaPorFacultad, type DeudaDeFacultad } from "./deudaPorFacultad";
 import { ESTADOS_QUE_LIBERAN } from "./candidatosDeReemplazo";
@@ -78,9 +79,7 @@ export function peorRendimiento(
   const apoyos = new Map<string, number>();
   for (const f of plan ?? []) {
     if (texto(f.sample_role) === "titular") continue;
-    const rindio = Number(f.respuestas_validas) > 0
-      || ESTADOS_QUE_LIBERAN.has(texto(f.operational_status).toLowerCase());
-    if (!rindio) continue;
+    if (!aulaAplicada(f)) continue;
     const fac = claveDeFacultad(f.faculty);
     if (fac) apoyos.set(fac, (apoyos.get(fac) ?? 0) + 1);
   }

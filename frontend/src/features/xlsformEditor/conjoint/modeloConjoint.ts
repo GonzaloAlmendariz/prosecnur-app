@@ -26,6 +26,8 @@ export type DisenoConjoint = {
   pregunta: string;
   intro?: string;
   ordenAleatorio?: boolean;
+  /** Si los dos perfiles de un par coinciden, el segundo toma otro nivel de un atributo elegido al azar. */
+  evitarIguales?: boolean;
 };
 
 export type FilaSurveyConjoint = {
@@ -114,6 +116,22 @@ export function formulaTexto(variable: string, niveles: NivelConjoint[]): string
   return expr;
 }
 
+/** Otro nivel que el de `variable`, elegido con `r`; con pesos, en proporción a los de los demás niveles. */
+function formulaOtroNivel(variable: string, r: string, niveles: NivelConjoint[]): string {
+  const demas = (i: number) => {
+    const otros = niveles.filter((_, j) => j !== i);
+    const suma = otros.reduce((s, n) => s + (n.peso ?? 0), 0);
+    return formulaNivel(r, otros.map((n) => (n.peso == null ? n : { ...n, peso: n.peso / suma })));
+  };
+  return niveles.slice(0, -1).reduceRight(
+    (expr, n, i) => `if(${ref(variable)} = ${literal(n.codigo)}, ${demas(i)}, ${expr})`,
+    demas(niveles.length - 1),
+  );
+}
+
+/** Nombre del nivel que el segundo perfil sacó antes de compararlo con el primero. */
+export const SUFIJO_PREVIO = "_0";
+
 export const fila = (p: Partial<FilaSurveyConjoint> & Pick<FilaSurveyConjoint, "type" | "name">): FilaSurveyConjoint => ({
   label: "",
   calculation: "",
@@ -191,17 +209,41 @@ export function generarConjoint(
   for (let t = 1; t <= d.tareas; t += 1) {
     survey.push(fila({ type: "begin_group", name: nombres.grupo(t), label: `Par ${t} de ${d.tareas}`, appearance: "field-list" }));
     for (const perfil of PERFILES) {
+      const evitar = Boolean(d.evitarIguales) && perfil === "B";
+      // El nivel sale del número al azar; un atributo condicional vale 'NA' según el nivel de su base.
+      const nivelDe = (a: AtributoConjoint, sufijo = "") => {
+        const calc = formulaNivel(nombres.azar(t, perfil, a.clave), a.niveles);
+        if (!a.soloSi) return calc;
+        const base = ref(`${nombres.nivel(t, perfil, a.soloSi.atributo)}${sufijo}`);
+        return `if(${a.soloSi.noEs.map((c) => `${base} = ${literal(c)}`).join(" or ")}, 'NA', ${calc})`;
+      };
+      const igual = `${nombres.grupo(t)}_igual`;
+      const cambia = `${nombres.grupo(t)}_cambia_r`;
+      const otro = `${nombres.grupo(t)}_otro_r`;
+      // Solo cambia un atributo que siempre aplica; los que dependen de él se vuelven a resolver con su nivel final.
+      const cambiables = d.atributos.filter((a) => !a.soloSi);
+      if (evitar) {
+        for (const a of d.atributos) {
+          survey.push(fila({ type: "calculate", name: nombres.azar(t, "B", a.clave), calculation: "once(random())" }));
+          survey.push(fila({ type: "calculate", name: `${nombres.nivel(t, "B", a.clave)}${SUFIJO_PREVIO}`, calculation: nivelDe(a, SUFIJO_PREVIO) }));
+        }
+        const coinciden = d.atributos.map((a) => `${ref(nombres.nivel(t, "A", a.clave))} = ${ref(`${nombres.nivel(t, "B", a.clave)}${SUFIJO_PREVIO}`)}`);
+        survey.push(fila({ type: "calculate", name: igual, calculation: `if(${coinciden.join(" and ")}, 1, 0)` }));
+        survey.push(fila({ type: "calculate", name: cambia, calculation: "once(random())" }));
+        survey.push(fila({ type: "calculate", name: otro, calculation: "once(random())" }));
+      }
       for (const a of d.atributos) {
         const v = nombres.nivel(t, perfil, a.clave);
-        const r = nombres.azar(t, perfil, a.clave);
-        survey.push(fila({ type: "calculate", name: r, calculation: "once(random())" }));
-        let calc = formulaNivel(r, a.niveles);
-        if (a.soloSi) {
-          const base = ref(nombres.nivel(t, perfil, a.soloSi.atributo));
-          const cond = a.soloSi.noEs.map((c) => `${base} = ${literal(c)}`).join(" or ");
-          calc = `if(${cond}, 'NA', ${calc})`;
+        if (!evitar) {
+          survey.push(fila({ type: "calculate", name: nombres.azar(t, perfil, a.clave), calculation: "once(random())" }));
+          survey.push(fila({ type: "calculate", name: v, calculation: nivelDe(a) }));
+        } else if (a.soloSi) {
+          survey.push(fila({ type: "calculate", name: v, calculation: nivelDe(a) }));
+        } else {
+          const previo = `${v}${SUFIJO_PREVIO}`;
+          const leToca = `${ref(igual)} = 1 and int(${ref(cambia)} * ${cambiables.length}) = ${cambiables.indexOf(a)}`;
+          survey.push(fila({ type: "calculate", name: v, calculation: `if(${leToca}, ${formulaOtroNivel(previo, otro, a.niveles)}, ${ref(previo)})` }));
         }
-        survey.push(fila({ type: "calculate", name: v, calculation: calc }));
         survey.push(fila({ type: "calculate", name: nombres.texto(t, perfil, a.clave), calculation: formulaTexto(v, a.niveles) }));
       }
       if (d.ordenAleatorio) {
@@ -234,4 +276,21 @@ export function generarConjoint(
     { list_name: nombres.lista, name: "2", label: rB },
   ];
   return { survey, choices };
+}
+
+/** Peso de cada nivel, en partes de 1: el declarado o la parte igual. */
+const pesosDe = (a: AtributoConjoint): number[] => a.niveles.map((n) => n.peso ?? 1 / a.niveles.length);
+
+/**
+ * Parte de los pares en que los dos perfiles, elegidos por separado, salen iguales en todos los atributos. Sigue las
+ * condiciones: cuando un atributo no aplica en los dos perfiles, cuenta como igual.
+ */
+export function parteDeParesIguales(atributos: readonly AtributoConjoint[]): number {
+  const hijos = (clave: string) => atributos.filter((a) => a.soloSi?.atributo === clave);
+  const sinNivel = (a: AtributoConjoint): number => hijos(a.clave).reduce((p, h) => p * activo(h), 1);
+  const activo = (a: AtributoConjoint): number => pesosDe(a).reduce((suma, peso, i) => {
+    const codigo = a.niveles[i]!.codigo;
+    return suma + peso * peso * hijos(a.clave).reduce((p, h) => p * (h.soloSi!.noEs.includes(codigo) ? sinNivel(h) : activo(h)), 1);
+  }, 0);
+  return atributos.filter((a) => !a.soloSi).reduce((p, a) => p * activo(a), 1);
 }

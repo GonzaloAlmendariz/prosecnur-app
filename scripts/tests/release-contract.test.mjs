@@ -414,7 +414,9 @@ test('precheck reusa Quality del mismo SHA sin abrir un canal sin gate', () => {
   // artefactos de un gate rojo son los que el ADR 0056 manda adjuntar a mano.
   for (const job of ['build-windows', 'build-mac']) {
     const body = jobOf(job)
-    assert.match(body, /needs: \[precheck, quality\]/)
+    assert.match(body, /needs: \[precheck, quality, motor\]/)
+    // El motor compilado se espera, pero su fallo no deja sin instalador.
+    assert.doesNotMatch(body, /needs\.motor\.result/)
     // Solo se acepta un Quality saltado cuando precheck declaro el verde previo.
     assert.match(body, /needs\.quality\.result == 'success'/)
     assert.match(body, /skip_gate == 'true'\n\s*&& needs\.quality\.result == 'skipped'/)

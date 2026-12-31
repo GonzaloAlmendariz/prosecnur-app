@@ -71,3 +71,34 @@ test_that("con el instrumento leído por reporte_instrumento(), \"other\" de or_
   expect_equal(out$n, 1L)
   expect_equal(out$preguntas[[1]]$variable, "acuerdo")
 })
+
+.ccf_cerrada <- function(dir, accion) {
+  d <- .m1_datos(); d$p4[c(2, 5)] <- 7
+  sid <- .m1_sesion(dir, datos_personas = d)
+  validacion_scope_set(sid, "Personas", "reglas_custom", list(.m1_regla("RC_001", "fuera_catalogo", list("p4"),
+                                                                        list(valores = list("1", "2")))))
+  .m2_auditar(sid, "Personas")
+  decision <- c(list(source_id = "RC_001", status = "ready", rationale = "x"), accion)
+  scope <- validacion_scope_get(sid, "Personas")
+  validacion_scope_set(sid, "Personas", "limpieza_draft",
+                       .limpieza_upsert_decision(list(), decision, scope = scope)$decisions)
+  sid
+}
+
+test_that("un código vaciado o aceptado en Validación deja de estar por decidir al cerrar la base", {
+  casos <- list(list(action_type = "nullify_fields", target_variable = "p4"), list(action_type = "ignore_rule"),
+                list(action_type = "exclude_cases"))
+  for (accion in casos) {
+    sid <- .ccf_cerrada(withr::local_tempdir(), accion)
+    antes <- .carga_review_payload(sid, "Personas", con_propias = FALSE)$codigos_fuera
+    expect_identical(antes$n, 1L, info = accion$action_type)
+    limpieza_finalize(sid, "Personas", validacion_scope_get(sid, "Personas"))
+    despues <- .carga_review_payload(sid, "Personas", con_propias = FALSE)$codigos_fuera
+    expect_identical(c(despues$n, despues$n_resueltas), c(0L, 1L), info = accion$action_type)
+    expect_match(despues$resuelto_en, "^\\d{4}-\\d{2}-\\d{2}T")
+    # Reabrir la base la devuelve a "por decidir".
+    limpieza_revertir_promocion(sid, "Personas")
+    expect_identical(.carga_review_payload(sid, "Personas", con_propias = FALSE)$codigos_fuera$n, 1L)
+    session_delete(sid)
+  }
+})

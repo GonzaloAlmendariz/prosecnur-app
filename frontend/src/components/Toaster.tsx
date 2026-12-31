@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { detalleParaSoporte, sinReferencia } from "../api/detalleParaSoporte";
 import { AlertTriangle, CheckCheck, Info, X, XCircle } from "../vendor/lucide-react";
+import { CopiarDetalleParaSoporte } from "./CopiarDetalleParaSoporte";
 import { useToasterStore, type Toast, type TonoToast } from "./toasterStore";
 import "./toaster.css";
 
@@ -171,6 +173,9 @@ function ToastCard({
     return () => window.clearTimeout(id);
   }, [saliendo, t.id, alSalir]);
 
+  const texto = `${t.mensaje} ${t.detalle ?? ""}`;
+  const paraSoporte = t.accion ? null : detalleParaSoporte(texto);
+
   return (
     <div
       ref={tarjetaRef}
@@ -200,8 +205,9 @@ function ToastCard({
         <Icono size={16} />
       </span>
       <span className="pulso-toast-cuerpo">
-        <strong>{t.mensaje}</strong>
-        {t.detalle && <small>{t.detalle}</small>}
+        <strong>{sinReferencia(t.mensaje)}</strong>
+        {t.detalle && <small>{sinReferencia(t.detalle)}</small>}
+        {paraSoporte !== null && <CopiarDetalleParaSoporte error={texto} />}
       </span>
       {t.accion && (
         <button

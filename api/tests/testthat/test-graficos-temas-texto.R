@@ -194,3 +194,9 @@ test_that("TXT-26: con jerarquía, la lámina de temas mide sus rótulos con tin
   expect_identical(.lam_categorica_forma(e, "barras"), .lam_categorica_forma(e, "barras"))
   expect_null(.plan_tt_espec_jerarquia(e[setdiff(names(e), "rotulos")])$jerarquia)
 })
+
+test_that("temas_de_texto: si el gráfico junta temas en \"Otros\", cuenta comentarios y no menciones", {
+  x <- .tt_lamina(p_barras_agrupadas("coment_recod", temas_de_texto = "coment",
+                                     overrides = list(max_categorias = 2, agrupar_resto_en_otros = TRUE)))
+  expect_identical(.tt_formas(x, "cifra"), c("40%", "80%"))   # A, B y C sobre 5 comentarios; la suma daba 100 %
+})

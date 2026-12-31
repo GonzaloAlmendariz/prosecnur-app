@@ -44,6 +44,8 @@ export type AlineadoTooltip = "start" | "center" | "end";
 export type TooltipProps = {
   /** La ayuda, en sustantivo directo: "Deshacer", "Cerrar propuesta". */
   texto: string;
+  /** Nombre de lo que se define, sobre el texto. Lo usa el vocabulario (Termino.tsx). */
+  titulo?: string;
   /** Tecla o combinación que hace lo mismo, dibujada como tecla: "⌘Z", "Esc". */
   atajo?: string;
   lado?: LadoTooltip;
@@ -106,7 +108,7 @@ function useEscapeQueAtraviesa(abierto: boolean, alEscape: () => void) {
   }, [abierto, alEscape]);
 }
 
-export function Tooltip({ texto, atajo, lado = "bottom", alineado = "center", children }: TooltipProps) {
+export function Tooltip({ texto, titulo, atajo, lado = "bottom", alineado = "center", children }: TooltipProps) {
   const hayProveedor = useContext(HayProveedor);
   const [abierto, setAbierto] = useState(false);
   // `desmontado`: el globo se quitó con Escape y no debe pasar por la salida animada.
@@ -137,7 +139,10 @@ export function Tooltip({ texto, atajo, lado = "bottom", alineado = "center", ch
             sideOffset={6}
             collisionPadding={8}
           >
-            <span className="pulso-tooltip-texto">{texto}</span>
+            <span className="pulso-tooltip-texto">
+              {titulo ? <strong className="pulso-tooltip-titulo">{titulo}</strong> : null}
+              {texto}
+            </span>
             {atajo ? <kbd className="pulso-tooltip-atajo">{atajo}</kbd> : null}
           </RadixTooltip.Content>
         </RadixTooltip.Portal>

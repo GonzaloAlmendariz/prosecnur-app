@@ -97,7 +97,7 @@ COLLECTION_MATERIAL_PREVIEW_SCHEMA <- "collection_material_preview/v1"
   if (!isTRUE(result$ok)) {
     stop_api(
       422, "E_COLLECTION_MATERIAL_TEMPLATE_INVALID",
-      "El borrador de la receta no cumple collection_material_template/v1; la vista no se actualizó.",
+      "La plantilla tiene datos incompletos y la vista previa no se actualizó. Revisa el último cambio.",
       details = list(problems = lapply(result$problems, .cmv_problema, template = candidate))
     )
   }
@@ -300,6 +300,8 @@ collection_material_template_preview <- function(sid, page = 1L, template = NULL
     )
   }
   unidad <- .cmv_unidad(state, unit_id)
+  # El aula de la agenda vigente, la misma que sale al imprimir el lote.
+  unidad$unit <- collection_plan_con_agenda(session, list(units = list(unidad$unit)))$units[[1]]
   acceso <- .cmv_acceso(state, unidad)
   project <- .cm_project_snapshot(session)
   brand_assets <- .cm_brand_assets_map(session, .cm_template_brand_ids(template))

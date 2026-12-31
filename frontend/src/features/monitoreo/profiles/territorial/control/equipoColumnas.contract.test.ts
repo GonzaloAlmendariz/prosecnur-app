@@ -38,7 +38,7 @@ describe("Equipo sin desborde horizontal, con y sin registro de coordinación ni
 
   it("Declaradas, Rendimiento y Supervisión son secundarias en cabecera y celdas; No cuadran no", () => {
     for (const rotulo of ["Declaradas", "Rendimiento", "Supervisión"]) {
-      expect(tsx).toMatch(new RegExp(`<th scope="col" className="[^"]*is-coordinacion is-coordinacion-secundaria"[^>]*>${rotulo}</th>`));
+      expect(tsx).toMatch(new RegExp(`<th scope="col" className="[^"]*is-coordinacion is-coordinacion-secundaria"[^>]*>(<Termino>)?${rotulo}(</Termino>)?</th>`));
     }
     expect(tsx).toMatch(/<th scope="col" className="is-num is-coordinacion" [^>]*>No cuadran<\/th>/);
     // Cuatro celdas por fila, con y sin dato: tres secundarias en cada rama.
@@ -46,7 +46,7 @@ describe("Equipo sin desborde horizontal, con y sin registro de coordinación ni
     expect(celdas.match(/is-coordinacion-secundaria/g)).toHaveLength(6);
   });
 
-  it("bajo 1440 px de tabla las secundarias ceden y bajo 940 también Cuentan por día", () => {
+  it("bajo 1440 px de tabla las secundarias ceden y bajo 940 también Efectivas por día", () => {
     const ancho = bloquesDeContenedor(1440).join("\n");
     expect(ancho).toMatch(/\.mon-eq\.con-coordinacion \.mon-eq-tabla \.is-coordinacion-secundaria\s*\{\s*display:\s*none;/);
     const angosto = bloquesDeContenedor(940).join("\n");
@@ -87,8 +87,8 @@ describe("Equipo sin desborde horizontal, con y sin registro de coordinación ni
   it("las cifras de la tabla son tabulares y van a la derecha", () => {
     expect(css).toMatch(/\.mon-eq-tabla\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/);
     expect(css).toMatch(/\.mon-eq-tabla \.is-num\s*\{\s*text-align:\s*right;/);
-    for (const rotulo of ["Recibidas", "Cuentan", "UMP"]) {
-      expect(tsx).toMatch(new RegExp(`<th scope="col" className="is-num"[^>]*>${rotulo}</th>`));
+    for (const rotulo of ["Recibidas", "Efectivas", "UMP"]) {
+      expect(tsx).toMatch(new RegExp(`<th scope="col" className="is-num"[^>]*>(<Termino>)?${rotulo}(</Termino>)?</th>`));
     }
   });
 
@@ -97,7 +97,7 @@ describe("Equipo sin desborde horizontal, con y sin registro de coordinación ni
     for (const rotulo of ["Declaradas", "Rendimiento", "Supervisión"]) {
       expect(inspector).toMatch(new RegExp(`<dt[^>]*>${rotulo}</dt>`));
     }
-    expect(inspector).toContain("Cuentan por día");
+    expect(inspector).toContain("Efectivas por día");
     expect(inspector).toMatch(/<ul className="mon-eq-chips">\s*\{fila\.distritos\.map/);
   });
 });

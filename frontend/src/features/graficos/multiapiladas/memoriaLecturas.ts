@@ -16,6 +16,11 @@ export function fotoDeLectura(args: Args): Record<string, unknown> {
   return out;
 }
 
+/** Olvida lo guardado de un gráfico: sus bloques cambiaron de número y la memoria va por posición. */
+export function olvidarLecturas(prefijo: string, m: Memoria = memoria): void {
+  for (const clave of [...m.keys()]) if (clave.startsWith(prefijo)) m.delete(clave);
+}
+
 /** Guarda la lectura que se deja. Una lectura vacía (sin preguntas ni bloques) no pisa una guardada con contenido. */
 export function guardarLectura(clave: string, lectura: string, args: Args, m: Memoria = memoria): void {
   const foto = fotoDeLectura(args);

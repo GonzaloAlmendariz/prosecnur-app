@@ -88,7 +88,7 @@ export function CalculoCertezaTab({
         <EmptyState
           icon={<ShieldCheck size={22} aria-hidden="true" />}
           title="Todavía no hay un cálculo por facultad sobre el que medir"
-          hint="Calcula la muestra en Propuestas: con las cuotas por facultad, esta pestaña simula el sorteo y dice si los cursos-horario alcanzan."
+          hint="Calcula la muestra en Propuestas: con las cuotas por facultad, esta pestaña simula la selección aleatoria y dice si los cursos-horario alcanzan."
           cta={onNavigate ? (
             <button type="button" className="pulso-empty-cta" onClick={() => onNavigate("calculo", "calculo-propuestas")}>
               Ir a Propuestas
@@ -103,20 +103,20 @@ export function CalculoCertezaTab({
         <ExplicacionBloque titulo="Por qué la división no basta" subtitulo="la cuenta directa pide menos aulas de las necesarias">
           <p>
             La pestaña anterior divide: la cuota de una facultad entre lo que rinde un
-            curso-horario. Esa cuenta supone que los estudiantes de las aulas sorteadas son
+            curso-horario. Esa cuenta supone que los estudiantes de las aulas seleccionadas son
             personas distintas, y no lo son: uno puede estar matriculado en tres de los cursos
             elegidos, y ahí cuenta una vez, no tres. Al ignorar ese solape, la división pide
             menos aulas de las necesarias.
           </p>
           <p>
             Hay un segundo problema. La división produce un número <em>esperado</em>, y el
-            sorteo real puede caer por debajo: un diseño que alcanza la cuota en promedio falla
+            selección aleatoria real puede caer por debajo: un diseño que alcanza la cuota en promedio falla
             la mitad de las veces.
           </p>
         </ExplicacionBloque>
-        <ExplicacionBloque titulo="Qué hace esta pantalla" subtitulo="simula el sorteo y cuenta, en vez de estimar">
+        <ExplicacionBloque titulo="Qué hace esta pantalla" subtitulo="simula la selección aleatoria y cuenta, en vez de estimar">
           <p>
-            Para cada número candidato de aulas ejecuta <b>sorteos completos</b>, con el mismo
+            Para cada número candidato de aulas ejecuta <b>selecciones completas</b>, con el mismo
             motor que hará la selección definitiva. En cada uno cuenta los{" "}
             <b>estudiantes únicos</b> obtenidos, descontando a quienes aparecen en más de un
             aula, y los multiplica por la tasa de efectividad de la facultad. El número
@@ -125,19 +125,19 @@ export function CalculoCertezaTab({
           </p>
           <p>
             La columna <b>Curva</b> es esa evidencia: cómo crece el rendimiento a medida que se
-            suman aulas. Si sale marcada como plana, la corrida no está evaluando el número que
+            suman aulas. Si sale marcada como plana, la simulación no está evaluando el número que
             declara, porque el rendimiento no puede quedarse quieto cuando se agregan aulas.
           </p>
           <p>
-            Bajo cada mínimo se dice <b>con cuántos sorteos se decidió</b>, y no son los mismos
-            en todas: en las facultades de marco grande cada sorteo cuesta más y el motor los
+            Bajo cada mínimo se dice <b>con cuántas selecciones simuladas se decidió</b>, y no son las mismas
+            en todas: en las facultades de marco grande cada selección simulada cuesta más y el motor los
             reduce, así que las de mayor cuota reciben menos evidencia. Cuando el margen sobre
             el nivel exigido es menor que el error de muestreo, la fila lo declara: con esa
             evidencia no se distingue si cumple.
           </p>
           <p>
             "Llevar a N" fija esa facultad en el mínimo certificado. Invalida la selección
-            vigente: hay que volver a sortear, y Selección lo dirá.
+            vigente: hay que repetir la selección, y Selección lo dirá.
           </p>
         </ExplicacionBloque>
       </ExplicacionPlegable>

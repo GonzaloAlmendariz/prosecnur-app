@@ -11,6 +11,7 @@ import { conPlantillaGuardada } from "./modeloCampanas";
 import { huellaDeEdicion } from "./modeloCorreo";
 import { enviosParaGuardar } from "./modeloEnvios";
 import { hayCambios, useCorreosStore } from "./store";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export type ResultadoDePendiente = { ok: true } | { ok: false; mensaje: string };
 
@@ -24,7 +25,7 @@ function mensajeDelFallo(cause: unknown): string {
   if (cause instanceof MailApiError && cause.code === "E_COLLECTION_STATE_STALE") {
     return "Otro cambio del módulo se guardó antes. Cancela, vuelve a la campaña y guarda desde ahí.";
   }
-  return cause instanceof Error && cause.message ? cause.message : "No se pudo guardar el correo.";
+  return mensajeDeError(cause, "No se pudo guardar el correo.");
 }
 
 /**

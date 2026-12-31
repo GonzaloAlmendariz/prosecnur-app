@@ -7,9 +7,10 @@
  * - Armar: el armado de escenas.
  * - Leer: la lectura del recorrido como en el tablero publicado. Se escribe `vista=previa`, el mismo parámetro de
  *   siempre (los enlaces guardados siguen abriendo lo mismo).
- * - Presentar: la presentación (`?panel=presentar`). Desde Armar parte de la primera escena, como el botón de
- *   PowerPoint: al terminar de armar, la escena elegida es la última que se tocó y la sala abría en el cierre
- *   (investigación con Acredita y DCI, 2026-12-20). Desde Leer parte de la escena a la vista.
+ * - Presentar: la presentación (`?panel=presentar`), desde la escena a la vista.
+ *
+ * Al armar, "Presentar" no está en el control: ahí lo ofrece el botón principal del armado, y dos iguales a la vista
+ * confundían (decisión de Gonzalo, 2026-12-22). En Leer sí está, porque ahí no hay otro.
  *
  * Leer y Presentar se apagan sin escenas. Es el segmentado de la casa (`.tablero-seg`): la sección activa de la barra
  * va en la píldora llena y el modo, en la ficha blanca, para que no compitan.
@@ -19,7 +20,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PANEL_EXPOSITOR_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO } from "../../../../lib/navegacion/catalogos/dashboard";
-import { conNivel, conVistaPreviaTablero, leerVistaPreviaTablero } from "../../../../lib/navegacion/direccion";
+import { conVistaPreviaTablero, leerVistaPreviaTablero } from "../../../../lib/navegacion/direccion";
 import { panelAbiertoEn, searchConPanel, searchSinPanel } from "../../../../lib/navegacion/paneles";
 import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import { BookOpen, PencilLine, Play, type LucideIcon } from "../../../../vendor/lucide-react";
@@ -36,6 +37,11 @@ const OPCIONES: readonly (readonly [ModoDeRecorrido, string, LucideIcon])[] = [
   ["presentar", "Presentar", Play],
 ];
 
+/** Las posiciones a la vista: al armar, "Presentar" la ofrece solo el botón principal del armado. */
+export function opcionesDelModo(modo: ModoDeRecorrido) {
+  return modo === "armar" ? OPCIONES.filter(([o]) => o !== "presentar") : OPCIONES;
+}
+
 /** El modo que dice la dirección. Sin escenas solo hay armado. */
 export function modoDeLaDireccion(search: string, vistaPrevia: boolean, conEscenas: boolean): ModoDeRecorrido {
   if (!conEscenas) return "armar";
@@ -43,13 +49,10 @@ export function modoDeLaDireccion(search: string, vistaPrevia: boolean, conEscen
   return vistaPrevia ? "leer" : "armar";
 }
 
-/**
- * La dirección de un modo: una sola escritura, sin el panel de la presentación salvo en Presentar. `desde`: la escena
- * de la que parte Presentar; sin ella, la de `foco`.
- */
-export function searchDelModo(search: string, modo: ModoDeRecorrido, desde: string | null = null): string {
+/** La dirección de un modo: una sola escritura, sin el panel de la presentación salvo en Presentar. */
+export function searchDelModo(search: string, modo: ModoDeRecorrido): string {
   let s = searchSinPanel(searchSinPanel(search, PANEL_PRESENTAR_RECORRIDO), PANEL_EXPOSITOR_RECORRIDO);
-  if (modo === "presentar") return searchConPanel(desde ? conNivel(s, "foco", desde) : s, PANEL_PRESENTAR_RECORRIDO);
+  if (modo === "presentar") return searchConPanel(s, PANEL_PRESENTAR_RECORRIDO);
   s = conVistaPreviaTablero(s, modo === "leer");
   return s;
 }
@@ -65,10 +68,10 @@ export function ModoDeRecorridos() {
   return (
     <GlidingRadioGroup
       value={modo}
-      options={OPCIONES}
+      options={opcionesDelModo(modo)}
       getOptionValue={(o) => o[0]}
       getOptionProps={(o) => ({ disabled: o[0] !== "armar" && !conEscenas, "aria-label": o[1] })}
-      onValueChange={(v) => navigate(`${pathname}${searchDelModo(search, v, modo === "armar" ? (recorrido?.pasos[0]?.id ?? null) : null)}`, { replace: true })}
+      onValueChange={(v) => navigate(`${pathname}${searchDelModo(search, v)}`, { replace: true })}
       className="tablero-seg is-compacto tablero-barra-modo"
       aria-label="Modo del recorrido"
     >

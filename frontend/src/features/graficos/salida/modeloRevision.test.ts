@@ -102,4 +102,13 @@ describe("avisos de la validación con láminas omitidas", () => {
     const r = revisionPrevia({ ...vacia, previos });
     expect(r.laminas.map((l) => l.id)).toEqual(["c"]);
   });
+
+  it("una lámina repartida es un dato: no suma a los pendientes, y con vista previa manda lo que se dibujó", () => {
+    const args = { modo: "var", vars: ["a", "b", "c", "d", "e", "f", "g"] };
+    const slide = { id: "r", tipo: "p_slide_1_grafico", payload: { titulo: "Batería", grafico: { graficador: "p_barras_multiapiladas", args } } } as unknown as Slide;
+    const r = revisionPrevia({ ...vacia, slides: [slide] });
+    expect(r.repartidas).toEqual([{ id: "r", posicion: 1, titulo: "Batería", salen: 2 }]);
+    expect(r.total).toBe(0);
+    expect(revisionPrevia({ ...vacia, slides: [slide], resumenes: { r: { estado: null, partes: 3, avisos: 0 } } }).repartidas[0].salen).toBe(3);
+  });
 });

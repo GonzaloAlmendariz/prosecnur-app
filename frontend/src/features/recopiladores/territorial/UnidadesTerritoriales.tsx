@@ -21,11 +21,13 @@ import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { ROTULO_DE_FASE } from "../campanas/modeloRegistro";
+import { Alert } from "../../../components/Alert";
+import { PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { AlertTriangle, FileText, MapPinned, Search } from "../../../vendor/lucide-react";
 import { DialogoHojaUmp } from "./DialogoHojaUmp";
 import { InspectorUmp } from "./InspectorUmp";
-import { agruparUnidades, contarVistas, rotuloDeTitulares, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, unidadDelFoco, type VistaDeUnidades } from "./modeloUnidades";
-import { revisarUnidades, type EstadoUnidad } from "./revisionUnidades";
+import { agruparUnidades, contarVistas, rotuloDeTitulares, fechaDelEnvio, filtrarUnidades, hayObservaciones, observacionDe, referenciaDeViviendas, unidadDelFoco, type VistaDeUnidades } from "./modeloUnidades";
+import { porRevisar, revisarUnidades, type EstadoUnidad } from "./revisionUnidades";
 import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import "../../../components/kit-skeleton.css";
@@ -42,6 +44,8 @@ export { HREF_REENVIO };
 type Props = {
   campaignId: string;
   unidades: Unidades | null;
+  /** Las unidades que devuelve conservar una manzana con una nota. */
+  onUnidades: (unidades: Unidades) => void;
   /** El mensaje del 409 cuando la foto ya no está. */
   sinFuente: string | null;
   foco: string | null;
@@ -140,7 +144,7 @@ function columnasDe(hrefDeHoja: (foco: string) => string, conObservacion: boolea
   return compactas ? vistas.filter((c) => c.id in COMPACTAS).map((c) => ({ ...c, ancho: COMPACTAS[c.id] })) : vistas;
 }
 
-export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe: encuestadorLeido = SIN_ENCUESTADOR, lecturaEncuestador = "lista", estadoDeCampo = SIN_ENCUESTADOR }: Props) {
+export function UnidadesTerritoriales({ campaignId, unidades, onUnidades, sinFuente, foco, hrefDeFoco, hrefDeHoja, hrefDeReemplazo, hrefSinFoco, supuestos, encuestadorDe: encuestadorLeido = SIN_ENCUESTADOR, lecturaEncuestador = "lista", estadoDeCampo = SIN_ENCUESTADOR }: Props) {
   const asignacionLeida = encuestadorLeido !== null;
   const encuestadorDe = encuestadorLeido ?? SIN_ENCUESTADOR;
   const [busqueda, setBusqueda] = useState("");
@@ -158,6 +162,11 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
   const columnas = useMemo(() => columnasDe(hrefDeHoja, conObservacion, compactas, asignacionLeida, conEstadoDeCampo, lecturaEncuestador), [hrefDeHoja, conObservacion, compactas, asignacionLeida, conEstadoDeCampo, lecturaEncuestador]);
   // M7: el orden de la lista (todas las UMP, titular y sus reemplazos) para pasar de hoja en hoja.
   const orden = useMemo(() => agruparUnidades(units).flatMap((g) => [...g.titulares.flatMap(({ titular, reemplazos }) => [titular, ...reemplazos]), ...g.sueltos].map((u) => u.unit_id)), [units]);
+  // En el orden de la lista: "Revisar" abre la primera que se ve.
+  const observadas = useMemo(() => {
+    const deId = new Map(units.map((u) => [u.unit_id, u]));
+    return orden.flatMap((id) => { const u = deId.get(id); return u && porRevisar(revision.porUnidad.get(id)) ? [u] : []; });
+  }, [orden, units, revision]);
   const iFoco = foco ? orden.indexOf(foco) : -1;
   const vecinas = { anterior: iFoco > 0 ? orden[iFoco - 1] : null, siguiente: iFoco >= 0 && iFoco < orden.length - 1 ? orden[iFoco + 1] : null };
   // La sección abre en la tarea: las rutas por revisar si las hay; si no, todas.
@@ -196,6 +205,17 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
         </span>
       </header>
 
+      {observadas.length && !(enfocada && observadas.length === 1 && observadas[0].unit_id === enfocada.unit_id) ? (
+        <Alert
+          kind="warn"
+          acciones={<PulsoButtonEnlace variant="secondary" size="sm" href={hrefDeFoco(observadas[0].unit_id)} onClick={(e) => { e.preventDefault(); navigate(hrefDeFoco(observadas[0].unit_id)); }}>Revisar</PulsoButtonEnlace>}
+        >
+          {observadas.length === 1
+            ? `1 manzana por revisar: ${observadas[0].label}, ${revision.porUnidad.get(observadas[0].unit_id)?.motivo ?? "con observación"}.`
+            : `${observadas.length.toLocaleString("es-PE")} manzanas por revisar.`}
+        </Alert>
+      ) : null}
+
       <div className="rec-terr-herramientas" role="toolbar" aria-label="Filtros de las UMP">
         <GlidingRadioGroup
           value={vista}
@@ -222,6 +242,7 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
           <Search size={14} aria-hidden />
           <PulsoInput
             type="search"
+            size="sm"
             aria-label="Buscar UMP"
             placeholder="UMP, distrito, zona o manzana"
             value={busqueda}
@@ -258,6 +279,9 @@ export function UnidadesTerritoriales({ campaignId, unidades, sinFuente, foco, h
       </div>
       {enfocada ? (
         <InspectorUmp
+          campaignId={campaignId}
+          referencia={referenciaDeViviendas(units, enfocada)}
+          onUnidades={onUnidades}
           unidad={enfocada}
           reemplazos={reemplazosDe}
           titular={enfocada.role === "reemplazo" && enfocada.titular_id ? units.find((u) => u.unit_id === enfocada.titular_id) ?? null : null}

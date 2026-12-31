@@ -412,7 +412,7 @@ vd_scatterpolar <- function(title, labels, series,
     return(vd_bar_h(
       title = "Top reglas violadas",
       labels = character(), values = numeric(),
-      meta = list(empty_hint = "Ninguna regla violó en esta corrida — todo OK.")
+      meta = list(empty_hint = "Ninguna regla violó en esta auditoría.")
     ))
   }
   # Ordenar y tomar top N.

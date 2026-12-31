@@ -1,14 +1,13 @@
-/* Grupos de «Dividir por» (oleada I2, ítem 7): las fichas del selector de categorías, informativas salvo la de pocos
-   casos cuando se puede excluir. */
-.pulso-f6-cat.is-estatico { cursor: default; }
-.pulso-f6-cat.is-estatico:hover { border-color: var(--pulso-border); }
-.pulso-f6-grupos-pocos {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--pulso-warn-fg);
-  font-size: var(--pulso-type-caption-size);
-}
-.pulso-f6-grupos .pulso-f6-cats { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
-.pulso-f6-grupos .pulso-f6-cats.is-anterior { opacity: 0.55; }
-@media (prefers-reduced-motion: reduce) { .pulso-f6-grupos .pulso-f6-cats { transition: none; } }
+/* Los grupos de la variable que divide el gráfico, en lista con interruptores (InterruptoresDeGrupos.tsx). Solo tokens. */
+.pulso-lg { min-width: 0; padding-block: var(--pulso-space-2); }
+.pulso-lg-titulo { display: flex; justify-content: space-between; gap: var(--pulso-space-3); margin: 0 0 var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); }
+.pulso-lg-titulo > :last-child { font-weight: var(--pulso-weight-regular); font-variant-numeric: tabular-nums; }
+.pulso-lg-lista { list-style: none; margin: 0 calc(-1 * var(--pulso-mesa-margen, 0px)); padding: 0; }
+button.pulso-lg-fila, .pulso-lg-fila { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 4px var(--pulso-mesa-margen, 0px); border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; color: var(--pulso-text); font: inherit; font-size: var(--pulso-type-body-size); text-align: left; }
+button.pulso-lg-fila { cursor: pointer; }
+button.pulso-lg-fila:hover:not(:disabled) { background: var(--module-accent-soft); box-shadow: none; transform: none; }
+button.pulso-lg-fila:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
+button.pulso-lg-fila:disabled { cursor: default; opacity: 1; }
+.pulso-lg-rotulo { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.pulso-lg-fila[aria-checked="false"] .pulso-lg-rotulo { color: var(--pulso-text-soft); }
+.pulso-f6-grupos-pocos { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }

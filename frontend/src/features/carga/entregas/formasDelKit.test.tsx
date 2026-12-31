@@ -102,6 +102,18 @@ describe("bloque: la base preparada del resumen de respuestas", () => {
     expect(espia.descargar).toHaveBeenCalledWith("/api/files/n1/download", "HSVG2026_Base_normalizada_10_11_26.sav");
     expect(boton(".xlsx").disabled).toBe(false);
   });
+
+  it("una base que no necesitó ajustes no pide cargar el formulario que ya tiene", async () => {
+    const pintar = (applied: boolean) => act(async () => {
+      const compatibilidad = { applied, ok: true, expected_columns: 10, matched_columns: 10, missing_columns: [], extra_columns: [] };
+      const preview = { ...PREVIEW, compatibilidad, normalizacion: { ...PREVIEW.normalizacion, applied: false } } as unknown as typeof PREVIEW;
+      root.render(<RespuestasResumen preview={preview} cambios={null} onCerrarCambios={() => undefined} mapeo={null} exportar={null} />);
+    });
+    await pintar(true);
+    expect(host.textContent).not.toContain("La base se prepara al cargar el formulario.");
+    await pintar(false);
+    expect(host.textContent).toContain("La base se prepara al cargar el formulario.");
+  });
 });
 
 function FilaDeBase({ nombre }: { nombre: string }) {

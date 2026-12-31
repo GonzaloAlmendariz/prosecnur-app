@@ -468,7 +468,7 @@ matriz_pulso_to_workbook <- function(path, audience) {
   if (!isTRUE(det$is_matriz)) {
     stop_api(
       400, "E_MATRIZ_NOT_DETECTED",
-      "El archivo no tiene el formato de Matriz PULSO IAC-CINDA (hoja `Matriz Pulso` con columnas Criterio/Subcriterio y audiencias)."
+      "El archivo no tiene el formato de Matriz PULSO IAC-CINDA (hoja \"Matriz Pulso\" con columnas Criterio, Subcriterio y audiencias)."
     )
   }
 

@@ -3,6 +3,10 @@
  * todo nivel y la X siempre al final. Lo que no aplica queda apagado en su sitio; "Volver al guion" y "Retomar" comparten
  * lugar. Fuera del guion, Anterior deshace un paso y Siguiente vuelve al guion.
  *
+ * Cuatro grupos, en este orden: por dónde va el recorrido (las flechas, la cuenta y la rejilla de escenas), lo que se
+ * responde en vivo (preguntar y las respuestas), lo explorado (atrás, rehacer, guardar y volver o retomar) y la sala
+ * ("Más", ajustes, pantalla completa y terminar).
+ *
  * Es la barra de la app y la del tablero publicado. Con `control` dibuja deshacer y rehacer y "Volver al guion" o
  * "Retomar" (el gráfico en foco existe en los dos); "Preguntar", "Respuestas" y "Guardar" solo con `guardar`, que solo
  * trae la app, con su nombre. Lo demás es lo mismo, en el mismo lugar y con los mismos estilos (`sala.css`).
@@ -156,46 +160,70 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
       <button type="button" className="tb-pres-b" aria-label={guion ? "Escena siguiente" : "Siguiente"} title={guion ? "Escena siguiente" : "Volver a la escena"} disabled={guion && m.fin} onClick={() => (guion || !c ? m.siguiente() : c.exploracion.volverAlGuion())}>
         <ChevronRight size={18} aria-hidden="true" />
       </button>
-      <span className="tb-pres-sep" aria-hidden="true" />
-      {c && vivo ? (
-      <>
-      <button type="button" className="tb-pres-b" data-ctl="atras" aria-label="Atrás" title="Atrás (Retroceso)" disabled={!c.exploracion.puede.atras} onClick={() => c.exploracion.atras()}>
-        <Undo2 size={16} aria-hidden="true" />
-      </button>
-      <button type="button" className="tb-pres-b" data-ctl="rehacer" aria-label="Rehacer" title="Rehacer (Ctrl Mayús Z)" disabled={m.fin || !c.exploracion.puede.rehacer} onClick={() => c.exploracion.rehacer()}>
-        <Redo2 size={16} aria-hidden="true" />
-      </button>
-      {guardar ? (
-      <>
-      <span className="tb-pres-sep" aria-hidden="true" />
-      <button type="button" className="tb-pres-b is-texto" aria-label="Preguntar" aria-pressed={c.buscador} aria-keyshortcuts="P" title="Preguntar (P)" disabled={m.fin || !c.disponible} onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}>
-        <CircleHelp size={16} aria-hidden="true" />
-        <span className="tb-sala-txt tb-pres-b-txt" data-cede="4">Preguntar</span>
-      </button>
-      <button
-        type="button"
-        className="tb-pres-b is-texto tb-sala-resp"
-        aria-label={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
-        aria-pressed={vivo.respuestas === true}
-        title={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
-        disabled={m.fin || c.respuestas.total === 0}
-        onClick={() => vivo.alRespuestas?.(!vivo.respuestas)}
-      >
-        <ListChecks size={16} aria-hidden="true" />
-        <span className="tb-sala-txt tb-pres-b-txt" data-cede="1">Respuestas</span>
-        {/* La cuenta tiene su ancho siempre: la barra no cambia al responder. */}
-        <span className="tb-sala-cuenta" aria-hidden="true">
-          {c.respuestas.total || ""}
-        </span>
-      </button>
-      </>
-      ) : null}
-      </>
-      ) : null}
       <button type="button" className="tb-pres-b is-texto" aria-label="Escenas" aria-pressed={m.rejilla} aria-keyshortcuts="G" title="Escenas (G)" onClick={() => m.alternarRejilla()}>
         <LayoutGrid size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="2">Escenas</span>
       </button>
+      <span className="tb-pres-sep" aria-hidden="true" />
+      {c && vivo ? (
+        <>
+          {guardar ? (
+            <>
+          <button type="button" className="tb-pres-b is-texto" aria-label="Preguntar" aria-pressed={c.buscador} aria-keyshortcuts="P" title="Preguntar (P)" disabled={m.fin || !c.disponible} onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}>
+              <CircleHelp size={16} aria-hidden="true" />
+              <span className="tb-sala-txt tb-pres-b-txt" data-cede="4">Preguntar</span>
+            </button>
+          <button
+            type="button"
+            className="tb-pres-b is-texto tb-sala-resp"
+            aria-label={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
+            aria-pressed={vivo.respuestas === true}
+            title={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
+            disabled={m.fin || c.respuestas.total === 0}
+            onClick={() => vivo.alRespuestas?.(!vivo.respuestas)}
+          >
+            <ListChecks size={16} aria-hidden="true" />
+            <span className="tb-sala-txt tb-pres-b-txt" data-cede="1">Respuestas</span>
+            {/* La cuenta tiene su ancho siempre: la barra no cambia al responder. */}
+            <span className="tb-sala-cuenta" aria-hidden="true">
+              {c.respuestas.total || ""}
+            </span>
+          </button>
+          <span className="tb-pres-sep" aria-hidden="true" />
+            </>
+          ) : null}
+          <button type="button" className="tb-pres-b" data-ctl="atras" aria-label="Atrás" title="Atrás (Retroceso)" disabled={!c.exploracion.puede.atras} onClick={() => c.exploracion.atras()}>
+            <Undo2 size={16} aria-hidden="true" />
+          </button>
+          <button type="button" className="tb-pres-b" data-ctl="rehacer" aria-label="Rehacer" title="Rehacer (Ctrl Mayús Z)" disabled={m.fin || !c.exploracion.puede.rehacer} onClick={() => c.exploracion.rehacer()}>
+            <Redo2 size={16} aria-hidden="true" />
+          </button>
+          {guardar ? (
+          <button
+            type="button"
+            className="tb-pres-b is-texto"
+            aria-label={guardar.rotulo}
+            title={c.causaSinGuardar ?? guardar.rotulo}
+            disabled={guion || c.calculando || c.causaSinGuardar !== null}
+            onClick={guardar.hacer}
+          >
+            <Bookmark size={16} aria-hidden="true" />
+            <span className="tb-sala-txt tb-pres-b-txt" data-cede="5">Guardar</span>
+          </button>
+          ) : null}
+          <button
+            type="button"
+            className="tb-pres-b is-texto tb-sala-guion"
+            title={volver ? "Volver a la escena (V)" : "Retomar lo explorado (R)"}
+            disabled={!volver && (m.fin || !c.exploracion.puede.retomar)}
+            onClick={() => (volver ? c.exploracion.volverAlGuion() : c.exploracion.retomar())}
+          >
+            {volver ? <ArrowLeft size={16} aria-hidden="true" /> : <History size={16} aria-hidden="true" />}
+            <span>{volver ? "Volver a la escena" : "Retomar lo explorado"}</span>
+          </button>
+          <span className="tb-pres-sep" aria-hidden="true" />
+        </>
+      ) : null}
       <span className="tb-sala-mas-lugar">
         <button ref={botonMas} type="button" className="tb-pres-b is-texto" aria-label="Más" aria-haspopup="menu" aria-expanded={mas && cual === "mas"} title="Más" onClick={() => abrirMenu("mas")}>
           <MoreHorizontal size={16} aria-hidden="true" />
@@ -203,35 +231,6 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
         </button>
         {mas && cual === "mas" ? <MenuDeMas acciones={acciones} alCerrar={cerrarMenu(botonMas.current)} /> : null}
       </span>
-      {c && vivo ? (
-      <>
-      <span className="tb-pres-sep" aria-hidden="true" />
-      {guardar ? (
-      <button
-        type="button"
-        className="tb-pres-b is-texto"
-        aria-label={guardar.rotulo}
-        title={c.causaSinGuardar ?? guardar.rotulo}
-        disabled={guion || c.calculando || c.causaSinGuardar !== null}
-        onClick={guardar.hacer}
-      >
-        <Bookmark size={16} aria-hidden="true" />
-        <span className="tb-sala-txt tb-pres-b-txt" data-cede="5">Guardar</span>
-      </button>
-      ) : null}
-      <button
-        type="button"
-        className="tb-pres-b is-texto tb-sala-guion"
-        title={volver ? "Volver a la escena (V)" : "Retomar lo explorado (R)"}
-        disabled={!volver && (m.fin || !c.exploracion.puede.retomar)}
-        onClick={() => (volver ? c.exploracion.volverAlGuion() : c.exploracion.retomar())}
-      >
-        {volver ? <ArrowLeft size={16} aria-hidden="true" /> : <History size={16} aria-hidden="true" />}
-        <span>{volver ? "Volver a la escena" : "Retomar lo explorado"}</span>
-      </button>
-      </>
-      ) : null}
-      <span className="tb-pres-sep" aria-hidden="true" />
       <span className="tb-sala-mas-lugar">
         <button ref={botonAjustes} type="button" className="tb-pres-b" data-ctl="ajustes" aria-label={AJUSTES} aria-haspopup="menu" aria-expanded={mas && cual === "ajustes"} title={AJUSTES} onClick={() => abrirMenu("ajustes")}>
           <Settings size={16} aria-hidden="true" />

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Termino } from "../../../../../components/Termino";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { ROTULO_DE_META_UNICA } from "../metaUnica";
@@ -36,7 +37,7 @@ export function PanelDeMetaUnica({
       <footer className="mon-metas-pie">
         <dl className="mon-metas-total">
           <div>
-            <dt>Universo</dt>
+            <dt><Termino>Universo</Termino></dt>
             <dd className="is-num" title={universo == null ? "Se calcula al actualizar el corte" : undefined}>
               {universo == null ? "—" : formatoConteo(universo)}
             </dd>

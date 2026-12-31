@@ -374,14 +374,24 @@
 
 /* El nombre del público se lee entero: «Estudiantes de posgrado CENTRUM». */
 .acr-ps.is-publicos .acr-pub-tabla tbody th[scope="row"] {
-  min-width: 230px;
+  min-width: 180px;
   max-width: none;
 }
 
-/* El padrón envuelve en dos líneas para que la tabla quepa en su tarjeta. */
+/* El padrón envuelve entre palabras, nunca dentro de una, y "Cambiar" pasa a otra
+   línea, para que la tabla quepa en su tarjeta y "Quitar" quede dentro. */
 .acr-ps.is-publicos .acr-pub-tabla tbody td:nth-child(2) {
-  min-width: 160px;
+  min-width: 126px;
   white-space: normal;
+}
+
+.acr-ps.is-publicos .acr-pub-tabla .acr-in-padron > * {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.acr-ps.is-publicos .acr-pub-tabla .mon-acr-canales.is-compacto {
+  flex-wrap: wrap;
 }
 
 /* Servicio, papel y estado de la fuente como etiquetas separadas, sin «·». */
@@ -414,9 +424,8 @@
 }
 
 .acr-in-padron {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  gap: 2px;
 }
 
 /* El servicio del padrón es un nombre, no un código: texto llano. La caja gris
@@ -424,6 +433,7 @@
 .acr-in-servicio {
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
+  white-space: nowrap;
 }
 
 /* Insumos › Fuentes: público y canal de la encuesta elegida (10 dic 2026). El

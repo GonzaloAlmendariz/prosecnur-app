@@ -171,7 +171,7 @@ test_that("la ficha repeat declara respuestas y encuestas sin llamarlas casos", 
     instrumento = inst,
     cfg = list(fuente_preferida = "adaptados")
   )
-  value <- rows$Detalle[rows$Campo == "Tamano de la muestra"]
+  value <- rows$Detalle[rows$Campo == "Tamaño de la muestra"]
   expect_match(value, "667 respuestas")
   expect_match(value, "426 encuestas")
   expect_false(grepl("casos|personas", value, ignore.case = TRUE))

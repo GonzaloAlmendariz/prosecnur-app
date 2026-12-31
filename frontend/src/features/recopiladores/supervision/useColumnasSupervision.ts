@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { apiSupervisionColumnas, apiSupervisionGuardarColumnas, type ColumnasDeSupervision } from "../../../api/materialSupervision";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
-const mensaje = (e: unknown, porDefecto: string) => (e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto);
+const mensaje = (e: unknown, porDefecto: string) => (mensajeDeError(e, porDefecto));
 
 export function useColumnasSupervision(campaignId: string) {
   const [columnas, setColumnas] = useState<ColumnasDeSupervision | null>(null);

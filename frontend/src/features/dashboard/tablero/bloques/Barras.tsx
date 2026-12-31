@@ -167,7 +167,9 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
   const dif = conMarca && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, "proporcion", formato.decimales) : "";
   // Con colores elegidos para la lista, cada barra lleva el de su opción; el color por valor sigue mandando.
   const deLista = !vacia && conColoresElegidos(contexto, variable) ? colorDeOpcion(contexto, variable, celda.codigo) : null;
-  const extremo = extremoDeLaFila(celda, situacion, maximo, formato, comparar);
+  const alBorde = extremoDeLaFila(celda, situacion, maximo, formato, comparar);
+  // La raya del valor anterior cruzaba la cifra de una barra corta: ahí la cifra va después de la raya.
+  const extremo = alBorde !== null && antes && antes.largo > alBorde - 0.005 && antes.largo - alBorde < RAYA_SOBRE_LA_CIFRA ? Math.max(alBorde, antes.largo) : alBorde;
   const estilo: Record<string, string> = {};
   if (deLista) estilo["--tb-barra"] = deLista;
   if (extremo !== null) estilo["--tb-extremo"] = extremo.toFixed(4);
@@ -236,8 +238,14 @@ export function clavesDeFilas(filas: readonly Celda[]): string[] {
   });
 }
 
-/** Rótulo de la raya que deja cada barra en su valor anterior al cambiar el filtro en Presentar. */
-export const ROTULO_ANTES = "Antes";
+/** Rótulo de la raya que deja cada barra en su valor anterior al cambiar el filtro en Presentar: dice qué era ese valor. */
+export const ROTULO_ANTES = { total: "Total del estudio", filtro: "Filtro anterior" } as const;
+
+/**
+ * Cuánto a la derecha de la barra puede quedar la raya del valor anterior sin que la cifra se corra tras ella, en fracción
+ * de la pista: más lejos, la cifra cabe entre las dos.
+ */
+const RAYA_SOBRE_LA_CIFRA = 0.2;
 
 /** Cuánto se queda la raya del valor anterior si no llega otro cambio, en ms (`animacion.css`, `tb-antes-se-va`). */
 export const RAYA_ANTES_MS = 4200;
@@ -256,9 +264,12 @@ export function largosAnteriores(antes: ReadonlyMap<string, number>, ahora: read
   return salida;
 }
 
-function useValoresAntes(lista: RefObject<HTMLElement | null>, largos: readonly (readonly [string, number])[]): { largos: ReadonlyMap<string, number>; vez: number } {
-  const [estado, setEstado] = useState<{ largos: ReadonlyMap<string, number>; vez: number }>({ largos: new Map(), vez: 0 });
+type ValoresAntes = { largos: ReadonlyMap<string, number>; vez: number; rotulo: string };
+
+function useValoresAntes(lista: RefObject<HTMLElement | null>, largos: readonly (readonly [string, number])[], conFiltro: boolean): ValoresAntes {
+  const [estado, setEstado] = useState<ValoresAntes>({ largos: new Map(), vez: 0, rotulo: "" });
   const previos = useRef<ReadonlyMap<string, number> | null>(null);
+  const filtrados = useRef(conFiltro);
   const firma = largos.map(([c, v]) => `${c}:${v}`).join("|");
   const actuales = useRef(largos);
   actuales.current = largos;
@@ -266,13 +277,15 @@ function useValoresAntes(lista: RefObject<HTMLElement | null>, largos: readonly 
     const ahora = new Map(actuales.current);
     const antes = previos.current;
     previos.current = ahora;
+    const rotulo = filtrados.current ? ROTULO_ANTES.filtro : ROTULO_ANTES.total;
+    filtrados.current = conFiltro;
     if (!antes || !lista.current?.closest(".tb-esc")) return undefined;
     const cambiaron = largosAnteriores(antes, actuales.current);
-    setEstado((e) => (cambiaron.size || e.largos.size ? { largos: cambiaron, vez: e.vez + 1 } : e));
+    setEstado((e) => (cambiaron.size || e.largos.size ? { largos: cambiaron, vez: e.vez + 1, rotulo } : e));
     if (!cambiaron.size) return undefined;
-    const reloj = setTimeout(() => setEstado((e) => ({ largos: new Map(), vez: e.vez })), RAYA_ANTES_MS);
+    const reloj = setTimeout(() => setEstado((e) => ({ ...e, largos: new Map() })), RAYA_ANTES_MS);
     return () => clearTimeout(reloj);
-  }, [firma, lista]);
+  }, [firma, lista, conFiltro]);
   return estado;
 }
 
@@ -292,7 +305,7 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
   const largos = comun.situacion === "publicable"
     ? filas.flatMap((c, i) => (c.estado === "publicable" && c.valor !== null ? [[claves[i], anchoDeDibujo(c.valor, comun.maximo) / 100] as const] : []))
     : [];
-  const antes = useValoresAntes(lista, largos);
+  const antes = useValoresAntes(lista, largos, comun.r.corte.length > 0);
   // En el lienzo y en la página las filas de la rejilla son fijas: las que la celda recorta salen enteras y el cuerpo dice
   // cuántas. Una lámina tiene su propio ajuste (`vista/laminas.css`).
   useBarrasEnLaCelda(lista, comun.contexto.modo !== "lamina");
@@ -326,7 +339,7 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
       // Distinta de la marca del total (sólida, gruesa): la raya del valor anterior es fina y punteada (`animacion.css`).
       <p key={antes.vez} className="tb-antes-ley" aria-hidden="true">
         <i />
-        {ROTULO_ANTES}
+        {antes.rotulo}
       </p>
     ) : null}
     </>

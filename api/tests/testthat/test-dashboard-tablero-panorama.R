@@ -1,4 +1,4 @@
-# Panorama de públicos y fortalezas y alertas en el tablero (dashboard_tablero_panorama.R,
+# Panorama de públicos y puntajes extremos en el tablero (dashboard_tablero_panorama.R,
 # dashboard_tablero_fortalezas.R; diseño de los gráficos de resumen, 2026-11-25).
 #
 # Lo que fija este archivo:
@@ -6,7 +6,7 @@
 #      pregunta con la misma agrupación (definición única, Q1 y Q2).
 #   2. La mediana y el conteo bajo la referencia los publica el motor, sobre las cifras que se leen.
 #   3. Una cifra que no se publica no entra en la mediana, en el conteo ni en las columnas.
-#   4. Las fortalezas y alertas siguen la regla `extremos` de Gráficos, con su desempate.
+#   4. Los puntajes extremos siguen la regla `extremos` de Gráficos, con su desempate.
 #   5. La consulta mal formada falla con su causa.
 
 source("setup-load-all.R")
@@ -112,7 +112,7 @@ test_that("la consulta del panorama falla con su causa", {
   expect_true(all(c("panorama", "mediana", "bajo", "referencia", "extremos", "altas", "bajas") %in% TABLERO_PAQUETE_CLAVES))
 })
 
-# --- Fortalezas y alertas ---------------------------------------------------------------------------------------
+# --- Puntajes extremos ---------------------------------------------------------------------------------------
 
 test_that("altas y bajas con la regla de Gráficos: n de cada lado, desempate por la cifra sin redondear y luego por el orden", {
   v <- c(40, 40, 10, 70, 20, NA, 55)
@@ -132,7 +132,7 @@ test_that("altas y bajas con la regla de Gráficos: n de cada lado, desempate po
   expect_identical(e4$altas, 2L); expect_identical(e4$bajas, 1L)
 })
 
-test_that("las fortalezas y alertas de una batería, con la cifra de cada pregunta y nunca una oculta (acnur_acg)", {
+test_that("los puntajes extremos de una batería, con la cifra de cada pregunta y nunca una oculta (acnur_acg)", {
   sid <- .tp_abrir()
   fuente <- .tp_fuente(sid)
   res <- .tablero_resolver_consulta(fuente, .tp_consulta(extremos = list(n = 2)), agrupaciones = .tp_favorable())
@@ -146,7 +146,7 @@ test_that("las fortalezas y alertas de una batería, con la cifra de cada pregun
   expect_length(oculto$altas, 0L); expect_length(oculto$bajas, 0L)
 })
 
-test_that("la consulta de fortalezas y alertas falla con su causa", {
+test_that("la consulta de puntajes extremos falla con su causa", {
   e <- function(...) .tp_error(.tablero_norm_consulta(.tp_consulta(...)))
   expect_identical(e(extremos = list(n = 7))$code, "E_TABLERO_CONSULTA")
   expect_identical(e(extremos = list(n = 2.5))$code, "E_TABLERO_CONSULTA")
@@ -240,7 +240,7 @@ test_that("sin indicador, todas las preguntas toman el id de la agrupación de l
   a3 <- Find(function(p) identical(p$clave, "A3_int"), p2$puntos)
   expect_identical(a3$estado, "sin_indicador")
   expect_true(is.na(a3$valor))
-  # Lo mismo en fortalezas y alertas.
+  # Lo mismo en puntajes extremos.
   x <- .tablero_resolver_consulta(fuente, .tp_consulta(extremos = list(n = 2)), agrupaciones = ag2)$extremos
   expect_identical(x$indicador$codigo, "favorable")
   expect_false("A3_int" %in% c(unlist(x$altas), unlist(x$bajas)))

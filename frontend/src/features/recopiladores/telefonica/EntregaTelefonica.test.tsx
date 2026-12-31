@@ -44,7 +44,7 @@ describe("Telefónica › Entrega", () => {
       campaign_id: "telefonica.principal", llave: "Código",
       barrido: { construido: true, url: "https://docs.google.com/spreadsheets/d/lib-1/edit", pestana: "Barrido", monitoreo_lo_toma: "material" },
     }));
-    for (const t of ["Libro de barrido", "En Drive", "Bases de supervisión", "Corte I subido", "Cortes de supervisión", "Vuelve a Material", "Monitoreo conecta por su cuenta", "Las respuestas de la plataforma, en Insumos › Fuentes."]) {
+    for (const t of ["Libro de barrido", "En Drive", "Bases de supervisión", "Corte I subido", "Cortes de supervisión", "De Monitoreo a Material", "Monitoreo conecta por su cuenta", "Las respuestas de la plataforma, en Insumos › Fuentes."]) {
       expect(html).toContain(t);
     }
     expect(html).not.toMatch(/Kobo|SurveyMonkey/);

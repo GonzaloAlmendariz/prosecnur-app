@@ -558,6 +558,8 @@ export const MAIL_CHECK_CODES = [
   "link_text",
   // Logo oscuro con fondo transparente sobre la franja oscura de la cabecera (aviso).
   "logo_franja_oscura",
+  // Una fecha del texto posterior al cierre del campo (aviso).
+  "field_dates",
 ] as const;
 export type MailCheckCode = (typeof MAIL_CHECK_CODES)[number];
 
@@ -633,6 +635,9 @@ export type MailRecipientsMapping = {
   fields: Record<string, string>;
 };
 
+/** El mapeo que se manda: un campo en `null` queda sin columna. */
+export type MailRecipientsMappingPut = Omit<MailRecipientsMapping, "fields"> & { fields: Record<string, string | null> };
+
 export type MailRecipientsCounts = {
   total: number;
   valid: number;
@@ -668,9 +673,30 @@ export type MailRecipientsTrato = {
   palabras: { masculino: string; femenino: string; respaldo: string } | null;
 };
 
+/** Lo que hubo que decidir al leer el archivo. */
+export type MailRecipientsArchivo = {
+  /** Hoja leída; `"*"` si se unieron; `null` en un CSV. */
+  hoja: string | null;
+  fila_encabezado: number;
+  /** Lo que se decidió para hallar la tabla, ya redactado: el mismo texto que da la base telefónica. */
+  avisos: string[];
+  /** Las hojas del libro que traen correos. */
+  hojas: { nombre: string; filas: number }[];
+  /** Celdas con un correo mal escrito que se pudo leer, y celdas con más de uno (queda el primero). */
+  corregidos: number;
+  varios: number;
+  /** Frente a la lista anterior; `null` si es la primera. `cambian`: siguen en la lista con otro correo. */
+  cambios: { entran: number; salen: number; cambian: number } | null;
+};
+
+/** Correo con forma válida y un dominio mal escrito; sin la dirección. */
+export type MailRecipientsDudoso = { hoja?: string | null; fila: number; dominio: string; sugerido: string };
+
 export type MailRecipients = {
   loaded: boolean;
   file_name: string | null;
+  /** De qué lista y con qué corte se armó; ausente si salió de un archivo. */
+  ronda?: { origen: string; corte: string } | null;
   imported_at: string | null;
   row_count: number;
   /** Cómo se leyó el CSV; `null` en un XLSX o si el backend no lo dice. */
@@ -679,6 +705,9 @@ export type MailRecipients = {
   mapping: MailRecipientsMapping | null;
   counts: MailRecipientsCounts | null;
   sample: MailRecipientSample[];
+  /** Ausente en una lista importada con una versión anterior o armada desde una ronda. */
+  archivo?: MailRecipientsArchivo | null;
+  dudosos?: MailRecipientsDudoso[];
   /** Ausente si el saludo no es por sexo con columna, o en un backend anterior. */
   trato?: MailRecipientsTrato | null;
 };
@@ -777,7 +806,7 @@ function isRecord(value: unknown): value is UnknownRecord {
 }
 
 function contractError(detail: string): Error {
-  return new Error(`El backend devolvió un correo inválido: ${detail}`);
+  return new Error(`El motor devolvió un correo inválido: ${detail}`);
 }
 
 /** Escalar de texto; un vector de largo uno de R llega como `["x"]`. */
@@ -1631,6 +1660,7 @@ export function normalizeMailRecipients(value: unknown): MailRecipients {
   return {
     loaded,
     file_name: strOrNull(value.file_name),
+    ronda: isRecord(value.ronda) && str(value.ronda.origen) ? { origen: str(value.ronda.origen), corte: str(value.ronda.corte) } : null,
     imported_at: strOrNull(value.imported_at),
     row_count: Math.max(0, int(value.row_count, 0)),
     encoding: oneOf(value.encoding, ["utf-8", "windows-1252", "utf-16"] as const) ?? null,
@@ -1638,8 +1668,29 @@ export function normalizeMailRecipients(value: unknown): MailRecipients {
     mapping: loaded ? normalizeMapping(value.mapping) : null,
     counts: loaded ? normalizeCounts(value.counts) : null,
     sample,
+    archivo: loaded ? normalizeRecipientsArchivo(value.archivo) : null,
+    dudosos: normalizeDudosos(value.dudosos),
     trato: loaded ? normalizeRecipientsTrato(value.trato) : null,
   };
+}
+
+function normalizeRecipientsArchivo(value: unknown): MailRecipientsArchivo | null {
+  if (!isRecord(value)) return null;
+  const cambios = isRecord(value.cambios) ? value.cambios : null;
+  return {
+    hoja: strOrNull(value.hoja),
+    fila_encabezado: Math.max(1, int(value.fila_encabezado, 1)),
+    avisos: (Array.isArray(value.avisos) ? value.avisos : []).filter((a): a is string => typeof a === "string" && a !== ""),
+    hojas: (Array.isArray(value.hojas) ? value.hojas : []).filter(isRecord).map((h) => ({ nombre: str(h.nombre), filas: Math.max(0, int(h.filas, 0)) })),
+    corregidos: Math.max(0, int(value.corregidos, 0)),
+    varios: Math.max(0, int(value.varios, 0)),
+    cambios: cambios ? { entran: Math.max(0, int(cambios.entran, 0)), salen: Math.max(0, int(cambios.salen, 0)), cambian: Math.max(0, int(cambios.cambian, 0)) } : null,
+  };
+}
+
+function normalizeDudosos(value: unknown): MailRecipientsDudoso[] {
+  return (Array.isArray(value) ? value : []).filter(isRecord)
+    .map((d) => ({ hoja: strOrNull(d.hoja), fila: int(d.fila, 0), dominio: str(d.dominio), sugerido: str(d.sugerido) }));
 }
 
 export function normalizeRecipientsTrato(value: unknown): MailRecipientsTrato | null {
@@ -2009,11 +2060,13 @@ export async function apiMailRecipientsImport(
   file: File,
   mapping?: MailRecipientsMapping | null,
   campaignId?: string | null,
+  hoja?: string | null,
 ): Promise<MailRecipients> {
   const fd = new FormData();
   fd.append("file", file, file.name);
   if (mapping) fd.append("mapping", JSON.stringify(mapping));
   if (campaignId) fd.append("campaign_id", campaignId);
+  if (hoja) fd.append("hoja", hoja);
   return normalizeMailRecipients(await handleMail(await apiFetch(`${BASE}/mail-recipients/import`, {
     method: "POST",
     headers: headers(),
@@ -2021,12 +2074,17 @@ export async function apiMailRecipientsImport(
   })));
 }
 
+/** Vuelve la lista que se cambió u olvidó, con sus enlaces y respuestas. */
+export async function apiMailRecipientsRestaurar(campaignId?: string | null): Promise<MailRecipients> {
+  return normalizeMailRecipients(await handleMail(await apiFetch(`${BASE}/mail-recipients/restaurar`, json("POST", cuerpoConCampana({}, campaignId)))));
+}
+
 export async function apiMailRecipients(campaignId?: string | null): Promise<MailRecipients> {
   const ruta = conCampana(`${BASE}/mail-recipients`, campaignId);
   return normalizeMailRecipients(await lecturaCompartida(ruta, async () => handleMail(await apiFetch(ruta, { headers: headers() }))));
 }
 
-export async function apiMailRecipientsMapping(mapping: MailRecipientsMapping, campaignId?: string | null): Promise<MailRecipients> {
+export async function apiMailRecipientsMapping(mapping: MailRecipientsMappingPut, campaignId?: string | null): Promise<MailRecipients> {
   return normalizeMailRecipients(await handleMail(await apiFetch(
     `${BASE}/mail-recipients/mapping`,
     json("PUT", cuerpoConCampana({ mapping }, campaignId)),

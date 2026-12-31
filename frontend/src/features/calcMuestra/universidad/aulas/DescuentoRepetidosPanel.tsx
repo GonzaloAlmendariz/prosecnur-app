@@ -7,6 +7,7 @@
  * Tolerante a ausencia: si la corrida no trae señal de descuento, no pinta nada.
  */
 import { Users } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import type { CalcMuestraAulasSelection } from "../../../../api/client";
 import { fmtInt } from "../../sharedCore";
 import { AvisoModulo } from "../shared/AvisoModulo";
@@ -57,8 +58,8 @@ export function DescuentoRepetidosPanel({
             <table className="cmv2-table cmv2-classroom-table cmv2-aulas-descuento-tabla">
               <thead>
                 <tr>
-                  <th>Estrato</th>
-                  <th className="is-num">Titulares</th>
+                  <th><Termino>Estrato</Termino></th>
+                  <th className="is-num"><Termino>Titulares</Termino></th>
                   <th className="is-num">Elegibles bruto</th>
                   <th className="is-num">Elegibles netos</th>
                   <th className="is-num">Ya cubiertos</th>

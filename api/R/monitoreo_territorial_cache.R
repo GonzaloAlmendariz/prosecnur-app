@@ -38,7 +38,7 @@
 # es alfabética y estas definiciones quedan disponibles igual que antes.
 
 .monitoreo_territorial_map_cache_schema <- "monitoreo_territorial_map_cache_v1"
-.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v9_distancia_propia"
+.monitoreo_territorial_gps_points_schema <- "gps_points_declared_ump_v10_sin_medir"
 .monitoreo_territorial_map_cache_layers <- c("route_geometry", "gps_points")
 
 .monitoreo_territorial_map_cache_empty <- function() {
@@ -293,7 +293,7 @@
   }
   geo$advance_valid <- (effective_mask %in% TRUE) & route_ok
   geo$validation_status <- ifelse(geo$advance_valid, "validada", "no_defendible")
-  geo$observation_status <- ifelse(geo$advance_valid & geo$geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps"), "en_observacion", ifelse(geo$advance_valid, "sin_observacion", "no_valida"))
+  geo$observation_status <- ifelse(geo$advance_valid & geo$geo_estado %in% c("geo_revision", "geo_no_defendible", "geo_sin_cruce", "geo_sin_gps") & !monitoreo_territorial_gps_sin_medir(geo), "en_observacion", ifelse(geo$advance_valid, "sin_observacion", "no_valida"))
   geo <- monitoreo_territorial_validas_aplicar(geo, data, tcfg, context)
   geo <- monitoreo_territorial_gps_sin_anuladas(geo, data, tcfg, district_raw, ump_raw, phase) # sin anuladas, como el avance (revisión Z24, M5)
   # ADR 0149 §8: el GPS de la jornada se agrupa por la UMP reportada y señala la que no calza.
@@ -512,7 +512,7 @@
 }
 
 # v27: la llave pasó de sha256(data) a monitoreo_data_fingerprint().
-.monitoreo_territorial_report_cache_schema <- "monitoreo_territorial_report_cache_v27"
+.monitoreo_territorial_report_cache_schema <- "monitoreo_territorial_report_cache_v28"
 .monitoreo_territorial_report_cache_limit <- 18L
 
 .monitoreo_territorial_report_cache_key_info <- function(sid, snapshot, data, cfg, report_scope = "full") {
@@ -1118,7 +1118,7 @@
   cfg <- monitoreo_normalize_config(s$monitoreo_config %||% snapshot$config %||% list(), data)
   family <- cfg$monitoreo_profile$family %||% "acreditacion"
   if (!identical(family, "territorial")) {
-    stop("La preparacion de mapa requiere un monitoreo territorial.", call. = FALSE)
+    stop("La preparación de mapa requiere un monitoreo territorial.", call. = FALSE)
   }
   active_phase <- .monitoreo_territorial_phase(phase %||% cfg$territorial$active_route_phase, "pilot")
   layer_vec <- intersect(.monitoreo_chr_vec(layers %||% .monitoreo_territorial_map_cache_layers), .monitoreo_territorial_map_cache_layers)

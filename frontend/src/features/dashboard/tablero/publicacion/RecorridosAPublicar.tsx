@@ -55,7 +55,7 @@ export function RecorridosAPublicar({ tablero, causaDelHtml = null }: { tablero:
   if (!recorridos.length) return null;
   return (
     <SeccionDeHoja titulo="Recorridos" icono={Presentation} cuenta={recorridos.length} grupo="tablero/publicacion/recorridos" className="tablero-publicacion-recorridos-publicar">
-      <p className="tablero-publicacion-recorridos-nota">Cada recorrido se publica aparte, con su propio archivo. El dashboard publicado no los lleva.</p>
+      <p className="tablero-publicacion-recorridos-nota">Cada recorrido se publica aparte, con su propio archivo. El tablero publicado no los lleva.</p>
       <ul className="tablero-hoja-lista tablero-publicacion-recorridos-lista" aria-label="Recorridos para publicar" data-qa-geometry-group="tablero/publicacion/recorridos-lista" data-qa-geometry-contract="intrinsic">
         {recorridos.map((r) => <RecorridoAPublicar key={r.id} recorrido={r} causaDelHtml={causaDelHtml} />)}
       </ul>

@@ -33,7 +33,9 @@ describe("TarjetasDiferenciasVista", () => {
     const off = renderToStaticMarkup(<TarjetasDiferenciasVista activas={false} onAlternar={nada} onAbrirRegla={nada} />);
     expect(off).toContain('data-estado="tarjetas_apagadas"');
     expect(off).toContain("Tarjetas de diferencias junto al total");
-    expect(off).toContain("Regla del estudio");
+    // La regla solo cuenta con las tarjetas encendidas.
+    expect(on).toContain("Regla del estudio");
+    expect(off).not.toContain("Regla del estudio");
   });
 
   it("con «Todos los grupos» lo declara en su estado y lo guarda en la opción sin perder el resto", () => {
@@ -42,7 +44,7 @@ describe("TarjetasDiferenciasVista", () => {
     );
     expect(on).toContain('data-estado="tarjetas_todas"');
     expect(on).toContain("Mostrar todos los grupos aunque no difieran");
-    expect(on).toContain("la flecha marca solo las diferencias");
+    expect(on).toContain("La flecha marca solo las diferencias");
     const meta = { tarjetas_diferencias: { publico: "estudiantes" } };
     const v = tarjetasConTodas(meta, true);
     expect(v).toEqual({ publico: "estudiantes", activo: true, todas: true });
@@ -117,6 +119,6 @@ describe("OpcionesTarjetas (U1, U2)", () => {
     // La clave interna sólo vive en el atributo del radio (data-gliding-key) y el «;» en el estilo del pulgar del kit;
     // ninguno en el texto que se lee.
     const texto = bloque.replace(/ (data-gliding-key|style)="[^"]*"/g, "");
-    expect(texto).not.toMatch(/en_linea|[;·—]/);
+    expect(texto.replaceAll("&quot;", "\"")).not.toMatch(/en_linea|[;·—]/);
   });
 });

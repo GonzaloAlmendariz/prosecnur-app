@@ -44,7 +44,7 @@ describe("AulasMapaDeHoras", () => {
 
   it("la cabecera dice el pico del operativo entero", () => {
     expect(html).toContain("hasta 2 aplicaciones a la vez");
-    expect(html).toContain("Martes 08/09");
+    expect(html).toContain("Martes 8 set");
   });
 
   it("cada cita se lee por sí sola, con su ventana", () => {

@@ -140,7 +140,7 @@ export function SalidasCoincidenciaTab({
           <EstadoVacio
             icono={<Scale size={16} aria-hidden="true" />}
             titulo="Todavía no hay una selección que comparar"
-            descripcion={<>El embudo por facultad, la garantía y el rendimiento esperado salen de una selección corrida en <i>Selección › Cursos-horario titulares</i>.</>}
+            descripcion={<>El embudo por facultad, la garantía y el rendimiento esperado salen de una selección hecha en <i>Selección › Cursos-horario titulares</i>.</>}
           />
         )}
         {/* El gráfico que faltaba: las quince facultades, hoy contra 2025, a la

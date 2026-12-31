@@ -801,7 +801,7 @@ calc_muestra_aulas_criterios_preview <- function(
   if (!is.list(config)) {
     stop_api(
       400, "E_CALC_MUESTRA_CRITERIOS_PREVIEW_INPUT",
-      "config debe ser un objeto de configuracion de aulas."
+      "config debe ser un objeto de configuración de aulas."
     )
   }
   cfg <- calc_muestra_aulas_normalize_config(config)
@@ -1015,8 +1015,8 @@ calc_muestra_aulas_criterios_preview <- function(
       sprintf(
         paste0(
           "La cascada de criterios no reproduce el marco ejecutado (%d CH por ",
-          "criterios vs %d incluidas; %d filas divergen), asi que no se publica.%s ",
-          "Es un defecto del motor, no de la configuracion."
+          "criterios vs %d incluidas; %d filas divergen), así que no se publica.%s ",
+          "Es un defecto del motor, no de la configuración."
         ),
         div$reproducidas, div$marco, div$filas_divergentes, sospechosos
       )

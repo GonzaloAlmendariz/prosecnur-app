@@ -230,6 +230,11 @@
   codif <- (s$codif_por_base %||% list())[[nombre]] %||% list()
   if (isTRUE(status$codificacion_adaptada)) {
     adaptada <- .proc_archivo(s, meta$data_file_id)
+    cambiadas <- .codif_n_cambiadas(codif)
+    if (cambiadas > 0L) {
+      return(.proc_fase("desactualizada", "codigos_cambiaron", .codif_texto_cambiadas(cambiadas), (adaptada %||% list())$uploaded_at,
+                        "La base codificada no registra cuándo se generó."))
+    }
     return(.proc_fase("hecha", "aplicada", NA_character_, (adaptada %||% list())$uploaded_at,
                       "La base codificada no registra cuándo se generó."))
   }

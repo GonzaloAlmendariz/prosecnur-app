@@ -34,7 +34,7 @@ test_that("una escala que se parte avisa una vez con las líneas de su premisa m
   av <- .al_avisos(o <- .lam_laminas_escala(.al_doc(), e, "Desempeño docente", base = "Base: 51"))
   expect_gt(o$partes, 1L)
   premisas <- .lam_escala_premisas(e)
-  n <- max(.lam_lineas_tinta(vapply(premisas, `[[`, "", "texto"), .lam_escala_ancho_prem(premisas), .std_pt("pregunta"), TRUE))
+  n <- max(.lam_lineas_tinta(vapply(premisas, `[[`, "", "texto"), .lam_escala_ancho_prem(premisas), .std_pt("enunciado"), TRUE))
   expect_gte(n, 2L)
   esperado <- sprintf("“Desempeño docente”: las premisas ocupan hasta %d líneas; salió en %d partes", n, o$partes)
   expect_identical(av, esperado)

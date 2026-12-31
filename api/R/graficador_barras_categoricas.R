@@ -1,6 +1,6 @@
 .barras_categoricas_as_name <- function(x, arg) {
   if (!is.character(x) || length(x) != 1L || !nzchar(trimws(x))) {
-    stop("`", arg, "` debe ser character(1) no vacio.", call. = FALSE)
+    stop("`", arg, "` debe ser character(1) no vacío.", call. = FALSE)
   }
   trimws(x)
 }
@@ -176,7 +176,10 @@ graficar_barras_categoricas <- function(
     resaltar_opciones         = NULL,    # D1: las respuestas que el analista resalta, por rótulo (lámina nativa)
     residuales_gris           = FALSE,   # residuales («Prefiero no responder», «No sabe»…) en gris en Word y lámina; apagado por defecto
     pista_barras              = "auto",  # v7.11: pista gris hasta el 100% en la lámina nativa (lamina_barras_pista.R)
+    rotulo_niveles            = "auto",  # la explicación entre paréntesis debajo del nombre (lamina_rotulo_niveles.R)
+    resaltar_diferencias      = FALSE,   # en una sola lista de dos públicos (lamina_lista_publicos.R)
     referencia_barra          = NULL,    # B8: "pista" o "eje"; manda sobre pista_barras (lamina_referencia_barra.R)
+    direccion_barras          = "auto",  # "columnas" o "barras" en la lámina nativa (lamina_columnas_panel.R)
     modo_valor                = c("conteo", "porcentaje", "valor"),
     max_categorias            = 10,
     agrupar_resto_en_otros    = FALSE,
@@ -286,7 +289,7 @@ graficar_barras_categoricas <- function(
   df$pct <- if (!is.null(var_pct)) suppressWarnings(as.numeric(data[[var_pct]])) else NA_real_
 
   df <- df[!is.na(df$categoria) & nzchar(trimws(df$categoria)), , drop = FALSE]
-  if (!nrow(df)) stop("No hay categorias validas para graficar.", call. = FALSE)
+  if (!nrow(df)) stop("No hay categorías válidas para graficar.", call. = FALSE)
 
   if (is.null(var_valor)) {
     if (is.null(var_n)) {
@@ -313,7 +316,7 @@ graficar_barras_categoricas <- function(
     }
   }
   df <- df[is.finite(df$valor), , drop = FALSE]
-  if (!nrow(df)) stop("No hay valores numericos validos para graficar.", call. = FALSE)
+  if (!nrow(df)) stop("No hay valores numéricos válidos para graficar.", call. = FALSE)
 
   om <- .barras_categoricas_normalizar(.orden_manual_etiquetas(orden_categorias_manual), normalizar_etiquetas)
   if (.orden_manual_manda(om, orden_barras, c("mayor_menor", "menor_mayor"))) {
@@ -338,18 +341,22 @@ graficar_barras_categoricas <- function(
     keep <- seq_len(max_categorias - 1L)
     rest <- df[-keep, , drop = FALSE]
     df <- df[keep, , drop = FALSE]
-    df <- rbind(
-      df,
-      data.frame(
-        categoria = etiqueta_otros,
-        categoria_raw = etiqueta_otros,
-        valor = sum(rest$valor, na.rm = TRUE),
-        n = sum(rest$n, na.rm = TRUE),
-        n_casos = sum(rest$n_casos, na.rm = TRUE),
-        pct = sum(rest$pct, na.rm = TRUE),
-        stringsAsFactors = FALSE
-      )
+    otros <- data.frame(
+      categoria = etiqueta_otros,
+      categoria_raw = etiqueta_otros,
+      valor = sum(rest$valor, na.rm = TRUE),
+      n = sum(rest$n, na.rm = TRUE),
+      n_casos = sum(rest$n_casos, na.rm = TRUE),
+      pct = sum(rest$pct, na.rm = TRUE),
+      stringsAsFactors = FALSE
     )
+    resto_multiple <- attr(data, "resto_multiple", exact = TRUE)   # personas que marcaron alguna: graficos_otros_multiple.R
+    if (is.function(resto_multiple)) {
+      juntas <- resto_multiple(rest$categoria_raw)
+      otros$n <- juntas$n; otros$n_casos <- juntas$n_casos; otros$pct <- juntas$pct
+      otros$valor <- if (identical(var_valor, var_pct)) juntas$pct else juntas$n
+    }
+    df <- rbind(df, otros)
   }
 
   if (all(!is.finite(df$pct)) && sum(df$valor, na.rm = TRUE) > 0) {
@@ -463,7 +470,7 @@ graficar_barras_categoricas <- function(
     residuales_gris = isTRUE(residuales_gris)
   ), error = function(e) { message("[espec categorica] ", conditionMessage(e)); NULL })
   # La nota del gráfico («Base: 176 respuestas») vivía sólo en el caption del ggplot; la lámina nativa la necesita.
-  if (!is.null(espec_categorica)) { espec_categorica$nota <- label_note; espec_categorica$pista <- pista_barras; espec_categorica$referencia <- referencia_barra }
+  if (!is.null(espec_categorica)) { espec_categorica$nota <- label_note; espec_categorica$pista <- pista_barras; espec_categorica$referencia <- referencia_barra; espec_categorica$direccion <- direccion_barras; espec_categorica$rotulo_niveles <- rotulo_niveles; espec_categorica$resaltar_diferencias <- isTRUE(resaltar_diferencias) }
   # El redondeo de las cifras, para el detalle de cifras (graficos_cifras_detalle.R); la lámina no lo lee.
   if (!is.null(espec_categorica)) espec_categorica <- .espec_categorica_detalle(espec_categorica, NULL, metodo_redondeo, decimales)
 

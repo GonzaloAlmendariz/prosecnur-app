@@ -180,12 +180,18 @@
   if (is.null(s)) return(.carga_handoff_empty_status())
   snapshot <- s$monitoreo_snapshot %||% NULL
   if (.carga_handoff_is_territorial(s, snapshot)) {
-    return(.carga_handoff_status_territorial(sid, s, snapshot))
+    status <- .carga_handoff_status_territorial(sid, s, snapshot)
+    status$corte <- .carga_chr1((snapshot %||% list())$synced_at, "")
+    return(status)
   }
   if (is.null(snapshot) || !is.data.frame(snapshot$data) || !nrow(snapshot$data)) {
     return(.carga_handoff_empty_status())
   }
-  .carga_handoff_status_general(sid, s, snapshot)
+  status <- .carga_handoff_status_general(sid, s, snapshot)
+  family <- .carga_chr1(((s$monitoreo_config %||% list())$monitoreo_profile %||% list())$family, "")
+  if (identical(family, "acreditacion")) status <- .carga_handoff_status_publicos(status, s, snapshot)
+  status$corte <- .carga_chr1(snapshot$synced_at, "")
+  status
 }
 
 # Expande los repeat groups de la base madre recién promovida a bases hija

@@ -174,11 +174,10 @@
   skipped <- skipped[!is.na(skipped) & nzchar(skipped)]
   if (!length(skipped)) return(character(0))
   indexes <- .codif_group_row_indexes(rows %||% list())
-  hojas <- tryCatch(names(wb), error = function(e) character(0))
   sin <- vapply(skipped, function(k) {
     row <- .codif_group_owner_row(k, indexes)
     if (is.null(row)) return(FALSE)
-    sheet <- .codif_hoja_de_variable_en_libro(wb, as.character(row$parent %||% k)[1], hojas)
+    sheet <- tryCatch(.codif_hoja_en_libro(wb, row$parent %||% k), error = function(e) NA_character_)
     if (is.na(sheet)) return(FALSE)
     isTRUE(.codif_hoja_sin_llave(wb, sheet, data_df))
   }, logical(1))

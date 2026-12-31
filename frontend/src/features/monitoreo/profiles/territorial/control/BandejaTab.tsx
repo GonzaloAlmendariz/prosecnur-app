@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { Ban, Inbox, X } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import type { MonitoreoState, MonitoreoTerritorialDashboard, MonitoreoTerritorialPhase } from "../../../../../api/client";
@@ -24,6 +25,7 @@ import { construirNoCuentan, fraseDeNoCuentan } from "./noCuentanModel";
 import { TablaNoCuentan } from "./TablaNoCuentan";
 import { DistanciaDelCaso } from "./DistanciaDelCaso";
 import { FilaDeCaso } from "./FilaDeCaso";
+import { GpsSinMedir } from "./GpsSinMedir";
 import { rotuloDeUmpDelCaso } from "./umpDelCaso";
 import { lineaDeUmpCorregida } from "./umpCorregida";
 import { PANEL_CASO, useFichaDelCaso } from "./useFichaDelCaso";
@@ -201,6 +203,9 @@ function BandejaTabImpl({
                   : null}
           </span>
         </header>
+        {porCuotas ? null : (
+          <GpsSinMedir n={consultas?.kpis?.gps_sin_medir ?? 0} validas={consultas?.kpis?.validas ?? 0} fase={phase} onMedido={onRecargar} />
+        )}
         <div className="mon-ban-tabla-marco" data-qa-geometry-capacity="owned" tabIndex={0} aria-label="Casos, con desplazamiento">
           {vista === "anulados" ? (
             <TablaDeAnulados anulaciones={modelo.anulaciones} />
@@ -230,7 +235,7 @@ function BandejaTabImpl({
                   <th scope="col" title="Inicio del identificador del envío en la plataforma; el completo aparece al pasar el cursor">Envío</th>
                   <th scope="col" className="is-dia">Día</th>
                   <th scope="col" className="is-distrito">Distrito</th>
-                  <th scope="col">UMP</th>
+                  <th scope="col"><Termino>UMP</Termino></th>
                   <th scope="col">Encuestador</th>
                   <th scope="col">Motivo</th>
                   <th scope="col" className="is-num" title={COLUMNA_DISTANCIA} aria-label={COLUMNA_DISTANCIA}>Distancia</th>
@@ -361,7 +366,7 @@ function TablaDeConsultasDeManzana({
     <table className="mon-ban-tabla">
       <thead>
         <tr>
-          <th scope="col">UMP</th>
+          <th scope="col"><Termino>UMP</Termino></th>
           <th scope="col">Distrito</th>
           <th scope="col">En uso</th>
           <th scope="col" className="is-num">Casos en uso</th>
@@ -396,10 +401,10 @@ function TablaDeUmps({ umps }: { umps: readonly UmpIncompleta[] }) {
     <table className="mon-ban-tabla">
       <thead>
         <tr>
-          <th scope="col">UMP</th>
+          <th scope="col"><Termino>UMP</Termino></th>
           <th scope="col">Distrito</th>
           <th scope="col">Encuestador</th>
-          <th scope="col" className="is-num">Cuentan</th>
+          <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
           <th scope="col" className="is-num">Meta</th>
         </tr>
       </thead>

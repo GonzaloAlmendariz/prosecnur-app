@@ -33,7 +33,7 @@ describe("PaquetesDeCuotas", () => {
   it("con el envío desactualizado no genera", () => {
     const html = render({ ...unidades, stale: true });
     expect(html).toContain("La muestra cambió en Hojas de ruta");
-    expect(html).toMatch(/disabled=""[^>]*>Generar todas/);
+    expect(html).toMatch(/disabled=""[^>]*><svg(?:(?!<button).)*<\/svg> Generar todas/);
   });
 
   it("lleva el LEEME de impresión y una miniatura de la hoja de conteo por zona", () => {

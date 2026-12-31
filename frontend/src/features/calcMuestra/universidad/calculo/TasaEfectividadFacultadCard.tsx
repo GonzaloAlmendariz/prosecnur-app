@@ -61,7 +61,7 @@ export function TasaEfectividadFacultadCard({
         <strong>La tasa de cada facultad</strong>
         <span>
           el aula típica de cada facultad ({fraseEstadistico(estadistico)}, arriba) rinde ese
-          tamaño × tasa efectivas; la cuota se divide entre ese rendimiento para llegar a los
+          tamaño × tasa efectivas. La cuota se divide entre ese rendimiento para llegar a los
           titulares
         </span>
       </header>
@@ -76,10 +76,10 @@ export function TasaEfectividadFacultadCard({
         <b>
           Todas las facultades usan el estudio anterior
           {conRazonPropia === 0
-            ? "; ninguna tiene razón propia."
+            ? ". Ninguna tiene razón propia."
             : conRazonPropia === 1
               ? "; en 1, además, su propio rendimiento ajusta la tasa."
-              : `; en ${fmtInt(conRazonPropia)}, además, su propio rendimiento ajusta la tasa.`}
+              : `. En ${fmtInt(conRazonPropia)}, además, su propio rendimiento ajusta la tasa.`}
         </b>{" "}
         La <b>función de efectividad según tamaño</b> (cuánto rinde un aula de 12, de 30 o
         de 50 alumnos) se estima sobre el histórico completo, con las aulas de todas las
@@ -88,7 +88,7 @@ export function TasaEfectividadFacultadCard({
         esperada. Cuando una facultad aplicó 12 aulas o más el año pasado se le estima
         además su <b>razón observado/esperado</b> (si rindió por encima o por debajo de lo
         que su tamaño predecía) y se multiplica. Con menos de 12 esa razón sería ruido y se
-        fija en 1, el valor neutro; <b>nunca se sustituye por una tasa general</b>.
+        fija en 1, el valor neutro. <b>Nunca se sustituye por una tasa general</b>.
       </p>
 
       {faltaCalcular && (

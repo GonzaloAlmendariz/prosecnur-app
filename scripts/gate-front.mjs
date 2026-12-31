@@ -40,6 +40,7 @@ const TRANSVERSALES = [
   "src/app/anilloUnicoDeFoco.contract.test.ts",    // un solo anillo de foco: ninguna hoja suma halo al outline global
   "src/components/ModuleChrome.contract.test.ts",  // estados de navegación del chrome
   "src/components/toaster.contract.test.ts",       // avisos fuera del toaster
+  "src/lib/formatoFecha.contract.test.ts",         // una fecha escrita sin lib/formatoFecha
   "src/lib/teclado.contract.test.ts",              // atajos de teclado en conflicto
   // Ratchets del kit: escanean todo el árbol y CI los corre con `pnpm test`.
   // Fuera de aquí, un gate de área daba verde con una tabla a mano que el CI
@@ -59,6 +60,7 @@ const TRANSVERSALES = [
   "src/lib/navegacion/panelesDeclarados.contract.test.ts",   // un panel montado que no se declara
   "src/lib/navegacion/aliasLegacyNoSeEscribe.contract.test.ts", // un alias viejo (tab, stage…) que se escribe
   "src/lib/navegacion/direccionesRenombradasNoSeEscriben.contract.test.ts", // una dirección renombrada que vuelve
+  "src/lib/navegacion/enlacesQueLlegan.contract.test.ts",     // un enlace entre módulos a una vista que ya no existe
   "src/components/GlidingTabList.contract.test.ts",           // un tablist fuera del GlidingTabList
   // La publicación monta sin Router: un hook de router en lo que alcanza lanza al montarse (7453e06dc).
   // Recorre el cierre de imports de PublicArtifactApp, así que se rompe desde cualquier componente que importe.

@@ -11,6 +11,7 @@ import {
   apiImpresoLeer,
   type ImpresoVersion,
 } from "../../../api/xlsformImpreso";
+import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../../lib/guardadoDeModulos";
 import type { MatrixCandidate } from "../parsing/detectMatrixCandidates";
 import {
   loadPdfDialogState,
@@ -23,7 +24,7 @@ import {
 } from "../shell/pdfExportPreference";
 
 /** Espera antes de guardar en el proyecto: escribir un título no hace un POST por tecla. */
-export const ESPERA_GUARDADO_MS = 800;
+export const ESPERA_GUARDADO_MS = ESPERA_DE_GUARDADO_MS;
 
 /** Dónde están las opciones respecto del proyecto. `error` lleva la causa. */
 export type SincroniaImpreso =
@@ -79,6 +80,16 @@ export function useEstadoImpreso(
       .catch(() => undefined); // Sin proyecto que responda, la copia local sigue sirviendo.
     return () => { vigente = false; };
   }, [formId]);
+
+  const enviar = useCallback(async () => {
+    if (!formId) return;
+    setSincronia({ fase: "guardando" });
+    await apiImpresoGuardar(formId, serializePdfDialogState(estado, candidatas))
+      .then((g) => setSincronia({ fase: "guardado", en: g.guardado_en }))
+      .catch((error: unknown) => setSincronia({ fase: "error", causa: causaDe(error) }));
+  }, [candidatas, estado, formId]);
+  useReporteDeGuardado("Impreso del cuestionario", sincronia.fase === "error" ? "error" : sincronia.fase === "guardando" ? "guardando" : null,
+    enviar, sincronia.fase === "error" ? sincronia.causa : "");
 
   useEffect(() => {
     if (!tocado) return;

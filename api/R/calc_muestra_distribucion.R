@@ -1172,7 +1172,7 @@ calc_muestra_distribucion_construir <- function(component, frame) {
       # Medido en el recorrido desde cero: la causa era simplemente que la
       # decision de «Alumnos por CH» no estaba confirmada en Marco. Al
       # confirmarla —P25— y recalcular, la banda publico.
-      "Falta confirmar Alumnos por CH en Marco: es la decision que fija cuantos alumnos aporta cada curso-horario."
+      "Falta confirmar Alumnos por CH en Marco: es la decisión que fija cuántos alumnos aporta cada curso-horario."
     )
   }
   if (!nzchar(current_frame_hash)) {

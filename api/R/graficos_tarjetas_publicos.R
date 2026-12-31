@@ -225,7 +225,11 @@
   st <- if (nzchar(st_col) && st_col %in% names(d)) {
     v <- trimws(as.character(d[[st_col]])); ifelse(is.na(v) | !nzchar(v), base, paste0(base, "\r", v))
   } else rep(base, n)
-  list(y = y, w = w, cl = cl, st = st, x = sum(y[valido] == 1), n = sum(valido),
+  # Las cifras que puede dibujar el gráfico, según sus decimales (de 0 a 3): la suma de lo rotulado de cada respuesta
+  # (graficos_corte_rotulado.R). `.tpub_conciliar` se queda con la que dibujó; sin gráfico que cotejar, la entera.
+  partes <- vapply(unique(as.character(codigos)), function(cd) sum(w[valido & x == cd]), numeric(1))
+  leido <- vapply(0:3, function(dec) .pct_del_corte(partes, sum(w[valido]), dec), numeric(1))
+  list(y = y, w = w, cl = cl, st = st, x = sum(y[valido] == 1), n = sum(valido), leido = leido,
        motivo = if (!any(valido)) "sin respuestas válidas en esta base; no se compara" else NULL)
 }
 
@@ -318,7 +322,9 @@
 #'
 #' @param referencia Vector nombrado base -> valor (0-100) del gráfico para ese tema; NULL no concilia. Vacío: el
 #'   gráfico debía cotejarse y no se pudieron leer sus cifras; el tema se abstiene con ese motivo.
-#' @return El tema, con estado «abstencion» si alguna cifra no cuadra (tolerancia 1e-6 puntos) o no se pudo leer.
+#' @return El tema, con estado «abstencion» si alguna cifra no cuadra (tolerancia 1e-6 puntos) o no se pudo leer. Cuadra la
+#'   que es igual a la proporción de la prueba o a la que se lee, que suma lo rotulado de cada respuesta con los decimales
+#'   del gráfico. La que cuadra queda en `datos[[base]]$leido`: es la que escribe la tarjeta.
 #' @keywords internal
 .tpub_conciliar <- function(te, referencia) {
   if (is.null(referencia) || !identical(te$estado, "evaluable") || is.null(te$ev$celdas)) return(te)
@@ -330,7 +336,14 @@
   ce <- te$ev$celdas
   graf <- suppressWarnings(as.numeric(referencia[ce$grupo]))
   prueba <- 100 * ce$p
-  no_cuadra <- (is.finite(prueba) != is.finite(graf)) | (is.finite(prueba) & is.finite(graf) & abs(prueba - graf) > 1e-6)
+  for (b in names(te$datos)) {   # también el público que no entra a la prueba: su cifra se escribe igual
+    leido <- te$datos[[b]]$leido
+    k <- which(abs(leido - suppressWarnings(as.numeric(referencia[b]))) <= 1e-6)
+    te$datos[[b]]$leido <- if (length(k)) leido[k[1]] else utils::head(leido, 1L)
+  }
+  leido <- vapply(as.character(ce$grupo), function(b) as.numeric(te$datos[[b]]$leido %||% NA_real_), numeric(1))
+  igual <- abs(prueba - graf) <= 1e-6 | (is.finite(leido) & abs(leido - graf) <= 1e-6)
+  no_cuadra <- (is.finite(prueba) != is.finite(graf)) | (is.finite(prueba) & is.finite(graf) & !igual)
   if (!any(no_cuadra)) return(te)
   te$estado <- "abstencion"
   te$motivo <- .TPUB_MOTIVO_NO_CUADRA
@@ -352,6 +365,7 @@
     dat <- te$datos[[b]] %||% list()
     k <- if (is.null(ce)) integer(0) else which(ce$grupo == b)
     p <- if (length(k)) ce$p[k[1]] else if (length(dat$y)) .tpub_p_base(dat) else NA_real_
+    if (is.finite(p) && is.finite(dat$leido[1] %||% NA_real_)) p <- dat$leido[1] / 100   # la del gráfico
     n <- if (length(k)) ce$n[k[1]] else as.numeric(dat$n %||% 0)
     comparable <- identical(te$estado, "evaluable") && length(k) > 0L && isTRUE(ce$comparable[k[1]])
     motivo <- dat$motivo %||% (if (length(k) && !isTRUE(ce$comparable[k[1]])) ce$motivo[k[1]] else NA_character_)
@@ -402,7 +416,7 @@
 #' Veredicto que la tarjeta puede escribir: una marca sin diferencia en las cifras que se leen baja a «bajo_umbral»
 #' @keywords internal
 .tpub_veredicto_legible <- function(veredicto, dif_pp) {
-  if (veredicto %in% c("marcada", "fragil") && is.finite(dif_pp) && dif_pp == 0) "bajo_umbral" else veredicto
+  if (veredicto %in% c("marcada", "fragil") && is.finite(dif_pp) && dif_pp <= 0) "bajo_umbral" else veredicto
 }
 
 # --- Tarjetas ----------------------------------------------------------------------------------------------------

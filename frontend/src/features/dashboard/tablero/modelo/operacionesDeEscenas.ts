@@ -530,14 +530,14 @@ export type EleccionDeEscena = { tipo: "graficos"; pagina: string; bloques: read
 
 /**
  * Escena nueva después de `despuesDe` (o al final), con lo elegido: nada se crea con un contenido que el analista no
- * eligió. Con gráficos, el reparto de partida de su número (más de cuatro, la página completa) y el título del
- * primero; sin gráfico, la escena de su clase, sin título.
+ * eligió. Con gráficos, el reparto de partida de su número (más de cuatro, la página completa) y el título de
+ * los elegidos; sin gráfico, la escena de su clase, sin título.
  */
 export function insertarEscenaNueva(
   t: Tablero,
   recorrido: string,
   despuesDe: string | null,
-  titularDe: (bloque: string) => string,
+  titularDe: (bloques: readonly string[]) => string,
   eleccion: EleccionDeEscena,
   azar: Azar = Math.random,
 ): { documento: Tablero; id: string } {
@@ -552,7 +552,7 @@ export function insertarEscenaNueva(
       escenaEnBlanco(id, {
         encuadre: { pagina: eleccion.pagina, bloques: bloques.map((b) => entradaDe(b)), principal: null },
         composicion: general ? "pagina" : null,
-        titular: titularDe(bloques[0]),
+        titular: titularDe(bloques),
       }),
     );
   }

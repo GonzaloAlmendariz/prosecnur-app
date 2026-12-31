@@ -156,7 +156,7 @@ export function AulasFinalesCard({
       {abierto ? (
         <div className="cmv2-aulas-finales">
           <p className="cmv2-chfp-selecciona-nota">
-            Todos entran por defecto; apaga los cursos-horario de {facLabel} que no quieras en el marco.
+            Todos entran por defecto. Apaga los cursos-horario de {facLabel} que no quieras en el marco.
           </p>
           {/* C1 · La lista describe el MARCO CONSTRUIDO, no el borrador.
               `aulasSupervivientesFacultad` filtra por `included` del último

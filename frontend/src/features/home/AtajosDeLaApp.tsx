@@ -14,7 +14,7 @@ export function AtajosDeLaApp() {
   const { addedSlugs } = useProjectModules();
   const modulos = modulosDelDock(addedSlugs).slice(0, 8);
   const filas: Array<{ teclas: string; que: string }> = [
-    { teclas: nombreDeAtajo("K"), que: "Ir a cualquier vista (paleta de comandos)" },
+    { teclas: nombreDeAtajo("K"), que: "Abrir el buscador" },
     ...modulos.map((modulo, i) => ({ teclas: nombreDeAtajo(String(i + 1)), que: `Abrir ${modulo.title}` })),
     { teclas: "?", que: "Esta ayuda (dentro de Gráficos abre la suya)" },
   ];

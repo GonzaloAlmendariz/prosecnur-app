@@ -5,7 +5,7 @@
  * Recorridos). La presentación es la de Recorridos (`?panel=presentar`); al terminarla, o con "Atrás", se vuelve a la
  * dirección de Diseño de la que salió (`vueltaDeLaPresentacion.ts`). Sin escenas, apagado.
  *
- * En Recorridos, "Presentar" es la tercera posición del control "Armar, Leer, Presentar" (`ModoDeRecorridos`), en el
+ * En la lectura de Recorridos, "Presentar" es la tercera posición del control "Armar, Leer, Presentar" (`ModoDeRecorridos`), en el
  * mismo extremo de la barra.
  */
 

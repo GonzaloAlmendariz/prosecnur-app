@@ -50,7 +50,7 @@ export function DetectedKoboSourceCallout({
           className="pulso-kobo-detected-primary"
           onClick={onImport}
           disabled={busy || !hasConnection}
-          title={hasConnection ? "Importar fuente Kobo detectada" : "Conecta KoboToolbox en Configuración"}
+          title={hasConnection ? "Importar fuente Kobo detectada" : "Conecta KoboToolbox en Ajustes, Cuentas conectadas"}
         >
           {busy ? <Loader2 size={14} className="pulso-spin" /> : <CloudDownload size={14} />}
           Importar fuente detectada

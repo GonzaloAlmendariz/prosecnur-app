@@ -333,7 +333,7 @@ export function SalidasEntregablesTab({
             <PulsoInput
               size="sm"
               value={config.internal_sheet_name ?? ""}
-              placeholder="Calculo muestra - interno"
+              placeholder="Cálculo de muestra - interno"
               onChange={(e) => updateConfig({ internal_sheet_name: e.currentTarget.value })}
             />
           </PulsoField>
@@ -341,7 +341,7 @@ export function SalidasEntregablesTab({
             <PulsoInput
               size="sm"
               value={config.client_sheet_name ?? ""}
-              placeholder="Calculo muestra - cliente"
+              placeholder="Cálculo de muestra - cliente"
               onChange={(e) => updateConfig({ client_sheet_name: e.currentTarget.value })}
             />
           </PulsoField>

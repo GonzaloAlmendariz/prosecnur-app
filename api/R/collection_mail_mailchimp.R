@@ -83,7 +83,12 @@
 # para que quien llama diga el error con su arreglo (crear una audiencia:
 # collection_mail_mailchimp_ruta.R). Los errores de red y los 5xx agotados
 # siguen como error.
-.mc_call <- function(method, path, key, body = NULL, query = list(), raw_errors = FALSE) {
+# `crear = TRUE` es para lo que no se puede repetir (crear una campaña o una
+# audiencia): si se corta la respuesta, Mailchimp puede haberla creado y otro
+# intento la duplicaría. Solo se repite ante un 429, que Mailchimp rechaza antes
+# de procesar; un corte sale como E_MAILCHIMP_SIN_RESPUESTA para que quien llama
+# busque si ya existe.
+.mc_call <- function(method, path, key, body = NULL, query = list(), raw_errors = FALSE, crear = FALSE) {
   url <- sprintf("https://%s.api.mailchimp.com/3.0%s", .mc_dc(key), path)
   if (length(query)) {
     url <- paste0(url, "?", paste(names(query), vapply(query, function(v) utils::URLencode(as.character(v), reserved = TRUE), ""),
@@ -92,6 +97,9 @@
   res <- NULL
   for (attempt in seq_len(.MC_ATTEMPTS)) {
     res <- tryCatch(.mc_http(method, url, key, body), error = function(e) e)
+    if (isTRUE(crear) && (inherits(res, "error") || as.integer(res$status) %in% setdiff(.MC_RETRY_STATUS, 429L))) {
+      stop_api(502, "E_MAILCHIMP_SIN_RESPUESTA", "Se cortó la conexión con Mailchimp y no se sabe si alcanzó a crearse.")
+    }
     last <- attempt == .MC_ATTEMPTS
     if (inherits(res, "error")) {
       # Una página HTML en lugar de JSON: Mailchimp frenó las consultas por un rato (visto el
@@ -247,10 +255,18 @@ mailchimp_api_lists <- function(key) {
     stop_api(409, "E_COLLECTION_MAIL_SYNC_NO_TOKENS",
              "Ningún destinatario tiene su enlace personal a la encuesta. Genéralo en Contactos › Enlace personal o asocia a un campo la columna con el enlace de cada persona.")
   }
+  campaign <- .cmail_campaign_for(session, .collection_current(session), ct$campaign_id)$campaign
+  base_tag <- tag
+  tag <- .metq_respondio(session, campaign, base_tag)
   # ADR 0161: quien ya respondió en otra ronda del público; "aviso" si una fuente no se pudo leer.
   otras <- .cmail_respondieron_en_otras_rondas(session, ct$campaign_id, store)
   list(
     campaign_id = ct$campaign_id, survey_id = survey_id, list_id = list_id, tag = tag, dry_run = isTRUE(dry_run),
+    # Las que excluyen los borradores creados antes: también se ponen, para que un recordatorio ya armado no le
+    # llegue a quien respondió (collection_mail_etiquetas.R).
+    tags_previas = .metq_respondio_previas(.mseg_get(sid), ct$campaign_id, base_tag, tag),
+    # Quien también espera la encuesta de otro público no se archiva: dejaría de recibirla.
+    no_archivar = if (isTRUE(archive)) .metq_pendientes_en_otro_publico(session, campaign, store) else character(0),
     archive = isTRUE(archive) && !isTRUE(dry_run),
     variable = variable, plataforma = plataforma,
     index = ti$index, recipients = ti$recipients,
@@ -379,6 +395,7 @@ mailchimp_api_lists <- function(key) {
   if (length(siempre)) {
     out$siempre_desmarcados <- .mreg_untag_emails(input$mc_key, input$list_id,
                                                   .mc_tag_id(input$mc_key, input$list_id, input$tag), siempre)
+    for (t in input$tags_previas) .mreg_untag_emails(input$mc_key, input$list_id, .mc_tag_id(input$mc_key, input$list_id, t), siempre)
   }
   out
 }

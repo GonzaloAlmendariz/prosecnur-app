@@ -22,7 +22,7 @@ const PERIODO = {
 const HORAS = { ...PERIODO, variables: ["time_b_start", "time_b_end"], nombre: "Orden de horas" } as unknown as ReglaSemilla;
 
 const semillas = vi.fn<() => Promise<{ semillas: ReglaSemilla[] }>>();
-const crear = vi.fn(() => Promise.resolve({ ok: true }));
+const crear = vi.fn(() => Promise.resolve({ ok: true, regla: { id: "C_001" } }));
 
 vi.mock("../../../../api/client", () => ({
   apiV2InstrumentoReglaToggleActiva: vi.fn(),

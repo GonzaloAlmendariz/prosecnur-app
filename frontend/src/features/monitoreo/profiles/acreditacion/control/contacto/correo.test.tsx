@@ -14,7 +14,7 @@ const envio = (campaign_id: string, titulo: string, enviado_at: string, orden: n
   ...c, campaign_id, titulo, asunto: "", enviado_at, etiqueta: "PRUEBA ACREDITA", tipo: orden > 1 ? "recordatorio" : "invitacion", orden, actor, por_actor: [],
 });
 const publico = (actor: string, universo: number, extra: Partial<MonitoreoMailchimpPublico> = {}): MonitoreoMailchimpPublico => ({
-  actor, universo, invitados: null, invalidos: 0, alcanzable: universo, efectivas: null, tasa_universo: null, tasa_alcanzable: null,
+  actor, universo, invitados: null, invalidos: 0, alcanzable: universo, efectivas: null, por_correo: null, otros_canales: [], tasa_universo: null, tasa_alcanzable: null,
   bajas: 0, quejas: 0, envios: 0, ultimo: null, ritmo: "sin_envios", ritmo_motivo: "El público todavía no recibe envíos.", ...extra, control: extra.control ?? null,
 });
 
@@ -66,6 +66,22 @@ describe("Control › Correo", () => {
     }
     expect(html).toContain("Base alcanzable de 7");
     expect(html).not.toMatch(/sin_envios|rebote_duro|tasa_alcanzable|>seguir</);
+  });
+
+  it("las respuestas de otro canal van aparte y no figuran en ningún envío", () => {
+    const conLlamadas = publico("Piloto", 7, {
+      efectivas: 5, por_correo: 2, otros_canales: [{ canal: "Telefónico", n: 2 }, { canal: "Sin canal", n: 1 }], ritmo: "seguir", envios: 2,
+    });
+    const aportes = rendimientoPorEnvio(tramosDelPublico(envios, "Piloto"), conLlamadas).aportes;
+    expect(aportes.map((a) => [a.rotulo, a.valor])).toEqual([
+      ["Invitación", 2], ["Respondieron por teléfono", 2], ["Respondieron sin canal registrado", 1], ["Sin respuesta", 2],
+    ]);
+    const html = renderToStaticMarkup(
+      <CorreoVista estado={{ ...estado, publicos: [conLlamadas] }} audiencias={[]} foco="Piloto" lectura={null} onElegirPublico={() => {}} onLeer={() => {}} onCambiarAudiencia={() => {}} />,
+    );
+    expect(html).toContain("<dt>Respuestas por correo</dt><dd class=\"acr-av-num\">2</dd>");
+    expect(html).toContain("2 por teléfono, no se atribuyen a un envío");
+    expect(html).toContain("1 sin canal registrado, no se atribuye a un envío");
   });
 
   it("una apertura casi total no se lee como lectura, y el papel sólo se dice cuando informa", () => {

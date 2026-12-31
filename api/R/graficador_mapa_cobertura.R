@@ -128,7 +128,7 @@
   out
 }
 
-.mapa_blank_plot <- function(titulo = NULL, message = "Sin geometria territorial disponible") {
+.mapa_blank_plot <- function(titulo = NULL, message = "Sin geometría territorial disponible") {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
     stop("Se requiere ggplot2 para renderizar mapas de cobertura.", call. = FALSE)
   }
@@ -389,7 +389,7 @@ graficar_mapa_cobertura_territorial <- function(contexto = list(),
       attr(p_res, "pulso_espec") <- if (identical(scope, "overview_koica")) tryCatch(.espec_mapa(contexto), error = function(e) NULL) else NULL
       return(p_res)
     }
-    return(.mapa_blank_plot(titulo, .mapa_chr1(contexto$message, "Sin geometria territorial disponible")))
+    return(.mapa_blank_plot(titulo, .mapa_chr1(contexto$message, "Sin geometría territorial disponible")))
   }
 
   if (identical(scope, "overview_koica") && !nrow(district_boundaries) && nrow(lima_boundary) && nrow(district_labels)) {

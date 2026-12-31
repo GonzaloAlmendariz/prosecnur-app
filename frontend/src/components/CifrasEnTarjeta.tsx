@@ -10,6 +10,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { BarraDeAvance } from "./BarraDeAvance";
+import { Termino } from "./Termino";
 import "./cifras-en-tarjeta.css";
 
 export type CifraEnTarjeta = {
@@ -42,7 +43,7 @@ export function CifrasEnTarjeta({ cifras, grupo }: {
     >
       {cifras.map((c) => (
         <div key={c.id} className="pulso-cifra-tarjeta" data-tono={c.tono}>
-          <dt>{c.rotulo}</dt>
+          <dt><Termino>{c.rotulo}</Termino></dt>
           <dd>
             {c.valor}
             {c.de !== undefined ? <small> de {c.de.toLocaleString("es-PE")}</small> : null}

@@ -99,7 +99,7 @@ export function PanelPublico({
         {barrido ? (
           <div className="acr-pub-bloque">
             <span className="acr-av-antetitulo">Barrido telefónico</span>
-            <div className="acr-pub-kvs" data-qa-geometry-group="acreditacion-publico-barrido" data-qa-geometry-contract="equal">
+            <div className="acr-pub-kvs" data-qa-geometry-group="acreditacion-publico-barrido" data-qa-geometry-contract="intrinsic">
               <div className="acr-res-kpi" data-qa-geometry-member><small>Barridos</small><b className="acr-av-num">{fmt(barrido.barridos)} <span className="acr-av-tenue">de {fmt(barrido.asignados)}</span></b></div>
               <div className="acr-res-kpi" data-qa-geometry-member><small>Efectivas al teléfono</small><b className="acr-av-num">{fmt(barrido.efectivasAlTelefono)}</b></div>
               <div className="acr-res-kpi" data-qa-geometry-member><small>Sin barrer</small><b className="acr-av-num">{fmt(barrido.noBarridos)}</b></div>

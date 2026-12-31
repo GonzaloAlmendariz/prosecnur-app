@@ -22,7 +22,7 @@ describe("dondeDeclararPadron", () => {
     const destinos = dondeDeclararPadron({ calc: "acreditacion", monitoreo: ["acreditacion"] });
     expect(destinos.map((d) => d.clave)).toEqual(["calc-muestra", "monitoreo"]);
     expect(dondeDeclararPadron({ calc: null, monitoreo: ["acreditacion"] }).map((d) => d.texto))
-      .toEqual(["Declarar el tipo del estudio", "o declarar en Monitoreo"]);
+      .toEqual(["Declarar el tipo del estudio", "Declarar en Monitoreo"]);
   });
 
   it("X5 grupos: el marco de Cálculo de muestra en el modo del estudio, sin Monitoreo (su universo es por actor)", () => {

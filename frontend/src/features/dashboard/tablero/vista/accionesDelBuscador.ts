@@ -20,6 +20,7 @@ import {
   conTraido,
   daGrupos,
   escenaEnVivo,
+  etiquetaDeRespuesta,
   excedeElTope,
   hayComparables,
   hayVivo,
@@ -140,10 +141,12 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
         return b?.consulta?.variables ?? [];
       }),
     );
+    // Una que ya filtra la escena guardada tampoco: ese filtro no se quita en vivo y dejaría un solo grupo (falla 09-F5).
+    const filtroDelGuion = new Set(escena.estado.filtro.map((f) => f.variable));
     // Sin la que ya compara, la propia pregunta ni una con todos sus casos en una opción (sería un solo grupo). La
     // recodificada va delante de la que se llama igual y cada una dice lo que la distingue (D2).
     const paraComparar = recodificadasPrimero(
-      cortables.filter((p) => p.variable !== actual.escena.estado.comparar && !(propias.size === 1 && propias.has(p.variable)) && daGrupos(p)),
+      cortables.filter((p) => p.variable !== actual.escena.estado.comparar && !filtroDelGuion.has(p.variable) && !(propias.size === 1 && propias.has(p.variable)) && daGrupos(p)),
       nombreEnElBuscador,
     );
     const nombres = textosDistintos(nombresDistintos(paraComparar, nombreEnElBuscador));
@@ -151,7 +154,10 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
       // En foco comparar quita la tarjeta y la raya del total, como su ficha.
       const v: Condiciones = enFoco ? { ...conComparar(vivo, p.variable), tarjeta: null, conTotal: false } : conComparar(vivo, p.variable);
       const causa = fueraDeLaActiva ? CAUSA_BASE : excede(v) ? causaDelTope("comparar") : null;
-      salida.push({ clave: `comparar:${p.variable}`, grupo: "Comparar por", texto: nombres[i], causa, hecho: { tipo: "estado", estado: v } });
+      // La que filtra en vivo compara su opción con las demás: el filtro se quita con la misma acción (`conComparar`).
+      const suFiltro = vivo.filtro.find((f) => f.variable === p.variable);
+      const detalle = suFiltro ? `${etiquetaDeRespuesta(ctx, p.variable, suFiltro.codigo)} frente a las demás opciones, sin el filtro` : undefined;
+      salida.push({ clave: `comparar:${p.variable}`, grupo: "Comparar por", texto: nombres[i], ...(detalle ? { detalle } : {}), causa, hecho: { tipo: "estado", estado: v } });
     });
   }
 

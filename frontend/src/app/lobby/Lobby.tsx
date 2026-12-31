@@ -3,6 +3,7 @@ import type { BootManifestPeekItem } from "../../api/bootClient";
 import type { ProyectosAbiertosApi, RecentProject, ResultadoAperturaProyecto } from "../../features/project/types";
 import { EscaparateLobby } from "./EscaparateLobby";
 import { SelectorProyectos } from "./SelectorProyectos";
+import { TrabajoRecuperado } from "./TrabajoRecuperado";
 import { useProyectosAbiertos } from "./useProyectosAbiertos";
 import "../pantalla-de-carga.css";
 import "./lobby.css";
@@ -71,6 +72,11 @@ export function Lobby({
     if (firmaAbiertos) onRecientesCambian();
   }, [firmaAbiertos, onRecientesCambian]);
 
+  const entrar = useCallback((id: string) => {
+    void api.enter(id).catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+  }, [api]);
+  useEffect(() => window.prosecnurApi?.avisos?.alEntrar(entrar), [entrar]);
+
   return (
     <div className="lobby" data-boot-gate="sin-proyecto" data-lobby-abiertos={lista.length}>
       <EscaparateLobby />
@@ -81,14 +87,18 @@ export function Lobby({
         recientes={recientes}
         peeks={peeks}
         error={error || errorArranque}
+        recuperado={<TrabajoRecuperado abiertos={lista} lleno={lista.length >= tope} onAbrir={abrir} />}
         enfocado={enfocado}
         onAbrir={() => abrir()}
         onCrear={crear}
         onAbrirReciente={(path) => abrir(path)}
         onQuitarReciente={onQuitarReciente}
-        onEntrar={(id) => {
-          void api.enter(id).catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
-        }}
+        onEntrar={entrar}
+        onGuardar={api.save ? (id) => {
+          void api.save?.(id)
+            .then((r) => setError(r.ok ? "" : r.message ?? "No se pudo guardar el proyecto."))
+            .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+        } : undefined}
         onCerrar={(id) => {
           void api.close(id).catch(() => undefined);
         }}

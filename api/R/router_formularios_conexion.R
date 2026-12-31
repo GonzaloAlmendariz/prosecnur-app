@@ -30,6 +30,9 @@ mount_formularios_conexion <- function(pr) {
       xlsform_kobo_publicar(.rfc_sid(req), id, profile_id = if (nzchar(profile)) profile else NULL,
                             base_url = .rfc_txt(parsed$base_url))
     })) |>
+    plumber::pr_get("/api/xlsform-editor/forms/<id>/kobo/comparar", wrap_endpoint(function(req, res, id = "", ...) {
+      xlsform_kobo_comparar(.rfc_sid(req), id)
+    })) |>
     plumber::pr_post("/api/xlsform-editor/forms/<id>/kobo/vincular", wrap_endpoint(function(req, res, id = "", ...) {
       parsed <- .xlsform_editor_parse_body(req)
       profile <- .rfc_txt(parsed$connection_profile_id)

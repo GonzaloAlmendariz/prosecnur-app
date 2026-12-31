@@ -6,7 +6,7 @@
 // si no llega, se calcula aquí con la fecha de hoy, que se inyecta para poder probarlo.
 
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
-import type { CorteDeSupervision, EstadoDeCorte, MotivoDeSupervision } from "../../../api/materialTelefonicaSupervision";
+import type { CasoDeSupervision, CorteDeSupervision, EstadoDeCorte } from "../../../api/materialTelefonicaSupervision";
 import { fechaCorta as fechaCortaApp, rangoDeFechas } from "../../../lib/formatoFecha";
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -209,18 +209,32 @@ export function columnasDelCorte(corte: Pick<CorteDeSupervision, "desde" | "hast
 
 // ---- Casos y motivos --------------------------------------------------------------------------------
 
-export function rotuloDeMotivo(motivo: MotivoDeSupervision | null, detalle: string): string {
-  if (motivo === "sorteo") return "Selección aleatoria";
-  if (motivo === "marcado") return "Marcado en Monitoreo";
-  if (motivo === "sospecha") return detalle ? `Sospechoso: ${detalle}` : "Sospechoso";
-  return detalle || "Sin motivo publicado";
-}
-
-export const TONO_DE_MOTIVO: Readonly<Record<MotivoDeSupervision, ChromeStatusTone>> = {
-  sorteo: "neutral",
-  sospecha: "warn",
-  marcado: "info",
+/** Los sospechosos de un operador, con sus motivos y cuántos quedan en la base. */
+export type GrupoDeSospechosos = {
+  operador: string;
+  casos: CasoDeSupervision[];
+  elegidos: number;
+  /** Los motivos distintos del grupo, en el orden en que aparecen. */
+  motivos: string[];
 };
+
+/** Los sospechosos por operador, primero el que tiene más; el empate se ordena por nombre. */
+export function agruparSospechosos(casos: readonly CasoDeSupervision[]): GrupoDeSospechosos[] {
+  const grupos = new Map<string, CasoDeSupervision[]>();
+  for (const c of casos) {
+    if (c.motivo !== "sospecha") continue;
+    const operador = c.responsable || "Sin operador";
+    grupos.set(operador, [...(grupos.get(operador) ?? []), c]);
+  }
+  return [...grupos.entries()]
+    .map(([operador, lista]) => ({
+      operador,
+      casos: lista,
+      elegidos: lista.filter((c) => c.supervisar).length,
+      motivos: [...new Set(lista.map((c) => c.detalle).filter(Boolean))],
+    }))
+    .sort((a, b) => b.casos.length - a.casos.length || a.operador.localeCompare(b.operador, "es"));
+}
 
 // ---- Base del supervisor ----------------------------------------------------------------------------
 
@@ -265,6 +279,9 @@ export function columnasDeLaBase(
     out.push({ nombre, grupo, protegida: grupo !== "supervisor" });
   };
   poner(llave, "cliente");
+  // Salen de la selección de Monitoreo y van siempre (`.msup_columnas_de_la_base`).
+  poner("Enumerador", "barrido");
+  poner("Fecha de la llamada", "barrido");
   for (const c of barrido) poner(c, deLaBase(c) ? "cliente" : "barrido");
   for (const c of plataforma) poner(c, "plataforma");
   for (const c of COLUMNAS_DEL_SUPERVISOR) poner(c, "supervisor");

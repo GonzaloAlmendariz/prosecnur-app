@@ -42,7 +42,32 @@
     c0 <- if (!is.null(pal)) unname(pal[grupos[j]]) else NA_character_
     if (length(c0) && !is.na(c0) && nzchar(c0)) c0 else base_pal[(j - 1L) %% length(base_pal) + 1L]
   }, "")
-  list(version = "radar/1", tipo = "radar", ejes = ejes, grupos = grupos, valores = V, cifras = cifras,
+  out <- list(version = "radar/1", tipo = "radar", ejes = ejes, grupos = grupos, valores = V, cifras = cifras,
        colores = stats::setNames(colores, grupos), lo = lo, hi = hi, anillos = seq(lo + paso, hi, by = paso),
        encabezado = encabezado %||% "Indicador", con_tabla = isTRUE(con_tabla), nota = nota)
+  if (any(sin_dato)) out$sin_dato <- sin_dato   # el trazo no pasa por esos vértices (.radar_tramos)
+  out
 }
+
+#' Los tramos de una serie del radar: los vértices seguidos que tienen dato
+#'
+#' Una pregunta que un público no respondió no vale 0: la línea se corta ahí en vez de ir al centro.
+#' @param ok Un lógico por vértice, en el orden de los ejes.
+#' @return Lista de índices; con todos los vértices, uno solo que vuelve al primero.
+#' @keywords internal
+.radar_tramos <- function(ok) {
+  k <- length(ok)
+  if (all(ok)) return(list(c(seq_len(k), 1L)))
+  if (!any(ok)) return(list())
+  giro <- (which(!ok)[1] + seq_len(k) - 1L) %% k + 1L   # se empieza después de un hueco: el primer tramo no queda partido
+  r <- rle(ok[giro]); fin <- cumsum(r$lengths)
+  lapply(which(r$values), function(i) giro[(fin[i] - r$lengths[i] + 1L):fin[i]])
+}
+
+#' Los valores de la especificación con NA donde el público no tiene dato (la matriz `valores` los guarda en 0)
+#' @keywords internal
+.radar_valores <- function(espec) { V <- espec$valores; if (!is.null(espec$sin_dato)) V[espec$sin_dato] <- NA_real_; V }
+
+#' Qué vértices de un público tienen dato en la especificación
+#' @keywords internal
+.radar_con_dato <- function(espec, grupo) if (is.null(espec$sin_dato)) rep(TRUE, length(espec$ejes)) else !unname(espec$sin_dato[, grupo])

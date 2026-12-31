@@ -10,7 +10,6 @@ import {
   normalizarBarraExtra,
   resolverBarraExtra,
   resumenBarraExtra,
-  resumenDeBloques,
 } from "./barraExtra";
 
 describe("normalizarBarraExtra", () => {
@@ -107,22 +106,6 @@ describe("comparar y resumir", () => {
     expect(resumenBarraExtra(false)).toBe("Sin barra extra");
     expect(resumenBarraExtra(["top2box", "bottom2box"])).toBe("Top Two Box + Bottom Two Box");
     expect(resumenBarraExtra(["conteos"])).toBe("Conteos");
-  });
-});
-
-describe("resumenDeBloques", () => {
-  it("cuenta bloques con box, con barra propia y con box sin categorías, resolviendo contra la lámina", () => {
-    const bloques = [
-      { barra_extra: ["top2box"], top2box_labels: ["A", "B"] },
-      { barra_extra: ["top2box"] },
-      { barra_extra: false },
-      { titulo: "hereda" },
-      { barra_extra: ["conteos"] },
-    ];
-    expect(resumenDeBloques(bloques, ["top2box"])).toEqual({ total: 5, conBarra: 4, propios: 4, sinCategorias: 2, conBottomSinCategorias: 0 });
-  });
-  it("sin bloques, todo en cero", () => {
-    expect(resumenDeBloques(undefined, false)).toEqual({ total: 0, conBarra: 0, propios: 0, sinCategorias: 0, conBottomSinCategorias: 0 });
   });
 });
 

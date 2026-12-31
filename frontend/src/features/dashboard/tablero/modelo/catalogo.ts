@@ -131,7 +131,7 @@ export const CATALOGO_DE_RESUMENES: Readonly<Record<Resumen, EntradaDeResumen>> 
   // Una batería de escala con `panorama`: un punto por pregunta, la mediana y la referencia. Sin la marca, una escala.
   panorama: { resumen: "panorama", tipo: "escala", medida: "frecuencia", familia: "Comparaciones", nombre: "Panorama de públicos", ancho: 12, alto: 4, minAncho: 4, minAlto: 4, acepta: ["escala"] },
   // Una batería con `extremos`: el ranking partido en las más altas y las más bajas. Sin la marca, una escala.
-  fortalezas: { resumen: "fortalezas", tipo: "escala", medida: "frecuencia", familia: "Distribuciones", nombre: "Fortalezas y alertas", ancho: 8, alto: 6, minAncho: 4, minAlto: 5, acepta: ["escala", "unica"] },
+  fortalezas: { resumen: "fortalezas", tipo: "escala", medida: "frecuencia", familia: "Distribuciones", nombre: "Puntajes extremos", ancho: 8, alto: 6, minAncho: 4, minAlto: 5, acepta: ["escala", "unica"] },
   // Una pregunta de opción única partida por una de niveles ordenados (`cruce`), con `lineas_nivel`: la barra del total
   // arriba y una línea por serie. Sin la marca, unas líneas.
   lineas_nivel: { resumen: "lineas_nivel", tipo: "lineas", medida: "cruce", familia: "Comparaciones", nombre: "Total y línea por nivel", ancho: 8, alto: 7, minAncho: 4, minAlto: 6, acepta: ["unica", "escala"] },

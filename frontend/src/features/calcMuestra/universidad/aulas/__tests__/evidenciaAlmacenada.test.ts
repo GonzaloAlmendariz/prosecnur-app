@@ -63,7 +63,7 @@ describe("el objetivo ausente no se fabrica", () => {
     const corrida = { schema: CLASSROOM_COMPARISON_SELECTOR_SCHEMA, n_aulas: 30 } as never;
     const d = classroomComparisonConfigDiff({ selector: corrida } as never, {} as never);
     const linea = d.find((x) => x.startsWith("n_aulas"));
-    expect(linea).toContain("corrida 30");
+    expect(linea).toContain("selección 30");
     expect(linea).toContain("sin declarar");
   });
 });

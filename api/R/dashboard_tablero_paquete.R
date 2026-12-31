@@ -148,7 +148,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   "brecha", "calculo", "sentido", "filas", "porcentajes",
   # pregunta filtro con su subpregunta (dashboard_tablero_salto.R): consulta y resultado
   "salto", "subpregunta", "habilita", "habilitan", "fuera_del_salto", "texto_base",
-  # panorama de públicos y fortalezas y alertas (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R)
+  # panorama de públicos y puntajes extremos (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R)
   "panorama", "indicador", "referencia", "mediana", "bajo", "preguntas", "extremos", "altas", "bajas", "intermedias",
   # panorama de varios públicos (dashboard_tablero_comparar_bases.R)
   "publicos",
@@ -863,7 +863,7 @@ TABLERO_PAQUETE_PRESUPUESTO_VARIAS <- 300L
 .tablero_paquete_verificar_lista <- function(destino) {
   indice_path <- file.path(destino, "indice.json")
   if (!file.exists(indice_path)) {
-    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA", "El paquete no tiene indice.json.",
+    .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA", "El archivo del tablero está incompleto. Vuelve a exportarlo desde Presentaciones.",
                            archivo = "indice.json", clave = NA_character_)
   }
   indice <- .tablero_paquete_leer(indice_path)

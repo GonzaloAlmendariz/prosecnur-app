@@ -28,10 +28,55 @@
     col <- tryCatch(resolver_ref(cr, source = fuente, arg_name = "cruce")$var, error = function(e) NULL)
     if (is.null(col) || !(col %in% names(df))) next
     v <- as.character(df[[col]]); v <- unique(trimws(v[!is.na(v)])); v <- v[nzchar(v)]
-    if (!length(v) || any(grepl(",", v, fixed = TRUE))) next   # la regla separa por comas: no se arriesga un valor que las lleve
-    reglas[[length(reglas) + 1L]] <- list(variable = col, op = "in", value = paste(v, collapse = ","))
+    # En las láminas de síntesis solo entran los grupos elegidos (graficos_sintesis_plan.R).
+    if (length(el$grupos) && startsWith(as.character(el$.element_type %||% "")[1], "sintesis_")) v <- intersect(v, as.character(unlist(el$grupos)))
+    if (!length(v)) next
+    reglas[[length(reglas) + 1L]] <- .filter_regla(col, "in", v)
   }
   reglas
+}
+
+#' Las opciones que un gráfico de barras saca de sus porcentajes, o `NULL`
+#'
+#' El pie cuenta a quienes eligieron las que quedan: con una opción oculta decía "Base: 100" y los porcentajes salían de 64.
+#' En una pregunta de opción múltiple el pie no cambia (`.plan_base_de_tab`), porque ahí tampoco cambian los porcentajes.
+#' Es la misma cascada del render de cada tipo: lo del preset, lo del gráfico y los códigos especiales.
+#' @param el Elemento del plan. @param presets Presets del motor.
+#' @keywords internal
+.base_opciones_ocultas <- function(el, presets) {
+  tipo <- as.character(el$.element_type %||% "")[1]
+  ov <- el$overrides %||% list()
+  switch(tipo,
+    barras_multiapiladas = .reporte_plan_excluir_cascada(presets$barras_apiladas$args, ov, el, preset_args_extra = presets$multi_apiladas$args),
+    barras_apiladas = , barras_agrupadas = , barras_categoricas = .reporte_plan_excluir_cascada(presets[[tipo]]$args, ov, el),
+    NULL)
+}
+
+#' El pie de una comparación entre grupos cuyas preguntas tienen distinta base: el rango y no la mayor
+#'
+#' "Satisfacción con cada servicio" la responde quien usó ese servicio: "Base: 433" era la de una sola fila. Con las bases
+#' distintas a la vista de quien compara, el pie dice "Base: 110 a 433", igual que el N de cada grupo.
+#' @param texto El pie ya armado, con la base mayor (reporte_plan_base_mayor.R). @param tab_freq La `.tab_freq` del render.
+#' @keywords internal
+.base_con_rango_de_preguntas <- function(texto, el, tab_freq, inst = NULL) {
+  tipo <- as.character(el$.element_type %||% "")[1]
+  if (!(tipo %in% c("dumbbell", "sintesis_premisas", "sintesis_calor")) || !length(el$cruce) || !nzchar(trimws(as.character(el$cruce)[1]))) return(texto)
+  refs <- unique(as.character(unlist(el$vars))); refs <- refs[!is.na(refs) & nzchar(refs) & !grepl("\\*$", refs)]
+  if (length(refs) < 2L) return(texto)
+  # La condición de los grupos comparados la pone la misma función que da la base mayor.
+  col <- sub("^.*\\$", "", as.character(el$cruce)[1]); g <- as.character(unlist(el$grupos))
+  filtros <- c(.base_filtros_como_reglas(el$filtros), if (length(g)) list(.filter_regla(col, "in", g)))
+  n <- vapply(refs, function(r) {
+    tb <- tryCatch(tab_freq(r, filtros = filtros, source = if (grepl("$", r, fixed = TRUE)) sub("\\$.*$", "", r)), error = function(e) NULL)
+    it <- if (is.data.frame(tb) && "Opciones" %in% names(tb)) which(tb$Opciones == "Total")
+    if (length(it)) suppressWarnings(as.numeric(.plan_col_o_n(tb)[it[1]])) else NA_real_
+  }, 0)
+  n <- n[is.finite(n) & n > 0]
+  if (length(unique(n)) < 2L) return(texto)
+  mayor <- format(max(n), big.mark = ",", scientific = FALSE, trim = TRUE)
+  en <- regexpr(paste0("(?<![0-9,.])", mayor, "(?![0-9,.]*[0-9])"), texto, perl = TRUE)
+  if (en < 0L) return(texto)
+  paste0(substr(texto, 1L, en - 1L), format(min(n), big.mark = ",", scientific = FALSE, trim = TRUE), " a ", substring(texto, en))
 }
 
 #' Filtros en formato de lista de reglas, o `NULL` si no se puede convertir sin cambiar su sentido
@@ -39,14 +84,14 @@
 .base_filtros_como_reglas <- function(filtros) {
   if (is.null(filtros) || !length(filtros)) return(list())
   if (is.data.frame(filtros) && all(c("variable", "op", "value") %in% names(filtros))) {
-    return(lapply(seq_len(nrow(filtros)), function(i) as.list(filtros[i, c("variable", "op", "value"), drop = FALSE])))
+    return(lapply(seq_len(nrow(filtros)), function(i) as.list(filtros[i, intersect(c("variable", "op", "value", "literal"), names(filtros)), drop = FALSE])))
   }
   if (is.list(filtros) && all(vapply(filtros, function(x) is.list(x) && any(c("variable", "op", "value") %in% names(x)), logical(1)))) {
     return(unname(filtros))
   }
   nm <- names(filtros)
   if (is.list(filtros) && !is.null(nm) && all(nzchar(trimws(nm))) && all(vapply(filtros, is.atomic, logical(1)))) {
-    return(lapply(nm, function(k) list(variable = k, op = "in", value = paste(as.character(filtros[[k]]), collapse = ","))))
+    return(lapply(nm, function(k) .filter_regla(k, "in", filtros[[k]])))
   }
   NULL
 }

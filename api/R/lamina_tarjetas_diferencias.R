@@ -478,7 +478,7 @@
     return(.lam_premisa_arriba_a_su_fila(prem))
   }
   # El punto va a la mitad exacta de la cifra, que es la de su barra: la escala centra la caja de la cifra en la barra
-  # (`.lam_bloque_escala`: caja de 0.3 in en `yb + (g - 0.3) / 2`).
+  # (`.lam_escala_dibujar_bloque`: caja de 0.3 in en `yb + (g - 0.3) / 2`).
   k <- .lam_fila_de_premisa(prem, box$y + box$h / 2)
   if (anyNA(k)) { prem$x_fin <- NA_real_; return(prem) }
   prem$x_fin <- box$x[k] + box$w[k] / 2 + .lam_ancho_tinta(box$texto[k], .std_pt("cifra"), TRUE) / 2 + 0.07
@@ -516,6 +516,7 @@
     # riel (CCSS v7.37, nivel educativo del padre y tiempo dedicado al trabajo).
     if (is.finite(escala)) fin <- max(fin, escala + .TARJETAS_JUNTO_AIRE_RIEL - .TARJETAS_JUNTO_AIRE)
     xp <- min(xp, fin + .TARJETAS_JUNTO_AIRE)
+    if (is.finite(escala)) xp <- max(xp, escala + .TARJETAS_JUNTO_AIRE_RIEL)   # con la cifra dentro de la barra el riel llega más lejos
     cw <- min(.TARJETAS_JUNTO_ANCHO, borde - xp)
   }
   altos <- vapply(t$tarjetas, .lam_tarjeta_alto, numeric(1), w = cw, cortos = t$opcion$cortos, tipo = t$tipo, con_fila = con_fila)
@@ -595,11 +596,11 @@
   forma <- .lam_categorica_forma(espec, if (identical(el_plot$.element_type, "barras_agrupadas")) "barras" else "columnas")
   if (is.na(forma)) return(FALSE)
   if (identical(forma, "columnas")) return(TRUE)
-  # Barras: la columna de rótulos tiene que quedar dentro de su tope (35 % del ancho); si el motor vuelve a la columna
-  # natural, los rótulos largos se salen por la izquierda.
+  # Barras: los rótulos tienen que entrar en una columna fija (la del inicio común o su escalón); si el motor vuelve a la
+  # columna natural, los rótulos largos se salen por la izquierda.
   ancho <- .std_geom("ancho") - .std_geom("margen_izq") - .std_geom("margen_der")
   geo <- .lam_barras_geo(espec)
-  if (geo$wlab <= .lam_barras_tope_rotulo() * ancho + 1e-6) return(TRUE)
+  if (isTRUE(geo$acotada) && geo$wlab <= 0.6 * ancho + 1e-6) return(TRUE)
   .lam_tarjetas_columna_declarada_cabe(espec, geo, ancho)   # lamina_tarjetas_columna_declarada.R
 }
 

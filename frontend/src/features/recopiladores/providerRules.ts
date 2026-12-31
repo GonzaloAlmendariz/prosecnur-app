@@ -166,7 +166,7 @@ export function localProviderBlocking(
     const activoDeducido = pendientes.includes(CAMPO_ACTIVO_DERIVADO) && target.deployment_active === true;
     return [
       captureUrlIssue(target.base_access_url),
-      target.asset_type === "survey" ? null : "Kobo exige un asset_type survey observado.",
+      target.asset_type === "survey" ? null : "El recurso de Kobo debe ser un formulario.",
       activoDeducido
         ? "Confirma que el formulario sigue aceptando respuestas."
         : target.deployment_active === true ? null : "Kobo exige un formulario publicado y activo.",
@@ -177,13 +177,13 @@ export function localProviderBlocking(
       captureUrlIssue(target.base_access_url),
       String(target.custom_variable ?? "").trim()
         ? null
-        : "SurveyMonkey Web Link exige una Custom Variable ya definida.",
+        : "Falta la variable del enlace que lleva el código del aula.",
     ].filter((item): item is string => Boolean(item));
   }
   if (adapterId === "surveymonkey_recipient_existing_v1") {
     return Array.isArray(target.recipients) && target.recipients.length
       ? []
-      : ["Los recipient links deben venir aprovisionados por SurveyMonkey; no se fabrican localmente."];
+      : ["Faltan los destinatarios creados en SurveyMonkey: la app no los genera."];
   }
   return [];
 }

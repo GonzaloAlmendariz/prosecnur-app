@@ -2,6 +2,7 @@
 // entrega el cliente). Tienen enlace y respuestas, pero no entran al avance ni a las metas del
 // diseño: se cuentan aquí, aparte (api/R/monitoreo_aulas_fuera_muestra.R).
 
+import { Termino } from "../../../../components/Termino";
 import type { MonitoreoAulasFueraDeMuestra } from "../../../../api/monitoreo";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
 import { fmt } from "./kpisDeAulas";
@@ -18,7 +19,7 @@ export function AulasFueraDeMuestra({ fuera }: Props) {
       data-qa-geometry-contract="intrinsic"
       className="mon-fm-bloque"
       titulo="Fuera de la muestra"
-      bajada={`${fmt(fuera.total)} ${fuera.total === 1 ? "agregada" : "agregadas"} en Material, ${fmt(fuera.respuestas_validas)} ${fuera.respuestas_validas === 1 ? "respuesta válida" : "respuestas válidas"}`}
+      bajada={`${fmt(fuera.total)} ${fuera.total === 1 ? "agregada" : "agregadas"} en Material, ${fmt(fuera.respuestas_validas)} ${fuera.respuestas_validas === 1 ? "efectiva" : "efectivas"}`}
       lectura="Se agregaron en Material de campo sin pasar por la selección. No suman al avance, a las metas ni a las cuotas del diseño."
     >
       <div className="mon-profile-table-wrap" data-qa-geometry-capacity="owned" data-qa-geometry-member>
@@ -28,7 +29,7 @@ export function AulasFueraDeMuestra({ fuera }: Props) {
               <th>Código</th>
               <th>Curso</th>
               {conDocente ? <th>Docente</th> : null}
-              <th className="es-cifra">Respuestas válidas</th>
+              <th className="es-cifra"><Termino>Efectivas</Termino></th>
             </tr>
           </thead>
           <tbody>

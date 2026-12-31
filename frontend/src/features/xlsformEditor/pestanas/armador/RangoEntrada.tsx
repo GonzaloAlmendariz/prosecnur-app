@@ -27,9 +27,9 @@ export function RangoEntrada({ constraint, onAplicar }: { constraint: string; on
       </header>
       <div className="xfa-cuantas__frase">
         <span>Entre</span>
-        <PulsoInput size="sm" type="number" aria-label="Desde" className="xfa-cuantas__numero" value={r.desde ?? ""} onChange={(e) => setBorrador({ ...r, desde: numero(e.target.value) })} />
+        <PulsoInput size="sm" type="number" step="any" aria-label="Desde" className="xfa-cuantas__numero" value={r.desde ?? ""} onChange={(e) => setBorrador({ ...r, desde: numero(e.target.value) })} />
         <span>y</span>
-        <PulsoInput size="sm" type="number" aria-label="Hasta" className="xfa-cuantas__numero" value={r.hasta ?? ""} onChange={(e) => setBorrador({ ...r, hasta: numero(e.target.value) })} />
+        <PulsoInput size="sm" type="number" step="any" aria-label="Hasta" className="xfa-cuantas__numero" value={r.hasta ?? ""} onChange={(e) => setBorrador({ ...r, hasta: numero(e.target.value) })} />
       </div>
       {problema ? (
         <p className="xfa-bloque__resultado is-aviso" role="status"><span>{problema}</span></p>

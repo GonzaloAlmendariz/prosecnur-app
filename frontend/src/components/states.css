@@ -109,6 +109,11 @@
   font-weight: var(--pulso-weight-regular);
 }
 
+.pulso-error-block-soporte {
+  align-self: flex-start;
+  margin-top: var(--pulso-space-1);
+}
+
 /* Código E_* del contrato de errores: mono, menor y atenuado, siempre
    después del mensaje (identidad verbal v1.2). */
 .pulso-error-block-code {

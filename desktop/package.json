@@ -1,6 +1,6 @@
 {
   "name": "prosecnur-desktop",
-  "version": "0.11.6",
+  "version": "0.11.7",
   "private": true,
   "description": "Desktop shell for Prosecnur",
   "main": "main.cjs",
@@ -82,7 +82,9 @@
       "security.cjs",
       "hf-publish-broker.cjs",
       "descargas.cjs",
+      "avisos.cjs",
       "preferencias.cjs",
+      "carpeta-r.cjs",
       "project-hosts.cjs",
       "preload.cjs",
       "auto-updater.cjs",

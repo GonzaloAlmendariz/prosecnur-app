@@ -90,7 +90,7 @@ save_upload <- function(sid, kind, original_name, raw_bytes) {
 get_file <- function(sid, file_id) {
   s <- session_get(sid)
   meta <- s$files[[file_id]]
-  if (is.null(meta)) stop_api(404, "E_NO_FILE", sprintf("file_id %s not found", file_id))
+  if (is.null(meta)) stop_api(404, "E_NO_FILE", "El archivo subido ya no está disponible. Vuelve a elegirlo.")
   meta
 }
 

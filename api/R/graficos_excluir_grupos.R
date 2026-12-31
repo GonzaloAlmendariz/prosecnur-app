@@ -4,8 +4,12 @@
 #
 # El inspector de la tarjeta muestra cada grupo del cruce con su n y marca «pocos casos» bajo 30 (I2, ítem 7). El
 # analista decide qué grupos entran: `excluir_grupos` (rótulos o códigos del cruce) en p_barras_apiladas,
-# p_barras_agrupadas y p_barras_multiapiladas (modos `cruce` y `var_cruce`). p_histograma tiene su propio
-# `excluir_grupos`, que filtra dentro del graficador (graficador_barras_numericas.R).
+# p_barras_agrupadas, p_barras_multiapiladas (modos `cruce` y `var_cruce`), p_numerico, p_boxplot, p_media_rango y
+# p_puntos_comparativos. p_histograma tiene su propio `excluir_grupos`, que filtra dentro del graficador
+# (graficador_barras_numericas.R). En otro tipo de gráfico, el pedido se avisa (`.clean_rebuild_args`, router_graficos.R).
+#
+# Los puntos comparativos comparan grupos: los que tienen menos de 5 casos salen solos, como en las diferencias entre
+# públicos y el mapa de calor (`.COMPARACION_PISO_CASOS`; Gonzalo, 2026-12-22), y el pie dice cuáles.
 #
 # Se aplica UNA vez, antes de renderizar (`.plan_excluir_grupos`, enganchado en `reporte_ppt_plan` junto al orden de
 # categorías): los grupos pedidos se traducen a los códigos de la columna del cruce y se agregan a los filtros del
@@ -36,15 +40,17 @@
 # significancia (`.sig_veredictos`) y el render congelado; se toma el respaldo: la nota de significancia dice
 # «Diferencias entre los grupos mostrados.» y se avisa al analista.
 #
+# Las porciones (p_pie, p_donut) usan el mismo camino para `excluir_opciones`: la respuesta sale como un filtro `notin`
+# sobre su propia pregunta, así que el 100 % y la base son los de las respuestas que quedan (`.excluir_porciones_elemento`).
+#
 # Supuestos:
 #   - Los pesos no se recalibran: cada caso conserva su peso y los grupos que quedan suman lo que sumaban.
 #   - Las categorías especiales (90-99, SIN INF) del grupo excluido salen con él.
 #   - El pie «Base:» cuenta casos de los grupos que quedan (con valor en el cruce), no la suma de pesos.
-#   - Un cruce con algún valor que lleva coma: `.base_filtros_con_cruce` no agrega su regla «cruce con valor» y la base
-#     sin exclusión cuenta también las filas sin cruce; con la exclusión, el `notin` las deja fuera. Se deja así: es un
-#     caso de borde y la base con exclusión es la correcta.
+#   - Una base que guarda el nombre del grupo en vez de un código puede traer comas en él: la regla lleva entonces los
+#     valores sin partir (`.filter_regla`, reporte_filter_helpers.R).
 
-.EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas")
+.EXCLUIR_GRUPOS_TIPOS <- c("barras_apiladas", "barras_agrupadas", "barras_multiapiladas", "numerico", "boxplot", "media_rango", "puntos_comparativos")
 
 #' La referencia del cruce de un elemento que admite `excluir_grupos`, o `NULL`
 #' @keywords internal
@@ -59,6 +65,8 @@
                 barras_multiapiladas = if ((el$modo %||% "") %in% c("cruce", "var_cruce")) el$cruce else NULL,
                 barras_agrupadas = ov$cruces %||% el$cruces %||% ((presets %||% list())$barras_agrupadas %||% list())$args$cruces,
                 barras_apiladas = el$cruces %||% ov$cruces,    # el de `.render_barras_apiladas`
+                numerico = , boxplot = , media_rango = ov$cruce %||% el$cruce,
+                puntos_comparativos = el[["cruces"]],
                 NULL)
   ref <- trimws(as.character(unlist(ref, use.names = FALSE)))
   ref <- ref[!is.na(ref) & nzchar(ref)]
@@ -90,6 +98,13 @@
   rotulos <- unique(as.character(rotulos))
   if (!length(rotulos)) return("")
   sprintf("Excluye %s %s.", if (length(rotulos) == 1L) "el grupo" else "los grupos", .excluir_grupos_enumerar(rotulos))
+}
+
+#' La nota de los grupos que salen por tener pocos casos: "Se omite Autoridades (3 casos)."
+#' @keywords internal
+.excluir_grupos_nota_pocos <- function(pocos) {
+  if (!length(pocos)) return("")
+  sprintf("Se %s %s.", if (length(pocos) == 1L) "omite" else "omiten", .excluir_grupos_enumerar(pocos))
 }
 
 #' Clave de comparación de un rótulo: sin tildes, mayúsculas ni signos
@@ -158,7 +173,7 @@
 #' Filtros de un elemento como lista de reglas, o `NULL` si no se pueden convertir sin cambiar su sentido
 #'
 #' La lista nombrada (`list(sexo = "2")`) se convierte a reglas `in`; sus valores vacíos o `NA` no restringen nada y se
-#' quitan (en la lista nombrada ya eran un no-op). Un valor con coma no se convierte: la regla separa por comas.
+#' quitan (en la lista nombrada ya eran un no-op).
 #' @keywords internal
 .excluir_grupos_filtros_reglas <- function(filtros) {
   if (is.null(filtros) || !length(filtros)) return(list())
@@ -169,8 +184,7 @@
     for (k in nm) {
       v <- trimws(as.character(filtros[[k]])); v <- v[!is.na(v) & nzchar(v)]
       if (!length(v)) next
-      if (any(grepl(",", v, fixed = TRUE))) return(NULL)
-      out[[length(out) + 1L]] <- list(variable = trimws(k), op = "in", value = paste(v, collapse = ","))
+      out[[length(out) + 1L]] <- .filter_regla(trimws(k), "in", v)
     }
     return(out)
   }
@@ -192,7 +206,7 @@
   if (!length(pedidos)) return(el)
   cruce_ref <- .excluir_grupos_cruce_ref(el, presets)
   if (is.null(cruce_ref)) {
-    .pulso_aviso(sprintf("Los grupos a excluir %s no se aplican: el gráfico no tiene \"Dividir por\".", .excluir_grupos_citar(pedidos)))
+    .pulso_aviso(sprintf("Los grupos a excluir %s no se aplican: el gráfico no tiene variable de grupo.", .excluir_grupos_citar(pedidos)))
     return(el)
   }
 
@@ -237,18 +251,78 @@
   if (length(ausentes)) {
     .pulso_aviso(sprintf("\"%s\": no hay casos en los grupos a excluir %s.", col, .excluir_grupos_citar(ausentes)))
   }
-  con_coma <- grepl(",", res$codigos, fixed = TRUE)
-  if (any(con_coma)) {
-    .pulso_aviso(sprintf("\"%s\": el grupo %s lleva coma en su código y no se puede excluir.", col, .excluir_grupos_citar(res$codigos[con_coma])))
-    res$codigos <- res$codigos[!con_coma]; res$rotulos <- res$rotulos[!con_coma]
-  }
   if (!length(res$codigos)) return(el)
   if (!length(setdiff(presentes, res$codigos))) {
     .pulso_aviso(sprintf("\"%s\": excluir %s deja el gráfico sin grupos; sale con todos.", col, .excluir_grupos_citar(res$rotulos)))
     return(el)
   }
-  el$filtros <- c(reglas, list(list(variable = col, op = "notin", value = paste(res$codigos, collapse = ","))))
-  el$.excluir_grupos_aplicado <- list(variable = col, codigos = res$codigos, rotulos = res$rotulos)
+  .excluir_grupos_poner(el, reglas, col, res$codigos, res$rotulos)
+}
+
+#' Saca unos grupos del elemento: la regla `notin`, el orden declarado de los que quedan y la marca para la nota
+#' @keywords internal
+.excluir_grupos_poner <- function(el, reglas, col, codigos, rotulos) {
+  el$filtros <- c(reglas, list(.filter_regla(col, "notin", codigos)))
+  if (length(el$orden_grupos)) el$orden_grupos <- setdiff(as.character(el$orden_grupos), codigos)   # pide los grupos exactos que se dibujan
+  el$.excluir_grupos_aplicado <- list(variable = col, codigos = codigos, rotulos = rotulos)
+  el
+}
+
+#' Puntos comparativos: los grupos con menos de `.COMPARACION_PISO_CASOS` casos salen, si quedan dos o más
+#'
+#' Se cuentan los casos que el gráfico rotula (respuestas válidas del indicador, con los filtros y las exclusiones del
+#' analista), con la misma función que lo dibuja. Si el cálculo falla, el render dirá por qué: aquí no se quita nada.
+#' @inheritParams .excluir_grupos_elemento
+#' @keywords internal
+.excluir_grupos_pocos_casos <- function(el, data_sources, inst_sources) {
+  ctx <- tryCatch(.puntos_comparativos_contextos(el, data_sources, inst_sources), error = function(e) NULL)
+  if (is.null(ctx)) return(el)
+  d <- tryCatch(suppressWarnings(.puntos_comparativos_calcular(ctx$data, ctx$instrumento, ctx$var, ctx$cruces, el$corte, filtros = el$filtros %||% list(),
+                                                               orden_grupos = el$orden_grupos, excluir_opciones = el$excluir_opciones)), error = function(e) NULL)
+  reglas <- .excluir_grupos_filtros_reglas(el$filtros)
+  if (!is.data.frame(d) || is.null(reglas)) return(el)
+  chico <- d$n < .COMPARACION_PISO_CASOS
+  if (!any(chico) || sum(!chico) < 2L) return(el)
+  previo <- el$.excluir_grupos_aplicado
+  el <- .excluir_grupos_poner(el, reglas, ctx$cruces, d$grupo_codigo[chico], character(0))
+  el$.excluir_grupos_aplicado$rotulos <- previo$rotulos
+  el$.excluir_grupos_aplicado$pocos <- sprintf("%s (%s)", d$grupo[chico], ifelse(d$n[chico] == 1L, "1 caso", paste(d$n[chico], "casos")))
+  el
+}
+
+#' Quita respuestas de una torta o una dona: la regla `notin` sobre su propia pregunta
+#'
+#' En una pregunta de opción múltiple no se aplica: cada persona marca varias, así que las porciones no son partes de un
+#' total y volver a llevarlas a 100 % daría una cifra que ningún otro gráfico repite. Se avisa y sale con todas.
+#' @inheritParams .excluir_grupos_elemento
+#' @keywords internal
+.excluir_porciones_elemento <- function(el, data_sources, inst_sources, default_source = NULL) {
+  pedidos <- trimws(as.character(unlist(el$excluir_opciones, use.names = FALSE)))
+  pedidos <- unique(pedidos[!is.na(pedidos) & nzchar(pedidos)])
+  el$excluir_opciones <- NULL   # se consume aquí, como `excluir_grupos`
+  if (!length(pedidos)) return(el)
+  base_def <- el$source %||% default_source
+  if (length(base_def) != 1L || is.na(base_def) || !nzchar(base_def)) base_def <- NA_character_
+  ref <- .excluir_grupos_partir_ref(trimws(as.character(el$var)[1]), base_def)
+  datos <- if (is.na(ref$base)) NULL else data_sources[[ref$base]]
+  col <- if (is.data.frame(datos)) .reporte_plan_resolve_recod_var(ref$var, datos) else ref$var
+  reglas <- .excluir_grupos_filtros_reglas(el$filtros)
+  if (!is.data.frame(datos) || !col %in% names(datos) || is.null(reglas)) {
+    multiple <- is.data.frame(datos) && length(.filter_columnas_multiple(datos, ref$var)) > 0L
+    .pulso_aviso(sprintf(if (multiple) "\"%s\" es de opción múltiple y sus porciones no suman un total: \"Opciones a ocultar\" no se aplica en la torta. Sale con todas. Las barras sí la admiten."
+                         else "\"%s\": no se pueden quitar respuestas de este gráfico. Sale con todas.", ref$var))
+    return(el)
+  }
+  # Como en los grupos: estos filtros solo deciden qué respuestas están presentes; el render los vuelve a aplicar.
+  filtrados <- tryCatch(suppressWarnings(.apply_named_filters_safe(datos, el$filtros %||% list())), error = function(e) datos)
+  presentes <- trimws(as.character(filtrados[[col]])); presentes <- unique(presentes[!is.na(presentes) & nzchar(presentes)])
+  codigos <- .excluir_grupos_resolver(pedidos, .goc_categorias(inst_sources[[ref$base]], col), presentes)$codigos
+  if (!length(codigos)) return(el)
+  if (!length(setdiff(presentes, codigos))) {
+    .pulso_aviso(sprintf("\"%s\": quitar esas respuestas deja el gráfico vacío. Sale con todas.", col))
+    return(el)
+  }
+  el$filtros <- c(reglas, list(.filter_regla(col, "notin", codigos)))
   el
 }
 
@@ -290,10 +364,10 @@
 #' @keywords internal
 .excluir_grupos_nota_al_grafico <- function(el, p) {
   ap <- if (is.list(el)) el$.excluir_grupos_aplicado else NULL
-  if (is.null(p) || is.null(ap) || !length(ap$rotulos)) return(p)
+  if (is.null(p) || is.null(ap) || !length(c(ap$rotulos, ap$pocos))) return(p)
   sig_al_pie <- .excluir_grupos_sig_al_pie(p)
   p <- .excluir_grupos_nota_sig(p, ap$variable)
-  nota <- .excluir_grupos_nota(ap$rotulos)
+  nota <- trimws(paste(.excluir_grupos_nota(ap$rotulos), .excluir_grupos_nota_pocos(ap$pocos)))
   if (sig_al_pie) nota <- paste(nota, .EXCLUIR_GRUPOS_NOTA_SIG)
   previa <- attr(p, "note_outside", exact = TRUE) %||% (el$overrides %||% list())$nota_pie %||% el$nota_pie
   previa <- trimws(as.character(previa %||% "")[1])
@@ -314,7 +388,11 @@
 #' @keywords internal
 .plan_excluir_grupos <- function(plan, data_sources, inst_sources, default_source = NULL, presets = NULL) {
   .plan_visitar_graficos(plan, function(x) {   # graficos_cruce_otra_base.R
-    if (is.null(x$excluir_grupos)) return(x)
-    .excluir_grupos_elemento(x, data_sources, inst_sources, default_source, presets)
+    if ((x$.element_type %||% "") %in% c("pie", "donut") && !is.null(x$excluir_opciones)) {
+      return(.excluir_porciones_elemento(x, data_sources, inst_sources, default_source))
+    }
+    if (!is.null(x$excluir_grupos)) x <- .excluir_grupos_elemento(x, data_sources, inst_sources, default_source, presets)
+    if (identical(x$.element_type, "puntos_comparativos")) x <- .excluir_grupos_pocos_casos(x, data_sources, inst_sources)
+    x
   })
 }

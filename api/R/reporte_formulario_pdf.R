@@ -1039,7 +1039,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
     }
     if (coded_list && !dinamica) {
       warnings <- c(warnings, sprintf(
-        "La pregunta %s tiene %d opciones, más que el máximo de opciones impresas (%d): se imprime con un recuadro para anotar el código. Para imprimir la lista entera, en Papel por pregunta elige Layout impreso: Todas las opciones.",
+        "La pregunta %s tiene %d opciones, más que el máximo de opciones impresas (%d): se imprime con un recuadro para anotar el código. Para imprimir la lista entera, en Papel por pregunta elige Disposición impresa: Todas las opciones.",
         .form_pdf_pregunta_aviso(survey, i),
         length(opts), max_options_per_question
       ))
@@ -2092,7 +2092,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       return(list(scale = scale, special = options[[sp_idx]]))
     }
     warning(sprintf(
-      "Columna especial forzada '%s' inexistente en la matriz; se usa autodeteccion.", ov))
+      "Columna especial forzada '%s' inexistente en la matriz; se usa autodetección.", ov))
     # fall-through a la heuristica de abajo.
   }
 

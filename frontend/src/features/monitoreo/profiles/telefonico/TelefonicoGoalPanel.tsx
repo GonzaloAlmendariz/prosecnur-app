@@ -31,7 +31,7 @@ function decimalLabel(value: number | null | undefined) {
 const GRANO_LABEL: Record<string, string> = {
   ingesta: "respuestas recibidas",
   procesable: "casos procesables",
-  oficial: "efectivas válidas",
+  oficial: "efectivas",
 };
 
 /** Embudo con las mermas nombradas. Sale del contrato de corte, no de cifras sueltas. */
@@ -44,7 +44,7 @@ export function TelefonicoEmbudo({ corte }: { corte: MonitoreoCorte }) {
   if (pasos.length < 2) return null;
   const maximo = Math.max(...pasos.map((paso) => paso.valor), 1);
   return (
-    <section className="mon-tel-funnel" aria-label="De respuestas recibidas a efectivas válidas">
+    <section className="mon-tel-funnel" aria-label="De respuestas recibidas a efectivas">
       <header>
         <span>Origen de la cifra</span>
         <strong>{metric(pasos[0].valor)} → {metric(pasos[pasos.length - 1].valor)}</strong>

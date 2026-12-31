@@ -102,7 +102,7 @@
   font-variant-numeric: tabular-nums;
 }
 .pulso-xlsform-frame .pulso-xfs-tab.is-active .pulso-xfs-tab-count {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.18);
   color: #ffffff;
 }
 

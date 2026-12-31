@@ -185,3 +185,32 @@ test_that("generar: lo que campo ya declaró (Estado y fechas) vuelve escrito, y
   expect_identical(e$estado_declarado, "Finalizada")
   expect_identical(e$fecha_salida, "2026-11-10")
 })
+
+test_that("lo que campo escribe en Observaciones vuelve en el siguiente archivo, en la Asignación y en el Registro", {
+  sid <- .mtx_sesion(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844")))
+  escribir <- function(path) {
+    wb <- openxlsx::loadWorkbook(path)
+    a <- openxlsx::read.xlsx(path, sheet = "Asignación", startRow = 4)
+    openxlsx::writeData(wb, "Asignación", "Portón cerrado, volver el sábado", startCol = match("Observaciones", names(a)), startRow = 5)
+    r <- openxlsx::read.xlsx(path, sheet = "Registro", startRow = .MTR_FILA_CABECERA)
+    openxlsx::writeData(wb, "Registro", "Se avisó a la junta vecinal", startCol = match("Observaciones", names(r)), startRow = .MTR_FILA_CABECERA + 1L)
+    out <- tempfile(fileext = ".xlsx"); openxlsx::saveWorkbook(wb, out); readBin(out, "raw", file.info(out)$size)
+  }
+  l <- collection_territorial_asignacion_importar(sid, file_raw = escribir(.mtx_generar(sid)$path), file_name = "a.xlsx")
+  collection_territorial_asignacion_put(sid, asignacion = l$propuesta, estados = l$estados)
+  p <- .mtx_generar(sid)$path
+  expect_identical(openxlsx::read.xlsx(p, sheet = "Asignación", startRow = 4)$Observaciones[[1]], "Portón cerrado, volver el sábado")
+  expect_identical(openxlsx::read.xlsx(p, sheet = "Registro", startRow = .MTR_FILA_CABECERA)$Observaciones[[1]], "Se avisó a la junta vecinal")
+})
+
+test_that("la columna Ubicación abre la manzana en el mapa y no sale si no hay cartografía", {
+  sid <- .mtx_sesion(); on.exit(session_delete(sid), add = TRUE)
+  columnas <- function(p) names(openxlsx::read.xlsx(p, sheet = "Asignación", startRow = 4))
+  local_mocked_bindings(.mtpe_enlaces = function(unidades, ...) rep(NA_character_, length(unidades)))
+  expect_false("Ubicación" %in% columnas(.mtx_generar(sid)$path))
+  local_mocked_bindings(.mtpe_enlaces = function(unidades, ...) rep(.mtpe_enlace_mapa(-12.04637, -77.04279), length(unidades)))
+  p <- .mtx_generar(sid)$path
+  expect_true("Ubicación" %in% columnas(p))
+  expect_identical(openxlsx::read.xlsx(p, sheet = "Asignación", startRow = 4)[["Ubicación"]][[1]], "Abrir mapa")
+})

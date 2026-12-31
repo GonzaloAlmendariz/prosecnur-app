@@ -9,6 +9,7 @@
  * única vez "cuota de aulas por facultad" y "reemplazo (M1, M2…)".
  */
 import { CheckCircle2 } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -159,7 +160,7 @@ export function AulasObjetivoTab({
         >
           <div className="cmv2-aulas-cuota-head">
             <strong>Detalle por facultad</strong>
-            <small>{cuotaValidada ? "cuotas y cursos-horario validados por la calculadora" : "con cuotas fijadas del marco; calcula la muestra para validar"}</small>
+            <small>{cuotaValidada ? "cuotas y cursos-horario validados por la calculadora" : "con cuotas fijadas del marco. Calcula la muestra para validar"}</small>
           </div>
           {!filasTabla.length ? (
             <p className="cmv2-aulas-nota-suave">
@@ -173,10 +174,10 @@ export function AulasObjetivoTab({
                 <thead>
                   <tr>
                     <th>Facultad</th>
-                    <th>Cuota</th>
+                    <th><Termino>Cuota</Termino></th>
                     {showEstAula && <th>Est./curso-horario</th>}
-                    <th>Titulares</th>
-                    {showReemplazos && <th>Reservas</th>}
+                    <th><Termino>Titulares</Termino></th>
+                    {showReemplazos && <th><Termino>Reservas</Termino></th>}
                     {showExtra && <th>Extra</th>}
                     {showTotal && <th>A coordinar</th>}
                   </tr>
@@ -280,7 +281,7 @@ export function AulasObjetivoTab({
             min={0}
             step={1}
             onChange={(v) => updateConfig({ aulas_extra_operativas_default: Math.round(v) })}
-            ayuda="Refuerzo de agenda; no cambia el N estadístico ni la muestra titular."
+            ayuda="Refuerzo de agenda. No cambia el N estadístico ni la muestra titular."
           />
         </div>
         {/* K1 (L27): las dos decisiones del sorteo son switches del kit, cada
@@ -305,7 +306,7 @@ export function AulasObjetivoTab({
                 registrado en la selección (sacrificio declarado). */}
             <PulsoSwitch
               label="Docente único entre titulares"
-              description={<em>Si un docente dicta dos cursos-horario seleccionados, uno se intercambia por el mejor candidato de su misma celda; cada ajuste queda registrado.</em>}
+              description={<em>Si un docente dicta dos cursos-horario seleccionados, uno se intercambia por el mejor candidato de su misma celda. Cada ajuste queda registrado.</em>}
               checked={config.docente_unico !== false}
               onCheckedChange={(docenteUnico) => updateConfig({ docente_unico: docenteUnico })}
             />
@@ -333,7 +334,7 @@ export function AulasObjetivoTab({
             —quien no la use la cierra—, pero el estado inicial no la oculta. */}
         <PanelAvanzado
           titulo="Auditoría y reproducibilidad"
-          descripcion="semilla, corridas, candidatas y pesos del objetivo"
+          descripcion="semilla, repeticiones, candidatas y pesos del objetivo"
           defaultOpen
         >
           <div className="cmv2-classroom-control-grid">
@@ -346,7 +347,7 @@ export function AulasObjetivoTab({
               ayuda="Permite reproducir la misma selección en auditoría."
             />
             <CampoNumeroAulas
-              rotulo="Corridas de auditoría"
+              rotulo="Repeticiones de auditoría"
               value={config.simulation_runs ?? config.monte_carlo_n}
               min={0}
               step={50}
@@ -359,7 +360,7 @@ export function AulasObjetivoTab({
               min={1}
               step={25}
               onChange={(v) => updateConfig({ candidate_pool_size: Math.round(v) })}
-              ayuda="Solo afecta el pool controlado; obliga a auditar probabilidades por simulación."
+              ayuda="Solo afecta el pool controlado. Obliga a auditar probabilidades por simulación."
             />
             <CampoNumeroAulas
               rotulo="Evitar repetidos"

@@ -10,6 +10,7 @@ import { pctConEspacio } from "../../../core/formatoComun";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { mensajeDeError, type FilaDeRonda } from "./rondasModel";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 export const PANEL_NUEVA_RONDA: PanelDeclarado = { id: "nueva-ronda", label: "Nueva ronda", clase: "dialogo" };
 export const PANEL_PUBLICAR_RONDA: PanelDeclarado = { id: "publicar-ronda", label: "Publicar ronda", clase: "dialogo" };
@@ -19,9 +20,7 @@ function n(valor: number) {
 }
 
 function fecha(iso: string) {
-  if (!iso) return "";
-  const t = new Date(iso);
-  return Number.isNaN(t.getTime()) ? iso : t.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return formatoFecha.fechaCorta(iso) || iso;
 }
 
 /** "30 %" o "12.5 %": el porcentaje declarado de la ronda. */

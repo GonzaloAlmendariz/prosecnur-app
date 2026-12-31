@@ -101,11 +101,12 @@ test_that("frecuencias sin fuente no escribe la línea y con fuente escribe la d
 
   c1 <- .fv_col1(out1, "Frecuencias")
   expect_identical(sum(c1 == "Fuente: Encuesta 2026."), 2L)
-  # Sin la línea, la tabla siguiente sube una fila y deja una fila en blanco.
+  # Debajo del total va la base de la tabla. Sin la fuente, la tabla siguiente sube una fila y deja una en blanco.
   q0 <- .fv_col1(out0, "Frecuencias")
   t0 <- which(q0 == "Total")
   e0 <- which(q0 == "Edad")
-  expect_identical(e0, t0[1] + 2L)
+  expect_identical(q0[t0[1] + 1L], "Respondieron 40 de 40 casos (100.0 %).")
+  expect_identical(e0, t0[1] + 3L)
 })
 
 test_that("cruces sin fuente no escribe la línea y con fuente escribe la declarada", {

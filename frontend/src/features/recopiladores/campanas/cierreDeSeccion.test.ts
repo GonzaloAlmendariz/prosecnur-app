@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizarCampana, seccionesCerradasDe } from "../../../api/materialCampanas";
-import { clavesQueCierran } from "./etapasDeMaterial";
-import { etapasDeTarjeta } from "./TarjetaDeCampana";
+import { clavesQueCierran, etapasCerradasDe } from "./etapasDeMaterial";
 
 describe("secciones cerradas de una campaña", () => {
   test("R manda un escalar o {} y se lee como lista", () => {
@@ -11,19 +10,16 @@ describe("secciones cerradas de una campaña", () => {
     expect(seccionesCerradasDe(["a", "a", "b"])).toEqual(["a", "b"]);
   });
 
-  test("la tarjeta pinta el check de las etapas cerradas y deja las demás abiertas", () => {
+  test("las etapas cerradas del registro son las de la campaña", () => {
     const c = normalizarCampana({ id: "aulas.principal", tipo: "aulas", name: "Aulas", secciones_cerradas: ["revision"] });
     expect(c?.secciones_cerradas).toEqual(["revision"]);
-    const etapas = etapasDeTarjeta(c!).etapas;
-    expect(etapas.map((e) => e.id)).toEqual(["preparacion", "revision", "salida", "seguimiento", "cierre"]);
-    expect(etapas.find((e) => e.id === "revision")?.cerrada).toBe(true);
-    expect(etapas.filter((e) => e.id !== "revision").every((e) => e.cerrada === false)).toBe(true);
+    expect(etapasCerradasDe(c!)).toEqual(["revision"]);
   });
 
   test("las secciones cerradas antes del ADR 0161 cierran la etapa si la componían enteras", () => {
     const cerradas = (secciones_cerradas: string[]) => {
       const c = normalizarCampana({ id: "aulas.principal", tipo: "aulas", name: "Aulas", secciones_cerradas });
-      return etapasDeTarjeta(c!).etapas.filter((e) => e.cerrada).map((e) => e.id);
+      return etapasCerradasDe(c!);
     };
     // Preparación eran Origen, Accesos y Material: con una sola no basta.
     expect(cerradas(["origen"])).toEqual([]);
@@ -42,9 +38,9 @@ describe("secciones cerradas de una campaña", () => {
     expect(clavesQueCierran(c, "cierre")).toEqual(["cierre"]);
   });
 
-  test("sin el dato, queda sin dato y la tarjeta no pinta check", () => {
+  test("sin el dato, queda sin dato", () => {
     const c = normalizarCampana({ id: "aulas.principal", tipo: "aulas", name: "Aulas" });
     expect(c?.secciones_cerradas).toBeUndefined();
-    expect(etapasDeTarjeta(c!).etapas.every((e) => e.cerrada === null)).toBe(true);
+    expect(etapasCerradasDe(c!)).toBeNull();
   });
 });

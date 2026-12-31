@@ -1,6 +1,8 @@
 import { memo, useMemo, useState, type CSSProperties } from "react";
 import { ChevronRight, Info, MapPin, Users } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
+import { AbrirEnModulo } from "../../../../../components/AbrirEnModulo";
 import { EstadoChip } from "../../../../../components/EstadoChip";
 import { CifraQueCuenta } from "../../../../../components/CifraQueCuenta";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
@@ -106,7 +108,7 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
                 <th scope="col">Cuentan / meta</th>
                 <th scope="col" className="is-num">Avance</th>
                 <th scope="col" className="is-num">Faltan</th>
-                <th scope="col" className="is-num">En observación</th>
+                <th scope="col" className="is-num"><Termino>En observación</Termino></th>
                 <th scope="col" className="is-num">En el corte</th>
               </tr>
             </thead>
@@ -147,8 +149,9 @@ function TablaDeDistritos({ modelo }: { modelo: ModeloDistritos }) {
           <EstadoVacio
             tamano="normal"
             icono={<MapPin size={18} />}
-            titulo="Sin distritos en el corte"
-            descripcion="El avance por distrito aparece cuando la hoja de ruta de la fase declara distritos con meta."
+            titulo="Faltan los distritos del estudio"
+            descripcion="Los distritos y su meta salen de la muestra de Hojas de ruta."
+            accion={<AbrirEnModulo modulo="hojas-ruta" ruta="/hojas-ruta?seccion=muestra" vista="la muestra" />}
           />
         </div>
       )}
@@ -328,7 +331,7 @@ function Distribucion({ distribucion }: { distribucion: DistribucionDeLasQueCuen
       marco="kit"
       className="mon-res-panel mon-dis-cuotas"
       aria-labelledby="mon-dis-reparto-titulo"
-      titulo="Sexo y edad de las que cuentan"
+      titulo="Sexo y edad de las efectivas"
       tituloId="mon-dis-reparto-titulo"
       bajada={distribucion.casos ? `${fmt(distribucion.casos)} ${distribucion.casos === 1 ? "encuesta" : "encuestas"}` : undefined}
     >

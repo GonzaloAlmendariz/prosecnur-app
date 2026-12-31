@@ -35,6 +35,9 @@
   pg <- .lam_grilla_bases_por_grafico(els, especs, base_auto)
   excl <- .lam_grilla_notas_exclusion(rendered)
   rendered <- .lam_grilla_con_n_panel(rendered, pg$n)
+  # Una escala de varios públicos no cabe en un "N respuestas" bajo su pregunta: el pie los nombra a todos.
+  if (any(vapply(pg$frase, .lam_base_varios, TRUE)))
+    return(list(base = .lam_unir_base(.lam_bases_unir(.lam_bases_sin_repetir(pg$frase)), excl), solo = TRUE, rendered = rendered))
   ns <- round(pg$n[is.finite(pg$n) & pg$n > 0])
   if (length(unique(ns)) > 1L && .lam_mixta_misma_fuente(especs, els) && any(!is.na(pg$frase))) {
     k <- which.max(ifelse(is.finite(pg$n) & !is.na(pg$frase), pg$n, -Inf))
@@ -48,6 +51,7 @@
   cifras <- vapply(especs, function(e) !is.null(e) && .lam_es_cifra(e), TRUE)
   if (any(cifras)) return(list(base = .lam_grilla_base_graficos(els[!cifras], especs[!cifras]), solo = TRUE, rendered = rendered))
   b <- base_auto(els)
+  if (any(grepl("(sin ", b, fixed = TRUE))) excl <- character(0)   # la exclusión ya va pegada a su lado (.base_rotulo_de_elemento)
   list(base = if (length(excl)) .lam_unir_base(b, excl) else b, solo = FALSE, rendered = rendered)
 }
 
@@ -80,6 +84,7 @@
 #' ¿`p_slide_2_graficos` va en nativo? Por la lámina de paneles si son escalas; si no, por la mixta de dos gráficos
 #' @keywords internal
 .lam_slide_2_aplica <- function(ps, els, slide, titulo_de_var = NULL) {
+  baja <- options(prosecnur.lam_desplazo_titulo = .lam_slide_2_baja(slide)); on.exit(options(baja), add = TRUE)
   isTRUE(.lam_compositor_aplica_paneles(ps, slide)) ||
     isTRUE(.lam_compositor_aplica_mixta(ps, slide, "graficos_2", els, titulo_de_var))
 }
@@ -90,6 +95,7 @@
 .lam_slide_2_despacho <- function(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, nota_de,
                                   por_lamina = function(doc) doc, titulo_de_var = NULL) {
   motor <- parent.frame()
+  baja <- options(prosecnur.lam_desplazo_titulo = .lam_slide_2_baja(slide, titulo)); on.exit(options(baja), add = TRUE)
   # ADR 0129 §9: la cifra al lado y el gráfico con su desglose en línea (lamina_cifra_y_grafico.R).
   if (.lam_cifra_lateral_aplica(slide)) {
     r <- tryCatch(.lam_slide_cifra_y_grafico(doc, ps, els, slide, titulo, presets, antetitulo, base_auto, por_lamina, env = motor,
@@ -104,6 +110,8 @@
                                                                              por_lamina, titulo_de_var),
                                      ps = ps, els = els, titulo = titulo %||% "", titulo_de_var = titulo_de_var))
   }
+  lista <- .lam_slide_2_lista(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, por_lamina, titulo_de_var, motor)
+  if (!is.null(lista)) return(lista)   # las mismas respuestas, una sola lista (lamina_lista_publicos.R)
   if (isTRUE(.lam_compositor_aplica_paneles(ps, slide))) {
     return(.lam_slide_paneles_nativa(doc, ps, els, slide, titulo, presets, layout, master, antetitulo, base_auto, nota_de,
                                      por_lamina, titulo_de_var))

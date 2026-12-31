@@ -48,7 +48,7 @@ export type PlannerEquipo = { code_format: string; personas: PlannerPersona[] };
 export type PlannerCodigo = {
   codigo: string;
   rotulo: string;
-  /** Resultado de la visita: efectiva · no_aplicada · manzana · otro. Status del barrido: las cinco clases del RMS. */
+  /** Resultado de la visita: efectiva · no_aplicada · manzana · otro. Estados del barrido: las cinco clases del RMS. */
   grupo: PlannerGrupoCodigo;
   retirado_en_version: number | null;
   /** Sólo de ida: pide retirarlo; la versión la pone el servidor. */

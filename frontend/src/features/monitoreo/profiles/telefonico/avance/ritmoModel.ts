@@ -17,6 +17,7 @@ import { filasDeBloque } from "../navegacion/bloques";
 import { variableDeCuotas } from "../segmentoDeCuotas";
 import { ROTULO_DE_META_UNICA, esVariableDeMetaUnica } from "../metaUnica";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 type Fila = Record<string, unknown>;
 
@@ -30,7 +31,7 @@ function numero(valor: unknown) {
 }
 
 export function fechaCorta(iso: string) {
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return formatoFecha.fechaCorta(iso.slice(0, 10)) || iso;
 }
 
 /** Año que tiene más casos: lo demás es una fecha tecleada de otro año. */

@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Eye,
@@ -68,14 +69,14 @@ export default function PreguntasPanel({ preguntas, secciones }: { preguntas: Pr
   const allStats = useMemo(() => summarizeItems(preguntas), [preguntas]);
 
   const filtered = useMemo(() => {
-    const q = f.busqueda.trim().toLowerCase();
+    const q = paraBuscar(f.busqueda);
     return preguntas.filter((p) => {
       if (f.seccion && p.seccion !== f.seccion) return false;
       if (f.regla !== "any" && !Boolean(p[f.regla])) return false;
       if (q && !(
-        p.name.toLowerCase().includes(q) ||
-        p.label.toLowerCase().includes(q) ||
-        (p.calculation_expr ?? "").toLowerCase().includes(q)
+        paraBuscar(p.name).includes(q) ||
+        paraBuscar(p.label).includes(q) ||
+        paraBuscar(p.calculation_expr).includes(q)
       )) return false;
       return true;
     });

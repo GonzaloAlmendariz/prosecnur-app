@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { RadioDeTarjeta } from "../../components/RadioDeTarjeta";
 import type { PreguntaAbierta } from "../../api/codificacion";
 import { Dialog } from "../../components/Dialog";
 import { FichaPregunta } from "../../components/procesamiento/FichaPregunta";
@@ -91,6 +92,7 @@ export function RelationDialog({
       icon={<Link2 size={18} />}
       size="md"
       flush
+      cambiosSinGuardar={{ cantidad: sentido === porDefecto ? 0 : 1, guardar: emparejar, etiqueta: "Emparejar", puedeGuardar: listo }}
       returnFocusTo={retorno}
       className="pulso-preg-dialogo-sentido"
       footer={(
@@ -104,9 +106,8 @@ export function RelationDialog({
     >
       <div className="pulso-preg-sentidos" role="radiogroup" aria-label="Pregunta que recibe los códigos">
         {opciones.map((opcion) => (
-          <label key={opcion.valor} className="pulso-preg-sentido" data-elegido={sentido === opcion.valor ? "" : undefined}>
-            <input
-              type="radio"
+          <label key={opcion.valor} className="pulso-tarjeta-de-opcion">
+            <RadioDeTarjeta
               name={grupo}
               ref={sentido === opcion.valor ? elegida : undefined}
               checked={sentido === opcion.valor}

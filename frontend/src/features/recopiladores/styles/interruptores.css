@@ -1,0 +1,9 @@
+/* Los interruptores encendidos llevan el verde del módulo, no el azul de la app; también en los diálogos, que se
+   montan fuera de la página (portal). La carga MaterialCampoShell: sirve igual en la lista y en una campaña. Los
+   diálogos del kit se reconocen por el acento que reciben del módulo. */
+.rec-page,
+:where([role="dialog"][class*="rec-"]),
+:where([role="dialog"][style*="--pulso-module-fieldkit"]) {
+  --pulso-switch-accent: var(--pulso-module-fieldkit);
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-fieldkit) 18%, transparent);
+}

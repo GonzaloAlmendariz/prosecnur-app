@@ -172,7 +172,7 @@ function whatIsForRole(role: string): ReactNode {
       return (
         <>
           Es la muestra ya seleccionada: cursos-horario titulares y reemplazos tal como fueron
-          sorteados. Si falta, no hay selección que leer ni conservar.
+          seleccionados. Si falta, no hay selección que leer ni conservar.
         </>
       );
     case "agenda":

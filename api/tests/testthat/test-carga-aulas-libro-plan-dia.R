@@ -189,7 +189,7 @@ test_that("el ESTADO se escribe legible, no el interno crudo «en_campo»", {
   estados <- stats::setNames(.pd_celdas(hoja, "ESTADO"),
                              .pd_celdas(hoja, "CURSO-HORARIO"))
   celda <- unname(estados[["CH 1"]]) # operational_status = "en_campo"
-  # Con tolerancia deliberada: la forma legible exacta la decide backend-r; lo
+  # Con tolerancia deliberada: la forma legible exacta la decide el motor; lo
   # pineado es que NO viaja el guion bajo interno y que la celda no sale vacía
   # (un "" pasaría el grepl en falso — verde por ausencia).
   expect_true(nzchar(celda))

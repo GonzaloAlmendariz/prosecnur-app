@@ -22,6 +22,7 @@ import {
   faltaEnBrechaBases,
   faltaEnRadarPublicos,
   faltaEnSerie,
+  medicionesDeSerie,
   patchModoRadar,
   temasAArgs,
 } from "./temasEquivalentesModel";
@@ -98,6 +99,22 @@ describe("faltaEnBrechaBases", () => {
     const temas = [tema("tema_1", "Clima", ["docentes$p1", "estudiantes$p9"])];
     expect(faltaEnBrechaBases(temas, bases, variables).length).toBeGreaterThan(0);
   });
+});
+
+describe("medicionesDeSerie", () => {
+  const estudio = ["ola1", "ola2", "ola3", "ola4"];
+  const dos = [tema("tema_1", "Clima", ["ola3$p1", "ola1$p1"])];
+
+  it("sólo las que usan los temas, en el orden que dibuja el motor", () => {
+    expect(medicionesDeSerie({}, dos, estudio)).toEqual(["ola3", "ola1"]);
+    expect(medicionesDeSerie({ orden_periodos: ["ola1", "ola3"] }, dos, estudio)).toEqual(["ola1", "ola3"]);
+  });
+  it("una medición nueva entra en su lugar, y un orden propio se respeta", () => {
+    const tres = [tema("tema_1", "Clima", ["ola1$p1", "ola2$p1", "ola3$p1"])];
+    expect(medicionesDeSerie({ orden_periodos: ["ola1", "ola3"] }, tres, estudio)).toEqual(["ola1", "ola2", "ola3"]);
+    expect(medicionesDeSerie({ orden_periodos: ["ola3", "ola1"] }, tres, estudio)).toEqual(["ola3", "ola1", "ola2"]);
+  });
+  it("sin temas, todas las del estudio", () => expect(medicionesDeSerie({}, [], estudio)).toEqual(estudio));
 });
 
 describe("faltaEnSerie", () => {
@@ -193,21 +210,21 @@ describe("el par del contraste entre públicos (`bases`, graficos_dumbbell_auto.
     expect(basesDelPar({ bases: ["docentes", "docentes"] }, tres)).toEqual([]);
     expect(basesDelPar({ bases: ["docentes", ""] }, tres)).toEqual([]);
   });
-  it("de dos a cuatro públicos: tres declarados mandan; uno solo o cinco no", () => {
+  it("de dos a seis públicos: tres declarados mandan; uno solo no", () => {
     expect(basesDelPar({ bases: ["docentes", "estudiantes", "administrativos"] }, tres)).toEqual(["docentes", "estudiantes", "administrativos"]);
     expect(basesDelPar({ vars: { t: ["docentes$p1", "estudiantes$p1", "administrativos$p1"] } }, tres)).toEqual(["docentes", "estudiantes", "administrativos"]);
     expect(basesDelPar({ bases: ["docentes", "", "administrativos"] }, tres)).toEqual(["docentes", "administrativos"]);
   });
-  it("las bases declaradas se leen tal cual, con las casillas vacías que falten y hasta cuatro", () => {
+  it("las bases declaradas se leen tal cual, con las casillas vacías que falten y hasta seis", () => {
     expect(basesDeclaradas({ bases: ["docentes"] })).toEqual(["docentes", ""]);
     expect(basesDeclaradas({ bases: ["a", "b", "c"] })).toEqual(["a", "b", "c"]);
-    expect(basesDeclaradas({ bases: ["a", "b", "c", "d", "e"] })).toEqual(["a", "b", "c", "d"]);
+    expect(basesDeclaradas({ bases: ["a", "b", "c", "d", "e", "f", "g"] })).toEqual(["a", "b", "c", "d", "e", "f"]);
     expect(basesDeclaradas({})).toBeNull();
   });
-  it("las casillas siguen al estudio, de dos a cuatro", () => {
+  it("las casillas siguen al estudio, de dos a seis", () => {
     expect(casillasDePublicos(1, 0)).toBe(2);
     expect(casillasDePublicos(3, 0)).toBe(3);
-    expect(casillasDePublicos(6, 0)).toBe(4);
+    expect(casillasDePublicos(9, 0)).toBe(6);
     expect(casillasDePublicos(2, 3)).toBe(3);
   });
   it("se guardan sin las casillas vacías del final más allá de la segunda", () => {
@@ -225,9 +242,9 @@ describe("el par del contraste entre públicos (`bases`, graficos_dumbbell_auto.
   });
   it("en el contraste entre públicos, sin temas y con el par elegido no falta nada de temas", () => {
     expect(faltaEnBrechaBases([], ["docentes", "estudiantes"], [], true)).not.toContain("Falta al menos un tema.");
-    expect(faltaEnBrechaBases([], ["docentes"], [], true)).toEqual(["Faltan de dos a cuatro públicos que se comparan.", "Falta al menos un tema."]);
+    expect(faltaEnBrechaBases([], ["docentes"], [], true)).toEqual(["Faltan de dos a seis públicos que se comparan.", "Falta al menos un tema."]);
     expect(faltaEnBrechaBases([], ["docentes", "estudiantes", "administrativos"], [], true)).toEqual([]);
-    expect(faltaEnBrechaBases([], ["a", "b", "c", "d", "e"], [], true)).toContain("Faltan de dos a cuatro públicos que se comparan.");
+    expect(faltaEnBrechaBases([], ["a", "b", "c", "d", "e", "f", "g"], [], true)).toContain("Faltan de dos a seis públicos que se comparan.");
     expect(faltaEnBrechaBases([], ["docentes", "estudiantes"], [])).toContain("Falta al menos un tema.");
   });
 });

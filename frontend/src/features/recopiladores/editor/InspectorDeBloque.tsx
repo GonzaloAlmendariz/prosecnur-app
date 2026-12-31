@@ -81,7 +81,7 @@ export function InspectorDeBloque({
         >
           <PropRow label="Tipo">{rotulo}</PropRow>
           <PropRow label="Lo llena">{loLlena(block, zona?.fills_from)}</PropRow>
-          <PropRow label="Dueño del dato">{origen.dueno}</PropRow>
+          <PropRow label="Fuente del dato">{origen.dueno}</PropRow>
           <PropRow label="Si falta">{siFalta(block)}</PropRow>
         </div>
         <AjustesDelBloque pageId={pageId} block={block} editable={zona?.editable ?? []} onCambiar={onCambiar} />
@@ -104,7 +104,7 @@ export function InspectorDeBloque({
           title={quitable ? undefined : "El QR y lo obligatorio no se quitan."}
           onClick={onQuitar}
         >
-          <Trash2 size={14} aria-hidden /> Quitar de esta receta
+          <Trash2 size={14} aria-hidden /> Quitar bloque
         </PulsoButton>
       </footer>
     </aside>

@@ -60,7 +60,7 @@
   escala_in <- arm$escala %||% list()
   if (!is.list(escala_in)) .equiv_armon_invalida(etiqueta, "'escala' debe ser una lista.")
   escala <- lapply(escala_in, function(e) {
-    if (!is.list(e)) .equiv_armon_invalida(etiqueta, "cada categoría de la escala es {codigo, etiqueta}.")
+    if (!is.list(e)) .equiv_armon_invalida(etiqueta, "cada categoría de la escala es {código, etiqueta}.")
     codigo <- .codif_agrupar_codigo_chr(.equiv_armon_chr(e$codigo, ""))
     if (is.na(codigo) || !nzchar(codigo)) {
       .equiv_armon_invalida(etiqueta, "cada categoría de la escala necesita un código.")

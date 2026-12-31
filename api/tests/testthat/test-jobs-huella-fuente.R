@@ -112,3 +112,18 @@ test_that("con el instalado cargado por library(), lo interno queda visible desd
   expect_true(res$mismo)
   expect_false(res$otra_vez)
 })
+
+test_that("la huella se calcula con una tilde en la ruta de instalación", {
+  skip_if_not(isTRUE(l10n_info()[["UTF-8"]]), "La ruta con tilde necesita un locale UTF-8")
+  raiz <- withr::local_tempdir()
+  huellas <- vapply(c("Maria", "Mar\u00eda P\u00e9rez"), function(cuenta) {
+    api <- file.path(raiz, cuenta, "api")
+    dir.create(file.path(api, "R"), recursive = TRUE)
+    writeLines("a <- 1", file.path(api, "R", "a.R"))
+    writeLines("b <- 2", file.path(api, "R", "b.R"))
+    writeLines("Package: x", file.path(api, "DESCRIPTION"))
+    .jobs_huella_fuente(api)
+  }, character(1), USE.NAMES = FALSE)
+  expect_false(anyNA(huellas))
+  expect_identical(huellas[[1]], huellas[[2]])
+})

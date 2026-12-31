@@ -2,6 +2,7 @@
 // Extraído de client.ts (split por dominio, 2026-07). Los consumidores
 // importan del barrel ./client; este módulo no cambia el contrato.
 
+import type { EfectoDelUniverso, TrabajoConservado } from "./cargaTrabajo";
 import { ApiError, apiFetch, handle, headers } from "./core";
 import { normalizarCambiosDeRespuestas, type EstudioBase, type EstudioLogicSyncResult, type EstudioPayload } from "./estudio";
 import { type AsyncJobStart, type CamposDeEntregable, camposDeEntregable, jobResultDomainError, type JobStart } from "./jobs";
@@ -71,6 +72,10 @@ export type XlsformFormPublication = {
    * acto sin efecto visible para el usuario.
    */
   bound_bases: XlsformPublicationBoundBase[];
+  /** Hay respuestas de este formulario, o pudo haberlas en la plataforma: sus códigos ya no se cambian sin costo. */
+  con_respuestas?: boolean;
+  /** Versión guardada al actualizar el cuestionario con otro archivo. */
+  version_anterior?: { archivo: string; guardada_en: string } | null;
   can_publish: boolean;
   can_delete: boolean;
 };
@@ -314,9 +319,31 @@ export function normalizeXlsformFormPublication(value: unknown): XlsformFormPubl
     blockers,
     warnings,
     bound_bases: boundBases,
+    con_respuestas: v.con_respuestas !== false,
+    version_anterior: versionAnterior(v.version_anterior),
     can_publish: typeof v.can_publish === "boolean" ? v.can_publish : canPublishDefault,
     can_delete: typeof v.can_delete === "boolean" ? v.can_delete : latestRevision == null,
   };
+}
+
+function versionAnterior(value: unknown): { archivo: string; guardada_en: string } | null {
+  const v = (value ?? null) as Record<string, unknown> | null;
+  return typeof v?.guardada_en === "string" && v.guardada_en ? { archivo: typeof v.archivo === "string" ? v.archivo : "", guardada_en: v.guardada_en } : null;
+}
+
+export async function apiGuardarVersionAnterior(id: string, workbook: XlsformEditorWorkbook, archivo: string): Promise<void> {
+  await handle(await apiFetch(`/api/xlsform-editor/forms/${encodeURIComponent(id)}/version-anterior`, {
+    method: "POST", headers: headers({ "Content-Type": "application/json" }), body: JSON.stringify({ workbook, archivo }),
+  }));
+}
+
+export async function apiVersionAnterior(id: string): Promise<{ workbook: XlsformEditorWorkbook; archivo: string }> {
+  const r = await handle<{ workbook?: unknown; archivo?: unknown }>(
+    await apiFetch(`/api/xlsform-editor/forms/${encodeURIComponent(id)}/version-anterior`, { method: "GET", headers: headers() }),
+  );
+  const workbook = normalizePersistedXlsformWorkbook(r.workbook);
+  if (!workbook) throw new Error("La versión anterior no se pudo leer.");
+  return { workbook, archivo: typeof r.archivo === "string" ? r.archivo : "" };
 }
 
 /** `saved_at` del backend a milisegundos. Llega como número (lo que sella el
@@ -528,7 +555,7 @@ export async function apiXlsformFormPublishRevision(
   if (!revision) {
     throw new ApiError(
       "E_INVALID_RESPONSE",
-      "El backend no devolvió una revisión de instrumento válida",
+      "El motor no devolvió una revisión de instrumento válida",
     );
   }
   return {
@@ -1217,6 +1244,9 @@ export async function apiCargaInstrumento(file_id: string) {
       secciones: string[];
       n_listas_opciones: number;
     };
+    trabajo?: TrabajoConservado | null;
+    /** El formulario no calza con las respuestas de la base, que sigue con el anterior. */
+    pendiente?: { causa: string } | null;
   }>(
     await apiFetch("/api/carga/instrumento", {
       method: "POST",
@@ -1342,6 +1372,7 @@ export async function apiCargaData(file_id: string) {
       preview_filas: Record<string, unknown>[];
     };
     cambios?: unknown;
+    trabajo?: TrabajoConservado | null;
   }>(
     await apiFetch("/api/carga/data", {
       method: "POST",
@@ -1365,12 +1396,16 @@ export type CargaUniverseFilterConfig = {
 
 export type CargaUniverseVariable = {
   variable: string;
+  /** El enunciado del formulario; "" si no lo tiene. */
+  label?: string;
   type?: string | null;
   n_distinct?: number;
 };
 
 export type CargaUniverseObservedValue = {
   value: string;
+  /** La etiqueta de la opción en el formulario; "" si no la tiene. */
+  label?: string;
   count: number;
   missing?: boolean;
 };
@@ -1402,6 +1437,7 @@ export type CargaUniverseFilterPreview = {
   summary: CargaUniverseSummary;
   observed_values: CargaUniverseObservedValue[];
   warnings?: string[];
+  trabajo?: EfectoDelUniverso | null;
 };
 
 function cargaUniverseFilterQuery(baseNombre?: string | null) {
@@ -1756,7 +1792,24 @@ export type CargaMonitoreoHandoffValidity =
   | "status_var"
   | "status_candidate"
   | "all_rows"
+  /** Aulas y telefónico: la regla del modo en Monitoreo, no una columna de estado. */
+  | "monitoreo"
   | "";
+
+/** Respuestas que no entran a la base, con la causa. */
+export type RespuestasExcluidas = { motivo: string; respuestas: number };
+
+/** Un público del estudio multiactor con todos sus canales reunidos. */
+export type PublicoDelTraslado = {
+  actor_key: string;
+  actor: string;
+  canales: string[];
+  respuestas: number;
+  efectivas: number;
+  excluidas: RespuestasExcluidas[];
+  /** Versiones publicadas que no declaran la encuesta de SurveyMonkey de este público. */
+  formularios_sin_vinculo?: string[];
+};
 
 export type CargaMonitoreoHandoffSource = {
   source_id: string;
@@ -1765,6 +1818,7 @@ export type CargaMonitoreoHandoffSource = {
   kobo_asset_uid: string;
   validity: CargaMonitoreoHandoffValidity | string;
   counts: { processable: number; total: number };
+  excluidas?: RespuestasExcluidas[];
 };
 
 export type CargaMonitoreoHandoffStatus = {
@@ -1799,6 +1853,10 @@ export type CargaMonitoreoHandoffStatus = {
   };
   // Fuentes promovibles del snapshot (camino general); vacio en territorial.
   sources?: CargaMonitoreoHandoffSource[];
+  /** Modo multiactor: una fila por público. */
+  publicos?: PublicoDelTraslado[];
+  /** Fecha y hora del corte de Monitoreo. */
+  corte?: string;
   already_promoted: boolean;
   existing_base:
     | { present: false }

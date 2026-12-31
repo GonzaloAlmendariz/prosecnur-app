@@ -2,6 +2,7 @@
 // encima de las preguntas de la base y emite "ind:<id>": la lámina cita el indicador, no su columna, y su cifra la
 // calcula el motor con la misma función que la ficha.
 
+import { paraBuscar } from "../../lib/busqueda";
 import { Check } from "../../vendor/lucide-react";
 import type { TipoIndicador } from "../../api/indicadores";
 import { NOMBRE_DE_TIPO } from "../analitica/indicadores/modeloDeIndicadores";
@@ -31,7 +32,7 @@ export function GrupoIndicadores({ estado, consulta, elegido, excluirTipos = [],
   const admitidos = estado.indicadores.filter((i) => !excluirTipos.includes(i.tipo));
   if (!admitidos.length) return null;
   const visibles = consulta
-    ? admitidos.filter((i) => i.nombre.toLowerCase().includes(consulta))
+    ? admitidos.filter((i) => paraBuscar(i.nombre).includes(consulta))
     : admitidos;
   if (!visibles.length) return null;
   return (

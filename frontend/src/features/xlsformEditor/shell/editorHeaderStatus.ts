@@ -92,7 +92,9 @@ export function deriveEditorHeaderStatus(
   const propios = revision.slice(0, diagnostics.length);
   const publicationErrors = soloRemotos.map((b) => ({ id: b.id, title: b.title, detail: b.detail, rowIndex: b.rowIndex }));
 
-  const errorCount = propios.filter((d) => d.level === "error").length;
+  // Un pendiente de la pregunta abierta sigue siéndolo aunque la última publicación lo cuente como corrección.
+  const errorCount = propios.filter((d) => d.level === "error" && !d.pendiente).length;
+  const pendientes = propios.filter((d) => d.pendiente).length;
   const avisos = propios.filter(cuentaComoAviso);
   const warnCount = avisos.filter((d) => d.level === "warn").length;
   const infoCount = avisos.filter((d) => d.level === "info").length;
@@ -146,6 +148,14 @@ export function deriveEditorHeaderStatus(
       tone: warnCount > 0 ? "warn" : "info",
       label: `${total} aviso${total === 1 ? "" : "s"}`,
       title: `${total} ${total === 1 ? "sugerencia" : "sugerencias"} (${warnCount} a revisar)`,
+    };
+  }
+  if (pendientes > 0) {
+    return {
+      ...base,
+      tone: "info",
+      label: `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}`,
+      title: "Falta completar la pregunta abierta",
     };
   }
   // Sin avisos pero con notas: no es la buena noticia en verde (las notas siguen en el popover), solo que nada pide

@@ -3,10 +3,12 @@ import { Repeat } from "lucide-react";
 import type { MonitoreoAcreditacionReports, MonitoreoSource, MonitoreoState } from "../../../../../../api/client";
 import { ColaDeInsistencia } from "../../../../core/ColaDeInsistencia";
 import { conDiasAlCorte } from "../../../../core/colaDeInsistenciaModel";
+import { faltantePorCuota } from "../../../../core/rellamadas/agenda";
 import { estadoDeInsistencia, repartoDelEquipo } from "../../../telefonico/control/insistenciaModel";
 import { fmt } from "../../formato";
 import { PestanaSinContenido } from "../../piezas/AvisoDeTarjeta";
 import { RotuloEnBarra } from "../../navegacion/rotuloDePestana";
+import * as formatoFecha from "../../../../../../lib/formatoFecha";
 
 /**
  * Plataforma de las respuestas del barrido, para rotular la efectiva en la
@@ -25,10 +27,7 @@ export function plataformaDeRespuestas(fuentes: readonly MonitoreoSource[]): str
 }
 
 function corteDiaMes(valor: string | null | undefined) {
-  const fecha = new Date(String(valor ?? ""));
-  if (Number.isNaN(fecha.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}`;
+  return formatoFecha.fechaCorta(valor);
 }
 
 /** Chips de la cabecera: casos en cola y cuántos ya tienen efectiva en la plataforma. */
@@ -51,10 +50,13 @@ export function chipsDeReintentos(reports: MonitoreoAcreditacionReports | null |
 export function Reintentos({
   reports,
   state,
+  tarjetas,
   onActualizar,
 }: {
   reports: MonitoreoAcreditacionReports;
   state: MonitoreoState | null | undefined;
+  /** Los públicos de Avance, como los lee la página (`phoneQuotaCardsForDashboard`). */
+  tarjetas?: (reports: MonitoreoAcreditacionReports) => ReadonlyArray<{ actor: string; effective: number; meta: number | null }>;
   onActualizar?: () => void;
 }) {
   const estado = useMemo(() => estadoDeInsistencia(reports), [reports]);
@@ -62,6 +64,7 @@ export function Reintentos({
     () => (estado.clave === "lista" ? conDiasAlCorte(estado.casos, state?.synced_at) : []),
     [estado, state?.synced_at],
   );
+  const faltantes = useMemo(() => faltantePorCuota(tarjetas?.(reports) ?? []), [reports, tarjetas]);
   const plataforma = plataformaDeRespuestas(state?.sources ?? []);
 
   if (estado.clave === "sin-hoja") {
@@ -87,6 +90,8 @@ export function Reintentos({
       columnas={{ categoria: "Público", telefono: casos.some((caso) => caso.ordenTelefono != null), plataforma }}
       reparto={repartoDelEquipo(estado.responsables, reports)}
       corte={corteDiaMes(state?.synced_at)}
+      corteIso={state?.synced_at}
+      faltantes={faltantes}
       antesDeLosFiltros={<RotuloEnBarra />}
     />
   );

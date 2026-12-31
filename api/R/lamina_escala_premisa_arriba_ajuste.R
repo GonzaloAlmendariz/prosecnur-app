@@ -32,10 +32,10 @@
 #' @keywords internal
 .lam_escala_arriba_leyenda <- function(labels, centro) {
   ml <- .std_geom("margen_izq"); fin <- .lam_leyenda_fin()
-  plan <- .lam_leyenda_plan_lamina(labels, centro)
+  plan <- .lam_leyenda_plan_lamina(labels, centro, .std_pt("leyenda_escala"))
   x1 <- fin - .LAM_ARRIBA_LEYENDA_AIRE
   if (length(plan$filas) > 1L && x1 > ml) {
-    ancho <- .lam_leyenda_plan(labels, x1 - ml)
+    ancho <- .lam_leyenda_plan(labels, x1 - ml, pt = .std_pt("leyenda_escala"))
     if (length(ancho$filas) < length(plan$filas)) return(list(plan = ancho, x0 = ml, x1 = x1))
   }
   list(plan = plan, x0 = ml, x1 = fin)

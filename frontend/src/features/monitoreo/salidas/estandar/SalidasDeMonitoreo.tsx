@@ -26,6 +26,9 @@ import {
   type FilaDeSalida,
   type VistaDeSalida,
 } from "./filasDeSalidas";
+import { ConMetasEnLaHoja } from "./HojaDelCliente";
+import { LecturaDeTemas, TemasDelCorte } from "./temasDelCorte/TemasDelCorte";
+import { useTemasDelCorte } from "./temasDelCorte/useTemasDelCorte";
 import "./salidasDeMonitoreo.css";
 import "./accionesDeSalida/accionesDeSalida.css";
 
@@ -92,8 +95,10 @@ export function SalidasDeMonitoreo({
   const elegida = filaElegida(todas.map((fila) => String(fila.clave)), foco);
   const { motor, accionDe, dialogo } = useAccionesDeSalidas(entrada, elegida === "sheets-interno" ? "internal" : "client");
   const { readiness } = motor;
+  // Un corte completo puede dejar temas abiertos: se listan aquí y no impiden generar.
+  const temas = useTemasDelCorte(familia, readiness.puedePublicarCliente ? entrada.corte.cutAt : "");
   const estadoDelCorte = readiness.puedePublicarCliente
-    ? <><EstadoChip label="Corte listo" tone="success" /> El corte puede salir a cliente.</>
+    ? <LecturaDeTemas estado={temas} />
     : <><EstadoChip label="Corte bloqueado" tone="warn" /> {readiness.bloqueos[0]?.mensaje ?? "El corte todavía no puede salir a cliente."}</>;
 
   const fila = todas.find((f) => String(f.clave) === elegida) ?? null;
@@ -106,10 +111,11 @@ export function SalidasDeMonitoreo({
       <PortadaDeSalidas
         rotulo={entrada.rotulo}
         lectura={estadoDelCorte}
+        temas={readiness.puedePublicarCliente ? <TemasDelCorte estado={temas} /> : null}
         filas={todas}
         elegida={elegida}
         alElegir={(clave) => escribirFoco(clave)}
-        panel={fila ? { titulo: fila.titulo, bajada: vista?.bajada ?? bajadaDeSalida(String(fila.clave)), accion, vista: vista?.contenido ?? null } : null}
+        panel={fila ? { titulo: fila.titulo, bajada: vista?.bajada ?? bajadaDeSalida(String(fila.clave)), accion, vista: vista?.contenido ? <ConMetasEnLaHoja value={motor.includeTargets}>{vista.contenido}</ConMetasEnLaHoja> : null } : null}
       />
       {dialogo}
     </>
@@ -194,10 +200,12 @@ const ID_VISTA = "mon-sal-vista";
  * elegida a la derecha. `SalidasDeMonitoreo` la arma con las filas comunes; cursos-horario, con las suyas.
  */
 export function PortadaDeSalidas({
-  rotulo, lectura, filas, elegida, alElegir, panel, readiness = "monitoreo-salidas",
+  rotulo, lectura, temas, filas, elegida, alElegir, panel, readiness = "monitoreo-salidas",
 }: {
   rotulo?: ReactNode;
   lectura?: ReactNode;
+  /** Lo que el corte deja abierto, sobre la lista de salidas. */
+  temas?: ReactNode;
   filas: FilaDePortada[];
   /** La salida cuyo panel se muestra. */
   elegida: string | null;
@@ -216,6 +224,7 @@ export function PortadaDeSalidas({
     >
       <div className="mon-sal-izquierda" data-qa-geometry-member="salidas">
         <BloqueDeMonitoreo marco="kit" className="mon-sal-lista" antetitulo={rotulo} titulo="Salidas del corte" lectura={lectura}>
+          {temas}
           <ul className="mon-sal-filas" data-qa-geometry-group="monitoreo-salidas-filas" data-qa-geometry-contract="intrinsic">
             {filas.map((fila) => (
               <FilaElegible

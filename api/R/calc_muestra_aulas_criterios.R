@@ -2084,7 +2084,7 @@ calc_muestra_aulas_criterios_catalogo <- function(aula_frame, catalog_signals,
   if (suite_session && length(legacy_map)) {
     out$legacy_h9_ignorado <- TRUE
     out$nota <- paste(
-      "Las excepciones legacy de tipo de sesion (session_type_excepciones)",
+      "Las excepciones legacy de tipo de sesión (session_type_excepciones)",
       "se ignoraron: la suite de criterios trae session_type y manda."
     )
   }

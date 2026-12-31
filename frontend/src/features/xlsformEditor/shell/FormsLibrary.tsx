@@ -64,6 +64,7 @@ export type FormsLibraryProps = {
   onImportXls: () => void;
   onImportSurveyMonkey: () => void;
   onDuplicate?: (id: string) => void;
+  onVersionAnterior?: (id: string) => void;
   publications: Record<string, XlsformFormPublication>;
   /** La llave del caso que declaró Material de campo: su ausencia cuenta como aviso, igual que en la cabecera. */
   llaveDelCaso?: LlaveDelCaso | null;
@@ -102,6 +103,7 @@ export function FormsLibrary({
   onImportXls,
   onImportSurveyMonkey,
   onDuplicate,
+  onVersionAnterior,
   publications,
   llaveDelCaso = null,
   publishingFormId,
@@ -254,6 +256,7 @@ export function FormsLibrary({
             onRename={onRename}
             onDelete={onDelete}
             onDuplicate={onDuplicate}
+            onVersionAnterior={onVersionAnterior}
             publication={publications[entry.id] ?? null}
             avisos={avisosById.get(entry.id)?.avisos}
             notas={avisosById.get(entry.id)?.notas}

@@ -34,3 +34,22 @@ test_that("con una barra por premisa y aire entre premisas, cada cifra chica fue
   con_guia <- vapply(seq_len(nrow(cf)), function(i) any(guias$y >= cf$y[i] & guias$y <= cf$y[i] + cf$h[i] + 0.15), TRUE)
   expect_true(all(con_guia))
 })
+
+test_that("la cifra chica conserva su guía con 0.26 in de aire y baja lo justo para no quedar más cerca de la barra de arriba", {
+  # Medición con cuatro informes (2026-12-23): siete láminas con 0.26 a 0.278 in entre barras perdían la guía y la cifra
+  # quedaba suelta. Gonzalo, 2026-12-22: la guía se quita solo en casos extremos.
+  seg <- data.frame(ancho = c(0.02, 0.98), cifra = c("2%", "98%"), color = c("#C0504D", "#1F497D"), dibujar = TRUE, blanca = FALSE)
+  for (aire in c(0.26, 0.27, 0.278, 0.36)) {
+    lz <- .lam_lienzo(); .lam_barra_apilada(lz, 5, 3, 6, seg, 0.44, aire = aire)
+    doc <- officer::add_slide(officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp")), "Graficos2", "Office Theme")
+    f <- .lam_geom_formas(.lam_agrupar(doc, lz, nombre = "prueba")$slide$get_slide(1)$get())
+    cf <- f[f$nombre == "cifra_fuera" & f$tipo == "texto", ]
+    expect_equal(sum(f$nombre == "guia"), 1L, info = aire)
+    base <- cf$y + 0.05 + 0.905 * cf$pt / 72
+    expect_gte(base - 0.716 * cf$pt / 72 - (3 - aire), 3 - base - 1e-3)   # de la barra de arriba a la tinta, y de la tinta a la suya
+    expect_lte(f$y[f$nombre == "guia"], 3); expect_gt(f$y[f$nombre == "guia"], base)      # la guía no toca el número
+  }
+  lz <- .lam_lienzo(); .lam_barra_apilada(lz, 5, 3, 6, seg, 0.44, aire = 0.22)   # sin lugar para la guía, la cifra va pegada a su barra
+  doc <- officer::add_slide(officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp")), "Graficos2", "Office Theme")
+  expect_false("guia" %in% .lam_geom_formas(.lam_agrupar(doc, lz, nombre = "prueba")$slide$get_slide(1)$get())$nombre)
+})

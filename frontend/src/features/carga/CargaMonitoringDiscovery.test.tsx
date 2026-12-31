@@ -20,7 +20,7 @@ const componentSource = fs.readFileSync(
 
 function reviewHandler(): string {
   const start = componentSource.indexOf("async function reviewMonitoring");
-  const end = componentSource.indexOf("\n  const sources", start);
+  const end = componentSource.indexOf("\n  // Un perfil", start);
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
   return componentSource.slice(start, end);
@@ -36,17 +36,17 @@ describe("descubrimiento consentido de Monitoreo", () => {
     );
   });
 
-  it("expone una acción explícita antes de montar el intake de Monitoreo", () => {
+  it("expone una acción explícita antes de montar el traslado", () => {
     // La página fija el rótulo de la acción; el panel monta el descubrimiento
-    // antes que el intake y el corte de acreditación.
+    // antes que el traslado.
     expect(pageSource).toContain('monitoringReviewActionLabel = "Revisar Monitoreo"');
     const consent = panelSource.indexOf("<CargaMonitoringDiscovery");
-    const intake = panelSource.indexOf("<ProcessingIntakePanel");
-    const batch = panelSource.indexOf("<AcreditacionBatchPanel");
+    const publicos = panelSource.indexOf("<TrasladoPorPublico");
+    const unaFuente = panelSource.indexOf("<TrasladoDeUnaFuente");
 
     expect(consent).toBeGreaterThan(-1);
-    expect(intake).toBeGreaterThan(consent);
-    expect(batch).toBeGreaterThan(consent);
+    expect(publicos).toBeGreaterThan(consent);
+    expect(unaFuente).toBeGreaterThan(consent);
   });
 
   it("ejecuta exactamente los dos GET tras el click y falla cerrado si cualquiera rechaza", () => {

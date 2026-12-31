@@ -215,7 +215,7 @@ describe("C40 · ASIGNAR", () => {
     expect(nombres(mapa, { scope: "overview_koica" }, "p_mapa_cobertura_territorial")).not.toContain("ubigeo");
   });
   it("mapa distrital: casos mínimos y cortes, con su guarda; sin cortes escritos las clases salen de los datos", () => {
-    expect(nombres(distrital, {}, "p_mapa_resultado_distrital")).toEqual(["var", "cruces", "corte", "min_n", "cortes"]);
+    expect(nombres(distrital, {}, "p_mapa_resultado_distrital")).toEqual(["var", "rotulo", "cruces", "corte", "min_n", "cortes"]);
     expect(campo(distrital, {}, "p_mapa_resultado_distrital", "min_n")?.ayuda).toBe(AYUDA_MIN_N);
     const cortes = campo(distrital, {}, "p_mapa_resultado_distrital", "cortes");
     // Mapas por la pregunta de lugar (2026-12-19): ya no hay 55, 65 y 75 de fábrica; el motor saca las clases de los datos.
@@ -235,6 +235,8 @@ describe("C40 · ASIGNAR", () => {
     expect(nombres(agrupadas, {}, "p_barras_agrupadas")).toEqual(
       ["var", "max_categorias", "agrupar_resto_en_otros", "etiqueta_otros", "mostrar_ceros", "otros_al_final"]);   // O7c: vuelve a la tarjeta
     expect(nombres(agrupadas, { agrupar_resto_en_otros: false }, "p_barras_agrupadas")).not.toContain("etiqueta_otros");
+    // Sin agrupar se dibujan todas las opciones: el máximo no actúa y no se ofrece.
+    expect(nombres(agrupadas, { agrupar_resto_en_otros: false }, "p_barras_agrupadas")).not.toContain("max_categorias");
     expect(campo(agrupadas, {}, "p_barras_agrupadas", "etiqueta_otros")?.placeholder).toBe("Otros");
     // top_k no cuenta fuera de torta y dona: en agrupadas manda el interruptor.
     expect(nombres(agrupadas, { agrupar_resto_en_otros: false, top_k: 3 }, "p_barras_agrupadas")).not.toContain("etiqueta_otros");
@@ -248,6 +250,12 @@ describe("C40 · ASIGNAR", () => {
     expect(campo(mediaRango, {}, "p_media_rango", "decimales_promedio")?.control).toBe("numero");
     expect(nombres(boxplot, {}, "p_boxplot")).toEqual(["var", "cruce"]);
     expect(nombres(mediaRango, {}, "p_boxplot")).not.toContain("tipo_rango");
+  });
+  it("respuestas en otra lámina: solo si la pregunta está partida, guardada en args o en overrides", () => {
+    const barras = [a("var", "variable"), a("excluir_opciones", "codigos_list"), a("opciones_otra_lamina", "codigos_list")];
+    expect(nombres(barras, {}, "p_barras_agrupadas")).toEqual(["var", "excluir_opciones"]);
+    expect(nombres(barras, { opciones_otra_lamina: ["7"] }, "p_barras_agrupadas")).toContain("opciones_otra_lamina");
+    expect(campo(barras, { overrides: { opciones_otra_lamina: ["7"] } }, "p_barras_agrupadas", "opciones_otra_lamina")?.control).toBe("codigos");
   });
   it("apiladas y multiapiladas: categorías en 0 % con la guarda de 90–99; en ningún otro graficador", () => {
     expect(nombres(apiladas, {}, "p_barras_apiladas")).toEqual(["var", "cruces", "mostrar_categorias_en_cero", "excluir_opciones"]);
@@ -393,5 +401,26 @@ describe("cuántos públicos tiene una lámina por temas (loop UI, Arte lámina 
     const { publicosDistintos } = await import("./argsDatosGrafico");
     expect(publicosDistintos({ t1: ["docentes$a", "administrativos$a"], t2: ["docentes$b", "estudiantes$b"] })).toBe(3);
     expect(publicosDistintos({ t1: ["docentes$a", "estudiantes$a"] })).toBe(2);
+  });
+});
+
+describe("opciones del motor que ganaron control (25-12)", () => {
+  const suelto = (g: string, arg: string, v: Record<string, unknown> = {}) => nombres([a(arg, "string")], v, g);
+  it("cada una sale en su tipo y no en otro", () => {
+    for (const [g, arg] of [
+      ["p_sintesis_calor", "orden"], ["p_sintesis_premisas", "orden_por"], ["p_sintesis_pendiente", "etiqueta_anterior"],
+      ["p_sintesis_pendiente", "etiqueta_actual"], ["p_citas", "max_citas"], ["p_lineas_nivel", "leyenda_series"],
+      ["p_mapa_distribucion", "ancho_mapa"], ["p_mapa_resultado_distrital", "rotulo"], ["p_tabla_indicadores", "decimales"],
+      ["p_sintesis_anios", "espacios_vacios"], ["p_sintesis_anios", "casos_medicion"], ["p_sintesis_anios", "nota_mediciones"],
+      ["p_sintesis_anios", "texto_nota_mediciones"], ["p_sintesis_anios", "texto_sin_dato"], ["p_sintesis_anios", "texto_no_compara"],
+    ] as const) {
+      expect(suelto(g, arg), `${g} ${arg}`).toHaveLength(1);
+      expect(suelto("p_barras_categoricas", arg), arg).toEqual([]);
+    }
+  });
+  it("con su guarda: ordenar por un público no aplica al orden declarado, ni la numeración sin grupos", () => {
+    expect(suelto("p_sintesis_premisas", "orden_por", { orden: "declarado" })).toEqual([]);
+    expect(suelto("p_barras_multiapiladas", "prefijo_grupos", { modo: "var" })).toEqual([]);
+    expect(suelto("p_barras_multiapiladas", "prefijo_grupos", { modo: "cruce" })).toEqual(["prefijo_grupos"]);
   });
 });

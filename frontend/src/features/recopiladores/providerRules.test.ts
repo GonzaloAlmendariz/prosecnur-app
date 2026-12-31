@@ -30,7 +30,7 @@ describe("reglas capability-driven de adapters", () => {
       provider: "surveymonkey",
       base_access_url: "https://es.surveymonkey.com/r/ABC",
       custom_variable: "",
-    })).toContain("SurveyMonkey Web Link exige una Custom Variable ya definida.");
+    })).toContain("Falta la variable del enlace que lleva el código del aula.");
   });
 
   it("recipient nunca toma el camino que fabrica links", () => {
@@ -38,7 +38,7 @@ describe("reglas capability-driven de adapters", () => {
     expect(localProviderBlocking("surveymonkey_recipient_existing_v1", {
       provider: "surveymonkey",
       recipients: [],
-    })[0]).toMatch(/no se fabrican localmente/);
+    })[0]).toMatch(/la app no los genera/);
   });
 
   it("extrae deployments de las dos envolturas toleradas", () => {

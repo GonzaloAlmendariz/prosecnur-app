@@ -3,6 +3,7 @@
 // secciones con su condición en palabras, la tabla de preguntas con sus
 // filtros, el inspector y las cifras de la cabecera. Lógica pura.
 
+import { paraBuscar } from "../../../../lib/busqueda";
 import type { Pregunta, Seccion } from "../../../../api/client";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { humanizeRelevantWithLabels } from "../../../xlsformEditor/canvas-graph/logicaTexto";
@@ -88,12 +89,12 @@ export function tituloDePregunta(p: Pregunta): string {
 }
 
 export function buscar(preguntas: readonly Pregunta[], texto: string): Pregunta[] {
-  const q = texto.trim().toLocaleLowerCase("es");
+  const q = paraBuscar(texto);
   if (!q) return [...preguntas];
   return preguntas.filter((p) =>
-    p.name.toLocaleLowerCase("es").includes(q)
-    || p.label.toLocaleLowerCase("es").includes(q)
-    || (p.calculation_expr ?? "").toLocaleLowerCase("es").includes(q));
+    paraBuscar(p.name).includes(q)
+    || paraBuscar(p.label).includes(q)
+    || paraBuscar(p.calculation_expr).includes(q));
 }
 
 export function conteoPorFiltro(preguntas: readonly Pregunta[]): Record<FiltroDePreguntas, number> {

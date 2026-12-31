@@ -40,9 +40,9 @@ test_that("con el eje libre la mayor mide 80-87 % del área de barras y el bloqu
   expect_gte(max(b$w) / area, 0.80)
   expect_lte(max(b$w) / area, 0.87 + 1e-6)
   k <- which.max(b$w)
-  expect_gte(cf$x[k] + cf$w[k], u$x0 + 0.95 * u$ancho)   # la cifra de la mayor llega al borde del ancho útil
+  expect_lte(cf$x[k] + cf$w[k], b$x[k] + b$w[k] + 0.06)   # la cifra de la mayor va dentro de su barra (2026-12-29)
   expect_lte(cf$x[k] + cf$w[k], u$x0 + u$ancho + 1e-6)
-  expect_lt(max(r$w), 0.35 * u$ancho)                    # rótulos cortos: la columna mide lo que miden
+  expect_equal(unique(round(b$x, 3)), 3.6)               # rótulos cortos: el inicio corto (lamina_inicio.R)
   expect_identical(cf$txt, c("45.2%", "22.5%", "16.5%", "10.9%", "3%", "2%"))   # cifras y orden sin tocar
 })
 
@@ -50,12 +50,12 @@ test_that("por defecto el eje sigue de 0 a 100 % (recetario p74) y las cifras no
   skip_if_not_installed("officer")
   out <- .lamina_una_serie(niv6, n6)
   u <- .util(); b <- .cajas_lamina(out, "barra"); cf <- .cajas_lamina(out, "cifra"); r <- .cajas_lamina(out, "rotulo")
-  wbar <- u$x0 + u$ancho - max(r$x + r$w) - max(0.8, max(.lam_ancho_tinta(cf$txt, cf$size[1], TRUE)) + 0.12)
+  wbar <- u$x0 + u$ancho - min(b$x)
   expect_equal(max(b$w) / wbar, 183 / sum(n6), tolerance = 1e-3)   # 45.2 % mide el 45.2 % del área: 0-100
   expect_identical(cf$txt, c("45.2%", "22.5%", "16.5%", "10.9%", "3%", "2%"))
 })
 
-test_that("rótulos largos: la columna no pasa del 35 % del ancho útil, envuelve hasta 3 líneas y no se pisa con la barra", {
+test_that("rótulos largos: la barra sigue en el inicio común; el rótulo envuelve hasta 3 líneas y no se pisa con la barra", {
   skip_if_not_installed("officer")
   niv <- c("Me esfuerzo en todos mis cursos, independientemente de si me gustan o no.",
            "Me involucro en los cursos que me gustan; en los demás, hago lo necesario.",
@@ -65,8 +65,9 @@ test_that("rótulos largos: la columna no pasa del 35 % del ancho útil, envuelv
   for (ov in list(list(), list(usar_eje_libre = TRUE))) {   # la columna se acota con el eje de 0 a 100 % y con el libre
     out <- .lamina_una_serie(niv, c(206, 143, 32, 16), overrides = ov)
     b <- .cajas_lamina(out, "barra"); r <- .cajas_lamina(out, "rotulo")
-    expect_lte(max(r$x + r$w) - min(r$x), 0.35 * u$ancho + 1e-6)
-    expect_true(all(r$size >= 11))
+    expect_lte(max(r$x + r$w) - min(r$x), 5.2 - 0.12 - min(u$x0) + 1e-6)
+    expect_equal(min(b$x), 5.2, tolerance = 1e-3)
+    expect_true(all(r$size >= 12))
     expect_true(all(.lam_lineas_tinta(r$txt, max(r$w), min(r$size)) <= 3L))
     expect_true(all(r$x + r$w <= min(b$x) + 1e-6))
   }
@@ -85,10 +86,10 @@ test_that("con escala completa (con o sin marcas) el eje no se reescala; sólo c
   expect_equal(g$bw_max / g$wbar_area, 1 / 1.15, tolerance = 1e-6)
 })
 
-test_that("con tres categorías o menos el bloque no se estira: mide el 75 % y se centra", {
+test_that("con tres categorías o menos el gráfico empieza y termina donde los demás (Gonzalo, 2026-12-29)", {
   e <- preparar_categorica(c("A", "B", "C"), c(0.5, 0.3, 0.2), c("50%", "30%", "20%"))
   g <- .lam_barras_ancho_geo(e, 12, 2, 12)
-  expect_equal(g$w, 9); expect_equal(g$dx, 1.5)
+  expect_equal(g$w, 12); expect_equal(g$dx, 0)
 })
 
 test_that("el encabezado de selección múltiple no pisa un subtítulo que cae en su franja (CCSS lámina 57)", {

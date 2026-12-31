@@ -13,6 +13,7 @@ import { ErrorBlock } from "../../../../components/States";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { mensajeSinCodigo } from "../mensajeSinCodigo";
 import { StageStepper, type StageStepperItem } from "../../../../components/StageStepper";
+import { useArchivoEnTraslado } from "../../../../lib/archivoEnTraslado";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { ArrowLeft, ArrowRight, Plus } from "../../../../vendor/lucide-react";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -121,6 +122,7 @@ export function AgregarBase(props: AgregarBaseProps) {
   const cerrar = () => {
     // El desenlace se vio: la próxima vez el recorrido empieza por elegir la fuente.
     if (props.importacion?.terminada) props.importacion.descartar();
+    useArchivoEnTraslado.getState().retirar();
     navigate({ pathname: location.pathname, search: searchSinPanelNiFoco(location.search) }, { replace: true });
   };
   // Al cerrar, la dirección pierde el panel y el origen; el diálogo sigue 200 ms en pantalla mientras sale. Se
@@ -174,8 +176,9 @@ export function AgregarBase(props: AgregarBaseProps) {
     else ir(null);
   };
   const { tieneFormulario, tieneRespuestas } = props.unaBase;
+  const enTraslado = useArchivoEnTraslado((s) => s.archivo);
   const motivo = paso === "formulario" && !tieneFormulario
-    ? "Falta el formulario"
+    ? enTraslado ? `Falta el formulario de "${enTraslado.name}"` : "Falta el formulario"
     : paso === "respuestas" && !tieneRespuestas ? "Faltan las respuestas" : null;
   return (
     <Dialog
@@ -357,7 +360,10 @@ function Recorrido({
       {errorDeCarga ? <ErrorBlock label="No se pudo completar la carga" detail={mensajeSinCodigo(errorDeCarga)} /> : null}
       {errorDeCarga ? <OfertaEmparejamientoPorTexto /> : null}
       {cambiaFuente && opcion?.id !== "archivos" && paso !== "importacion" ? (
-        <p className="pulso-bases-dato">Lo que traigas reemplaza el formulario o las respuestas que tiene la base.</p>
+        <p className="pulso-bases-dato">
+          Lo que traigas reemplaza el formulario o las respuestas que tiene la base. Las reglas propias se conservan. Las
+          decisiones de limpieza que identifican sus casos por número de fila se retiran.
+        </p>
       ) : null}
       {opcion === null ? (
         <ul className="pulso-bases-origenes" aria-label={cambiaFuente ? "Origen de la base" : "Origen de la base nueva"}>

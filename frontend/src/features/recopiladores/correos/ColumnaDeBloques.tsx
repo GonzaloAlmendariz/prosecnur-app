@@ -17,6 +17,8 @@ import * as Popover from "@radix-ui/react-popover";
 
 import { BibliotecaDeBloques } from "./BibliotecaDeBloques";
 import { esMovible } from "./estructuraCorreo";
+import { asuntoDelEnvio } from "./modeloEnvios";
+import { envioElegido, useCorreosStore } from "./store";
 import { ICONO_DE_PSEUDO, iconoDeBloque } from "./iconos";
 import { resumenDeCabecera, resumenDeFila } from "./nombresDeImagen";
 import {
@@ -191,6 +193,8 @@ export function ColumnaDeBloques({
   // y la lista de bloques gana el alto. `null`: nadie la tocó todavía.
   const [plantillasAbiertas, setPlantillasAbiertas] = useState<boolean | null>(null);
   const idPlantillas = useId();
+  // El asunto del envío que se mira, que puede ser distinto del general.
+  const asunto = useCorreosStore((s) => asuntoDelEnvio(envioElegido(s), template));
   const verPlantillas = plantillasAbiertas ?? (template.blocks.length === 0 || presetPendiente !== null);
   const presetActivo = presets.find((preset) => preset.preset_id === template.preset_id) ?? null;
   const sensores = useSensors(
@@ -298,7 +302,7 @@ export function ColumnaDeBloques({
             id={SOBRE}
             icono={ICONO_DE_PSEUDO[SOBRE]}
             titulo="Asunto y vista previa"
-            resumen={textoPlano(template.subject)}
+            resumen={textoPlano(asunto)}
             elegido={seleccion === SOBRE}
             conProblemas={problemas.sobre.length}
             onSeleccionar={onSeleccionar}

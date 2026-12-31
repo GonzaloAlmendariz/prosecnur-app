@@ -37,6 +37,25 @@ test_that("la pregunta de orden con tabla de lugares se lee de pX_l<código>, no
   expect_equal(unname(r$dist["c", 1]), 1 / 3)                # leída como orden, lo marcado daba "a" primera siempre
 })
 
+test_that("quien marcó una sola opción entra a la base aunque falte la columna madre", {
+  # La base del informe trae lo marcado en p.<código> y no la columna p (reporte_data.R la quita).
+  lugares <- data.frame(p_la = c("2", NA, NA, NA), p_lb = c("3", NA, NA, NA), p_lc = c("1", NA, NA, NA), stringsAsFactors = FALSE)
+  marcas <- data.frame(p.a = c(1, 0, 0, NA), p.b = c(1, 1, 0, NA), p.c = c(1, 0, 0, NA))
+  lee <- function(d) .ranking_posiciones(d, "p", .rk_cod, .rk_lab, tipo = "select_multiple lista")
+  con_barra <- stats::setNames(marcas, sub(".", "/", names(marcas), fixed = TRUE))
+  for (d in list(cbind(marcas, lugares), cbind(con_barra, lugares),
+                 cbind(lugares, p_1ra = c("c", "b", NA, NA), p_2da = c("a", NA, NA, NA), p_3ra = c("b", NA, NA, NA)))) {
+    pos <- lee(d)
+    expect_identical(unname(pos[1, ]), c(2L, 3L, 1L))
+    expect_identical(unname(pos[2, ]), c(NA, 1L, NA))
+    expect_true(all(is.na(pos[3:4, ])))                      # quien no marcó nada sigue fuera
+    expect_identical(.ranking_resumen(pos, .rk_lab)$base_casos, 2L)
+  }
+  # Dos marcadas y ningún lugar: no hay orden que leer.
+  dos <- cbind(marcas, lugares); dos$p.a[2] <- 1
+  expect_true(all(is.na(lee(dos)[2, ])))
+})
+
 test_that("sin la tabla de lugares se leen los puestos pX_1ra, pX_2da; una opción múltiple sin orden falla", {
   d <- data.frame(p = c("a b c", "a c"), p_1ra = c("c", "a"), p_2da = c("a", "c"), p_3ra = c("b", NA), stringsAsFactors = FALSE)
   pos <- .ranking_posiciones(d, "p", .rk_cod, .rk_lab, tipo = "select_multiple lista")

@@ -19,6 +19,7 @@ import {
 } from "./calidadDuracionModelo";
 import { claveDe, codigoALaVista, FichaDelCaso, fmt, minutos, ROTULO_DE_ORIGEN } from "./FichaDelCaso";
 import { FILAS_DE_LISTA, useFilasALaVista } from "./filasALaVista";
+import { Fecha } from "../../../../components/Fecha";
 
 /** Una columna más en la tabla de casos (territorial: distrito, UMP y GPS). */
 export type ColumnaDelCaso = { titulo: string; valor: (caso: CasoDeDuracion) => ReactNode };
@@ -296,7 +297,7 @@ function TableroDelResponsable({ id, fila, nombre, modelo, umbral, onAbrirCaso, 
                           {codigoALaVista(caso.caso || caso.responseId) || "Sin código"}
                         </button>
                       </th>
-                      <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>
+                      <td className="is-fecha"><Fecha valor={caso.fecha}>{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</Fecha></td>
                       <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
                       {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
                       {columnas.map((columna) => <td key={columna.titulo}>{columna.valor(caso)}</td>)}

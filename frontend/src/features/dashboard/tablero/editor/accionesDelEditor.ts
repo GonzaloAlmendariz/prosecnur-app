@@ -113,6 +113,12 @@ export function redimensionarSeleccion(paginaId: string, dw: number, dh: number)
   return editar(redimensionarConTeclado(doc, paginaId, b.id, limite.dc, limite.df));
 }
 
+/** "Ajustar alto": suma filas al bloque y baja a los que quedan debajo, en un paso de deshacer. */
+export function crecerBloque(paginaId: string, bloqueId: string, filas: number): boolean {
+  const doc = documento();
+  return doc && filas > 0 ? editar(redimensionarConTeclado(doc, paginaId, bloqueId, 0, filas)) : false;
+}
+
 /**
  * "Pasar a barras" en un bloque guardado fuera de su límite (E31): el bloque pasa a la alternativa que le ofrece la
  * tabla, con el tamaño de `tamanoAlCambiarDeTipo` (el suyo si le alcanza), en un paso de deshacer y con su aviso.

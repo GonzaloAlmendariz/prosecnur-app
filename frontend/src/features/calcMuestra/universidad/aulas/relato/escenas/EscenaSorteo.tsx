@@ -23,6 +23,7 @@
  */
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Termino } from "../../../../../../components/Termino";
 import { fmtInt } from "../../../../sharedCore";
 import { discountModeDetalle, discountModeLabel } from "../../descuentoRepetidosModel";
 import { RELATO_BOLAS_MAX, type RelatoEscenaSorteo, type RelatoPasoSorteo } from "../relatoModel";
@@ -417,7 +418,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
                 <span className="cmv2-relato-paso-orden">…</span>
                 <span className="cmv2-relato-paso-quien">
                   <strong>+{fmtInt(ocultos)} pasos más</strong>
-                  <small>agregados por el tope de la vista; el orden completo vive en la corrida</small>
+                  <small>agregados por el tope de la vista; el orden completo vive en la selección</small>
                 </span>
               </li>
             )}
@@ -436,7 +437,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
           <table className="cmv2-relato-tabla">
             <thead>
               <tr>
-                <th scope="col">Estrato</th>
+                <th scope="col"><Termino>Estrato</Termino></th>
                 <th scope="col" className="is-num">Elegibles</th>
                 <th scope="col" className="is-num">Seleccionados</th>
               </tr>
@@ -462,7 +463,7 @@ export function EscenaSorteo({ escena }: { escena: RelatoEscenaSorteo }) {
         />
       )}
       {escena.ajustesTamano.length > 0 && (
-        <ul className="cmv2-relato-huecos is-ajuste" aria-label="Ajustes de tamaño divulgados por la corrida">
+        <ul className="cmv2-relato-huecos is-ajuste" aria-label="Ajustes de tamaño divulgados por la selección">
           {escena.ajustesTamano.map((texto) => (
             <li key={texto}>{texto}</li>
           ))}

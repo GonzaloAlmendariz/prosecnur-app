@@ -6,6 +6,7 @@ import type {
   TerritorialQuotaProgressItem,
   TerritorialResponseAuditRow,
 } from "../../../../../api/client";
+import { cuentanDelDistrito } from "./cuentanDelDistrito";
 import { rotuloDeCiudad } from "../../../../hojasRuta/mapa/territorio/ciudades";
 import { nombreDeDistrito, pctEntero, rotuloDeCelda } from "../rotulos";
 
@@ -191,13 +192,13 @@ export function filasDelCorte(reports: MonitoreoTerritorialDashboard | null | un
 }
 
 function filaDeDistrito(fila: TerritorialDistrictProgress): FilaDeDistrito {
-  const cuentan = entero(fila.validas);
+  const cuentan = cuentanDelDistrito(fila);
   const metaCruda = numero(fila.meta);
   const meta = metaCruda == null ? null : Math.max(0, Math.round(metaCruda));
   const brecha = numero(fila.brecha);
   const faltan = meta == null ? null : Math.max(0, Math.round(brecha ?? meta - cuentan));
   // El avance del motor (`avance_pct`) manda; sin él, el mismo cociente que el motor.
-  const avancePct = numero(fila.avance_pct) ?? (meta ? (cuentan / meta) * 100 : null);
+  const avancePct = (cuentan === entero(fila.validas) ? numero(fila.avance_pct) : null) ?? (meta ? (cuentan / meta) * 100 : null);
   const ubigeo = texto(fila.ubigeo);
   return {
     clave: ubigeo || texto(fila.distrito) || "sin-distrito",
@@ -472,7 +473,8 @@ export function construirDistritos(reports: MonitoreoTerritorialDashboard | null
   const cuentanDelCorte = numero(reports?.advance?.validas);
   const sinDistrito = totalDelCorte == null || !filas.length ? null : {
     enCorte: Math.max(0, Math.round(totalDelCorte) - enCorte),
-    cuentan: Math.max(0, Math.round(cuentanDelCorte ?? 0) - cuentan),
+    // Sobre las válidas de cada distrito: con cuotas, las que cierran una celda son menos y la resta daría de más.
+    cuentan: Math.max(0, Math.round(cuentanDelCorte ?? 0) - filasDelCorte(reports).reduce((total, fila) => total + entero(fila.validas), 0)),
   };
   const meta = conMeta.length ? conMeta.reduce((total, fila) => total + (fila.meta ?? 0), 0) : null;
   return {

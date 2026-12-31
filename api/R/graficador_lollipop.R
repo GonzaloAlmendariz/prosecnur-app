@@ -15,6 +15,9 @@
 # mas mencionado": dejarlo en el orden del instrumento obliga a recorrerlo entero
 # para contestar eso. Se puede volver al orden declarado cuando la escala tiene
 # un sentido propio.
+#
+# BARRAS DE FÁBRICA (Gonzalo, 2026-12-29): una lista ordenada se lee mejor en barras; las líneas con puntos quedan para el
+# gráfico de diferencias. `dibujo = "puntos"` conserva el tallo y el punto para quien los elija.
 
 #' Ranking tipo lollipop
 #'
@@ -26,6 +29,8 @@
 #' @param resaltar Categorías que se dibujan con el color de énfasis. Sirve para
 #'   señalar la que la lámina viene a comentar sin cambiar el resto.
 #'
+#' @param dibujo `barras` (de fábrica) o `puntos`: el tallo fino con un punto.
+#'
 #' @family graficador
 #' @export
 graficar_lollipop <- function(
@@ -36,6 +41,8 @@ graficar_lollipop <- function(
     escala_valor = c("proporcion_100", "proporcion_1"),
     orden = c("mayor_menor", "menor_mayor", "declarado"),
     top_n = NULL,
+    dibujo = c("barras", "puntos"),
+    rotulo_niveles = "auto",   # la explicación entre paréntesis debajo del nombre (lamina_rotulo_niveles.R)
 
     titulo = NULL,
     subtitulo = NULL,
@@ -68,7 +75,7 @@ graficar_lollipop <- function(
     font_family = "Arial"
 ) {
   escala_valor <- match.arg(escala_valor)
-  orden <- match.arg(orden)
+  orden <- match.arg(orden); dibujo <- match.arg(dibujo)
   face <- .graficos_face_de(textos_negrita)
 
   if (!is.data.frame(data) || !nrow(data)) {
@@ -87,7 +94,7 @@ graficar_lollipop <- function(
   )
   df <- df[!is.na(df$.cat) & nzchar(trimws(df$.cat)), , drop = FALSE]
   df <- df[is.finite(df$.valor), , drop = FALSE]
-  if (!nrow(df)) stop("No quedan categorias con valor utilizable.", call. = FALSE)
+  if (!nrow(df)) stop("No quedan categorías con valor utilizable.", call. = FALSE)
   if (identical(escala_valor, "proporcion_1")) df$.valor <- df$.valor * 100
 
   df <- switch(
@@ -131,6 +138,7 @@ graficar_lollipop <- function(
                              residuales_gris = isTRUE(residuales_gris))
     e$nota <- nota_pie
     e$nota_recorte <- if (recortadas > 0L) sprintf("Se muestran %s de %s categorías.", nrow(df), total_categorias) else NULL
+    e$rotulo_niveles <- rotulo_niveles
     e$resaltar <- as.character(resaltar %||% character(0))
     e
   }, error = function(e) NULL)
@@ -148,7 +156,11 @@ graficar_lollipop <- function(
   if (!is.finite(tope)) tope <- max(df$.valor, na.rm = TRUE) * 1.15
   if (!is.finite(tope) || tope <= 0) tope <- 100
 
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$.valor, y = .data$.cat)) +
+  p <- if (identical(dibujo, "barras")) {
+    ggplot2::ggplot(df, ggplot2::aes(x = .data$.valor, y = .data$.cat)) +
+      ggplot2::geom_col(ggplot2::aes(fill = .data$.tono), width = 0.62, show.legend = FALSE) +
+      ggplot2::scale_fill_manual(values = c("FALSE" = color_punto, "TRUE" = color_resalte, "residual" = .graficos_no_sustantivo_color()))
+  } else ggplot2::ggplot(df, ggplot2::aes(x = .data$.valor, y = .data$.cat)) +
     ggplot2::geom_segment(
       ggplot2::aes(x = 0, xend = .data$.valor, y = .data$.cat, yend = .data$.cat),
       colour = color_tallo, linewidth = size_tallo, lineend = "round"
@@ -202,7 +214,7 @@ graficar_lollipop <- function(
   # `forma` la comparten el ranking y los puntos comparativos (los dos van a la lámina 72); `graficador` dice que éste es
   # el ranking, y es lo que lee el despacho del Word para dibujarlo como lollipop (O6, Gonzalo, 2026-10-15: «O6 activar
   # lollipop»). Los puntos comparativos no lo llevan y en el Word siguen saliendo como barras.
-  if (!is.null(espec_lollipop)) { espec_lollipop$forma <- "lollipop"; espec_lollipop$graficador <- "lollipop" }
+  if (!is.null(espec_lollipop)) { espec_lollipop$graficador <- "lollipop"; espec_lollipop <- .espec_lista_dibujo(espec_lollipop, dibujo) }
   attr(out, "pulso_espec") <- espec_lollipop
   out
 }

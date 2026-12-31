@@ -163,7 +163,7 @@ export function ReglaPreguntas({ rotulo, ayuda, graficador, args, valor, scope, 
       {regla && faltaCruce && (
         <p className="pulso-f6-dato-ayuda" role="status">
           {`${FALTA_CRUCE} `}
-          <PulsoButton variant="secondary" size="sm" onClick={irADividir}>Ir a "Partir por una variable"</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={irADividir}>Ir a "Variable de grupo"</PulsoButton>
         </p>
       )}
       {regla && !faltaCruce && error && <ErrorBlock label="No se pudo contar las preguntas" detail={error} />}

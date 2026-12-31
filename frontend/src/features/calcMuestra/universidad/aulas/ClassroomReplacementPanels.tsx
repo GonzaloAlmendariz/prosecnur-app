@@ -1,4 +1,5 @@
 import { ArrowRight, RefreshCw, Route } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import { equivalenciaEtiqueta } from "./equivalenciaEtiquetas";
 import type {
   CalcMuestraAulasReplacementSimulation,
@@ -374,8 +375,8 @@ function ClassroomImpactTable({ rows }: { rows?: Array<Record<string, unknown>> 
       <table className="cmv2-table cmv2-classroom-table">
         <thead>
           <tr>
-            <th>Titular</th>
-            <th>Reemplazo</th>
+            <th><Termino>Titular</Termino></th>
+            <th><Termino>Reemplazo</Termino></th>
             <th className="is-num">Representatividad</th>
             <th>Efecto en cuotas</th>
             <th className="is-num">Cambio de elegibles</th>

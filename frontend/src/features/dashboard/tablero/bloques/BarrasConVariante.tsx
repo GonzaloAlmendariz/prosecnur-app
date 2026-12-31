@@ -1,5 +1,5 @@
 /**
- * Las barras con su variante (`modelo/varianteDeBloque.ts`): "Columnas" las dibuja de pie (`Columnas.tsx`); "Lollipop"
+ * Las barras con su variante (`modelo/varianteDeBloque.ts`): "Columnas" las dibuja de pie (`Columnas.tsx`); "Líneas y círculos"
  * y la forma de partida, las barras (`Barras.tsx`). Una pieza aparte para que Barras y Columnas no se importen entre sí.
  */
 

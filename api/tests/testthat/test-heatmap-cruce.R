@@ -59,8 +59,8 @@ test_that("L10-6: la lámina de p_heatmap_cruce dibuja las cifras de la ruta ant
   ahora <- .hmc_slide_xml(p_heatmap_cruce(var = "p", cruce = "car"), .hmc_dat(), .hmc_inst())
   expect_match(ahora, "prosecnur:grafico:heatmap_dim", fixed = TRUE)   # la pieza nativa, no la ruta anterior
   expect_identical(.hmc_txt(ahora, "calor:columna"), c("Nada", "Algo", "Mucho"))
-  expect_identical(.hmc_txt(ahora, "calor:fila"), c("Total (12*)", "Economía (4*)", "Derecho (8*)"))
-  expect_identical(.hmc_txt(ahora, "calor:cifra"), c("17%", "8%", "75%", "50%", "25%", "25%", "0%", "0%", "100%"))
+  expect_identical(.hmc_txt(ahora, "calor:fila"), c("Total (12*)", "Derecho (8*)"))
+  expect_identical(.hmc_txt(ahora, "calor:cifra"), c("17%", "8%", "75%", "0%", "0%", "100%"))
   expect_match(ahora, "Base: 12 casos que respondieron", fixed = TRUE)
 })
 
@@ -126,7 +126,7 @@ test_that("rearmado: un p_dim_heatmap con una pregunta se redirige en memoria y 
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = .hmc_dat(), instrumento = .hmc_inst(), plan = list(a = s), path_ppt = out, mensajes_progreso = FALSE)))
   xml <- paste(readLines(unz(out, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "\n")
-  expect_identical(.hmc_txt(xml, "calor:cifra"), c("17%", "8%", "75%", "50%", "25%", "25%", "0%", "0%", "100%"))
+  expect_identical(.hmc_txt(xml, "calor:cifra"), c("17%", "8%", "75%", "0%", "0%", "100%"))
   # El rearmado del worker hace lo mismo.
   expect_identical(.graficos_rebuild_slide_json(.hmc_plan()$slides[[1]])$slots$plot$.element_type, "heatmap_cruce")
 })

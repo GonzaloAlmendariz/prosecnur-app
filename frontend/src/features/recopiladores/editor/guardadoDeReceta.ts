@@ -29,9 +29,9 @@ export const SIN_CAMBIOS_QUE_GUARDAR = "Sin cambios que guardar";
 
 export function estadoDelGuardado(entrada: EntradaDelGuardado): EstadoDelGuardado {
   if (!entrada.hayBorrador || entrada.revision === null) {
-    return { habilitado: false, motivo: "La receta todavía no está lista para guardarse", accion: null };
+    return { habilitado: false, motivo: "La ficha todavía no está lista para guardarse", accion: null };
   }
-  if (entrada.guardando) return { habilitado: false, motivo: "Guardando la receta", accion: null };
+  if (entrada.guardando) return { habilitado: false, motivo: "Guardando la ficha", accion: null };
   if (!entrada.conCambios) return { habilitado: false, motivo: SIN_CAMBIOS_QUE_GUARDAR, accion: null };
   return { habilitado: true, motivo: null, accion: entrada.fichasCreadas > 0 ? "confirmar" : "guardar" };
 }

@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 
+import { Termino } from "../../../../../components/Termino";
 import type { MonitoreoAulasDashboard } from "../../../../../api/monitoreo";
 import { AulasCadenaDeFiltros } from "../AulasCadenaDeFiltros";
 import { cadenaDeFiltros } from "../cadenaDeFiltros";
@@ -68,7 +69,7 @@ function ReglasAulasImpl({ dashboard, cargando, vacioSinTablero, contexto }: {
                   <tr>
                     <th scope="col">Grupo</th>
                     <th scope="col" className="is-num">Leídas</th>
-                    <th scope="col" className="is-num">Efectivas</th>
+                    <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
                     <th scope="col" className="is-num" title="No pasan el criterio de efectiva">No pasan</th>
                     <th scope="col" className="is-num">Fuera</th>
                   </tr>

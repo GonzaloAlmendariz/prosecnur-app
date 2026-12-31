@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { Slide } from "../../../api/graficos";
+import { laminasDeReparto } from "../multiapiladas/topeBarras";
 import { validarPlan, type EntradaValidarPlan } from "../usePlanValidator";
 
-// Gonzalo (2026-10-14): «mejor limitamos multiapiladas a 6 barras únicamente». El motor lo avisa; el plan no deja
-// exportar una lámina que pase de seis.
+// Gonzalo (2026-10-14): «mejor limitamos multiapiladas a 6 barras únicamente». Cada lámina lleva hasta seis: lo que pasa
+// de ahí el motor lo reparte, y la revisión previa lo da como dato.
 
 const variables = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"].flatMap((name) => (
   ["docentes", "estudiantes"].map((source) => (
@@ -21,34 +22,31 @@ function entrada(args: Record<string, unknown>, graficador = "p_barras_multiapil
 }
 
 const refs = (n: number) => Array.from({ length: n }, (_, i) => `docentes$p${i + 1}`);
-const tope = (args: Record<string, unknown>, graficador?: string) =>
-  validarPlan(entrada(args, graficador)).errors.find((e) => e.code === "multiapiladas-tope");
+const salen = (args: Record<string, unknown>, graficador?: string) => laminasDeReparto(entrada(args, graficador).slides[0].payload);
 
-describe("una multiapilada lleva hasta seis barras", () => {
-  test("seis preguntas exportan; siete bloquean con la cifra y lo que hay que hacer", () => {
-    expect(tope({ modo: "var", vars: refs(6) })).toBeUndefined();
-    const error = tope({ modo: "var", vars: refs(7) });
-    expect(error?.message).toBe('Lámina 1, "Servicios" (Un gráfico), espacio "Gráfico": tiene 7 barras y una multiapilada lleva hasta 6. Divídela en dos láminas.');
-    expect(error?.slideId).toBe("s1");
-    expect(validarPlan(entrada({ modo: "var", vars: refs(7) })).canExport).toBe(false);
+describe("una multiapilada de más de seis barras se reparte", () => {
+  test("no es un pendiente ni detiene la exportación: el motor la dibuja en dos láminas", () => {
+    expect(salen({ modo: "var", vars: refs(6) })).toBe(1);
+    expect(salen({ modo: "var", vars: refs(7) })).toBe(2);
+    const r = validarPlan(entrada({ modo: "var", vars: refs(7) }));
+    expect(r.errors).toEqual([]);
+    expect(r.issues.some((i) => i.message.includes("barras"))).toBe(false);
+    expect(r.canExport).toBe(true);
   });
 
   test("por públicos cuenta cada referencia de cada tema", () => {
     const tema = (p: string) => [`docentes$${p}`, `estudiantes$${p}`];
-    expect(tope({ modo: "var_cruce", vars: { tema_1: tema("p1"), tema_2: tema("p2"), tema_3: tema("p3") } })).toBeUndefined();
-    expect(tope({ modo: "var_cruce", vars: { tema_1: tema("p1"), tema_2: tema("p2"), tema_3: tema("p3"), tema_4: tema("p4") } })?.message)
-      .toContain("tiene 8 barras");
+    expect(salen({ modo: "var_cruce", vars: { tema_1: tema("p1"), tema_2: tema("p2"), tema_3: tema("p3") } })).toBe(1);
+    expect(salen({ modo: "var_cruce", vars: { tema_1: tema("p1"), tema_2: tema("p2"), tema_3: tema("p3"), tema_4: tema("p4") } })).toBe(2);
   });
 
-  test('bloques: suma; con un bloque por grupos dice "al menos"', () => {
+  test("los bloques suman", () => {
     const bloques = [{ modo: "var", vars: refs(4) }, { modo: "var", vars: ["estudiantes$p1", "estudiantes$p2", "estudiantes$p3"] }];
-    expect(tope({ modo: "multilista", bloques })?.message).toContain("tiene 7 barras");
-    expect(tope({ modo: "multilista", bloques: [...bloques, { modo: "cruce", var: "docentes$p5", cruces: "docentes$p6" }] })?.message)
-      .toContain("tiene al menos 7 barras");
+    expect(salen({ modo: "multilista", bloques })).toBe(2);
   });
 
-  test("lo que abre por grupos no se cuenta, y otros gráficos no tienen tope", () => {
-    expect(tope({ modo: "var_cruce", vars: refs(7), cruces: "docentes$p7" })).toBeUndefined();
-    expect(tope({ modo: "var", vars: refs(7) }, "p_barras_simples")).toBeUndefined();
+  test("lo que abre por grupos no se cuenta, y otros gráficos no se reparten", () => {
+    expect(salen({ modo: "var_cruce", vars: refs(7), cruces: "docentes$p7" })).toBe(1);
+    expect(salen({ modo: "var", vars: refs(7) }, "p_barras_simples")).toBe(1);
   });
 });

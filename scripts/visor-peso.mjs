@@ -2,7 +2,8 @@
 // Peso comprimido del visor publicado del tablero (ADR 0151 §11 y su enmienda del
 // 2026-11-25: tope de 400 kB; subió a 360 con la sala del gráfico en foco, a 380 con los gráficos de resumen, a 385
 // con "Comparar por" del lector en el tablero publicado, a 400 para dejar margen, autorizado el 2026-11-27, y a 410 con
-// los estilos y paletas de las láminas y los formatos del tablero, autorizado el 2026-12-17).
+// los estilos y paletas de las láminas y los formatos del tablero, autorizado el 2026-12-17. A 415 el 2026-12-26, al
+// restituir las animaciones que la poda de la hoja quitaba).
 //
 // Suma lo que el navegador descarga para abrir un paquete: index.html, visor.js,
 // visor.css y lo que haya en recursos-visor/, cada archivo comprimido con gzip
@@ -11,7 +12,7 @@
 // Uso:
 //   node scripts/visor-peso.mjs                 mide api/inst/visor
 //   node scripts/visor-peso.mjs <carpeta>       mide otra carpeta
-//   node scripts/visor-peso.mjs --tope 410      tope en kB (por defecto 410)
+//   node scripts/visor-peso.mjs --tope 415      tope en kB (por defecto 415)
 //
 // Comprueba además que el compilado se puede incrustar en el archivo HTML único
 // (enmienda del ADR 0151, 2026-11-24; contrato, 2.2): ni visor.js ni visor.css
@@ -113,7 +114,7 @@ export function problemasParaIncrustar(carpeta) {
 
 function argumentos(argv) {
   let carpeta = path.join(RAIZ, 'api', 'inst', 'visor')
-  let tope = 410
+  let tope = 415
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--tope') tope = Number(argv[++i])
     else carpeta = path.resolve(argv[i])

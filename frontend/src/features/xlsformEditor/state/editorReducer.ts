@@ -51,6 +51,8 @@ export type EditorState = {
   /** Id del formulario activo dentro de la colección multi-formulario del
    *  proyecto. `null` cuando no hay ninguno abierto (espacio de forms). */
   activeFormId: string | null;
+  /** Había pasos para deshacer, pero el cuestionario cambió por otra vía y se descartaron. */
+  historialDescartado: boolean;
 };
 
 export type EditorAction =
@@ -68,9 +70,15 @@ export type EditorAction =
    * Carga un formulario concreto de la colección multi-formulario: igual que
    * LOAD (resetea historia + dirty=false) más el set de `activeFormId`. El
    * undo/redo se resetea al saltar de formulario — el anterior ya quedó
-   * persistido por el flush previo al switch.
+   * persistido por el flush previo al switch. Con `historial` (historialEntreModulos.ts) sigue el que ya tenía.
    */
-  | { type: "LOAD_FORM"; formId: string; workbook: XlsformEditorWorkbook }
+  | {
+      type: "LOAD_FORM";
+      formId: string;
+      workbook: XlsformEditorWorkbook;
+      historial?: UndoStack<XlsformEditorWorkbook | null> | null;
+      historialDescartado?: boolean;
+    }
   /**
    * Cierra el formulario abierto y vuelve al hub — historia limpia, workbook
    * null, `activeFormId` null, dirty=false. NO borra la colección persistida:
@@ -99,6 +107,7 @@ export function createInitialEditorState(
       ? createUndoStack<XlsformEditorWorkbook | null>(initialWorkbook)
       : emptyUndoStack<XlsformEditorWorkbook | null>(),
     activeFormId: null,
+    historialDescartado: false,
   };
 }
 
@@ -118,6 +127,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         dirty: true,
         lastSavedAt: null,
         history,
+        historialDescartado: false,
       };
     }
     case "LOAD": {
@@ -134,13 +144,14 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       };
     }
     case "LOAD_FORM": {
-      const history = resetUndoStack<XlsformEditorWorkbook | null>(action.workbook);
+      const history = action.historial ?? resetUndoStack<XlsformEditorWorkbook | null>(action.workbook);
       return {
         workbook: action.workbook,
         dirty: false,
         lastSavedAt: null,
         history,
         activeFormId: action.formId,
+        historialDescartado: action.historialDescartado ?? false,
       };
     }
     case "CLEAR": {
@@ -150,6 +161,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         lastSavedAt: null,
         history: emptyUndoStack<XlsformEditorWorkbook | null>(),
         activeFormId: null,
+        historialDescartado: false,
       };
     }
     case "UNDO": {

@@ -126,8 +126,8 @@ export function seccionesSustento(ctx: Contexto): SeccionSustento[] {
       ["La comparación de métodos y el contraste por facultad", "method_comparison"],
       comparacion, "Todavía no se comparó contra la propuesta."),
     s(11, "reproducir", "Cómo reproducir esta selección", "seleccion",
-      ["El identificador de la corrida, la huella del marco, la semilla y el motor usado", "selection_run_id, frame_hash, seed, selector_engine_used"],
-      haySeleccion, "Todavía no hay una corrida que reproducir."),
+      ["El identificador de la selección, la huella del marco, la semilla y el motor usado", "selection_run_id, frame_hash, seed, selector_engine_used"],
+      haySeleccion, "Todavía no hay una selección que reproducir."),
   ];
 }
 

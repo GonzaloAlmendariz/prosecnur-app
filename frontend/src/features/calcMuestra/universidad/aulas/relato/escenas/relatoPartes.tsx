@@ -27,7 +27,7 @@ export function RelatoCifra({
 export function RelatoHuecos({ huecos }: { huecos: string[] }) {
   if (!huecos.length) return null;
   return (
-    <ul className="cmv2-relato-huecos" aria-label="Datos no registrados por la corrida">
+    <ul className="cmv2-relato-huecos" aria-label="Datos no registrados por la selección">
       {huecos.map((hueco) => (
         <li key={hueco}>{hueco}</li>
       ))}

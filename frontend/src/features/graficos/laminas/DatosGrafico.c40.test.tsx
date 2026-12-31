@@ -77,10 +77,11 @@ describe("DatosGrafico · C40", () => {
     expect(pintar("p_dumbbell")).toContain('placeholder="pts"');
     expect(pintar("p_dumbbell", { mostrar_brecha: false })).not.toContain('placeholder="pts"');
   });
-  it("media y rango: el select muestra «Mínimo a máximo» sin guardar y los decimales con su tope del registro", () => {
+  it("media y rango: la opción dibujada marca «Mínimo a máximo» sin guardar y los decimales con su tope del registro", () => {
     const html = pintar("p_media_rango");
-    // G4 (hallazgo 18): el select del kit (combobox de Radix) muestra la elegida en su disparador; nada de <select> nativo.
-    expect(html).toMatch(/role="combobox"[^>]*class="pulso-select-trigger pulso-select-trigger--sm pulso-f6-dato-select"[\s\S]*?<span[^>]*>Mínimo a máximo<\/span>/);
+    // 25-12: qué abarca la barra se elige por su dibujo (opcionesDibujadas/), con la de fábrica marcada.
+    const elegida = (h: string) => /aria-checked="true"[^>]*><svg(?:(?!<\/button>).)*pulso-od-rotulo">([^<]+)</.exec(h)?.[1];
+    expect(elegida(html)).toBe("Mínimo a máximo");
     // Radix deja un <select> oculto para formularios (aria-hidden); ninguno visible.
     expect(html).not.toMatch(/<select(?![^>]*aria-hidden="true")/);
     expect(ayudaDe(html, AYUDA_TIPO_RANGO)).toBe(true);
@@ -88,7 +89,7 @@ describe("DatosGrafico · C40", () => {
     const botones = [...html.matchAll(/role="radio"[^>]*aria-checked="(true|false)"[^>]*>(?:<span[^>]*>)?([^<]+)</g)].map((m) => `${m[2]}:${m[1]}`);
     expect(botones).toEqual(expect.arrayContaining(["0:false", "1:true", "2:false"]));
     expect(botones).not.toContain("3:false");
-    expect(pintar("p_media_rango", { tipo_rango: "iqr" })).toMatch(/role="combobox"[\s\S]*?50 % central \(P25–P75\)/);
+    expect(elegida(pintar("p_media_rango", { tipo_rango: "iqr" }))).toBe("50 % central");
   });
   it("media y rango (6a): «custom» no se ofrece; guardado, se ve como actual con su aviso enlazado al select", () => {
     expect(pintar("p_media_rango")).not.toContain('value="custom"');
@@ -149,8 +150,8 @@ describe("DatosGrafico · C40", () => {
     expect(radios).toEqual(["Automática:false", "Siempre:false", "Nunca:true"]);
     expect(html).not.toContain('role="combobox"');
     expect(html).toContain("Nunca: la barra sola, sin pista.");
-    // Cuatro opciones siguen en desplegable (el del kit).
-    expect(pintar("p_media_rango")).toContain('role="combobox"');
+    // Un valor guardado que ya no se ofrece deja el desplegable (el del kit), con su aviso.
+    expect(pintar("p_media_rango", { tipo_rango: "custom" })).toContain('role="combobox"');
   });
 
   it("ítem 11: la referencia del panorama (0 a 100, paso 5) es un slider con su valor escrito al lado", () => {
@@ -163,16 +164,17 @@ describe("DatosGrafico · C40", () => {
 });
 
 describe("DatosGrafico · grupos fijos (GI4, 19-12)", () => {
-  it("Datos, Forma, Detalle de la forma y Lo heredado van a la vista, en ese orden, sin pestañas", () => {
+  it("Datos, Forma, Detalle de la forma van a la vista, en ese orden, sin pestañas; al pie, plegado, Formato del informe", () => {
     const html = pintar("p_media_rango");
     const grupos = [...html.matchAll(/data-seccion-tarjeta="([a-z-]+)"/g)].map((m) => m[1]);
     expect(grupos).toEqual(["datos", "forma", "detalle", "mas-ajustes", "heredado"]);
     expect(html).not.toContain('role="tab"');
     expect(html).not.toContain('role="tabpanel"');
     const titulos = [...html.matchAll(/<h4 class="pulso-f6-grupo-titulo pulso-f6-grupo-titulo-fijo"[^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Datos", "Forma", "Detalle de la forma", "Lo heredado"]);
-    // Sólo «Más ajustes» se pliega.
-    expect(html.match(/class="pulso-f6-grupo-boton"/g)).toHaveLength(1);
+    expect(titulos).toEqual(["Datos", "Forma", "Detalle de la forma"]);
+    // Se pliegan «Más ajustes» y «Formato del informe».
+    expect(html.match(/class="pulso-f6-grupo-boton"/g)).toHaveLength(2);
+    expect(html).toContain(">Formato del informe<");
   });
   it("Forma junta sus Agregados bajo su propio título", () => {
     const html = pintar("p_barras_apiladas");

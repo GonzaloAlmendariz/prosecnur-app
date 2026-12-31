@@ -39,7 +39,7 @@
 # Directorio de la fuente DENTRO del paquete. Nunca por nombre del sistema.
 .form_fuente_dir <- function(d = system.file("fonts", "liberation-sans-narrow", package = "prosecnurapp")) {
   if (!nzchar(d)) {
-    .form_fuente_error("No se encontro la carpeta de la fuente del formulario (fonts/liberation-sans-narrow) en el paquete prosecnurapp.")
+    .form_fuente_error("No se encontró la carpeta de la fuente del formulario (fonts/liberation-sans-narrow) en el paquete prosecnurapp.")
   }
   faltan <- .FORM_FUENTE_ARCHIVOS[!file.exists(file.path(d, .FORM_FUENTE_ARCHIVOS))]
   if (length(faltan)) {

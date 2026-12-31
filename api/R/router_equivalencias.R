@@ -286,7 +286,7 @@ mount_equivalencias <- function(pr) {
       body <- .analitica_json_body(req)
       if (is.null(body$filas)) {
         stop_api(400, "E_EQUIV_FILAS_REQUERIDAS",
-                 "Body debe incluir 'filas' con la declaracion editada.")
+                 "Body debe incluir 'filas' con la declaración editada.")
       }
       c(list(ok = TRUE), .equiv_guardar_declaracion(sid, body$filas, body$armonizacion_periodos))
     })) |>

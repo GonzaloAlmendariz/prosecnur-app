@@ -6,10 +6,9 @@
  * texto, imagen, metodología o cierre con ficha técnica) en el grupo "Tipo de escena".
  */
 
-import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
-import { LayoutGrid, Type } from "../../../../vendor/lucide-react";
+import { LayoutGrid } from "../../../../vendor/lucide-react";
 import { CLASES_ESCENA, esComposicionConDivision, type Composicion } from "../modelo/composiciones";
 import {
   NOMBRES_DE_CLASE,
@@ -20,7 +19,6 @@ import {
   ponerComposicion,
   ponerDivision,
   ponerFiltroDeGrafico,
-  ponerPagina,
 } from "../modelo/operacionesDeEscenas";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
@@ -28,7 +26,6 @@ import { EsquemaDeClase } from "./EsquemaDeClase";
 import { EsquemaDeComposicion } from "./EsquemaDeComposicion";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { filtroDeValor, opcionesDeFiltro, valorDeFiltro } from "./modeloDelArmado";
-import { conTitularDePartida, titularDelBloque } from "./titularDelBloque";
 
 const TOTAL = "__total";
 const DE_PARTIDA = "__partida";
@@ -113,18 +110,6 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
           </PulsoFieldRow>
         );
       })}
-      {/* Una escena de gráficos pasa a portada, separador, texto o cierre desde aquí: antes había que saber que el camino
-          era "Sin encuadre" en la página del encuadre (investigación con Acredita y DCI, 2026-12-20). */}
-      <div className="tablero-arm-sin-graficos">
-        <PulsoButton
-          variant="secondary"
-          size="sm"
-          onClick={() => a.editar((x) => ponerClase(conTitularDePartida(x, ponerPagina(x, null, null, () => false), (b) => titularDelBloque(a.tablero, b)), "separador"))}
-        >
-          <Type size={14} aria-hidden="true" />
-          Escena sin gráficos
-        </PulsoButton>
-      </div>
     </GrupoDelPanel>
   );
 }

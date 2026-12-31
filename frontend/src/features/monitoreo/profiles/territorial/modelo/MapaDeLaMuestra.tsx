@@ -1,3 +1,4 @@
+import { AvanceDeMapas } from "../../../../hojasRuta/mapa/AvanceDeMapas";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { MonitoreoTerritorialDashboard, TerritorialBlockProgress } from "../../../../../api/client";
 import { EstadoChip } from "../../../../../components/EstadoChip";
@@ -192,6 +193,7 @@ export function MapaDeLaMuestra({
         {conteo.reserva && !conteo.sinDatoDeUso ? <span>{fmt(conteo.reserva)} de reserva sin usar</span> : null}
         {conteo.sinDatoDeUso ? <span>Reemplazos en uso sin dato</span> : null}
         <span>Fuentes: {enumerar([regiones.length ? "huella urbana INEI" : "distritos PlanMet", "manzanas INEI 2017", calles.atribucion])}</span>
+        <AvanceDeMapas />
         {cartografia.incompleta ? <EstadoChip label="Cartografía incompleta" tone="warn" /> : null}
         {regionales.fallidas.length ? <EstadoChip label="Sin contornos de distrito" tone="warn" /> : null}
       </footer>

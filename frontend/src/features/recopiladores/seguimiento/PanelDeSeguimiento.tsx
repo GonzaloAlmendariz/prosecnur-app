@@ -1,6 +1,6 @@
 // El panel de una pestaña de Seguimiento (Quién respondió, Flujo de respuesta, Prueba de horarios y Correo
-// personal) con su cabecera de cifras. Obra sobre todas las campañas de Mailchimp del estudio, así que es el
-// mismo dentro de una campaña de correo (etapa Seguimiento, ADR 0161) y en el seguimiento de la lista.
+// personal) con su cabecera de cifras. Obra sobre todas las campañas de Mailchimp del estudio. El seguimiento de una
+// sola campaña es `RespuestasDeLaCampana`.
 
 import { useEffect } from "react";
 

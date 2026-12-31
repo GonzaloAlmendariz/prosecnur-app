@@ -104,7 +104,7 @@ test_that("el Excel de asignación trae la hoja Centros poblados con coordenadas
   expect_true("Centros poblados" %in% openxlsx::getSheetNames(path))
   t <- openxlsx::read.xlsx(path, sheet = "Centros poblados", startRow = 4, check.names = FALSE, sep.names = " ")
   expect_identical(t[["Código"]], c("0801040002", "0801040003", "cp99", "0801049999"))
-  expect_identical(t$Distrito[[1]], "San Jeronimo")
+  expect_identical(t$Distrito[[1]], "San Jerónimo")
   expect_identical(t[["Urbano o rural"]][[1]], "Rural")
   expect_equal(t$Latitud[[1]], -13.509822, tolerance = 1e-6)
   expect_true(is.na(t$Latitud[[3]]))

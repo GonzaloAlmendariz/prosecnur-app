@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { EnvioDelPlan, PlanDelEstudio, PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
-import { campanaInicial, campanasDelPlan, conteoPorTono, marcaDelSobre, sobreInicial } from "./modeloEnviosPorCampana";
+import { alcanceDelSobre, campanaInicial, campanasDelPlan, conteoPorTono, marcaDelSobre, sobreInicial } from "./modeloEnviosPorCampana";
 
 const envio = (over: Partial<EnvioDelPlan>): EnvioDelPlan => ({
-  campanaId: "correo.est", campana: "Estudiantes", sendId: "invitacion", label: "Invitación", kind: "invitacion",
-  posicion: 1, fecha: "", audiencia: "todos", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
+  campanaId: "correo.est", campana: "Estudiantes", ronda: null, sendId: "invitacion", label: "Invitación", kind: "invitacion",
+  posicion: 1, fecha: "", audiencia: "todos", plataforma: "mailchimp", estado: "previsto", enviadoAt: "", enviados: null, grupos: 0, conciliadoPor: null, efectividad: null, ...over,
 });
 
 const publico = (nombre: string, envios: EnvioDelPlan[], fuera: PublicoDelPlan["fueraDelPlan"] = []): PublicoDelPlan => ({ publico: nombre, envios, fueraDelPlan: fuera, otras: [], baseAlcanzable: null, efectivas: null });
@@ -33,8 +33,33 @@ describe("modeloEnviosPorCampana", () => {
       ["Último recordatorio", 2, "listo", "", null],
     ]);
     expect(pilas[0]).toMatchObject({ desde: "2026-11-23", hasta: "2026-12-14" });
-    expect(pilas[0].sobres[2]).toMatchObject({ destinatarios: "Todos" });
+    expect(pilas[0].sobres[2]).toMatchObject({ destinatarios: "No completaron la encuesta" });
     expect(pilas[0].sobres.map(marcaDelSobre)).toEqual(["I", "R1", "R2"]);
+  });
+
+  it("nombra a los destinatarios como la tabla de Envíos", () => {
+    const rec = { sendId: "recordatorio-1", kind: "recordatorio" as const, posicion: 2, audiencia: "ambos" };
+    const de = (plataforma: "mailchimp" | "surveymonkey") => campanasDelPlan(plan([publico("A", [envio({ plataforma }), envio({ ...rec, plataforma })])]))[0].sobres.map((s) => s.destinatarios);
+    expect(de("mailchimp")).toEqual(["Todos los contactos", "No completaron la encuesta"]);
+    expect(de("surveymonkey")).toEqual(["Todos los contactos", "Sin respuesta y parcial"]);
+  });
+
+  it("con dos rondas los sobres van por fecha y dicen su ronda", () => {
+    const p = publico("Egresados", [
+      envio({ ronda: 1, fecha: "2026-11-30" }),
+      envio({ ronda: 1, sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2, fecha: "2026-12-03" }),
+      envio({ campanaId: "correo.r2", ronda: 2, fecha: "2026-12-15" }),
+      envio({ campanaId: "correo.r2", ronda: 2, sendId: "recordatorio-1", label: "Recordatorio 1", kind: "recordatorio", posicion: 2 }),
+    ]);
+    expect(campanasDelPlan(plan([p]))[0].sobres.map((s) => [s.nombre, s.dia])).toEqual([
+      ["Invitación", "2026-11-30"], ["Recordatorio 1", "2026-12-03"], ["Invitación de la ronda 2", "2026-12-15"], ["Recordatorio 1 de la ronda 2", ""],
+    ]);
+  });
+
+  it("dice cuántos se entregaron de los enviados y, sin lectura de rebotes, solo los enviados", () => {
+    const con = { ...estudiantes.envios[0], enviados: 1800, efectividad: { recibieron: 1767, abrieron: null, clic: null, respondieron: null, aporte: null } };
+    const [a, b, c] = campanasDelPlan(plan([publico("Estudiantes", [con, ...estudiantes.envios.slice(1)])]))[0].sobres;
+    expect([a, b, c].map(alcanceDelSobre)).toEqual(["1,767 de 1,800 entregados", "3,300 enviados", ""]);
   });
 
   it("usa el tono de la línea de tiempo y abre lo próximo por salir", () => {

@@ -149,7 +149,7 @@ test_that("dentro de cada facultad abre quien dejó más fichas sin recoger", {
   expect_identical(a$Aplicador[[1]], "Equipo B")
   # Equipo B: dos aulas aplicadas, 14 fichas en la base, y de 40 esperadas le
   # faltan 26 — sin compensar entre aulas (12 + 14).
-  expect_equal(a[["Aulas aplicadas"]][[1]], 2L)
+  expect_equal(a[["Aulas asignadas ya aplicadas"]][[1]], 2L)
   expect_equal(a[["Efectivas en la base"]][[1]], 14)
   expect_equal(a[["Efectivas faltantes"]][[1]], 26)
   # Equipo A se pasó de la meta de su aula: cero faltantes, nunca negativo.
@@ -165,7 +165,7 @@ test_that("un aplicador que todavía no recibe nada aparece, no desaparece", {
                                  partes = list(), asignados = asignados)
   b <- ind$aplicadores[ind$aplicadores$Aplicador == "Equipo B", ]
   expect_equal(nrow(b), 1L)
-  expect_equal(b[["Aulas aplicadas"]], 0L)
+  expect_equal(b[["Aulas asignadas ya aplicadas"]], 0L)
   # Pero SÍ dice cuántas le tocan, que es lo que distingue a quien va retrasado
   # de quien no tiene nada que hacer todavía. Sin esta columna las dos filas
   # eran idénticas, y la hoja tenía 58 así de 72.
@@ -430,4 +430,20 @@ test_that("el porcentaje es formato de CELDA y ninguna cabecera lleva «(%)»", 
                  "Tasa de rendimiento de la facultad obtenida")
   expect_length(col, 1L)
   expect_identical(formato_de_celda(libro, "Avance de campo", col, fila_cab + 1L), "0.0%")
+})
+
+test_that("sin cuotas del diseño la hoja dice la meta y el faltante de Resumen", {
+  # Dos facultades: una se pasa por 30 y la otra se queda corta por 10. El total
+  # esconde el faltante; el avance contra la cuota no.
+  bloque <- list(total = list(cuota = 100, respuestas_validas = 120, cubierto = 90, brecha = 9.6),
+                 facultades = list(list(brecha = 0), list(brecha = 9.6)))
+  m <- aulas_libro_indicadores(.ci_plan(), efectivas = c(`CH 1` = 120),
+                               avance_sin_diseno = bloque)$meta
+  expect_equal(m$meta_total, 100)
+  expect_equal(m$logrado, 120)
+  expect_equal(m$falta, 10)
+  expect_equal(m$avance, 0.9)
+  rotulos <- vapply(prosecnurapp:::.cai_filas_meta(m), function(f) f[[1]], character(1))
+  expect_true(all(c("Efectivas que cuentan para la meta",
+                    "Facultades por debajo de su meta") %in% rotulos))
 })

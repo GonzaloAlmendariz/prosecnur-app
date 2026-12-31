@@ -20,10 +20,13 @@ test_that("L10-1: el dumbbell con rótulos largos cabe en su lámina nativa ensa
   expect_false(all(vapply(e$rotulos, function(x) .lam_lineas(x, 2.8, 13, TRUE) <= 2L, TRUE)))   # no cabía en 2.8 in
   expect_true(.lam_numericos_cabe(e))
   w <- .lam_pesas_ancho_rotulo(e$rotulos, TRUE)
-  expect_gt(w, 2.8); expect_lte(w, 4.4)
+  expect_gt(w, 2.8); expect_lte(w, max(4.4, .lam_inicio_pasos()[1] - .std_geom("margen_izq") - 0.2) + 1e-6)   # o la columna del inicio común
   xml <- .l10n_xml(.lam_laminas_pesas(.l10n_doc(), e, "Participación", folio = 1)$doc)
   rot <- xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='pesas:rotulo']]/p:spPr/a:xfrm/a:ext")
-  expect_equal(as.numeric(xml2::xml_attr(rot, "cx"))[1] / 914400, w, tolerance = 1e-3)
+  # La columna tiene al menos lo que piden sus rótulos y termina donde el gráfico empieza en un inicio común.
+  ancho <- as.numeric(xml2::xml_attr(rot, "cx"))[1] / 914400
+  expect_gte(ancho, w - 1e-3)
+  expect_lt(min(abs(.std_geom("margen_izq") + ancho + 0.2 - .lam_inicio_pasos())), 1e-3)
   # Rótulos cortos: la columna del recetario, sin cambios.
   expect_identical(.lam_pesas_ancho_rotulo(c("ChatGPT", "Gemini"), TRUE), 2.8)
 })
@@ -50,8 +53,8 @@ test_that("L10-5: el lollipop de once opciones con un rótulo de dos líneas cab
   xml <- .l10n_xml(.lam_laminas_lollipop(.l10n_doc(), e, "Agrupaciones", folio = 5)$doc)
   sz <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='lollipop:rotulo']]//a:rPr"), "sz")
   expect_true(all(as.numeric(sz) == pt * 100))
-  # Rótulos cortos: 11 pt del recetario.
-  expect_identical(.lam_lollipop_pt(c("A", "B", "C")), 11)
+  # Rótulos cortos: 12 pt, la letra de los rótulos de categoría desde que el ranking usa todo el ancho (2026-12-23).
+  expect_identical(.lam_lollipop_pt(c("A", "B", "C")), 12)
 })
 
 test_that("L10-5: en la ruta real el lollipop de once opciones sale nativo", {
@@ -61,7 +64,7 @@ test_that("L10-5: en la ruta real el lollipop de once opciones sale nativo", {
   inst <- list(survey = data.frame(name = "m", type = "select_one op", list_name = "op", label = "Agrupaciones", stringsAsFactors = FALSE),
                choices = data.frame(list_name = "op", name = as.character(seq_along(n)), label = .l10n_b3, stringsAsFactors = FALSE),
                orders_list = NULL)
-  plan <- list(a = p_slide_1_grafico(grafico = p_lollipop("m", residuales_gris = TRUE), titulo = "Ranking"))
+  plan <- list(a = p_slide_1_grafico(grafico = p_lollipop("m", residuales_gris = TRUE, dibujo = "puntos"), titulo = "Ranking"))
   out <- tempfile(fileext = ".pptx")
   suppressMessages(suppressWarnings(reporte_ppt_plan(data = dat, instrumento = inst, plan = plan, path_ppt = out, mensajes_progreso = FALSE)))
   g <- xml2::xml_attr(xml2::xml_find_all(xml2::read_xml(unz(out, "ppt/slides/slide1.xml")), "//p:grpSp/p:nvGrpSpPr/p:cNvPr"), "name")

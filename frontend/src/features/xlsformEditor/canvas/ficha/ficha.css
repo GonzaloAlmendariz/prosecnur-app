@@ -187,6 +187,14 @@ input.xfh-texto { height: 36px; padding-block: 0; border-radius: 8px; }
 }
 .xfh-aviso.is-warn { background: var(--pulso-warn-bg); border: 1px solid var(--pulso-warn-border); color: var(--pulso-warn-fg); }
 .xfh-aviso.is-error { background: var(--pulso-danger-bg); border: 1px solid var(--pulso-danger-border); color: var(--pulso-danger-fg); }
+.xfh-aviso.is-pendiente { background: var(--pulso-surface-2); border: 1px solid var(--pulso-border); color: var(--pulso-text-soft); }
+.xfh-aviso__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.xfh-aviso__arreglar {
+  min-height: 28px; padding: 3px 10px; border: 1px solid var(--pulso-border-strong); border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface); font: inherit; color: var(--pulso-text); cursor: pointer; overflow-wrap: anywhere;
+}
+.xfh-aviso__arreglar:hover { background: var(--pulso-surface-2); }
+.xfh-aviso__arreglar:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .xfh-aviso svg { margin-top: 2px; }
 .xfh-aviso p { margin: 2px 0 0; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
 .xfh-aviso__ir {

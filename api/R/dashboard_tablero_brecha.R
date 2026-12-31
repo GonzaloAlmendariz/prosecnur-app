@@ -80,7 +80,7 @@ TABLERO_BRECHA_DECIMALES <- 1L
   if (!isTRUE(x)) return(NULL)
   if (is.null(consulta$cruce) || !consulta$medida %in% .TABLERO_BRECHA_MEDIDAS) {
     .tablero_falla("E_TABLERO_CONSULTA",
-      "La diferencia entre grupos necesita una pregunta que defina los grupos ('cruce') y una medida de porcentajes (frecuencia, múltiple o cruce).",
+      "La diferencia entre grupos necesita una pregunta que defina los grupos y una medida de porcentajes (frecuencia, múltiple o cruce).",
       ctx, campo = "brecha", medida = consulta$medida)
   }
   if (length(consulta$items %||% list()) || length(consulta$comparar_bases %||% list())) {

@@ -214,6 +214,21 @@
   data
 }
 
+# Código de la lista del formulario al que corresponde el sufijo de una columna
+# indicadora. `reporte_data()` deja el sufijo en minúscula y, además, cambia tildes y
+# signos por "_". Con `limpio = FALSE` sólo se restauran mayúsculas (el nombre sigue
+# siendo válido en SPSS); con `limpio = TRUE` (Gráficos) también lo demás. Si dos
+# códigos de la lista dan el mismo sufijo, no se adivina: queda como vino.
+.analitica_codigo_del_formulario <- function(sufijo, codigos, limpio = FALSE) {
+  codigos <- unique(codigos[!is.na(codigos) & nzchar(codigos) & !grepl("[./]", codigos)])
+  if (!length(codigos) || sufijo %in% codigos) return(sufijo)
+  hit <- codigos[tolower(codigos) == tolower(sufijo)]
+  if (!length(hit) && isTRUE(limpio)) {
+    hit <- codigos[.analitica_clean_dummy_name(paste0("p/", codigos)) == .analitica_clean_dummy_name(paste0("p/", sufijo))]
+  }
+  if (length(hit) == 1L) hit else sufijo
+}
+
 # Restaura el case de las columnas al del `survey` del instrumento. La
 # codificación deja los nombres y dummies en minúscula (`d1_information.1`,
 # `d1_information_recod.2`) mientras el survey usa el case original
@@ -223,7 +238,12 @@
 # `<stem>` y `<stem>.<code>` al case del survey cuando coinciden case-insensitive;
 # no toca duplicados con prefijo de grupo (`d.d1_information`, cuyo stem no
 # matchea ninguna variable del survey) ni pisa una columna ya existente.
-.analitica_restore_survey_case <- function(data, inst) {
+#
+# El código de la opción también se restaura contra la lista del formulario
+# (`.analitica_codigo_del_formulario`): `AYUDA.legal` vuelve a `AYUDA.LEGAL`. Sin eso
+# la opción salía dos veces, una con el código en minúscula y sus casos y otra con
+# su rótulo en 0 %.
+.analitica_restore_survey_case <- function(data, inst, codigo_limpio = FALSE) {
   if (!is.data.frame(data) || !length(names(data))) return(data)
   survey <- (inst %||% list())$survey
   if (is.null(survey) || !("name" %in% names(survey))) return(data)
@@ -234,6 +254,19 @@
   canon_lower <- tolower(canon)
   lookup <- function(x) { idx <- match(tolower(x), canon_lower); if (is.na(idx)) NULL else canon[idx] }
 
+  # Códigos de la lista de cada pregunta múltiple, leídos una vez por pregunta.
+  tipos <- if ("type" %in% names(survey)) as.character(survey$type) else character(0)
+  multiples <- as.character(survey$name)[grepl("^select_multiple(\\s|$)", tipos, perl = TRUE)]
+  leidos <- list()
+  codigos_de <- function(var) {
+    if (!var %in% multiples) return(character(0))
+    if (is.null(leidos[[var]])) {
+      ln <- .analitica_list_name_for_var(inst, var)
+      leidos[[var]] <<- if (nzchar(ln %||% "")) as.character(.choices_desde_instrumento(inst, ln)$name) else character(0)
+    }
+    leidos[[var]]
+  }
+
   cur <- names(data)
   new <- cur
   for (i in seq_along(cur)) {
@@ -243,7 +276,10 @@
     m <- regmatches(col, regexec("^(.+)\\.([^.]+)$", col))[[1]]
     if (length(m) == 3L) {
       hit <- lookup(m[[2]])
-      if (!is.null(hit) && !identical(m[[2]], hit)) proposed <- paste0(hit, ".", m[[3]])
+      if (!is.null(hit)) {
+        propuesta <- paste0(hit, ".", .analitica_codigo_del_formulario(m[[3]], codigos_de(hit), codigo_limpio))
+        if (!identical(col, propuesta)) proposed <- propuesta
+      }
     }
     # columna plana: recasear si matchea (case-insensitive) un nombre del survey.
     if (is.null(proposed)) {

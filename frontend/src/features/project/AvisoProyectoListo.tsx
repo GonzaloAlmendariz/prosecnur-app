@@ -43,6 +43,9 @@ export function AvisoProyectoListo({
     setAviso((actual) => (actual && !lista.some((p) => p.id === actual.id) ? null : actual));
   }, [lista, actualId]);
 
+  // El aviso del sistema de otro proyecto, pulsado con este abierto.
+  useEffect(() => window.prosecnurApi?.avisos?.alEntrar((id) => { if (id !== actualId) onEntrar(id); }), [actualId, onEntrar]);
+
   if (!aviso || typeof document === "undefined") return null;
   return createPortal(
     <div

@@ -490,6 +490,22 @@
   -webkit-line-clamp: 2;
 }
 
+/* La pregunta tiene diferencias entre grupos: un punto en el borde derecho de su fila, junto a la primera línea. */
+.tablas-pregunta:has(> .tablas-pregunta-marca) {
+  position: relative;
+  padding-inline-end: var(--pulso-space-6);
+}
+
+.tablas-pregunta-marca {
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline-end: var(--pulso-space-3);
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--module-accent, var(--pulso-primary));
+}
+
 /* Pedir las siguientes preguntas, al final de la lista cortada. */
 .tablas-preguntas-mas {
   display: flex;

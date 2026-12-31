@@ -6,9 +6,9 @@
 # opciones especiales (SIN INF, en gris) y las cifras que no caben y salen fuera conservan su color legible.
 #
 # G17 («las barras tienen que tener el mismo largo»): toda barra, Sí/No o escala, con o sin box, mide
-# `.std_geom("likert")$ancho_barra`; lo decide `.lam_escala_columnas_box()` en `.lam_bloque_escala`, sin marca aparte.
+# `.std_geom("likert")$ancho_barra`; lo decide `.lam_escala_columnas_box()` en `.lam_escala_medir`, sin marca aparte.
 #
-# Las funciones de aquí son puras; el cableado vive en `.lam_escala_seg`, `.lam_barra_apilada` y `.lam_bloque_escala`
+# Las funciones de aquí son puras; el cableado vive en `.lam_escala_seg`, `.lam_barra_apilada` y `.lam_escala_dibujar_bloque`
 # (lamina_escala.R).
 
 #' ¿Cada categoría de la escala lleva su cifra en blanco? Sólo las propias de una escala Sí/No (G8)

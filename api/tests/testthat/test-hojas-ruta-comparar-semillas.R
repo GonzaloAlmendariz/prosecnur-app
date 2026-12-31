@@ -11,7 +11,9 @@ cs_cfg <- function(...) {
 cs_puntos <- data.frame(id_manzana = character(0), lon = numeric(0), lat = numeric(0), nse_nivel = character(0))
 
 test_that("compara la semilla actual con otras, con las mismas métricas para todas", {
-  r <- hojas_ruta_comparar_semillas(cs_cfg(), c(11111, 22222), puntos = cs_puntos)
+  # Con 20 viviendas como mínimo; con 1, más del 5 % del marco de Ancón no tiene NSE y no se compara.
+  cfg <- cs_cfg(marco_elegible = list(minimo_viviendas = 20))
+  r <- hojas_ruta_comparar_semillas(cfg, c(11111, 22222), puntos = cs_puntos)
   expect_true(r$ok)
   expect_identical(vapply(r$semillas, `[[`, integer(1), "semilla"), c(2017L, 11111L, 22222L))
   expect_true(r$semillas[[1]]$actual)
@@ -19,10 +21,17 @@ test_that("compara la semilla actual con otras, con las mismas métricas para to
     expect_identical(f$titulares, 10L)
     expect_true(f$por_revisar >= 0L && f$por_revisar <= f$titulares)
     expect_true(f$nse_distancia >= 0 && f$nse_distancia <= 1)
+    expect_true(f$nse_fuera %in% 0:5)
   }
   # Semillas distintas sortean manzanas distintas (al menos la mediana o el conteo cambia en algo).
   expect_false(identical(r$semillas[[1]]$mediana_viviendas, r$semillas[[2]]$mediana_viviendas) &&
                identical(r$semillas[[1]]$mediana_viviendas, r$semillas[[3]]$mediana_viviendas))
+})
+
+test_that("si falta el NSE de más del 5 % del marco, no se da una distancia", {
+  r <- hojas_ruta_comparar_semillas(cs_cfg(), integer(0), puntos = cs_puntos)
+  expect_true(is.na(r$semillas[[1]]$nse_distancia))
+  expect_true(is.na(r$semillas[[1]]$nse_fuera))
 })
 
 test_that("la semilla actual da lo mismo que el sorteo real y comparar no cambia la semilla global", {

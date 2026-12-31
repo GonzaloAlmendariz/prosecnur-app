@@ -33,6 +33,7 @@ import { useGeneracion } from "../../components/entregables/useGeneracion";
 import { GlidingTabList } from "../../components/GlidingTabList";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { Inbox } from "../../vendor/lucide-react";
+import * as formatoFecha from "../../lib/formatoFecha";
 
 type CanonicalOption = {
   fileId: string;
@@ -1072,7 +1073,7 @@ export function IntegratedInstrumentsWizard({ canonicalOptions, plannedInputCoun
                     >
                       <span>
                         <strong>{title}</strong>
-                        <small>{item.id}{item.date_modified ? `, ${item.date_modified.slice(0, 10)}` : ""}</small>
+                        <small>{item.id}{item.date_modified ? `, ${formatoFecha.fechaCorta(item.date_modified)}` : ""}</small>
                       </span>
                       <em>{isGuide ? "Guía" : selected ? "Seleccionada" : "Seleccionar"}</em>
                     </button>

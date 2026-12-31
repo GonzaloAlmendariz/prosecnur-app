@@ -1401,7 +1401,7 @@
     )
   }
   if (!file.exists(out_tmp) || file.info(out_tmp)$size <= 0L) {
-    stop("pyreadstat no produjo un SAV valido.", call. = FALSE)
+    stop("pyreadstat no produjo un SAV válido.", call. = FALSE)
   }
   ok <- file.copy(out_tmp, path_sav, overwrite = TRUE)
   if (!isTRUE(ok) || !file.exists(path_sav) || file.info(path_sav)$size <= 0L) {
@@ -1640,15 +1640,17 @@
   # Lo que hay que avisar queda en attr(, "sav_avisos"), en frases.
   df2 <- .sav_adjuntar_avisos(df2, .sav_recoger_avisos(avisos, df2))
 
-  # 6) Escribir. pyreadstat permite pasar variable_measure de manera
-  # explícita; haven/readstat no siempre embebe ese metadata de forma
-  # recuperable por SPSS/pyreadstat.
+  # 6) Escribir. haven no guarda la medida: se pone después.
   writer <- Sys.getenv("PROSECNUR_SAV_WRITER", unset = "pyreadstat")
   if (identical(tolower(writer), "pyreadstat") && .bases_pyreadstat_available()) {
     .bases_write_sav_pyreadstat(df2, path_sav)
   } else {
     haven::write_sav(data = df2, path = path_sav, compress = TRUE)
   }
+
+  # La medida va dentro del archivo con cualquiera de los dos escritores (helpers_bases_sav_medidas.R). Si no quedó, quien
+  # exporta incluye el respaldo.
+  attr(df2, "sav_medidas_ok") <- .sav_fijar_medidas(path_sav, df2)
 
   if (!is.null(path_sps)) .bases_generar_sps(df2, path_sps)
 

@@ -234,6 +234,46 @@
   background: var(--pulso-warn-bg, var(--pulso-surface-2));
 }
 
+.pulso-diagnostics-popover-grupo {
+  padding: 10px 14px 4px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+}
+
+/* Corrección de un clic, alineada con el texto del aviso. */
+.pulso-diagnostics-popover-arreglos { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px 8px 38px; }
+.pulso-diagnostics-popover-arreglos button {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pulso-diagnostics-popover-arreglos button:hover { background: var(--pulso-surface-2); }
+
+.pulso-diagnostics-popover-notas { display: block; }
+.pulso-diagnostics-popover-notas summary { display: flex; align-items: flex-start; gap: 13px; padding-left: 3px; cursor: pointer; list-style: none; }
+.pulso-diagnostics-popover-notas summary svg { flex: none; margin-top: 3px; color: var(--pulso-info-fg); }
+.pulso-diagnostics-popover-notas strong { display: block; font-size: var(--pulso-type-body-size); }
+.pulso-diagnostics-popover-notas small { display: block; font-size: var(--pulso-type-caption-size); line-height: 1.45; color: var(--pulso-text-soft); }
+.pulso-diagnostics-popover-notas ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0 0 0 30px; list-style: none; }
+.pulso-diagnostics-popover-notas ul button {
+  padding: 3px 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text);
+  cursor: pointer;
+}
+
 .pulso-diagnostics-popover-action {
   margin-top: 8px;
   min-height: 26px;

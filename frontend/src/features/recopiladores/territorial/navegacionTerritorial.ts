@@ -77,6 +77,19 @@ export function pestanasDeLaSeccion(seccion: SeccionTerritorial, envio: TipoDeEn
     .map((t) => ({ ...t, label: (envio && t.labelsPorVariante?.[envio]) || t.label }));
 }
 
+export type EntradaDelRail = { key: string; label: string; icon: ProsecnurNavigationLeafMeta["icon"]; pestanas: readonly string[] };
+
+/** Las entradas del rail: una por pestaña, y una sola para las que comparten entrada. */
+export function entradasDelRail(tabs: readonly ProsecnurNavigationLeafMeta[]): EntradaDelRail[] {
+  const salida: EntradaDelRail[] = [];
+  for (const t of tabs) {
+    const grupo = t.entradaDelRail ? salida.find((e) => e.key === t.entradaDelRail?.id) : undefined;
+    if (grupo) { grupo.pestanas = [...grupo.pestanas, t.id]; continue; }
+    salida.push({ key: t.entradaDelRail?.id ?? t.id, label: t.entradaDelRail?.label ?? t.label, icon: t.icon, pestanas: [t.id] });
+  }
+  return salida;
+}
+
 /**
  * Pestañas de una variante que, en la otra, tienen su equivalente en otra pestaña (o sección).
  * Lo que no figura cae en la primera pestaña de su sección en ese envío.
@@ -90,8 +103,6 @@ const EQUIVALENTE: Readonly<Record<TipoDeEnvio, Readonly<Record<string, DestinoT
     "preparacion/zona": CONTEO,
     "preparacion/ruteo": CONTEO,
     "preparacion/consolidados": CONTEO,
-    // Lo que campo imprime en cuotas es la hoja de conteo: su paquete está en Revisión.
-    "salida/paquetes": { seccion: "revision", pestana: "hojas" },
     // Por cuotas no hay reemplazos puntuales: el encuestador completa la cuota de su zona.
     "seguimiento/reemplazos": { seccion: "salida", pestana: "plan" },
   },

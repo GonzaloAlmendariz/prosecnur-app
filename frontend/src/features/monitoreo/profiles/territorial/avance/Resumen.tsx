@@ -1,5 +1,6 @@
 import { memo, useMemo, type CSSProperties } from "react";
 import { Info, Target } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
@@ -59,7 +60,7 @@ function ResumenImpl({ reports }: { reports: MonitoreoTerritorialDashboard | nul
       data-qa-geometry-contract="intrinsic"
     >
       <div className="mon-res-izquierda" data-qa-geometry-member="izquierda" data-qa-geometry-group="territorial-resumen-izquierda" data-qa-geometry-contract="intrinsic">
-        <CifraConBase modelo={modelo} cuotas={cuotas} filtroDeEdad={filtroDeEdad} onFaltante={() => escribirFoco(null, { seccion: "avance", pestana: "faltante", panel: null })} />
+        <CifraConBase modelo={modelo} cuotas={cuotas} filtroDeEdad={filtroDeEdad} onFaltante={() => escribirFoco(null, { seccion: "avance", pestana: "faltante", panel: null })} onReglas={() => escribirFoco(null, { seccion: "insumos", pestana: "mapeo", panel: null })} />
         <Embudo modelo={modelo} />
         <Motivos modelo={modelo} onSenales={() => escribirFoco(null, { seccion: "control", pestana: "senales", panel: null })} />
       </div>
@@ -85,7 +86,7 @@ function AvisoDeCuotas({ cuotas, superaLaMeta, faltan, onFaltante }: { cuotas: A
       <span>
         {falta ? <b>Faltan {fmt(falta)} entrevistas en {fmt(celdas - sinVariable)} {marginal ? (celdas - sinVariable === 1 ? "meta" : "metas") : celdas - sinVariable === 1 ? "celda" : "celdas"}</b> : null}
         {falta && superaLaMeta ? " aunque el total supera la meta" : ""}
-        {sinVariable ? <>{falta ? "; " : ""}<b>{fmt(sinVariable)} {sinVariable === 1 ? "celda" : "celdas"} sin variable</b> en la base</> : null}
+        {sinVariable ? <>{falta ? ", " : ""}<b>{fmt(sinVariable)} {sinVariable === 1 ? "celda" : "celdas"} sin variable</b> en la base</> : null}
       </span>
       <span>Ver Faltante</span>
     </button>
@@ -131,7 +132,7 @@ function FiltroDeEdad({ filtro }: { filtro: FueraDelFiltroDeEdad }) {
   );
 }
 
-function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: ModeloResumen; cuotas: AvancePorZona | null; filtroDeEdad: FueraDelFiltroDeEdad | null; onFaltante: () => void }) {
+function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante, onReglas }: { modelo: ModeloResumen; cuotas: AvancePorZona | null; filtroDeEdad: FueraDelFiltroDeEdad | null; onFaltante: () => void; onReglas: () => void }) {
   const radio = 34;
   const circunferencia = 2 * Math.PI * radio;
   // M1: el porcentaje del anillo cuenta con la misma curva con que el anillo se llena. Se escribe con el mismo
@@ -159,9 +160,17 @@ function CifraConBase({ modelo, cuotas, filtroDeEdad, onFaltante }: { modelo: Mo
       </svg>
       <div className="mon-res-cifra-texto">
         <p className="mon-res-cifra-numero"><CifraQueCuenta as="b" clave="territorial:resumen:cuentan" valor={modelo.cuentan} formato={fmt} /> / {fmt(modelo.meta)}</p>
-        <p className="mon-res-base" title={modelo.cabecera?.base || "Casos que cuentan para la meta, sobre la meta de la fase"}>Cuentan para la meta</p>
+        {modelo.cabecera?.base
+          ? <p className="mon-res-base" title={modelo.cabecera.base}>Cuentan para la meta</p>
+          : <p className="mon-res-base"><Termino>Efectivas</Termino></p>}
         {modelo.cabecera ? (
           <>
+            {modelo.cabecera.sinCelda ? (
+              <p className="mon-res-base">
+                Sin celda asignada: <CifraQueCuenta as="b" clave="territorial:resumen:sin-celda" valor={modelo.cabecera.sinCelda} formato={fmt} />{" "}
+                <button type="button" className="mon-res-enlace" onClick={onReglas}>Asignar en Insumos › Reglas</button>
+              </p>
+            ) : null}
             {modelo.cabecera.sinCuota ? <p className="mon-res-base">Sin cuota: <CifraQueCuenta as="b" clave="territorial:resumen:sin-cuota" valor={modelo.cabecera.sinCuota} formato={fmt} /></p> : null}
             {modelo.cabecera.faltan === 0
               ? <EstadoChip label="Cuotas completas" tone="success" />
@@ -344,14 +353,14 @@ function Distritos({ modelo, cuotas, filtroDeEdad }: { modelo: ModeloResumen; cu
               <th scope="col">Distrito</th>
               <th scope="col">Cuentan / meta</th>
               <th scope="col" className="is-num">Avance</th>
-              <th scope="col" className="is-num">En observación</th>
+              <th scope="col" className="is-num"><Termino>En observación</Termino></th>
               <th scope="col" className="is-num">No cuentan</th>
               {cuotas ? (
                 <>
                   <th scope="col" className="is-num">{cuotas.zonas.some((z) => z.marginales.length > 0) ? "Metas" : "Celdas"}</th>
                   <th scope="col" title={`Efectivas por día, del ${modelo.ritmo[0]?.rotulo ?? ""} al ${modelo.ritmo.at(-1)?.rotulo ?? ""}`}>Por día</th>
                 </>
-              ) : <th scope="col">UMP</th>}
+              ) : <th scope="col"><Termino>UMP</Termino></th>}
             </tr>
           </thead>
           <tbody>

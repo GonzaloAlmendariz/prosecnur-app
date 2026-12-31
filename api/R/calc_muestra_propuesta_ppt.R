@@ -266,7 +266,7 @@ calc_muestra_propuesta_tablas <- function(propuesta) {
   data.frame(
     Etapa = c("Selección", "Cuotas de control", "Seguimiento", "Excedente"),
     Procedimiento = c(
-      "Se invita a toda la base de cada público con un enlace personal; no hay sorteo previo.",
+      "Se invita a toda la base de cada público con un enlace personal; no hay selección previa.",
       if (piso > 0L) sprintf("La meta de cada público se reparte entre sus segmentos en proporción a su tamaño. Un segmento que queda por debajo de %d encuestas sube a %d (o a todas sus personas si son menos), y esas encuestas se suman a la meta del público.", piso, piso)
       else "La meta de cada público se reparte entre sus segmentos en proporción a su tamaño.",
       "Avance semanal por público y segmento; los recordatorios se dejan de enviar al segmento que cumple su meta.",

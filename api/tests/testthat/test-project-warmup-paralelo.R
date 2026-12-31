@@ -90,6 +90,7 @@
 test_that("iniciar reparte DOS workers que comparten el mismo RDS de sesion", {
   sid <- .pwp_session_territorial()
   on.exit(session_delete(sid), add = TRUE)
+  session_set(sid, "hojas_ruta_runs", list(pilot = list(config = list())))
   session_path <- tempfile(fileext = ".rds")
   saveRDS(list(id = sid), session_path)
 

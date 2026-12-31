@@ -46,6 +46,7 @@ import { estadoDeAplicacion } from "./estadoDeAplicacion";
 import { agendamiento } from "./agendamiento";
 import { historiaDeCadena } from "./historiaDeCadena";
 import { esMuestraAgendada } from "./muestraAgendada";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * La banda de KPIs del perfil de cursos-horario, **una por sección**.
@@ -201,11 +202,7 @@ export function fmtCuenta(value: unknown, fallback = "0") {
  */
 function fecha(iso: unknown) {
   const texto = typeof iso === "string" ? iso.trim() : "";
-  if (!texto) return "";
-  const soloDia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
-  if (soloDia) return `${Number(soloDia[3])}/${Number(soloDia[2])}/${soloDia[1]}`;
-  const d = new Date(texto);
-  return Number.isNaN(d.getTime()) ? texto.slice(0, 10) : d.toLocaleDateString("es-PE");
+  return formatoFecha.fechaCorta(texto) || texto.slice(0, 10);
 }
 
 /**
@@ -230,10 +227,7 @@ function fecha(iso: unknown) {
  */
 function fechaDeCorrida(runId: unknown): string {
   const m = /_(\d{4})(\d{2})(\d{2})\d{6}_/.exec(typeof runId === "string" ? runId : "");
-  if (!m) return "";
-  const fecha = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  if (Number.isNaN(fecha.getTime())) return "";
-  return fecha.toLocaleDateString("es-PE", { day: "numeric", month: "long" });
+  return m ? formatoFecha.fechaCorta(`${m[1]}-${m[2]}-${m[3]}`) : "";
 }
 
 /** El plan importado: la tarjeta que abre casi todas las secciones. */
@@ -337,7 +331,7 @@ function registroKpi(dashboard: MonitoreoAulasDashboard | null, facultadEnFoco =
       icono: ClipboardCheck,
       value: "S/D",
       pista: "el reparto por facultad no llegó con los datos",
-      detalle: "Cuenta el curso-horario que alguien registró en esta app, el que su parte declara aplicado y el que ya recibe respuestas por la plataforma. Con una facultad en el selector hace falta el reparto que calcula el motor sobre el plan entero, y este payload no lo trae.",
+      detalle: "Cuenta el curso-horario que alguien registró en esta app, el que su parte declara aplicado y el que ya recibe respuestas por la plataforma. Con una facultad en el selector hace falta el reparto que calcula el motor sobre el plan entero, y esta lectura no lo trae.",
     };
   }
   return {

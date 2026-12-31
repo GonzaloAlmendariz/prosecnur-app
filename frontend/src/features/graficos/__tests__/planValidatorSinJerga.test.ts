@@ -190,7 +190,7 @@ describe("errores de exportación humanizados: sin jerga", () => {
     "La slide 'p_slide_objetivo_icono' requiere un icono",
     "'icono' debe ser un ppt_element",
     "cannot open file 'x.png'",
-    "La lámina «Objetivo con ícono» requiere un ícono. Elige un PNG en Configuración global > Íconos.",
+    "La lámina «Objetivo con ícono» requiere un ícono. Elige un PNG en Gráficos, Formato, Íconos propios.",
     "! in callr subprocess. Caused by error: ! Base 'estudiantes': modo='var_cruce': cuando `vars` es lista, debe ser una lista nombrada.",
     "! in callr subprocess. Caused by error: ! objeto `foo_bar` inesperado en p_slide_x(slide_ab12cd34ef56)",
   ];
@@ -248,7 +248,7 @@ describe("errores de exportación: casos reescritos", () => {
   });
 
   test("ícono requerido: reconoce el texto actual del backend y el viejo", () => {
-    const nuevo = humanizeGraficosExportError("La lámina «Objetivo» requiere un ícono. Elige un PNG en Configuración global > Íconos.", conGrupos);
+    const nuevo = humanizeGraficosExportError("La lámina «Objetivo» requiere un ícono. Elige un PNG en Gráficos, Formato, Íconos propios.", conGrupos);
     expect(nuevo.message).toBe('Una lámina "Objetivo" necesita un ícono.');
     const viejo = humanizeGraficosExportError("La slide 'p_slide_objetivo_icono' requiere un icono", conGrupos);
     expect(viejo.message).toBe('Una lámina "Objetivo" necesita un ícono.');

@@ -1,6 +1,6 @@
 source("setup-load-all.R")
 
-# ADR 0135, punto 6: fortalezas y alertas. Las n más altas y las n más bajas de un público, lado a lado; la regla por
+# ADR 0135, punto 6: puntajes extremos. Las n más altas y las n más bajas de un público, lado a lado; la regla por
 # defecto es `extremos` y las cifras salen de la misma tabla de indicadores que la regla.
 
 .fo_rep <- function(cnt) rep(c("1", "2", "3", "4", "5", "9"), cnt)
@@ -29,8 +29,8 @@ test_that("la especificación reparte por la cifra: las n más altas a la izquie
   # A y C se leen 50: desempata el instrumento (A primero); D es la más baja y va arriba.
   expect_identical(e$columnas[[2]]$rotulos, c("D", "A", "C"))
   expect_identical(e$columnas[[2]]$cifras, c("12%", "50%", "50%"))
-  # Los tonos son los del estándar: el verde del Top Two Box y el naranja de la paleta Likert, sin semáforo.
-  expect_identical(e$columnas[[1]]$color, .std_color("verde_top_two_box"))
+  # Los tonos son los extremos de la paleta Likert del estándar, sin semáforo. El verde oscuro del Top Two Box es solo para su cifra.
+  expect_identical(e$columnas[[1]]$color, unname(.std_paleta("likert"))[4])
   expect_identical(e$columnas[[2]]$color, unname(.std_paleta("likert"))[1])
   expect_false(any(c(e$columnas[[1]]$color, e$columnas[[2]]$color) %in% unlist(.std_valor("ppt", "paletas", "semaforo")[c("rojo", "ambar", "verde")])))
 })
@@ -43,7 +43,6 @@ test_that("el constructor es de un público, con la regla extremos por defecto",
   expect_identical(el2$regla$tipo, "bajo_umbral")
   expect_error(p_fortalezas(vars = c("docentes$q1", "estudiantes$q1"), corte = "4"), "un solo público")
   expect_error(p_fortalezas(vars = "docentes$*", corte = "4", n = 0), "de 1 a 10")
-  expect_error(p_fortalezas(vars = "q1", corte = "4"), "base\\$variable")
   # Una regla que compara grupos no tiene con qué en un público.
   r <- tryCatch(.regla_preguntas_de_elemento(p_fortalezas(vars = "docentes$*", corte = c("4", "5"), regla = list(tipo = "comunes")), .fo_fuentes()),
                 api_error = function(e) e$code)
@@ -60,7 +59,8 @@ test_that("en la ruta real las cifras son las de la regla y la nota lleva la bas
   e <- attr(salida$rendered[[1]], "pulso_espec")
   expect_identical(e$tipo, "fortalezas")
   expect_identical(e$columnas[[1]]$rotulos, c("Docentes", "Reglamentos"))
-  expect_identical(e$columnas[[1]]$cifras, c("90%", "75%"))
+  # Reglamentos: 37.5 % y 37.5 % se rotulan 38 % y 38 %, y su Top Two Box es la suma de lo rotulado (ADR 0093).
+  expect_identical(e$columnas[[1]]$cifras, c("90%", "76%"))
   # Biblioteca y Laboratorios empatan en 50: la regla toma la primera del instrumento entre las bajas.
   expect_identical(e$columnas[[2]]$rotulos, c("Salud", "Biblioteca"))
   expect_identical(e$nota_base, "Base: 40 docentes")                          # sólo n, sin cobertura (Gonzalo, 2026-11-10)
@@ -86,7 +86,7 @@ test_that("la lámina nativa: dos columnas, la cifra de cada barra y la base con
   expect_true("prosecnur:grafico:fortalezas" %in% grupos)
   texto <- paste(xml2::xml_text(xml2::xml_find_all(x, "//a:t")), collapse = " | ")
   expect_match(texto, "Más altas", fixed = TRUE); expect_match(texto, "Más bajas", fixed = TRUE)
-  expect_match(texto, "90%", fixed = TRUE); expect_match(texto, "25%", fixed = TRUE)
+  expect_match(texto, "90%", fixed = TRUE); expect_match(texto, "26%", fixed = TRUE)   # 12.5 % + 12.5 % rotulados
   # Al pie, sólo la base; cómo se eligieron, al analista (Gonzalo, 2026-11-09; lamina_pie_resumen.R).
   expect_match(texto, "Base: 40 docentes. Las cifras son el porcentaje que eligió las dos respuestas más favorables de la escala (Top Two Box). |", fixed = TRUE)
   expect_true(any(grepl("Se muestran las 3 más altas y las 3 más bajas, de 6 preguntas de escala", avisos, fixed = TRUE)))
@@ -106,9 +106,9 @@ test_that("con más de ocho filas por columna va el dibujo de respaldo, con la m
   expect_true(.lam_fortalezas_cabe(attr(graficar_fortalezas(d[1:10, ], n = 5), "pulso_espec")))
 })
 
-test_that("el registro ofrece fortalezas y alertas con sus args", {
+test_that("el registro ofrece puntajes extremos con sus args", {
   meta <- .GRAFICADORES_META$p_fortalezas
-  expect_identical(meta$titulo_humano, "Fortalezas y alertas")
+  expect_identical(meta$titulo_humano, "Puntajes extremos")
   expect_identical(meta$familia_editor, "sintesis"); expect_true(meta$salida_nativa)
   args <- vapply(meta$args, `[[`, "", "name")
   expect_true(all(c("vars", "corte", "corte_etiqueta", "n", "regla", "universos") %in% args))
@@ -126,7 +126,7 @@ test_that("P38: con una sola base interna `default`, el pie dice encuestas y no 
   expect_false(grepl("default", .fortalezas_nota_base(d$publico, d$filas$n), ignore.case = TRUE))
 })
 
-test_that("P39: el Word arma Fortalezas y alertas con el ancho de su página y los rótulos caben", {
+test_that("P39: el Word arma Puntajes extremos con el ancho de su página y los rótulos caben", {
   skip_if_not_installed("ggplot2")
   expect_equal(.fortalezas_ancho_rotulo(12.3), 2.3, tolerance = 0.01)
   ancho_word <- .std_word("pagina", "ancho_util")

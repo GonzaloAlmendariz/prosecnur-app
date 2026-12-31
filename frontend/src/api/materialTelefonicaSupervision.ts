@@ -6,6 +6,7 @@
 //                                422 E_COLLECTION_TELEFONICA_SUPERVISION_INVALIDA si un corte está al revés o se
 //                                cruza; 409 _STALE con revisión vieja y _CORTE_EN_USO si cambia uno con selección
 //   GET  casos?id=&corte=        los casos que Monitoreo eligió para el corte, con su motivo
+//   POST seleccion {id, corte, llaves, supervisar}  qué sospechosos entran en la base; devuelve los casos
 //   POST excel {id, corte}       la base del supervisor del corte en Excel
 //   POST sheets {id, corte, enlace?}  la pestaña del corte en el Sheets de supervisión
 //   POST sheets/drive {id, corte}     la misma base, creada en la carpeta del estudio en Drive (etapa 7)
@@ -88,13 +89,15 @@ export type CasoDeSupervision = {
   fecha: string;
   motivo: MotivoDeSupervision | null;
   detalle: string;
+  /** `false`: un sospechoso que se dejó fuera de la base del supervisor. */
+  supervisar: boolean;
 };
 
 export type CasosDelCorte = { casos: CasoDeSupervision[]; causa: string | null };
 
-export const SIN_RUTA_DE_SUPERVISION = "Esta versión del backend todavía no guarda los cortes de supervisión.";
-export const SIN_RESPUESTA_DEL_BACKEND = "El backend no respondió; los cortes se leen al volver a conectarse.";
-export const SIN_RUTA_DE_CASOS = "Esta versión del backend todavía no publica los casos elegidos por corte.";
+export const SIN_RUTA_DE_SUPERVISION = "Esta versión del motor todavía no guarda los cortes de supervisión.";
+export const SIN_RESPUESTA_DEL_BACKEND = "El motor no respondió; los cortes se leen al volver a conectarse.";
+export const SIN_RUTA_DE_CASOS = "Esta versión del motor todavía no publica los casos elegidos por corte.";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -199,6 +202,7 @@ export function normalizarCasosDelCorte(r: unknown): CasosDelCorte {
       fecha: texto(c.fecha),
       motivo: motivoDesde(c.motivo),
       detalle: texto(c.detalle),
+      supervisar: c.supervisar !== false,
     })).filter((c) => c.llave),
     causa: null,
   };
@@ -278,6 +282,15 @@ export async function apiTelefonicaSupervisionCasos(campaignId: string, corteId:
   return normalizarCasosDelCorte(crudo);
 }
 
+/** Deja dentro o fuera de la base a los sospechosos pedidos; el resto de la selección no se toca. */
+export async function apiTelefonicaSupervisionElegir(campaignId: string, corteId: string, llaves: readonly string[], supervisar: boolean): Promise<CasosDelCorte> {
+  return normalizarCasosDelCorte(await handle<unknown>(await apiFetch(`${RUTA}/seleccion`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ id: campaignId, corte: corteId, llaves, supervisar }),
+  })));
+}
+
 /** La base del supervisor de un corte, con su nombre y el meta del entregable (ADR 0133). */
 export type BaseDelCorte = { file_id: string; filename: string; casos: number } & CamposDeEntregable;
 
@@ -289,7 +302,7 @@ export async function apiTelefonicaSupervisionExcel(campaignId: string, corteId:
   }));
   const o = registro(r);
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió la base del supervisor.");
+  if (!file_id) throw new Error("El motor no devolvió la base del supervisor.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), casos: enteroONulo(o.casos) ?? 0 };
 }
 

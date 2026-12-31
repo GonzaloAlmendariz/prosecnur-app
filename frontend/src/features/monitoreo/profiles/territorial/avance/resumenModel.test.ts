@@ -18,9 +18,9 @@ describe("Avance › Resumen", () => {
   });
 
   it("el ritmo ordena los días y marca el cruce de la meta", () => {
-    expect(modelo.ritmo.map((dia) => [dia.rotulo, dia.acumulado])).toEqual([["13/06", 14], ["14/06", 26], ["16/06", 37]]);
-    expect(modelo.metaAlcanzada).toEqual({ fecha: "16/06", acumulado: 37, excedente: 1 });
-    expect([modelo.primerRegistro, modelo.ultimoRegistro, modelo.diasConCampo]).toEqual(["13/06", "16/06", 3]);
+    expect(modelo.ritmo.map((dia) => [dia.rotulo, dia.acumulado])).toEqual([["13 jun", 14], ["14 jun", 26], ["16 jun", 37]]);
+    expect(modelo.metaAlcanzada).toEqual({ fecha: "16 jun", acumulado: 37, excedente: 1 });
+    expect([modelo.primerRegistro, modelo.ultimoRegistro, modelo.diasConCampo]).toEqual(["13 jun", "16 jun", 3]);
   });
 
   // M14 del checklist de zonas (2026-11-15): cada caso contaba en todos sus motivos y el título decía "(N casos)"

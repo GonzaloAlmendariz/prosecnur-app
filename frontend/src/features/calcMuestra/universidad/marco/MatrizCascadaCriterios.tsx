@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import type { CalcMuestraCriteriosCascada } from "../../../../api/calcMuestraCriteriosI18b";
 import { fmtInt } from "../../sharedCore";
 import {
@@ -218,7 +219,7 @@ export function MatrizCascadaCriterios({
             </tr>
             <tr>
               <th scope="col">Facultad</th>
-              <th scope="col">Universo</th>
+              <th scope="col"><Termino>Universo</Termino></th>
               {matriz.criterios.map((c) => (
                 <th scope="col" key={c.id} data-operativo={c.operativo || undefined}>
                   {c.label}

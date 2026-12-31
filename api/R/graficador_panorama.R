@@ -21,6 +21,24 @@
   ((r * 0.6180339887) %% 1) - 0.5
 }
 
+.PANORAMA_MEDIANA <- 0.018   # ancho de la línea de la mediana (in); el marcador más chico mide 0.09
+
+#' Mediana y puntos de una fila: la línea es fina, va delante y sus dos extremos asoman sobre los puntos
+#'
+#' Con la mitad del ancho de antes, el punto que cae sobre ella se reconoce a los dos lados; detrás de los puntos, la
+#' línea desaparecía cuando muchos tenían el mismo valor (un público de seis personas). En una fila baja los puntos se
+#' juntan en vertical lo necesario para que la línea asome arriba y abajo.
+#' @param dy Desplazamientos de la fila. @param x Posición de sus puntos (in). @param xm Posición de la mediana (in).
+#' @param h Alto de la fila (in). @param marca Lado del marcador (in).
+#' @return `list(dy, media)`: distancia de cada punto al centro de la fila y mitad del alto de la línea (in).
+#' @keywords internal
+.panorama_fila <- function(dy, x, xm, h, marca) {
+  media <- 0.44 * h; tope <- max(0.12 * h, media - marca / 2 - 0.04)
+  sobre <- if (is.finite(xm)) abs(dy[abs(x - xm) < marca * 0.75]) else numeric(0)
+  f <- min(0.62, if (length(sobre) && max(sobre) > 0) tope / (max(sobre) * h))
+  list(dy = dy * f * h, media = media)
+}
+
 #' Opción encendida salvo `FALSE` explícito (un espec viejo sin el campo dibuja como siempre)
 #' @keywords internal
 .panorama_bool <- function(x) !identical(as.logical(x)[1], FALSE)
@@ -101,7 +119,7 @@ graficar_panorama <- function(
   k <- length(espec$publicos)
   puntos <- do.call(rbind, lapply(seq_len(k), function(i) {
     if (!length(espec$valores[[i]])) return(NULL)
-    data.frame(publico = espec$publicos[i], x = espec$valores[[i]], y = (k - i + 1) + espec$desplazamientos[[i]] * 0.62,
+    data.frame(publico = espec$publicos[i], x = espec$valores[[i]], y = (k - i + 1) + espec$desplazamientos[[i]] * 0.55,
                stringsAsFactors = FALSE)
   }))
   puntos$publico <- factor(puntos$publico, levels = espec$publicos)
@@ -115,8 +133,8 @@ graficar_panorama <- function(
   }
   p <- p +
     ggplot2::geom_point(ggplot2::aes(colour = .data$publico, shape = .data$publico), size = 2.4, show.legend = FALSE) +
-    ggplot2::geom_segment(data = med, ggplot2::aes(x = .data$x, xend = .data$x, y = .data$y - 0.38, yend = .data$y + 0.38),
-                          colour = .std_color("azul"), linewidth = 1.1) +
+    ggplot2::geom_segment(data = med, ggplot2::aes(x = .data$x, xend = .data$x, y = .data$y - 0.44, yend = .data$y + 0.44),
+                          colour = .std_color("azul"), linewidth = 0.7) +
     ggplot2::scale_colour_manual(values = stats::setNames(espec$colores, espec$publicos)) +
     ggplot2::scale_shape_manual(values = stats::setNames(unname(formas_gg), espec$publicos)) +
     ggplot2::scale_x_continuous(limits = c(eje[["lo"]], eje[["hi"]]), breaks = seq(eje[["lo"]], eje[["hi"]], by = eje[["paso"]]),

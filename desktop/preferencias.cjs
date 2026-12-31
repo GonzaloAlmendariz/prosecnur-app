@@ -25,15 +25,20 @@ function normalizarTamano(valor) {
   );
 }
 
+const PREDETERMINADAS = Object.freeze({ tamanoInterfaz: 1, avisosDelSistema: true });
+
 function crearPreferencias(directorio) {
   const archivo = path.join(directorio, "preferencias.json");
 
   function leer() {
     try {
       const crudo = JSON.parse(fs.readFileSync(archivo, "utf8"));
-      return { tamanoInterfaz: normalizarTamano(crudo && crudo.tamanoInterfaz) };
+      return {
+        tamanoInterfaz: normalizarTamano(crudo && crudo.tamanoInterfaz),
+        avisosDelSistema: !crudo || crudo.avisosDelSistema !== false,
+      };
     } catch (_) {
-      return { tamanoInterfaz: 1 };
+      return { ...PREDETERMINADAS };
     }
   }
 
@@ -42,6 +47,7 @@ function crearPreferencias(directorio) {
     if (Object.prototype.hasOwnProperty.call(cambios, "tamanoInterfaz")) {
       siguiente.tamanoInterfaz = normalizarTamano(cambios.tamanoInterfaz);
     }
+    if (typeof cambios.avisosDelSistema === "boolean") siguiente.avisosDelSistema = cambios.avisosDelSistema;
     fs.mkdirSync(directorio, { recursive: true });
     fs.writeFileSync(archivo, JSON.stringify(siguiente, null, 2));
     return siguiente;

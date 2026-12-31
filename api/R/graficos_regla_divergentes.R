@@ -92,7 +92,7 @@
   list(excluir = .reporte_plan_excluir_cascada(base_preset, el$overrides %||% list(), el),
        declaradas = .escala_arm_excluir_declaradas(base_preset, el),
        n_negativas = args$n_negativas, incluir_neutro = args$incluir_neutro %||% TRUE,
-       direccion = args$direccion_escala %||% "negativo_positivo", decimales = dec)
+       direccion = args$direccion_escala, decimales = dec)
 }
 
 #' La tabla de la lámina para unas preguntas: `.ola4_tabla_escala` y su especificación `divergentes/1`

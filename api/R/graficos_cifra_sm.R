@@ -1,8 +1,10 @@
 # graficos_cifra_sm.R — la cifra destacada de una select_multiple (G2, CCSS Perfil 2026-II).
 #
 # La madre de una SM no existe en la data, sólo sus dummies `<var>.<código>`, y `.cifra_desde_datos` pedía una columna
-# única. Aquí la SM se convierte en esa columna: para «porcentaje», la dummy de la categoría (1 marcó, 0 respondió sin
-# marcarla, NA no respondió la pregunta); para «n», si respondió. La base son los casos con alguna dummy respondida.
+# única. Aquí la SM se convierte en esa columna: para «porcentaje», la dummy de la categoría (1 la marcó, 0 marcó otras, NA
+# no marcó ninguna); para «n», si marcó alguna. La base son los casos que marcaron al menos una opción, la misma de sus
+# barras y de la tabla de frecuencias (`freq_table_spss`): con otra base, la cifra y las barras de una misma pregunta daban
+# porcentajes distintos.
 
 #' La SM `var` como una columna que `.cifra_desde_datos` sabe leer, o `NULL` si `var` no es una SM de la base
 #' @return `list(data, var, categoria)` con la columna nueva en `data`.
@@ -14,7 +16,7 @@
     .plan_spec_abort(sprintf("«%s» es de opción múltiple: no tiene %s. Pide el porcentaje de una opción o el n.", var, modo))
   }
   m <- as.data.frame(lapply(data[dummies], function(x) suppressWarnings(as.numeric(as.character(x)))))
-  respondio <- rowSums(!is.na(m)) > 0
+  respondio <- rowSums(m == 1, na.rm = TRUE) > 0
   col <- paste0(".cifra_sm_", var)
   if (modo == "porcentaje") {
     codigos <- substring(dummies, nchar(var) + 2L)

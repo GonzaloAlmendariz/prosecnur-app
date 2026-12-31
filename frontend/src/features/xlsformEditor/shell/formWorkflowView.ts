@@ -15,6 +15,8 @@ export type FormWorkflowStage = {
 };
 
 /** Carga de Procesamiento, pestaña Bases: donde una base se liga a la revisión publicada (2026-12-09). */
+/** Carga con el recorrido "Agregar base" abierto en Archivos. El paso lo decide lo que la base ya tiene. */
+export const ENLACE_CARGA_ARCHIVOS = "/carga?pestana=bases&panel=agregar-base&foco=archivos";
 export const ENLACE_CARGA_BASES = "/carga?pestana=bases";
 
 /**

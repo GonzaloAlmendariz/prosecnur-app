@@ -1,7 +1,7 @@
 /**
  * Grupo Encuadre del panel de la escena (prototipo aprobado, `armar.js`, `grupoEncuadre`; capturas `armar-1-bloque`
- * a `armar-quinto-bloque` y `armar-vista-general`): la página (o ninguna, para una escena de clase), la miniatura
- * de la página para encender hasta cuatro bloques o la página entera, el principal, el bloque elegido en el
+ * a `armar-quinto-bloque` y `armar-vista-general`): la página (o ninguna, para una escena de clase), la lista
+ * de sus bloques para encender hasta cuatro o la página entera, el principal, el bloque elegido en el
  * escenario y los gráficos propios del recorrido.
  *
  * Sin "Ver en la página": el Dashboard y los recorridos son dos entregables y ninguno lleva al otro (decisión de
@@ -12,13 +12,13 @@
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
-import { Maximize2, TriangleAlert } from "../../../../vendor/lucide-react";
+import { Maximize2, Plus, TriangleAlert, Type } from "../../../../vendor/lucide-react";
 import { Segmentado } from "../editor/controles/Segmentado";
 import { opcionesDePreguntas } from "../editor/controles/modeloSelector";
 import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { MAX_ENTRADAS } from "../modelo/composiciones";
-import { alternarBloque, bloquesDistintos, ponerPagina, ponerPrincipal, primerBloqueConDatos, usarVistaGeneral } from "../modelo/operacionesDeEscenas";
+import { alternarBloque, bloquesDistintos, ponerClase, ponerPagina, ponerPrincipal, primerBloqueConDatos, usarVistaGeneral } from "../modelo/operacionesDeEscenas";
 import type { VariableDeFuente } from "../modelo/tipos";
 import { graficoPropioNuevo } from "./accionesDeEscenas";
 import { useArmado } from "./armado";
@@ -27,7 +27,6 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GraficoPropioDeLaEscena, preguntasDeGraficoPropio } from "./GraficoPropioDeLaEscena";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { PlanoDePagina } from "./PlanoDePagina";
-import { conTitularDePartida, titularDelBloque } from "./titularDelBloque";
 
 const SIN_ENCUADRE = "__sin";
 const SEGUN_LA_PAGINA = "__orden";
@@ -44,7 +43,7 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   const elegirPagina = (v: string) => {
     useRecorridosStore.getState().pedirVistaGeneral(null);
     const p = v === SIN_ENCUADRE ? null : v;
-    a.editar((x) => conTitularDePartida(x, ponerPagina(x, p, primerBloqueConDatos(t, p), a.esPropio), (b) => titularDelBloque(t, b)));
+    a.editar((x) => ponerPagina(x, p, primerBloqueConDatos(t, p), a.esPropio));
   };
   const selectorDePagina = conSegmentado ? (
     <Segmentado valor={valor} opciones={opciones} alCambiar={elegirPagina} etiqueta="Página del encuadre" />
@@ -77,6 +76,7 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   const conPrincipal = distintos.length > 1 && !general && e.composicion !== "comparacion";
   const total = pagina?.bloques.length ?? 0;
   const cuenta = general ? `${dePagina.length} de ${total} encendidos` : `${distintos.length} de ${MAX_ENTRADAS} gráficos`;
+  const cuentaCorta = general ? cuenta : `${distintos.length} de ${MAX_ENTRADAS}`;
   const variables = [...(c.variables?.values() ?? [])];
   const puedePropio = !general && distintos.length < MAX_ENTRADAS && variables.length > 0;
   const principal = general ? null : e.encuadre.principal ?? dePagina[0] ?? null;
@@ -87,10 +87,15 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
   return (
     <GrupoDelPanel grupo="encuadre" titulo="Encuadre" icono={Maximize2} resumen={cuenta}>
       {selectorDePagina}
-      {pagina ? <PlanoDePagina tablero={t} pagina={pagina} encendidos={new Set(dePagina)} principal={principal} alElegir={alElegir} /> : null}
-      <div className="tablero-arm-cuenta-fila">
-        <p className="tablero-arm-cuenta">{cuenta}</p>
-      </div>
+      {pagina ? (
+        <div className="tablero-arm-graficos">
+          <div className="tablero-arm-cuenta-fila">
+            <span className="tablero-arm-cuenta-rotulo">Gráficos</span>
+            <span className="tablero-arm-cuenta">{cuentaCorta}</span>
+          </div>
+          <PlanoDePagina tablero={t} pagina={pagina} encendidos={new Set(dePagina)} principal={principal} alElegir={alElegir} />
+        </div>
+      ) : null}
       {pedidoAqui ? (
         <div className="tablero-arm-aviso" role="status">
           <TriangleAlert size={15} aria-hidden="true" />
@@ -123,17 +128,30 @@ export function GrupoEncuadre({ nombreDe }: { nombreDe: (id: string) => string }
       {propios.map((g) => (
         <GraficoPropioDeLaEscena key={g.id} grafico={g} />
       ))}
-      {puedePropio ? (
-        <div className="tablero-arm-anadir-propio">
+      <div className="tablero-arm-encuadre-acciones">
+        {puedePropio ? (
           <SelectorDePregunta
-            boton="Añadir gráfico propio"
+            boton="Gráfico propio"
+            icono={<Plus size={14} aria-hidden="true" />}
             ariaLabel="Añadir gráfico propio"
             valor={undefined}
             opciones={opcionesDePreguntas(preguntasDeGraficoPropio(variables), c.rotulos ?? {})}
             alElegir={nuevoPropio}
           />
-        </div>
-      ) : null}
+        ) : null}
+        {/* Una escena de gráficos pasa a portada, separador, texto o cierre desde aquí: antes había que saber que el
+            camino era la opción "Sin gráficos" de la página (investigación con Acredita y DCI, 2026-12-20). */}
+        <PulsoButton
+          variant="secondary"
+          size="sm"
+          aria-label="Escena sin gráficos"
+          ayuda="Cambia la escena a separador, portada, texto o cierre"
+          onClick={() => a.editar((x) => ponerClase(ponerPagina(x, null, null, () => false), "separador"))}
+        >
+          <Type size={14} aria-hidden="true" />
+          Sin gráficos
+        </PulsoButton>
+      </div>
     </GrupoDelPanel>
   );
 }

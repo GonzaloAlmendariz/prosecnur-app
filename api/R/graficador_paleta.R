@@ -125,6 +125,8 @@
     # (Gonzalo, 2026-10-09: «Por defecto, pero el usuairo aun tiene la posibilidad e selecionar su paleta»).
     lk <- .graficos_paleta_likert(levels_cat)
     if (!is.null(lk)) return(lk)
+    tramos <- .paleta_de_tramos(levels_cat)
+    if (!is.null(tramos)) return(tramos)
     return(stats::setNames(base_pal[seq_along(levels_cat)], levels_cat))
   }
 

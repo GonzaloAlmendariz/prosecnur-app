@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../api/mailchimpRuta";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export type LecturaDeLaRuta = {
   estado: EstadoDeLaRuta | null;
@@ -28,7 +29,7 @@ export function useEstadoDeLaRuta(campaignId: string | null, habilitado = true):
     setCargando(true);
     apiEstadoDeLaRuta(campaignId, control.signal)
       .then((e) => { if (!control.signal.aborted) { setEstado(e); setError(""); } })
-      .catch((e: unknown) => { if (!control.signal.aborted) setError(e instanceof Error && e.message ? e.message : "No se pudo leer la campaña."); })
+      .catch((e: unknown) => { if (!control.signal.aborted) setError(mensajeDeError(e, "No se pudo leer la campaña.")); })
       .finally(() => { if (!control.signal.aborted) setCargando(false); });
   }, [campaignId, habilitado]);
 

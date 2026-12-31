@@ -50,6 +50,7 @@ export function CierreDelRecorrido({ nombre, titulares, unidad, alIr, alInicio, 
               Terminar
             </button>
           </div>
+          {extra}
         </div>
         {total > 1 ? (
           <nav className="tb-cierre-indice" aria-label={`${Unidades} del recorrido`}>
@@ -67,7 +68,6 @@ export function CierreDelRecorrido({ nombre, titulares, unidad, alIr, alInicio, 
           </nav>
         ) : null}
       </div>
-      {extra}
     </div>
   );
 }

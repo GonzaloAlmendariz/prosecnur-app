@@ -15,6 +15,7 @@ import {
   type Conciliacion,
   type ConciliacionDeCodigo,
 } from "./conciliacionModel";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "./conciliacion.css";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
@@ -57,6 +58,16 @@ function ConciliacionTabImpl({
       const fallidos = resultado.failed?.length ?? 0;
       if (resultado.state) onStateChange?.(resultado.state);
       setAviso(fallidos ? { tono: "error", texto: `${fmt(fallidos)} de ${fmt(cambios.length)} cambios no se aplicaron.` } : { tono: "ok", texto: exito });
+      const aplicados = new Set((resultado.applied ?? []).map((item) => item.client_id));
+      const quitar = cambios.filter((cambio) => aplicados.has(cambio.client_id)).map((cambio) => ({ ...cambio, quitar: true }));
+      if (quitar.length) {
+        avisarConDeshacer(exito.replace(/\.$/, ""), async () => {
+          const vuelta = await apiMonitoreoTerritorialReconciliationBatch(quitar);
+          if (vuelta.state) onStateChange?.(vuelta.state);
+          setAviso(null);
+          if (vuelta.failed?.length) throw new Error(vuelta.failed[0].message);
+        });
+      }
     } catch (error) {
       setAviso({ tono: "error", texto: error instanceof Error ? error.message : String(error) });
     } finally {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Termino } from "../../../../components/Termino";
 import { fmt } from "./kpisDeAulas";
 import {
   etiquetaDelEje, etiquetaPluralDelEje, etiquetaSinValorDelEje,
@@ -256,7 +257,7 @@ export function AulasBancoExtras({ banco, facultadEnFoco = "", eje }: {
         <table className="mon-profile-table">
           <thead>
             <tr>
-              <th>Curso-horario</th>
+              <th><Termino>Curso-horario</Termino></th>
               <th>Curso</th>
               <th>{etiquetaDelEje(eje)}</th>
               <th className="es-cifra">Alumnos</th>

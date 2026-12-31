@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import type { MonitoreoMailchimpPublico } from "../../../../api/monitoreoMailchimp";
 import { cifra, porcentaje } from "./avanceCorreoModelo";
 import { clasePublico, type PaletaDePublicos } from "./paletaPublicos";
@@ -25,7 +26,7 @@ export function AvanceCorreoGrupoControl({ publicos, paleta }: { publicos: Monit
         <table className="mon-correo-tabla">
           <thead>
             <tr>
-              <th scope="col" className="es-publico">Público</th>
+              <th scope="col" className="es-publico"><Termino>Público</Termino></th>
               <th scope="col" className="is-num">Grupo de control</th>
               <th scope="col" className="is-num">Respuesta del grupo</th>
               <th scope="col" className="is-num">Resto del público</th>

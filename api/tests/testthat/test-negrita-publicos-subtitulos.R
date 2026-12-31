@@ -43,7 +43,7 @@ test_that("el validador acepta los roles nuevos y rechaza no lógicos", {
   cap$cajas
 }
 
-test_that("P8: el subtítulo baja bajo un título de dos líneas y no se mueve con una", {
+test_that("P8: el subtítulo baja bajo un título de dos líneas y guarda la misma distancia con una", {
   largo <- "Mi Facultad fomenta la participación de los estudiantes en proyectos profesionales"
   corto <- "¿Cuál es su género?"
   pt <- .std_pt("titulo"); yt <- .std_geom("titulo_y")
@@ -54,5 +54,8 @@ test_that("P8: el subtítulo baja bajo un título de dos líneas y no se mueve c
   expect_gte(cl[[length(cl)]][2], fondo_titulo)   # el subtítulo arranca bajo la última línea del título
   expect_equal(cl[[length(cl)]][2], yt + 0.55 + (n - 1) * pt * 1.2 / 72)
   cc <- .cajas_titulo(corto, "ADMINISTRATIVOS")
-  expect_equal(cc[[length(cc)]][2], yt + 0.55)
+  # Con dos líneas el título sube (`titulo_sube_dos_lineas`) y con una no: el subtítulo baja lo mismo, y la separación
+  # entre la última línea del título y el subtítulo es igual en las dos láminas.
+  separa <- function(cajas, lineas) cajas[[length(cajas)]][2] - (cajas[[length(cajas) - 1L]][2] + lineas * pt * 1.2 / 72)
+  expect_equal(separa(cc, 1L), separa(cl, n))
 })

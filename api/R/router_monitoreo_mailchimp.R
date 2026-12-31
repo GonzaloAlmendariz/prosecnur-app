@@ -2,6 +2,7 @@
 # router_monitoreo_mailchimp.R — Monitoreo › Avance › Correo
 #
 #   GET  /api/monitoreo/mailchimp/estado       reporte por público y por envío
+#   GET  /api/monitoreo/mailchimp/bajas        códigos con baja del correo
 #   GET  /api/monitoreo/mailchimp/audiencias   audiencias de la cuenta conectada
 #   POST /api/monitoreo/mailchimp/config       {list_id}: la audiencia del estudio
 #   POST /api/monitoreo/mailchimp/sync         lee Mailchimp en un job (solo GET)
@@ -120,6 +121,9 @@ mount_monitoreo_mailchimp <- function(pr) {
   pr |>
     plumber::pr_get("/api/monitoreo/mailchimp/estado", wrap_endpoint(function(req, res, ...) {
       monitoreo_mailchimp_estado(.monitoreo_session(req, res))
+    })) |>
+    plumber::pr_get("/api/monitoreo/mailchimp/bajas", wrap_endpoint(function(req, res, ...) {
+      monitoreo_mailchimp_bajas(.monitoreo_session(req, res))
     })) |>
     plumber::pr_get("/api/monitoreo/mailchimp/audiencias", wrap_endpoint(function(req, res, ...) {
       monitoreo_mailchimp_audiencias(.monitoreo_session(req, res))

@@ -47,11 +47,14 @@ export function DialogoDeUnion({ abierto, listName, libres, opciones, declaracio
     setElegidos((xs) => (si ? [...xs, code] : xs.filter((x) => x !== code)));
   }
 
+  const unir = () => onUnir(nombreFinal.trim(), libres.filter((c) => elegidos.includes(c)));
+
   return (
     <Dialog
       open={abierto}
       onOpenChange={(siguiente) => { if (!siguiente) onCerrar(); }}
       size="sm"
+      cambiosSinGuardar={{ cantidad: elegidos.length + (nombreTocado ? 1 : 0), guardar: unir, etiqueta: "Unir", puedeGuardar: problema === null }}
       icon={<Combine size={16} aria-hidden="true" />}
       title="Unir opciones"
       subtitle={`Lista ${listName}. Vale para todas sus preguntas.`}
@@ -63,7 +66,7 @@ export function DialogoDeUnion({ abierto, listName, libres, opciones, declaracio
           <PulsoButton
             variant="primary"
             disabled={problema !== null}
-            onClick={() => onUnir(nombreFinal.trim(), libres.filter((c) => elegidos.includes(c)))}
+            onClick={unir}
           >
             Unir
           </PulsoButton>

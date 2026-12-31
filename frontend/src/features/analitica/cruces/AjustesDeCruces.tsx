@@ -19,13 +19,14 @@ import type { CruceVarConfig, CrucesConfig } from "../store";
 import { OrdenDeRespuestas } from "../tablas/OrdenDeRespuestas";
 import { PanelDeZona } from "../tablas/PanelDeZona";
 import { SeccionDeAjustes } from "../tablas/SeccionDeAjustes";
+import { ConglomeradoDeMonitoreo } from "./ConglomeradoDeMonitoreo";
 import { ReglaDeLetras } from "./ReglaDeLetras";
 import { VariablesACruzar } from "./VariablesACruzar";
 
 import "./cruces.css";
 
 export function AjustesDeCruces({
-  cruces, cruzables, columnas, preguntasDeCruce, etiquetasDeCategorias, conTabla, regla, ponderado, leyendo, datos, onCambio, onAgregar, onQuitar, onExcluidas,
+  cruces, cruzables, columnas, preguntasDeCruce, etiquetasDeCategorias, conTabla, regla, ponderado, leyendo, datos, base, onReleer, onCambio, onAgregar, onQuitar, onExcluidas,
 }: {
   cruces: CrucesConfig;
   cruzables: readonly VariableInstrumento[];
@@ -44,6 +45,9 @@ export function AjustesDeCruces({
   leyendo: boolean;
   /** De qué datos sale el archivo y la plantilla de Analítica (la barra de fuente del módulo). */
   datos?: ReactNode;
+  base: string;
+  /** Vuelve a pedir la vista previa: cambió la base con que se prueba. */
+  onReleer: () => void;
   onCambio: (cambio: Partial<CrucesConfig>) => void;
   onAgregar: (variable: string) => void;
   onQuitar: (variable: string) => void;
@@ -82,7 +86,12 @@ export function AjustesDeCruces({
             descripcion="Compara las columnas de cada variable de cruce"
           />
         </div>
-        {cruces.show_sig ? <ReglaDeLetras regla={regla} ponderado={ponderado} leyendo={leyendo} /> : null}
+        {cruces.show_sig ? (
+          <>
+            <ConglomeradoDeMonitoreo base={base} onCambio={onReleer} />
+            <ReglaDeLetras regla={regla} ponderado={ponderado} leyendo={leyendo} />
+          </>
+        ) : null}
       </SeccionDeAjustes>
 
       <SeccionDeAjustes titulo="Filas" tituloVisible={false}>

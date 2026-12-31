@@ -26,6 +26,8 @@ export type HumanizedError = {
   message: string;
   hint?: string;
   slideRef?: { id: string; label: string };
+  /** Falta un ícono del cliente: el aviso va con el botón que abre Íconos propios. */
+  faltaIcono?: boolean;
   /** El error tal como llegó del motor, para copiar o mandar a soporte; nunca es el texto principal. */
   detalle?: string;
 };
@@ -167,7 +169,8 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (iconMissingMatch) {
     return {
       message: "Un ícono del informe ya no está disponible en el catálogo.",
-      hint: "El ícono se vuelve a elegir en Configuración global → Íconos, o el campo se deja en (ninguno) para exportar sin ícono.",
+      hint: "El ícono se vuelve a elegir en Gráficos, Formato, Íconos propios, o el campo se deja en (ninguno) para exportar sin ícono.",
+      faltaIcono: true,
     };
   }
 
@@ -177,14 +180,16 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (iconRequiredMatch) {
     return {
       message: `Una lámina "${labelForSlideType(iconRequiredMatch[1])}" necesita un ícono.`,
-      hint: "Falta un PNG en Configuración global → Íconos. En las láminas de población puede quedar en (ninguno), pero esta plantilla lo requiere.",
+      hint: "Falta un PNG en Gráficos, Formato, Íconos propios. En las láminas de población puede quedar en (ninguno), pero esta plantilla lo requiere.",
+      faltaIcono: true,
     };
   }
 
   if (/icono['"`]?\s+debe ser.*ppt_element|['"`]icono['"`]\s+debe ser.*ppt_element/i.test(msg)) {
     return {
       message: "Una lámina tiene un ícono vacío o inválido.",
-      hint: "El campo se deja en (ninguno) para exportar sin ícono, o se selecciona un PNG subido en Configuración global → Íconos.",
+      hint: "El campo se deja en (ninguno) para exportar sin ícono, o se selecciona un PNG subido en Gráficos, Formato, Íconos propios.",
+      faltaIcono: true,
     };
   }
 
@@ -192,7 +197,8 @@ function humanizar(msg: string, plan: PlanJson): HumanizedError {
   if (/cannot open file|No such file or directory/.test(msg)) {
     return {
       message: "Un archivo referenciado por el plan no se pudo abrir.",
-      hint: "Si usas láminas de población con íconos, verifica que los PNG estén subidos en Configuración global → Íconos.",
+      hint: "Si usas láminas de población con íconos, verifica que los PNG estén subidos en Gráficos, Formato, Íconos propios.",
+      faltaIcono: true,
     };
   }
 

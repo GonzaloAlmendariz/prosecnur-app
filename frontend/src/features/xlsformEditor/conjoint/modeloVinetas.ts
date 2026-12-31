@@ -127,3 +127,62 @@ export function vinetasIniciales(prefijo: string): DisenoVinetas {
     ],
   };
 }
+
+/** Desde aquí la parte de personas con repetidas se aproxima por parejas: enumerar las combinaciones sería lento. */
+const TOPE_COMBINACIONES = 50_000;
+
+/**
+ * Combinaciones posibles de los atributos y parte de las personas que vería al menos una viñeta repetida. Un atributo
+ * que no aplica cuenta como un solo valor.
+ */
+export function repeticionDeVinetas(d: Pick<DisenoVinetas, "vinetas" | "atributos">): { combinaciones: number; parteConRepetidas: number } {
+  // Cada combinación guarda su probabilidad y el código de los atributos de los que otro depende.
+  const bases = new Set(d.atributos.flatMap((a) => (a.soloSi ? [a.soloSi.atributo] : [])));
+  let combinaciones = new Map<string, { codigos: Record<string, string>; p: number; n: number; p2: number }>([["", { codigos: {}, p: 1, n: 1, p2: 1 }]]);
+  for (const a of d.atributos) {
+    const guarda = bases.has(a.clave);
+    const siguiente: typeof combinaciones = new Map();
+    const agrega = (c: { codigos: Record<string, string>; p: number; n: number; p2: number }, codigo: string, peso: number) => {
+      const codigos = guarda ? { ...c.codigos, [a.clave]: codigo } : c.codigos;
+      const clave = JSON.stringify(codigos);
+      const previa = siguiente.get(clave);
+      siguiente.set(clave, { codigos, p: (previa?.p ?? 0) + c.p * peso, n: (previa?.n ?? 0) + c.n, p2: (previa?.p2 ?? 0) + c.p2 * peso * peso });
+    };
+    for (const c of combinaciones.values()) {
+      if (a.soloSi?.noEs.includes(c.codigos[a.soloSi.atributo] ?? "")) agrega(c, "NA", 1);
+      else a.niveles.forEach((n) => agrega(c, n.codigo, n.peso ?? 1 / a.niveles.length));
+    }
+    combinaciones = siguiente;
+  }
+  const estados = [...combinaciones.values()];
+  const total = estados.reduce((s, c) => s + c.n, 0);
+  if (d.vinetas < 2) return { combinaciones: total, parteConRepetidas: 0 };
+  if (d.vinetas > total) return { combinaciones: total, parteConRepetidas: 1 };
+  if (total > TOPE_COMBINACIONES) {
+    const coinciden = estados.reduce((s, c) => s + c.p2, 0);
+    return { combinaciones: total, parteConRepetidas: 1 - (1 - coinciden) ** ((d.vinetas * (d.vinetas - 1)) / 2) };
+  }
+  // Exacta: n! por la suma de los productos de n combinaciones distintas.
+  const distintas = [1, ...new Array<number>(d.vinetas).fill(0)];
+  for (const p of probabilidades(d.atributos)) {
+    for (let k = d.vinetas; k >= 1; k -= 1) {
+      distintas[k]! += distintas[k - 1]! * p;
+    }
+  }
+  let factorial = 1;
+  for (let k = 2; k <= d.vinetas; k += 1) factorial *= k;
+  return { combinaciones: total, parteConRepetidas: Math.max(0, 1 - factorial * distintas[d.vinetas]!) };
+}
+
+/** La probabilidad de cada combinación, una por una. */
+function probabilidades(atributos: readonly AtributoConjoint[]): number[] {
+  const out: number[] = [];
+  const recorrer = (i: number, codigos: Record<string, string>, p: number) => {
+    const a = atributos[i];
+    if (!a) { out.push(p); return; }
+    if (a.soloSi?.noEs.includes(codigos[a.soloSi.atributo] ?? "")) { recorrer(i + 1, { ...codigos, [a.clave]: "NA" }, p); return; }
+    for (const n of a.niveles) recorrer(i + 1, { ...codigos, [a.clave]: n.codigo }, p * (n.peso ?? 1 / a.niveles.length));
+  };
+  recorrer(0, {}, 1);
+  return out;
+}

@@ -38,6 +38,19 @@ fixture_o_skip <- function(slug) {
 # se encarga el test de abajo, que exige que cada exento SIGA fallando.
 FIXTURES_PENDIENTES_DE_REGENERAR <- character(0)
 
+# Verificar un fixture recorre todas sus celdas en busca de PII, y eso es casi
+# todo lo que tarda este archivo. Se hace una vez por fixture; el modo del
+# archivo se lee apenas termina, que es lo que mira el test del sellado.
+.fixtures_verificados <- new.env(parent = emptyenv())
+verificar_una_vez <- function(slug) {
+  if (is.null(.fixtures_verificados[[slug]])) {
+    res <- reference_project_verify(slug)
+    res$modo <- as.character(file.info(reference_project_path(slug))$mode)
+    .fixtures_verificados[[slug]] <- res
+  }
+  .fixtures_verificados[[slug]]
+}
+
 test_that("todo fixture instalado pasa el gate de PII y de cobertura", {
   instalados <- Filter(function(s) file.exists(reference_project_path(s)),
                        reference_project_catalog()$slug)
@@ -45,7 +58,7 @@ test_that("todo fixture instalado pasa el gate de PII y de cobertura", {
 
   for (slug in instalados) {
     if (slug %in% names(FIXTURES_PENDIENTES_DE_REGENERAR)) next
-    res <- reference_project_verify(slug)
+    res <- verificar_una_vez(slug)
     expect_true(
       res$ok,
       info = sprintf("%s: %s", slug, paste(res$problemas, collapse = "; "))
@@ -84,8 +97,7 @@ test_that("verificar un fixture lo deja sellado como read-only", {
   testthat::skip_if(length(instalados) == 0, "no hay fixtures instalados")
 
   for (slug in instalados) {
-    reference_project_verify(slug)
-    modo <- as.character(file.info(reference_project_path(slug))$mode)
+    modo <- verificar_una_vez(slug)$modo
     expect_true(grepl("4[04]4$", modo), info = sprintf("%s tiene modo %s", slug, modo))
   }
 })

@@ -109,7 +109,7 @@ describe("esperarResultadoImport", () => {
           maxNotFound: 2,
         },
       }),
-    ).rejects.toThrow(/backend se reinició/);
+    ).rejects.toThrow(/motor se reinició/);
   });
 });
 

@@ -40,7 +40,7 @@ const lista = (v: unknown): unknown[] =>
 const textos = (v: unknown): string[] => [...new Set(lista(v).map(texto).filter(Boolean))];
 
 export function normalizarColumnasDeSupervision(r: unknown): ColumnasDeSupervision {
-  if (!esRegistro(r)) throw new Error("El backend devolvió columnas de supervisión inválidas.");
+  if (!esRegistro(r)) throw new Error("El motor devolvió columnas de supervisión inválidas.");
   const disp = esRegistro(r.disponibles) ? r.disponibles : {};
   const eleg = esRegistro(r.elegidas) ? r.elegidas : {};
   return {
@@ -89,7 +89,7 @@ export async function apiSupervisionExcel(campaignId: string): Promise<BaseDeSup
   }));
   const o = esRegistro(r) ? r : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió la base de supervisión.");
+  if (!file_id) throw new Error("El motor no devolvió la base de supervisión.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename), casos: entero(o.casos) };
 }
 
@@ -100,7 +100,7 @@ export type SupervisionEnSheets = { url: string; pestana: string; hojas: { hoja:
 export function normalizarSupervisionEnSheets(r: unknown): SupervisionEnSheets {
   const o = esRegistro(r) ? r : {};
   const url = texto(o.url);
-  if (!url) throw new Error("El backend no devolvió el Sheets de la supervisión.");
+  if (!url) throw new Error("El motor no devolvió el Sheets de la supervisión.");
   return {
     url,
     pestana: texto(o.pestana),

@@ -8,15 +8,19 @@
 # viajan con él al guardar un formato. Al armar los presets del export y de la vista previa, cada clave elegida entra
 # a `presets$base` salvo que los presets ya la traigan.
 
-.FORMATO_INFORME_COLORES <- c("pie_linea_color", "seccion_color", "portada_fondo", "portada_titulo_color", "portada_acento", "portada_filete")
+.FORMATO_INFORME_COLORES <- c("pie_linea_color", "seccion_color", "portada_fondo", "portada_titulo_color", "portada_acento", "portada_filete",
+                              "color_top_two_box")   # 2026-12-23: la columna Top Two Box de todo el informe (lamina_color_box.R)
 .FORMATO_INFORME_OPCIONES <- list(
   pie_linea = c("si", "no"),
   seccion_estilo = c("ilustracion", "barra", "banda"),
   portada_mayusculas = c("si", "no"),
   portada_logos = c("arriba", "pie"),
-  barra_fondo = c("con", "sin")   # 2026-12-20: las barras sueltas de todo el informe, con o sin barra de fondo
+  barra_fondo = c("con", "sin"),   # 2026-12-20: las barras sueltas de todo el informe, con o sin barra de fondo
+  cifra_barra = c("dentro", "fuera"),   # 2026-12-29: el porcentaje, dentro de su barra o al lado (lamina_inicio.R)
+  capitulo_pie = c("si", "no")   # 2026-12-29: el capítulo junto al número de lámina (lamina_pie_capitulo.R)
 )
-.FORMATO_INFORME_CLAVES <- c(names(.FORMATO_INFORME_OPCIONES), .FORMATO_INFORME_COLORES)
+.FORMATO_INFORME_NUMEROS <- list(inicio_grafico = c(9.9, 16.5))   # cm desde el borde izquierdo (lamina_inicio.R)
+.FORMATO_INFORME_CLAVES <- c(names(.FORMATO_INFORME_OPCIONES), .FORMATO_INFORME_COLORES, names(.FORMATO_INFORME_NUMEROS))
 
 #' Valida `estilo_cliente.formato_informe`: claves conocidas, opciones de su lista y colores en hexadecimal
 #' @keywords internal
@@ -31,6 +35,9 @@
     x <- .ec_txt(v[[k]])
     if (k %in% .FORMATO_INFORME_COLORES) {
       if (!grepl("^#?[0-9A-Fa-f]{6}$", x)) .ec_bad("\"formato_informe.", k, "\" debe ser un color como #0072BC; llegó \"", x, "\".")
+    } else if (k %in% names(.FORMATO_INFORME_NUMEROS)) {
+      r <- .FORMATO_INFORME_NUMEROS[[k]]; n <- suppressWarnings(as.numeric(x))
+      if (!is.finite(n) || n < r[1] || n > r[2]) .ec_bad("\"formato_informe.", k, "\" debe ser un número entre ", r[1], " y ", r[2], "; llegó \"", x, "\".")
     } else if (!tolower(x) %in% .FORMATO_INFORME_OPCIONES[[k]]) {
       .ec_bad("\"formato_informe.", k, "\" debe ser ", paste(.FORMATO_INFORME_OPCIONES[[k]], collapse = ", "), "; llegó \"", x, "\".")
     }

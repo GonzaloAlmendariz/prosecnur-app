@@ -232,7 +232,7 @@ export function ofertaDeTipos(tipos: readonly TipoBloque[], celda: Celda | null,
  *   línea y con más de 12 los nombres del eje no se leen. 4 columnas: en un tercio la barra del total va sobre el
  *   dibujo y las cifras finales a la derecha.
  * - Cobertura y participación, hasta 12 bases (`TABLERO_MAX_PARTES`): una fila por público. 4 columnas.
- * - Panorama de públicos y Fortalezas y alertas, de 2 a 12 preguntas: el tope de partes del motor
+ * - Panorama de públicos y Puntajes extremos, de 2 a 12 preguntas: el tope de partes del motor
  *   (`TABLERO_MAX_PARTES`); con una sola no hay mediana ni dos columnas. 4 columnas: en un tercio el panorama lleva su
  *   resumen sobre la franja de puntos, y las fortalezas una columna bajo la otra.
  */
@@ -268,10 +268,10 @@ export const CAPACIDAD_DE_RESUMENES: Readonly<Record<Resumen, CapacidadDeTipo>> 
     minAncho: CATALOGO_DE_RESUMENES.fortalezas.minAncho,
     minAlto: CATALOGO_DE_RESUMENES.fortalezas.minAlto,
     orientacion: "horizontal",
-    topes: { preguntas: { minimo: 2, maximo: 12, causa: "De 2 a 12 preguntas en fortalezas y alertas." } },
+    topes: { preguntas: { minimo: 2, maximo: 12, causa: "De 2 a 12 preguntas en puntajes extremos." } },
     siExcede: null,
     siNoCabe: null,
-    causaDeTamano: "Las fortalezas y alertas necesitan más espacio.",
+    causaDeTamano: "Los puntajes extremos necesitan más espacio.",
   },
   lineas_nivel: {
     minAncho: CATALOGO_DE_RESUMENES.lineas_nivel.minAncho,
@@ -348,7 +348,7 @@ const SEPARACION_PX = 12;
 /** Título y pie del bloque (`--tb-tope-cuerpo`: 96 px). */
 const MARCO_PX = 96;
 
-const filasDeLaRejilla = (px: number): number => Math.max(1, Math.ceil((px + SEPARACION_PX) / (FILA_PX + SEPARACION_PX)));
+export const filasDeLaRejilla = (px: number): number => Math.max(1, Math.ceil((px + SEPARACION_PX) / (FILA_PX + SEPARACION_PX)));
 
 /**
  * Alto mínimo de un gráfico de resumen según lo que dibuja, en filas de la rejilla, para que en su ancho mínimo (un

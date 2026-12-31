@@ -32,7 +32,7 @@ function pintar(encuestadorDe: ReadonlyMap<string, string> | null, estadoDeCampo
     root.render(
       <MemoryRouter>
         <UnidadesTerritoriales
-          campaignId="territorial.principal"
+          campaignId="territorial.principal" onUnidades={() => undefined}
           unidades={UNIDADES}
           sinFuente={null}
           foco={null}

@@ -20,7 +20,7 @@ export type AccionDeCampana = {
   peligrosa: boolean;
 };
 
-const SIN_REGISTRO = "Esta versión del backend no registra campañas.";
+const SIN_REGISTRO = "Esta versión del motor no registra campañas.";
 
 export function accionesDeCampana(
   campana: CampanaMaterial,

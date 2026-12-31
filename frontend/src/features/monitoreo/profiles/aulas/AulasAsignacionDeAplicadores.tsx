@@ -430,7 +430,7 @@ export function AulasAsignacionDeAplicadores({
               <button
                 type="button"
                 className="aulas-asigna-rango-boton"
-                title="La distribución se construye en Material › Entrega; aquí se sigue"
+                title="La distribución se construye en Material › Traspaso a Monitoreo; aquí se sigue"
                 onClick={() => { void onPublicarDistribucion(escritoDistribucion || undefined); }}
               >
                 Construir en Material

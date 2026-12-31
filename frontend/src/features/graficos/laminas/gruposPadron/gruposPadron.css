@@ -175,7 +175,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--pulso-space-1) var(--pulso-space-2);
+  gap: var(--pulso-space-1) var(--pulso-space-4);
   min-width: 0;
   font-size: var(--pulso-type-caption-size);
 }

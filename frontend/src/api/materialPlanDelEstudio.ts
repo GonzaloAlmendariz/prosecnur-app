@@ -10,6 +10,7 @@
 
 import type { TipoDeCampana } from "./materialCampanas";
 import { TIPOS_DE_CAMPANA } from "./materialCampanas";
+import { MAIL_PLATFORMS, type MailPlatform } from "./materialMail";
 import { apiFetch, handle, headers } from "./core";
 
 export const ESTADOS_DE_ENVIO = ["enviado", "borrador", "exportado", "previsto"] as const;
@@ -31,6 +32,8 @@ export type Efectividad = {
 export type EnvioDelPlan = {
   campanaId: string;
   campana: string;
+  /** La ronda del público que abre su campaña (acreditación); null si el estudio no tiene rondas. */
+  ronda: number | null;
   sendId: string;
   label: string;
   kind: "invitacion" | "recordatorio";
@@ -38,6 +41,8 @@ export type EnvioDelPlan = {
   /** AAAA-MM-DD prevista, o "" sin fecha. */
   fecha: string;
   audiencia: string;
+  /** Con qué se envía: en Mailchimp un recordatorio va a todos los que no completaron. */
+  plataforma: MailPlatform | null;
   estado: EstadoDeEnvio;
   enviadoAt: string;
   enviados: number | null;
@@ -164,12 +169,14 @@ function normalizarEnvio(x: unknown): EnvioDelPlan | null {
   return {
     campanaId,
     campana: texto(x.campana),
+    ronda: entero(x.ronda),
     sendId,
     label: texto(x.label) || sendId,
     kind: texto(x.kind) === "invitacion" ? "invitacion" : "recordatorio",
     posicion: entero(x.posicion) ?? 0,
     fecha: /^\d{4}-\d{2}-\d{2}$/.test(texto(x.fecha)) ? texto(x.fecha) : "",
     audiencia: texto(x.audiencia),
+    plataforma: MAIL_PLATFORMS.find((p) => p === texto(x.plataforma)) ?? null,
     estado: (ESTADOS_DE_ENVIO as readonly string[]).includes(estado) ? (estado as EstadoDeEnvio) : "previsto",
     enviadoAt: texto(x.enviado_at),
     enviados: entero(x.enviados),

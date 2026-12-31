@@ -8,6 +8,7 @@ import {
   avisosDelMotor, cabeceraDeCasos, causaDelArchivoVacio, causaSinTabla, codigoDeLaTabla, esLaVariable, partesDeBase,
   esConteoDeCasos, esRecodificada, etiquetaDiceRecodificada, etiquetaSinRecodificada, ponderacionSinAplicar, porcentajeDeBase, primeraSustantiva, rotuloDelTotal, rotuloDeFuente, rotuloMostrarMas, seccionesDeLaHoja,
   siguienteLimite, textoCasos, textoDeBase, textoDeLaBase, textoDelRecorte, textoEstadistico, textoPorcentaje, tienePie,
+  avisoFueraDeLista,
 } from "./vistaPreviaModelo";
 import { DEFAULT_CONFIG } from "../store";
 
@@ -243,5 +244,14 @@ describe("versión de la config guardada", () => {
     expect(siguienteVersionGuardada(primera, otra, true).version).toBe(1);
     // Otra config con el mismo contenido (una rehidratación igual) no cuenta.
     expect(siguienteVersionGuardada(primera, JSON.parse(JSON.stringify(DEFAULT_CONFIG)), true).version).toBe(0);
+  });
+});
+
+describe("aviso de valores fuera de la lista, antes de generar", () => {
+  const fila = (etiqueta: string, fuera_de_lista: boolean) => ({ codigo: null, etiqueta, n: 1, pct: 0.1, especial: false, fuera_de_lista });
+  const tabla = (variable: string, filas: ReturnType<typeof fila>[]) => ({ variable, variable_origen: null, filas }) as unknown as Parameters<typeof avisoFueraDeLista>[0][number];
+  it("nombra el valor y su pregunta; sin ninguno no hay aviso", () => {
+    expect(avisoFueraDeLista([tabla("parques", [fila("Sí", false), fila("7", true)])])).toBe("Valores fuera de la lista de respuestas: \"7\" en parques. El Excel los señala. Se corrigen en Validación.");
+    expect(avisoFueraDeLista([tabla("sexo", [fila("Mujer", false)])])).toBeUndefined();
   });
 });

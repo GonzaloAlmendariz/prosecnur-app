@@ -112,7 +112,12 @@ export function parametrosVisibles(
   return indicador ? [indicador, ...resto] : resto;
 }
 
-export const AYUDA_MARGEN_MEDIA = "Relativo a la media: 0.05 = ±5 % de la media.";
+export const AYUDA_MARGEN_MEDIA = "Relativo a la media, hacia arriba y hacia abajo.";
+
+/** El margen de una media es un porcentaje de ella, no puntos. */
+export function claveDeMagnitud(clave: string, valores: CalcMuestraParametros): string {
+  return clave === "e" && tipoIndicadorDe(valores) === "media" ? "e_media" : clave;
+}
 
 /** La ayuda del motor, salvo el margen de una media, que es relativo. */
 export function ayudaDeParametro(param: CalcMuestraParametroDeTecnica, valores: CalcMuestraParametros): string {
@@ -120,9 +125,9 @@ export function ayudaDeParametro(param: CalcMuestraParametroDeTecnica, valores: 
   return param.ayuda;
 }
 
-/** Default del motor que se muestra como placeholder mientras no haya valor guardado. */
-export function placeholderDe(clave: string): string | undefined {
-  return clave === "cv" ? "1" : undefined;
+/** Lo que usa el motor mientras no haya valor guardado: el campo lo muestra atenuado. */
+export function sugeridoDe(clave: string): number | null {
+  return clave === "cv" ? 1 : null;
 }
 
 const CLAVES_PARAMETRO: ReadonlySet<string> = new Set<keyof CalcMuestraParametros>([
@@ -200,18 +205,6 @@ export function lineaDeAsignacion(comp: Pick<CalcMuestraComponente, "resultado">
 /** Correcciones con que se calculó el resultado (van junto al n en Resultados). */
 export function avisosDelResultado(comp: Pick<CalcMuestraComponente, "resultado">): CalcMuestraAvisoParametro[] {
   return normalizeCalcMuestraAvisosParametros(comp.resultado?.avisos_parametros);
-}
-
-/**
- * Número tecleado en un parámetro, con punto o coma decimal (L14). Devuelve
- * null mientras la entrada está incompleta («0.», «0,») o no es un número, para
- * no mandar al motor un paso intermedio.
- */
-export function leerDecimal(texto: string): number | null {
-  const t = texto.trim().replace(",", ".");
-  if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
 }
 
 export type CurvasDeParametros = {

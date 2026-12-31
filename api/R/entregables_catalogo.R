@@ -30,7 +30,7 @@
 # kind | rótulo | módulo (clave de .ENTREGABLES_MODULOS) | por_base | guardar
 .ENTREGABLES_FILAS <- c(
   # Cálculo de muestra
-  "calc_muestra_general_sorteo|Sorteo de muestra|cm|0|1",
+  "calc_muestra_general_sorteo|Selección aleatoria de la muestra|cm|0|1",
   "calc_muestra_aulas_seleccion|Selección de aulas|cm|0|1",
   "calc_muestra_solicitud_dti|Solicitud de la base|cm|0|1",
   "calc_muestra_propuesta_pptx|Propuesta de diseño muestral|cm|0|1",
@@ -60,6 +60,8 @@
   "asignacion_encuestadores_cuotas|Asignación de encuestadores por cuotas|mc|0|1",
   "plantilla_barrido|Plantilla de barrido|mc|0|1",
   "base_barrido|Base de barrido|mc|0|1",
+  "barrido_cambios|Cambios de la base de barrido|mc|0|1",
+  "cierre_telefonico|Cierre del barrido|mc|0|1",
   "telefonica_base_cliente_formato|Formato de la base del cliente|mc|0|1",
   "supervision_base|Base de supervisión|mc|0|1",
   "aulas_disponibilidad_plantilla|Plantilla de disponibilidad de aplicadores|mc|0|1",
@@ -71,6 +73,8 @@
   "material_leeme|LEEME de impresión|mc|0|1",
   "material_credenciales|Credenciales del equipo|mc|0|1",
   "material_carta|Carta de presentación|mc|0|1",
+  "material_encuestador|Material de campo|mc|0|1",
+  "material_encuestadores|Material por encuestador|mc|0|1",
   "mail_revision|Correos para revisar|mc|0|1",
   "mail_textos|Textos de los correos|mc|0|1",
   "mail_cronograma|Cronograma de envíos|mc|0|1",

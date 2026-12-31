@@ -14,22 +14,6 @@
   min-width: 0;
 }
 
-/* Resumen del recorrido abierto, al final de la fila de su nombre: cuántas escenas y cuánto dura en automática. */
-.tablero-rec-pestanas > .tablero-rec-resumen {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin: 0 0 0 auto;
-  padding: 0 var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-3);
-  overflow: hidden;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Estilo: cada opción con la portada del recorrido en ese estilo. */
 /* Galería de estilos del formato del recorrido (`SelectorDeEstilo.tsx`): tarjetas de dos en fondo, cada una con la
    escena elegida dibujada en su estilo, el nombre y para qué sirve. El radio nativo va dentro, oculto: la tarjeta
@@ -620,21 +604,6 @@ button.tablero-rec-contenido:focus-visible {
   white-space: nowrap;
 }
 
-/* El botón principal, solo, al pie de las opciones y pegado al borde inferior mientras se recorren. */
-/* "Crear recorrido" cierra la columna de opciones a todo su ancho: es la única acción de la vista. */
-.tablero-rec-creador-accion {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  padding: var(--pulso-space-3) 0;
-  background: var(--pulso-surface);
-}
-
-.tablero-rec-creador-accion > .pulso-button {
-  flex: 1 1 auto;
-}
-
-/* La vista previa: nombre y resumen, la portada en grande y todas las escenas numeradas. */
 /* La vista previa es una mesa propia (C3): la portada se centra en ella y el espacio que no ocupa no queda suelto a
    la derecha. */
 .tablero-rec-creador-vista {
@@ -650,7 +619,7 @@ button.tablero-rec-contenido:focus-visible {
 }
 
 .tablero-rec-creador-cab {
-  width: min(100%, 680px);
+  width: min(100%, 860px);
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -669,9 +638,9 @@ button.tablero-rec-contenido:focus-visible {
   font-size: var(--pulso-type-caption-size);
 }
 
-/* La portada no pasa de un ancho de lectura: debajo tienen que verse las escenas. */
+/* La portada, tan grande como cabe a la vista junto a las opciones. */
 .tablero-rec-creador-portada {
-  width: min(100%, 680px);
+  width: min(100%, 860px);
   overflow: hidden;
   border-radius: var(--pulso-radius);
   box-shadow: 0 0 0 1px var(--pulso-border);

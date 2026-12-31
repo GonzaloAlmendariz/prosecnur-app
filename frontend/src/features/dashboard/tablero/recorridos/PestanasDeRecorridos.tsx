@@ -1,14 +1,13 @@
 /**
  * Los recorridos del tablero como pestañas (`pestana=<id>`, ADR 0151 §9), con cuántas
- * escenas tiene cada uno, el resumen del abierto al final de la fila (escenas y duración en automática), el botón de recorrido nuevo (abre el creador) y el
- * menú del recorrido: renombrar, duplicar y borrar (prototipo aprobado, captura
+ * escenas tiene cada uno, el botón de recorrido nuevo (abre el creador) y el menú del recorrido: renombrar, duplicar y borrar (prototipo aprobado, captura
  * `22-v16-rec-editor`). Mismo patrón y mismas clases que las páginas de Diseño
  * (`editor/PestanasDePagina.tsx`): doble clic renombra en sitio; clic derecho, la tecla
  * de menú o el botón de opciones abren el menú. Con un solo recorrido no hay lista de
  * pestañas: queda su nombre, igual de editable.
  */
 
-import { useMemo, useRef, useState, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
+import { useRef, useState, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
 
 import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -19,10 +18,8 @@ import { recortarPorPalabra } from "../envoltura/recortarNombre";
 import { TodasLasPestanas } from "../envoltura/TodasLasPestanas";
 import { useActivaALaVista, useDesborde } from "../envoltura/useFilaDePestanas";
 import "../editor/pestanas.css";
-import { escenasDelRecorrido } from "../escenas/entradas";
 import type { Recorrido, Tablero } from "../modelo/tipos";
 import { copiarRecorrido, quitarRecorrido, titularRecorrido } from "./accionesDeRecorridos";
-import { resumenDelRecorrido } from "./resumenDelRecorrido";
 
 export const ID_PANEL_RECORRIDO = "tablero-recorrido";
 export const idDePestanaDeRecorrido = (id: string) => `tablero-recorrido-${id}`;
@@ -44,8 +41,6 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
   const desborda = useDesborde(lista, tablero.recorridos);
   useActivaALaVista(lista, recorrido.id, ".tablero-pestana.is-activa");
   const varios = tablero.recorridos.length > 1;
-  // Junto al nombre: cuántas escenas tiene el recorrido abierto y cuánto dura en la reproducción automática.
-  const resumen = useMemo(() => resumenDelRecorrido(escenasDelRecorrido(tablero, recorrido)), [tablero, recorrido]);
   const delMenu = menu ? tablero.recorridos.find((r) => r.id === menu.id) ?? null : null;
 
   const alMenuContextual = (id: string) => (e: EventoDeRaton<HTMLElement>) => {
@@ -147,9 +142,6 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
           <MoreHorizontal size={16} aria-hidden="true" />
         </PulsoButton>
       </div>
-      <p className="tablero-rec-resumen" title={resumen}>
-        {resumen}
-      </p>
       {menu && delMenu ? (
         <MenuFlotante
           lugar={menu.lugar}

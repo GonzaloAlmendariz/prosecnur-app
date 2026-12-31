@@ -90,6 +90,7 @@ test_that("Limpieza › los tres archivos del cierre se copian junto al proyecto
                                             impact = list(cases_excluded = 0L, cells_changed = 0L)),
     .limpieza_build_summary = function(...) list(ok = TRUE),
     .resolve_base_files = function(...) stop("sin origen"),
+    .limpieza_exigir_recibida = function(...) invisible(NULL),
     .bases_write_xlsx = function(d1, d2, path, ...) escribir(path),
     .limpieza_promocion_bloqueada_por_repeats = function(...) FALSE,
     .limpieza_promover_base = function(...) list(enabled = TRUE),

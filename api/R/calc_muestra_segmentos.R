@@ -218,7 +218,7 @@ calc_muestra_segmento_agrupar <- function(cruce, grupos) {
 calc_muestra_cuotas_cruce <- function(cruce, meta, modo = "celda", minimo = .CM_SEG_UMBRAL_CHICA,
                                       umbral = .CM_SEG_UMBRAL_CHICA, z = 1.96) {
   modo <- calc_enum(modo, c("celda", "control", "minimo"), "")
-  if (!nzchar(modo)) stop_api(400, "E_BAD_REQUEST", "El modo de cuota es celda, control o minimo.")
+  if (!nzchar(modo)) stop_api(400, "E_BAD_REQUEST", "El modo de cuota es celda, control o mínimo.")
   meta <- calc_int(meta, NA_integer_, min = 0L)
   if (is.na(meta)) stop_api(400, "E_BAD_REQUEST", "La meta debe ser un entero mayor o igual que cero.")
   N <- cruce$conteos

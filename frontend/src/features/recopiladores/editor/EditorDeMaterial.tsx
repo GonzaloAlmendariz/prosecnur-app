@@ -127,7 +127,7 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
 
   // La vista se declara lista con la receta y su primera página resueltas
   // (con imagen o con fallo): antes el QA mediría el esqueleto.
-  // Sin borrador o sin cara la vista dibuja "Leyendo la receta": también es carga, aunque la petición aún no salga
+  // Sin borrador o sin cara la vista dibuja "Leyendo la ficha": también es carga, aunque la petición aún no salga
   // (antes el QA capturaba ese esqueleto como vista lista).
   const cargando = estado.carga.estado === "cargando"
     || (estado.carga.estado !== "error" && (!borrador || !cara))
@@ -153,7 +153,7 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
         <EstadoVacio
           tamano="normal"
           icono={<AlertTriangle size={18} />}
-          titulo="No se pudo abrir la receta"
+          titulo="No se pudo abrir la ficha"
           descripcion={estado.carga.mensaje}
           accion={(
             <PulsoButton variant="secondary" size="sm" onClick={() => { void receta.cargar(); }}>
@@ -166,7 +166,7 @@ export function EditorDeMaterial({ payload, onStateRefresh, onCargando, onIr }: 
   }
 
   if (!borrador || !cara) {
-    return <LoadingBlock label="Leyendo la receta" />;
+    return <LoadingBlock label="Leyendo la ficha" />;
   }
 
   const editarCara = (cambiar: (blocks: CollectionMaterialBlock[]) => CollectionMaterialBlock[]) => {

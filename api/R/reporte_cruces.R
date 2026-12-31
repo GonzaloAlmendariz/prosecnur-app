@@ -1230,7 +1230,7 @@ exportar_cruces_multi <- function(data,
                                   heights = .calc_row_height(qlab, col_width = 60, font_size = 11))
           fila <- fila + 1
         }
-        openxlsx::writeData(wb, hoja, "Sin datos validos para cruzar.", startRow = fila, startCol = 1)
+        openxlsx::writeData(wb, hoja, "Sin datos válidos para cruzar.", startRow = fila, startCol = 1)
         openxlsx::addStyle(wb, hoja, st$body_txt, rows = fila, cols = 1, gridExpand = TRUE)
         fila <- fila + 2
         next
@@ -1672,7 +1672,7 @@ exportar_cruces_multi <- function(data,
     partes <- c(
       partes,
       "",
-      "2) Recodificacion de items a escala 0-100:",
+      "2) Recodificación de items a escala 0-100:",
       unname(unique(unlist(item_lines)))
     )
   }
@@ -1830,7 +1830,7 @@ exportar_cruces_multi <- function(data,
   if (length(indices)) {
     add_row(
       "heading",
-      if (identical(estilo, "editorial")) "4. Como se construyen los indices" else "4) Construccion de indices",
+      if (identical(estilo, "editorial")) "4. Como se construyen los índices" else "4) Construccion de indices",
       ""
     )
     for (id in names(indices)) {
@@ -2037,7 +2037,7 @@ exportar_dimensiones_multi <- function(data,
     }
   } else {
     if (!is.list(tablas) || !length(tablas)) {
-      stop("`tablas` debe ser una lista no vacia.", call. = FALSE)
+      stop("`tablas` debe ser una lista no vacía.", call. = FALSE)
     }
 
     # --- Auto-expansion sobre tablas raw: idx_* se desglosa en sus subindices ---
@@ -2147,7 +2147,7 @@ exportar_dimensiones_multi <- function(data,
 
     inds_k <- .clean_chr(tb$indicadores)
     if (!length(inds_k)) {
-      stop("La tabla `", titulo_k, "` no tiene indicadores validos.", call. = FALSE)
+      stop("La tabla `", titulo_k, "` no tiene indicadores válidos.", call. = FALSE)
     }
 
     missing_vars <- setdiff(inds_k, names(data))
@@ -2162,7 +2162,7 @@ exportar_dimensiones_multi <- function(data,
     no_num <- inds_k[!vapply(inds_k, function(v) is.numeric(data[[v]]), logical(1))]
     if (length(no_num)) {
       stop(
-        "En modo `dimensiones`, todos los indicadores deben ser numericos (tabla ",
+        "En modo `dimensiones`, todos los indicadores deben ser numéricos (tabla ",
         titulo_k, "). No numericos: ", paste(no_num, collapse = ", "),
         call. = FALSE
       )
@@ -2183,7 +2183,7 @@ exportar_dimensiones_multi <- function(data,
     orientacion_k <- as.character(tb$orientacion %||% "filas_dimension")[1]
     if (is.na(orientacion_k) || !orientacion_k %in% c("filas_dimension", "filas_indicadores")) {
       stop(
-        "La tabla `", titulo_k, "` usa una `orientacion` no soportada: ",
+        "La tabla `", titulo_k, "` usa una `orientación` no soportada: ",
         as.character(tb$orientacion %||% NA_character_)[1],
         call. = FALSE
       )
@@ -2710,7 +2710,7 @@ exportar_dimensiones_multi <- function(data,
       }
 
       nota_partes <- c(
-        "Nota metodologica: Los valores representan promedios ponderados en escala de 0 a 100."
+        "Nota metodológica: Los valores representan promedios ponderados en escala de 0 a 100."
       )
       if (isTRUE(aplicar_semaforo)) {
         c1 <- semaforo_cortes[1]
@@ -2726,7 +2726,7 @@ exportar_dimensiones_multi <- function(data,
       if (length(brecha_col_df_indices)) {
         nota_partes <- c(
           nota_partes,
-          "La brecha corresponde a la diferencia entre el promedio maximo y minimo del grupo respectivo."
+          "La brecha corresponde a la diferencia entre el promedio máximo y mínimo del grupo respectivo."
         )
         if (isTRUE(aplicar_gradiente_brecha)) {
           nota_partes <- c(nota_partes, "Se aplica un gradiente de color proporcional a la magnitud de la brecha.")
@@ -3325,7 +3325,7 @@ exportar_dimensiones_multi <- function(data,
     }
 
     nota_partes <- c(
-      "Nota metodologica: Los valores representan promedios ponderados en escala de 0 a 100."
+      "Nota metodológica: Los valores representan promedios ponderados en escala de 0 a 100."
     )
     if (isTRUE(aplicar_semaforo)) {
       c1 <- semaforo_cortes[1]
@@ -3342,7 +3342,7 @@ exportar_dimensiones_multi <- function(data,
     if (hay_brecha) {
       nota_partes <- c(
         nota_partes,
-        "La brecha corresponde a la diferencia entre el promedio maximo y minimo del grupo respectivo."
+        "La brecha corresponde a la diferencia entre el promedio máximo y mínimo del grupo respectivo."
       )
       if (isTRUE(aplicar_gradiente_brecha)) {
         nota_partes <- c(nota_partes, "Se aplica un gradiente de color proporcional a la magnitud de la brecha.")

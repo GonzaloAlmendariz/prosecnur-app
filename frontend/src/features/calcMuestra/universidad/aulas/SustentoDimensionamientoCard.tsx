@@ -8,6 +8,7 @@
  * una en cada facultad. Las filas fijadas a mano (botón «¿un aula más?») se
  * marcan con la cifra que daría la fórmula: nada manual sin registrar.
  */
+import { Termino } from "../../../../components/Termino";
 import type {
   CalcMuestraAulasEstrato,
   CalcMuestraReferenciaAsistencia,
@@ -92,7 +93,7 @@ export function SustentoDimensionamientoCard({
           <thead>
             <tr>
               <th scope="col">Facultad</th>
-              <th scope="col" className="cmv2-num">Cuota</th>
+              <th scope="col" className="cmv2-num"><Termino>Cuota</Termino></th>
               <th scope="col" className="cmv2-num">÷ alumnos/aula</th>
               <th scope="col" className="cmv2-num">× respuesta</th>
               <th scope="col" className="cmv2-num">= titulares</th>

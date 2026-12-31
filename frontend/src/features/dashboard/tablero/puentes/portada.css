@@ -115,14 +115,27 @@
   margin-top: 1px;
 }
 
-/* Al pie, el estado de publicación y Presentar: separados y con su jerarquía (botón del kit, sin sombra propia). */
+/* La barra al pie de la tarjeta: cuántas escenas y cuánto duran y, al otro extremo, Presentar. Queda a la misma altura en
+   todas, tenga una línea o dos lo que toma del tablero. */
 .tablero-portada-rec-acciones {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--pulso-space-3);
   margin-top: auto;
   padding-top: var(--pulso-space-3);
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-portada-rec-acciones > .tablero-portada-rec-dato {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-portada-rec-acciones > .pulso-button {
+  flex: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

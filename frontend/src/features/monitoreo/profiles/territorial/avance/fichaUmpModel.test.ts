@@ -45,7 +45,7 @@ describe("ficha de una UMP", () => {
 
   it("los casos son los de todas sus manzanas, por orden de llegada y rotulados", () => {
     expect(ficha?.casos?.map((item) => item.id)).toEqual(["a", "d", "b", "c"]);
-    expect(ficha?.casos?.[2]).toMatchObject({ fecha: "17/06", hora: "11:40", estado: "observacion", rotuloDeEstado: "En observación", distancia: "1.8 km", edad: "34 años", sexo: "Mujer" });
+    expect(ficha?.casos?.[2]).toMatchObject({ fecha: "17 jun", hora: "11:40", estado: "observacion", rotuloDeEstado: "En observación", distancia: "1.8 km", edad: "34 años", sexo: "Mujer" });
     expect(ficha?.casos?.[3]).toMatchObject({ estado: "no-cuenta", distancia: "Sin GPS" });
     expect([ficha?.enCorte, ficha?.noCuentan]).toEqual([4, 1]);
   });

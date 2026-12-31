@@ -9,7 +9,6 @@ source("setup-load-all.R")
 # hecho en el catálogo). Tarda unos cinco minutos.
 
 PENDIENTES_GEOMETRIA <- data.frame(stringsAsFactors = FALSE, rbind(
-  c("B2", "texto_sobre_forma", "^Los egresados son los que menos desacuerdo"),            # cifra chica sobre la barra vecina
   c("I",  "texto_sobre_texto", "^Los egresados piden conectar la malla"),                 # citas: distintivo bajo el título
   c("I",  "texto_sobre_forma", "^Los egresados piden conectar la malla"),
   c("L1", "texto_sobre_texto", "^El acuerdo con que la Unidad informa a tiempo, ciclo por ciclo")))   # línea por nivel

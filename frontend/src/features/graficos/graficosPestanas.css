@@ -13,13 +13,43 @@
   min-height: 0;
 }
 
-.pulso-page-frame--scroll-panels .pulso-adaptive-main.pulso-graficos-pestana {
+/* La vista: el título arriba, a la sangría común de los módulos, y debajo la pestaña. */
+.pulso-page-frame--scroll-panels .pulso-adaptive-main.pulso-graficos-vista {
   display: flex;
   flex-direction: column;
+  gap: var(--marco-aire-titulo);
   min-height: 0;
   overflow: hidden;
   scrollbar-gutter: auto;
   background: transparent;
+}
+
+.pulso-graficos-vista > .pulso-f6-barra-host {
+  position: relative;
+  /* Sobre la mesa: de aquí salen los menús de Exportar y de más acciones. */
+  z-index: 1200;
+  flex: none;
+  margin: var(--marco-aire-titulo) var(--marco-aire-derecho) 0 var(--marco-aire-titulo);
+}
+
+.pulso-graficos-vista > .pulso-graficos-pestana {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--pulso-border);
+}
+
+@media (max-height: 680px) {
+  .pulso-page-frame--scroll-panels .pulso-adaptive-main.pulso-graficos-vista {
+    gap: var(--pulso-space-2);
+  }
+
+  .pulso-graficos-vista > .pulso-f6-barra-host {
+    margin-top: var(--pulso-space-2);
+  }
 }
 
 .pulso-graficos-pestana > .pulso-f6-laminas-host {

@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 
-import { apiAnaliticaConfigGet } from "../../../../api/analitica";
+import { apiAnaliticaConfigGet, apiAnaliticaDataReview } from "../../../../api/analitica";
 
 export type UnidadDeOtras = "porcentaje" | "casos";
 
@@ -20,7 +20,7 @@ export type UnionesDeUnaLista = {
 
 export type UnionesDeAnalitica =
   | { estado: "cargando" }
-  | { estado: "listo"; listas: Record<string, UnionesDeUnaLista> }
+  | { estado: "listo"; listas: Record<string, UnionesDeUnaLista>; etiquetas: Record<string, Record<string, string>> }
   | { estado: "error"; mensaje: string };
 
 const comoObjeto = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
@@ -43,13 +43,27 @@ export function unionesDeLaConfig(config: unknown): Record<string, UnionesDeUnaL
   return listas;
 }
 
-export function useUnionesDeAnalitica(): UnionesDeAnalitica {
+/** Etiquetas del formulario, por pregunta y código. Sin respuesta del motor, ninguna: la pantalla dice cuántas opciones une. */
+async function etiquetasDelFormulario(): Promise<Record<string, Record<string, string>>> {
+  try {
+    const { variables } = await apiAnaliticaDataReview();
+    return Object.fromEntries(variables.map((v) => [v.name, Object.fromEntries((v.opciones ?? []).map((o) => [String(o.code), o.label]))]));
+  } catch {
+    return {};
+  }
+}
+
+/** Con `activo` en falso no pide nada: solo la pestaña Agrupaciones las necesita. */
+export function useUnionesDeAnalitica(activo = true): UnionesDeAnalitica {
   const [estado, setEstado] = useState<UnionesDeAnalitica>({ estado: "cargando" });
   useEffect(() => {
+    if (!activo) return undefined;
     let vivo = true;
     apiAnaliticaConfigGet()
-      .then((r) => {
-        if (vivo) setEstado({ estado: "listo", listas: unionesDeLaConfig(r.config) });
+      .then(async (r) => {
+        const listas = unionesDeLaConfig(r.config);
+        const etiquetas = Object.values(listas).some((l) => l.uniones.length) ? await etiquetasDelFormulario() : {};
+        if (vivo) setEstado({ estado: "listo", listas, etiquetas });
       })
       .catch((e: unknown) => {
         if (vivo) setEstado({ estado: "error", mensaje: e instanceof Error ? e.message : String(e) });
@@ -57,6 +71,6 @@ export function useUnionesDeAnalitica(): UnionesDeAnalitica {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [activo]);
   return estado;
 }

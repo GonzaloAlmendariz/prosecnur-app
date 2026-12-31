@@ -16,20 +16,6 @@ type ConMovimiento = { movimiento: Pick<Escena["movimiento"], "segundos"> } & Te
 /** Segundos de una escena en la reproducción automática. */
 export const segundosDeLaEscena = (e: ConMovimiento): number => e.movimiento.segundos ?? segundosDePartida(e);
 
-/**
- * Lo que la duración necesita de una lámina que todavía no es escena (un recorrido listo): sus segundos, sus textos y
- * su bloque.
- */
-export const conTextoDelPaso = (p: Pick<Paso, "maqueta" | "duracion" | "titular" | "apoyo" | "puntos" | "foco" | "foco_b">): ConMovimiento => ({
-  movimiento: { segundos: p.duracion },
-  clase: p.maqueta === "texto" || p.maqueta === "metodologia" ? p.maqueta : null,
-  titular: p.titular,
-  apoyo: p.apoyo,
-  puntos: p.puntos,
-  elementos: [],
-  encuadre: { pagina: null, principal: null, bloques: [p.foco, p.foco_b].filter((b): b is string => !!b).map((bloque) => ({ bloque, lado: null, filtro: [], forma: null, item: null, tramo: null })) },
-});
-
 /** Segundos del recorrido entero en la reproducción automática. */
 export function segundosEnAutomatica(escenas: readonly ConMovimiento[]): number {
   return escenas.reduce((suma, e) => suma + segundosDeLaEscena(e), 0);
@@ -50,8 +36,13 @@ export const cuentaDeEscenas = (n: number): string => `${n} ${n === 1 ? "escena"
 
 /** "8 escenas, 1 min 4 s en automática". Sin escenas, solo la cuenta. */
 export function resumenDelRecorrido(escenas: readonly ConMovimiento[]): string {
+  return escenas.length ? `${resumenCorto(escenas)} en automática` : resumenCorto(escenas);
+}
+
+/** "8 escenas, 1 min 4 s": el resumen donde el renglón es corto. El entero va en la ayuda. */
+export function resumenCorto(escenas: readonly ConMovimiento[]): string {
   if (!escenas.length) return cuentaDeEscenas(0);
-  return `${cuentaDeEscenas(escenas.length)}, ${textoDeDuracion(segundosEnAutomatica(escenas))} en automática`;
+  return `${cuentaDeEscenas(escenas.length)}, ${textoDeDuracion(segundosEnAutomatica(escenas))}`;
 }
 
 /**

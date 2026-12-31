@@ -229,7 +229,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           },
           {
             id: "sin", rotulo: "Sin encuestador", valor: miles(sinAsignar),
-            nota: sinAsignar > 0 ? "por asignar antes de salir" : "todas tienen quien las haga",
+            nota: sinAsignar > 0 ? "por asignar antes de salir" : undefined,
             tono: sinAsignar > 0 ? "aviso" : "listo",
           },
         ]}
@@ -240,7 +240,7 @@ export function TableroDeEntrega({ tablero, hrefDeUmp, vocabulario: voc = VOCABU
           className="rec-tab-reparto"
           data-qa-geometry-member
           title={<><MapPinned size={16} aria-hidden /> Reparto por {voc.grupo[0]}</>}
-          hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador; en gris, las que aún no tienen.${Object.keys(tablero.enCampo).length ? " La marca de la esquina es el estado que declaró campo." : ""} ${voc.destino}`}
+          hint={`Cada ${voc.piezas === "UMP" ? "UMP" : "ficha"} lleva el color de su encuestador. En gris, las que aún no tienen.${Object.keys(tablero.enCampo).length ? " La marca de la esquina es el estado que declaró campo." : ""} ${voc.destino}`}
         >
           {muchos ? (
             <label className="rec-terr-buscar rec-tab-buscar">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guardarLectura, recuperarLectura } from "./memoriaLecturas";
+import { guardarLectura, recuperarLectura, olvidarLecturas } from "./memoriaLecturas";
 
 describe("cambiar de lectura no destruye lo avanzado (G12 parte 2)", () => {
   it("ir de «Públicos por tema» a «Preguntas» y volver recupera los temas con sus nombres", () => {
@@ -34,5 +34,16 @@ describe("una lectura vacía no se restaura (pérdida de temas, 2026-10-14)", ()
     const m = new Map();
     guardarLectura("s:g", "comparar", { modo: "var", vars: ["estudiantes$p1"] }, m);
     expect(recuperarLectura("s:g", "comparar", m)).toMatchObject({ modo: "var", vars: ["estudiantes$p1"] });
+  });
+});
+
+describe("olvidarLecturas", () => {
+  it("borra lo guardado de un gráfico y deja lo de los demás", () => {
+    const m = new Map();
+    guardarLectura("a:grafico:0", "pregunta", { modo: "var", vars: ["p1"] }, m);
+    guardarLectura("b:grafico:0", "pregunta", { modo: "var", vars: ["p2"] }, m);
+    olvidarLecturas("a:grafico", m);
+    expect(recuperarLectura("a:grafico:0", "pregunta", m)).toBeNull();
+    expect(recuperarLectura("b:grafico:0", "pregunta", m)).toMatchObject({ vars: ["p2"] });
   });
 });

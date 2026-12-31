@@ -53,7 +53,7 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
       >
         {ejemplo ? (
           <p className="tablero-datos-parrafo">
-            {`Una cifra calculada con menos de ${umbral} casos lleva la nota de base pequeña. En este estudio pasa al filtrar por ${formatoConteoDe(categorias, "categoría", "categorías")}; por ejemplo, ${ejemplo.categoria} (${sinPunto(ejemplo.pregunta)}) tiene ${formatoConteoDe(ejemplo.casos ?? 0, "caso")}.`}
+            {`Una cifra calculada con menos de ${umbral} casos lleva la nota de base pequeña. En este estudio pasa al filtrar por ${formatoConteoDe(categorias, "categoría", "categorías")}. Por ejemplo, ${ejemplo.categoria} (${sinPunto(ejemplo.pregunta)}) tiene ${formatoConteoDe(ejemplo.casos ?? 0, "caso")}.`}
           </p>
         ) : (
           <p className="tablero-hoja-vacio">{`Ninguna categoría de las preguntas que pueden ser filtro tiene menos de ${umbral} casos.`}</p>

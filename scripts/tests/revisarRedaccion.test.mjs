@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { lineasAnadidas, revisarTexto } from '../revisar-redaccion.mjs'
+import { lineasAnadidas, revisarLineas, revisarTexto } from '../revisar-redaccion.mjs'
 
 const reglas = (archivo, texto) => revisarTexto(archivo, texto).map((h) => h.regla)
 
@@ -122,4 +123,63 @@ test('marca las indicaciones al usuario y deja pasar la forma impersonal', () =>
   assert.deepEqual(reglas('Galeria.tsx', 'const t = "Haz clic en la opción para aplicarla."'), ['ui-indicacion'])
   assert.deepEqual(reglas('Bloque.tsx', 'const t = "La pregunta se elige en el panel."'), [])
   assert.deepEqual(reglas('Dialogo.tsx', '<h4>Así lo leerá el cliente</h4>'), ['rotulo-asi-queda'])
+})
+
+// Correcciones de Gonzalo repetidas entre julio y diciembre de 2026 que la revisión no detectaba.
+test('marca el punto y coma en texto visible, no el de la sintaxis, el CSS ni las entidades', () => {
+  assert.deepEqual(reglas('informe.md', 'Se corrige el azar; hay varias pruebas.'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', 'const t = "Azul, hora 1; terracota, hora 2."'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Faltan datos; revisa la base</p>'), ['punto-y-coma'])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Faltan datos: carga la base; revisa el instrumento.</p>'), ['punto-y-coma'])
+  assert.deepEqual(reglas('modelo.ts', 'const a = "Aula"; const b = "Docente"; let c = f(a); return c'), [])
+  assert.deepEqual(reglas('modelo.ts', 'const s = "color: red; margin: 0"'), [])
+  assert.deepEqual(reglas('Nota.tsx', '<p>Aulas&nbsp; por facultad</p>'), [])
+  assert.deepEqual(reglas('modelo.ts', '// primero carga; luego valida "la base"'), [])
+})
+
+test('marca comillas inglesas y emojis, y deja pasar las rectas y los signos tipográficos', () => {
+  assert.deepEqual(reglas('correo.md', 'La sección “Datos” cambia.'), ['comillas-inglesas'])
+  assert.deepEqual(reglas('Aviso.tsx', '<span>Listo ✅</span>'), ['emoji'])
+  assert.deepEqual(reglas('Aviso.tsx', '<span>✅</span>'), ['emoji'])
+  assert.deepEqual(reglas('Aviso.tsx', 'const icono = "✅"'), ['emoji'])
+  assert.deepEqual(reglas('correo.md', 'La sección "Datos" cambia: 1 → 2 ✓'), [])
+})
+
+test('marca la jerga corregida en texto visible, no en identificadores', () => {
+  assert.deepEqual(reglas('Avance.tsx', '<h2>Cómo vamos</h2>'), ['jerga'])
+  assert.deepEqual(reglas('informe.md', 'Hay una diferencia clara entre grupos.'), ['jerga'])
+  assert.deepEqual(reglas('correo.md', 'Tu opinión importa'), ['cliche'])
+  assert.deepEqual(reglas('modelo.ts', "const hueco = campos['hueco'] ?? recetario"), [])
+  assert.deepEqual(reglas('Panel.tsx', '<div className="hueco hueco--bool grupo">'), [])
+  assert.deepEqual(reglas('Avance.tsx', '<h2>Reporte de avance</h2>'), [])
+})
+
+test('marca corrida, los términos internos y Status, salvo la columna del cliente', () => {
+  assert.deepEqual(reglas('modelo.ts', 'const t = `Corrida guardada ${id}`'), ['jerga'])
+  assert.deepEqual(reglas('Aviso.tsx', '<p>El backend no reconoce el identificador</p>'), ['jerga'])
+  assert.deepEqual(reglas('Estados.tsx', '<h2>Vocabulario de Status</h2>'), ['status'])
+  assert.deepEqual(reglas('modelo.ts', 'const t = "3 valores en la columna Status"'), [])
+  assert.deepEqual(reglas('modelo.ts', 'const t = `En el intento ${corrida.sorteo}`'), [])
+})
+
+test('marca las palabras sin tilde en los avisos, no en claves ni en código', () => {
+  assert.deepEqual(reglas('router.R', 'stop_api(409, "E_X", "Primero genera una seleccion de manzanas.")'), ['sin-tilde'])
+  assert.deepEqual(reglas('auto-updater.cjs', 'message: `Prosecnur ${v} esta listo para instalarse.`'), ['sin-tilde'])
+  assert.deepEqual(reglas('router.R', 'stop_api(409, "E_X", "Primero genera una selección de manzanas.")'), [])
+  assert.deepEqual(reglas('modelo.R', 'x <- df[["codigo"]]; y <- "codigo declarado no coincide con la base"'), [])
+})
+
+// Los avisos de escritorio y del motor quedaban fuera de toda revisión de redacción.
+test('los avisos de escritorio y los errores del motor llevan sus tildes', () => {
+  const raiz = new URL('../../', import.meta.url)
+  const leer = (carpeta, extension) => readdirSync(new URL(carpeta, raiz)).filter((f) => f.endsWith(extension)).map((f) => `${carpeta}${f}`)
+  // Esos valores se escriben así: son los que acepta la petición o el nombre de un archivo.
+  const literales = /\\"ultimo\\"|CAPACITACION|indice\.json/u
+  const deAviso = /stop\(|stop_api\(|_skip\(|_ready\(|\bmessage\s*[=:]|\btitle\s*:|\bdetail\s*:/u
+  const faltas = [...leer('desktop/', '.cjs'), ...leer('api/R/', '.R')].flatMap((archivo) => {
+    const lineas = readFileSync(new URL(archivo, raiz), 'utf8').split('\n')
+    const avisos = lineas.map((texto, i) => ({ numero: i + 1, texto })).filter(({ texto }) => deAviso.test(texto) && !literales.test(texto))
+    return revisarLineas(archivo, avisos).filter((h) => h.regla === 'sin-tilde').map((h) => `${h.archivo}:${h.linea} ${h.fragmento}`)
+  })
+  assert.deepEqual(faltas, [])
 })

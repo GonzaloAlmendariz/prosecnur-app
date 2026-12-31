@@ -75,6 +75,16 @@ test_that("2 (W1): el subtítulo de la lámina viaja aparte del rótulo y distin
   expect_identical(attr(tit, "subtitulos"), c("TikTok", "YouTube", ""))
 })
 
+test_that("2 (W1): el subtítulo de la lámina de dos gráficos va en sus dos figuras", {
+  skip_if_not_installed("officer")
+  dos <- function(...) .pj_titulos(list(diapo_001 = p_slide_2_graficos(izquierda = p_barras_agrupadas("tiktok", cruces = "sexo"),
+                                                                       derecha = p_barras_agrupadas("youtube", cruces = "sexo"), titulo = "Uso de redes", ...)))
+  con <- dos(subtitulo = "Pregrado"); sin <- dos()
+  expect_identical(attr(con, "subtitulos"), c("Pregrado", "Pregrado"))
+  expect_identical(as.character(con), as.character(sin))   # el rótulo de cada figura no cambia
+  expect_identical(attr(sin, "subtitulos"), c("", ""))
+})
+
 test_that("2: el subtítulo no se repite si el título ya lo trae, y solo, hace de título", {
   expect_identical(.word_titulo_con_subtitulo("Uso de TikTok", "tiktok"), "Uso de TikTok")
   expect_identical(.word_titulo_con_subtitulo(.WORD_TITULO_VACIO, "YouTube"), "YouTube")

@@ -23,7 +23,7 @@ test_that("el resumen del protocolo lee el estudio sin mutar otros modulos", {
 
   # El nombre y el cliente son del Planner y sólo valen declarados (ADR 0123 §5):
   # el título de Cálculo ya no los siembra.
-  expect_equal(protocol$title, "Proyecto sin titulo")
+  expect_equal(protocol$title, "Proyecto sin título")
   expect_equal(protocol$client, "")
   expect_equal(protocol$sample_target_n, 120L)
   expect_equal(protocol$sample_operational_n, 144L)

@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { CampoFecha } from "../../../../components/CampoFecha";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -9,6 +10,7 @@ import { LoadingBlock } from "../../../../components/States";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { pctDecimal } from "../../core/formatoComun";
 import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
   apiConnectionCheck,
   apiConnectionTokenLoad,
@@ -103,6 +105,7 @@ import { Calendario } from "./modelo/Calendario";
 import { Salvedades, type FilaDeSalvedad } from "./control/Salvedades";
 import { Ritmo } from "./avance/Ritmo";
 import { SalidasTelefonicas } from "./avance/SalidasTelefonicas";
+import { corteDeLaHoja } from "../../core/barraComun";
 import { chipsDeCabecera, pestanaConLienzo, rotuloEnLaPestana, corteCorto, estadoDelModo, indicadoresDelModo, insigniasDelModo, useResumenDelModo } from "./navegacion/barraTelefonica";
 import { useRegistrarPestanasMonitoreo } from "../../useRegistrarPestanas";
 import { buildCaseCrossingExplanation } from "../../core/acreditacionActorCases";
@@ -298,12 +301,15 @@ import { compactSelectLabel, calendarWeekWindowLabel, calendarDateWindowLabel, p
 import { calendarAddDaysIso, calendarReportExceptions, calendarWeekRange, calendarReportDateForWeek, reportsFromState, normalizeAcreditacionReports, rowValue, rowsFromSheets, rowsForSheetBlock, phoneDisplayRowsWithBaseColumn, acreditacionPhoneControlSampleRows, caseDisplayName, caseWithoutCrossing, responseCounts, groupedCaseRows, caseDimensionRows, reportBlockForSheet, reportBlockColumns, reportStateTone, acreditacionReportRowValue, acreditacionReportColumn, acreditacionReportBlockDateColumns, reportPanelSheetTitle, reportBlockTone, reportBlockMetric } from "../../core/tablasComunes";
 import { caseIdentity, countCaseOptions, caseChannelValue, caseSourceValue, caseCollectorValue, caseToneClass, assistedReviewCandidateCountForCase, caseNeedsReconciliationReview, acreditacionSurveyStateTone, caseDailyTone } from "../../core/casosComunes";
 import { splitListInput, calendarPhaseDurationDays, calendarPhaseWeekDurationDays, calendarPhaseOverlapCount, calendarBasePhase, distributeCalendarDatesByWeek, inferCalendarModality, calendarGoalActor, calendarGoalForActor, calendarTargetRule, splitCalendarTokens, phoneQuotaGoalValue, statusValueOptions, phoneIsUnassignedResponsible, phoneQuotaStatusTone, phoneDailyBlockForPanel, uniqueDisplayValues, isPlatformResponseSource, isSurveyMonkeyResponseSource, isKoboResponseSource, shortenMiddle, sourceFlatField, presetSourceStatus, cleanSourceDimensions, sourceDimensionEntries, collectorDisplayName, countFromRecord, inferAcreditacionSurveyChannel, surveyMonkeyDisplayTitle, platformToneValue, crossingToneValue, acreditacionQueryDonutBackground, uniqueNormalizedKeys, addAcreditacionDailyValue, dailySeriesTotals, collectorDisplayLookupKey, sourceRoleForActor, surveySourceForAcreditacionId, surveySourceForAcreditacionTitle, sheetTitleIcon } from "../../core/helpersComunesTelAcr";
+import { avisarDecisionDeCaso } from "../../core/avisarDecisionDeCaso";
 import { BaseDeBarridoDeSupervision } from "../../core/BaseDeBarridoDeSupervision";
 import { caracterDeCuotas, phoneQuotaGoalHasActor, phoneQuotaGoalTotal, phoneQuotaRemoveGoal, phoneQuotaGoalVariables, phoneQuotaUpsertGoal } from "../../core/cuotasTelefonicasComunes";
 import { phoneRowNumber, phoneRowOptionalNumber, phoneRowRatioPct, phoneAttemptValue, phoneDurationAlertThreshold, phoneDurationAlertDisplayDetail, phoneAlertCaseCount, phoneContractReadyCount, acreditacionPhoneAlertSignalRows } from "../../core/alertasTelefonicasComunes";
 import { useSubvistaEnFoco } from "../../core/subvistaEnFoco";
 import { BloqueDeMonitoreo } from "../../core/BloqueDeMonitoreo";
 import { FiltroDeEfectiva } from "./insumos/FiltroDeEfectiva";
+import * as formatoFecha from "../../../../lib/formatoFecha";
+import { Fecha } from "../../../../components/Fecha";
 const VISTAS_DE_SUPERVISION = ["tiempo", "muestra", "prioridad"] as const;
 export { caseResponseDateTimeLabel, caseResponseTimeDetailLabel } from "../../core/rotulosComunes";
 export { TELEFONICO_VISIBLE_PHONE_TABS, TELEFONICO_VISIBLE_ADVANCE_TABS } from "./telefonicoBase";
@@ -1561,15 +1567,13 @@ function AcreditacionModelWorkbench({
                     placeholder="Plan de refuerzo o justificación de cierre"
                   />
                 </div>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={aprobarBrechas}
-                    disabled={saving || acreditacion.modo_trabajo === "cierre_campo"}
-                    onChange={(event) => setAprobarBrechas(event.target.checked)}
-                  />
-                  Aprobación metodológica
-                </label>
+                <PulsoSwitch
+                  size="sm"
+                  label="Aprobación metodológica"
+                  checked={aprobarBrechas}
+                  disabled={saving || acreditacion.modo_trabajo === "cierre_campo"}
+                  onCheckedChange={setAprobarBrechas}
+                />
                 <button type="button" disabled={cierreDisabled || !onCerrar} onClick={() => void onCerrar?.(planRefuerzo, aprobarBrechas)}>
                   <FileCheck2 size={14} />
                   {acreditacion.modo_trabajo === "cierre_campo" ? "Cierre marcado" : "Marcar cierre"}
@@ -1702,17 +1706,12 @@ type AcreditacionCalendarReportRow = {
   isException: boolean;
 };
 
-const CALENDAR_DATE_FORMATTER = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short" });
-const CALENDAR_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("es-PE", { weekday: "short" });
-
 function formatCalendarDateLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_DATE_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.fechaCorta(parseCalendarIsoDate(value));
 }
 
 function formatCalendarWeekdayLabel(value: string | null | undefined) {
-  const date = parseCalendarIsoDate(value);
-  return date ? CALENDAR_WEEKDAY_FORMATTER.format(date).replace(".", "") : "";
+  return formatoFecha.diaDeLaSemana(parseCalendarIsoDate(value));
 }
 
 function calendarReportScheduleRows(phase: MonitoreoStrategyPhase): AcreditacionCalendarReportRow[] {
@@ -3013,7 +3012,7 @@ function AcreditacionEventsEditor({
               </select>
             </label>
             <label><span>Resultado</span><input value={event.outcome} onChange={(e) => update(index, { outcome: e.target.value })} /></label>
-            <label className="mon-switch-line"><input type="checkbox" checked={event.counts_complete} onChange={(e) => update(index, { counts_complete: e.target.checked })} /><span>Completa</span></label>
+            <PulsoSwitch size="sm" label="Completa" checked={event.counts_complete} onCheckedChange={(valor) => update(index, { counts_complete: valor })} />
           </article>
         ))}
         {!events.length ? <p className="mon-profile-muted">Sin eventos configurados.</p> : null}
@@ -3634,16 +3633,7 @@ function phoneTimeCategoryLabel(status: AcreditacionPhoneTimeCase["status"]) {
 
 function phoneTimeDateLabel(value: string) {
   const raw = String(value || "").trim();
-  const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const date = dateOnly
-    ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
-    : new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw || "Sin fecha";
-  return new Intl.DateTimeFormat("es-PE", {
-    day: "2-digit",
-    month: "short",
-    timeZone: dateOnly ? "UTC" : undefined,
-  }).format(date).replace(".", "");
+  return formatoFecha.fechaCorta(raw) || raw || "Sin fecha";
 }
 
 function phoneTimeCaseContextLabel(item: AcreditacionPhoneTimeCase) {
@@ -4344,7 +4334,7 @@ function AcreditacionPhoneIncidenceInsights({ rows }: { rows: Array<Record<strin
                 <em>{review ? `${formatMetric(review)} sin efectiva` : "sin incidencia"}</em>
               </div>
               <div className="mon-phone-compare-bars">
-                <span title={`${item.name}: ${formatMetric(item.metrics.effective)} efectivas telefonicas de ${formatMetric(swept)} barridos`}>
+                <span title={`${item.name}: ${formatMetric(item.metrics.effective)} efectivas telefónicas de ${formatMetric(swept)} barridos`}>
                   <small>Efectivas</small>
                   <i style={{ "--phone-compare-bar": `${Math.max(0, Math.min(100, effectivePct))}%` } as CSSProperties} />
                   <b>{formatMetric(item.metrics.effective)}</b>
@@ -4455,9 +4445,7 @@ type AcreditacionPhoneNoAnswerCase = {
 function phoneCaseDateLabel(row: Record<string, unknown>) {
   const raw = phoneRowValue(row, ["Fecha"], "");
   if (!raw || normalizeSourceMatch(raw).includes("sin fecha")) return "";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(raw) || raw;
 }
 
 function phoneNoAnswerCaseFromRow(row: Record<string, unknown>, index: number, ownerKey: string): AcreditacionPhoneNoAnswerCase {
@@ -4519,8 +4507,8 @@ function AcreditacionPhoneTimeWorkbench({
           </strong>
           <p>
             {pendingReview
-              ? `De ${formatMetric(model.totalEffective)} entrevistas completas, estas duraron menos de lo esperado.`
-              : `Las ${formatMetric(model.totalEffective)} entrevistas completas duraron lo esperado.`}
+              ? `De ${formatMetric(model.totalEffective)} efectivas, estas duraron menos de lo esperado.`
+              : `Las ${formatMetric(model.totalEffective)} efectivas duraron lo esperado.`}
             {model.missing ? ` ${formatMetric(model.missing)} no tienen duración registrada.` : ""}
           </p>
         </div>
@@ -4663,7 +4651,7 @@ function AcreditacionPhoneSupervisionTimeControl({ model }: { model: Acreditacio
       <header className="mon-phone-ops-head mon-phone-time-control-head">
         <div>
           <span><Table2 size={13} /> Duración de las entrevistas</span>
-          <strong>Cuánto duró cada entrevista completa</strong>
+          <strong>Duración de cada efectiva</strong>
           <small>Una entrevista muy corta puede indicar que se saltaron preguntas. No cambia el estado de la llamada.</small>
         </div>
         {/* Cuántas hay que mirar, no cuántas filas se pintaron. */}
@@ -4867,7 +4855,7 @@ function AcreditacionPhoneQualityAlertsPanel({
           <strong><ShieldAlert size={16} /> Observaciones de llamadas y asignación</strong>
         </div>
         <div className="mon-quality-alert-meta">
-          <span>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</span>
+          <span><Fecha valor={generatedAt}>{generatedAt ? formatDate(generatedAt) : "Sin sincronizar"}</Fecha></span>
           <span>{formatMetric(observationCount)} activa{observationCount === 1 ? "" : "s"}</span>
         </div>
       </header>
@@ -5374,14 +5362,14 @@ function phoneCodPulsoDifferenceParts(comparison: Pick<PhonePlatformComparisonTo
 export function phoneCodPulsoDifferenceHint(comparison: Pick<PhonePlatformComparisonTotals, "mismatch" | "phoneWithoutPlatform" | "platformWithoutPhone" | "withoutCode" | "total">) {
   if (!comparison.mismatch) return comparison.total ? `${fmt(comparison.total)} registros comparados` : "todavía no hay cruce que comparar";
   const parts: string[] = [];
-  if (comparison.platformWithoutPhone) parts.push(`${fmt(comparison.platformWithoutPhone)} Kobo con telefono pendiente`);
+  if (comparison.platformWithoutPhone) parts.push(`${fmt(comparison.platformWithoutPhone)} Kobo con teléfono pendiente`);
   if (comparison.phoneWithoutPlatform) parts.push(`${fmt(comparison.phoneWithoutPlatform)} tel. sin Kobo`);
   if (comparison.withoutCode) parts.push(`${fmt(comparison.withoutCode)} sin código personal`);
   return parts.length ? parts.join(", ") : `${fmt(comparison.mismatch)} diferencias`;
 }
 
 export function phoneCodPulsoDifferenceSentence(comparison: Pick<PhonePlatformComparisonTotals, "mismatch" | "phoneWithoutPlatform" | "platformWithoutPhone" | "withoutCode" | "total">) {
-  if (!comparison.mismatch) return comparison.total ? "Las efectivas telefonicas coinciden con Kobo por código personal." : "Todavia no hay efectivas telefonicas que cruzar con Kobo.";
+  if (!comparison.mismatch) return comparison.total ? "Las efectivas telefónicas coinciden con Kobo por código personal." : "Todavía no hay efectivas telefónicas que cruzar con Kobo.";
   return `${phoneCodPulsoDifferenceParts(comparison).join("; ")}.`;
 }
 
@@ -5527,7 +5515,7 @@ function AcreditacionPhoneComparisonCaseCard({
       </div>
       <footer>
         {responsible ? <span>{responsible}</span> : null}
-        {date ? <span>{formatDate(date)}</span> : null}
+        {date ? <span><Fecha valor={date}>{formatDate(date)}</Fecha></span> : null}
         <span>{tone === "ok" ? "Efectivas alineadas" : tone === "warning" ? "Estado tel. pendiente" : "Sin efectiva"}</span>
       </footer>
     </section>
@@ -6945,10 +6933,11 @@ function AcreditacionCollectorsSourceView({
                 </div>
                 <div className="mon-collector-controls mon-acr-collector-controls">
                   <label className="mon-switch-line">
-                    <input
-                      type="checkbox"
+                    <PulsoSwitch
+                      size="sm"
                       checked={row.enabled}
-                      onChange={(event) => updateCollector(row, { enabled: event.currentTarget.checked })}
+                      ariaLabel={`Incluir ${row.platformName}`}
+                      onCheckedChange={(valor) => updateCollector(row, { enabled: valor })}
                     />
                     <span>
                       <strong>{row.enabled ? "Incluido" : "Excluido"}</strong>
@@ -7131,7 +7120,7 @@ function AcreditacionActiveSourcesView({
         <div>
           <span>Fuentes activas</span>
           <strong>{fmt(summary.activeSurveys + summary.activeSheetBases)} piezas alimentando monitoreo</strong>
-          <p>Resumen operativo de lo que se usara para nutrir avance, actores, bases y recopiladores.</p>
+          <p>Resumen operativo de lo que se usará para nutrir avance, actores, bases y recopiladores.</p>
         </div>
         <div className="mon-acr-active-kpis">
           <StatTile label="Encuestas" value={fmt(summary.activeSurveys)} tone={summary.activeSurveys ? "good" : "warn"} />
@@ -7192,7 +7181,7 @@ function AcreditacionActiveSourcesView({
               <span>Bases Sheets vinculadas</span>
               <strong>{fmt(sheetSources.length)} fuente{sheetSources.length === 1 ? "" : "s"}</strong>
             </div>
-            <em>{state?.has_snapshot ? "Snapshot local listo" : "Sin snapshot"}</em>
+            <em>{state?.has_snapshot ? "Con datos guardados" : "Sin datos guardados"}</em>
           </div>
           <div className="mon-acr-active-source-list">
             {sheetSources.map((source) => (
@@ -7671,7 +7660,7 @@ function AcreditacionSourcesWorkbench({
 function StatTile({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "good" | "warn" }) {
   return (
     <div className={`mon-profile-stat mon-profile-stat--${tone}`}>
-      <span>{label}</span>
+      <span><Termino>{label}</Termino></span>
       <strong>{value}</strong>
     </div>
   );
@@ -7934,8 +7923,8 @@ function telefonicoCaseBaseTrace(item: MonitoreoInternalQueryCase) {
       tone: "base" as const,
       label: "CodPulso ubicado",
       detail: cleaned
-        ? `${cleaned} esta en la base; esto no cambia el estado telefonico.`
-        : "CodPulso ubicado; esto no cambia el estado telefonico.",
+        ? `${cleaned} está en la base; esto no cambia el estado telefónico.`
+        : "CodPulso ubicado; esto no cambia el estado telefónico.",
     };
   }
   return {
@@ -8624,10 +8613,11 @@ function AcreditacionAssistedReviewBlock({
       ) : null}
       {selectedCandidate ? (
         <label className="mon-assisted-confirm">
-          <input
-            type="checkbox"
+          <PulsoSwitch
+            size="sm"
             checked={assignmentConfirmed}
-            onChange={(event) => setAssignmentConfirmed(event.target.checked)}
+            ariaLabel="Confirmar esta asignación"
+            onCheckedChange={setAssignmentConfirmed}
           />
           <span>Confirmo esta asignación. La evidencia por correo/código solo orienta; no decide automáticamente.</span>
         </label>
@@ -9499,9 +9489,9 @@ function AcreditacionCaseDetail({
   const telefonicoDecisionDetail = telefonicoOutsideBase
     ? "La respuesta cuenta en Kobo, pero su CodPulso no queda respaldado por la base telefónica del corte."
     : telefonicoPlatformEffective && telefonicoPhoneEffective
-      ? "La plataforma cuenta la efectiva y el barrido telefonico declara efectivo el mismo CodPulso."
+      ? "La plataforma cuenta la efectiva y el barrido telefónico declara efectivo el mismo CodPulso."
       : telefonicoPlatformEffective
-        ? `La plataforma cuenta la efectiva y el CodPulso esta en base; el barrido todavia declara "${telefonicoPhoneState}".`
+        ? `La plataforma cuenta la efectiva y el CodPulso está en base; el barrido todavía declara "${telefonicoPhoneState}".`
       : telefonicoPhoneEffective
           ? "El barrido declara efectiva, pero Kobo no trae una respuesta completa valida para ese CodPulso."
           : "El caso no tiene efectiva Kobo ni efectiva telefónica con los criterios activos.";
@@ -9592,7 +9582,7 @@ function AcreditacionCaseDetail({
         <div><dt>Cuenta avance</dt><dd>{caseCountsLabel(item)}</dd></div>
         <div><dt>Responsable/recopilador</dt><dd>{internalQueryCollectorDisplayLabel(item)}</dd></div>
         <div><dt>Response ID</dt><dd>{item.response_id || "Sin response_id"}</dd></div>
-        <div><dt>Fecha y hora</dt><dd>{caseResponseDateTimeLabel(item)}</dd></div>
+        <div><dt>Fecha y hora</dt><dd><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></dd></div>
         <div><dt>Hora respuesta</dt><dd>{caseResponseTimeDetailLabel(item)}</dd></div>
         <div><dt>Duplicados</dt><dd>{Number(item.duplicate_count ?? item.duplicate_group_size ?? 0) > 1 ? fmt(item.duplicate_count ?? item.duplicate_group_size) : "No"}</dd></div>
       </dl>
@@ -9783,7 +9773,7 @@ function AcreditacionEffectivesView({
   return (
     <div className="mon-query-grid mon-query-grid--effectives">
       <section className="mon-query-kpi-strip" aria-label="Indicadores de efectivas">
-        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas válidas</small></span>
+        <span className="is-effective"><em>Efectivas reales</em><strong>{fmt(summary.effective)}</strong><small>completas y dentro de los filtros</small></span>
         <span className="is-partial"><em>Parciales</em><strong>{fmt(summary.partial)}</strong><small>no inflan avance</small></span>
         <span className="is-refusal"><em>Rechazos</em><strong>{fmt(summary.refusal)}</strong><small>consentimiento u otro filtro</small></span>
         <span className="is-warning"><em>Sin respuesta</em><strong>{fmt(summary.pending)}</strong><small>en base</small></span>
@@ -9987,7 +9977,7 @@ function AcreditacionPlatformRecordsView({
                         <DetalleDeCelda referencia={caseDisplayName(item)} detalle={item.response_id} />
                       </td>
 	                      <td>
-	                        <span>{caseResponseDateTimeLabel(item)}</span>
+	                        <span><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></span>
 	                        <DetalleDeCelda referencia={caseResponseDateTimeLabel(item)} detalle={caseResponseTimeDetailLabel(item)} />
 	                      </td>
                       <td>
@@ -10648,7 +10638,7 @@ function TelefonicoEffectiveConsultedView({
                       </td>
                       <td>
                         <CaseStatusPill value={internalCaseResponseStateValue(item)} />
-                        <small>{caseResponseDateTimeLabel(item)}</small>
+                        <small><Fecha valor={item.response_datetime || item.date}>{caseResponseDateTimeLabel(item)}</Fecha></small>
                       </td>
                       <td>
                         <span className={`mon-phone-base-pill is-${baseTrace.tone}`}>
@@ -12313,7 +12303,7 @@ function AcreditacionAdvanceStorage({
   const segments = isPhoneScope
     ? [
       { key: "completed", label: "Tel. efectivas", value: phoneEffective, pct: safePercentValue(phoneEffective, phoneUniverse) ?? 0, hint: "estado efectivo", detail: "Casos que el barrido telefónico declara como efectivos; se contrastan con Kobo por CodPulso." },
-      { key: "phone", label: "Sin efectiva tel.", value: phoneSweptWithoutEffective, pct: safePercentValue(phoneSweptWithoutEffective, phoneUniverse) ?? 0, hint: "barridas no efectivas", detail: "Casos ya barridos con un estado telefonico distinto de efectivo." },
+      { key: "phone", label: "Sin efectiva tel.", value: phoneSweptWithoutEffective, pct: safePercentValue(phoneSweptWithoutEffective, phoneUniverse) ?? 0, hint: "barridas no efectivas", detail: "Casos ya barridos con un estado telefónico distinto de efectivo." },
       { key: "pending", label: "Por barrer", value: phonePending, pct: safePercentValue(phonePending, phoneUniverse) ?? 0, hint: "base telefonica", detail: "Casos de la base telefónica que todavía no tienen estado de llamada." },
     ]
     : [
@@ -14229,7 +14219,7 @@ function AcreditacionGsReportsPanel({ reports }: { reports: MonitoreoAcreditacio
         <div className="pulso-panel-actions mon-gs-report-meta">
           <span>Corte del estudio</span>
           <span>{fmt(totalRows)} filas</span>
-          <span>{formatDate(reports.generated_at)}</span>
+          <span><Fecha valor={reports.generated_at}>{formatDate(reports.generated_at)}</Fecha></span>
         </div>
       </header>
       <div className={`mon-gs-report-brief is-${reportSheetTone(activeSheet.id)}`}>
@@ -14656,7 +14646,7 @@ function renderAcreditacionView(
       <SalidasTelefonicas
         motor={motor}
         modelo={reports ? entradaDeCuotasFaltante(reports, outputState, phoneQuotaCardsForDashboard(reports)).modelo : null}
-        corte={outputState?.synced_at ? formatDate(outputState.synced_at) : ""}
+        corte={outputState?.synced_at ? corteDeLaHoja(outputState.synced_at) : ""}
         dias={efectivasPorDia(reports)}
         nota={notaDeLaSerie(reports)}
       />
@@ -14745,7 +14735,7 @@ function renderAcreditacionView(
     return <Equipo reports={reports} state={options.state} />; // Control › Equipo (T5).
   }
   if (view === "telefonico" && options.activePhoneTab === "incidencia" && isTelefonicoMonitoreoState(options.state)) {
-    return <Insistencia reports={reports} state={options.state} onActualizar={options.onActualizar} />; // Control › Insistencia (T4).
+    return <Insistencia reports={reports} state={options.state} tarjetas={phoneQuotaCardsForDashboard} onActualizar={options.onActualizar} />; // Control › Insistencia (T4).
   }
   if (view === "telefonico") {
     return renderPhoneView(
@@ -15492,9 +15482,9 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
       setSavingAcreditacion(false);
     }
   }, [clearScopeStateCache]);
-  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload) => {
+  const saveCaseReconciliationDecision = useCallback(async (payload: AcreditacionCaseReconciliationPayload, esVuelta = false): Promise<boolean> => {
     const responseId = payload.response_id.trim();
-    if (!responseId) return;
+    if (!responseId) return false;
     setCaseReconciliationBusyId(responseId);
     setCaseReconciliationStatus(null);
     setError("");
@@ -15515,16 +15505,19 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
         tone: "success",
         message: result.decision.action === "include_with_caveat"
           ? "Caso incluido con salvedad y reporte actualizado."
-          : "Caso mantenido fuera del avance y reporte actualizado.",
+          : result.decision.action === "undo" ? "Decisión deshecha y reporte actualizado." : "Caso mantenido fuera del avance y reporte actualizado.",
       });
+      if (!esVuelta) avisarDecisionDeCaso({ ...payload, response_id: responseId }, state, (d) => saveCaseReconciliationDecision(d, true));
+      return true;
     } catch (e) {
       const message = (e as Error).message;
       setError(message);
       setCaseReconciliationStatus({ tone: "error", message });
+      return false;
     } finally {
       setCaseReconciliationBusyId("");
     }
-  }, [clearScopeStateCache]);
+  }, [clearScopeStateCache, state]);
   // Releer el estado tras un sync o al pedir «Recalcular»: el backend rehace el
   // tablero en el primer GET de cada scope (build lazy, monitoreo_perf.R).
   const recargarEstado = useCallback(async () => {
@@ -15719,7 +15712,9 @@ export function AcreditacionProfilePage({ mode = "acreditacion" }: { mode?: Acre
           barraDelModo={{
             indicadores: resumenModo ? indicadoresDelModo(resumenModo) : [],
             corte: corteCorto(state?.synced_at),
-            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+            corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
+            estado: estadoDelModo({ actualizando: sourceSyncing, cargando: loading, hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+            lectura: state,
             actualizar: actualizarDelModo.actualizar,
             otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
           }}

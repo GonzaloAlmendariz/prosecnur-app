@@ -13,7 +13,7 @@ test_that("p_slide_texto valida y normaliza contenido", {
 
   expect_error(
     p_slide_texto(titulo = "X", texto = NULL, bullets = NULL),
-    "debe contener al menos una linea"
+    "debe contener al menos una línea"
   )
 })
 

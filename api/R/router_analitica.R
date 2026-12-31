@@ -1423,7 +1423,7 @@
   if (!exists("estudio_is_independent_siblings", mode = "function") ||
       !estudio_is_independent_siblings(sid)) {
     stop_api(409, "E_NOT_INDEPENDENT_SIBLINGS",
-             "La base unificada solo esta disponible para bases hermanas independientes.")
+             "La base unificada solo está disponible para bases hermanas independientes.")
   }
 
   s <- session_get(sid)
@@ -2329,6 +2329,7 @@
     inst_sources <- normalized$inst_sources
   }
   contracted <- instrument_analysis_apply_sources(s, data_sources, inst_sources)
+  contracted$data_sources <- .cgl_aplicar(s, contracted$data_sources)   # conglomerado_desde_monitoreo.R
   list(
     data_sources = contracted$data_sources,
     inst_sources = contracted$inst_sources,
@@ -3002,6 +3003,8 @@
         count = count
       )
     })
+    por_opciones <- if (is_select_multiple && is.null(col)) .analitica_multiple_por_opciones(data, nm, dummy_lookup) else NULL
+    if (!is.null(por_opciones)) opts <- por_opciones$opciones
     if (length(opts) > 80L) {
       opts_present <- Filter(function(opt) isTRUE(as.integer(opt$count %||% 0L) > 0L), opts)
       opts <- if (length(opts_present) > 0L) opts_present else utils::head(opts, 80L)
@@ -3019,8 +3022,8 @@
       included = !nm %in% cfg_excluidas,
       label_actual = as.character(attr(col, "label", exact = TRUE) %||% original_label),
       label_original = as.character(original_label),
-      n_non_missing = if (!is.null(col)) as.integer(sum(!is.na(col) & nzchar(as.character(col)))) else 0L,
-      n_missing = if (!is.null(col)) as.integer(sum(is.na(col) | !nzchar(as.character(col)))) else 0L,
+      n_non_missing = if (!is.null(col)) as.integer(sum(!is.na(col) & nzchar(as.character(col)))) else por_opciones$n_non_missing %||% 0L,
+      n_missing = if (!is.null(col)) as.integer(sum(is.na(col) | !nzchar(as.character(col)))) else por_opciones$n_missing %||% 0L,
       opciones = opts,
       dummy_parent = if (!is.null(dummy_meta)) as.character(dummy_meta$dummy_parent %||% "") else NA_character_,
       dummy_parent_label = if (!is.null(dummy_meta)) as.character(dummy_meta$dummy_parent_label %||% "") else NA_character_,
@@ -3810,7 +3813,8 @@ mount_analitica <- function(pr) {
 	      cfg <- .analitica_get_config(sid)
 	      # ADR 0157: la encuesta muestra también las preguntas de sus tablas (analitica_tablas_dependientes.R).
 	      propias <- .analitica_data_review_payload(ctx$rp_data, ctx$rp_inst, cfg)
-	      list(ok = TRUE, variables = analitica_variables_de_la_encuesta(sid, propias))
+	      list(ok = TRUE, variables = analitica_variables_de_la_encuesta(sid, propias),
+	           variable_publico = .analitica_variable_de_publico(session_get(sid), propias))
 	    })) |>
 	    plumber::pr_get("/api/analitica/reconciliacion", wrap_endpoint(function(req, res) {
 	      # Reconciliación data↔XLSForm de la base activa. Lista las variables extra
@@ -3908,10 +3912,10 @@ mount_analitica <- function(pr) {
       v <- as.character(parsed$version %||% "")
       if (!startsWith(v, "analitica/")) {
         stop_api(400, "E_BAD_VERSION",
-          sprintf("JSON no es de analítica (version='%s'). Se espera 'analitica/1.x'.", v))
+          "El archivo no es una configuración exportada desde Analítica.")
       }
       cfg <- parsed$config
-      if (is.null(cfg)) stop_api(400, "E_NO_CONFIG", "El JSON no trae 'config'.")
+      if (is.null(cfg)) stop_api(400, "E_NO_CONFIG", "El archivo no es una configuración exportada desde Analítica.")
       .analitica_config_set(sid, cfg)
       list(ok = TRUE, imported_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
     })) |>
@@ -4085,7 +4089,7 @@ mount_analitica <- function(pr) {
       cfg <- .analitica_get_config(sid)
       sources <- .load_rp_sources(sid)
       if (length(sources$data_sources) != 1L) {
-        stop_api(409, "E_MULTIBASE_INTEGRATED_REQUIRED", "Este reporte requiere una base integrada unica.")
+        stop_api(409, "E_MULTIBASE_INTEGRATED_REQUIRED", "Este reporte requiere una base integrada única.")
       }
       base_name <- names(sources$data_sources)[1]
       data <- sources$data_sources[[base_name]]
@@ -4097,17 +4101,11 @@ mount_analitica <- function(pr) {
       cfg_path <- job_save_rds(sid, "multibase_tablas_cfg", cfg)
       meta_path <- job_save_rds(sid, "multibase_tablas_meta", meta)
       recod_roles_path <- job_save_rds(sid, "multibase_tablas_recod_roles", recod_roles)
-      api_path <- .app_api_dir()
 
       job_id <- job_submit(
         sid = sid,
         kind = "analitica.multibase.tablas",
-        func = function(data_path, inst_path, cfg_path, meta_path, recod_roles_path, base_name, api_path, result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+        func = function(data_path, inst_path, cfg_path, meta_path, recod_roles_path, base_name, result_path, progress_path = NULL) {
           report <- if (exists("job_progress_writer", mode = "function")) {
             job_progress_writer(progress_path)
           } else {
@@ -4137,8 +4135,7 @@ mount_analitica <- function(pr) {
           cfg_path = cfg_path,
           meta_path = meta_path,
           recod_roles_path = recod_roles_path,
-          base_name = base_name,
-          api_path = api_path
+          base_name = base_name
         ),
         result_filename = .export_filename(sid, "tablas_multibase", "xlsx"),
         on_complete = function(j) {
@@ -4238,7 +4235,7 @@ mount_analitica <- function(pr) {
         path_docx = out_path,
         data = built$base_wide,
         instrumento = built$inst_wide,
-        reporte = "Ficha tecnica de base panel",
+        reporte = "Ficha técnica de base panel",
         fuente = sources$fuente,
         cfg = cfg_ficha,
         template_path = template_path,
@@ -4390,8 +4387,6 @@ mount_analitica <- function(pr) {
       rp_data_path <- job_save_rds(sid, "rp_data_sources", data_sources_filt)
       rp_inst_path <- job_save_rds(sid, "rp_inst_sources", inst_sources)
       repeat_design_path <- job_save_rds(sid, "repeat_design_by_base", repeat_design_by_base)
-      # api_path para que el worker callr pueda load_all(prosecnurapp).
-      api_path <- .app_api_dir()
 
       job_id <- job_submit(
         sid = sid,
@@ -4404,12 +4399,7 @@ mount_analitica <- function(pr) {
                         aplicar_sem, sem_modo, sem_cortes, sem_colores,
                         orden_cruces, ordinal_lists_by_base,
                         notas = NULL, sig_estudio = NULL,
-                        api_path, result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+                        result_path, progress_path = NULL) {
           report <- if (exists("job_progress_writer", mode = "function")) {
             job_progress_writer(progress_path)
           } else {
@@ -4540,8 +4530,7 @@ mount_analitica <- function(pr) {
           orden_cruces = p$orden_cruces,
           ordinal_lists_by_base = p$ordinal_lists_by_base,
           notas = notas,
-          sig_estudio = sig_estudio,   # ADR 0128: regla del estudio
-          api_path = api_path
+          sig_estudio = sig_estudio   # ADR 0128: regla del estudio
         ),
         result_filename = if (length(data_sources_filt) > 1L) {
           .export_filename(sid, "cruces", "zip")
@@ -4579,19 +4568,12 @@ mount_analitica <- function(pr) {
 	      cfg <- .analitica_get_config(sid)
 	      overrides <- .bases_overrides_parse((cfg$bases %||% list())$overrides)
 	      reviewed <- .analitica_apply_data_review(ctx$rp_data, ctx$rp_inst, cfg)
-	      variables <- .bases_metadata_preview(reviewed$data, reviewed$inst)
+	      # Solo las variables que salen en el archivo.
+	      sale <- .excluir_cols(reviewed$data, .analitica_bases_cols_fuera(reviewed$data, reviewed$inst, cfg))
+	      variables <- .bases_metadata_preview(sale, reviewed$inst)
+	      # Etiquetas y medida van dentro del SAV con cualquiera de los dos escritores (helpers_bases_sav_medidas.R).
 	      py <- .bases_pyreadstat_python()
-	      writer <- if (nzchar(py)) {
-	        list(engine = "pyreadstat", ok = TRUE, python = py, fallback = FALSE)
-	      } else {
-	        list(
-	          engine = "haven",
-	          ok = FALSE,
-	          python = NULL,
-	          fallback = TRUE,
-	          message = "pyreadstat no disponible; se usara haven como fallback."
-	        )
-	      }
+	      writer <- if (nzchar(py)) list(engine = "pyreadstat", ok = TRUE, python = py) else list(engine = "haven", ok = TRUE)
 	      list(ok = TRUE, variables = variables, overrides = overrides, sav_writer = writer)
 	    })) |>
     plumber::pr_post("/api/analitica/bases/data", wrap_endpoint(function(req, res, ...) {
@@ -4648,11 +4630,16 @@ mount_analitica <- function(pr) {
         sav_name <- .analitica_export_filename(sid, "bases_sav", "sav", base = names(ds)[1])
         sav_path <- file.path(s$dir, "downloads", sprintf("%s_%s", uuid::UUIDgenerate(), sav_name))
         escrito <- .bases_export_sav(ds[[1]], is_[[1]], sav_path, NULL, overrides = overrides)
-        meta <- .register_output_file(sid, "bases_sav", sav_path, original_name = sav_name)
-        .analitica_status_set(sid, "analitica_bases_sav_ok", TRUE)
-        return(entregable_respuesta(list(ok = TRUE, n_bases = 1L, file_id = meta$file_id,
-                                         filename = meta$original_name, size = meta$size,
-                                         avisos = as.list(.bases_sav_avisos(escrito))), meta))
+        if (isTRUE(attr(escrito, "sav_medidas_ok"))) {
+          meta <- .register_output_file(sid, "bases_sav", sav_path, original_name = sav_name)
+          .analitica_status_set(sid, "analitica_bases_sav_ok", TRUE)
+          return(entregable_respuesta(list(ok = TRUE, n_bases = 1L, file_id = meta$file_id,
+                                           filename = meta$original_name, size = meta$size,
+                                           avisos = as.list(.bases_sav_avisos(escrito))), meta))
+        }
+        # El tipo de medida no quedó dentro del archivo: sale con el respaldo.
+        unlink(sav_path, force = TRUE)
+        incluir_sps <- TRUE
       }
 
       # Multi-base o con sps: zip.
@@ -4665,15 +4652,17 @@ mount_analitica <- function(pr) {
         # Prefijo por base si hay más de una; sino, nombres "limpios".
         prefix <- if (length(ds) > 1L || !is.null(.analitica_active_export_base(sid))) paste0(nombre, "__") else ""
         sav_path <- file.path(stage, paste0(prefix, "datos.sav"))
-        sps_path <- if (incluir_sps) file.path(stage, paste0(prefix, "niveles_medida.sps")) else NULL
+        sps_path <- file.path(stage, paste0(prefix, "niveles_medida.sps"))
         escrito <- .bases_export_sav(ds[[nombre]], is_[[nombre]], sav_path, sps_path, overrides = overrides)
+        medidas_ok <- isTRUE(attr(escrito, "sav_medidas_ok"))
+        if (!incluir_sps && medidas_ok) sps_path <- NULL
         files_in_zip <- c(files_in_zip, basename(sav_path))
         if (!is.null(sps_path)) files_in_zip <- c(files_in_zip, basename(sps_path))
         per_base[[length(per_base) + 1L]] <- list(
           nombre = nombre,
           sav = basename(sav_path),
           sps = if (!is.null(sps_path)) basename(sps_path) else NULL,
-          avisos = as.list(.bases_sav_avisos(escrito))
+          avisos = as.list(c(.bases_sav_avisos(escrito), if (!medidas_ok) .SAV_AVISO_MEDIDAS_EN_RESPALDO))
         )
       }
       zip_name <- .analitica_export_filename(

@@ -27,7 +27,7 @@
 #'
 #' Cada parte que no cabe se corta en el menor número de trozos consecutivos en que sí caben, equilibrando el número de
 #' premisas. No reordena ni junta partes: las que ya cabían quedan como estaban.
-#' @param partes Lista de partes de `.lam_escala_partir()`.
+#' @param partes Lista de partes de `.lam_escala_partes()`.
 #' @return Lista de partes, igual o más larga.
 #' @keywords internal
 .lam_escala_partir_por_tarjetas <- function(partes) {

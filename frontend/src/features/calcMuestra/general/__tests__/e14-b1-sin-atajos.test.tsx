@@ -40,9 +40,6 @@ describe("la barra del módulo no hace bypass de las secciones", () => {
     expect(acciones).not.toMatch(/cambiar-tipo/);
     expect(pagina).toMatch(/label=\{primaryChromeToken\.label\}[\s\S]{0,260}onClick=\{openStudyChooser\}/);
   });
-  it("la barra muestra el indicador de guardado en toda mesa, como aulas", () => {
-    expect(pagina).toMatch(/herramientas=\{desk === "sin_definir" \? undefined : <IndicadorGuardadoCalcMuestra \/>\}/);
-  });
 });
 
 describe("SalidaReporte", () => {

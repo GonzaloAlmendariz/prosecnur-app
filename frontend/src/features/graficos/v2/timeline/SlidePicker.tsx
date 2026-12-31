@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../lib/busqueda";
 import * as Dialog from "@radix-ui/react-dialog";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import {
@@ -177,20 +178,19 @@ export function SlidePicker({
   }, [models, selectedName]);
 
   const filteredModels = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("es");
+    const normalizedQuery = paraBuscar(query);
     return models.filter((model) => {
       if (filter !== "all" && model.category !== filter) return false;
       if (!normalizedQuery) return true;
 
-      const searchable = [
+      const searchable = paraBuscar([
         model.title,
         model.description,
         model.metadata.args.map((arg) => arg.label).join(" "),
         model.metadata.name,
       ]
         .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("es");
+        .join(" "));
       return searchable.includes(normalizedQuery);
     });
   }, [filter, models, query]);

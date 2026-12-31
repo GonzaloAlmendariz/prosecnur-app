@@ -1,9 +1,11 @@
 // Manejadores del Editor XLSForm (celdas, filas y columnas en bruto). Extraídos de XlsformEditorPage.tsx
 // (refactor puro, revamp 2026-10-16): la página los crea con su `updateWorkbook` y su canal de avisos.
 
-import type { XlsformEditorWorkbook } from "../types";
+import { cambiarIdiomaPrincipal } from "../../../api/idiomasXlsform";
+import type { ArregloDiagnostico, XlsformEditorWorkbook } from "../types";
 import { PAPER_COLUMNS } from "../types";
 import { columnaProtegida } from "../sheets/hojasModel";
+import { parseBuilderStructure } from "../parsing/buildIndex";
 import { renombrarCodigoEnCitas } from "../opciones/renombrarCodigo";
 import {
   deleteColumn,
@@ -49,6 +51,7 @@ export function crearManejadoresHojas(
       const citas = renombrarCodigoEnCitas(draft, getCell(draft.choices, rowIndex, "list_name").trim(), viejo, value, rowIndex);
       if (citas > 0) queueMicrotask(() => avisarCodigos(citas, viejo, value));
     }
+    if (sheetName === "settings" && columnName === "default_language" && rowIndex === 0) cambiarIdiomaPrincipal(draft, value);
     setCell(editableSheet(draft, sheetName), rowIndex, columnName, value);
   }
 
@@ -61,6 +64,30 @@ export function crearManejadoresHojas(
       if (!cambios.length) return;
       updateWorkbook((draft) => {
         for (const c of cambios) escribirCelda(draft, sheetName, c.fila, c.columna, c.valor);
+      });
+    },
+    /** La corrección de un aviso, con las mismas consecuencias que escribirla a mano (renombra citas y códigos). */
+    aplicarArreglo(arreglo: ArregloDiagnostico) {
+      updateWorkbook((draft) => {
+        if ("columna" in arreglo) {
+          ensureColumn(editableSheet(draft, arreglo.hoja), arreglo.columna);
+          escribirCelda(draft, arreglo.hoja, arreglo.fila, arreglo.columna, arreglo.valor);
+        } else if ("quitarFilas" in arreglo) {
+          const { desde, hasta } = arreglo.quitarFilas;
+          draft.survey.rows = draft.survey.rows.filter((_, i) => i < desde || i > hasta);
+        } else {
+          const { fila, destino } = arreglo.colocarDespuesDe;
+          const { spans } = parseBuilderStructure(draft.survey);
+          const fin = spans.get(fila)?.end ?? fila;
+          const finDestino = spans.get(destino)?.end ?? destino;
+          const bloque = draft.survey.rows.slice(fila, fin + 1);
+          draft.survey.rows = [
+            ...draft.survey.rows.slice(0, fila),
+            ...draft.survey.rows.slice(fin + 1, finDestino + 1),
+            ...bloque,
+            ...draft.survey.rows.slice(finDestino + 1),
+          ];
+        }
       });
     },
     sheetsAddRow(sheetName: EditableSheetKey) {

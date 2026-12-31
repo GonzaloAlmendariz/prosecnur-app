@@ -129,6 +129,7 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   list(
     unidades = as.integer(conteos$unidades),
     titulares = as.integer(conteos$titulares),
+    fuera_de_muestra = sum(vapply(plan$units %||% list(), .collection_es_fuera_de_muestra, logical(1))),
     con_enlace = as.integer(conteos$con_enlace),
     deployment_status = if (is.list(state$deployment)) .cm_aulas_scalar(state$deployment$status %||% "", "") else NA_character_,
     plan_desfasado = isTRUE(vig$desfasado)
@@ -191,13 +192,15 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   out
 }
 
-.mcamp_correo_estado <- function(session, campaign) {
+# `fuera`: las rondas de Mailchimp fuera del plan por campaña (`.mcamp_correo_fuera`). Recorren todo el universo, así
+# que quien arma varias campañas las calcula una vez y las pasa.
+.mcamp_correo_estado <- function(session, campaign, fuera = .mcamp_correo_fuera(session)) {
   summary <- .cmail_campaign_summary(session, campaign)
   sends <- .cmail_sends_of(campaign)
   borradores <- .mcamp_correo_borradores(session, campaign$campaign_id)
   # Lo que Mailchimp ya envió según la última lectura de Monitoreo (collection_campaigns_conjunto.R).
   enviados <- .mcamp_correo_enviados(session, campaign$campaign_id)
-  rondas <- .mcamp_correo_rondas_fuera(session, campaign$campaign_id)
+  rondas <- fuera[[campaign$campaign_id]] %||% list()
   list(
     platform = summary$platform,
     envios = length(sends),
@@ -216,12 +219,12 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   )
 }
 
-.mcamp_correo_public <- function(session, campaign, set, reg = NULL) {
+.mcamp_correo_public <- function(session, campaign, set, reg = NULL, fuera = .mcamp_correo_fuera(session)) {
   out <- list(id = paste0("correo.", campaign$campaign_id), tipo = "correo", name = campaign$name %||% "",
        actor = campaign$actor %||% "", created_at = campaign$created_at %||% NA_character_,
        archived = FALSE, persisted = isTRUE(set$persisted),
        ref = list(store = "collection_state.mail_campaigns", campaign_id = campaign$campaign_id),
-       estado = .mcamp_correo_estado(session, campaign))
+       estado = .mcamp_correo_estado(session, campaign, fuera))
   # ADR 0161: en acreditación, la ronda del público que abre este correo y la campaña de la ronda anterior.
   if (!is.null(reg) && identical(.mcamp_proposito(session), "acreditacion")) {
     out$relacion <- .macr_relacion_de_correo(session, reg, campaign$campaign_id)
@@ -264,12 +267,13 @@ MATERIAL_CAMPAIGNS_SCHEMA <- "material_campaigns/v1"
   telefonicas <- .mcamp_telefonica_entries(reg)  # en acreditación, una por público y ronda
   supervision <- .mcamp_supervision_entries(reg)  # collection_campaigns_supervision.R
   correo <- .mcamp_correo_visibles(state)
+  fuera <- if (length(correo$campaigns)) .mcamp_correo_fuera(s) else list()
   campaigns <- c(
     if (!is.null(aulas)) list(.mcamp_aulas_public(s, state, aulas)),
     if (!is.null(territorial)) list(.mcamp_territorial_public(s, territorial)),
     lapply(telefonicas, function(h) .mcamp_telefonica_public(s, h)),
     lapply(supervision, function(h) .mcamp_supervision_public(s, h)),
-    lapply(correo$campaigns, function(c) .mcamp_correo_public(s, c, correo$set, reg))
+    lapply(correo$campaigns, function(c) .mcamp_correo_public(s, c, correo$set, reg, fuera))
   )
   list(state = state, reg = reg, aulas = aulas, territorial = territorial, telefonica = telefonica, correo = correo,
        supervision = supervision, campaigns = campaigns,
@@ -288,7 +292,7 @@ collection_campaigns_get <- function(sid) {
   list(ok = TRUE, schema = MATERIAL_CAMPAIGNS_SCHEMA,
        registry_revision = .mcamp_revision_of(l$reg),
        state_revision = as.integer(l$state$state_revision),
-       campaigns = .msc_anotar(s, m$campaigns), tipos = m$tipos, tipos_del_estudio = m$tipos_del_estudio)
+       campaigns = .mcec_anotar(s, .msc_anotar(s, m$campaigns)), tipos = m$tipos, tipos_del_estudio = m$tipos_del_estudio)
 }
 
 #' Resumen corto para la tarjeta del inicio del proyecto (ADR 0111 §9).

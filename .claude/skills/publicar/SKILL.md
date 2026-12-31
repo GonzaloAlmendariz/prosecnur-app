@@ -5,9 +5,9 @@ description: Publica cambios o un release de Prosecnur con preflight local, efec
 
 # Publicar
 
-Publicación es una operación externa y fail-closed. El lead confirma alcance,
-branch, SHA y autoridad antes de cada push, tag, reintento o edición de un
-release; los workers sólo preparan evidencia local.
+Publicación es una operación externa y fail-closed. Confirma alcance, branch,
+SHA y autoridad antes de cada push, tag, reintento o edición de un release. Un
+subagente sólo prepara evidencia local.
 
 ## 1. Preflight
 
@@ -22,14 +22,14 @@ release; los workers sólo preparan evidencia local.
 
    Son unos 20 segundos y cubre lo que en el CI da rojo antes del primer
    minuto: gobernanza documental, Agentic OS, lock de R, contrato de release,
-   tests de desktop, contratos de `scripts/tests` y baseline de deuda. Corre todos los pasos
-   aunque uno falle. Con un paso en rojo no se pushea: 12 de los 43 runs
+   tests de desktop, contratos de `scripts/tests`, baseline de deuda y tipos de
+   la interfaz. Corre todos los pasos aunque uno falle. Con un paso en rojo no se pushea: 12 de los 43 runs
    fallidos medidos cayeron por uno de estos
    (`docs/qa/diagnostico-ciclo-release-2026-11-10.md`). La lista de pasos vive
    en `scripts/preflight-rapido.mjs`, atada a `quality.yml` por un contrato; no
    la copies aquí.
 3. Lee `.github/workflows/quality.yml` y ejecuta localmente el resto de sus
-   gates vigentes: typecheck, tests, build de producción, suite R,
+   gates vigentes: tests, build de producción, suite R,
    contratos de UI y audits de frontend/desktop.
 
 4. Respeta la API modular: funcionalidad nueva vive en
@@ -80,9 +80,9 @@ verde. Si la guarda bloquea, no se rodea: se espera el verde.
 
 Después de crear localmente el tag autorizado, ejecuta
 `node scripts/release-contract.mjs stable --tag vX.Y.Z`. El push del tag es un
-segundo efecto externo y requiere autoridad. El workflow debe detenerse ante
-cualquier plataforma o asset ausente. La firma de distribución ya no es uno de
-esos gates (ADR 0056).
+segundo efecto externo y requiere autoridad. El workflow se detiene si falta un
+archivo de Windows; los DMG de macOS pueden faltar y sólo dejan un aviso. La
+firma de distribución ya no es uno de esos gates (ADR 0056).
 
 ## 3. Monitoreo y diagnóstico
 
@@ -104,7 +104,7 @@ release estable, verifica además mediante GitHub API:
 - release no draft y asociado al tag correcto;
 - notas correspondientes a `.github/RELEASE_NOTES.md`;
 - instalador y ZIP Windows íntegros, con `latest.yml` presente;
-- dos DMG macOS, uno por arquitectura;
+- dos DMG macOS, uno por arquitectura; si faltan, se dice en el cierre;
 - ningún asset de otro canal.
 
 El ADR 0056 retiró la exigencia de firma de distribución: los instalables salen

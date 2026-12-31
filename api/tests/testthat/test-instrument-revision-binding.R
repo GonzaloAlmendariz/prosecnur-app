@@ -376,3 +376,18 @@ test_that("gana la revisión más reciente cuando dos comparten contenido", {
 
   expect_equal(.irb_base(sid)$instrument_revision_id, "rev-2")
 })
+
+test_that("al abrir, un formulario guardado como ilegible se compara de nuevo sin dejar cambios pendientes", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  .irb_publish_revision(sid, "rev-1", .irb_workbook())
+  .irb_register_xlsform(sid, "file-carga", .irb_workbook())
+  .irb_seed_base(sid, extra = list(instrument_revision_binding = "unreadable",
+                                   instrument_revision_binding_detail = "El snapshot no conserva las tres hojas canónicas."))
+  s <- session_get(sid); s$project_path <- "x.pulso"; s$project_dirty <- FALSE; .session_env[[sid]] <- s
+  expect_identical(instrument_revision_revisar_ilegibles(sid), "default")
+  expect_identical(.irb_base(sid)$instrument_revision_binding, "matched")
+  expect_identical(.irb_base(sid)$instrument_revision_binding_detail, "")
+  expect_false(isTRUE(session_get(sid)$project_dirty))
+  expect_length(instrument_revision_revisar_ilegibles(sid), 0L)
+})

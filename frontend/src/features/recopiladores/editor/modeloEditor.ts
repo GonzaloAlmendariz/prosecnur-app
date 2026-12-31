@@ -204,7 +204,7 @@ const DUENO_POR_FAMILIA: Record<string, string> = {
   project: "Proyecto",
 };
 
-export const TEXTO_DE_LA_RECETA = "Texto de la receta";
+export const TEXTO_DE_LA_RECETA = "Texto de la ficha";
 
 export type Procedencia = {
   /** Quién es dueño del dato que llena el bloque. */

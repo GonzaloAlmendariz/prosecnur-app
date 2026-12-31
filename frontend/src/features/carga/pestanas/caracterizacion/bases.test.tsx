@@ -163,7 +163,7 @@ describe("CargaPage, una base: Agregar base por origen y en curso", () => {
   escenario("una-base_bases_monitoreo-territorial-trayendo", "Monitoreo territorial: trayendo el trabajo de campo", async () => {
     await montar({ estado: UNA_BASE_COMPLETA, entrada: agregarEn("monitoreo"), rutas: [...rutasDeMonitoreo("territorial", "local", true), ESTUDIO_UNA_BASE] });
     await pulsar("button", "Revisar Monitoreo");
-    await pulsar("button.pulso-carga-handoff-primary");
+    await pulsar("button", "Traer 310 respuestas");
     // C-11: traer sobre una base existente la reemplaza y se confirma en el diálogo del kit.
     await pulsar(".pulso-confirmar-carga button", "Reemplazar la base");
     fijar("una-base_bases_monitoreo-territorial-trayendo");

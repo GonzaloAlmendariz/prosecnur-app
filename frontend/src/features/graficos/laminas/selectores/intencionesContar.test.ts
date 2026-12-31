@@ -106,8 +106,8 @@ describe("el gráfico de partida", () => {
     expect(tarjetaContarDeLamina(g("p_dumbbell", { estilo: "resumen", cruce: "base$ciclo" }))?.clave).toBe("p_slide_1_grafico:aperturas");
     expect(tarjetaContarDeLamina(g("p_dumbbell", { cruce: "base$ciclo" }))).toBeNull();
     expect(tarjetaContarDeLamina(g("p_barras_divergentes", {}))?.clave).toBe("p_slide_1_grafico:divergentes");
-    expect(presentacionDeGrafico("p_panorama", {})).toEqual({ nombre: "Panorama de públicos", clase: "grafico", deResumen: true });
-    expect(presentacionDeGrafico("p_pie", {})).toEqual({ nombre: null, clase: "grafico", deResumen: false });
+    expect(presentacionDeGrafico("p_panorama", {})).toEqual({ nombre: "Panorama de públicos", version: null, clase: "grafico", deResumen: true });
+    expect(presentacionDeGrafico("p_pie", {})).toEqual({ nombre: null, version: null, clase: "grafico", deResumen: false });
     // R13-6a: la tarjeta de clase «Gráfico» dice que el gráfico va dentro; la de clase «Lámina» inserta la lámina.
     expect(etiquetaBotonTarjeta({ modo: "insertar", clase: "grafico", actual: false, sobrantes: 0, confirmando: false }).texto).toBe("Insertar lámina con este gráfico");
     expect(etiquetaBotonTarjeta({ modo: "insertar", clase: "lamina", actual: false, sobrantes: 0, confirmando: false }).texto).toBe("Insertar lámina");
@@ -270,6 +270,8 @@ describe("las recomendaciones apuntan al catálogo de gráficos (ADR 0139, decis
     expect(presentacionDeGrafico("p_barras_divergentes", { estilo: "resumen" }).nombre)
       .toBe(conVersion("p_barras_divergentes:escala_sin_informacion"));
     expect(presentacionDeGrafico("p_barras_divergentes", { estilo: "resumen" }).nombre).not.toContain("·");
+    // La cabecera del panel escribe el tipo y, debajo, la versión.
+    expect(presentacionDeGrafico("p_barras_divergentes", { estilo: "resumen" }).version).toBe("Con columna de Sin información");
     expect(presentacionDeGrafico("p_barras_divergentes", {}).nombre).toBe(NOMBRE_TIPO_GRAFICO.p_barras_divergentes);
   });
 

@@ -16,11 +16,11 @@ describe("Avance › Resumen › Ritmo diario: el modelo", () => {
   it("ordena los días, acumula lo que cuenta y rotula con dd/mm", () => {
     const modelo = construirRitmoDiario(CORTE_DE_RESUMEN, UMP);
     expect(modelo.dias.map((dia) => [dia.rotulo, dia.cuentan, dia.acumulado, dia.faltan])).toEqual([
-      ["13/06", 14, 14, 22],
-      ["14/06", 12, 26, 10],
-      ["16/06", 11, 37, 0],
+      ["13 jun", 14, 14, 22],
+      ["14 jun", 12, 26, 10],
+      ["16 jun", 11, 37, 0],
     ]);
-    expect(modelo).toMatchObject({ meta: 36, acumulado: 37, faltan: 0, sinFecha: 0, mejorDia: { rotulo: "13/06", cuentan: 14 } });
+    expect(modelo).toMatchObject({ meta: 36, acumulado: 37, faltan: 0, sinFecha: 0, mejorDia: { rotulo: "13 jun", cuentan: 14 } });
   });
 
   // Revisor, 1: Ritmo y Resumen leen la misma serie (`advance.daily`); `reports.daily` trae la lectura anterior.

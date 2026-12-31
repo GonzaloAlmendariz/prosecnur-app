@@ -5,6 +5,8 @@
 #   PUT  /api/recopiladores/campaigns/telefonica/supervision                 {id, expected_revision, cortes?, libro?,
 #                                                                              formulario?, encuesta?}
 #   GET  /api/recopiladores/campaigns/telefonica/supervision/casos?id=&corte= los casos que Monitoreo eligió, con motivo
+#   POST /api/recopiladores/campaigns/telefonica/supervision/seleccion       {id, corte, llaves, supervisar}: qué
+#                                                                              sospechosos entran en la base
 #   POST /api/recopiladores/campaigns/telefonica/supervision/excel           {id, corte}: el Excel de la base (entregable)
 #   POST /api/recopiladores/campaigns/telefonica/supervision/sheets          {id, corte, enlace?}: la pestaña en Sheets
 #
@@ -25,6 +27,10 @@ mount_telefonica_supervision <- function(pr) {
     })) |>
     plumber::pr_get(paste0(B, "/casos"), wrap_endpoint(function(req, res, id = NULL, corte = NULL, ...) {
       collection_telefonica_supervision_casos(session_header(req), id, corte)
+    })) |>
+    plumber::pr_post(paste0(B, "/seleccion"), wrap_endpoint(function(req, res, ...) {
+      b <- .collection_parse_body(req)
+      collection_telefonica_supervision_elegir(session_header(req), b[["id"]], b[["corte"]], b[["llaves"]], b[["supervisar"]])
     })) |>
     plumber::pr_post(paste0(B, "/excel"), wrap_endpoint(function(req, res, ...) {
       b <- .collection_parse_body(req)

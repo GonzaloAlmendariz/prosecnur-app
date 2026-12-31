@@ -44,8 +44,8 @@ describe("Avance › Cuotas del telefónico", () => {
       [16, 13, 12, 10, 6],
     ]);
     expect(llevaFaltanteDiario(modelo)).toBe(true);
-    expect(modelo.total.desde).toBe("04/08");
-    expect(modelo.total.hasta).toBe("08/08");
+    expect(modelo.total.desde).toBe("4 ago");
+    expect(modelo.total.hasta).toBe("8 ago");
     expect(modelo.total.cumplio).toBeNull();
   });
 
@@ -62,11 +62,11 @@ describe("Avance › Cuotas del telefónico", () => {
     const smp = cuota("SMP", 99, 110, [["2026-06-30", 20], ["2026-07-01", 79], ["2026-07-04", 11]]);
     const modelo = construirCuotasFaltante({ cuotas: [sjl, smp], segmento: "Sede", sinAsignar: null });
     expect(modelo.filas.map((fila) => [fila.estado, fila.faltan, fila.cumplio])).toEqual([
-      ["cumple", 0, "05/07"],
-      ["cumple", 0, "01/07"],
+      ["cumple", 0, "5 jul"],
+      ["cumple", 0, "1 jul"],
     ]);
     // El total se cumple con la última cuota, no cuando la suma pasa la meta.
-    expect(modelo.total.cumplio).toBe("05/07");
+    expect(modelo.total.cumplio).toBe("5 jul");
     expect(modelo.total.faltan).toBe(0);
   });
 

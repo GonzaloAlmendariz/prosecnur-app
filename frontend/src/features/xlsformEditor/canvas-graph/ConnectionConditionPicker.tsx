@@ -11,7 +11,9 @@
 // propio. Se mueve arrastrando la cabecera, nunca sale de la ventana y la lista larga tiene alto fijo.
 // =============================================================================
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { RadioDeTarjeta } from "../../../components/RadioDeTarjeta";
 import { createPortal } from "react-dom";
 import { Check, GripVertical, Search, X } from "../../../vendor/lucide-react";
 import { compactTitle, nodeDisplayName } from "./DetalleNodo";
@@ -106,10 +108,10 @@ export function ConnectionConditionPicker({
 
   const filteredItems = useMemo(() => {
     if (!sourceCatalog) return [];
-    const q = query.trim().toLowerCase();
+    const q = paraBuscar(query);
     if (!q) return sourceCatalog.items;
     return sourceCatalog.items.filter(
-      (it) => (it.label ?? "").toLowerCase().includes(q) || (it.name ?? "").toLowerCase().includes(q),
+      (it) => paraBuscar(it.label).includes(q) || paraBuscar(it.name).includes(q),
     );
   }, [sourceCatalog, query]);
   // Con pocas opciones (Sí/No) no hace falta buscador, y la lista mide lo que sus filas: el panel queda bajo y no tapa
@@ -423,12 +425,14 @@ export function ConnectionConditionPicker({
             <fieldset className="xfc-ops">
               <legend className="xfc-oculto">Cómo combinar</legend>
               <label className={combiner === "and" ? "xfc-op is-on" : "xfc-op"}>
-                <input type="radio" name={`${tituloId}-comb`} checked={combiner === "and"} onChange={() => setCombiner("and")} />
+                <RadioDeTarjeta name={`${tituloId}-comb`} checked={combiner === "and"} onChange={() => setCombiner("and")} />
                 <span><strong>Y</strong>, deben cumplirse las dos</span>
+                {combiner === "and" ? <Check size={13} className="xfc-op__ok" aria-hidden="true" /> : null}
               </label>
               <label className={combiner === "or" ? "xfc-op is-on" : "xfc-op"}>
-                <input type="radio" name={`${tituloId}-comb`} checked={combiner === "or"} onChange={() => setCombiner("or")} />
+                <RadioDeTarjeta name={`${tituloId}-comb`} checked={combiner === "or"} onChange={() => setCombiner("or")} />
                 <span><strong>O</strong>, basta con una</span>
+                {combiner === "or" ? <Check size={13} className="xfc-op__ok" aria-hidden="true" /> : null}
               </label>
             </fieldset>
           </>

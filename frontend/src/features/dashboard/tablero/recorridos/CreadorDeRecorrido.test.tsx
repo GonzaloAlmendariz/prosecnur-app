@@ -46,7 +46,7 @@ function montar(props: { creados?: boolean } = {}) {
   return { alCrear, alEditar };
 }
 
-const crearBoton = () => [...host.querySelectorAll<HTMLButtonElement>(".tablero-rec-creador-accion button")][0];
+const crearBoton = () => [...host.querySelectorAll<HTMLButtonElement>(".tablero-rec-listos .pulso-panel-actions .pulso-button--primary")][0];
 const vista = (atributo: string) => new Set([...host.querySelectorAll(`.tablero-rec-creador-vista [${atributo}]`)].map((x) => x.getAttribute(atributo)));
 const radio = (valor: string) => host.querySelector<HTMLInputElement>(`.tablero-rec-creador input[value="${valor}"]`);
 const campoNombre = () => host.querySelector<HTMLInputElement>("#tablero-rec-creador-nombre");
@@ -83,7 +83,7 @@ describe("creador de recorridos", () => {
     expect(alCrear).toHaveBeenCalledWith(expect.objectContaining({ nombre: "Recorrido 2" }));
   });
 
-  it("los recorridos ya creados se abren con un clic, debajo de Crear recorrido", () => {
+  it("los recorridos ya creados se abren con un clic", () => {
     const { alEditar, alCrear } = montar({ creados: true });
     const creado = host.querySelector<HTMLButtonElement>(".tablero-rec-creador-creados button.tablero-rec-contenido");
     expect(creado?.textContent).toContain(RECORRIDO_DEL_ARMADO.nombre);

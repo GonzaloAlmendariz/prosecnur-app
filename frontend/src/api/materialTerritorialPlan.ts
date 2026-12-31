@@ -36,7 +36,7 @@ export async function apiMaterialTerritorialHojaDia(
   const o = r && typeof r === "object" && !Array.isArray(r) ? (r as Record<string, unknown>) : {};
   const v = Array.isArray(o.file_id) ? o.file_id[0] : o.file_id;
   const file_id = typeof v === "string" ? v.trim() : "";
-  if (!file_id) throw new Error("El backend no devolvió la hoja del día.");
+  if (!file_id) throw new Error("El motor no devolvió la hoja del día.");
   const n = Array.isArray(o.filename) ? o.filename[0] : o.filename;
   // El nombre y el meta del entregable (ADR 0133 §1): sin ellos el kit no sabe cómo se llama el PDF.
   return { ...camposDeEntregable(o), file_id, filename: typeof n === "string" ? n : "" };

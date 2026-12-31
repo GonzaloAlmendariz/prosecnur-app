@@ -4759,7 +4759,7 @@ export async function apiCalcMuestraAsistenciaReferencia(
     JSON.stringify(referencia) !== JSON.stringify(referenciaState)
   ) {
     throw new Error(
-      "El backend devolvió una referencia histórica de asistencia con contrato inválido.",
+      "El motor devolvió una referencia histórica de asistencia que la pantalla no reconoce.",
     );
   }
   return {

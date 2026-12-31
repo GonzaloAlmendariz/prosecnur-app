@@ -206,10 +206,10 @@ test_that("una pregunta de dos líneas en filas crece su caja y no pisa las cabe
   e <- .bc_espec(.bc_cortas, n = c(100, 100, 100))
   e$pregunta <- paste(rep("¿Qué tan de acuerdo está con cada una de las siguientes afirmaciones sobre la gestión de la Unidad?", 2), collapse = " ")
   w <- .lam_filas_ancho()
-  expect_gt(.lam_lineas_tinta(e$pregunta, w, .std_pt("pregunta"), TRUE), 1L)
+  expect_gt(.lam_lineas_tinta(e$pregunta, w, .std_pt("enunciado"), TRUE), 1L)
   x <- .bc_laminas(e)
   p <- .bc_formas(x[[1]], "pregunta"); r <- .bc_formas(x[[1]], "box:rotulo")
-  expect_gte(p$h, .lam_alto_tinta(e$pregunta, w, .std_pt("pregunta"), TRUE)[[1]] - 1e-6)
+  expect_gte(p$h, .lam_alto_tinta(e$pregunta, w, .std_pt("enunciado"), TRUE)[[1]] - 1e-6)
   expect_gte(r$y, p$y + p$h - 1e-6)
   # Una pregunta de una línea conserva la caja de siempre.
   e$pregunta <- "¿Qué tan satisfecho está con cada aspecto?"

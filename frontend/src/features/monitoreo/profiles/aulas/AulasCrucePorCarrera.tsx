@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { fmt } from "./kpisDeAulas";
 import { claseDeFacultad } from "./tonoDeFacultad";
 import { Search, XCircle } from "../../../../vendor/lucide-react";
@@ -395,7 +396,7 @@ export function AulasCrucePorCarrera({ bloque }: { bloque: BloqueDeCruce | null 
                     <th scope="col">Código</th>
                     <th scope="col">Carrera y nivel</th>
                     <th scope="col">Fecha y hora</th>
-                    <th scope="col">Curso-horario</th>
+                    <th scope="col"><Termino>Curso-horario</Termino></th>
                     <th scope="col">Respuesta</th>
                     <th scope="col">Cruce</th>
                   </tr>

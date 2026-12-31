@@ -1,0 +1,13 @@
+.xf-comp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 28px; font-size: var(--pulso-type-body-size); line-height: 1.4; color: var(--pulso-text-soft); }
+.xf-comp > span { min-width: 0; overflow-wrap: anywhere; }
+.xf-comp-lista { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); line-height: 1.45; }
+.xf-comp-lista > li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--pulso-border); }
+.xf-comp-lista > li:last-child { border-bottom: 0; }
+.xf-comp-lista__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.xf-comp-lista__cab code { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-faint); overflow-wrap: anywhere; }
+.xf-comp-lista__cab > span:last-child { margin-left: auto; color: var(--pulso-text-soft); }
+.xf-comp-lista__cambio { display: grid; gap: 4px; }
+.xf-comp-lista__cambio p { margin: 0; overflow-wrap: anywhere; }
+.xf-comp-lista__cambio del { color: var(--pulso-text-faint); }
+.xf-comp-lista__cambio ins { color: var(--pulso-success-fg); text-decoration: none; }
+.xf-comp-lista__nota { color: var(--pulso-text-soft); }

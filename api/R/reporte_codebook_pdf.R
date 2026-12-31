@@ -463,7 +463,7 @@ reporte_codebook_pdf <- function(df, output_file,
   codigos_cond_chr <- as.character(codigos_solo_si_presentes %||% character(0))
 
   blocks <- .codebook_pdf_build_blocks(df, ord = ord, codigos_cond_chr = codigos_cond_chr)
-  if (!length(blocks)) stop("No hay variables con etiquetas de valor para el libro de codigos.", call. = FALSE)
+  if (!length(blocks)) stop("No hay variables con etiquetas de valor para el libro de códigos.", call. = FALSE)
 
   # Mapa nombre_variable -> tipo para resolver el color por tipo de los bloques
   # recod (incluidos los dummies SM).

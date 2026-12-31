@@ -141,8 +141,12 @@
 }
 
 /* Excluida: se lee atenuada, como en el prototipo; el interruptor sigue a la mano. */
-.datos-fila[data-fuera] :is(.datos-celda-codigo, .datos-celda-etiqueta, .datos-celda-tipo, .datos-celda-dato, .datos-celda-opciones) {
-  opacity: 0.55;
+.datos-fila[data-fuera] :is(.datos-celda-codigo, .datos-celda-etiqueta, .datos-celda-dato, .datos-celda-opciones) {
+  opacity: 0.8;
+}
+
+.datos-fila[data-fuera] small {
+  color: var(--pulso-text-soft);
 }
 
 .datos-celda-entra {

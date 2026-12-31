@@ -19,7 +19,7 @@
 #' @keywords internal
 .lam_radar_disposicion <- function(espec) {
   if (!isTRUE(espec$con_tabla)) return("sin_tabla")
-  if (.lam_radar_angosta_cabe(espec)) return("costado")   # hasta 5 públicos, la tabla a 11 pt al costado (lamina_radar_costado.R)
+  if (.lam_radar_angosta_cabe(espec)) return("costado")   # lamina_radar_costado.R
   if (!is.null(.lam_radar_debajo_geom(espec))) "debajo" else "siguiente"
 }
 
@@ -70,6 +70,47 @@
        x_tabla = g_("margen_izq") + ((g_("ancho") - g_("margen_izq") - g_("margen_der")) - sum(ws)) / 2)
 }
 
+#' Sitio de la tabla del radar sola en su lámina, con la franja de color y la leyenda de la tabla al costado
+#'
+#' La columna de criterios mide lo que pide su texto, hasta la mitad del ancho, y el conjunto va centrado.
+#' @param y0,yf Alto disponible (in).
+#' @return Lo que lee `.lam_radar_tabla_dibujar`, o `NULL` si no cabe en una lámina: sigue la tabla general, que se parte.
+#' @keywords internal
+.lam_radar_tabla_sola_lugar <- function(espec, y0, yf) {
+  if (.lam_radar_sintetica(espec)) return(NULL)
+  M <- .std_comp("tabla_radar"); g_ <- .std_geom; k <- length(espec$grupos)
+  ejes <- .lam_radar_ejes_tabla(espec); K <- length(ejes); W <- g_("ancho") - g_("margen_izq") - g_("margen_der")
+  for (p in M$pasos) for (holgada in c(TRUE, FALSE)) {   # con criterios largos, las columnas de cifras se angostan antes que baje la letra
+    col <- max(p$col, if (holgada) 1.15, .lam_ancho_tinta(as.character(espec$cifras), p$pt, TRUE) + 0.2)
+    c1 <- min(W * (if (holgada) 0.5 else 0.6), W - k * col, max(3, max(.lam_ancho_tinta(ejes, p$pt, FALSE)) + 0.3))
+    if (c1 < 2) next
+    lin <- max(.lam_lineas_tinta(ejes, c1, p$pt, FALSE)); fila_min <- round(lin * p$pt * 1.2 / 72 + M$aire_celda, 2); ws <- c(c1, rep(col, k))
+    nl <- length(.lam_leyenda_filas(espec$grupos, sum(ws)))
+    if (lin > 3L || M$franja + M$bajo_franja + K * fila_min + M$sobre_leyenda + 0.3 * nl > yf - y0) next
+    return(list(x = g_("margen_izq") + (W - sum(ws)) / 2, ws = ws, fila = max(M$fila, fila_min), fila_min = fila_min, pt = p$pt, filas_leyenda = nl))
+  }
+  NULL
+}
+
+#' La lámina de la tabla del radar sola, o `NULL` si no cabe en una
+#' @keywords internal
+.lam_radar_tabla_sola <- function(doc, espec, titulo, ante, base, folio, sub, layout, master, por_lamina) {
+  y0 <- .lam_radar_nat_y0(titulo, sub); yf <- .std_geom("contenido_y1") - 0.05
+  lugar <- .lam_radar_tabla_sola_lugar(espec, y0, yf)
+  if (is.null(lugar)) return(NULL)
+  doc <- officer::add_slide(doc, layout = layout, master = master)
+  doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
+  doc <- .lam_radar_tabla_dibujar(doc, espec, lugar, y0, yf)
+  por_lamina(.lam_pie(doc, base, folio))
+}
+
+#' ¿La tabla del radar cabe en su propia lámina? (sin conocer el título, con uno de tres líneas y subtítulo)
+#' @keywords internal
+.lam_radar_tabla_sola_cabe <- function(espec) {
+  y0 <- .lam_radar_nat_y0(strrep("Titulo de prueba largo ", 6), "Subtitulo")
+  !is.null(.lam_radar_tabla_sola_lugar(espec, y0, .std_geom("contenido_y1") - 0.05)) || isTRUE(.lam_tabla_cabe(.lam_radar_espec_tabla(espec)))
+}
+
 #' Láminas del radar con la tabla aparte: debajo (una lámina) o en la siguiente (dos, con el mismo título)
 #' @return Lista con `doc` y `partes`.
 #' @keywords internal
@@ -81,8 +122,12 @@
   if (identical(disp, "siguiente")) {
     o <- .lam_laminas_radar(doc, solo, titulo, ante = ante, base = base, folio = folio, sub = sub, layout = layout,
                             master = master, por_lamina = por_lamina)
+    folio2 <- if (is.null(folio)) NULL else folio + 1L
+    franja <- .lam_radar_tabla_sola(o$doc, espec, titulo, ante = ante, base = base, folio = folio2, sub = sub, layout = layout,
+                                    master = master, por_lamina = por_lamina)
+    if (!is.null(franja)) return(list(doc = franja, partes = 2L))
     o2 <- .lam_laminas_tabla(o$doc, .lam_radar_espec_tabla(espec), titulo, ante = ante, base = base,
-                             folio = if (is.null(folio)) NULL else folio + 1L, sub = sub, layout = layout, master = master,
+                             folio = folio2, sub = sub, layout = layout, master = master,
                              por_lamina = por_lamina)
     return(list(doc = o2$doc, partes = 2L))
   }

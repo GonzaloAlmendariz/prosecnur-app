@@ -12,7 +12,7 @@ import type { SobreDeEnvio } from "./modeloEnviosPorCampana";
 const SOBRE: SobreDeEnvio = {
   clave: "docentes/invitacion", publico: "Docentes", campanaId: "correo.invitacion-docentes", campana: "Invitación Docentes",
   sendId: "invitacion", ronda: 0, posterior: false, nombre: "Invitación", tono: "previsto", dia: "", hora: "",
-  enviados: null, grupos: 0, destinatarios: "Todos", titulos: [],
+  enviados: null, entregados: null, grupos: 0, destinatarios: "Todos", titulos: [],
 };
 
 afterEach(() => { document.body.innerHTML = ""; });

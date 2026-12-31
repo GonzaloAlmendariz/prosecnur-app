@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 
 import { apiMailPreview } from "../../../api/materialMail";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Panel } from "../../../components/Panel";
 import { Inbox } from "../../../vendor/lucide-react";
 import { IrA, hrefDeAudiencia } from "../seguimiento/enlacesDeSeguimiento";
@@ -24,11 +25,13 @@ type Props = {
   sendId?: string | null;
   /** El nombre del remitente del estudio, si quien la monta ya lo leyó; `undefined` la hace leerlo. */
   remitente?: string | null;
+  /** Quien la monta todavía lee el remitente: no se dice que falta. */
+  leyendo?: boolean;
   /** Con `false` no pone el botón al paso Remitente (quien la monta ya lo ofrece). */
   conEnlace?: boolean;
 };
 
-export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, conEnlace = true }: Props) {
+export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, leyendo = false, conEnlace = true }: Props) {
   const [lectura, setLectura] = useState<Lectura>({ fase: "leyendo" });
   const ruta = useEstadoDeLaRuta(campaignId, dado === undefined);
   const remitente = ((dado === undefined ? ruta.estado?.remitente.from_name : dado) ?? "").trim();
@@ -38,11 +41,11 @@ export function BandejaDeEntrada({ campaignId, sendId = null, remitente: dado, c
     setLectura({ fase: "leyendo" });
     apiMailPreview({ mode: "preview", campaign_id: campaignId, ejemplo: "femenino", envio: sendId ? { send_id: sendId } : null })
       .then((p) => { if (vivo) setLectura({ fase: "lista", asunto: p.subject, preheader: p.preheader }); })
-      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: e instanceof Error ? e.message : "No se pudo leer el correo." }); });
+      .catch((e: unknown) => { if (vivo) setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el correo.") }); });
     return () => { vivo = false; };
   }, [campaignId, sendId]);
 
-  const nombre = remitente || "Falta el remitente";
+  const nombre = remitente || (leyendo ? "Leyendo" : "Falta el remitente");
   const inicial = (remitente || "?").slice(0, 1).toUpperCase();
 
   return (

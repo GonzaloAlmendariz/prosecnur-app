@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { fmt } from "../formato";
 import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
@@ -38,12 +39,12 @@ export function VariablesDeControl({ filas, reporte }: { filas: readonly FilaDeC
               <thead>
                 <tr>
                   <th scope="col">Categoría</th>
-                  <th scope="col" className="is-num">Universo</th>
-                  <th scope="col" className="is-num">Efectivas</th>
+                  <th scope="col" className="is-num"><Termino>Universo</Termino></th>
+                  <th scope="col" className="is-num"><Termino>Efectivas</Termino></th>
                   <th scope="col" className="acr-vc-col-barras">Universo frente a efectivas</th>
                   <th scope="col" className="is-num">Diferencia</th>
-                  <th scope="col" className="is-num">Parciales</th>
-                  <th scope="col" className="is-num">Rechazos</th>
+                  <th scope="col" className="is-num"><Termino>Parciales</Termino></th>
+                  <th scope="col" className="is-num"><Termino>Rechazos</Termino></th>
                 </tr>
               </thead>
               {grupos.flatMap((grupo) => grupo.variables.map((variable) => (

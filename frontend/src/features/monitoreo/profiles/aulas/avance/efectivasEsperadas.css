@@ -1,0 +1,101 @@
+/* Efectivas esperadas de las aulas agendadas (Avance, Por facultad). */
+
+.aulas-pfe {
+  --aulas-pfe-desde: color-mix(in srgb, var(--pulso-brand-navy) 48%, var(--pulso-surface));
+  --aulas-pfe-hasta: color-mix(in srgb, var(--pulso-brand-navy) 20%, var(--pulso-surface));
+}
+
+.aulas-pfe ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aulas-pfe-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  margin-left: auto;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.aulas-pfe-leyenda > span::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--aulas-pf-efectivas);
+  content: "";
+}
+
+.aulas-pfe-leyenda > .is-desde::before { background: var(--aulas-pfe-desde); }
+.aulas-pfe-leyenda > .is-hasta::before { background: var(--aulas-pfe-hasta); }
+
+.aulas-pfe-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) 0;
+  border-top: 1px solid var(--pulso-surface-3);
+}
+
+.aulas-pfe-linea,
+.aulas-pfe-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.aulas-pfe-linea h4,
+.aulas-pfe p {
+  margin: 0;
+}
+
+.aulas-pfe-linea h4 {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.aulas-pfe-pie p {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.aulas-pfe-barra {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--aulas-pf-pista);
+}
+
+.aulas-pfe-barra > .is-logradas { background: var(--aulas-pf-efectivas); }
+.aulas-pfe-barra > .is-desde { background: var(--aulas-pfe-desde); }
+.aulas-pfe-barra > .is-hasta { background: var(--aulas-pfe-hasta); }
+
+.aulas-pfe-aulas ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  column-gap: var(--pulso-space-4);
+}
+
+.aulas-pfe-aulas li {
+  display: grid;
+  grid-template-columns: minmax(56px, auto) 56px 1fr;
+  gap: var(--pulso-space-2);
+  padding: 5px 0;
+}
+
+.aulas-pfe-aulas li span,
+.aulas-pfe-aulas summary {
+  color: var(--pulso-text-soft);
+}
+
+.aulas-pfe-aulas summary {
+  width: max-content;
+  cursor: pointer;
+}

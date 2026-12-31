@@ -58,6 +58,7 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
   const total = casosDeLaBase(t);
   const lectura = ind.lectura;
   const partes = ind.tipo === "compuesto" ? ind.componentes.length || (ind.caso?.componentes.length ?? 0) : ind.caso?.preguntas.length || ind.caso?.fuentes.length || 0;
+  const sinMargen = resumen.pie.find((p) => p.startsWith("Sin margen de error: "))?.replace(/^Sin margen de error: /, "No se publica: ");
   const conCobertura = (ind.tipo === "puntaje" || ind.tipo === "suma" || ind.tipo === "compuesto") && partes > 0;
   return (
     // C1: filas independientes; su alto lo da el texto (una o dos líneas).
@@ -105,6 +106,7 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
           </span>
         </Dato>
       ) : null}
+      {t.margen === null && sinMargen ? <Dato rotulo="Margen de error (95 %)">{sinMargen}</Dato> : null}
       {resumen.consistencia ? (
         <Dato rotulo="Consistencia interna">
           {resumen.consistencia.alfa !== null

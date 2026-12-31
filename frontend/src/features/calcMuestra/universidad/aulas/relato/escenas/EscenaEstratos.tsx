@@ -4,6 +4,7 @@
  * corrida contra su `stratum_eligible_n` publicado.
  */
 import type { CSSProperties } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { fmtInt } from "../../../../sharedCore";
 import type { RelatoEscenaEstratos } from "../relatoModel";
 import { RelatoCifra, RelatoHuecos } from "./relatoPartes";
@@ -23,7 +24,7 @@ export function EscenaEstratos({ escena }: { escena: RelatoEscenaEstratos }) {
         <table className="cmv2-relato-tabla">
           <thead>
             <tr>
-              <th scope="col">Estrato</th>
+              <th scope="col"><Termino>Estrato</Termino></th>
               <th scope="col" className="is-num">Elegibles del estrato</th>
               <th scope="col" className="is-num">Cuota de la selección</th>
             </tr>

@@ -16,11 +16,11 @@ const pintar = (valor: unknown) => renderToStaticMarkup(
 );
 
 describe("NombresPorBase", () => {
-  it("una caja por base, con el nombre guardado y el técnico de placeholder", () => {
+  it("una caja por base, con el nombre guardado y el que escribe el motor de placeholder", () => {
     const html = pintar("egresados=Egresados");
     expect([...html.matchAll(/aria-label="Nombre del público ([^"]+)"/g)].map((m) => m[1])).toEqual(["docentes", "egresados"]);
     expect(html).toMatch(/value="Egresados"/);
-    expect(html).toMatch(/placeholder="docentes"/);
+    expect(html).toMatch(/placeholder="Docentes"/);
     expect(html).toMatch(/role="group"/);
   });
   it("con una sola base no dibuja cajas: lo dice dentro de la fila", () => {

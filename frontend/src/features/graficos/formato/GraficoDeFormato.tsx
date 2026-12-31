@@ -49,7 +49,7 @@ function Barras({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
             {x.etiqueta && <text x={x0 - 10} y={y + bh * 0.68} textAnchor="end" fontSize={15} fill={ROTULO}>{corto(x.etiqueta, 20)}</text>}
             {g.pista && <rect x={x0} y={y} width={w} height={bh} fill={PISTA} />}
             <rect x={x0} y={y} width={(w * x.pct) / 100} height={bh} fill={g.principal} />
-            {x.cifra && <text x={x0 + (w * x.pct) / 100 + 7} y={y + bh * 0.68} fontSize={15} fontWeight={700} fill={g.cifras}>{porcentaje(x.pct, f)}</text>}
+            <CifraDeBarra x={x} f={f} x0={x0} largo={(w * x.pct) / 100} y={y + bh * 0.68} />
           </g>
         );
       })}
@@ -57,7 +57,23 @@ function Barras({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
   );
 }
 
-/** Ranking (lollipop): de mayor a menor, una línea y un punto por categoría, con la cifra junto al punto (H7). */
+/** Blanco sobre una barra oscura y tinta sobre una clara. */
+const tintaSobre = (hex: string): string => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? ROTULO : "#FFFFFF";
+};
+
+/** El porcentaje de una barra: dentro, y al lado cuando la barra es corta, como en la lámina (lamina_inicio.R). */
+function CifraDeBarra({ x, f, x0, largo, y }: { x: Fila; f: F; x0: number; largo: number; y: number }) {
+  if (!x.cifra) return null;
+  const dentro = largo > 60;
+  return (
+    <text x={x0 + largo + (dentro ? -10 : 8)} y={y} textAnchor={dentro ? "end" : "start"} fontSize={15} fontWeight={700}
+      fill={dentro ? tintaSobre(f.graf.principal) : f.graf.cifras}>{porcentaje(x.pct, f)}</text>
+  );
+}
+
+/** Lista ordenada: de mayor a menor, una barra por categoría con su cifra dentro, como en la lámina (2026-12-29). */
 function Ranking({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
   const fs = [...filas(datos, FORMA_BARRAS)].sort((a, b) => b.pct - a.pct);
   const conRotulos = fs.some((x) => x.etiqueta);
@@ -70,9 +86,8 @@ function Ranking({ f, datos }: { f: F; datos?: readonly BarraEjemplo[] }) {
         return (
           <g key={i}>
             {x.etiqueta && <text x={x0 - 10} y={cy + 5} textAnchor="end" fontSize={15} fill={ROTULO}>{corto(x.etiqueta, 20)}</text>}
-            <line x1={x0} y1={cy} x2={xf} y2={cy} stroke={g.principal} strokeWidth={3} />
-            <circle cx={xf} cy={cy} r={8} fill={g.principal} />
-            {x.cifra && <text x={xf + 14} y={cy + 5} fontSize={15} fontWeight={700} fill={g.cifras}>{porcentaje(x.pct, f)}</text>}
+            <rect x={x0} y={cy - h * 0.31} width={xf - x0} height={h * 0.62} fill={g.principal} />
+            <CifraDeBarra x={x} f={f} x0={x0} largo={xf - x0} y={cy + 5} />
           </g>
         );
       })}

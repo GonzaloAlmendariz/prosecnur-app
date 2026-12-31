@@ -10,16 +10,16 @@ export type LecturaDeMetadatos =
   | { estado: "error"; detalle: string }
   | { estado: "listo"; variables: BasesMetadataVariable[]; writer: BasesSavWriterInfo | null };
 
-export const NOTA_SAV_COMPROBANDO = "Comprobando si las etiquetas y el tipo de medida pueden ir dentro del archivo.";
+export const NOTA_SAV_COMPROBANDO = "Comprobando si el tipo de medida puede ir dentro del archivo.";
 export const NOTA_SAV_EMBEBIDO = "Las etiquetas de variables y respuestas y el tipo de medida van dentro del archivo.";
 export const NOTA_SAV_SIN_MOTOR =
-  "En este equipo las etiquetas y el tipo de medida no pueden ir dentro del archivo: incluye el respaldo para SPSS.";
+  "Las etiquetas van en el archivo. El tipo de medida va en el respaldo para SPSS.";
 export const NOTA_SAV_SIN_LECTURA =
-  "No se pudo comprobar si las etiquetas van dentro del archivo: incluye el respaldo para SPSS.";
+  "Las etiquetas van en el archivo. Si el tipo de medida no queda dentro, se añade el respaldo para SPSS.";
 
-/** Las etiquetas van dentro del SAV solo con el escritor que las guarda y sin falla. */
+/** El motor dice si la medida va dentro del SAV; las etiquetas van siempre. */
 export function savConEtiquetasDentro(writer: BasesSavWriterInfo | null): boolean {
-  return writer?.engine === "pyreadstat" && writer.ok !== false;
+  return writer !== null && writer.ok !== false;
 }
 
 /**

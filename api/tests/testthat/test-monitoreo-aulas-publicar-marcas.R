@@ -59,7 +59,7 @@ test_that("una fila corta no revienta: la celda ausente es vacia", {
 test_that("sin nada marcado no sale un solo request", {
   expect_error(
     monitoreo_aulas_publicar_marcas("abc", list(.mapm_fila("R 1.1", "sin_contactar"))),
-    "ningun curso-horario marcado"
+    "ningún curso-horario marcado"
   )
 })
 

@@ -172,12 +172,12 @@ describe("Publicación > Paquete, destino Enlace público", () => {
       usePublicacionStore.setState({ resumen: r, cargaDelResumen: "listo", cargaDeConexion: "listo", conexion: { tieneToken: false, tokenEnmascarado: "", cuenta: null, subdominio: null } });
       raiz.render(<PestanaPaquete tablero={tablero} fuente={null} resumen={r} rotulo={rotulo} laminas={[]} onIrA={vi.fn()} onAbrirConexiones={abrir} />);
     });
-    expect(nodo.textContent).toContain("Falta conectar Cloudflare en Configuración");
-    act(() => boton("Abrir Conexiones")?.click());
+    expect(nodo.textContent).toContain("Falta conectar Cloudflare en Ajustes");
+    act(() => boton("Abrir Cuentas conectadas")?.click());
     expect(abrir).toHaveBeenCalled();
     act(() => usePublicacionStore.setState({ conexion: { tieneToken: true, tokenEnmascarado: "xxxx...yyyyyy", cuenta: "0123456789abcdef0123456789abcdef", subdominio: "equipo" } }));
     expect(nodo.textContent).toContain("En equipo.workers.dev");
-    expect(boton("Abrir Conexiones")).toBeUndefined();
+    expect(boton("Abrir Cuentas conectadas")).toBeUndefined();
   });
 });
 
@@ -198,11 +198,32 @@ describe("Revisión antes de publicar", () => {
 });
 
 describe("Publicación > Publicados", () => {
+  it("mientras lee la carpeta no dice cuántos hay ni que son de esta sesión", () => {
+    act(() => usePublicacionStore.setState({ cargaDePublicados: "cargando" }));
+    act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={vi.fn()} onAbrirConexiones={vi.fn()} />));
+    expect(nodo.textContent).toContain("Leyendo los paquetes publicados");
+    expect(nodo.textContent).not.toContain("esta sesión");
+    act(() => usePublicacionStore.setState({ cargaDePublicados: "listo", alcanceDePublicados: "proyecto" }));
+    expect(nodo.textContent).toContain("Ningún paquete en el proyecto");
+    act(() => usePublicacionStore.getState().reiniciar());
+  });
+
   it("vacío declarado con la salida a Paquete", () => {
     const ir = vi.fn();
     act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={ir} onAbrirConexiones={vi.fn()} />));
     expect(nodo.textContent).toContain("Ningún paquete en esta sesión");
     act(() => boton("Ir a Paquete")?.click());
     expect(ir).toHaveBeenCalled();
+  });
+
+  it("con un filtro a la vez, la revisión dice cuánto costaría combinar dos", () => {
+    const filas = (r: ReturnType<typeof resumen>) => {
+      act(() => raiz.render(<Revision resumen={r} />));
+      return nodo.querySelector('[data-fila="dos-filtros"]')?.textContent ?? null;
+    };
+    const con = { combinaciones: 98, umbral: 30, con_base_pequena: 41, peso_estimado_bytes: 655360, segundos_estimados: 12, pasa_tope: false };
+    expect(filas(resumen({ con_dos_filtros: con }))).toBe("Combinación de filtrosEl lector usa un filtro a la vez. Con dos serían 98 combinaciones en lugar de 3: 41 tendrían menos de 30 casos. Los datos pesarían 640 KB en lugar de 77 KB.");
+    expect(filas(resumen({ con_dos_filtros: { ...con, combinaciones: 1200, con_base_pequena: null, peso_estimado_bytes: null, pasa_tope: true } }))).toContain("1,200 combinaciones en lugar de 3, más que el máximo de 999.");
+    expect(filas(resumen())).toBeNull();
   });
 });

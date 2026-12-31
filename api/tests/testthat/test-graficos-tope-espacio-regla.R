@@ -35,15 +35,15 @@ test_that("P5: en una ranura el contraste no se recorta a 14: la ranura deja lo 
   expect_identical(pr, c(2L, 4L, 5L, 6L, 7L, 3L, 1L))
   espec <- list(rotulos = sprintf("Pregunta %d", 1:7), grupos = c("A", "B"), prioridad = pr, separadores = integer(0),
                 valores = V, cifras = matrix(as.character(V), 7), diferencia = dif, textos_diferencia = as.character(dif))
-  f <- .lam_rr_contraste_filas(espec, w_max = 2.6, disponible = 4 * 0.24 + 0.01, pasos = rep(1, 7), par = TRUE)
+  f <- .lam_rr_contraste_filas(espec, w_max = 2.6, disponible = 4 * 0.24 + 0.01, pasos = rep(1, 7))
   expect_identical(f$filas, c(1L, 2L, 6L, 7L))    # +40, +30, −35, −45, en el orden de la lámina
   expect_true(f$por_prioridad)
   sub <- .contraste_espec_filas(espec, f$filas)
   expect_identical(sub$diferencia, c(40, 30, -35, -45)); expect_identical(nrow(sub$valores), 4L)
   # Con separadores el bloque no se parte por la diferencia: van las primeras.
   espec$separadores <- 3L; espec$prioridad <- .contraste_prioridad(dif, V, seq_along(dif), 3L)
-  expect_identical(.lam_rr_contraste_filas(espec, 2.6, 4 * 0.24 + 0.01, rep(1, 7), TRUE)$k, 4L)
-  expect_null(.lam_rr_contraste_filas(espec, 2.6, 4 * 0.24 + 0.01, rep(1, 7), TRUE)$filas)
+  expect_identical(.lam_rr_contraste_filas(espec, 2.6, 4 * 0.24 + 0.01, rep(1, 7))$k, 4L)
+  expect_null(.lam_rr_contraste_filas(espec, 2.6, 4 * 0.24 + 0.01, rep(1, 7))$filas)
 })
 
 test_that("P5: el pie del dumbbell clásico termina con punto, en la imagen y en la lámina nativa", {

@@ -12,6 +12,8 @@ export type EtiquetasLeidas = {
   cortes: CorteDisponible[];
   /** Las preguntas que el constructor ofrece, con sus opciones en orden. */
   preguntas: PreguntaDeLaBase[];
+  /** La pregunta que separa los públicos del estudio, si hay varios. */
+  publico?: string;
   leidas: boolean;
 };
 
@@ -42,7 +44,7 @@ export function useEtiquetasDeLaBase(base: string | null): EtiquetasLeidas {
     let vigente = true;
     apiAnaliticaDataReview()
       .then((r) => {
-        if (vigente) setLeidas({ base, datos: { ...etiquetasDeVariables(r.variables ?? []), leidas: true } });
+        if (vigente) setLeidas({ base, datos: { ...etiquetasDeVariables(r.variables ?? []), publico: r.variable_publico || undefined, leidas: true } });
       })
       .catch(() => {
         if (vigente) setLeidas({ base, datos: { ...VACIAS, leidas: true } });

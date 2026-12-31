@@ -48,7 +48,7 @@
 }
 
 .tb-pres-ctl.is-sala .tb-sala-guion {
-  width: 168px;
+  width: 178px;
 }
 
 .tb-pres-ctl.is-sala .tb-sala-guion:not(:disabled) {
@@ -67,8 +67,9 @@
   display: inline-flex;
 }
 
+/* "Más" queda hacia el final de la barra, como Ajustes: su menú también se abre hacia dentro. */
 .tb-menu.tb-sala-mas {
-  left: 0;
+  right: 0;
   bottom: calc(100% + 14px);
 }
 
@@ -192,7 +193,7 @@
   }
 
   .tb-pres-ctl.is-sala .tb-sala-guion {
-    width: 152px;
+    width: 170px;
   }
 
   .tb-pres-ctl.is-sala .tb-pres-sep {

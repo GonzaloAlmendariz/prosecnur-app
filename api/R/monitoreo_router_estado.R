@@ -168,6 +168,8 @@
 #   `fuentes` (sus etiquetas o, a falta de ellas, sus ids), `conservadas` y el
 #   `mensaje` ya redactado.
 .monitoreo_sync_aviso_vacias <- function(sync_summary = list(), conservadas = 0L) {
+  pendiente <- .monitoreo_sync_aviso_sin_comprobar(sync_summary, conservadas)
+  if (!is.null(pendiente)) return(pendiente)
   vacias <- .monitoreo_sync_empty_source_ids(sync_summary)
   if (!length(vacias)) return(NULL)
   # La ETIQUETA, no el id: «HSVG 2026 PUCP (Kobo EU)» le dice algo a quien mira;
@@ -187,39 +189,27 @@
   lista <- paste(nombres, collapse = ", ")
   verbo <- if (length(nombres) == 1L) "no devolvió ningún registro" else "no devolvieron ningún registro"
 
-  # **En modo incremental, cero registros es la respuesta NORMAL.**
-  #
-  # El aviso se escribió para el reemplazo full: ahí volver vacío significa que
-  # algo pasó, porque un full pide TODO y todo no puede ser nada. En
-  # incremental se piden sólo las posteriores al cursor, así que una
-  # sincronización sana devuelve cero cada vez que nadie ha enviado desde la
-  # anterior. Con el texto único, el operativo de HSVG2026 leía «revisa la
-  # conexión» en pantalla —en pleno campo— cada vez que pulsaba el botón dos
-  # veces seguidas, y la conexión estaba perfecta. Un aviso que se enciende
-  # cuando no pasa nada enseña a ignorarlo, que es justo lo contrario de para
-  # lo que se puso.
-  #
-  # Lo que sí hace falta decir es DESDE CUÁNDO no entra nada: eso es lo que
-  # distingue «el campo está parado ahora mismo» de «el cursor se quedó
-  # colgado», y es un dato, no una alarma.
+  # En modo incremental se piden solo las posteriores a la última leída, así que
+  # cero registros es lo normal si nadie envió desde entonces, y no se pide
+  # revisar la conexión (HSVG2026, 2026-09-14). El aviso dice desde cuándo no
+  # entra nada y si se comprobó lo que ya estaba: solo entonces afirma que no
+  # hubo cambios (monitoreo_sync_cambios.R).
   solo_incremental <- all(vapply(info, function(x) x$incremental, logical(1)))
   if (solo_incremental && filas > 0L) {
+    items <- lapply(vacias, function(id) (sync_summary %||% list())[[id]] %||% list())
+    if (any(vapply(items, function(x) length(.monitoreo_sync_eliminadas(x)) > 0L, logical(1)))) return(NULL)
+    comprobadas <- all(vapply(items, function(x) isTRUE(.monitoreo_sync_cambios_de(x)$comprobado), logical(1)))
     desde <- unique(Filter(nzchar, vapply(info, function(x) x$desde, character(1),
                                           USE.NAMES = FALSE)))
-    cola <- if (length(desde) == 1L) {
-      paste0(" La última que sí trajo respuestas fue la de ", desde, ".")
-    } else {
-      ""
-    }
     return(list(
       fuentes = as.list(nombres), conservadas = filas, tono = "ok",
       modo = "incremental",
       mensaje = paste0(
-        lista, " no trajo respuestas NUEVAS: sigues viendo las ",
+        lista, if (length(nombres) == 1L) " no trajo respuestas nuevas" else " no trajeron respuestas nuevas",
+        if (comprobadas) " ni cambios en las anteriores", ". El estudio tiene ",
         format(filas, big.mark = " ", trim = TRUE, scientific = FALSE),
-        " que ya estaban, que es lo correcto. No es un fallo de conexión — en ",
-        "modo incremental sólo se piden las posteriores a la última que entró, ",
-        "así que cero significa que nadie ha enviado desde entonces.", cola)
+        if (filas == 1L) " registro." else " registros.",
+        if (length(desde) == 1L) paste0(" La última lectura con respuestas fue la de ", desde, ".") else "")
     ))
   }
 

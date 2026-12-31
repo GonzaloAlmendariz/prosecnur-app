@@ -17,7 +17,8 @@
 #   list(
 #     publicos = list(origen = "bases" | "variable", variable = "carrera", base = "estudiantes"),
 #     medicion_anterior = list(rotulo = "2024", cifras = list(p1 = 52, p2 = 61)),
-#     ediciones = list(list(id = "ing-civil", rotulo = "Ingeniería civil", filtro = list(carrera = "3")))
+#     ediciones = list(list(id = "ing-civil", rotulo = "Ingeniería civil", filtro = list(carrera = "3"))),
+#     mediciones = ...   # resultados de otras mediciones por público (ADR 0171, graficos_mediciones.R)
 #   )
 #
 # El render lo lee de la opción `prosecnur.informe` (`.informe_vigente`), que fijan el worker del export y la vista
@@ -103,6 +104,7 @@
     })
   }
 
+  out$mediciones <- .med_normalizar(x$mediciones)   # ADR 0171 (graficos_mediciones.R)
   if (length(out)) out else NULL
 }
 
@@ -190,6 +192,26 @@
 
 # --- G12: públicos por variable -------------------------------------------------------------------------------------
 
+#' Lista de opciones de cada fila del instrumento si es de una sola opción; `NA` en las demás
+#'
+#' El lector del cuestionario parte el tipo en dos columnas ("select_one" en `type` y la lista en `list_name`); las
+#' variables construidas en la app lo traen junto ("select_one sino"). Valen las dos formas.
+#' @keywords internal
+.informe_lista_de_una_opcion <- function(survey) {
+  tipo <- trimws(as.character(survey$type))
+  junta <- ifelse(grepl("^select_one\\s+\\S", tipo), trimws(sub("^select_one\\s+", "", tipo)), NA_character_)
+  aparte <- if ("list_name" %in% names(survey)) trimws(as.character(survey$list_name)) else rep(NA_character_, length(tipo))
+  aparte[!tipo %in% "select_one" | !nzchar(aparte)] <- NA_character_
+  ifelse(is.na(junta), aparte, junta)
+}
+
+#' Filas del instrumento de una sola opción que están en la base, sin las variables auxiliares de la app (`__...`)
+#' @keywords internal
+.informe_preguntas_de_una_opcion <- function(survey, columnas) {
+  nombre <- as.character(survey$name)
+  survey[!is.na(.informe_lista_de_una_opcion(survey)) & nombre %in% columnas & !startsWith(nombre, "__"), , drop = FALSE]
+}
+
 #' Categorías de una variable en orden del instrumento: código y rótulo
 #' @keywords internal
 .informe_categorias <- function(dat, inst, variable) {
@@ -199,8 +221,8 @@
   choices <- (inst %||% list())$choices
   lista <- ""
   if (is.data.frame(survey) && all(c("name", "type") %in% names(survey))) {
-    tipo <- as.character(survey$type[match(variable, survey$name)])
-    if (length(tipo) && !is.na(tipo) && grepl("^select_one\\s+", tipo)) lista <- trimws(sub("^select_one\\s+", "", tipo))
+    lista <- .informe_lista_de_una_opcion(survey)[match(variable, survey$name)]
+    if (is.na(lista)) lista <- ""
   }
   if (nzchar(lista) && is.data.frame(choices) && all(c("list_name", "name") %in% names(choices))) {
     ch <- choices[as.character(choices$list_name) == lista, , drop = FALSE]
@@ -227,19 +249,38 @@
   if (length(bases) != 1L) return(NULL)
   base <- bases[[1]]
   if (nzchar(pub$base %||% "") && !identical(pub$base, base)) return(NULL)
+  .grupos_como_fuentes(refs, sources, pub$variable, base, de = "Los públicos del informe")
+}
+
+#' Reparte una base en una fuente por categoría de una variable: cada grupo se calcula como si fuera un público
+#'
+#' @param variable Pregunta que divide a los casos. @param grupos Códigos que entran, en su orden; vacío, todos los que tienen
+#'   casos. @param de De qué son las categorías, para los mensajes ("Los públicos del informe").
+#' @return `list(refs, rotulos, codigos, sources)`; `codigos` va en el mismo orden que `rotulos`.
+#' @keywords internal
+.grupos_como_fuentes <- function(refs, sources, variable, base, grupos = NULL, de = "Los grupos del gráfico") {
   dat <- sources$data_sources[[base]]
-  if (!is.data.frame(dat) || !pub$variable %in% names(dat)) {
+  if (!is.data.frame(dat) || !variable %in% names(dat)) {
     stop_api(400, "E_INFORME_PUBLICO",
-             sprintf("Los públicos del informe salen de %s, que no está en la base %s.", pub$variable, base),
-             details = list(variable = pub$variable, base = base))
+             sprintf("%s salen de %s, que no está en la base %s.", de, variable, base),
+             details = list(variable = variable, base = base))
   }
   inst <- sources$inst_sources[[base]]
-  cats <- .informe_categorias(dat, inst, pub$variable)
+  cats <- .informe_categorias(dat, inst, variable)
+  grupos <- trimws(as.character(unlist(grupos))); grupos <- unique(grupos[!is.na(grupos) & nzchar(grupos)])
+  if (length(grupos)) {
+    sin <- setdiff(grupos, cats$codigo)
+    if (length(sin)) {
+      stop_api(400, "E_INFORME_PUBLICO", sprintf("%s salen de %s, y en la base %s no hay casos con %s.", de, variable, base, paste(sin, collapse = ", ")),
+               details = list(variable = variable, base = base, grupos = as.list(sin)))
+    }
+    cats <- cats[match(grupos, cats$codigo), , drop = FALSE]
+  }
   if (nrow(cats) < 2L) {
     stop_api(400, "E_INFORME_PUBLICO",
-             sprintf("Los públicos del informe salen de %s, que en la base %s tiene %d categoría con respuestas: no hay qué comparar.",
-                     pub$variable, base, nrow(cats)),
-             details = list(variable = pub$variable, base = base))
+             sprintf("%s salen de %s, que en la base %s tiene %d con respuestas: no hay qué comparar.",
+                     de, variable, base, nrow(cats)),
+             details = list(variable = variable, base = base))
   }
   # Cada público es una fuente con un identificador propio (`publico_<i>`): el rótulo puede repetirse entre códigos o
   # traer "$", que parte las referencias. El rótulo se pone después, al nombrar los públicos (`rotulos`).
@@ -249,7 +290,7 @@
   rot[repetidos] <- sprintf("%s (%s)", rot[repetidos], cats$codigo[repetidos])
   ds <- list(); is <- list()
   for (i in seq_len(nrow(cats))) {
-    sub <- dat[!is.na(dat[[pub$variable]]) & as.character(dat[[pub$variable]]) == cats$codigo[i], , drop = FALSE]
+    sub <- dat[!is.na(dat[[variable]]) & as.character(dat[[variable]]) == cats$codigo[i], , drop = FALSE]
     for (a in setdiff(names(attributes(dat)), c("names", "row.names", "class"))) {
       if (is.null(attr(sub, a, exact = TRUE))) attr(sub, a) <- attr(dat, a, exact = TRUE)
     }
@@ -258,13 +299,13 @@
   }
   nombres <- vapply(refs, function(r) .graficos_ref_parts(r)$name, "")
   refs_nuevas <- unlist(lapply(ids, function(id) paste0(id, "$", nombres)), use.names = FALSE)
-  list(refs = refs_nuevas, rotulos = stats::setNames(rot, ids),
+  list(refs = refs_nuevas, rotulos = stats::setNames(rot, ids), codigos = stats::setNames(cats$codigo, ids),
        sources = c(list(data_sources = ds, inst_sources = is), sources[setdiff(names(sources), c("data_sources", "inst_sources"))]))
 }
 
 #' Pone el rótulo de cada categoría a los públicos que `.panorama_datos` nombró por su identificador
 #' @keywords internal
-.informe_rotular_publicos <- function(datos, rotulos) {
+.informe_rotular_publicos <- function(datos, rotulos, codigos = NULL) {
   ids <- names(rotulos)
   actual <- as.character(datos$publico)
   # `.panorama_datos` pasa el identificador por `.panorama_rotulo_publico` (primera letra en mayúscula y los guiones
@@ -272,6 +313,9 @@
   forma <- function(x) tolower(trimws(gsub("_+", " ", x)))
   pos <- match(forma(actual), forma(ids))
   datos$publico <- factor(unname(rotulos[pos]), levels = unname(rotulos[ids[ids %in% ids[pos]]]))
+  # La clave de cada grupo es su código: con ella se guardan su nombre, su color y su encabezado.
+  quedan <- ids[ids %in% ids[pos]]; attr(datos, "claves_publico") <- if (is.null(codigos)) quedan else unname(codigos[quedan])
+  attr(datos, "de_grupos") <- TRUE
   datos
 }
 
@@ -338,7 +382,7 @@
     dat <- sources$data_sources[[b]]; inst <- sources$inst_sources[[b]]
     survey <- (inst %||% list())$survey
     if (!is.data.frame(dat) || !is.data.frame(survey) || !all(c("name", "type") %in% names(survey))) next
-    so <- survey[grepl("^select_one\\s+", as.character(survey$type)) & as.character(survey$name) %in% names(dat), , drop = FALSE]
+    so <- .informe_preguntas_de_una_opcion(survey, names(dat))
     for (i in seq_len(nrow(so))) {
       v <- as.character(so$name[i])
       cats <- .informe_categorias(dat, inst, v)
@@ -362,7 +406,7 @@
   for (b in names(sources$data_sources %||% list())) {
     dat <- sources$data_sources[[b]]; survey <- (sources$inst_sources[[b]] %||% list())$survey
     if (!is.data.frame(dat) || !is.data.frame(survey) || !all(c("name", "type") %in% names(survey))) next
-    so <- survey[grepl("^select_one\\s+", as.character(survey$type)) & as.character(survey$name) %in% names(dat), , drop = FALSE]
+    so <- .informe_preguntas_de_una_opcion(survey, names(dat))
     col <- .guess_label_col(so)
     for (i in seq_len(nrow(so))) {
       v <- as.character(so$name[i])

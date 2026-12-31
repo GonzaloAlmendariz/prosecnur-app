@@ -27,16 +27,16 @@ export const DEFAULT_UNIVERSITY_PUBLICATION_CONFIG: CalcMuestraWorkspacePublicat
   spreadsheet_id: "",
   spreadsheet_url: "",
   publication_mode: "single_spreadsheet_multi_sheet",
-  internal_sheet_name: "Calculo muestra - interno",
-  client_sheet_name: "Calculo muestra - cliente",
+  internal_sheet_name: "Cálculo de muestra - interno",
+  client_sheet_name: "Cálculo de muestra - cliente",
   frame_sheet_name: "Marco muestral",
-  sample_calculation_sheet_name: "Calculo muestral",
-  classroom_selection_sheet_name: "Seleccion de cursos-horario",
+  sample_calculation_sheet_name: "Cálculo muestral",
+  classroom_selection_sheet_name: "Selección de cursos-horario",
   replacement_sheet_name: "Cursos-horario de reemplazo",
   operational_routes_sheet_name: "Rutas operativas de cursos-horario",
   agenda_sheet_name: "Agenda de cursos-horario",
   monitoring_handoff_sheet_name: "Plan para Monitoreo",
-  methodology_sheet_name: "Sustento metodologico",
+  methodology_sheet_name: "Sustento metodológico",
   include_workbook: true,
   include_methodology: true,
   include_frame_audit: true,
@@ -248,7 +248,7 @@ export const UNIVERSITY_REFERENCE_ASSISTANCE_BINDING_DEFAULT: CalcMuestraWorkspa
   status: "pendiente",
   sheet_name: "Base de control",
   suggested_sheet: "Base de control",
-  notes: "Fuente opcional post hoc: calibra tasas agregadas sin modificar el marco ni el sorteo.",
+  notes: "Fuente opcional post hoc: calibra tasas agregadas sin modificar el marco ni la selección aleatoria.",
 };
 
 export const UNIVERSITY_SOURCE_BINDING_DEFAULTS: Record<CalcMuestraWorkspaceSourceMode, CalcMuestraWorkspaceSourceBinding[]> = {
@@ -317,7 +317,7 @@ export const UNIVERSITY_AULAS_SELECTOR_OPTIONS: Array<{
   {
     id: "cube_balanceado",
     label: "Balance por cuotas y tamaño",
-    detail: "Recomendado: sortea de forma que el reparto de las aulas elegidas se parezca al del marco en facultad, sexo y tamaño a la vez. Un aula con más estudiantes tiene más probabilidad de salir.",
+    detail: "Recomendado: selecciona al azar de forma que el reparto de las aulas elegidas se parezca al del marco en facultad, sexo y tamaño a la vez. Un aula con más estudiantes tiene más probabilidad de salir.",
   },
   {
     id: "local_pivotal_balanceado",
@@ -327,7 +327,7 @@ export const UNIVERSITY_AULAS_SELECTOR_OPTIONS: Array<{
   {
     id: "pool_controlado",
     label: "Optimizar repetidos",
-    detail: "Sortea varias veces y se queda con la selección donde menos estudiantes se repiten entre aulas. Como elige entre resultados, necesita la simulación para saber con qué probabilidad entró cada aula.",
+    detail: "Selecciona al azar varias veces y se queda con la selección donde menos estudiantes se repiten entre aulas. Como elige entre resultados, necesita la simulación para saber con qué probabilidad entró cada aula.",
   },
   {
     id: "sistematico_pps",
@@ -337,7 +337,7 @@ export const UNIVERSITY_AULAS_SELECTOR_OPTIONS: Array<{
   {
     id: "estratificado_aleatorio",
     label: "Aleatorio estratificado",
-    detail: "Sortea al azar dentro de cada grupo, sin ningún ajuste posterior. Es el punto de comparación más simple.",
+    detail: "Selecciona al azar dentro de cada grupo, sin ningún ajuste posterior. Es el punto de comparación más simple.",
   },
   {
     id: "pps_balanceado",

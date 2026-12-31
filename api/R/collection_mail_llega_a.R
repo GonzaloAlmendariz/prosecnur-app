@@ -3,20 +3,23 @@
 # envíos de Preparación. Solo conteos, sin correos.
 #
 # Con la lista de la campaña y lo último que se leyó de quién respondió:
-#   - la invitación llega a los contactos efectivos menos el grupo de control;
+#   - la invitación llega a los contactos efectivos menos el grupo de control y, en Mailchimp, menos quienes no se
+#     cargan (collection_mail_etiquetas.R) y quienes ya respondieron en una ronda anterior;
 #   - un recordatorio de Mailchimp llega, además, sin quien ya completó la encuesta (la etiqueta "Respondió"), salvo
 #     quien está en "Siempre reciben", que nunca la lleva. Mailchimp no sabe quién la dejó a medias: le llega igual
 #     (decisión de Gonzalo del 2026-12-10, un solo grupo);
 #   - un recordatorio de SurveyMonkey sigue su opción: sin respuesta, a medias o ambos.
 # Sin una lectura de quién respondió, un recordatorio no tiene cifra: se dice que falta leer.
 
+#' @param fuera correos de la lista que no se cargan en la audiencia.
+#' @param previas correos que ya respondieron en una ronda anterior del público.
 #' @keywords internal
-.cmail_llega_a <- function(store, reglas_cfg, send, plataforma) {
+.cmail_llega_a <- function(store, reglas_cfg, send, plataforma, fuera = character(0), previas = character(0)) {
   if (is.null(store)) return(list(personas = NULL, segun = "sin_lista"))
   fr <- .cmail_contact_frame(store)
   control <- if (isTRUE(reglas_cfg$control_activo)) .mreg_control_claves(store) else character(0)
   siempre <- if (isTRUE(reglas_cfg$siempre_activo)) .mreg_siempre_claves(store) else character(0)
-  base <- fr$efectivo & !(fr$key %in% control)
+  base <- fr$efectivo & !(fr$key %in% c(control, fuera, setdiff(previas, siempre)))
   if (!identical(.cmail_one(send$kind), "recordatorio")) {
     return(list(personas = as.integer(sum(base)), segun = "lista"))
   }

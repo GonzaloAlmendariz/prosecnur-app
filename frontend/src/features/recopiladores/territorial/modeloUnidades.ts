@@ -3,8 +3,9 @@
 // filtradas por una búsqueda sin acentos.
 
 import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import type { EstadoUnidad } from "./revisionUnidades";
-import { fechaConAnio } from "../../../lib/formatoFecha";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export type TitularConReemplazos = {
   titular: UnidadTerritorial;
@@ -121,6 +122,16 @@ export function observacionDe(estado: EstadoUnidad | undefined): EstadoUnidad | 
   return estado && estado.tono !== "ok" ? estado : null;
 }
 
+/** "Las titulares de Lima tienen de 41 a 275 viviendas.", sin contar la propia; vacía con menos de dos para comparar. */
+export function referenciaDeViviendas(units: readonly UnidadTerritorial[], unidad: UnidadTerritorial): string {
+  const v = units
+    .filter((u) => u.role === "titular" && u.ubigeo === unidad.ubigeo && u.unit_id !== unidad.unit_id)
+    .flatMap((u) => (u.viviendas ? [u.viviendas] : []));
+  if (v.length < 2) return "";
+  const quien = unidad.role === "titular" ? "Las demás titulares" : "Las titulares";
+  return `${quien} de ${nombreDistrito(unidad.distrito)} tienen de ${Math.min(...v).toLocaleString("es-PE")} a ${Math.max(...v).toLocaleString("es-PE")} viviendas.`;
+}
+
 /** D15 (C5): la columna Observación se muestra sólo si alguna UMP de la campaña trae una; vacía en todas las filas no informa. */
 export function hayObservaciones(porUnidad: ReadonlyMap<string, EstadoUnidad>): boolean {
   for (const e of porUnidad.values()) if (observacionDe(e)) return true;
@@ -133,9 +144,9 @@ export function unidadDelFoco(units: readonly UnidadTerritorial[], foco: string 
   return units.find((u) => u.unit_id === foco) ?? null;
 }
 
-/** "29 oct 2026": la fecha de un envío, siempre con el año (`lib/formatoFecha`). */
+/** "29 oct": la fecha de un envío (`lib/formatoFecha`). */
 export function fechaDelEnvio(iso: string | null | undefined): string | null {
-  return fechaConAnio(iso) || null;
+  return formatoFecha.fechaCorta(iso) || null;
 }
 
 /**

@@ -45,7 +45,7 @@ export function ChooserChrome({
           disabled={disabled}
         >
           <Settings2 size={13} aria-hidden="true" />
-          <span>Configuración</span>
+          <span>Ajustes</span>
         </button>
         {hasElectron && (
           <button

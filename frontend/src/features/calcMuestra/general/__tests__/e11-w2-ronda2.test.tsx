@@ -148,12 +148,12 @@ describe("V10 · los inputs numéricos declaran es-PE sin tocar su valor", () =>
   it("Meta: tabla y porcentaje en es-PE; el valor sigue siendo la cifra cruda", () => {
     const html = actores([docentes()]);
     expect(html).toMatch(/<table class="cmv2-table cmg-tabla-actores"[^>]*lang="es-PE"/);
-    expect(html).toMatch(/<input type="number" lang="es-PE"[^>]*aria-label="Respuesta esperada de Docentes"[^>]*value="60"/);
+    expect(html).toMatch(/<input[^>]*inputMode="decimal"[^>]*aria-label="Respuesta esperada de Docentes"[^>]*value="60"/);
     // La población se escribe en Marco; en Meta se lee.
     expect(html).toContain('<td class="cmg-num cmg-poblacion">1,000</td>');
   });
 
-  it('Parámetros: el margen se escribe "0.05", no "0,05"', () => {
+  it('Parámetros: el margen se escribe en puntos', () => {
     const catalogo = normalizeCalcMuestraCatalogoParametros({
       ok: true,
       tecnicas: [{ tecnica: "prob_aleatorio_simple", parametros: [{ clave: "e", rotulo: "Margen de error", ayuda: "" }] }],
@@ -165,7 +165,8 @@ describe("V10 · los inputs numéricos declaran es-PE sin tocar su valor", () =>
     );
     // Desde L14 (2026-09-27) es texto con teclado decimal: Chromium formatea los
     // type=number con el locale del sistema e ignora `lang` (pintaba «0,05»).
-    expect(html).toMatch(/<input id="cmg-param-cmp-doc-e" type="text" inputMode="decimal"[^>]*value="0.05"/);
+    expect(html).toMatch(/<input id="cmg-param-cmp-doc-e" type="text"[^>]*inputMode="decimal"[^>]*value="5"/);
+    expect(html).toContain('aria-hidden="true">puntos</span>');
   });
 
   it("Estratos: la tabla hereda es-PE y un nombre largo lleva su título completo (C4)", () => {

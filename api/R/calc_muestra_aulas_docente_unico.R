@@ -102,7 +102,7 @@
   if (length(registro$ajustes) || length(registro$no_reparables)) {
     aviso <- sprintf(
       paste0(
-        "Docente unico entre titulares: %d ajuste(s) por intercambio en la ",
+        "Docente único entre titulares: %d ajuste(s) por intercambio en la ",
         "misma celda (registrados; sacrificio de aleatoriedad declarado)%s."
       ),
       length(registro$ajustes),

@@ -18,6 +18,8 @@
 .cmail_link_norm <- function(x) {
   x <- tolower(.cmail_marks_strip(as.character(x)))
   x <- iconv(x, "UTF-8", "ASCII//TRANSLIT")
+  # En macOS y conda la tilde sale como un signo suelto ("aqu'i").
+  x <- gsub("['`^~\"]", "", x)
   x <- gsub("[^a-z0-9 ]+", " ", x)
   trimws(gsub("\\s+", " ", x))
 }

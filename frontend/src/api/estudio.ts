@@ -2,6 +2,7 @@
 // Extraído de client.ts (split por dominio, 2026-07). Los consumidores
 // importan del barrel ./client; este módulo no cambia el contrato.
 
+import { flushPendingSyncs } from "../lib/pendingFlushRegistry";
 import type { RepeatGrain } from "../lib/repeatIdentity";
 import { apiFetch, handle, headers } from "./core";
 import type { CargaTopologyDeclared } from "./core";
@@ -630,6 +631,8 @@ export async function apiEstudioActiveBaseGet() {
 }
 
 export async function apiEstudioActiveBaseSet(base_nombre: string) {
+  // La configuración que espera su turno es de la base que se deja: se guarda antes de cambiar.
+  await flushPendingSyncs();
   return handle<{ ok: true } & EstudioActiveBaseState>(
     await apiFetch("/api/estudio/active-base", {
       method: "POST",

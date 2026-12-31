@@ -291,7 +291,7 @@ export function SavNormalizationReviewDialogContent({
       ) : (
         <div className="pulso-sav-review-unavailable" role="alert">
           <AlertTriangle size={18} aria-hidden="true" />
-          <div><strong>{file?.blocking ? "Archivo bloqueado" : "Detalle no disponible"}</strong><span>{file?.blocking ? "Resuelve los bloqueos y reinspecciona para revisar la normalización." : "El backend no entregó el contrato de revisión. Reinspecciona antes de aplicar."}</span></div>
+          <div><strong>{file?.blocking ? "Archivo bloqueado" : "Detalle no disponible"}</strong><span>{file?.blocking ? "Resuelve los bloqueos y reinspecciona para revisar la normalización." : "El motor no entregó la revisión. Reinspecciona antes de aplicar."}</span></div>
         </div>
       )}
 

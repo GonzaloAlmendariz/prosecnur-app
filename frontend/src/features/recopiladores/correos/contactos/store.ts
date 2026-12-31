@@ -23,6 +23,13 @@ import type {
 } from "../../../../api/mailContactos";
 import { alternarFiltro, filtrosDeControl, quitarFiltro, type Filtros } from "./modeloContactos";
 
+/** Abre Contactos de una campaña con la lista ya filtrada, desde Reglas o la carga. */
+export function verEnContactos(campaignId: string, estado: FiltroDeEstado): void {
+  const st = useContactosStore.getState();
+  st.abrirCampana(campaignId);
+  st.setEstado(estado);
+}
+
 export type Carga = "inicial" | "cargando" | "lista" | "error";
 
 export type VistaDelCruce = "casos" | "fila";

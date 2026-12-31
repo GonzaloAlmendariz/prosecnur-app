@@ -141,7 +141,7 @@ export default function PestanaEstilo() {
     let vigente = true;
     apiGraficosEstiloDefaults()
       .then((d) => { if (vigente) setDefaults(d); })
-      .catch(() => { /* Sin defaults del backend se compara contra el recetario (`referenciaEstilo`). */ });
+      .catch(() => { /* Sin defaults del motor se compara contra el recetario (`referenciaEstilo`). */ });
     return () => { vigente = false; };
   }, [defaults, setDefaults, state?.active_base, state?.session_id]);
 

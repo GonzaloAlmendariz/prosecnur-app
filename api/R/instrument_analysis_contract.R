@@ -135,7 +135,7 @@ instrument_analysis_apply_data <- function(data, contract) {
     zero_policy <- .instrument_contract_scalar(rule$zero_denominator)
     if (identical(zero_policy, "report_na_with_warning") && n_valid == 0L) {
       warnings <- c(warnings, sprintf(
-        "instrument_contract_zero_denominator: %s no tiene casos validos; reportar NA.",
+        "instrument_contract_zero_denominator: %s no tiene casos válidos; reportar NA.",
         variable
       ))
     }

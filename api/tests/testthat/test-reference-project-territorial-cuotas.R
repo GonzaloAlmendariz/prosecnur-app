@@ -196,14 +196,28 @@ test_that("Z23 b: con envío por cuotas la cabecera cuenta la suma de las unidad
   r <- .tcr_reporte(sid)
   cab <- r$advance$cuotas_cabecera
   expect_identical(cab$meta, o$total$meta)
-  expect_identical(cab$cuentan_para_la_meta, o$total$efectivas)
+  expect_identical(cab$efectivas, o$total$efectivas)
+  # Una sola cifra de avance: lo que cuenta cierra una celda y completa la meta con lo que falta, en el estudio, en los
+  # KPI y en cada zona (antes contaban también las efectivas sin celda y las que sobran en una celda cerrada).
+  expect_identical(cab$cuentan_para_la_meta, cab$meta - cab$faltan)
+  expect_identical(cab$cuentan_para_la_meta + cab$sin_celda + cab$excedente, cab$efectivas)
+  expect_lt(cab$cuentan_para_la_meta, cab$efectivas)
+  expect_identical(r$advance$cuentan, cab$cuentan_para_la_meta)
+  expect_identical(r$kpis$cuentan, cab$cuentan_para_la_meta)
+  expect_identical(r$advance$avance_pct, round(100 * cab$cuentan_para_la_meta / cab$meta, 1))
+  zonas <- Filter(function(d) nzchar(d$falta_en %||% "") && !is.na(d$brecha), r$advance$district_progress)
+  expect_gt(length(zonas), 0L)
+  for (d in zonas) expect_identical(d$cuentan + d$brecha, as.integer(d$meta), info = d$distrito)
+  hoja <- .monitoreo_publication_territorial_progress_df(r$advance$district_progress, "district")
+  por_zona <- !is.na(hoja$Brecha)
+  expect_identical((hoja$Efectivas + hoja$Brecha)[por_zona], hoja$Meta[por_zona])
   expect_identical(cab$sin_cuota, o$sin_zona)
   expect_identical(cab$faltan, o$total$falta)
   expect_identical(cab$faltan, sum(vapply(o$unidades, function(u) u$falta, 0L)))
   # Un solo "Faltan": la brecha del avance es la de las celdas, no meta menos válidas.
   expect_identical(as.integer(r$advance$brecha), o$total$falta)
   expect_false(identical(as.integer(r$advance$brecha), as.integer(cab$meta - r$advance$validas)))
-  expect_identical(cab$cuentan_para_la_meta + cab$sin_cuota, as.integer(r$advance$validas))
+  expect_identical(cab$efectivas + cab$sin_cuota, as.integer(r$advance$validas))
 })
 
 test_that("Z23 c y d: el caso de 17 años con filtro 18 a 25 es fuera del filtro (manda el filtro), con estado propio", {

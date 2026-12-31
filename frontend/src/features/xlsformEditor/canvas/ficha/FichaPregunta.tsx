@@ -34,6 +34,7 @@ import { contraerRanking, motivoParaNoEditar } from "../../ordenTabla/contraerRa
 import { leerRankingsExpandidos } from "../../ordenTabla/rankingExpandido";
 import { LugarFicha } from "../../lugares/LugarFicha";
 import { COLUMNA_LUGAR } from "../../lugares/modeloLugar";
+import { PreguntaCompartida } from "../../compartidas/Compartidas";
 import { rowToRecord } from "../../parsing/sheetUtils";
 
 export function FichaPregunta({ datos }: { datos: DatosFicha }) {
@@ -53,7 +54,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
     <>
       <section ref={caja} className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={posicion} conTipo />
-        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base, !versiones)} onIrALista={(lista) => acciones.irPestana("opciones", lista)} />
+        <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base, !versiones)} onIrALista={(lista) => acciones.irPestana("opciones", lista)} onArreglar={acciones.arreglar} />
         {node.typeInfo.base === "rank" ? (
           <AvisoOrdenArrastre fila={node.rowIndex} structure={structure} survey={survey} catalogs={catalogs} onEditar={acciones.editarFormulario} onSeleccionar={acciones.seleccionarFila} />
         ) : null}
@@ -68,6 +69,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             <CampoTextoFormato etiqueta="Ayuda para quien responde" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto citas={citas} />
             <CampoCodigo valor={node.name} survey={survey} onCambio={(v) => acciones.campo("name", v)} />
           </div>
+          <PreguntaCompartida codigo={node.name} />
         </BloqueFicha>
         <BloqueFicha titulo="Respuesta">
           <RespuestaFicha

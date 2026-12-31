@@ -19,13 +19,13 @@ test_that("M1/B15: la base de la subpregunta va antes de la fuente y el pie term
   expect_identical(.lam_filtro_sub_pie("Base: 400 estudiantes. Fuente: PULSO PUCP 2026.", e),
                    "Base: 400 estudiantes. Sólo los 96 cuya familia vive en otra región del Perú. Fuente: PULSO PUCP 2026.")
   e2 <- list(n_sub = 96, habilita = "Sí", unidad_n = "respuestas")
-  expect_identical(.lam_filtro_sub_pie("Base: 120 estudiantes", e2), "Base: 120 estudiantes. Sólo los 96 que respondieron «Sí».")
-  expect_identical(.lam_filtro_sub_pie(NULL, e2), "Sólo los 96 que respondieron «Sí».")
+  expect_identical(.lam_filtro_sub_pie("Base: 120 estudiantes", e2), "Base: 120 estudiantes. Sólo los 96 que respondieron \"Sí\".")
+  expect_identical(.lam_filtro_sub_pie(NULL, e2), "Sólo los 96 que respondieron \"Sí\".")
 })
 
 test_that("M3: con menos de 30 casos en la subpregunta el pie lo advierte; con 30 o más, no", {
   pie <- function(n) .lam_filtro_sub_pie("Base: 400 estudiantes. Fuente: PULSO PUCP 2026.", list(n_sub = n, habilita = "En Callao"))
-  expect_match(pie(7), "Sólo los 7 que respondieron «En Callao». Base menor de 30 casos: cifras referenciales. Fuente: PULSO PUCP 2026.$")
+  expect_match(pie(7), "Sólo los 7 que respondieron \"En Callao\". Base menor de 30 casos: cifras referenciales. Fuente: PULSO PUCP 2026.$")
   expect_match(pie(29), "Base menor de 30 casos", fixed = TRUE)
   expect_false(grepl("Base menor", pie(30), fixed = TRUE))
   expect_false(grepl("Base menor", pie(NA), fixed = TRUE))

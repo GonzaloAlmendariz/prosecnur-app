@@ -7,6 +7,7 @@ import { CabeceraDeTarjeta } from "../navegacion/rotuloDePestana";
 import "../avance/avance.css";
 import "./modelo.css";
 import { VacioDeBloque } from "../piezas/AvisoDeTarjeta";
+import { Fecha } from "../../../../../components/Fecha";
 
 function Banda({ desde, hasta, inicio, total }: { desde: string; hasta: string; inicio: string; total: number }) {
   const izquierda = posicion(desde, inicio, total);
@@ -30,8 +31,8 @@ export function VentanaDeCampo({ modelo, editorDelPlan }: { modelo: ModeloDeVent
       <section className="acr-av-panel" aria-label="Fases del plan">
         <CabeceraDeTarjeta primera><h3>Fases del plan <span className="acr-av-tenue">Fechas declaradas para salir a campo</span></h3></CabeceraDeTarjeta>
         <div className="acr-cl-cifras acr-mo-cifras" data-qa-geometry-group="acreditacion-ventana-cifras" data-qa-geometry-contract="equal">
-          <div className="acr-res-kpi" data-qa-geometry-member><small>Inicio del plan</small><b className="acr-av-num">{inicio ? fechaCorta(inicio) : "Sin fecha"}</b></div>
-          <div className="acr-res-kpi" data-qa-geometry-member><small>Fin del plan</small><b className="acr-av-num">{fin ? fechaCorta(fin) : "Sin fecha"}</b></div>
+          <div className="acr-res-kpi" data-qa-geometry-member><small>Inicio del plan</small><b className="acr-av-num"><Fecha valor={inicio}>{inicio ? fechaCorta(inicio) : "Sin fecha"}</Fecha></b></div>
+          <div className="acr-res-kpi" data-qa-geometry-member><small>Fin del plan</small><b className="acr-av-num"><Fecha valor={fin}>{fin ? fechaCorta(fin) : "Sin fecha"}</Fecha></b></div>
           <div className="acr-res-kpi" data-qa-geometry-member><small>Días del plan</small><b className="acr-av-num">{dias ? fmt(dias) : "Sin fechas"}</b></div>
           <div className="acr-res-kpi" data-qa-geometry-member><small>Fases declaradas</small><b className="acr-av-num">{fmt(modelo.fasesDeclaradas)}</b></div>
         </div>

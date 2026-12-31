@@ -25,7 +25,7 @@ export function FilterChip({
   label, count, icon: Icon, tone, active, onClick,
 }: Props) {
   // Colores del count pill cuando NO está activo. Cuando sí está
-  // activo, usa blanco semi-transparente sobre primary.
+  // activo, oscurece el fondo, para que la cifra blanca de 11 px se lea.
   const inactiveCountStyle =
     tone === "primary" ? { bg: "var(--pulso-primary-soft)", fg: "var(--pulso-primary)" } :
     tone === "warn" ? { bg: "var(--pulso-warn-bg)", fg: "var(--pulso-warn-fg)" } :
@@ -63,7 +63,7 @@ export function FilterChip({
         style={{
           fontSize: 11, fontWeight: 700,
           padding: "1px 8px", borderRadius: 999,
-          background: active ? "rgba(255,255,255,0.22)" : inactiveCountStyle.bg,
+          background: active ? "rgba(0,0,0,0.18)" : inactiveCountStyle.bg,
           color: active ? "white" : inactiveCountStyle.fg,
           fontFamily: "ui-monospace, monospace",
           fontVariantNumeric: "tabular-nums",

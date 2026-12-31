@@ -24,14 +24,14 @@
   el <- (slide$slots %||% list())$plot
   if (is.list(el) && identical(el$.element_type, "dumbbell")) {
     if (!is.null(el$cruce)) return(NULL)
-    return(list(vars = el$vars, corte = el$corte, filtros = el$filtros %||% list(), regla = el$regla, bases = el$bases,
+    return(list(vars = el$vars, corte = el$corte, filtros = el$filtros %||% list(), regla = el$regla, bases = el$bases, overrides = el$overrides,
                 corte_etiqueta = .tpub_texto_o_null(el$corte_etiqueta), .element_type = "dumbbell"))
   }
   grafs <- Filter(function(z) is.list(z) && identical(as.character(z$graficador %||% "")[1], "p_dumbbell"), slide$payload %||% list())
   if (!length(grafs)) return(NULL)
   a <- grafs[[1]]$args %||% list()
   if (!is.null(a$cruce) && nzchar(trimws(as.character(a$cruce)[1]))) return(NULL)
-  list(vars = a$vars, corte = a$corte, filtros = a$filtros %||% list(), regla = a$regla, bases = a$bases,
+  list(vars = a$vars, corte = a$corte, filtros = a$filtros %||% list(), regla = a$regla, bases = a$bases, overrides = a$overrides,
        corte_etiqueta = .tpub_texto_o_null(a$corte_etiqueta), .element_type = "dumbbell")
 }
 

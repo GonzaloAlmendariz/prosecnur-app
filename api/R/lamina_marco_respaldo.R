@@ -78,7 +78,7 @@
 .lam_titulo_fin <- function(titulo, sub = NULL) {
   g <- .std_geom
   hay_sub <- !is.null(sub) && length(sub) && !is.na(sub[1]) && nzchar(trimws(sub[1]))
-  if (hay_sub) g("titulo_y") + 0.55 + .lam_titulo_baja(titulo) + 0.32 else
+  if (hay_sub) g("titulo_y") + 0.55 + .lam_titulo_baja(titulo) + .lam_subtitulo_aire(titulo, sub[1]) + 0.32 else
     g("titulo_y") + 0.06 + max(1, .lam_titulo_lineas(titulo)) * .lam_titulo_pt(titulo) * 1.2 / 72 + 0.05
 }
 
@@ -87,7 +87,7 @@
 .lam_titulo_lineas <- function(titulo) {
   t <- trimws(as.character(titulo %||% "")[1])
   if (is.na(t) || !nzchar(t)) return(1L)
-  max(1L, as.integer(.lam_lineas_tinta(t, 10.4, .lam_titulo_pt(t), TRUE)[1]))
+  max(1L, as.integer(.lam_lineas_tinta(t, .lam_titulo_ancho(), .lam_titulo_pt(t), TRUE)[1]))
 }
 
 #' Lo que baja el subtítulo por las líneas de título de más (pulgadas)

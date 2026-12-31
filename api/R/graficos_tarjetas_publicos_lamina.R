@@ -25,7 +25,7 @@
   if (!is.list(espec) || !espec$tipo %in% .TPUB_ESPECS || !length(vars_render)) return(NULL)
   cortos <- names(.resumen_temas_cortos(vars_render))
   bases <- names(.tpub_refs(vars_render[[1]]) %||% character(0))
-  # Las pesas comparan dos públicos; el contraste, de dos a cuatro (graficos_dumbbell_tres_grupos.R), en el orden de las refs.
+  # Las pesas comparan dos públicos; el contraste, de dos a seis (graficos_dumbbell_tres_grupos.R), en el orden de las refs.
   nb <- length(bases)
   if (nb < 2L || (identical(espec$tipo, "pesas") && nb != 2L) || (identical(espec$tipo, "contraste") && NCOL(espec$valores) != nb)) return(NULL)
   out <- list()
@@ -39,8 +39,8 @@
 
 #' Cifras del contraste calculadas por el mismo camino que el gráfico (`.radar_mb_datos`), para el inspector
 #' @keywords internal
-.tpub_referencia_datos <- function(vars_render, corte, sources, filtros = list()) {
-  d <- tryCatch(suppressWarnings(.radar_mb_datos(vars_render, corte, sources, filtros = filtros)), error = function(e) NULL)
+.tpub_referencia_datos <- function(vars_render, corte, sources, filtros = list(), decimales = 0L) {
+  d <- tryCatch(suppressWarnings(.radar_mb_datos(vars_render, corte, sources, filtros = filtros, decimales = decimales)), error = function(e) NULL)
   if (is.null(d)) return(NULL)
   out <- list()
   for (tema in names(vars_render)) {
@@ -115,8 +115,9 @@
 #' cifras del gráfico calculadas por su camino (`.radar_mb_datos` en el contraste y el radar, `.panorama_datos` en el
 #' panorama).
 #' @param familia Tabla de BH entre públicos del plan (NULL: la de la lámina).
+#' @param presets Formato del proyecto: de ahí salen los decimales del gráfico (`.tpub_decimales`).
 #' @keywords internal
-.tpub_lamina_json <- function(slide, sources, regla, equiv = NULL, familia = NULL) {
+.tpub_lamina_json <- function(slide, sources, regla, equiv = NULL, familia = NULL, presets = list()) {
   titulo <- as.character(slide$payload$titulo %||% slide$title %||% "")[1]
   base <- list(slide_id = as.character(slide$id %||% "")[1], titulo = titulo, estado = "ninguna", activo = TRUE,
                motivo = NA, error = NA, variable = NA, cruce = NA, modo_letras = .TPUB_CRUCE, grupos = list(),
@@ -126,7 +127,7 @@
   opt <- .tpub_opcion(slide$meta %||% (slide$payload %||% list())$meta)
   res <- tryCatch({
     tt <- .tpub_temas_de_elemento(el, sources, equiv)
-    ref <- .tpub_referencia_inspector(el, tt$vars_render, sources) %||% list()   # sin cifras que cotejar, se abstiene
+    ref <- .tpub_referencia_inspector(el, tt$vars_render, sources, .tpub_decimales(el, presets)) %||% list()   # sin cifras que cotejar, se abstiene
     .tpub_calcular(tt$temas, el$corte, sources, regla, opt, familia = familia, filtros = el$filtros %||% list(),
                    referencia = ref, titulo = titulo, corte_etiqueta = el$corte_etiqueta)
   }, error = function(e) e)
@@ -167,5 +168,5 @@
   equiv <- .tpub_equivalencias_sesion(sid)
   regla <- .tpub_regla_de_contexto(sc$ctx, sources$data_sources)   # la propuesta se resuelve sobre todas las bases
   familia <- if (identical(regla$correccion, "bh_informe")) .tpub_familia_plan(sc$cfg$plan, sources, equiv, regla)$tabla else NULL
-  .tpub_lamina_json(slide, sources, regla, equiv = equiv, familia = familia)
+  .tpub_lamina_json(slide, sources, regla, equiv = equiv, familia = familia, presets = sc$cfg$presets)
 }

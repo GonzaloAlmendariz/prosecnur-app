@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { Remitente } from "../../../../api/mailchimpRuta";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
-import { leerRemitente } from "../mailchimpPorApiModel";
+import { RemitenteDeOtroEstudio } from "../RemitenteDeOtroEstudio";
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,14 +19,9 @@ export type Pie = {
   falta: string;
 };
 
-/** Lo guardado en el proyecto o, si aún no hay, lo último que se usó en este equipo. */
+/** Lo guardado en el proyecto. */
 export function usePie(guardado: Remitente): Pie {
-  const local = leerRemitente();
-  const [valores, setValores] = useState<Remitente>({
-    ...guardado,
-    from_name: guardado.from_name || local.from_name,
-    reply_to: guardado.reply_to || local.reply_to,
-  });
+  const [valores, setValores] = useState<Remitente>(guardado);
   const falta = !valores.from_name.trim() ? "Escribe el nombre del remitente."
     : !CORREO.test(valores.reply_to.trim()) ? "Escribe un correo de respuesta válido."
       : !valores.empresa.trim() ? "Escribe la organización."
@@ -39,6 +34,10 @@ export function usePie(guardado: Remitente): Pie {
 export function CamposDelRemitente({ pie, deshabilitado }: { pie: Pie; deshabilitado: boolean }) {
   const v = pie.valores;
   return (
+    <>
+    {!v.from_name.trim() && !v.reply_to.trim() ? (
+      <RemitenteDeOtroEstudio deshabilitado={deshabilitado} onUsar={(r) => { pie.poner("from_name", r.from_name); pie.poner("reply_to", r.reply_to); }} />
+    ) : null}
     <PulsoFieldRow className="rec-ruta-rejilla" geometryGroup="material-campo/correo/entrega/mailchimp/remitente">
       <PulsoField label="Remitente" hint="El nombre que ve la persona en su bandeja.">
         <PulsoInput value={v.from_name} maxLength={100} placeholder="Equipo del estudio" autoComplete="organization"
@@ -49,6 +48,7 @@ export function CamposDelRemitente({ pie, deshabilitado }: { pie: Pie; deshabili
           autoComplete="email" disabled={deshabilitado} onChange={(e) => pie.poner("reply_to", e.target.value)} />
       </PulsoField>
     </PulsoFieldRow>
+    </>
   );
 }
 

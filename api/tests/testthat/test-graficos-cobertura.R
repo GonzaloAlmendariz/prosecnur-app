@@ -83,6 +83,41 @@ test_that("en la ruta real los casos son las filas tras los filtros y la lámina
   expect_false(grepl("Base:", texto, fixed = TRUE))
 })
 
+# Gonzalo, 2026-12-23 (galería, J10): "este gráfico no se ve tan bien, mejorémoslo". Eran dos barras por público, con el
+# público escrito dos veces; ahora cada público es una fila con una barra y la meta marcada sobre ella.
+.co_lamina <- function(e) {
+  doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
+  o <- .lam_laminas_cobertura(doc, e, "Cobertura"); .lam_geom_formas(o$doc$slide$get_slide(length(o$doc))$get())
+}
+.co_espec <- function(n = 3, metas = "Público 1: 60%; Público 2: 60%; Público 3: 90%") {
+  .espec_cobertura(paste("Público", 1:3)[seq_len(n)], c(279, 115, 85)[seq_len(n)], "Público 1: 327; Público 2: 123; Público 3: 91", metas)
+}
+
+test_that("cada público es una sola fila: su nombre una vez, una barra y la marca de la meta donde toca", {
+  f <- .co_lamina(.co_espec())
+  for (i in 1:3) expect_identical(sum(tolower(f$texto) == paste("público", i)), 1L, info = i)
+  tasa <- f[f$nombre == "cobertura:barra_tasa", ]; meta <- f[f$nombre == "cobertura:barra_meta", ]
+  expect_identical(nrow(tasa), 3L); expect_identical(nrow(meta), 3L)
+  pista <- unique(round(tasa$w / (c(279 / 327, 115 / 123, 85 / 91)), 1)); expect_length(pista, 1L)          # todas sobre el mismo 100 %
+  largo <- mean(tasa$w / (c(279 / 327, 115 / 123, 85 / 91)))
+  expect_equal(meta$x + meta$w / 2 - tasa$x, c(.6, .6, .9) * largo, tolerance = 0.02)
+  expect_equal(meta$y + meta$h / 2, tasa$y + tasa$h / 2, tolerance = 0.01)                                   # sobre su propia barra
+  # El nombre y la barra comparten la fila, sin pisarse.
+  nom <- f[f$nombre == "cobertura:rotulo" & f$tipo == "texto", ]
+  expect_true(all(nom$y < tasa$y + tasa$h & nom$y + nom$h > tasa$y - 0.3))
+  expect_true(all(nom$x + nom$w <= tasa$x + 0.02))
+  expect_true(all(f$x + f$w <= .std_geom("ancho") - .std_geom("margen_der") + 0.15))
+})
+
+test_that("sin meta no hay marca ni entrada en la leyenda, y con siete filas todo cabe", {
+  f <- .co_lamina(.co_espec(metas = NULL))
+  expect_false(any(f$nombre == "cobertura:barra_meta")); expect_false("Meta de la propuesta" %in% f$texto)
+  e <- .espec_cobertura(paste("Público", 1:7), rep(50, 7), paste(sprintf("Público %d: 80", 1:7), collapse = "; "), paste(sprintf("Público %d: 60%%", 1:7), collapse = "; "))
+  expect_true(.lam_cobertura_cabe(e)); f <- .co_lamina(e)
+  expect_true(all(f$y[grepl("^(cobertura|leyenda):", f$nombre)] + f$h[grepl("^(cobertura|leyenda):", f$nombre)] <= .std_geom("contenido_y1") + 0.15))
+  filas <- sort(f$y[f$nombre == "cobertura:barra_tasa"]); expect_true(all(diff(filas) > max(f$h[f$nombre == "cobertura:barra_tasa"])))
+})
+
 test_that("con más de siete filas va el dibujo de respaldo", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(publico = paste("Público", 1:8), casos = 10 * (1:8))

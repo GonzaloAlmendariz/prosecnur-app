@@ -109,7 +109,7 @@ function Cifra({ protagonista }: { protagonista: Protagonista }) {
   return (
     <section className="aulas-res-panel aulas-res-cifra" aria-labelledby="aulas-res-cifra-titulo">
       <div className="aulas-res-cifra-fila">
-        <svg className="aulas-res-anillo" viewBox="0 0 112 112" role="img" aria-label={`Avance a la muestra: ${protagonista.avanceTexto}`}>
+        <svg className="aulas-res-anillo" viewBox="0 0 112 112" role="img" aria-label={`${protagonista.rotulo}: ${protagonista.avanceTexto}`}>
           <circle cx="56" cy="56" r={radio} className="aulas-res-anillo-fondo" />
           {protagonista.proporcion > 0 ? (
             <circle
@@ -124,12 +124,13 @@ function Cifra({ protagonista }: { protagonista: Protagonista }) {
           <text x="56" y="56" textAnchor="middle" dominantBaseline="central">{protagonista.avanceTexto}</text>
         </svg>
         <div className="aulas-res-cifra-texto">
-          <h3 id="aulas-res-cifra-titulo" className="aulas-res-rotulo">Cuentan para la muestra</h3>
+          <h3 id="aulas-res-cifra-titulo" className="aulas-res-rotulo">{protagonista.rotulo}</h3>
           <p className="aulas-res-cifra-numero">
             <b>{cuentan == null ? "—" : fmt(cuentan)}</b>
             <span>de {muestra == null ? "—" : fmt(muestra)}</span>
           </p>
           <EstadoChip label={chip.texto} tone={tonoDeEstadoChip(chip.tono)} />
+          {protagonista.sobrante ? <p className="aulas-res-sobrante">{protagonista.sobrante}</p> : null}
         </div>
       </div>
       {protagonista.causa ? (
@@ -298,7 +299,10 @@ function PorGrupo({ modelo }: { modelo: ModeloResumenAulas }) {
                     <b>{t.nombre}</b>
                     <b className="aulas-res-num">{t.avanceTexto}</b>
                   </span>
-                  <span className="aulas-res-tarjeta-lectura">{t.lectura}</span>
+                  <span className="aulas-res-tarjeta-lectura">
+                    <span>{t.lectura}</span>
+                    {t.sobrante ? <span>{t.sobrante}</span> : null}
+                  </span>
                   <span className="aulas-res-tarjeta-barra" aria-hidden="true">
                     <i style={{ width: `${t.relleno}%` }} />
                   </span>

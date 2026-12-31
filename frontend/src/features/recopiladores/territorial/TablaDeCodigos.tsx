@@ -127,7 +127,7 @@ export function TablaDeCodigos({ f }: Props) {
           ) : null;
         })}
       </ul>
-      <PulsoTable columnas={columnas} filas={filas} idDeFila={(c) => c.codigo} ariaLabel="Códigos de resultado del estudio" densidad="compacta" altoMaximo={100000} />
+      <PulsoTable columnas={columnas} filas={filas} idDeFila={(c) => c.codigo} ariaLabel="Códigos de resultado del estudio" altoMaximo={100000} />
       <div className="rec-terr-codigos-pie">
         <PulsoInput
           size="sm"

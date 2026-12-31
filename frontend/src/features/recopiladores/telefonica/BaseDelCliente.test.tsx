@@ -37,8 +37,19 @@ const RESUMEN = {
   ],
 };
 
+/** Un Excel con otros nombres: hay que confirmar el uso de sus columnas. */
+const POR_CONFIRMAR = {
+  archivo: "b.xlsx", filas: 1401, preguntar: true, telefonos_max: 4,
+  propuesta: [
+    { columna: "Expediente", uso: "llave", motivo: "Sin vacíos ni repetidos", ejemplos: ["1023", "1024"] },
+    { columna: "Celular", uso: "telefono", motivo: "Números de teléfono", ejemplos: "987654321" },
+    { columna: "DNI", uso: "ninguno", motivo: "Dato personal: no va al libro de los operadores", ejemplos: ["40000001"] },
+  ],
+};
+
 type Llamada = { url: string; metodo: string; cuerpo: unknown };
 let llamadas: Llamada[];
+let columnas: Record<string, unknown>;
 let contenedor: HTMLDivElement;
 let raiz: Root;
 
@@ -53,6 +64,7 @@ const simularAlmacen = () => vi.stubGlobal("localStorage", {
 
 function simularBackend(get: () => Response) {
   llamadas = [];
+  columnas = { preguntar: false, propuesta: POR_CONFIRMAR.propuesta };
   simularAlmacen();
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const metodo = String(init?.method ?? "GET");
@@ -60,6 +72,7 @@ function simularBackend(get: () => Response) {
     llamadas.push({ url: String(url), metodo, cuerpo });
     if (String(url).includes("/api/files/upload")) return json({ file_id: "f-1", kind: "telefonica_base_cliente", original_name: "b.xlsx", size: 1, ext: "xlsx" }, 201);
     if (String(url).includes("/rondas")) return json({ ok: true });
+    if (String(url).endsWith("/base-cliente/columnas")) return json(columnas);
     if (metodo === "POST") return json(RESUMEN);
     if (metodo === "DELETE") return json({ ok: true });
     return get();
@@ -88,7 +101,15 @@ afterEach(() => {
 });
 
 const montar = async (ronda = 2) => {
-  await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={config} ronda={ronda} onEditar={() => undefined} /></MemoryRouter>); });
+  await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={config} ronda={ronda} /></MemoryRouter>); });
+  await esperar();
+};
+
+const elegirExcel = async () => {
+  const entrada = contenedor.querySelector<HTMLInputElement>("input[type=file]");
+  if (!entrada) throw new Error("Sin entrada de archivo");
+  Object.defineProperty(entrada, "files", { value: [new File(["x"], "b.xlsx")], configurable: true });
+  await act(async () => { entrada.dispatchEvent(new Event("change", { bubbles: true })); });
   await esperar();
 };
 
@@ -96,57 +117,97 @@ describe("Telefónica › Base del cliente", () => {
   it("sin la ruta en el backend, la ronda queda sin base con su causa y la vista no rompe", async () => {
     simularBackend(() => new Response(JSON.stringify({ error: "404 - Resource Not Found" }), { status: 404 }));
     await montar();
-    expect(contenedor.textContent).toContain("Sin base del cliente");
+    expect(contenedor.textContent).toContain("Excel con los contactos del cliente");
     expect(contenedor.textContent).toContain("Esta versión de la app aún no lee la base del cliente.");
     expect(contenedor.querySelector(".rec-tel-base-cliente")?.getAttribute("aria-busy")).toBe("false");
     expect(contenedor.textContent).not.toContain("Filas leídas");
   });
 
+  it("las columnas unidas en el nombre se muestran como nombre y no como Sin uso", async () => {
+    simularBackend(() => json({
+      ...RESUMEN, otras_columnas: ["Apellidos", "Nombres", "Correo"],
+      columnas_emparejadas: [{ columna: "Nombre", del_excel: "Apellidos + Nombres" }],
+      vista_previa: [{ "Código de usuario": "1023", Nombre: "Rojas Flores Carmen" }],
+    }));
+    await montar();
+    const dato = (rotulo: string) => [...contenedor.querySelectorAll("dt")].find((x) => x.textContent === rotulo)?.nextElementSibling;
+    expect(dato("Nombre")?.querySelectorAll("span, li").length).toBeGreaterThanOrEqual(2);
+    expect(dato("Sin uso")?.textContent).toBe("Correo");
+  });
+
   it("subir el Excel pasa por el upload, muestra los casos, los problemas con sus filas y las primeras filas", async () => {
     simularBackend(() => json({ ronda: 2, filas: 0 }));
     await montar();
-    const entrada = contenedor.querySelector<HTMLInputElement>("input[type=file]");
-    if (!entrada) throw new Error("Sin entrada de archivo");
-    Object.defineProperty(entrada, "files", { value: [new File(["x"], "b.xlsx")], configurable: true });
-    await act(async () => { entrada.dispatchEvent(new Event("change", { bubbles: true })); });
-    await esperar();
+    await elegirExcel();
 
     expect(llamadas.some((l) => l.url.includes("/api/files/upload?kind=telefonica_base_cliente"))).toBe(true);
     const post = llamadas.find((l) => l.metodo === "POST" && l.url.endsWith("/telefonica/base-cliente"));
     expect(post?.cuerpo).toEqual({ id: "telefonica.principal", ronda: 2, file_id: "f-1" });
     const texto = contenedor.textContent ?? "";
-    expect(texto).toContain("Base_clientes_llenada.xlsx: 1,401 filas leídas, 1,001 de muestra y 400 de respaldo");
-    expect(texto).toContain("Llave repetida");
+    expect(texto).toContain("1,401: 1,001 de muestra y 400 de respaldo");
+    expect(texto).toContain("Código repetido");
     expect(texto).toContain("El código 1023 aparece dos veces.");
     expect(texto).toContain("Filas 4 y 9");
     expect(texto).toContain("Mostrando 2 de 1,401 filas del Excel, tal como entran al libro de barrido.");
   });
 
-  it("Casos leídos solo repite muestra y respaldo cuando el Excel trae otra cantidad que la declarada", async () => {
-    simularBackend(() => json(RESUMEN));
-    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 1000, backup: 400 }} ronda={2} onEditar={() => undefined} /></MemoryRouter>); });
+  it("un Excel con otros nombres se confirma columna por columna y viaja con sus usos", async () => {
+    simularBackend(() => json({ ronda: 2, filas: 0 }));
+    columnas = POR_CONFIRMAR;
+    await montar();
+    await elegirExcel();
+    const dialogo = document.querySelector("[role=dialog]");
+    expect(dialogo?.textContent).toContain("b.xlsx: 1,401 filas y 3 columnas");
+    expect(dialogo?.textContent).toContain("Dato personal: no va al libro de los operadores");
+    expect(llamadas.some((l) => l.url.endsWith("/telefonica/base-cliente") && l.metodo === "POST")).toBe(false);
+    await act(async () => { boton("Leer la base").click(); });
     await esperar();
-    const kv = contenedor.querySelector(".rec-tel-kv")?.textContent ?? "";
-    expect(kv).toContain("Casos de muestra1,001 (se declararon 1,000)");
-    expect(kv).not.toContain("Respaldo");
+    const post = llamadas.find((l) => l.metodo === "POST" && l.url.endsWith("/telefonica/base-cliente"));
+    expect(post?.cuerpo).toEqual({ id: "telefonica.principal", ronda: 2, file_id: "f-1", usos: { Expediente: "llave", Celular: "telefono", DNI: "ninguno" } });
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(contenedor.textContent).toContain("Filas leídas");
   });
 
-  it("sin casos declarados, el primer paso es declararlos y lleva a la llave", async () => {
-    simularBackend(() => new Response(JSON.stringify({ error: "404 - Resource Not Found" }), { status: 404 }));
-    const editar = vi.fn();
-    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 0 }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+  it("con una hoja por público se elige la hoja, y esa es la que se lee", async () => {
+    simularBackend(() => json({ ronda: 2, filas: 0 }));
+    columnas = { ...POR_CONFIRMAR, hoja: "Docentes", hojas: ["Docentes", "Estudiantes"], avisos: ["El encabezado está en la fila 4."] };
+    await montar();
+    await elegirExcel();
+    const dialogo = () => document.querySelector("[role=dialog]")?.textContent ?? "";
+    expect(dialogo()).toContain("Hoja con la base");
+    expect(dialogo()).toContain("El encabezado está en la fila 4.");
+    await act(async () => { boton("Leer la base").click(); });
     await esperar();
-    const primero = contenedor.querySelector(".rec-tel-paso");
-    expect(primero?.textContent).toContain("Declarar los casos");
-    act(() => boton("Declarar").click());
-    expect(editar).toHaveBeenCalledTimes(1);
-    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 60, backup: 20, reemplazo: true }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+    expect(llamadas.find((l) => l.metodo === "POST" && l.url.endsWith("/telefonica/base-cliente"))?.cuerpo).toMatchObject({ hoja: "Docentes" });
+  });
+
+  it("corregir columnas trabaja sobre la base leída, sin archivo", async () => {
+    simularBackend(() => json(RESUMEN));
+    columnas = POR_CONFIRMAR;
+    await montar();
+    await act(async () => { boton("Corregir columnas").click(); });
     await esperar();
-    expect(contenedor.querySelector(".rec-tel-paso")?.textContent).toContain('60 de muestra y 20 de respaldo, llave "Código de usuario"');
-    // Solo muestra: el respaldo declarado no se llama y el paso no lo nombra.
-    await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra: 60, backup: 20, reemplazo: false }} ronda={2} onEditar={editar} /></MemoryRouter>); });
+    await act(async () => { boton("Guardar columnas").click(); });
     await esperar();
-    expect(contenedor.querySelector(".rec-tel-paso")?.textContent).toContain('60 de muestra, llave "Código de usuario"');
+    expect(llamadas.some((l) => l.url.includes("/api/files/upload"))).toBe(false);
+    const post = llamadas.find((l) => l.metodo === "POST" && l.url.endsWith("/telefonica/base-cliente"));
+    expect(post?.cuerpo).toMatchObject({ ronda: 2, usos: { DNI: "ninguno" } });
+    expect(post?.cuerpo).not.toHaveProperty("file_id");
+  });
+
+  it("si se declararon otras cantidades a mano, se dice y se pueden tomar las de la base", async () => {
+    simularBackend(() => json(RESUMEN));
+    const guardar = vi.fn();
+    const pintar = async (muestra: number) => {
+      await act(async () => { raiz.render(<MemoryRouter><BaseDelCliente config={{ ...config, muestra, backup: 400 }} ronda={2} guardar={guardar} /></MemoryRouter>); });
+      await esperar();
+    };
+    await pintar(1001);
+    expect(contenedor.textContent).not.toContain("La campaña declara");
+    await pintar(1000);
+    expect(contenedor.textContent).toContain("La campaña declara 1,000 de muestra y 400 de respaldo.");
+    await act(async () => { boton("Usar las cantidades de la base").click(); });
+    expect(guardar).toHaveBeenCalledWith({ muestra: 1001, backup: 400 });
   });
 
   it("quitar la base pide confirmación antes del DELETE", async () => {
@@ -160,13 +221,13 @@ describe("Telefónica › Base del cliente", () => {
     await esperar();
     const borrado = llamadas.find((l) => l.metodo === "DELETE");
     expect(borrado?.cuerpo).toEqual({ id: "telefonica.principal", ronda: 2 });
-    expect(contenedor.textContent).toContain("Sin base del cliente");
+    expect(contenedor.textContent).toContain("Excel con los contactos del cliente");
   });
 
   it("una ronda cerrada se consulta: no se sube ni se quita su base", async () => {
     simularBackend(() => json({ ...RESUMEN, ronda: 1 }));
     await montar(1);
-    expect(boton("Subir Excel llenado").disabled).toBe(true);
+    expect(boton("Reemplazar el Excel").disabled).toBe(true);
     expect(() => boton("Quitar la base del cliente")).toThrow();
   });
 });

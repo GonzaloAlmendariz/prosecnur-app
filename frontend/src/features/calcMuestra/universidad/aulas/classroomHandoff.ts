@@ -209,6 +209,15 @@ function stableComparisonValue(value: unknown): unknown {
   return value;
 }
 
+/** Una decisión en blanco (todos sus campos vacíos) es una ausente, igual que en el motor. */
+function decisionEnBlanco(raw: unknown): boolean {
+  if (raw == null) return true;
+  if (typeof raw !== "object") return false;
+  return Object.values(raw as Record<string, unknown>).every(
+    (valor) => valor == null || valor === "" || (typeof valor === "object" && Object.keys(valor).length === 0),
+  );
+}
+
 /**
  * Una corrida de Aulas pertenece a la decisión de alumnos/CH que produjo su
  * objetivo. R conserva esa firma en `aulas.config`; React solo compara la
@@ -220,7 +229,7 @@ export function classroomRunMatchesAlumnosPorChDecision(
 ): boolean {
   const currentRaw = workspaceConfig?.alumnos_por_ch_decision;
   const runRaw = runConfig?.alumnos_por_ch_decision;
-  if (currentRaw == null && runRaw == null) return true;
+  if (decisionEnBlanco(currentRaw) && decisionEnBlanco(runRaw)) return true;
   const current = normalizeCalcMuestraAlumnosPorChDecision(
     currentRaw,
   );
@@ -272,7 +281,7 @@ export function classroomComparisonConfigDiff(
   const selector = comparison?.selector;
   if (!selector) return [];
   if (selector.schema !== CLASSROOM_COMPARISON_SELECTOR_SCHEMA) {
-    return [`schema (corrida ${String(selector.schema ?? "—")}, vigente ${CLASSROOM_COMPARISON_SELECTOR_SCHEMA})`];
+    return [`schema (selección ${String(selector.schema ?? "—")}, vigente ${CLASSROOM_COMPARISON_SELECTOR_SCHEMA})`];
   }
   const esperado = sinCamposFueraDeVigencia(classroomComparisonSelectorSnapshot(config));
   const corrida = sinCamposFueraDeVigencia(selector as unknown as Record<string, unknown>);
@@ -288,7 +297,7 @@ export function classroomComparisonConfigDiff(
     const enCorrida = JSON.stringify(stableComparisonValue(corrida[clave]));
     const vigente = JSON.stringify(stableComparisonValue(esperado[clave]));
     if (enCorrida !== vigente) {
-      diferencias.push(`${clave} (corrida ${compacto(corrida[clave])}, vigente ${compacto(esperado[clave])})`);
+      diferencias.push(`${clave} (selección ${compacto(corrida[clave])}, vigente ${compacto(esperado[clave])})`);
     }
   }
   return diferencias;

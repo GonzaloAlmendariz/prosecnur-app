@@ -996,7 +996,7 @@
 .pulso-option-picker-row {
   min-width: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding: 6px 8px;
@@ -1011,6 +1011,7 @@
 
 .pulso-option-picker-row.is-selected {
   background: var(--pulso-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--pulso-primary);
 }
 
 .pulso-option-picker-row span {
@@ -1699,7 +1700,6 @@
   font-size: var(--pulso-type-body-size); color: var(--pulso-text);
 }
 .pulso-cvm-fila select { min-width: 0; max-width: 100%; flex: 1 1 260px; }
-.pulso-cvm-fila label { display: inline-flex; align-items: center; gap: 4px; }
 .pulso-cvm-valores {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-wrap: wrap; gap: 6px;

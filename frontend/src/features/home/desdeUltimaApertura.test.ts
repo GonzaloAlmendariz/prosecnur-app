@@ -13,7 +13,7 @@ import {
 
 function overview(valid: number, alerts = 0): ProjectOverview {
   return {
-    project: { name: "acnur", project_file: "acnur.pulso" },
+    project: { name: "acnur", project_file: "acnur.pulso", study_id: "estudio-1" },
     metrics: { records_count: 1283 },
     modules: [{ id: "carga", state: "ready" }, { id: "validacion", state: "pending" }],
     facts: {

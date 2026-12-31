@@ -32,10 +32,10 @@ export const JOB_POLL_MAX_NOT_FOUND = 5;
 export type JobPollFailureKind = "lost" | "timeout" | "unreachable";
 
 export const JOB_POLL_MSG_LOST =
-  "El backend se reinició y el trabajo ya no existe. Vuelve a lanzarlo.";
+  "El motor se reinició y el trabajo ya no existe. Vuelve a lanzarlo.";
 
 export function jobPollTimeoutMessage(timeoutMs: number): string {
-  return `El trabajo superó los ${Math.round(timeoutMs / 60_000)} minutos de espera y se pidió cancelarlo en el backend. Reintenta.`;
+  return `El trabajo superó los ${Math.round(timeoutMs / 60_000)} minutos de espera y se pidió cancelarlo en el motor. Reintenta.`;
 }
 
 export function jobPollUnreachableMessage(lastError: unknown): string {

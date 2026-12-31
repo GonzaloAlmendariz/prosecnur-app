@@ -157,8 +157,12 @@
 }
 
 #' @noRd
-.map_from_attr_labels <- function(tab, var, df){
+.map_from_attr_labels <- function(tab, var, df, orders_list = NULL, mostrar_todo = FALSE){
   if (is.null(df) || !(var %in% names(df))) return(tab)
+  # Una escala con texto solo en los extremos se lee por código (`.freq_scale_labels_should_be_codes`). Con el texto de la
+  # columna, los extremos salían dos veces al completar la lista: "7" en cero y "Totalmente de acuerdo" con sus casos.
+  ord <- if (isTRUE(mostrar_todo) && !is.null(orders_list)) orders_list[[var]]
+  if (length(ord$names) && .freq_scale_labels_should_be_codes(ord$names, ord$labels)) return(tab)
 
   lab_attr <- attr(df[[var]], "labels", exact = TRUE)
   if (is.null(lab_attr) || length(lab_attr) == 0) return(tab)
@@ -646,6 +650,9 @@ split_sm_tokens <- function(x) {
 
   vals <- as.character(data[[var]])
   vals <- vals[!is.na(vals) & nzchar(vals) & vals != "NA"]
+  # Un valor que ya es una opción completa no es una lista de códigos: "Los Olivos" es un distrito, no "Los" y "Olivos".
+  opciones <- c(valid_codes, tryCatch(as.character(orders_list[[var]][["labels"]]), error = function(e) character(0)))
+  vals <- vals[!trimws(vals) %in% trimws(opciones) | !grepl("[;[:space:]]", trimws(vals))]
   if (!length(vals)) return(FALSE)
 
   token_list <- split_sm_tokens(vals)
@@ -1029,7 +1036,8 @@ mk_styles_spss <- function() {
   if (has_main || has_dummies) {
     tipo <- tipo_pregunta_spss(var, survey, sm_vars_force)
     if (tipo != "sm" && has_dummies) tipo <- "sm"
-    if (tipo != "sm" && .looks_like_select_multiple_main(data, var, orders_list)) {
+    # El tipo lo dice el formulario: una pregunta declarada de una sola respuesta no se infiere múltiple.
+    if (tipo == "so_or_open" && .looks_like_select_multiple_main(data, var, orders_list)) {
       tipo <- "sm"
     }
   }
@@ -1154,7 +1162,7 @@ freq_table_spss <- function(data, var, survey = NULL, sm_vars_force = NULL,
           n_casos  = n_casos
         )
 
-      tab <- .map_from_attr_labels(tab, var, data)
+      tab <- .map_from_attr_labels(tab, var, data, orders_list, mostrar_todo)
       tab <- .map_to_labels(tab, var, orders_list)
       tab <- .completar_categorias(
         tab, var, orders_list, denom,
@@ -1252,7 +1260,7 @@ freq_table_spss <- function(data, var, survey = NULL, sm_vars_force = NULL,
     dplyr::mutate(pct = if (denom > 0) n / denom else NA_real_) |>
     dplyr::rename(Opciones = .op)
 
-  tab <- .map_from_attr_labels(tab, var, data)
+  tab <- .map_from_attr_labels(tab, var, data, orders_list, mostrar_todo)
   tab <- .map_to_labels(tab, var, orders_list)
   tab <- .completar_categorias(
     tab, var, orders_list, denom,
@@ -1538,6 +1546,10 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
   total_row  <- if (any(is_total)) tab[ is_total, , drop = FALSE] else NULL
 
   if (nrow(body_rows)) {
+    lectura <- .freq_lectura_archivo(data, var, body_rows, survey = survey, sm_vars_force = sm_vars_force, orders_list = orders_list,
+                                     mostrar_todo = mostrar_todo, codigos_solo_si_presentes = codigos_solo_si_presentes, dic_vars = dic_vars,
+                                     con_base = !nzchar(.notas_pie_texto(base_texto)))
+    body_rows$Opciones <- .freq_marcar_fuera_de_lista(body_rows$Opciones, data, var, orders_list, codigos_solo_si_presentes)
     openxlsx::writeData(wb, sheet, body_rows, startRow = fila, startCol = start_col, colNames = FALSE)
     r_ini <- fila
     r_fin <- fila + nrow(body_rows) - 1
@@ -1582,8 +1594,8 @@ write_one_freq <- function(wb, sheet, data, var, dic_vars,
   # cuadro completo de la tabla (marco exterior)
   pulso_xlsx_box(wb, sheet, r1 = hdr_row, r2 = last_row, c1 = start_col, c2 = end_col)
 
-  # Líneas del pie: "Fuente: ..." y, solo si la pregunta tiene base, "Base: ..." (config notas).
-  notas_lineas <- .freq_notas_archivo(fuente, base_texto)
+  # Líneas del pie: la base de la tabla (reporte_frecuencias_lectura.R) o la que escribió el analista, y "Fuente: ...".
+  notas_lineas <- c(if (nrow(body_rows)) lectura, .freq_notas_archivo(fuente, base_texto))
   if (!length(notas_lineas)) fila <- fila - 1
   for (i in seq_along(notas_lineas)) {
     if (i > 1L) fila <- fila + 1
@@ -1605,7 +1617,8 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
                               fuente = "",
                               orders_list = NULL,
                               incluir_titulo = TRUE,
-                              base_texto = "") {
+                              base_texto = "",
+                              survey = NULL) {
 
   st <- mk_styles_spss()
   fila <- start_row
@@ -1671,7 +1684,11 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
 
   fila <- r_fin + 1
 
-  notas_lineas <- .freq_notas_archivo(fuente, base_texto)
+  lectura <- if (!nzchar(.notas_pie_texto(base_texto))) {
+    .freq_linea_lectura(.frecuencias_base_numerica(tabn), .frecuencias_base_con_peso(data),
+                        condicion = .freq_condicion_texto(var, survey, data, dic_vars, orders_list))
+  }
+  notas_lineas <- c(lectura, .freq_notas_archivo(fuente, base_texto))
   if (!length(notas_lineas)) fila <- fila - 1
   for (i in seq_along(notas_lineas)) {
     if (i > 1L) fila <- fila + 1
@@ -1695,6 +1712,7 @@ write_one_numeric <- function(wb, sheet, data, var, dic_vars,
 #'
 #' @param numericas Vector de variables numéricas (declaradas) para generar tabla
 #'   de resumen (media, sd, cuantiles, etc.) en lugar de n/%.
+#' @param identificacion Primera línea de la hoja (estudio, fecha y ponderación).
 #'
 #' @family reporte
 #' @export
@@ -1717,7 +1735,8 @@ exportar_frecuencias_spss <- function(
     incluir_porcentajes = TRUE,
     ordinal_lists = character(),
     ficha_tecnica = NULL,
-    notas = NULL
+    notas = NULL,
+    identificacion = NULL
 ){
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
     stop("El paquete 'openxlsx' es necesario para `exportar_frecuencias_spss()`. ",
@@ -1741,6 +1760,11 @@ exportar_frecuencias_spss <- function(
   st <- mk_styles_spss()
 
   fila <- 1L
+  if (length(identificacion) && nzchar(identificacion)) {
+    openxlsx::writeData(wb, sheet, identificacion, startRow = fila, startCol = 1)
+    openxlsx::addStyle(wb, sheet, st$note, rows = fila, cols = 1)
+    fila <- fila + 2L
+  }
 
   for (sec in plan$secciones) {
     if (isTRUE(incluir_secciones)) {
@@ -1775,7 +1799,8 @@ exportar_frecuencias_spss <- function(
           fuente = fuente,
           orders_list = orders_list,
           incluir_titulo = incluir_titulos,
-          base_texto = p$base_texto
+          base_texto = p$base_texto,
+          survey = survey
         )
         next
       }
@@ -1819,7 +1844,7 @@ exportar_frecuencias_spss <- function(
         detalles = list(
           "Orden de categorias" = orden,
           "Variables numericas declaradas" = if (length(numericas)) paste(numericas, collapse = ", ") else "Ninguna",
-          "Muestra todas las categorias del instrumento" = if (isTRUE(mostrar_todo)) "Si" else "No"
+          "Muestra todas las categorías del instrumento" = if (isTRUE(mostrar_todo)) "Si" else "No"
         )
       ),
       ficha_tecnica
@@ -1950,7 +1975,8 @@ reporte_frecuencias <- function(data,
                                 incluir_porcentajes = TRUE,
                                 ordinal_lists = character(),
                                 ficha_tecnica = NULL,
-                                notas = NULL) {
+                                notas = NULL,
+                                identificacion = NULL) {
 
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
     stop("El paquete 'openxlsx' es necesario para `reporte_frecuencias()`. ",
@@ -1983,7 +2009,8 @@ reporte_frecuencias <- function(data,
     incluir_porcentajes = incluir_porcentajes,
     ordinal_lists   = ordinal_lists,
     ficha_tecnica = ficha_tecnica,
-    notas         = notas
+    notas         = notas,
+    identificacion = identificacion
   )
 
   invisible(normalizePath(path_xlsx, winslash = "/"))

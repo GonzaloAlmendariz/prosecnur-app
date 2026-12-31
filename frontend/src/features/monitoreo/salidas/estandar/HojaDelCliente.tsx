@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { NotaDelModo } from "../../core/NotaDelModo";
@@ -9,15 +9,34 @@ export type TablaDelCliente = {
   cabecera: string[];
   /** Qué columnas son cifras (van a la derecha). */
   numericas: boolean[];
+  /** Las columnas que el PDF pone o quita con "Incluir metas"; las demás van siempre. */
+  segunMetas?: Array<"con-metas" | "sin-metas" | undefined>;
   filas: Array<{ clave: string; celdas: ReactNode[] }>;
   total?: ReactNode[];
 };
+
+/** "Incluir metas" de la salida que se está viendo. `null` fuera de Salidas: la hoja lleva las metas. */
+const MetasDeLaHoja = createContext<boolean | null>(null);
+export const ConMetasEnLaHoja = MetasDeLaHoja.Provider;
+
+/** La tabla con las columnas que lleva el entregable según el interruptor de metas. */
+export function tablaSegunMetas(tabla: TablaDelCliente, conMetas: boolean): TablaDelCliente {
+  const { segunMetas } = tabla;
+  if (!segunMetas) return tabla;
+  const va = (_: unknown, i: number) => segunMetas[i] === undefined || segunMetas[i] === (conMetas ? "con-metas" : "sin-metas");
+  return {
+    cabecera: tabla.cabecera.filter(va),
+    numericas: tabla.numericas.filter(va),
+    filas: tabla.filas.map((fila) => ({ ...fila, celdas: fila.celdas.filter(va) })),
+    total: tabla.total?.filter(va),
+  };
+}
 
 /**
  * «Así se verá»: la hoja que recibe el cliente, con su encabezado y su corte, sobre una mesa (estándar de
  * Salidas). Nace de la vista del PDF del cliente del telefónico; los cuatro modos la usan con su tabla.
  */
-export function HojaDelCliente({ encabezado, corte, titulo, tabla, vacio, children }: {
+export function HojaDelCliente({ encabezado, corte, titulo, tabla: completa, vacio, children }: {
   /** «Monitoreo telefónico», «Acreditación», el nombre del estudio… */
   encabezado: string;
   /** «24/07/26, 11:59», o vacío sin corte. */
@@ -28,6 +47,8 @@ export function HojaDelCliente({ encabezado, corte, titulo, tabla, vacio, childr
   vacio: string;
   children?: ReactNode;
 }) {
+  const conMetas = useContext(MetasDeLaHoja) ?? true;
+  const tabla = completa ? tablaSegunMetas(completa, conMetas) : null;
   return (
     <div className="mon-sal-mesa" data-qa-geometry-capacity="owned">
       <article className="mon-sal-hoja" aria-label={`Vista de la hoja del cliente: ${titulo}`}>

@@ -54,11 +54,19 @@
   --lam-pc: var(--pulso-lamina-grafito-claro);
 }
 
-/* Sin paleta propia, los estilos nuevos toman el acento del tablero y el ocre de su categórica. */
+/* Sin paleta propia, los estilos toman el marino y el ocre de la categórica del tablero: el acento de las escenas (ceja,
+   cifra grande, marcas) es el mismo color de sus barras. */
 :where(.tb-lam) {
-  --lam-p1: var(--pulso-data-seq-4);
+  --lam-p1: var(--pulso-tablero-cat-1);
   --lam-p2: var(--pulso-tablero-cat-2);
   --lam-pc: var(--pulso-data-seq-2);
+}
+
+.tb-lam:not([data-tb-tema="oscuro"], [data-paleta], [data-estilo="informe"]) {
+  --tb-acento: var(--lam-p1);
+  /* El tono mayor de la escala del mapa de calor, también en marino, como en la página. */
+  --pulso-data-seq-4: var(--pulso-tablero-cat-1);
+  --tb-acento-suave: color-mix(in srgb, var(--lam-p1) 9%, transparent);
 }
 
 /* Con paleta, el acento y las barras de una serie son su principal (el claro, sobre fondo oscuro). */

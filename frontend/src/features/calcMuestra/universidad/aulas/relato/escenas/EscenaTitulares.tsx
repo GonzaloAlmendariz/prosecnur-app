@@ -7,6 +7,7 @@
  * reemplaza.
  */
 import type { CSSProperties } from "react";
+import { Termino } from "../../../../../../components/Termino";
 import { fmtInt } from "../../../../sharedCore";
 import { RELATO_SLOTS_MAX, type RelatoEscenaTitulares } from "../relatoModel";
 import { RelatoCifra, RelatoHuecos } from "./relatoPartes";
@@ -73,8 +74,8 @@ export function EscenaTitulares({ escena }: { escena: RelatoEscenaTitulares }) {
           <thead>
             <tr>
               <th scope="col">Facultad</th>
-              <th scope="col" className="is-num">Titulares</th>
-              <th scope="col" className="is-num">Reservas</th>
+              <th scope="col" className="is-num"><Termino>Titulares</Termino></th>
+              <th scope="col" className="is-num"><Termino>Reservas</Termino></th>
               <th scope="col" className="is-num">Profundidad máx.</th>
               <th scope="col" className="is-num">Extras</th>
             </tr>

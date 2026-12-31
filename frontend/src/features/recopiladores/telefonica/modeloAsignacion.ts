@@ -99,6 +99,15 @@ export function cambiarVariable(asignacion: AsignacionTelefonica, variable: stri
   return { ...asignacion, variable_cuota: variable, operadores_por_cuota: {} };
 }
 
+/** Dos asignaciones que reparten igual: deshacer a mano una edición no deja un cambio sin aplicar. */
+export function mismaAsignacion(c: ConfigDelReparto, a: AsignacionTelefonica, b: AsignacionTelefonica): boolean {
+  const ops = (x: AsignacionTelefonica) => JSON.stringify(
+    Object.entries(operadoresEfectivos(c, x)).filter(([, l]) => l.length).map(([q, l]) => [q, [...l].sort()]).sort(),
+  );
+  return a.semilla === b.semilla && a.variable_cuota === b.variable_cuota && ops(a) === ops(b)
+    && c.responsables.every((o) => cargaDe(a, o) === cargaDe(b, o));
+}
+
 /** "Nueva asignación aleatoria": la semilla siguiente. Cambian los casos de cada operador, no las cantidades. */
 export function otraSemilla(asignacion: AsignacionTelefonica): AsignacionTelefonica {
   const siguiente = asignacion.semilla >= SEMILLA_MAXIMA ? 1 : asignacion.semilla + 1;
@@ -125,11 +134,6 @@ export function enumerar(valores: readonly string[]): string {
 export function avisoSinOperadores(reparto: RepartoTelefonico): string | null {
   if (!reparto.disponible || !reparto.sin_operadores.length) return null;
   return `${enumerar(reparto.sin_operadores)}: sin operadores marcados; sus casos quedan sin asignar.`;
-}
-
-/** Hay algún caso con operador: sin ninguno, "Asignar" no tiene qué escribir en Responsable. */
-export function hayCasosAsignados(reparto: RepartoTelefonico): boolean {
-  return reparto.disponible && reparto.por_operador.some((p) => p.total > 0);
 }
 
 /** "1 caso", "576 casos". */

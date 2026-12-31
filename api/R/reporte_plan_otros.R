@@ -26,6 +26,20 @@
   if (is.na(v) || v < 1L) .OTROS_MINIMO else v
 }
 
+#' Las opciones que se quedan con su barra cuando el resto pasa a "Otros": las que se piden visibles y las más frecuentes
+#'
+#' La comparten el gráfico (graficador_barras_agrupadas.R) y el detalle de "Otros", que deben agrupar lo mismo.
+#' @param idx Filas que pueden agruparse. @param frecuencia Frecuencia de cada fila. @param rotulos Rótulo de cada fila.
+#' @param cupo Cuántas se quedan. @param visibles Rótulos o códigos que nunca se agrupan.
+#' @return Índices en orden de frecuencia.
+#' @keywords internal
+.otros_se_quedan <- function(idx, frecuencia, rotulos, cupo, visibles = NULL) {
+  if (!length(idx) || cupo <= 0L) return(integer(0))
+  orden <- idx[order(-frecuencia[idx], seq_along(idx))]
+  fijas <- orden[.otros_squish(rotulos[orden]) %in% .otros_squish(unlist(visibles))]
+  orden[orden %in% utils::head(c(fijas, setdiff(orden, fijas)), cupo)]
+}
+
 # Espacios, saltos y NBSP a un solo espacio: el salto de una etiqueta no se come la palabra (H47).
 .otros_squish <- function(x) {
   x <- as.character(x %||% character(0)); x[is.na(x)] <- ""

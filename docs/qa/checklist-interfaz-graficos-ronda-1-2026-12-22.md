@@ -1,7 +1,7 @@
 # Checklist: interfaz de Gráficos, ronda 1 (2026-12-22)
 
 Tipo: Checklist vivo
-Estado: En curso
+Estado: Vigente
 Fecha: 2026-12-22
 Autoridad: pedido de Gonzalo del 2026-12-22 (rondas de mejora de la interfaz de Gráficos). No reabre las decisiones GI1 a GI7.
 

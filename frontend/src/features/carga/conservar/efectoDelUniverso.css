@@ -1,0 +1,11 @@
+.pulso-universo-efecto {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.pulso-universo-efecto p {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}

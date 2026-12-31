@@ -81,7 +81,7 @@ function RegistroAulasImpl({ dashboard, cargando, vacioSinTablero, onGuardado }:
               </dl>
             ) : null}
             <p className="aulas-ins-chip aulas-reg-cuadre" data-tono={p.cuadre.tono}>{p.cuadre.texto}</p>
-            <p className="aulas-ins-pie">El parte se lee de la hoja "Aulas Aplicadas (Campo)" y se corrige allí; Monitoreo lo vuelve a leer al actualizar.</p>
+            <p className="aulas-ins-pie">El parte se lee de la hoja "Aulas Aplicadas (Campo)" y se corrige allí. Monitoreo lo vuelve a leer al actualizar.</p>
           </>
         ) : (
           <p className="aulas-ins-nota" data-qa-geometry-empty="legitimo">Todavía no hay partes ni cursos-horario con respuestas.</p>
@@ -129,7 +129,7 @@ function RegistroAulasImpl({ dashboard, cargando, vacioSinTablero, onGuardado }:
             {marca.aviso}{marca.fallos.length ? ` No se pudo declarar ${marca.fallos.map((f) => f.codigo).join(", ")}: ${marca.fallos[0]?.motivo}` : ""}
           </p>
         ) : null}
-        <p className="aulas-ins-pie">B completa a un curso-horario que se quedó corto; C refuerza la cuota de la facultad. El reemplazo (A) se lee de la hoja.</p>
+        <p className="aulas-ins-pie">B completa a un curso-horario que se quedó corto. C refuerza la cuota de la facultad. El reemplazo (A) se lee de la hoja.</p>
       </section>
     </section>
   );

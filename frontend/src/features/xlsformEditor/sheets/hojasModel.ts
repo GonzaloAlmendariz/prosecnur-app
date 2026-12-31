@@ -108,6 +108,7 @@ export const COLUMN_HELP: Record<string, { label: string; detail: string; badge?
     label: "Campo oculto",
     detail: "La pregunta no se muestra al encuestado; su valor se llena desde la plataforma o un cálculo.",
   },
+  pulso_revisado: { label: "Aviso revisado", detail: "Aviso de la revisión que ya se dio por revisado en esta fila." },
   pulso_orden: { label: "Orden: método", detail: "Cómo se ordenan las opciones en la tabla de orden." },
   pulso_orden_max: { label: "Orden: máximo de puestos", detail: "Cuántos puestos se pueden asignar como máximo." },
   pulso_orden_otro: { label: "Orden: otro", detail: "Opción que abre un texto para especificar otra respuesta." },

@@ -11,6 +11,7 @@ import { PulsoField, PulsoFieldRow } from "../../../components/PulsoField";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { useProteccionDiseno } from "../../proteccionDiseno/store";
 import { LockKeyhole, LockKeyholeOpen } from "../../../vendor/lucide-react";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 
 function mensajeDeError(error: unknown): string {
@@ -20,9 +21,7 @@ function mensajeDeError(error: unknown): string {
 }
 
 function fechaCorta(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return "";
-  return fecha.toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" });
+  return formatoFecha.fechaCorta(iso);
 }
 
 export function SeccionProyecto() {

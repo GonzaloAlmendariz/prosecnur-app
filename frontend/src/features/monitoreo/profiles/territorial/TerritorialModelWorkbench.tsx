@@ -148,7 +148,7 @@ function RouteModelSummary({
             <div className="mon-territorial-route-map-placeholder">
               <span><Route size={18} /></span>
               <strong>Sin manzanas seleccionadas</strong>
-              <em>Sincroniza Kobo y confirma que el proyecto tiene corrida piloto/campo en Hojas de Ruta.</em>
+              <em>Sincroniza Kobo y confirma que el proyecto tiene selección piloto o de campo en Hojas de ruta.</em>
             </div>
           ) : (
             <RouteSummary

@@ -117,3 +117,34 @@
   pt <- if (any(nchar(as.character(rotulos)) > 45, na.rm = TRUE)) 11 else 12
   pt / ggplot2::.pt
 }
+
+#' Altura del centro de cada fila del panel, como fracción de su caja
+#'
+#' Los rótulos se dibujan aparte de las barras. Se repartían en partes iguales sobre la caja entera, pero el panel deja
+#' un margen propio arriba y abajo y, con "Marcas del eje", cede además el alto de las cifras del eje: el último rótulo
+#' quedaba medio centímetro por debajo de su barra. Aquí se leen del panel ya armado.
+#'
+#' @param p_panel Panel horizontal de barras (ggplot con `coord_flip`).
+#' @param n Filas del panel.
+#' @param alto_in Alto de la caja del panel, en pulgadas.
+#' @return Vector de `n` fracciones, de abajo arriba. Si el panel no se puede medir, el reparto en partes iguales.
+#' @keywords internal
+.agrupadas_centros_fila <- function(p_panel, n, alto_in) {
+  parejo <- (seq_len(n) - 0.5) / n
+  tryCatch({
+    armado <- ggplot2::ggplot_build(p_panel)
+    rango <- as.numeric(armado$layout$panel_params[[1]]$y.range)
+    if (length(rango) != 2L || !all(is.finite(rango)) || diff(rango) <= 0 || !is.finite(alto_in) || alto_in <= 0) return(parejo)
+    tabla <- ggplot2::ggplot_gtable(armado)
+    fila <- max(tabla$layout$b[grepl("^panel", tabla$layout$name)])
+    # El alto de las cifras del eje se mide en un dispositivo propio: sin uno abierto, grid crearía un Rplots.pdf.
+    # Al cerrarlo se vuelve al que estaba activo: `dev.off()` solo pasa al siguiente y el gráfico se dibujaría en otro.
+    previo <- grDevices::dev.cur(); grDevices::pdf(NULL)
+    on.exit({ grDevices::dev.off(); if (previo > 1L) grDevices::dev.set(previo) }, add = TRUE)
+    medir <- function(i) if (length(i)) sum(grid::convertHeight(tabla$heights[i], "in", valueOnly = TRUE)) else 0
+    abajo <- medir(seq_len(nrow(tabla))[seq_len(nrow(tabla)) > fila]); arriba <- medir(seq_len(fila - 1L))
+    libre <- alto_in - abajo - arriba
+    if (!is.finite(libre) || libre <= 0) return(parejo)
+    (abajo + (seq_len(n) - rango[1]) / diff(rango) * libre) / alto_in
+  }, error = function(e) parejo)
+}

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizarEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
-import { avance, bloqueosDeLaCarga, destinatariosDelEnvio, pasoAbierto, pasosDeLaRuta, rotuloDelBorrador, type IdDePaso } from "./modeloRuta";
+import { avance, bloqueosDeLaCarga, campanaEnviada, borradorConOtraEtiqueta, destinatariosDelEnvio, pasoAbierto, pasosDeLaRuta, rotuloDelBorrador, type IdDePaso } from "./modeloRuta";
+import { leerEnvio } from "../estadoDelEnvio";
+import { textoDeIngresos } from "./InvitacionDeIngresos";
 
 /** Una campaña recién creada: nada conectado ni importado. */
 function nueva(cambio: Record<string, unknown> = {}): EstadoDeLaRuta {
@@ -66,6 +68,41 @@ describe("pasos de Envío por Mailchimp", () => {
     const s = estados(cargada({ carga_desfasada: true }));
     expect(s.carga).toBe("aviso");
     expect(s.envios).toBe("espera");
+  });
+
+  test("con todos los envíos enviados, la salida está hecha aunque la lista cambie después", () => {
+    const enviado = { enviado_at: "2026-12-10T14:00:00", borrador: null };
+    const envios = [{ send_id: "s1", kind: "invitacion", label: "Invitación", ...enviado }, { send_id: "s2", kind: "recordatorio", label: "Recordatorio 1", ...enviado }];
+    const e = cargada({ carga_desfasada: true, envios });
+    const pasos = pasosDeLaRuta(e);
+    expect(campanaEnviada(e)).toBe(true);
+    expect([estados(e).carga, estados(e).envios, estados(e).respuestas]).toEqual(["hecho", "hecho", "hecho"]);
+    expect(pasos.find((p) => p.id === "envios")?.resumen).toBe("2 de 2 envíos enviados.");
+    expect(pasoAbierto(pasos, null, true)).toBe("envios");
+    expect(rotuloDelBorrador(e.envios[0])).toBe("Enviado");
+  });
+
+  test("con la invitación enviada y la carga vieja, los borradores esperan pero dicen lo que ya salió", () => {
+    const e = cargada({ carga_desfasada: true, envios: [
+      { send_id: "s1", kind: "invitacion", label: "Invitación", enviado_at: "2026-12-10T14:00:00" }, { send_id: "s2", kind: "recordatorio", label: "Recordatorio 1" },
+    ] });
+    const paso = pasosDeLaRuta(e).find((p) => p.id === "envios");
+    expect([paso?.estado, paso?.resumen]).toEqual(["espera", "1 de 2 enviado. El siguiente se crea después de subir los contactos."]);
+  });
+
+  test("quien entró después de la invitación reabre la salida, y su borrador se describe", () => {
+    const enviado = { enviado_at: "2026-12-10T14:00:00", borrador: null };
+    const envios = [{ send_id: "s1", kind: "invitacion", label: "Invitación", ...enviado }];
+    const e = cargada({ envios, ingresos: { personas: 12, por_cargar: 0, sin_borrador: 12, borrador: null } });
+    expect(campanaEnviada(e)).toBe(false);
+    const paso = pasosDeLaRuta(e).find((p) => p.id === "envios");
+    expect([paso?.estado, paso?.resumen]).toEqual(["aviso", "1 de 1 envío con borrador, 1 enviado, 12 personas sin la invitación."]);
+    expect(leerEnvio(e, e.envios[0], { hoy: "2026-12-11", ahora: new Date() }).avisos[0].texto).toBe("12 personas entraron después y no la recibieron");
+    expect(textoDeIngresos(e.ingresos!)).toBe("12 personas entraron a la lista después y no recibieron la invitación. Su primer correo sería un recordatorio.");
+    const con = cargada({ envios, ingresos: { personas: 1, por_cargar: 0, sin_borrador: 0, borrador: { mailchimp_campaign_id: "a", estado: "save", at: "2026-12-11T09:00:00-05:00", personas: 1, edit_url: "javascript:alert(1)" } } });
+    expect(con.ingresos?.borrador?.edit_url).toBe("");
+    expect(textoDeIngresos(con.ingresos!)).toMatch(/^1 persona entró .* Su borrador, creado el .*, todavía no sale\.$/);
+    expect(cargada({ envios, ingresos: {} }).ingresos).toBeNull();
   });
 
   test("una carga a otra audiencia no cuenta", () => {
@@ -176,9 +213,9 @@ describe("destinatarios de cada envío", () => {
 
   test("la invitación va a todo el público; el recordatorio, a quien no tiene la etiqueta de respondió", () => {
     const e = con({ respondieron: 10, leido_en: "2026-12-12T09:00:00Z" });
-    expect(destinatariosDelEnvio(e, e.envios[0], ahora)).toEqual({ texto: 'Va a todo el público "Estudiantes".', aviso: null });
+    expect(destinatariosDelEnvio(e, e.envios[0], ahora)).toEqual({ texto: 'Va a todos los que tienen la etiqueta "Estudiantes".', aviso: null });
     const r = destinatariosDelEnvio(e, e.envios[1], ahora);
-    expect(r.texto).toBe('Va a quien del público "Estudiantes" no tiene la etiqueta "Respondió".');
+    expect(r.texto).toBe('Va a quienes tienen la etiqueta "Estudiantes" y no la etiqueta "Respondió".');
     expect(r.aviso).toBeNull();
   });
 
@@ -205,4 +242,38 @@ describe("destinatarios de cada envío", () => {
     const e = con({ respondieron: null }, envios);
     expect(destinatariosDelEnvio(e, e.envios[1], ahora).aviso).toBeNull();
   });
+
+  test("la invitación de una ronda nueva dice que deja fuera a quienes ya respondieron", () => {
+    const e = con({}, [{ send_id: "s1", kind: "invitacion", label: "Invitación", excluye: "Respondió / Estudiantes / ronda 2" }]);
+    expect(destinatariosDelEnvio(e, e.envios[0], ahora).texto).toBe('Va a quienes tienen la etiqueta "Estudiantes" y todavía no respondieron.');
+  });
+
+  test("un borrador creado para otra etiqueta se marca mientras no haya salido", () => {
+    const b = (cambio: Record<string, unknown>, estado: string) => con({}, [{
+      send_id: "s1", kind: "invitacion", label: "Invitación",
+      borrador: { mailchimp_campaign_id: "c1", web_id: "1", edit_url: "", list_id: "L1", subject: "", at: "", ...cambio, mailchimp: { estado } },
+    }]).envios[0];
+    expect(borradorConOtraEtiqueta(b({ otra_etiqueta: true }, "schedule"))).toBe(true);
+    expect(borradorConOtraEtiqueta(b({ otra_etiqueta: true }, "sent"))).toBe(false);
+    expect(borradorConOtraEtiqueta(b({ otra_etiqueta: false }, "save"))).toBe(false);
+  });
+});
+
+describe("la carga cuenta a quienes se cargan", () => {
+  test("un correo en dos públicos sin decidir deja la carga con aviso", () => {
+    const e = cargada({ contactos: { importados: 120, efectivos: 118, con_enlace: 118, se_cargan: 116, sin_decidir: 2 } });
+    const carga = pasosDeLaRuta(e).find((p) => p.id === "carga");
+    expect(carga?.estado).toBe("aviso");
+    expect(carga?.resumen).toBe("2 correos están en dos públicos y falta elegir su encuesta.");
+  });
+});
+
+test("un borrador que ya no coincide con el correo deja el paso por revisar", () => {
+  const con = (borrador: Record<string, unknown>) => pasosDeLaRuta(cargada({
+    envios: [{ send_id: "s1", kind: "invitacion", label: "Invitación", borrador: { mailchimp_campaign_id: "mc1", at: "2026-12-09T10:00:00Z", ...borrador } }],
+  })).find((p) => p.id === "envios");
+  const diferencias = [{ campo: "asunto", antes: "A", ahora: "B" }];
+  expect(con({ mailchimp: { estado: "save" } })?.estado).toBe("hecho");
+  expect(con({ mailchimp: { estado: "save" }, diferencias })).toMatchObject({ estado: "aviso", resumen: "1 de 1 envío con borrador, 1 desactualizado." });
+  expect(con({ mailchimp: { estado: "sent" }, diferencias })?.estado).toBe("hecho");
 });

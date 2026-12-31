@@ -116,6 +116,23 @@ describe("Actualizar con un job simulado", () => {
     expect(store.eventos).toEqual(["start", "finish"]);
   });
 
+  it("dos fallos seguidos dejan un solo aviso, y volver a empezar retira el anterior", async () => {
+    const correr = async (estado: string) => {
+      jobs.apiJobStatus.mockResolvedValueOnce({ ...snapshot(estado, { phase: "done", percent: 100 }), error: { message: "Sin conexión con Kobo" } });
+      const corrida = ejecutarActualizacion({ tipo: "sync", modo: "advance", fuentes: ["a"] }, { acciones: storeSimulado().acciones, recargar: vi.fn().mockResolvedValue(undefined) });
+      const alEmpezar = useToasterStore.getState().toasts.length;
+      await vi.advanceTimersByTimeAsync(5000);
+      await corrida;
+      return alEmpezar;
+    };
+    await correr("error");
+    expect(useToasterStore.getState().toasts.map((t) => t.tono)).toEqual(["error"]);
+    expect(await correr("error")).toBe(0);
+    expect(useToasterStore.getState().toasts.map((t) => t.tono)).toEqual(["error"]);
+    await correr("done");
+    expect(useToasterStore.getState().toasts.map((t) => t.tono)).not.toContain("error");
+  });
+
   it("Recalcular no lanza ningún job", async () => {
     recalcular.apiMonitoreoRecalcular.mockResolvedValue({ recalculado: true, motivo: "configuracion" });
     const store = storeSimulado();

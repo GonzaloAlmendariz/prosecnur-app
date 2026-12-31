@@ -86,7 +86,7 @@
   if (!identical(profile$family %||% "", "telefonico")) {
     return(rep(TRUE, nrow(df)))
   }
-  not_test <- !.monitoreo_report_platform_test_mask(df, profile)
+  not_test <- !.monitoreo_report_platform_test_mask(df, profile) & !.monitoreo_kobo_no_aprobada(df)
   if (!isTRUE(filter$enabled)) return(not_test)
   # Todos los criterios declarados, no solo el primero: una efectiva cumple
   # todo lo que el estudio pide. Ver `monitoreo_filtro_efectiva.R`.

@@ -27,12 +27,12 @@ const render = (corte: string) =>
 describe("el frente del operativo nombra su día de corte", () => {
   it("dice contra qué día se mide el atraso", () => {
     const html = render("2026-08-22");
-    expect(html).toContain("al 22 de agosto");
+    expect(html).toContain("al 22 ago");
   });
 
   it("el día sale del corte recibido, no del reloj", () => {
     // Si leyera `new Date()`, este aserto cambiaría de resultado cada día.
-    expect(render("2026-03-05")).toContain("al 5 de marzo");
+    expect(render("2026-03-05")).toContain("al 5 mar");
   });
 
   it("un corte ilegible no inventa una fecha", () => {

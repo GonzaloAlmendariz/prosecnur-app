@@ -5,6 +5,8 @@ import type { EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { ArrowRight, ListChecks, Users } from "../../../../vendor/lucide-react";
+import { verEnContactos } from "../contactos/store";
+import { MotivosFuera } from "../MotivosFuera";
 import type { IrA } from "./tipos";
 
 type Props = { estado: EstadoDeLaRuta; irA: IrA };
@@ -12,10 +14,9 @@ type Props = { estado: EstadoDeLaRuta; irA: IrA };
 export function PasoContactos({ estado, irA }: Props) {
   const c = estado.contactos;
   const r = estado.reglas;
-  const fuera = c.importados - c.efectivos;
+  const { cuenta } = estado;
   const filas: [string, string][] = [
-    ["Contactos importados", formatoConteo(c.importados)],
-    ["Con correo válido y sin repetir", `${formatoConteo(c.efectivos)}${fuera > 0 ? ` (${formatoConteo(fuera)} quedan fuera)` : ""}`],
+    ["Reciben la invitación", `${formatoConteo(cuenta?.reciben ?? c.se_cargan)} de ${formatoConteo(c.importados)} importados`],
     ["Etiqueta del público en Mailchimp", estado.etiqueta_publico ? `"${estado.etiqueta_publico}"` : "Sin etiqueta"],
     ["Grupo de control", r.control_activo ? `${formatoConteo(r.control_personas)} con la etiqueta "${r.control_etiqueta}", no reciben ningún envío` : "Sin grupo de control"],
   ];
@@ -34,8 +35,11 @@ export function PasoContactos({ estado, irA }: Props) {
           (nombre, carrera, sexo). Cada columna que el correo usa sube a Mailchimp como un campo.
         </p>
       )}
+      {cuenta ? (
+        <MotivosFuera cuenta={cuenta} onVer={(motivo) => { verEnContactos(estado.campaign_id, motivo); irA("preparacion", "contactos"); }} />
+      ) : null}
       <p className="rec-ruta-nota">
-        La etiqueta del público es el actor de la campaña: todos sus contactos la reciben y cada envío va solo a ella.
+        Al subirlos, todos llevan la etiqueta de esta campaña y cada envío va solo a quienes la tienen.
       </p>
       <div className="rec-ruta-acciones">
         <PulsoButton variant={c.importados ? "secondary" : "primary"} size="sm" onClick={() => irA("preparacion", "contactos", undefined, { abrirSelectorDeLista: true })}>

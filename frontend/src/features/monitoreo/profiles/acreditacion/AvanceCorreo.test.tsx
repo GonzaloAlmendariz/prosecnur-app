@@ -215,7 +215,7 @@ describe("vista de Avance › Correo", () => {
   it("sin conexión dice dónde se conecta Mailchimp", () => {
     const html = pinta({ estado: estadoDe({ conectado: false }) });
     expect(html).toContain("Falta conectar Mailchimp");
-    expect(html).toContain("Configuración › Conexiones");
+    expect(html).toContain("Ajustes, Cuentas conectadas");
     expect(html).toContain('data-audit-ready="vacio:sin-conexion"');
     expect(html).not.toContain("Actualizar desde Mailchimp");
   });

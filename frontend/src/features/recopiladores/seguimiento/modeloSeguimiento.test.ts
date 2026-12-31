@@ -15,6 +15,7 @@ import {
   planConHora,
   planCompleto,
   resumenDeActualizacion,
+  rotulosDeCampanas,
   resumenDeEtiquetas,
   semillaDeHoy,
   tasaConBase,
@@ -167,5 +168,15 @@ describe("navegación", () => {
     expect(resolverPestanaDeSeguimiento(" CORREO-PERSONAL ")).toBe("correo-personal");
     expect(resolverPestanaDeSeguimiento("otra")).toBe("respondieron");
     expect(resolverPestanaDeSeguimiento(null)).toBe("respondieron");
+  });
+});
+
+describe("rotulosDeCampanas", () => {
+  it("usa el público y, si dos rondas lo comparten, el nombre de cada campaña", () => {
+    expect(rotulosDeCampanas([
+      { campaign_id: "a", publico: "Estudiantes", nombre: "Correo, Estudiantes, ronda 1" },
+      { campaign_id: "b", publico: "Estudiantes", nombre: "Correo, Estudiantes, ronda 3" },
+      { campaign_id: "c", publico: "Docentes", nombre: "Correo, Docentes" },
+    ])).toEqual({ a: "Correo, Estudiantes, ronda 1", b: "Correo, Estudiantes, ronda 3", c: "Docentes" });
   });
 });

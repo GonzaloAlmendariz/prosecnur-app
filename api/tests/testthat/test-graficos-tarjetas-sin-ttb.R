@@ -109,7 +109,7 @@ test_that("Word: cada pieza de una batería partida lleva las tarjetas de sus fi
 test_that("con tarjetas, la columna de premisas se angosta hasta donde ninguna premisa gana una línea", {
   prem <- lapply(c("ChatGPT", "Claude", "Otras herramientas de IA generativa (Copilot, DeepSeek, Perplexity, entre otras)."),
                  function(x) list(texto = x))
-  pt <- .std_pt("pregunta")
+  pt <- .std_pt("enunciado")
   lin <- function(w) vapply(prem, function(p) .lam_lineas_tinta(p$texto, w - 0.3, pt, TRUE), 0)
   w <- .lam_escala_columna_con_tarjetas(prem, 2.99)
   expect_lt(w, 2.99)                                   # gana ancho para las barras

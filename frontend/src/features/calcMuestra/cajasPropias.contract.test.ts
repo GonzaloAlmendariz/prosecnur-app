@@ -31,6 +31,8 @@ const rel = (f: string) => path.relative(aqui, f).split(path.sep).join("/");
 
 /** Foto del 2 nov 2026. Sólo baja. */
 const SNAPSHOT: Record<string, number> = {
+  // La caja del campo: el input y su unidad comparten borde.
+  "campos/campoConUnidad.css": 1,
   "calcMuestra.css": 57,
   "didactica/didactica.css": 9,
   "didactica/didacticaAulas.css": 9,

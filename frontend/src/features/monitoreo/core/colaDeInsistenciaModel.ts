@@ -11,6 +11,8 @@
  */
 
 import { formatoConteo } from "../../../lib/formatoNumero";
+import * as formatoFecha from "../../../lib/formatoFecha";
+import { notaEnLinea, type NotaDeBaja } from "./bajasDelCorreo";
 
 export type CasoDeCola = {
   codigo: string;
@@ -31,6 +33,9 @@ export type CasoDeCola = {
   numTelefonos: number | null;
   telefonosIntentados: string | null;
   origen: string | null;
+  /** Columnas de rellamada de la hoja, si las trae: fecha ISO y hora como se escribió. */
+  fechaRellamada?: string | null;
+  horaRellamada?: string | null;
 };
 
 export type ResponsableDeCola = {
@@ -272,8 +277,7 @@ export function diasDesde(dias: number | null): string {
 
 /** «2026-07-02» a «02/07». */
 export function fechaDeCola(fecha: string | null): string {
-  const partes = fecha?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return partes ? `${partes[3]}/${partes[2]}` : fecha ?? "";
+  return fecha ? formatoFecha.fechaCorta(fecha.slice(0, 10)) || fecha : "";
 }
 
 /** Distribución de los casos de la cola por cuántos teléfonos tiene el caso. */
@@ -333,12 +337,12 @@ export function fraseDelReparto(reparto: { porLlamarAsignados: number; repartido
  * Con la cola filtrada por un responsable es su lista de rellamadas; la app no
  * reparte casos (se asignan en la hoja), así que esto es lo que se le manda.
  */
-export function mensajeDeLaCola(titulo: string, casos: readonly CasoDeCola[], corte = ""): string {
+export function mensajeDeLaCola(titulo: string, casos: readonly CasoDeCola[], corte = "", conBaja: NotaDeBaja = () => "", notaDe: (codigo: string) => string = () => ""): string {
   const alCorte = corte ? ` al ${corte}` : "";
   const cuantos = `${formatoConteo(casos.length)} ${casos.length === 1 ? "caso" : "casos"}`;
   const lineas = casos.map((caso) => {
     const intentos = caso.intentos == null ? "" : `${formatoConteo(caso.intentos)} ${caso.intentos === 1 ? "intento" : "intentos"}`;
-    const detalle = [intentos, caso.status, fechaDeCola(caso.fecha)].filter(Boolean).join(", ");
+    const detalle = [intentos, caso.status, fechaDeCola(caso.fecha), notaDe(caso.codigo), notaEnLinea(conBaja(caso.codigo))].filter(Boolean).join(", ");
     const quien = caso.sinAsignar ? " (sin asignar)" : "";
     return `- ${caso.codigo}${quien}${detalle ? `: ${detalle}` : ""}`;
   });

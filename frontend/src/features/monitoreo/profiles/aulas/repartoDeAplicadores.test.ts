@@ -40,7 +40,7 @@ describe("repartoDeAplicadores", () => {
     }))!;
     expect(r.dias).toHaveLength(1);
     expect(r.dias[0].fecha).toBe("2026-09-11");
-    expect(r.dias[0].etiqueta).toBe("Viernes 11/09");
+    expect(r.dias[0].etiqueta).toBe("Viernes 11 set");
     // El orden del motor se conserva; cada entrada suma las marcas B36 con
     // sus valores por defecto (greedy, sin aviso) y las horas del protocolo
     // B71 vacías cuando el motor no las mandó.
@@ -197,7 +197,7 @@ describe("mapaDeFijaciones (B36)", () => {
 describe("textoDelDespliegue — el despliegue del día listo para el chat", () => {
   it("una línea por cita en orden de hora, con lugar cuando se conoce, y lo descubierto declarado", () => {
     const dia = {
-      fecha: "2026-09-07", etiqueta: "Lunes 07/09",
+      fecha: "2026-09-07", etiqueta: "Lunes 7 set",
       asignaciones: [
         // B70/B71: ventanas de 30 y horas del protocolo dichas por el motor.
         { codigo: "CH 7", aplicador: "Aguilar Cuya, Renzo", inicio: "11:30", fin: "12:00", recojo: "11:00", salida: "11:15", fijada: false, advertencia: "" as const },
@@ -209,7 +209,7 @@ describe("textoDelDespliegue — el despliegue del día listo para el chat", () 
       // Jerga fuera (dictado 2026-09-03): «A×1» pasó a palabras del lector.
       // Dictado 2026-09-04: sin em dashes, y el nombre escrito como se
       // escribe un nombre: el aviso se pega en el chat del equipo.
-      "Despliegue Lunes 07/09, 1 aplicación en A",
+      "Despliegue Lunes 7 set, 1 aplicación en A",
       "Materiales se recogen 30 min antes; salida al aula 15 min antes de la hora pactada.",
       "• 11:30 a 12:00 CH 7 en A703: Aguilar Cuya, Renzo (recojo 11:00)",
       "• 19:45 a 20:15 CH 9: Nolasco Rivera, Diego (recojo 19:15)",
@@ -218,8 +218,8 @@ describe("textoDelDespliegue — el despliegue del día listo para el chat", () 
   });
 
   it("sin descubiertos no hay cola fantasma", () => {
-    const dia = { fecha: "2026-09-07", etiqueta: "Lunes 07/09", asignaciones: [], noCubiertos: [], porConfirmar: [] };
-    expect(textoDelDespliegue(dia)).toBe("Despliegue Lunes 07/09");
+    const dia = { fecha: "2026-09-07", etiqueta: "Lunes 7 set", asignaciones: [], noCubiertos: [], porConfirmar: [] };
+    expect(textoDelDespliegue(dia)).toBe("Despliegue Lunes 7 set");
   });
 });
 
@@ -318,8 +318,8 @@ describe("B75 — el rango de despliegue cruza la frontera", () => {
       rango: { desde: "2026-09-07", hasta: "2026-09-13" },
     }))!;
     expect(r.fueraDeRango).toEqual([
-      { fecha: "2026-09-18", etiqueta: "Viernes 18/09", codigos: ["CH 3"], porConfirmar: [] },
-      { fecha: "2026-09-19", etiqueta: "Sábado 19/09", codigos: [], porConfirmar: ["CH 4"] },
+      { fecha: "2026-09-18", etiqueta: "Viernes 18 set", codigos: ["CH 3"], porConfirmar: [] },
+      { fecha: "2026-09-19", etiqueta: "Sábado 19 set", codigos: [], porConfirmar: ["CH 4"] },
     ]);
     expect(r.rango).toEqual({ desde: "2026-09-07", hasta: "2026-09-13" });
   });
@@ -374,13 +374,13 @@ describe("la concentración por día cruza la frontera", () => {
     // «Él aplica dos veces este día, en estos horarios; y este otro día, uno».
     // Las dos del 11 caen en UN solo día aunque las separe la cita de Berta.
     expect(agenda.get("Ana Prueba")).toEqual([
-      { fecha: "2026-09-11", etiqueta: "Viernes 11/09", horas: ["10:00", "15:00"],
+      { fecha: "2026-09-11", etiqueta: "Viernes 11 set", horas: ["10:00", "15:00"],
         oficina: "", sale: "", termina: "15:20" },
-      { fecha: "2026-09-14", etiqueta: "Lunes 14/09", horas: ["09:00"],
+      { fecha: "2026-09-14", etiqueta: "Lunes 14 set", horas: ["09:00"],
         oficina: "", sale: "", termina: "09:20" },
     ]);
     expect(agenda.get("Berta Ficticia")).toEqual([
-      { fecha: "2026-09-11", etiqueta: "Viernes 11/09", horas: ["11:00"],
+      { fecha: "2026-09-11", etiqueta: "Viernes 11 set", horas: ["11:00"],
         oficina: "", sale: "", termina: "11:20" },
     ]);
     // Quien no tiene carga no tiene agenda inventada: el rail lo lee como 0 días.
@@ -397,7 +397,7 @@ describe("la concentración por día cruza la frontera", () => {
       equidad: [{ aplicador: "Ana Prueba", asignadas: 1 }],
     }))!;
     expect(agendaDelAplicador(r).get("Ana Prueba")).toEqual([
-      { fecha: "2026-09-11", etiqueta: "Viernes 11/09", horas: [],
+      { fecha: "2026-09-11", etiqueta: "Viernes 11 set", horas: [],
         oficina: "", sale: "", termina: "" },
     ]);
   });

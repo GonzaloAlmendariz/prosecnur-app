@@ -15,14 +15,18 @@ function n(valor: number | null | undefined) {
 export function tablaTelefonicaDelCliente(modelo: CuotasFaltante | null): TablaDelCliente | null {
   if (!modelo || !modelo.filas.length) return null;
   const segmento = rotuloDelSegmento(modelo.segmento ?? "") || "Categoría";
+  // Sin metas, el PDF cambia el avance por la parte de cada categoría en las efectivas.
+  const efectivas = modelo.total.efectivasDeMetas;
+  const parte = (valor: number | null) => pctConEspacio(valor != null && efectivas > 0 ? (valor / efectivas) * 100 : null);
   return {
-    cabecera: [segmento, "Meta", "Efectivas", "Faltan", "Avance"],
-    numericas: [false, true, true, true, true],
+    cabecera: [segmento, "Meta", "Efectivas", "Faltan", "Avance", "Participación en el total"],
+    numericas: [false, true, true, true, true, true],
+    segunMetas: [undefined, "con-metas", undefined, "con-metas", "con-metas", "sin-metas"],
     filas: modelo.filas.map((fila) => ({
       clave: fila.clave,
-      celdas: [fila.nombre, n(fila.meta), <b key="e">{n(fila.efectivas)}</b>, n(fila.faltan), pctConEspacio(fila.pct)],
+      celdas: [fila.nombre, n(fila.meta), <b key="e">{n(fila.efectivas)}</b>, n(fila.faltan), pctConEspacio(fila.pct), parte(fila.efectivas)],
     })),
-    total: ["Total", n(modelo.total.meta), n(modelo.total.efectivasDeMetas), n(modelo.total.faltan), pctConEspacio(modelo.total.pct)],
+    total: ["Total", n(modelo.total.meta), n(modelo.total.efectivasDeMetas), n(modelo.total.faltan), pctConEspacio(modelo.total.pct), parte(efectivas)],
   };
 }
 

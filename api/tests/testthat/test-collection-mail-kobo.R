@@ -211,7 +211,7 @@ test_that("quién respondió en Kobo: cruza el campo t, etiqueta en Mailchimp y 
     .mc_http = function(method, url, key, body = NULL) {
       if (.mc_fx_es_activos(url)) return(.mc_fx_activos(c("ana@ejemplo.org", "carlos@ejemplo.org", "luz@ejemplo.org")))
       calls[[length(calls) + 1L]] <<- list(method = method, url = url, body = body)
-      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 77L, name = "Respondió")))))
+      if (grepl("/segments\\?", url)) return(list(status = 200L, body = list(segments = list(list(id = 77L, name = "Respondió / Recordatorio")))))
       if (grepl("/segments/77$", url)) return(list(status = 200L, body = list(total_added = length(body$members_to_add), errors = list())))
       stop("llamada inesperada: ", url)
     }

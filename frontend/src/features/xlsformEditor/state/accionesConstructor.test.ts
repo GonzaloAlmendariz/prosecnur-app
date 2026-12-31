@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 import { parseBuilderStructure } from "../parsing/buildIndex";
 import { rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";
-import { alternarRepeticion, codigoNuevo, duplicarFila, indiceAlFinal, indiceInsercion, insertarEn, planMoverASeccion, referenciasRotasAlEliminar, seccionesDestino } from "./accionesConstructor";
+import { alternarRepeticion, codigoNuevo, duplicarFila, filaTrasEliminar, indiceAlFinal, indiceInsercion, insertarEn, planMoverASeccion, referenciasRotasAlEliminar, seccionesDestino } from "./accionesConstructor";
 import { applyRowMove } from "../outline/outlineUtils";
 
 function libro(): XlsformEditorWorkbook {
@@ -224,5 +224,23 @@ describe("piezas nuevas al final y su código (D10, capacitación 2026-12-03)", 
     // Una sección ya existe: la siguiente es seccion_2 (antes, filas + 1 daba seccion_7).
     expect(codigoNuevo(wb, parseBuilderStructure(wb.survey), "begin_group")).toBe("seccion_2");
     expect(codigoNuevo(wb, parseBuilderStructure(wb.survey), "begin_repeat")).toBe("repeticion_1");
+  });
+});
+
+describe("filaTrasEliminar", () => {
+  const s = parseBuilderStructure(libro().survey);
+  test("queda abierta la pieza siguiente, en la fila que ocupa después", () => {
+    expect(filaTrasEliminar(s, 0)).toBe(0); // la sección sube una fila
+    expect(filaTrasEliminar(s, 2)).toBe(2); // pregunta_8
+    expect(filaTrasEliminar(s, 1)).toBe(1); // sin la sección entera, q3
+  });
+  test("la última deja abierta la anterior", () => {
+    expect(filaTrasEliminar(s, 3)).toBe(2);
+    expect(filaTrasEliminar(s, 5)).toBe(1);
+  });
+  test("la única de una sección deja abierta la sección, y la única del cuestionario, ninguna", () => {
+    const hoja = (rows: string[][]) => parseBuilderStructure({ name: "survey", columns: ["type", "name", "label"], rows });
+    expect(filaTrasEliminar(hoja([["begin_group", "sec", "S"], ["text", "q1", "Uno"], ["end_group", "", ""]]), 1)).toBe(0);
+    expect(filaTrasEliminar(hoja([["text", "q1", "Uno"]]), 0)).toBeNull();
   });
 });

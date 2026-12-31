@@ -23,15 +23,20 @@
   tau = "tasa de asistencia", promedio_conglomerado = "tamaño medio del conglomerado"
 )
 
+# Los que la pantalla escribe como porcentaje aunque se guarden como proporción:
+# el aviso habla en la unidad que la persona ve en el campo.
+.CM_PARAMETROS_EN_PORCENTAJE <- c("p", "e", "tasa_respuesta", "oversample_pct", "tasa_contacto",
+                                  "tasa_elegibilidad", "cobertura_objetivo", "tau")
+
 .cm_aviso_parametro_texto <- function(param, recibido, usado) {
   rotulo <- .CM_PARAMETROS_ROTULO[[param]] %||% param
+  cifra <- function(x) if (param %in% .CM_PARAMETROS_EN_PORCENTAJE) paste(format(x * 100), "%") else format(x)
   pista <- if (identical(param, "e") && is.numeric(recibido) && recibido >= 1 && recibido <= 50) {
-    sprintf(" Si quisiste decir %s %%, escribe %s.", format(recibido), format(recibido / 100))
+    sprintf(" Si el margen era de %s puntos, escribe %s.", format(recibido), format(recibido))
   } else if (identical(param, "p") && is.numeric(recibido) && recibido %in% c(0, 1)) {
-    " Con p = 0 o p = 1 la varianza es cero y n sale 0; sin estimación previa, 0.5 es lo conservador."
+    " Con 0 % o 100 % la varianza es cero y n sale 0. Sin estimación previa, 50 % es lo conservador."
   } else ""
-  sprintf("Valor fuera de rango en %s: llegó %s y se usó %s.%s",
-          rotulo, format(recibido), format(usado), pista)
+  sprintf("Valor fuera de rango en %s: llegó %s y se usó %s.%s", rotulo, cifra(recibido), cifra(usado), pista)
 }
 
 # `crudo`: los parámetros tal como llegaron. `norm`: ya normalizados.

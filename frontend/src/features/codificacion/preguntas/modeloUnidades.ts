@@ -6,6 +6,7 @@
 // una. Sin React y sin red: lo que decide qué fila se ve, qué cuenta cada filtro y qué pasa al soltar una
 // pregunta sobre otra vive en este archivo y se prueba en `modeloUnidades.test.ts`.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { arquetipoOf, type Arquetipo, type PreguntaAbierta } from "../../../api/codificacion";
 import type { TipoDePregunta } from "../../../components/procesamiento/FichaPregunta";
 import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
@@ -289,14 +290,14 @@ export function contarFiltros(unidades: readonly Unidad[]): ConteosDeFiltro {
 }
 
 export function unidadCoincide(u: Unidad, consulta: string): boolean {
-  const q = consulta.trim().toLowerCase();
+  const q = paraBuscar(consulta);
   if (!q) return true;
-  if (u.columnaTexto.toLowerCase().includes(q)) return true;
+  if (paraBuscar(u.columnaTexto).includes(q)) return true;
   return preguntasDeUnidad(u).some(
     (p) =>
-      p.parent.toLowerCase().includes(q) ||
-      p.parent_label.toLowerCase().includes(q) ||
-      textoPlano(p.section_label).toLowerCase().includes(q),
+      paraBuscar(p.parent).includes(q) ||
+      paraBuscar(p.parent_label).includes(q) ||
+      paraBuscar(textoPlano(p.section_label)).includes(q),
   );
 }
 

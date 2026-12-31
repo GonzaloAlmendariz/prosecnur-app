@@ -13,7 +13,7 @@ export const ROTULO_DE_DATO: Readonly<Record<string, string>> = {
   origen: "Origen",
   telefono: "Teléfono",
   responsable: "Responsable",
-  estado: "Status",
+  estado: "Estado",
   intento: "Intentos",
   fecha: "Fecha",
   observacion: "Observación",

@@ -193,7 +193,7 @@ export function SavBundleImportPanel({ bases, disabled = false, onImported }: Pr
         setReviewDialogOpen(true);
       }
       if (!result.inspection_fingerprint) {
-        setError("La inspección no devolvió su sello de integridad. Reinspecciona cuando el backend esté actualizado.");
+        setError("La inspección no devolvió su sello de integridad. Reinspecciona cuando el motor esté actualizado.");
       } else if (!result.ok) {
         setError("La inspección mantiene bloqueos. Revisa la asignación, la política y la revisión publicada de cada archivo.");
       }

@@ -187,7 +187,8 @@
     # `k$validas` sale de `.monitoreo_territorial_efectivas`, la misma funcion
     # que `advance$validas` de Avance, asi que Home y Avance dicen la misma
     # cifra. Las en observacion siguen en la tarjeta como marca («N por revisar»).
-    valid <- monitoreo_territorial_efectivas_de_kpis(k)
+    # Con envío por cuotas cuentan las que cierran una celda (`k$cuentan`), como en la barra de Monitoreo.
+    valid <- if (is.null(k$cuentan)) monitoreo_territorial_efectivas_de_kpis(k) else as.integer(.diseno_num(k$cuentan, 0))
     target <- as.integer(.diseno_num(k$meta, 0))
     # El porcentaje se deriva del MISMO par que la tarjeta escribe (efectivas
     # sobre meta): `k$avance_pct` puede venir de otro numerador y la tarjeta
@@ -206,7 +207,7 @@
     # Los casos en revision cuentan para el avance Y siguen pidiendo revision:
     # son dos lecturas distintas del mismo caso, no una contradiccion.
     alerts <- as.integer(.diseno_num(k$revision, 0))
-    valid_label <- "efectivas"
+    valid_label <- if (is.null(k$cuentan)) "efectivas" else "cuentan para la meta"
     # Territorial ya mide validas sobre meta; se nombra igual que las demas
     # familias para que "avance" signifique lo mismo en toda la app.
     if (target > 0L) avance_label <- "avance de meta"
@@ -744,7 +745,7 @@
 # placeholder genérico. Solo si tampoco hay archivo cae al sentinel.
 .overview_project_name <- function(protocol, project_path) {
   title <- trimws(.diseno_scalar(protocol$title, ""))
-  if (nzchar(title) && !title %in% c("Estudio sin título", "Proyecto sin titulo")) return(title)
+  if (nzchar(title) && !title %in% c("Estudio sin título", "Proyecto sin título", "Proyecto sin titulo")) return(title)
   path <- .diseno_scalar(project_path, "")
   if (!nzchar(path)) path <- .diseno_scalar(protocol$project_file, "")
   path <- gsub("\\\\", "/", path)
@@ -781,6 +782,8 @@
       client = .diseno_scalar(protocol$client, ""),
       code = .diseno_scalar(protocol$code, ""),   # ADR 0122: código del estudio, del Planner
       project_file = .diseno_scalar(protocol$project_file, ""),
+      # El Inicio recuerda sus cifras por estudio, no por nombre de archivo.
+      study_id = .proyecto_id_de_sesion(s),
       has_project = isTRUE(has_project),
       processing_mode = .diseno_scalar(protocol$processing_mode, "multibase"),
       saved_at = .diseno_scalar(s$project_last_saved_at, "")

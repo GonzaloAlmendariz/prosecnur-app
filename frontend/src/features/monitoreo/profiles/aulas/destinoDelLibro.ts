@@ -6,6 +6,8 @@
 // publicar lo trae en el body; estas funciones deciden QUÉ enlace viaja en cada
 // acción. Son puras porque esa decisión ES el contrato del campo —el escrito
 // manda, el recordado respalda—, no un detalle de presentación del panel.
+import * as formatoFecha from "../../../../lib/formatoFecha";
+
 
 /** El bloque `libro_sheets` de la config de aulas, tal como viaja del backend. */
 export type LibroSheetsRecordado = {
@@ -32,17 +34,7 @@ export function enlaceRecordado(libro: LibroSheetsRecordado): string {
  * no los dígitos.
  */
 function fechaCorta(fecha: string | null | undefined) {
-  const valor = String(fecha ?? "").trim();
-  if (!valor) return "";
-  const parsed = new Date(valor);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleString("es-PE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatoFecha.fechaYHora(fecha);
 }
 
 /**

@@ -23,7 +23,7 @@
   list(.monitoreo_aviso_fila(
     "Media", "status_vacio_barrido",
     sprintf(
-      "%d %s del barrido sin Status: se %s como «No barrido» y quedan fuera de la cola de insistencia. Completa el Status en la hoja.",
+      "%d %s del barrido sin Status: se %s como «No barrido» y quedan fuera de la cola de insistencia. Completa el Estado en la hoja.",
       vacias, if (vacias == 1L) "fila" else "filas", if (vacias == 1L) "cuenta" else "cuentan"
     )
   ))

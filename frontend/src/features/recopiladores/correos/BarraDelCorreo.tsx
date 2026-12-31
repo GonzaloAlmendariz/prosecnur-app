@@ -22,11 +22,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MailPlatform, MailSend } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
-import { Check, ImageOff, Loader2, Monitor, Moon, MoreHorizontal, PencilLine, Redo2, Save, Smartphone, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
+import { ImageOff, Monitor, Moon, MoreHorizontal, Redo2, Save, Smartphone, Undo2, type LucideIcon } from "../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA } from "./dialectos";
 import type { VistaDelCorreo } from "./modeloCorreo";
 import { SelectorDeEnvio } from "./SelectorDeEnvio";
-import { NOTA_DEL_PROYECTO } from "./store";
 import "./correosBarra.css";
 
 const DISPOSITIVOS: { value: VistaDelCorreo; label: string; icono: LucideIcon }[] = [
@@ -62,9 +61,8 @@ type Props = {
   onSiguientePersona: () => void;
   asunto: string;
   onIrAlAsunto: () => void;
-  /** Lo que se dice sin cambios por guardar: «Guardado» o «Plantilla de fábrica». */
-  estadoGuardado: string;
-  guardando: boolean;
+  /** Todavía no se cambió nada de la plantilla con que nace. */
+  deFabrica: boolean;
   porGuardar: boolean;
   puedeGuardar: boolean;
   /** El guardado automático de estos cambios falló: se ofrece "Guardar", que dice la causa. */
@@ -158,12 +156,7 @@ export function BarraDelCorreo(p: Props) {
       </span>
 
       <span className="rec-barra-der">
-        {p.guardando ? (
-          <span className="rec-mail-guardado is-guardando" role="status" title={NOTA_DEL_PROYECTO}>
-            <Loader2 size={13} className="pulso-spin" aria-hidden />
-            Guardando
-          </span>
-        ) : p.porGuardar && p.autoguardadoFallido ? (
+        {p.porGuardar && p.autoguardadoFallido ? (
           <PulsoButton
             variant="primary"
             size="sm"
@@ -175,17 +168,9 @@ export function BarraDelCorreo(p: Props) {
             Guardar
             <span className="pulso-sr-only">: hay cambios sin guardar</span>
           </PulsoButton>
-        ) : p.porGuardar ? (
-          <span className="rec-mail-guardado is-pendiente" role="status" title={NOTA_DEL_PROYECTO}>
-            <PencilLine size={13} aria-hidden />
-            Sin guardar
-          </span>
-        ) : (
-          <span className="rec-mail-guardado" role="status" title={NOTA_DEL_PROYECTO}>
-            <Check size={13} aria-hidden />
-            {p.estadoGuardado}
-          </span>
-        )}
+        ) : p.deFabrica && !p.porGuardar ? (
+          <span className="rec-mail-guardado">Plantilla de fábrica</span>
+        ) : null}
         {p.exportar}
         <Popover.Root open={mas} onOpenChange={setMas}>
           <Popover.Trigger asChild>

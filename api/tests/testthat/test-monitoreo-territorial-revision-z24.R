@@ -3,7 +3,7 @@
 #   B1 no defendibles sin fuera del filtro ni sin edad; B2 brecha del distrito = faltante de su unidad;
 #   B3 sin "provisional" y decisión atada a su par de manzanas; M1 una sola regla en Faltante; M2 fila del reemplazo
 #   sin titular; M3 descartados y reservados publicados; M4 déficit sobre la unión; M5 GPS sin anuladas; M6 cabecera
-#   con aportan y sin_celda; cabecera del envío heredado; UMP por encuestador en Equipo; firma de coordinación.
+#   con efectivas y sin_celda; cabecera del envío heredado; UMP por encuestador en Equipo; firma de coordinación.
 
 .rz_sintetico <- local({
   memo <- NULL
@@ -68,7 +68,7 @@ test_that("M6: la cabecera publica aportan y sin_celda y sus invariantes cuadran
   expect_identical(cab$aportan, 710L)
   expect_identical(cab$sin_celda, 5L)
   expect_identical(cab$meta, cab$aportan + cab$faltan)
-  expect_identical(cab$cuentan_para_la_meta, cab$aportan + cab$excedente + cab$sin_celda)
+  expect_identical(cab$efectivas, cab$cuentan_para_la_meta + cab$excedente + cab$sin_celda)
 })
 
 test_that("BAJA: fuera del filtro por unidad y la unidad del avance general es el distrito", {
@@ -231,7 +231,7 @@ test_that("Punto 2: el envío heredado (sexo por rango de edad) publica su cabec
   expect_identical(cab$sin_celda, 1L)                  # la mujer de 70 años
   expect_identical(cab$origen, "unidades")
   expect_identical(cab$meta, cab$aportan + cab$faltan)
-  expect_identical(cab$cuentan_para_la_meta, cab$aportan + cab$excedente + cab$sin_celda)
+  expect_identical(cab$efectivas, cab$cuentan_para_la_meta + cab$excedente + cab$sin_celda)
   out <- monitoreo_territorial_cabecera_cuotas_publicar(list(cuotas = cu, advance = list(brecha = 0L,
     district_progress = list(list(ubigeo = "150110", brecha = 0L)))))
   expect_identical(out$advance$brecha, 2L)

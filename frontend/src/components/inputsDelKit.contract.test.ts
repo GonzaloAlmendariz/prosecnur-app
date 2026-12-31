@@ -72,23 +72,7 @@ const KIT = new Set([
  * la rama sobre main (2026-10-26) la foto se tomó de nuevo sobre el árbol de
  * hoy: 79 en 53 archivos. Solo baja.
  */
-const SNAPSHOT_CASILLAS: Record<string, number> = {
-  "features/analitica/panes/ComparativosLista.tsx": 2,
-  "features/carga/ArmonizacionFilaEditor.tsx": 1,
-  // L6: las 3 casillas de BasesPanel se fueron con el asistente independiente y su auditoría.
-  // R21: la casilla de marcar se movió con la tabla del mapa a MapaDeCodigosSegmento.
-  "features/carga/segmentos/MapaDeCodigosSegmento.tsx": 1,
-  "features/codificacion/PalabrasPanel.tsx": 1,
-  "features/codificacion/RespuestasCodificador.tsx": 1,
-  "features/monitoreo/profiles/acreditacion/AcreditacionMonitoreoPage.tsx": 3,
-  "features/monitoreo/profiles/aulas/AulasFiltrosDeEfectiva.tsx": 1,
-  "features/monitoreo/profiles/telefonico/TelefonicoMonitoreoPage.tsx": 4,
-  "features/recopiladores/AccessSection.tsx": 1,
-  // Elegir a qué campañas aplicar (L16): selección múltiple, no un booleano.
-  "features/recopiladores/correos/AplicarAHermanas.tsx": 1,
-  "features/recopiladores/correos/ImportarSecciones.tsx": 1,
-  "features/recopiladores/editor/AjustesDelBloque.tsx": 1,
-};
+const SNAPSHOT_CASILLAS: Record<string, number> = {};
 
 const CASILLA = /type=\{?["']checkbox["']\}?/g;
 const INPUT_CRUDO = /<input[\s/>]/g;

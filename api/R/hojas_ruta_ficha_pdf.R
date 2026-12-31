@@ -370,7 +370,7 @@ hojas_ruta_ficha_con_personal <- function(block, personal) {
   out_x <- calle * 0.5
   out_y <- out_x * aspecto
   for (t0 in c(0, 0.25, 0.5, 0.75)) {
-    tramo <- .hfp_perimetro(seq(t0 + 0.05, t0 + 0.2, length.out = 20), sel$esquina, horario,
+    tramo <- .hfp_perimetro(seq(t0 + 0.065, t0 + 0.185, length.out = 20), sel$esquina, horario,
                             x0 - out_x, y0 + out_y, sx + 2 * out_x, sy + 2 * out_y)
     grid::grid.lines(x = tramo[, 1], y = tramo[, 2],
                      arrow = grid::arrow(angle = 24, length = grid::unit(6, "pt"), type = "closed"),
@@ -414,9 +414,8 @@ hojas_ruta_ficha_con_personal <- function(block, personal) {
 
 # Tabla de la sección A: rótulo en celda sombreada, valor en blanco; un valor vacío deja la celda para
 # escribir a mano. Cierra con la línea del transporte a lo ancho. Devuelve la y inferior.
-.hfp_datos_generales <- function(d, x, y, w, tk, pesos) {
+.hfp_datos_generales <- function(d, x, y, w, tk, pesos, transporte_h = 0.078) {
   fila_h <- 0.030
-  transporte_h <- 0.046
   rot_w <- 0.20 * w
   val_w <- w / 2 - rot_w
   pares <- .hfp_datos_pares(d)
@@ -499,7 +498,9 @@ hojas_ruta_ficha_con_personal <- function(block, personal) {
   .hfp_seccion("A", "Datos generales", L, y, W, tk)
   d <- modelo$datos
   y <- y - 0.016
-  y <- .hfp_datos_generales(d, L, y, W, tk, pesos)
+  # El rótulo del transporte y dos renglones para escribir a mano; con el aviso del reemplazo y el del censo, uno.
+  apretada <- isTRUE(enc$es_reemplazo) && nzchar(modelo$procedimiento$aviso %||% "")
+  y <- .hfp_datos_generales(d, L, y, W, tk, pesos, transporte_h = if (apretada) 0.056 else 0.078)
 
   # --- B. Cuota de esta hoja --------------------------------------------------
   y <- y - 0.026

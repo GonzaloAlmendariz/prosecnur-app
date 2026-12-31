@@ -14,9 +14,8 @@
     "allowImportingTsExtensions": true,
     "useDefineForClassFields": true,
     "forceConsistentCasingInFileNames": true,
-    "baseUrl": ".",
     "paths": {
-      "lucide-react": ["src/vendor/lucide-react.ts"]
+      "lucide-react": ["./src/vendor/lucide-react.ts"]
     }
   },
   "include": ["src"]

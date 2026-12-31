@@ -17,12 +17,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiEstadoDeLaRuta, type EstadoDeLaRuta } from "../../../../api/mailchimpRuta";
 import type { MailPlatform } from "../../../../api/materialMail";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { formatoConteo } from "../../../../lib/formatoNumero";
 import { LoadingBlock } from "../../../../components/States";
-import { AlertTriangle, CheckCircle2, Circle, Clock, Mail, RotateCw } from "../../../../vendor/lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, Clock, Mail, RotateCw } from "../../../../vendor/lucide-react";
 import { NOMBRE_DE_PLATAFORMA } from "../dialectos";
-import { avance, pasoAbierto, pasosDeLaRuta, type EstadoDePaso, type IdDePaso, type Paso } from "./modeloRuta";
+import { avance, campanaEnviada, pasoAbierto, pasosDeLaRuta, type EstadoDePaso, type IdDePaso, type Paso } from "./modeloRuta";
 import { PasoAudiencia } from "./PasoAudiencia";
 import { PasoCarga } from "./PasoCarga";
 import { PasoConexion } from "./PasoConexion";
@@ -54,7 +56,7 @@ const ICONO: Readonly<Record<EstadoDePaso, typeof CheckCircle2>> = {
 const ROTULO_ESTADO: Readonly<Record<EstadoDePaso, string>> = {
   hecho: "Hecho",
   falta: "Falta",
-  aviso: "Revisar",
+  aviso: "Pendiente",
   espera: "Espera",
 };
 
@@ -83,7 +85,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
       const e = await apiEstadoDeLaRuta(campaignId, control.signal);
       if (!control.signal.aborted) { setEstado(e); setError(""); }
     } catch (e) {
-      if (!control.signal.aborted) setError(e instanceof Error && e.message ? e.message : "No se pudo leer la campaña.");
+      if (!control.signal.aborted) setError(mensajeDeError(e, "No se pudo leer la campaña."));
     } finally {
       if (!control.signal.aborted) setLeyendo(false);
     }
@@ -126,7 +128,8 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
   }
 
   const pasos = pasosDeLaRuta(estado);
-  const abierto = pasoAbierto(pasos, foco);
+  const enviada = campanaEnviada(estado);
+  const abierto = pasoAbierto(pasos, foco, enviada);
   const paso = pasos.find((p) => p.id === abierto) as Paso;
   const { hechos, total } = avance(pasos);
   const indice = pasos.findIndex((p) => p.id === abierto);
@@ -137,9 +140,9 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
     <div className="rec-ruta" data-qa-geometry-group="material-campo/correo/entrega/mailchimp" data-qa-geometry-contract="intrinsic">
       <nav className="rec-ruta-pasos" aria-label="Pasos del envío por Mailchimp">
         <div className="rec-ruta-avance">
-          <span>{hechos} de {total} pasos hechos</span>
-          <span className="rec-ruta-barra" role="progressbar" aria-label="Pasos hechos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos}>
-            <span className="rec-ruta-barra-relleno" style={{ transform: `scaleX(${hechos / total})` }} />
+          <span>{enviada ? `Campaña enviada: ${fraccion(estado.envios.length, estado.envios.length)} envíos` : `${fraccion(hechos, total)} pasos hechos`}</span>
+          <span className="rec-ruta-barra" role="progressbar" aria-label="Pasos hechos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={enviada ? total : hechos}>
+            <span className="rec-ruta-barra-relleno" style={{ transform: `scaleX(${enviada ? 1 : hechos / total})` }} />
           </span>
         </div>
         {/* ADR 0161: los pasos se agrupan por dónde se resuelven. La cuenta es del estudio y vale para todas las
@@ -147,9 +150,15 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
         {GRUPOS_DE_PASOS.map((g) => {
           const delGrupo = pasos.filter((p) => g.ids.includes(p.id));
           if (!delGrupo.length) return null;
+          const listos = delGrupo.every((p) => p.estado === "hecho");
+          const conElAbierto = delGrupo.some((p) => p.id === abierto);
+          // Un grupo terminado se contrae a su título: la lista queda en lo que falta. "Salida" nunca se contrae.
           return (
-            <section key={g.id} className="rec-ruta-grupo" aria-labelledby={`rec-ruta-grupo-${g.id}`}>
-              <h4 id={`rec-ruta-grupo-${g.id}`} className="rec-ruta-grupo-titulo">{g.titulo}<small>{g.nota}</small></h4>
+            <details key={`${g.id}/${listos}`} className="rec-ruta-grupo" open={!listos || conElAbierto || g.id === "salida"}>
+              <summary className="rec-ruta-grupo-titulo">
+                <span>{g.titulo}<small>{listos ? `${fraccion(delGrupo.length, delGrupo.length)} pasos hechos` : g.nota}</small></span>
+                <ChevronDown size={16} aria-hidden />
+              </summary>
               <ol>
                 {delGrupo.map((p) => {
                   const i = pasos.indexOf(p);
@@ -173,7 +182,7 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
                   );
                 })}
               </ol>
-            </section>
+            </details>
           );
         })}
       </nav>
@@ -202,6 +211,8 @@ export function EnvioPorMailchimp({ campaignId, plataforma, irA, onListo }: Prop
     </div>
   );
 }
+
+const fraccion = (n: number, de: number) => `${formatoConteo(n)} de ${formatoConteo(de)}`;
 
 function Detalle({ id, estado, irA, onCambio }: { id: IdDePaso; estado: EstadoDeLaRuta; irA: IrA; onCambio: () => void }) {
   switch (id) {

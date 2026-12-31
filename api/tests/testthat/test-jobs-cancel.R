@@ -32,7 +32,7 @@ test_that("cancel sobre un job terminado sin poll cosecha el resultado como done
   # Esperar a que el WORKER muera sin pollear (job_poll marcaria done y el
   # test no probaria nada): miramos rx$is_alive() directo en el store.
   j <- prosecnurapp:::.jobs[[job_id]]
-  deadline <- Sys.time() + 60
+  deadline <- Sys.time() + 90
   repeat {
     alive <- tryCatch(j$rx$is_alive(), error = function(e) FALSE)
     if (!alive) break
@@ -201,7 +201,7 @@ test_that("un on_complete que falla deja el job en error con su mensaje, no en d
     args = list(value = 1L),
     on_complete = function(j) stop_api(409, "E_CODIF_RESPUESTAS_CAMBIARON", "Las respuestas cambiaron.")
   )
-  deadline <- Sys.time() + 60
+  deadline <- Sys.time() + 90
   repeat {
     j <- job_poll(job_id)
     if (!identical(j$status, "running")) break

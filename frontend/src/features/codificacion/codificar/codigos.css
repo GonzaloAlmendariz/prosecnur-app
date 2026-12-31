@@ -8,6 +8,40 @@
   container: pulso-cc-codigos / inline-size;
 }
 
+/* "Sugerir códigos" y "Palabras" no caben junto al título cuando la columna baja de unos 425 px: quedaban cortados y
+   tapaban el título. Primero cede la tesela, luego los botones pasan a su propio renglón y, en la columna de 1024 px,
+   "Palabras" queda en su ícono. Se mide la columna, no la ventana. */
+@container pulso-cc-codigos (max-width: 26.5rem) {
+  .pulso-panel-de-mesa--codigos > .pulso-panel-header:has(.pulso-panel-actions) .pulso-panel-de-mesa-tesela {
+    display: none;
+  }
+}
+
+@container pulso-cc-codigos (max-width: 24rem) {
+  .pulso-panel-de-mesa--codigos > .pulso-panel-header:has(.pulso-panel-actions) {
+    flex-wrap: wrap;
+    row-gap: var(--pulso-space-2);
+    padding-block: var(--pulso-space-2);
+  }
+
+  .pulso-panel-de-mesa--codigos > .pulso-panel-header > .pulso-panel-actions {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    margin-inline-start: 0;
+  }
+}
+
+@container pulso-cc-codigos (max-width: 18rem) {
+  .pulso-cc-palabras-rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .pulso-cc-codigos-cuerpo {
   display: flex;
   flex: 0 0 auto;

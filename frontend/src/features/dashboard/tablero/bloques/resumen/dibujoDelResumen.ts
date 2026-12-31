@@ -7,7 +7,7 @@
  * pasa a mapa de calor (varias preguntas) o a cruce (una), sin `brecha` en su consulta y con el indicador elegido. En
  * el editor, el subtítulo dice por qué cambió.
  *
- * Panorama de públicos y Fortalezas y alertas, de 2 a 12 preguntas (en cada público, con varios): con otro número dicen
+ * Panorama de públicos y Puntajes extremos, de 2 a 12 preguntas (en cada público, con varios): con otro número dicen
  * la causa en su marco. Total y línea por nivel, de 1 a 3 series y de 2 a 12 niveles; Cobertura, hasta 12 bases.
  *
  * Sin store: lo comparten la app y el visor publicado.

@@ -26,7 +26,7 @@ function render(props: Partial<Parameters<typeof FichaPruebaControl>[0]> = {}) {
 describe("la ficha de prueba en pantalla", () => {
   it("tiene su campo, su rótulo y su botón", () => {
     const markup = render();
-    expect(markup).toContain("Ficha de prueba");
+    expect(markup).toContain("Código");
     expect(markup).toContain('placeholder="PRUEBA_2026"');
     expect(markup).toContain('aria-label="Código de la ficha de prueba"');
     expect(markup).toContain("Generar");

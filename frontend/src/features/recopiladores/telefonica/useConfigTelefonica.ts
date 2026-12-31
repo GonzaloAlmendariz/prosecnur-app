@@ -10,9 +10,10 @@ import {
   type CambioTelefonico,
   type ConfigTelefonica,
 } from "../../../api/materialTelefonica";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function useConfigTelefonica(campaignId: string) {

@@ -16,7 +16,7 @@
   if (!nzchar(trimws(body_raw))) return(list())
   tryCatch(
     jsonlite::fromJSON(body_raw, simplifyVector = FALSE),
-    error = function(e) stop_api(400, "E_PLAN_JSON", "Body JSON invalido.")
+    error = function(e) stop_api(400, "E_PLAN_JSON", "Body JSON inválido.")
   )
 }
 
@@ -250,7 +250,7 @@
     readxl::read_excel(path, sheet = sheet, col_names = FALSE, col_types = "text", .name_repair = "minimal"),
     error = function(e) NULL
   )
-  if (is.null(raw) || !nrow(raw)) return(list(tasks = list(), phases = list(), warnings = list(sprintf("Hoja '%s' vacia o no legible.", sheet))))
+  if (is.null(raw) || !nrow(raw)) return(list(tasks = list(), phases = list(), warnings = list(sprintf("Hoja '%s' vacía o no legible.", sheet))))
   mat <- as.matrix(as.data.frame(raw, stringsAsFactors = FALSE, check.names = FALSE))
   mat[is.na(mat)] <- ""
   mat <- apply(mat, c(1, 2), .plan_text, max_chars = 1000L)
@@ -700,7 +700,7 @@ mount_plan_trabajo <- function(pr) {
       sid <- session_header(req)
       body <- .plan_parse_body(req)
       file_id <- .plan_scalar(body$file_id %||% body$fileId, "")
-      if (!nzchar(file_id)) stop_api(400, "E_PLAN_FILE_ID", "Falta file_id del cronograma.")
+      if (!nzchar(file_id)) stop_api(400, "E_PLAN_FILE_ID", "Elige el archivo del cronograma.")
       meta <- get_file(sid, file_id)
       ext <- tolower(.plan_scalar(meta$ext %||% tools::file_ext(meta$path), ""))
       if (!(ext %in% c("xlsx", "xls"))) {

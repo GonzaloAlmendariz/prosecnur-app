@@ -7,7 +7,7 @@
   if (!nzchar(body_raw)) return(list())
   tryCatch(
     jsonlite::fromJSON(body_raw, simplifyVector = FALSE),
-    error = function(e) stop_api(400, "E_BAD_JSON", "Body JSON invalido.")
+    error = function(e) stop_api(400, "E_BAD_JSON", "Body JSON inválido.")
   )
 }
 
@@ -473,12 +473,12 @@
     message <- switch(
       status,
       source_not_applied = sprintf("%s no tiene formulario aplicado.", label),
-      source_applied_not_synced = sprintf("%s tiene un formulario aplicado, pero todavia no hay respuestas sincronizadas localmente. Usa Actualizar %s para traer las respuestas de esa fuente.", label, label),
+      source_applied_not_synced = sprintf("%s tiene un formulario aplicado, pero todavía no hay respuestas sincronizadas localmente. Usa Actualizar %s para traer las respuestas de esa fuente.", label, label),
       source_synced_with_rows = sprintf("%s tiene %s respuestas locales sincronizadas.", label, format(local_rows, big.mark = ",", scientific = FALSE)),
-      source_synced_zero_rows = sprintf("%s fue sincronizado y Kobo devolvio 0 respuestas para la fuente aplicada.", label),
+      source_synced_zero_rows = sprintf("%s fue sincronizado y Kobo devolvió 0 respuestas para la fuente aplicada.", label),
       dashboard_stale = sprintf("%s tiene datos locales, pero el tablero no coincide con la fuente aplicada. Actualiza %s para reconstruir el corte.", label, label),
-      source_snapshot_mismatch = sprintf("%s tiene una desalineacion entre fuente aplicada, source_id y snapshot local.", label),
-      sync_error = sprintf("La ultima sincronizacion de %s termino con error; se conserva la fuente aplicada.", label),
+      source_snapshot_mismatch = sprintf("%s tiene una desalineación entre fuente aplicada, source_id y corte guardado.", label),
+      sync_error = sprintf("La última sincronización de %s terminó con error; se conserva la fuente aplicada.", label),
       sprintf("%s seleccionado.", label)
     )
     out <- list(
@@ -659,7 +659,7 @@
 
 .monitoreo_kobo_asset_detail <- function(asset_uid, token, base_url) {
   uid <- trimws(as.character(asset_uid %||% "")[1])
-  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Falta asset_uid de Kobo.")
+  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Elige un formulario de KoboToolbox.")
   url <- sprintf(
     "%s/api/v2/assets/%s/?format=json",
     .kobo_api_trim_base_url(base_url),
@@ -670,7 +670,7 @@
 
 .monitoreo_kobo_deployment_detail <- function(asset_uid, token, base_url) {
   uid <- trimws(as.character(asset_uid %||% "")[1])
-  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Falta asset_uid de Kobo.")
+  if (!nzchar(uid)) stop_api(400, "E_KOBO_ASSET", "Elige un formulario de KoboToolbox.")
   url <- sprintf(
     "%s/api/v2/assets/%s/deployment/?format=json",
     .kobo_api_trim_base_url(base_url),
@@ -1255,6 +1255,8 @@
     # revisar antes de creerle a las cifras— pero NO es un error: el sync
     # terminó bien, sólo que de vacío.
     aviso_fuentes_vacias = snapshot$aviso_fuentes_vacias %||% NULL,
+    cambios_del_corte = snapshot$cambios_del_corte %||% NULL, # monitoreo_sync_cambios.R
+    ultima_actualizacion = snapshot$ultima_actualizacion %||% NULL,
     pending_regeneration = isTRUE(snapshot$pending_regeneration),
     n_rows = as.integer(nrow(display_data)),
     variables = monitoreo_variables_cached(sid, display_data, snapshot$synced_at %||% "", cfg),
@@ -1363,7 +1365,7 @@
     assignments <- lapply(seq_len(nrow(assignments)), function(i) as.list(assignments[i, , drop = FALSE]))
   }
   if (!is.list(assignments) || !length(assignments)) {
-    stop_api(409, "E_ENUMERATOR_ROSTER_EMPTY", "Sube o genera primero la lista de encuestadores con codigos Pulso.")
+    stop_api(409, "E_ENUMERATOR_ROSTER_EMPTY", "Sube o genera primero la lista de encuestadores con códigos Pulso.")
   }
   assignment_map <- list()
   for (assignment in assignments) {
@@ -1401,10 +1403,10 @@
     roster_format
   )
   if (!nzchar(assigned_code)) {
-    stop_api(400, "E_ENUMERATOR_RECONCILE_ASSIGNED_CODE", "Falta el codigo Pulso asignado.")
+    stop_api(400, "E_ENUMERATOR_RECONCILE_ASSIGNED_CODE", "Falta el código Pulso asignado.")
   }
   if (is.null(assignment_map[[assigned_code]])) {
-    stop_api(400, "E_ENUMERATOR_RECONCILE_UNKNOWN_CODE", "El codigo Pulso asignado no existe en la lista de encuestadores.")
+    stop_api(400, "E_ENUMERATOR_RECONCILE_UNKNOWN_CODE", "El código Pulso asignado no existe en la lista de encuestadores.")
   }
 
   raw_code <- .monitoreo_territorial_raw_code(payload$raw_code %||% payload$rawCode %||% payload$raw %||% payload$code)
@@ -1413,7 +1415,7 @@
     roster_format
   )
   if (!nzchar(normalized_code)) {
-    stop_api(400, "E_ENUMERATOR_RECONCILE_RAW_CODE", "Falta el codigo de Kobo que quieres conciliar.")
+    stop_api(400, "E_ENUMERATOR_RECONCILE_RAW_CODE", "Falta el código de Kobo que quieres conciliar.")
   }
   if (!nzchar(raw_code)) raw_code <- normalized_code
 
@@ -1425,7 +1427,7 @@
   }
   if (identical(scope, "code_legacy")) response_id <- ""
   if (identical(scope, "response") && !nzchar(response_id)) {
-    stop_api(400, "E_ENUMERATOR_RECONCILE_RESPONSE_ID", "Falta response_id para conciliar solo esta respuesta.")
+    stop_api(400, "E_ENUMERATOR_RECONCILE_RESPONSE_ID", "Elige la respuesta que quieres conciliar.")
   }
 
   current <- .monitoreo_territorial_normalize_code_reconciliation(
@@ -1444,7 +1446,7 @@
     ump = .monitoreo_scalar(payload$ump %||% payload$manzana, ""),
     district = .monitoreo_scalar(payload$district %||% payload$distrito, ""),
     phase = phase,
-    note = .monitoreo_scalar(payload$note %||% payload$nota, if (identical(scope, "response")) "Reconciliado manualmente por respuesta" else "Reconciliado manualmente por codigo"),
+    note = .monitoreo_scalar(payload$note %||% payload$nota, if (identical(scope, "response")) "Reconciliado manualmente por respuesta" else "Reconciliado manualmente por código"),
     created_at = .monitoreo_scalar(payload$created_at %||% payload$createdAt, .monitoreo_now_iso()),
     scope = scope
   )
@@ -1513,7 +1515,7 @@
   }
   if (identical(scope, "ump_value")) response_id <- ""
   if (identical(scope, "response") && !nzchar(response_id)) {
-    stop_api(400, "E_TERRITORIAL_UMP_RECONCILE_RESPONSE_ID", "Falta response_id para conciliar solo esta respuesta.")
+    stop_api(400, "E_TERRITORIAL_UMP_RECONCILE_RESPONSE_ID", "Elige la respuesta que quieres conciliar.")
   }
 
   current <- .monitoreo_territorial_normalize_ump_reconciliation(
@@ -1565,7 +1567,7 @@
     stop_api(400, "E_TERRITORIAL_SPATIAL_DISMISS_CANDIDATE", "Falta candidate_id para descartar la sugerencia espacial.")
   }
   if (identical(scope, "pattern") && !nzchar(pattern_key)) {
-    stop_api(400, "E_TERRITORIAL_SPATIAL_DISMISS_PATTERN", "Falta pattern_key para descartar el patron espacial.")
+    stop_api(400, "E_TERRITORIAL_SPATIAL_DISMISS_PATTERN", "Falta pattern_key para descartar el patrón espacial.")
   }
   evidence_hash <- .monitoreo_scalar(payload$evidence_hash %||% payload$evidenceHash %||% payload$hash, "")
   entry <- list(
@@ -1610,16 +1612,16 @@
   age_group <- .monitoreo_scalar(payload$age_group %||% payload$ageGroup %||% payload$rango_edad, "")
   count <- .monitoreo_int(payload$count %||% payload$n %||% length(response_ids), 0L)
   if (!nzchar(source_block_id) || !nzchar(target_block_id)) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_BLOCKS", "Falta la manzana origen o destino para la subsanacion operativa.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_BLOCKS", "Falta la manzana origen o destino para la subsanación operativa.")
   }
   if (identical(.monitoreo_safe_name(source_block_id), .monitoreo_safe_name(target_block_id))) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_SAME_BLOCK", "La subsanacion debe mover excedente hacia otra manzana.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_SAME_BLOCK", "La subsanación debe mover excedente hacia otra manzana.")
   }
   if (!nzchar(district) || !nzchar(sex) || !nzchar(age_group)) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_CELL", "La subsanacion requiere distrito, sexo y rango de edad.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_CELL", "La subsanación requiere distrito, sexo y rango de edad.")
   }
   if (count <= 0L || !length(response_ids)) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_RESPONSES", "La subsanacion necesita al menos una respuesta excedente defendible.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_RESPONSES", "La subsanación necesita al menos una respuesta excedente defendible.")
   }
   current <- .monitoreo_territorial_normalize_operational_adjustments(
     tcfg$operational_adjustments %||% list(),
@@ -1632,14 +1634,14 @@
   active_response_ids <- active_response_ids[nzchar(active_response_ids)]
   duplicated_ids <- intersect(response_ids, active_response_ids)
   if (length(duplicated_ids)) {
-    stop_api(409, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_DUPLICATE", "Una o mas respuestas ya fueron usadas en otra subsanacion activa.")
+    stop_api(409, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_DUPLICATE", "Una o mas respuestas ya fueron usadas en otra subsanación activa.")
   }
   entry <- .monitoreo_territorial_normalize_operational_adjustment_entry(
     modifyList(payload, list(status = "active", phase = phase, source_response_ids = as.list(response_ids), count = count)),
     phase = phase
   )
   if (is.null(entry)) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_INVALID", "No se pudo normalizar la subsanacion operativa.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_INVALID", "No se pudo normalizar la subsanación operativa.")
   }
   phase_entries <- current[[phase]] %||% list()
   entry_id <- .monitoreo_scalar(entry$id, "")
@@ -1708,7 +1710,7 @@
     package_id <- paste0("oppkg_", substr(digest::digest(package_seed, algo = "sha1"), 1, 16))
   }
   package_note <- .monitoreo_scalar(payload$note %||% payload$nota %||% "", "")
-  package_reason <- .monitoreo_scalar(payload$reason %||% payload$motivo %||% "Paquete de subsanacion operativa", "Paquete de subsanacion operativa")
+  package_reason <- .monitoreo_scalar(payload$reason %||% payload$motivo %||% "Paquete de subsanación operativa", "Paquete de subsanación operativa")
   applied_items <- list()
   current_tcfg <- tcfg
   for (idx in seq_along(adjustments)) {
@@ -1727,7 +1729,7 @@
     applied_items[[length(applied_items) + 1L]] <- applied$adjustment
   }
   if (!length(applied_items)) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_PACKAGE_EMPTY", "El paquete de subsanacion no contiene movimientos validos.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_PACKAGE_EMPTY", "El paquete de subsanación no contiene movimientos válidos.")
   }
   package_entry <- modifyList(payload, list(
     phase = phase,
@@ -1757,7 +1759,7 @@
   }, logical(1)), na.rm = TRUE)
   reset_reason <- .monitoreo_scalar(
     payload$reason %||% payload$motivo,
-    "Revertida por reconstruccion de subsanaciones desde excedentes reales"
+    "Revertida por reconstrucción de subsanaciones desde excedentes reales"
   )
   reset_at <- .monitoreo_now_iso()
   current[[phase]] <- lapply(current[[phase]] %||% list(), function(item) {
@@ -1780,7 +1782,7 @@
   phase <- .monitoreo_territorial_phase(payload$phase %||% payload$fase %||% phase %||% tcfg$active_route_phase, "field")
   id <- .monitoreo_scalar(payload$id %||% payload$adjustment_id %||% payload$adjustmentId, "")
   if (!nzchar(id)) {
-    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_ID", "Falta el identificador de la subsanacion.")
+    stop_api(400, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_ID", "Falta el identificador de la subsanación.")
   }
   current <- .monitoreo_territorial_normalize_operational_adjustments(
     tcfg$operational_adjustments %||% list(),
@@ -1796,7 +1798,7 @@
     item
   })
   if (!found) {
-    stop_api(404, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_NOT_FOUND", "No se encontro la subsanacion para revertir.")
+    stop_api(404, "E_TERRITORIAL_OPERATIONAL_ADJUSTMENT_NOT_FOUND", "No se encontró la subsanación para revertir.")
   }
   tcfg$active_route_phase <- phase
   tcfg$operational_adjustments <- current
@@ -1831,11 +1833,11 @@
     stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSE", "Ingresa el UUID o ID de respuesta del caso que quieres anular.")
   }
   if (!identical(scope, "response") && !nzchar(responsible_key)) {
-    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSIBLE", "Selecciona un Responsable Pulso para anular su produccion.")
+    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSIBLE", "Selecciona un Responsable Pulso para anular su producción.")
   }
   reason <- .monitoreo_scalar(payload$reason %||% payload$motivo, "")
   if (isTRUE(require_reason) && !nzchar(trimws(reason))) {
-    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_REASON", "La anulacion requiere un motivo obligatorio.")
+    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_REASON", "La anulación requiere un motivo obligatorio.")
   }
   if (!identical(scope, "response") && !nzchar(responsible_label)) responsible_label <- responsible_key
   if (identical(scope, "response") && !nzchar(response_label)) response_label <- response_id
@@ -1856,7 +1858,7 @@
     phase = phase
   )
   if (is.null(entry)) {
-    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_INVALID", "No se pudo preparar la anulacion.")
+    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_INVALID", "No se pudo preparar la anulación.")
   }
   list(entry = entry, phase = phase, scope = scope, responsible_key = responsible_key, response_id = response_id)
 }
@@ -2030,7 +2032,7 @@
     identical(.monitoreo_scalar(item$responsible_key, ""), prepared$responsible_key)
   }, logical(1)))
   if (isTRUE(active_duplicate)) {
-    duplicate_message <- if (identical(prepared$scope, "response")) "Ese caso ya tiene una anulacion activa." else "Ese Responsable Pulso ya tiene una anulacion activa."
+    duplicate_message <- if (identical(prepared$scope, "response")) "Ese caso ya tiene una anulación activa." else "Ese Responsable Pulso ya tiene una anulación activa."
     stop_api(409, "E_TERRITORIAL_PRODUCTION_ANNULMENT_DUPLICATE", duplicate_message)
   }
   before_dashboard <- .monitoreo_territorial_annulment_report_dashboard(sid, data, cfg, report_scope = "validation_summary")
@@ -2040,7 +2042,7 @@
       prepared$entry
     )
     if (nrow(already_annulled_rows)) {
-      stop_api(409, "E_TERRITORIAL_PRODUCTION_ANNULMENT_DUPLICATE", "Ese caso ya esta excluido por una anulacion activa.")
+      stop_api(409, "E_TERRITORIAL_PRODUCTION_ANNULMENT_DUPLICATE", "Ese caso ya esta excluido por una anulación activa.")
     }
   }
   cfg_after <- cfg
@@ -2050,7 +2052,7 @@
   after_dashboard <- .monitoreo_territorial_annulment_report_dashboard(sid, data, cfg_after, report_scope = "validation_summary")
   impact <- .monitoreo_territorial_production_annulment_impact(before_dashboard, after_dashboard, prepared$entry)
   if (identical(prepared$scope, "response") && .monitoreo_int(impact$responses_excluded, 0L) < 1L) {
-    stop_api(404, "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSE_NOT_FOUND", "No se encontro ese UUID en la auditoria territorial vigente.")
+    stop_api(404, "E_TERRITORIAL_PRODUCTION_ANNULMENT_RESPONSE_NOT_FOUND", "No se encontró ese UUID en la auditoría territorial vigente.")
   }
   prepared$entry$impact <- impact
   current[[prepared$phase]][[length(current[[prepared$phase]])]] <- prepared$entry
@@ -2081,7 +2083,7 @@
   phase <- .monitoreo_territorial_phase(payload$phase %||% payload$fase %||% tcfg$active_route_phase, "field")
   id <- .monitoreo_scalar(payload$id %||% payload$annulment_id %||% payload$annulmentId, "")
   if (!nzchar(id)) {
-    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_ID", "Falta el identificador de la anulacion.")
+    stop_api(400, "E_TERRITORIAL_PRODUCTION_ANNULMENT_ID", "Falta el identificador de la anulación.")
   }
   current <- .monitoreo_territorial_normalize_production_annulments(
     tcfg$production_annulments %||% list(),
@@ -2098,7 +2100,7 @@
     item
   })
   if (!found) {
-    stop_api(404, "E_TERRITORIAL_PRODUCTION_ANNULMENT_NOT_FOUND", "No se encontro la anulacion para revertir.")
+    stop_api(404, "E_TERRITORIAL_PRODUCTION_ANNULMENT_NOT_FOUND", "No se encontró la anulación para revertir.")
   }
   cfg$territorial$active_route_phase <- phase
   cfg$territorial$production_annulments <- current
@@ -2161,7 +2163,9 @@
     if (!is.list(payload)) payload <- list()
 
     item <- tryCatch({
-      if (identical(kind, "code")) {
+      if (isTRUE(change$quitar)) {
+        result <- .monitoreo_territorial_quitar_conciliacion(tcfg, kind, payload)
+      } else if (identical(kind, "code")) {
         if (is.null(code_context)) {
           code_context <- .monitoreo_territorial_code_reconciliation_context(tcfg)
         }
@@ -2173,7 +2177,7 @@
         }
         result <- .monitoreo_territorial_apply_ump_reconciliation(tcfg, payload, phase = phase, ump_context = ump_contexts[[phase]])
       } else {
-        stop_api(400, "E_TERRITORIAL_RECONCILIATION_BATCH_KIND", "Tipo de reconciliacion no soportado en el lote.")
+        stop_api(400, "E_TERRITORIAL_RECONCILIATION_BATCH_KIND", "Tipo de reconciliación no soportado en el lote.")
       }
       list(ok = TRUE, result = result)
     }, api_error = function(e) {
@@ -2208,7 +2212,7 @@
   kind <- source$kind
   if (identical(kind, "surveymonkey")) {
     token <- .connections_token_require("surveymonkey", sid)
-    if (!nzchar(source$survey_id)) stop_api(400, "E_SM_SURVEY", "Falta survey_id de SurveyMonkey.")
+    if (!nzchar(source$survey_id)) stop_api(400, "E_SM_SURVEY", "Elige una encuesta de SurveyMonkey.")
     details <- tryCatch(
       sm_api_fetch_survey_details(source$survey_id, token, base_url = source$base_url %||% "https://api.surveymonkey.com/v3"),
       error = function(e) stop_api(400, "E_SM_API_FAILED", conditionMessage(e))
@@ -2221,7 +2225,7 @@
     )
   } else if (identical(kind, "kobo")) {
     profile_id <- .monitoreo_scalar(source$connection_profile_id %||% source$profile_id, "")
-    if (!nzchar(source$asset_uid)) stop_api(400, "E_KOBO_ASSET", "Falta asset_uid de Kobo.")
+    if (!nzchar(source$asset_uid)) stop_api(400, "E_KOBO_ASSET", "Elige un formulario de KoboToolbox.")
     base_url <- .monitoreo_scalar(source$base_url, "")
     if (!nzchar(base_url)) base_url <- .connections_profile_base_url("kobo", profile_id)
     if (!nzchar(base_url)) base_url <- kobo_api_default_base_url()
@@ -2234,10 +2238,10 @@
   } else if (identical(kind, "google_sheets")) {
     binding <- source$sheet_binding %||% list()
     if (!nzchar(.monitoreo_scalar(binding$spreadsheet_id, ""))) {
-      stop_api(400, "E_SHEETS_SPREADSHEET", "Falta spreadsheet_id de Google Sheets.")
+      stop_api(400, "E_SHEETS_SPREADSHEET", "Elige un libro de Google Sheets.")
     }
     if (!nzchar(.monitoreo_scalar(binding$sheet_name, ""))) {
-      stop_api(400, "E_SHEETS_TAB", "Falta sheet_name de Google Sheets.")
+      stop_api(400, "E_SHEETS_TAB", "Elige una hoja del libro de Google Sheets.")
     }
     list(
       ok = TRUE,
@@ -2433,16 +2437,7 @@
   publication_family <- detect_monitoreo_family(config = cfg, data = snapshot$data)
   engine_family <- .monitoreo_publication_engine_family(publication_family)
   if (identical(engine_family, "territorial")) {
-    dashboard <- snapshot$dashboard %||% NULL
-    reports <- if (is.list(dashboard)) dashboard$territorial_reports %||% list() else list()
-    if (!length(reports) || is.null(reports$advance)) {
-      dashboard <- monitoreo_build_dashboard(
-        snapshot$data,
-        cfg,
-        include_reports = TRUE,
-        report_scope = "advance_summary"
-      )
-    }
+    dashboard <- snapshot$dashboard %||% NULL # el de la sesión, con las cuotas (monitoreo_corte_para_pdf)
     # El PDF de avance territorial es un documento a cliente: consume las
     # secciones de la audiencia "client" (avance_diario, cuotas_resumen,
     # avance_por_distrito, avance_por_ump con columnas renombradas). Con
@@ -2528,6 +2523,7 @@
     synced_at = snapshot$synced_at %||% "",
     context = list(family = publication_family)
   )
+  model$validas_corte <- dashboard$territorial_reports$kpis$validas
   model$report_kind <- "production_report_pdf"
   model
 }
@@ -2764,7 +2760,8 @@ monitoreo_sync_job_runner <- function(sources_path,
                                       since = NULL,
                                       sid = NULL,
                                       sync_mode = "full",
-                                      progress_path = NULL) {
+                                      progress_path = NULL,
+                                      previos_path = NULL) {
   sources <- readRDS(sources_path)
   cfg <- readRDS(cfg_path)
   sync_mode <- .monitoreo_sync_mode(sync_mode)
@@ -2789,6 +2786,7 @@ monitoreo_sync_job_runner <- function(sources_path,
   if ("sid" %in% sync_formals) sync_args$sid <- sid
   if ("connection_tokens" %in% sync_formals) sync_args$connection_tokens <- connection_tokens
   if ("sync_mode" %in% sync_formals) sync_args$sync_mode <- sync_mode
+  if ("previos" %in% sync_formals && !is.null(previos_path) && file.exists(previos_path)) sync_args$previos <- readRDS(previos_path)
   do.call(sync_fun, sync_args)
 }
 
@@ -2990,13 +2988,13 @@ mount_monitoreo <- function(pr) {
       monitoreo_sheets_oauth_status()
     })) |>
     plumber::pr_post("/api/monitoreo/sheets/connect", wrap_endpoint(function(req, res, ...) {
-      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Configuracion global. Usa /api/connections/google_sheets/oauth.")
+      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas.")
     })) |>
     plumber::pr_post("/api/monitoreo/sheets/oauth/exchange", wrap_endpoint(function(req, res, ...) {
-      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Configuracion global. Usa /api/connections/google_sheets/oauth.")
+      stop_api(410, "E_CONNECTION_GLOBAL", "Google Sheets se autoriza en Ajustes, Cuentas conectadas.")
     })) |>
     plumber::pr_get("/api/monitoreo/sheets/oauth/callback", function(req, res, code = NULL, state = NULL, error = NULL, ...) {
-      "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Autorizacion movida a Configuracion global</h1><p>Vuelve a Prosecnur, abre Configuracion > Conexiones y autoriza Google Sheets desde ahi.</p></body>"
+      "<!doctype html><meta charset='utf-8'><title>Prosecnur OAuth</title><body><h1>Autorización movida a Ajustes</h1><p>Vuelve a Prosecnur, abre Ajustes, Cuentas conectadas y autoriza Google Sheets desde ahí.</p></body>"
     }) |>
     plumber::pr_post("/api/monitoreo/sheets/list", wrap_endpoint(function(req, res, ...) {
       parsed <- .monitoreo_parse_body(req)
@@ -3162,6 +3160,7 @@ mount_monitoreo <- function(pr) {
       if (is.list(occ_snap) && is.data.frame(occ_snap$data) && nrow(occ_snap$data) && !is.null(snapshot)) {
         attr(snapshot, "occurrences_snapshot") <- occ_snap
       }
+      snapshot <- monitoreo_corte_para_pdf(sid, snapshot, cfg, "client")
       model <- .monitoreo_client_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets,
                                                           padron = s[["monitoreo_aulas_padron"]])
       if (identical(model$report_kind, "acreditacion_client_report_pdf")) model$segmentos <- monitoreo_segmentos_para_informe(sid, parsed$segmentos)
@@ -3242,6 +3241,7 @@ mount_monitoreo <- function(pr) {
       snapshot <- s$monitoreo_snapshot %||% NULL
       cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data %||% data.frame())
       include_targets <- .monitoreo_bool(parsed$include_targets %||% parsed$includeTargets, FALSE)
+      snapshot <- monitoreo_corte_para_pdf(sid, snapshot, cfg, "internal")
       model <- .monitoreo_production_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets)
       report_title <- .monitoreo_scalar(parsed$title %||% parsed$report_title %||% parsed$reportTitle, "")
       if (nzchar(report_title)) model$display_title <- report_title
@@ -3366,6 +3366,8 @@ mount_monitoreo <- function(pr) {
           present_in_kobo = code %in% live_codes
         )
       }))
+      # Sin cruce declarado se reconocen los códigos habituales, y solo cuentan los que el formulario tiene.
+      if (!length(cfg$territorial$district_crosswalk)) schema$district_crosswalk <- Filter(function(d) isTRUE(d$present_in_kobo), schema$district_crosswalk)
       schema$assertions <- list(
         district_field = identical(schema$district_field, "Core/M5_district"),
         has_sjm = "sjm" %in% live_codes,
@@ -3601,7 +3603,7 @@ mount_monitoreo <- function(pr) {
 	    })) |>
     plumber::pr_post("/api/monitoreo/territorial/enumerators/upload", wrap_endpoint(function(req, res, file = NULL, code_var = NULL, ump_var = NULL, code_format = NULL, ...) {
       sid <- .monitoreo_session(req, res)
-      if (is.null(file)) stop_api(400, "E_NO_FILE_FIELD", "Falta el campo 'file' con el Excel de encuestadores.")
+      if (is.null(file)) stop_api(400, "E_NO_FILE_FIELD", "Elige el Excel de encuestadores.")
       extracted <- if (is.raw(file)) {
         list(bytes = file, original = "encuestadores.xlsx")
       } else if (is.list(file) && length(file) >= 1 && is.raw(file[[1]])) {
@@ -4310,11 +4312,11 @@ mount_monitoreo <- function(pr) {
       if (nzchar(requested_file_id)) {
         file_meta <- tryCatch(
           get_file(sid, requested_file_id),
-          error = function(e) stop_api(404, "E_OCCURRENCES_XLSFORM_FILE", "No se encontro el XLSForm generado para subir a Kobo.")
+          error = function(e) stop_api(404, "E_OCCURRENCES_XLSFORM_FILE", "No se encontró el XLSForm generado para subir a Kobo.")
         )
         out_path <- .monitoreo_scalar(file_meta$path, "")
         if (!nzchar(out_path) || !file.exists(out_path)) {
-          stop_api(404, "E_OCCURRENCES_XLSFORM_FILE", "El XLSForm generado ya no esta disponible en el disco local.")
+          stop_api(404, "E_OCCURRENCES_XLSFORM_FILE", "El XLSForm generado ya no está disponible en el disco local.")
         }
         xls <- list(
           form_title = title,
@@ -4354,7 +4356,7 @@ mount_monitoreo <- function(pr) {
       )
       asset_uid <- kobo_api_import_asset_uid(polled)
       if (!nzchar(asset_uid)) {
-        stop_api(400, "E_KOBO_OCCURRENCES_ASSET", "Kobo importo el XLSForm, pero no devolvio un asset UID desplegable.")
+        stop_api(400, "E_KOBO_OCCURRENCES_ASSET", "Kobo importó el XLSForm, pero no devolvió un asset UID desplegable.")
       }
       deployment <- tryCatch(
         kobo_api_deploy_asset(asset_uid, token, base_url = base_url),
@@ -4839,9 +4841,9 @@ mount_monitoreo <- function(pr) {
       payload <- parsed$decision %||% parsed
       response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
       action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
-      if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decision.")
-      if (!action %in% c("keep_excluded", "include_with_caveat")) {
-        stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded o include_with_caveat.")
+      if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Elige el caso sobre el que decides.")
+      if (!action %in% .monitoreo_acreditacion_acciones_de_caso) {
+        stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded, include_with_caveat o undo.")
       }
 
       s <- session_get(sid)
@@ -4969,7 +4971,7 @@ mount_monitoreo <- function(pr) {
       pedidos <- body$pedidos %||% body$marcas %||% list()
       if (!length(pedidos)) {
         stop_api(400, "E_REFUERZO_LOTE_VACIO",
-                 "El lote no trae ningun curso-horario que marcar.")
+                 "El lote no trae ningún curso-horario que marcar.")
       }
       s <- session_get(sid)
       plan <- s$monitoreo_aulas_plan %||%
@@ -4994,7 +4996,7 @@ mount_monitoreo <- function(pr) {
       pedidos <- body$pedidos %||% body$codigos %||% list()
       if (!length(pedidos)) {
         stop_api(400, "E_REFUERZO_LOTE_VACIO",
-                 "El lote no trae ningun curso-horario que retirar.")
+                 "El lote no trae ningún curso-horario que retirar.")
       }
       s <- session_get(sid)
       plan <- s$monitoreo_aulas_plan %||%
@@ -5039,7 +5041,7 @@ mount_monitoreo <- function(pr) {
       codigo <- .monitoreo_scalar(body$operational_code %||% body$codigo %||% "", "")
       if (!nzchar(codigo)) {
         stop_api(400, "E_AULA_SIN_CODIGO",
-                 "Falta el codigo del curso-horario que cae.")
+                 "Falta el código del curso-horario que cae.")
       }
       s <- session_get(sid)
       plan <- s$monitoreo_aulas_plan %||%
@@ -5145,6 +5147,7 @@ mount_monitoreo <- function(pr) {
                           # ahí para que la purga lo alcance (ADR 0087), y el
                           # `$` parcial-matchearía `monitoreo_aulas_padron_corte`.
                           padron = s[["monitoreo_aulas_padron"]],
+                          corte = .mac_corte_de_fuentes(s$monitoreo_sources),
                           cfg = ((s$monitoreo_config %||% list())$aulas_universitarias %||% list()))
       # Las que entraron al archivo, no las del plan: el banco sin usar se queda
       # fuera y contar el plan crudo hacia decir «Libro de 2616 aulas» de un
@@ -5184,7 +5187,7 @@ mount_monitoreo <- function(pr) {
       if (nzchar(fid)) {
         meta <- (s$files %||% list())[[fid]]
         if (is.null(meta) || !nzchar(as.character(meta$path %||% ""))) {
-          stop_api(404, "E_AULAS_LIBRO_FILE_ID", "El file_id no corresponde a un archivo de la sesion.")
+          stop_api(404, "E_AULAS_LIBRO_FILE_ID", "El archivo subido ya no está disponible. Vuelve a elegirlo.")
         }
         ruta <- as.character(meta$path)
       } else {
@@ -5192,7 +5195,7 @@ mount_monitoreo <- function(pr) {
         ruta <- .monitoreo_scalar(parsed$path, "")
       }
       if (!nzchar(ruta)) {
-        stop_api(400, "E_AULAS_LIBRO_SIN_ORIGEN", "Indica el file_id del libro a importar.")
+        stop_api(400, "E_AULAS_LIBRO_SIN_ORIGEN", "Elige el libro de Excel que quieres importar.")
       }
       out <- aulas_libro_importar_en_sesion(sid, ruta)
       saved_project <- .monitoreo_mark_project_dirty_if_open(sid)
@@ -5248,7 +5251,7 @@ mount_monitoreo <- function(pr) {
         meta <- (s$files %||% list())[[fid]]
         if (is.null(meta) || !nzchar(as.character(meta$path %||% ""))) {
           stop_api(404, "E_AULAS_PADRON_FILE_ID",
-                   "El file_id no corresponde a un archivo de la sesion.")
+                   "El archivo subido ya no está disponible. Vuelve a elegirlo.")
         }
         ruta <- as.character(meta$path)
       } else {
@@ -5256,7 +5259,7 @@ mount_monitoreo <- function(pr) {
       }
       if (!nzchar(ruta)) {
         stop_api(400, "E_AULAS_PADRON_SIN_ORIGEN",
-                 "Indica el file_id del excel de matriculados del que sale el padron.")
+                 "Elige el Excel de matriculados del que sale el padrón.")
       }
       # Todo con `[[`: el `$` parcial-matchea y este body viene del cliente.
       filtro <- list(
@@ -5360,7 +5363,7 @@ mount_monitoreo <- function(pr) {
         meta <- (s$files %||% list())[[fid]]
         if (is.null(meta) || !nzchar(as.character(meta$path %||% ""))) {
           stop_api(404, "E_AULAS_DISPONIBILIDAD_FILE_ID",
-                   "El file_id no corresponde a un archivo de la sesion.")
+                   "El archivo subido ya no está disponible. Vuelve a elegirlo.")
         }
         ruta <- as.character(meta$path)
       } else {
@@ -5369,7 +5372,7 @@ mount_monitoreo <- function(pr) {
       }
       if (!nzchar(ruta)) {
         stop_api(400, "E_AULAS_DISPONIBILIDAD_SIN_ORIGEN",
-                 "Indica el file_id del excel de disponibilidad a importar.")
+                 "Elige el Excel de disponibilidad que quieres importar.")
       }
       disp <- carga_disponibilidad_aplicadores(ruta)
       session_set(sid, "monitoreo_aulas_disponibilidad", disp)
@@ -5432,7 +5435,7 @@ mount_monitoreo <- function(pr) {
       frame <- parsed$frame %||% s$calc_muestra_aulas_frame %||% NULL
       if (is.null(selection)) {
         stop_api(409, "E_NO_CALC_MUESTRA_AULAS",
-                 "No hay seleccion de aulas de calc-muestra para importar.")
+                 "No hay selección de aulas de calc-muestra para importar.")
       }
       snapshot <- s$monitoreo_snapshot %||% NULL
       data <- if (!is.null(snapshot) && is.data.frame(snapshot$data)) snapshot$data else data.frame()
@@ -5735,13 +5738,14 @@ mount_monitoreo <- function(pr) {
       sources_path <- job_save_rds(sid, "monitoreo_sources", sources)
       cfg_path <- job_save_rds(sid, "monitoreo_config", cfg)
       connection_tokens_path <- job_save_rds(sid, "monitoreo_connection_tokens", connection_tokens)
+      previos_path <- job_save_rds(sid, "monitoreo_indice_previo", monitoreo_kobo_indice_previo(s$monitoreo_snapshot$data, sources))
       sync_job_runner <- monitoreo_sync_job_runner
       attr(sync_job_runner, "prosecnur_job_function_name") <- "monitoreo_sync_job_runner"
       job_id <- job_submit(
         sid = sid,
         kind = "monitoreo.sync",
 	        func = sync_job_runner,
-	        args = list(sources_path = sources_path, cfg_path = cfg_path, connection_tokens_path = connection_tokens_path, since = since, sid = sid, sync_mode = sync_mode),
+	        args = list(sources_path = sources_path, cfg_path = cfg_path, connection_tokens_path = connection_tokens_path, since = since, sid = sid, sync_mode = sync_mode, previos_path = previos_path),
 	        on_complete = function(j) {
 	          complete_report <- if (!is.null(j$progress_path)) job_progress_writer(j$progress_path) else function(...) invisible(NULL)
 	          tryCatch(unlink(connection_tokens_path), error = function(e) NULL)
@@ -5751,7 +5755,7 @@ mount_monitoreo <- function(pr) {
 	          monitoreo_sync_apply_deferred(j$sid, j$result_data, sync_mode = sync_mode, report = complete_report)
 	        },
 	        # Cancelado, error del worker o kill: on_complete no corre y los tokens no pueden quedar en jobs/inputs (ADR 0005).
-	        on_cleanup = function(j) job_unlink_inputs(c(connection_tokens_path, sources_path, cfg_path)),
+	        on_cleanup = function(j) job_unlink_inputs(c(connection_tokens_path, sources_path, cfg_path, previos_path)),
 	        dedupe_key = "monitoreo.sync"  # un sync a la vez por sesión (M7, jobs_dedupe.R)
       )
       job_respuesta_inicio(job_id, "monitoreo.sync")
@@ -5762,7 +5766,7 @@ mount_monitoreo <- function(pr) {
       s <- session_get(sid)
       snapshot <- s$monitoreo_snapshot %||% NULL
       if (is.null(snapshot) || !is.data.frame(snapshot$data) || !nrow(snapshot$data)) {
-        stop_api(409, "E_NO_MONITOREO_DATA", "Sincroniza datos antes de generar supervision.")
+        stop_api(409, "E_NO_MONITOREO_DATA", "Sincroniza datos antes de generar supervisión.")
       }
       cfg <- monitoreo_normalize_config(parsed$config %||% s$monitoreo_config %||% list(), snapshot$data)
       sample <- monitoreo_supervision_sample(

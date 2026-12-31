@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ChipDeEntradaProps } from "./campanas/ChipDeEntrada";
+import { mensajeDeError } from "../../components/errorPresentation";
 import type { ChromeStatusChip } from "../../components/ModuleCommandBar";
 import { CabeceraDeMaterial } from "./CabeceraDeMaterial";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,7 +9,7 @@ import { apiRecopiladoresState, type CollectionArtifactReceipt, type CollectionS
 import { AdaptiveSplitView } from "../../components/AdaptiveSplitView";
 import { ContextTabRail, type ContextTabRailItem } from "../../components/ContextTabRail";
 import { PageFrame } from "../../components/PageFrame";
-import { SectionPillbar } from "../../components/SectionPillbar";
+import { SeccionesDeCampana } from "./campanas/SeccionesDeCampana";
 import { PROSECNUR_MODULES } from "../../lib/modules";
 import { AccessSection } from "./AccessSection";
 import { CatalogoTipos } from "./catalogo/CatalogoTipos";
@@ -147,7 +148,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
     try {
       setPayload(await apiRecopiladoresState());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo leer Material de campo.");
+      setError(mensajeDeError(cause, "No se pudo leer Material de campo."));
     } finally {
       setLoading(false);
     }
@@ -162,7 +163,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
     try {
       setPayload(await apiRecopiladoresState());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo leer Material de campo.");
+      setError(mensajeDeError(cause, "No se pudo leer Material de campo."));
     }
   }, []);
 
@@ -205,7 +206,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
   // nada.
   // Mientras se lee el estado no se sabe si hay plan: "sin plan de recolección" sería falso (checklist 12-08, B4).
   const status = state?.deployment?.status
-    ?? (state?.plan ? "accesos sin preparar" : loading ? "leyendo" : "sin plan de recolección");
+    ?? (state?.plan ? "accesos sin preparar" : loading ? "leyendo" : "sin lista de aulas");
 
   /**
    * Qué pasos del recorrido ya están dados.
@@ -248,7 +249,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
   // De la señal de avance queda `done`, que el componente admite como marca no
   // numérica; «es lo siguiente» no tiene sitio en él y se retira.
   const sectionSelector = (
-    <SectionPillbar
+    <SeccionesDeCampana
       modulo="material-campo"
       ariaLabel="Secciones de Material de campo"
       seccionActiva={direction.seccion}
@@ -267,14 +268,14 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
 
   // Origen y entrega de la campaña: van en la cabecera de la primera pestaña de cada sección (09-12).
   // El chip dice de dónde entra el plan (la selección aleatoria de Cálculo de muestra o el plan de Monitoreo)
-  // y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reservas y banco.
+  // y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reemplazos y adicionales.
   const origenDeCampana: ChipDeEntradaProps | null = state?.plan ? {
             origen: state.plan.source_ref?.module === "monitoreo" ? "monitoreo" : "calculo",
             dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
             aviso: payload?.source_vigente?.desfasado === true,
             detalle: payload?.source_vigente?.desfasado
-              ? "La selección cambió desde que se sembró el plan: revisa Origen de la lista"
-              : "Cursos-horario titulares del plan, sembrados desde la selección",
+              ? "La selección cambió desde que se cargó la lista: revisa Origen de la lista"
+              : "Cursos-horario titulares, cargados desde la selección",
           } : null;
   const entregaDeCampana: ChromeStatusChip[] = [{
             id: "deployment-status",
@@ -310,10 +311,11 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           No había nada que guardar: lo que enviaste es igual a lo que ya estaba.
         </div>
       ) : null}
-      {!loading && direction.pestana === "fuente" ? (
+      {!loading && direction.pestana === "fuente" && state?.plan ? (
         <OrigenSection payload={payload} onState={aplicarMutacion} onCargando={setSeccionCargando} />
       ) : null}
-      {!loading && direction.pestana === "cursos" ? (
+      {/* Una campaña nueva abre en Origen: sin lista no hay nada que comparar, y se ofrece cargarla ahí mismo. */}
+      {!loading && (direction.pestana === "cursos" || (direction.pestana === "fuente" && !state?.plan)) ? (
         <PlanSection payload={payload} onState={aplicarMutacion} origen={origen} onIr={irA} onCargando={setSeccionCargando} />
       ) : null}
       {!loading && (direction.pestana === "canales" || direction.pestana === "vinculacion") ? (
@@ -343,8 +345,9 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
           onIrAPaquetes={() => navigate(`${location.pathname}${searchFor(location.search, "salida", "paquetes")}`)}
         />
       ) : null}
-      {!loading && direction.pestana === "paquetes" ? (
+      {!loading && (direction.pestana === "paquetes" || direction.pestana === "pendientes") ? (
         <MaterialsSection
+          key={direction.pestana}
           payload={payload}
           activeTab={direction.pestana}
           onStateRefresh={refreshSilent}
@@ -374,6 +377,8 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       className="rec-page"
       chrome={(
         <BarraDeCampana
+          tipo="aulas"
+          etapa={direction.seccion}
           cabecera={cabecera}
           secciones={sectionSelector}
           onActualizar={() => { void refresh(); }}
@@ -395,6 +400,7 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
             className="rec-workbench-split pulso-context-tab-layout"
             rail={(
               <ContextTabRail
+                showLabels
                 ariaLabel={`Pestañas de ${copy.title}`}
                 activeKey={direction.pestana}
                 items={railItems}

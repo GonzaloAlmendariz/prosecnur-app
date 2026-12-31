@@ -62,7 +62,7 @@ function pct(proporcion: number | null | undefined): string {
 }
 
 const ORIGEN: Record<string, string> = {
-  planner: "Universo y variables del Planner; cuotas del diseño en Cálculo de muestra",
+  planner: "Universo y variables de la Ficha del estudio; cuotas del diseño en Cálculo de muestra",
   diseno: "Del diseño en Cálculo de muestra",
   traducida_v1: "Del diseño en Cálculo de muestra (contrato anterior)",
 };
@@ -84,7 +84,7 @@ export function construirMetas(dashboard: MonitoreoAulasDashboard | null): Model
     if (Number.isFinite(metaDelPlan) && metaDelPlan > 0) {
       return {
         estado: "sin-diseno",
-        causa: `Sin cuotas por variable en Cálculo de muestra. La meta de ${fmt(Math.round(metaDelPlan))} válidas sale del plan de aulas.`,
+        causa: `Sin cuotas por variable en Cálculo de muestra. La meta de ${fmt(Math.round(metaDelPlan))} efectivas sale del plan de aulas.`,
       };
     }
     return { estado: "sin-diseno", causa: "El estudio todavía no tiene metas del diseño: se fijan en Cálculo de muestra." };

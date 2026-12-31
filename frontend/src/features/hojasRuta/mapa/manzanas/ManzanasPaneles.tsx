@@ -96,8 +96,8 @@ type InspectorProps = {
   listoParaSortear: boolean;
   /** El bloque del marco elegible (ADR 0115): tercer paso, después de Método y Carga, como numera el artefacto aprobado (B56). */
   marcoElegible?: ReactNode;
-  /** "¿Se parece al marco?" (B38): NSE del marco frente al de la muestra. */
-  parecido?: ReactNode;
+  /** NSE de la muestra frente a lo esperado por el diseño. Una muestra v1 no lo lleva: su reparto no es el vigente. */
+  nse?: ReactNode;
   /** P2: en Campo real con piloto, si el sorteo evita sus titulares. Último paso, tras Reemplazos. */
   reglaPiloto?: ReactNode;
   /** Campo real con corrida piloto: la regla del piloto se edita en "Ajustes del diseño", grupo Fase y piloto. */
@@ -111,7 +111,7 @@ type InspectorProps = {
   onSortear: () => void;
 };
 
-export function ManzanasInspector({ guardada, config, muestra, listoParaSortear, parecido, conPiloto = false, bloqueado, guardando, enviada, sorteando = null, onSortear }: InspectorProps) {
+export function ManzanasInspector({ guardada, config, muestra, listoParaSortear, nse, conPiloto = false, bloqueado, guardando, enviada, sorteando = null, onSortear }: InspectorProps) {
   const [confirmando, setConfirmando] = useState(false);
   const pedirSorteo = () => (enviada && muestra ? setConfirmando(true) : onSortear());
   const sorteadaEl = fechaDelSorteo(muestra?.sorteado_en);
@@ -163,7 +163,7 @@ export function ManzanasInspector({ guardada, config, muestra, listoParaSortear,
             <li>Revísalas en Selección</li>
           </ol>
         )}
-        {muestra ? parecido : null}
+        {muestra ? nse : null}
         {!listoParaSortear ? <p className="hr-mapa-aviso">Primero calcula el tamaño en Muestra: la selección reparte ese N en rutas de {ruta} entrevistas.</p> : null}
 
         {/* Método, medida, semilla y marco elegible se editan en "Ajustes del diseño" (M5); el sorteo, que es la

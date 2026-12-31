@@ -15,6 +15,7 @@ import { fmtDec, fmtInt, fmtPct } from "../../sharedCore";
 import { classroomMethodLabel } from "../aulas/aulasParts";
 import { PanelAvanzado } from "../ui";
 import "./salidas.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 const TECNICA_LABEL: Record<string, string> = {
   prob_aleatorio_simple: "Probabilístico clásico",
@@ -34,16 +35,8 @@ function metodoCorrida(corrida: CalcMuestraCorrida): string {
   return TECNICA_LABEL[corrida.metodo] ?? corrida.metodo;
 }
 
-const FECHA_CORRIDA = new Intl.DateTimeFormat("es-PE", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
 function fechaCorrida(timestamp: string): string {
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? timestamp : FECHA_CORRIDA.format(date);
+  return formatoFecha.fechaYHora(timestamp) || timestamp;
 }
 
 function cifraCorrida(corrida: CalcMuestraCorrida): string {
@@ -129,12 +122,12 @@ export function HistorialCorridas({ workspace }: { workspace: CalcMuestraWorkspa
   // y esconde el control que la ejecuta.
   return (
     <PanelAvanzado
-      titulo="Historial de corridas"
+      titulo="Historial de selecciones"
       descripcion={`últimas ${fmtInt(corridas.length)}, elige dos para compararlas`}
       defaultOpen
     >
       <div className="cmv2-sal-historial">
-        <ul className="cmv2-sal-historial-lista" aria-label="Corridas registradas">
+        <ul className="cmv2-sal-historial-lista" aria-label="Selecciones registradas">
           {corridas.map((corrida) => {
             const activa = seleccion.includes(corrida.id);
             return (
@@ -162,7 +155,7 @@ export function HistorialCorridas({ workspace }: { workspace: CalcMuestraWorkspa
         </ul>
 
         {corridaA && corridaB ? (
-          <div className="cmv2-sal-historial-comparacion" aria-label="Comparación de dos corridas">
+          <div className="cmv2-sal-historial-comparacion" aria-label="Comparación de dos selecciones">
             <div className="cmv2-sal-historial-comparacion-head">
               <GitCompareArrows size={14} aria-hidden="true" />
               <strong>
@@ -211,8 +204,8 @@ export function HistorialCorridas({ workspace }: { workspace: CalcMuestraWorkspa
         ) : (
           <p className="cmv2-sal-nota">
             {corridas.length < 2
-              ? "Con una segunda corrida podrás comparar dos diseños lado a lado."
-              : "Elige dos corridas de la lista para ver parámetros y resultados lado a lado."}
+              ? "Con una segunda selección podrás comparar dos diseños lado a lado."
+              : "Elige dos selecciones de la lista para ver parámetros y resultados lado a lado."}
           </p>
         )}
       </div>

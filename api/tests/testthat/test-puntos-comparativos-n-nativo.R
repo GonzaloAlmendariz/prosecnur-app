@@ -6,7 +6,7 @@ test_that("cada público de la lámina nativa lleva su n junto al nombre; la cif
   d <- data.frame(grupo = c("Docentes", "Estudiantes"), porcentaje = c(43, 71.5), n = c(12L, 289L), stringsAsFactors = FALSE)
   g <- graficar_puntos_comparativos(d, var_grupo = "grupo", var_valor = "porcentaje", var_n = "n")
   e <- attr(g, "pulso_espec")
-  expect_identical(e$forma, "lollipop")
+  expect_true(e$lista)
   expect_identical(e$rotulos, c("Docentes (n = 12)", "Estudiantes (n = 289)"))
   expect_false(any(grepl("n =", e$cifras, fixed = TRUE)))
 })

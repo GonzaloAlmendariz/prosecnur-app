@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_CALC_MUESTRA_ESTUDIO } from "../../../../api/client";
 import { useCalcMuestraStore } from "../../store";
 import { autosaveEstudioActual } from "../useCalcMuestraAutosave";
-import { estadoGuardado } from "../IndicadorGuardadoCalcMuestra";
+import { guardadoDeModulos } from "../../../../lib/guardadoDeModulos";
 
 beforeEach(() => {
   useCalcMuestraStore.setState({
@@ -64,10 +64,10 @@ describe("indicador de guardado honesto (QA de aulas, 2026-09-24)", () => {
     expect(useCalcMuestraStore.getState().errorGuardado).toBe(false);
   });
 
-  it('estadoGuardado: pendiente = "Cambios sin guardar", no "Guardando…"', () => {
-    expect(estadoGuardado({ dirty: true, guardando: false, errorGuardado: false })).toBe("dirty");
-    expect(estadoGuardado({ dirty: true, guardando: true, errorGuardado: false })).toBe("saving");
-    expect(estadoGuardado({ dirty: true, guardando: false, errorGuardado: true })).toBe("error");
-    expect(estadoGuardado({ dirty: false, guardando: false, errorGuardado: false })).toBe("saved");
+  it("el fallo llega al indicador del proyecto y se retira al guardar", async () => {
+    await autosaveEstudioActual(async () => { throw new Error("backend caído"); });
+    expect(guardadoDeModulos().fallidos.map((f) => f.area)).toEqual(["Cálculo de muestra"]);
+    await autosaveEstudioActual(async () => undefined);
+    expect(guardadoDeModulos()).toEqual({ guardando: [], fallidos: [] });
   });
 });

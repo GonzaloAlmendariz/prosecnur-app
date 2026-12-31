@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 
 import type { PlataformaDelEnlace } from "../../../../api/mailContactos";
 import { serializarDireccion } from "../../../../lib/navegacion/direccion";
+import { CircleHelp } from "../../../../vendor/lucide-react";
 
 const A_MONITOREO_CORREO = serializarDireccion({ modulo: "monitoreo", modo: "acreditacion", seccion: "control", pestana: "correo" });
 
@@ -27,8 +28,8 @@ export function RecorridoDelCodigo({ plataforma, variable, ejemplo }: Props) {
   const codigo = ejemplo ?? CODIGO_DE_EJEMPLO;
   const kobo = plataforma === "kobo";
   return (
-    <section className="rec-contactos-codigo-recorrido" aria-labelledby="rec-contactos-codigo-titulo" data-testid="contactos-recorrido-codigo">
-      <h3 id="rec-contactos-codigo-titulo" className="rec-contactos-codigo-titulo">Código personal</h3>
+    <details className="rec-contactos-codigo-recorrido" data-testid="contactos-recorrido-codigo">
+      <summary className="rec-contactos-codigo-titulo"><CircleHelp size={14} aria-hidden /> Código personal</summary>
       <ol className="rec-contactos-codigo-pasos">
         <li>
           <b>Se crea aquí.</b>{" "}
@@ -62,6 +63,6 @@ export function RecorridoDelCodigo({ plataforma, variable, ejemplo }: Props) {
         En Mailchimp, en bases anteriores y en exportaciones, este mismo código puede aparecer como token, "{nombre}" o
         variable personalizada (CV).{ejemplo ? "" : ` El código ${CODIGO_DE_EJEMPLO} es un ejemplo.`}
       </p>
-    </section>
+    </details>
   );
 }

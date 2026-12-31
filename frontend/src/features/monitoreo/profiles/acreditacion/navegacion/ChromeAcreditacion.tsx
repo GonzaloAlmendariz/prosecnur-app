@@ -90,7 +90,7 @@ export function CabeceraAcreditacion({
  * Las cuatro listas de casos de Control se parecen; cada una dice para qué es (M11 del mapa de Monitoreo).
  */
 const BAJADA_DE_PESTANA: Record<string, string> = {
-  "control/resolver": "Respuestas que no cruzan con el padrón y esperan una decisión.",
+  "control/resolver": "Respuestas que esperan una decisión y las que no suman al avance.",
   "control/cruce": "Recorrido de las respuestas desde su canal hasta el avance.",
   "control/personas": "Cada persona del padrón con su estado, canal y forma de cruce.",
   "control/respuestas": "Cada envío recibido de las plataformas, cuente o no.",

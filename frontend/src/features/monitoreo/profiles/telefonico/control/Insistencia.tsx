@@ -4,17 +4,17 @@ import { useMemo } from "react";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
 import { ColaDeInsistencia } from "../../../core/ColaDeInsistencia";
 import { conDiasAlCorte, telefonosPorCaso, type CasoDeCola } from "../../../core/colaDeInsistenciaModel";
+import { faltantePorCuota } from "../../../core/rellamadas/agenda";
+import type { CuotaDeEntrada } from "../avance/cuotasFaltanteModel";
 import { nombreDelSegmento, rotuloDelSegmento } from "../segmentoDeCuotas";
 import { estadoDeInsistencia, repartoDelEquipo } from "./insistenciaModel";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 function corteCorto(valor: string | null | undefined) {
-  const fecha = new Date(String(valor ?? ""));
-  if (Number.isNaN(fecha.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}`;
+  return formatoFecha.fechaCorta(valor);
 }
 
 /** Condicional de Medios de Vida 2026: cuántos teléfonos tiene cada caso en cola. */
@@ -51,10 +51,13 @@ function TelefonosPorCaso({ casos }: { casos: readonly CasoDeCola[] }) {
 export function Insistencia({
   reports,
   state,
+  tarjetas,
   onActualizar,
 }: {
   reports: MonitoreoAcreditacionReports;
   state: MonitoreoState | null | undefined;
+  /** Las cuotas de Avance, como las lee la página (`phoneQuotaCardsForDashboard`). */
+  tarjetas?: (reports: MonitoreoAcreditacionReports) => readonly CuotaDeEntrada[];
   onActualizar?: () => void;
 }) {
   const estado = useMemo(() => estadoDeInsistencia(reports), [reports]);
@@ -64,6 +67,7 @@ export function Insistencia({
     () => (estado.clave === "lista" ? conDiasAlCorte(estado.casos, state?.synced_at) : []),
     [estado, state?.synced_at],
   );
+  const faltantes = useMemo(() => faltantePorCuota(tarjetas?.(reports) ?? []), [reports, tarjetas]);
   if (estado.clave === "sin-hoja") {
     return (
       <section className="mon-cola-estado" aria-label="Insistencia">
@@ -97,6 +101,8 @@ export function Insistencia({
       columnas={{ categoria: variable, telefono: conTelefono }}
       reparto={repartoDelEquipo(estado.responsables, reports)}
       corte={corteCorto(state?.synced_at)}
+      corteIso={state?.synced_at}
+      faltantes={faltantes}
       bajoLosResponsables={conTelefono ? <TelefonosPorCaso casos={casos} /> : null}
       antesDeLosFiltros={hayRotulo ? <RotuloDePestana sinChips /> : undefined}
     />

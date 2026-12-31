@@ -343,6 +343,21 @@
   background: var(--pulso-border);
 }
 
+/* Límite de formularios: una línea que envuelve, con la salida al lado. */
+.pulso-xlsform-frame .pulso-xf-form-switcher-limite {
+  display: grid;
+  justify-items: start;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-2) 10px;
+  white-space: normal;
+}
+
+.pulso-xlsform-frame .pulso-xf-form-switcher-limite p {
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text);
+}
+
 /* Acción "Nuevo formulario" deshabilitada al alcanzar el tope: nota sutil, sin
    hover ni cursor de acción. */
 .pulso-xlsform-frame .pulso-xf-form-switcher-item:disabled {

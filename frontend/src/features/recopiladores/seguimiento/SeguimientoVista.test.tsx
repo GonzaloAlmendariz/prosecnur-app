@@ -214,7 +214,7 @@ describe("Prueba de horarios", () => {
   it("muestra los seis pasos en orden con su estado", () => {
     const html = pintar(<PruebaDeHorarios />, estado(2));
     const t = texto(html);
-    const orden = ["Públicos y horario de oficina", "Asignación al azar de los grupos", "Etiquetas en Mailchimp", "Plan de recordatorios", "Borradores por grupo", "Resultados"]
+    const orden = ["Públicos y horario de oficina", "Asignación aleatoria de los grupos", "Etiquetas en Mailchimp", "Plan de recordatorios", "Borradores por grupo", "Resultados"]
       .map((p) => t.indexOf(p));
     expect(orden.every((i) => i >= 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
@@ -222,7 +222,7 @@ describe("Prueba de horarios", () => {
     // Asignados y sin etiquetas: el siguiente paso es el 3.
     expect(html).toMatch(/rec-seg-paso is-sigue is-abierto"[^>]*aria-labelledby="rec-seg-paso-etiquetas"/);
     // Hechos plegados a su resumen, con "Cambiar"; el que sigue, abierto; pendientes con lo que falta.
-    expect(t).toContain("Asignados el 11/11 con la semilla 20261111: 2,970 personas, 50/50");
+    expect(t).toContain("Asignados el 11 nov con la semilla 20261111: 2,970 personas, 50/50");
     expect(t).not.toContain("Volver a asignar");
     expect(t).toContain("Cambiar");
     expect(t).toContain("Poner las etiquetas en Mailchimp");
@@ -296,13 +296,24 @@ describe("Prueba de horarios", () => {
     expect(t).toContain("Aparecen cuando sale el primer recordatorio.");
   });
 
+  it("el remitente recordado de otro estudio no se aplica solo y el plan muestra cuál se usará", () => {
+    const guardado = JSON.stringify({ from_name: "Otro cliente", reply_to: "otro@ejemplo.org", estudio_id: "x", estudio: "Otro estudio" });
+    vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "pulso.correos.mailchimp.remitente" ? guardado : null), setItem: () => undefined });
+    useSeguimientoStore.setState({ pasosAbiertos: { plan: true, borradores: true } });
+    useSeguimientoStore.setState({ estado: estado(2), carga: "lista", opciones: OPCIONES });
+    const html = renderToStaticMarkup(<MemoryRouter><PruebaDeHorarios /></MemoryRouter>);
+    vi.unstubAllGlobals();
+    expect(html).not.toContain('value="Otro cliente"');
+    expect(texto(html)).toContain("Remitente de los borradores: sin definir");
+  });
+
   it("un plan sin recordatorios lleva a Envíos", () => {
     useSeguimientoStore.setState({ pasosAbiertos: { plan: true } });
     const e = estado(1, { rondas: [], plan: [], avisos: [] });
     useSeguimientoStore.setState({ estado: e, carga: "lista", opciones: OPCIONES });
     const html = renderToStaticMarkup(<MemoryRouter><PruebaDeHorarios /></MemoryRouter>);
     expect(texto(html)).toContain("El plan no tiene recordatorios");
-    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=preparacion&amp;pestana=editor&amp;panel=correo-envios"/);
+    expect(html).toMatch(/href="\/material-campo\?modo=correo&amp;campana=correo\.c1&amp;seccion=preparacion&amp;pestana=calendario"/);
   });
 });
 
@@ -330,7 +341,7 @@ describe("Correo personal", () => {
   it("80 % por defecto, sin la medición todavía no hay resultado", () => {
     const html = pintar(<CorreoPersonal />, estado(1));
     expect(html).toContain('value="80"');
-    expect(texto(html)).toContain("Asigna primero al azar.");
+    expect(texto(html)).toContain("Falta la asignación aleatoria.");
     expect(texto(html)).not.toContain("Primer envío al correo personal");
   });
 
@@ -398,13 +409,13 @@ describe("Flujo de respuesta", () => {
     expect(texto(pintar(<FlujoDeRespuesta />, estado(2)))).toContain("Leyendo la medición de envíos");
   });
 
-  it("sin Mailchimp conectado, un solo vacío con la causa y Abrir Conexiones (auditoría M13)", () => {
+  it("sin Mailchimp conectado, un solo vacío con la causa y Abrir Cuentas conectadas (auditoría M13)", () => {
     conMedicion(medicion(0));
     useSeguimientoStore.setState({ estado: estado(2), carga: "lista", opciones: SIN_MAILCHIMP, error: "", errorOpciones: "" });
     const html = renderToStaticMarkup(<MemoryRouter><FlujoDeRespuesta /></MemoryRouter>);
     const t = texto(html);
     expect(t).toContain("Falta conectar Mailchimp");
-    expect(t).toContain("Abrir Conexiones");
+    expect(t).toContain("Abrir Cuentas conectadas");
     expect(t).not.toContain("Todavía no hay series");
     expect(html.match(/data-qa-geometry-capacity="owned"/g)?.length).toBe(1);
   });

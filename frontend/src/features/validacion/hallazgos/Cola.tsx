@@ -49,6 +49,7 @@ function FilaDeCola({ e, elegida, onElegir }: { e: ElementoDeCola; elegida: bool
           {e.nCasosNuevos > 0 ? (
             <span className="pulso-hz-fila-nota" data-tono="aviso">{conteo(e.nCasosNuevos, "caso nuevo", "casos nuevos")}</span>
           ) : null}
+          {e.coincidentes.length ? <span className="pulso-hz-fila-nota">{conteo(e.coincidentes.length + 1, "regla", "reglas")}</span> : null}
           {e.noAplicable ? <span className="pulso-hz-fila-nota" data-tono="aviso">No se aplica</span> : null}
         </span>
       </button>

@@ -57,7 +57,7 @@ function texto(valor: unknown): string {
 function cuando(fecha: unknown): string {
   const valor = texto(fecha);
   const hora = valor.match(/T(\d{2}:\d{2})/)?.[1] ?? "";
-  return valor ? `${diaYMes(valor)}${hora ? ` ${hora}` : ""}` : "Sin fecha";
+  return valor ? `${diaYMes(valor)}${hora ? `, ${hora}` : ""}` : "Sin fecha";
 }
 
 const ESTADO_DE_UMP: Record<string, string> = {

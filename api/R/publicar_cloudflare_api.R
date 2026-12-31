@@ -47,7 +47,7 @@ CF_COMPROBAR_INTENTOS <- 6L
 CF_COMPROBAR_ESPERA <- 5
 
 # Textos para el usuario (contrato, sección 3.3).
-CF_TEXTO_SIN_CREDENCIAL <- "Falta conectar Cloudflare en Configuración, Conexiones."
+CF_TEXTO_SIN_CREDENCIAL <- "Falta conectar Cloudflare en Ajustes, Cuentas conectadas."
 CF_TEXTO_TOKEN <- "Cloudflare rechazó el token: revisa que siga activo y que tenga el permiso Workers Scripts: Edit sobre la cuenta."
 CF_TEXTO_CUENTA <- "El identificador de cuenta no corresponde a una cuenta que este token pueda usar."
 CF_TEXTO_SIN_SUBDOMINIO <- "La cuenta de Cloudflare todavía no tiene subdominio: elígelo en Workers y Pages antes de publicar."

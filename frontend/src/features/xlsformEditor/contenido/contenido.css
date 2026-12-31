@@ -1,0 +1,22 @@
+/* Sugerencias de contenido: una columna en los avisos; en el Resumen, el cambio va a la derecha. */
+.xf-contenido { display: grid; margin: 0; padding: 0; list-style: none; container-type: inline-size; }
+.xf-contenido > li { display: grid; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--pulso-border); }
+.xf-contenido > li:first-child { border-top: 0; }
+.xf-contenido__texto strong { font-size: var(--pulso-type-body-size); }
+.xf-contenido__texto p { margin: 2px 0 0; font-size: var(--pulso-type-body-size); line-height: 1.45; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.xf-contenido__cambios { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; }
+.xf-contenido__cambios > li { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 0; }
+.xf-contenido__cambios > li.con-rotulo { grid-template-columns: minmax(0, 1fr) 52px 52px; }
+.xf-contenido__cambios > li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xf-contenido__cambios del { color: var(--pulso-danger-fg); }
+.xf-contenido__cambios ins { color: var(--pulso-success-fg); font-weight: var(--pulso-weight-semibold); text-decoration: none; }
+.xf-contenido__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@container (min-width: 760px) {
+  .xf-contenido > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; }
+  .xf-contenido__cambios { grid-column: 2; grid-row: 1 / span 2; }
+  .xf-contenido__texto, .xf-contenido__acciones { grid-column: 1; }
+}
+
+/* En el Resumen conserva su alto: la columna se desplaza y no lo comprime. */
+.pulso-xlsform-frame .pulso-xf-res > .pulso-panel.pulso-xf-res-contenido { flex: none; overflow: visible; }

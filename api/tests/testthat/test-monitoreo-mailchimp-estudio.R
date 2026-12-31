@@ -5,7 +5,7 @@
   data.frame(campaign_id = cid, token = tok, entrega = "", abrio = abrio, clic = FALSE, clic_at = "",
              stringsAsFactors = FALSE)
 }
-.mme_fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor,
+.mme_fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor, channel = "Correo",
                                                  counts_in_advance = nzchar(at), response_datetime = at)
 .mme_md5 <- function(x) as.character(openssl::md5(x))
 
@@ -101,7 +101,7 @@ test_that("quien no respondió toma el token de su fila de la base cuando el uni
     stringsAsFactors = FALSE, check.names = FALSE
   )
   rollup <- list(
-    list(case_key = "codigo:TOKAAA0001", actor = "Pregrado", counts_in_advance = TRUE, response_datetime = "2026-11-02T10:00:00"),
+    list(case_key = "codigo:TOKAAA0001", actor = "Pregrado", channel = "Correo", counts_in_advance = TRUE, response_datetime = "2026-11-02T10:00:00"),
     list(case_key = "email:beto@x.pe", actor = "Pregrado", counts_in_advance = FALSE),
     list(case_key = "email:caro@x.pe", actor = "Docentes", counts_in_advance = FALSE),
     list(case_key = "email:fuera@x.pe", actor = "Docentes", counts_in_advance = FALSE)

@@ -44,3 +44,20 @@ test_that("el export lleva los nombres cortos del plan al contexto del informe",
   previa <- suppressMessages(.sig_informe_preparar(sig, ds, is, base = "docentes")); on.exit(options(previa), add = TRUE)
   expect_identical(getOption("prosecnur.sig_informe")$nombres_cortos$`docentes$p2`, "Biblioteca")
 })
+
+test_that("una fila por público con otra variable en cada base no da nombre corto (Acreditación p75, 2026-12-22)", {
+  # La multiapilada compara la misma premisa entre públicos, pero la premisa lleva otra variable en cada base.
+  m <- list("Docentes$p9_5" = "Docentes", "Estudiantes_de_pregrado$p10_5" = "Estudiantes de pregrado",
+            "Estudiantes_de_posgrado$p11_5" = "Posgrado")
+  expect_length(.nombres_cortos_sin_filas_de_publico(m), 0L)
+  # Un rótulo igual al nombre de su base tampoco; el resto del gráfico conserva sus nombres cortos.
+  m2 <- list("Docentes$p9_5" = "Docentes", "Docentes$p9_6" = "Aulas", "Estudiantes$p10_6" = "Aulas")
+  expect_identical(names(.nombres_cortos_sin_filas_de_publico(m2)), c("Docentes$p9_6", "Estudiantes$p10_6"))
+  m3 <- list("Docentes$p9_5" = "Docentes", "Docentes$p9_6" = "Aulas")
+  expect_identical(.nombres_cortos_sin_filas_de_publico(m3), list("Docentes$p9_6" = "Aulas"))
+  # Nombres cortos de preguntas de una sola base siguen valiendo.
+  m4 <- list("Docentes$p9_5" = "Espacios", "Docentes$p9_6" = "Aulas")
+  expect_identical(.nombres_cortos_sin_filas_de_publico(m4), m4)
+  plan <- list(slides = list(list(overrides = list(etiquetas_vars = m))))
+  expect_length(.plan_nombres_cortos(plan), 0L)
+})

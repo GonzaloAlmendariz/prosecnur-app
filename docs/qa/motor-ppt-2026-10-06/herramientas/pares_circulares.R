@@ -14,7 +14,7 @@ e69 <- attr(graficar_pie(data.frame(c = c("Sí cuenta con título universitario"
 e70 <- attr(graficar_pie(data.frame(c = c("Sí", "No"), p = m$pct, n = m$n), "c", "p", var_n = "n", tipo_pie = "donut"), "pulso_espec")
 print(e69$cifras); print(e70$cifras)
 doc <- officer::read_pptx("api/inst/plantillas/plantilla_16_9.pptx")
-o <- .lam_laminas_torta(doc, e69, "Titulación del egresado", ante = "Gráfico de torta con leyenda de cifras", folio = 69, unidad_n = "egresados",
+o <- .lam_laminas_dona_grande(doc, e69, "Titulación del egresado", ante = "Gráfico de torta con leyenda de cifras", folio = 69, unidad_n = "egresados",
                         base = "Base: 178 egresados. Cada parte lleva su cifra, su rótulo y su conteo junto al gráfico")
 o <- .lam_laminas_dona(o$doc, e70, "Conocimiento de la misión entre estudiantes", ante = "Gráfico de dona", folio = 70, unidad_n = "estudiantes",
                        rotulo_centro = "conoce la misión", base = "Base: 172 estudiantes")

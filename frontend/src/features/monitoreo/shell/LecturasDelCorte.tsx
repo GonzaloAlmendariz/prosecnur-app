@@ -4,6 +4,7 @@ import type { LecturaDelCampo } from "../../../api/monitoreoLecturas";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../lib/navegacion/paneles";
 import { lecturasConCambio, textoDelCambio } from "./historialDeLecturas";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 /** La lista de lecturas, direccionable como `panel=lecturas` desde cualquier sección del modo. */
 export const PANEL_LECTURAS: PanelDeclarado = { id: "lecturas", label: "Lecturas del campo", clase: "popover" };
@@ -11,14 +12,9 @@ export const PANEL_LECTURAS: PanelDeclarado = { id: "lecturas", label: "Lecturas
 /** Cuántas lecturas muestra la lista: las más recientes. */
 export const LECTURAS_A_LA_VISTA = 12;
 
-const HORA_DE_LIMA = new Intl.DateTimeFormat("es-PE", {
-  timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-});
-
-/** "16/11 18:10", en hora de Lima como el resto de la barra. */
+/** "16 nov, 18:10", en hora de Lima como el resto de la barra. */
 export function cuandoSeLeyo(iso: string): string {
-  const fecha = new Date(iso);
-  return Number.isNaN(fecha.getTime()) ? iso : HORA_DE_LIMA.format(fecha).replace(",", "");
+  return formatoFecha.fechaYHora(formatoFecha.enLima(iso)) || iso;
 }
 
 /** La lista sin el disparador: una fila por lectura del modo, con lo que movió el avance. */
@@ -44,7 +40,7 @@ export function ListaDeLecturas({ lecturas, modo }: { lecturas: readonly Lectura
           <tbody>
             {vista.map((lectura) => (
               <tr key={lectura.id || lectura.leidaEn}>
-                <th scope="row" title={lectura.corte ? `Corte: ${lectura.corte}` : undefined}>{cuandoSeLeyo(lectura.leidaEn)}</th>
+                <th scope="row" title={`Leída el ${formatoFecha.fechaCompleta(formatoFecha.enLima(lectura.leidaEn))}${lectura.corte ? `, corte ${lectura.corte}` : ""}`}>{cuandoSeLeyo(lectura.leidaEn)}</th>
                 <td className="is-num">
                   {formatoConteo(lectura.cuentan)}
                   {lectura.meta != null ? <span className="mon-lecturas-meta">{` de ${formatoConteo(lectura.meta)}`}</span> : null}

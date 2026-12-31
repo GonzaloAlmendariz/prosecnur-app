@@ -28,4 +28,8 @@ describe("rasgos del gráfico de la lámina", () => {
     expect(textos("p_radar")).toEqual(["Un decimal", "617 respuestas de la muestra total (100%)"]);
     expect(textos("p_barras_apiladas")).toEqual(["Un decimal", "617 respuestas de la muestra total (100%)"]);
   });
+
+  it("con decimales propios, los del formato no se nombran", () => {
+    expect(rasgosDeFormato(acnur, "617", "p_barras_agrupadas", true).map((r) => r.clave)).toEqual(["forma", "base", "referencia"]);
+  });
 });

@@ -258,15 +258,7 @@
 }
 
 .template_sheet_name <- function(path_xlsx, parent_var){
-  sh <- readxl::excel_sheets(path_xlsx)
-  hoja <- .codif_hoja_de_variable_en_archivo(path_xlsx, parent_var, sh)
-  if (!is.na(hoja)) return(hoja)
-  cl_parent <- gsub("[^A-Za-z0-9]+", "", tolower(parent_var))
-  cl_sheets <- gsub("[^A-Za-z0-9]+", "", tolower(sh))
-  hit <- which(cl_sheets == cl_parent); if (length(hit)) return(sh[hit[1]])
-  d <- adist(cl_parent, cl_sheets); j <- which.min(d)
-  if (length(j) && is.finite(d[j]) && d[j] <= 5) return(sh[j])
-  NA_character_
+  .codif_hoja_en_archivo(path_xlsx, parent_var)
 }
 
 .collect_sm_code_label_map_from_template <- function(path_plantilla, parent,
@@ -437,7 +429,7 @@
 .collect_child_cols <- function(df_or_path, parent){
   # Devuelve nombres de columnas hijas *_recod a lo largo de todas las hojas:
   # ^<parent>_.+_recod$, excluyendo <parent>_recod
-  rx   <- paste0("^", gsub("([\\W])","\\\\\\1", parent, perl = TRUE), "_.+_recod$")
+  rx   <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "_.+_recod$")
   main <- paste0(parent, "_recod")
 
   if (is.character(df_or_path) && file.exists(df_or_path)) {
@@ -1033,7 +1025,9 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
           path_plantilla = path_plantilla,
           parent = pv,
           target_col = cc,
-          known_codes = known_codes,
+          # El texto va en su propia variable: sus códigos pueden repetir los de la
+          # pregunta con otro significado, y vale la etiqueta que se les declaró.
+          known_codes = character(0),
           required_codes = required_new,
           context = cc
         )
@@ -1046,7 +1040,8 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
             context = cc
           )
         }
-        lab_map <- c(known_label_map, lab_map)
+        # Sin etiqueta propia, el código es una opción de la pregunta y toma la suya.
+        lab_map <- c(lab_map, known_label_map[setdiff(names(known_label_map), names(lab_map))])
 
         # base para la etiqueta: versión sin _recod
         base_child_name <- sub("(?i)_recod$", "", cc, perl = TRUE)

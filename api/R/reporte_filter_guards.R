@@ -63,7 +63,7 @@
     pulso_filter_missing_column = function(cnd) {
       warning(sprintf(
         paste0("Filtro `%s` referencia una columna ausente en la fuente resuelta; ",
-               "la lamina se degrada a canvas en blanco."),
+               "la lámina se degrada a canvas en blanco."),
         cnd$variable
       ), call. = FALSE)
       df[0, , drop = FALSE]

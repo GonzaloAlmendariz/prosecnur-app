@@ -412,6 +412,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar }: Props) {
           tipo={tipoDeOpcion(candidato)}
           nombre={nombreDe(candidato)}
           descripcion={presetDe(candidato)?.descripcion ?? slidesById[tipoDeOpcion(candidato)]?.descripcion ?? ""}
+          guia={slidesById[tipoDeOpcion(candidato)]?.guia}
           graficos={graficosDe(candidato)}
           variantes={variantesDeTipo(candidato)}
           variante={variante}

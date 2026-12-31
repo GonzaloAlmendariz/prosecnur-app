@@ -47,7 +47,7 @@ describe("Control › Barrido del telefónico", () => {
       { Estado: "No barrido", "2/07/2026": 11, "Sin fecha": 1654, Total: 1665 },
       { Estado: "Efectivo", "1/07/2026": 87, "2026-07-01": 3, "30/06/2026": 22, "30/06/2020": 1, "Sin fecha": 4, Total: 117 },
     ]);
-    expect(porFecha).toEqual([{ fecha: "30/06", casos: 22 }, { fecha: "01/07", casos: 90 }]);
+    expect(porFecha).toEqual([{ fecha: "30 jun", casos: 22 }, { fecha: "1 jul", casos: 90 }]);
     expect(otraFecha).toBe(5);
   });
 
@@ -134,9 +134,9 @@ describe("Llamados por fecha sin los casos sin llamar (ACNUR EDP, 19 nov 2026)",
       { Estado: "Efectivo", "18/11/2026": 44, "17//11/2026": 1, "18-11-20": 5, "Sin fecha": 0, Total: 50 },
       { Estado: "No contesta", "18/11/2026": 10, "Sin fecha": 1, Total: 11 },
     ]);
-    expect(porFecha).toEqual([{ fecha: "17/11", casos: 1 }, { fecha: "18/11", casos: 54 }]);
+    expect(porFecha).toEqual([{ fecha: "17 nov", casos: 1 }, { fecha: "18 nov", casos: 54 }]);
     expect(otraFecha).toBe(6);
-    expect(otras).toEqual([{ etiqueta: "18/11/2020", casos: 5 }, { etiqueta: "Sin fecha", casos: 1 }]);
+    expect(otras).toEqual([{ etiqueta: "18 nov 2020", casos: 5 }, { etiqueta: "Sin fecha", casos: 1 }]);
   });
 
   it("\"Sin status\" no se lista como reintentable", () => {

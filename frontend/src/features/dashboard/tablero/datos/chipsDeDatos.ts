@@ -9,7 +9,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { baseDelFiltro, basePredeterminada, capasDe } from "../modelo/bases";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 
-export function chipsDeDatos(pestana: TableroDatosPestanaId, tablero: Tablero, fuente: FuenteDelTablero, base: string): TabHeadingChip[] {
+export function chipsDeDatos(pestana: TableroDatosPestanaId, tablero: Tablero, fuente: FuenteDelTablero, base: string, uniones: Record<string, unknown> | null = {}): TabHeadingChip[] {
   const capas = capasDe(tablero, base);
   const total = fuente.variables.length;
   if (pestana === "preguntas") {
@@ -28,7 +28,9 @@ export function chipsDeDatos(pestana: TableroDatosPestanaId, tablero: Tablero, f
     ];
   }
   if (pestana === "agrupaciones") {
-    const conGrupos = Object.values(capas.agrupaciones).filter((g) => g.length > 0).length;
+    // Las suyas y las que declara Analítica, por lista de opciones. Mientras Analítica no responde no hay cifra.
+    if (uniones === null) return [];
+    const conGrupos = fuente.variables.filter((v) => !capas.excluidas.includes(v.variable) && ((capas.agrupaciones[v.variable] ?? []).length > 0 || (v.lista !== null && v.opciones.length > 0 && v.lista in uniones))).length;
     return [{ id: "agrupadas", label: conGrupos === 1 ? "pregunta con agrupaciones" : "preguntas con agrupaciones", valor: formatoConteo(conGrupos), rank: 1 }];
   }
   if (pestana === "minimo") {

@@ -13,6 +13,7 @@
 #
 #   Rscript scripts/gate-area.R aulas --patron "refuerzo|reemplazo|marcas"
 #   Rscript scripts/gate-area.R aulas        # TODAS las de aulas: 250 suites, lento
+#   Rscript scripts/gate-area.R --transversales   # solo los contratos: un par de minutos
 #
 # `--patron` es lo normal durante el trabajo: el área entera se reserva para el
 # cierre. Los transversales entran SIEMPRE, se acote lo que se acote — que es
@@ -22,6 +23,7 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 area <- if (length(args)) args[[1]] else "aulas"
+solo_transversales <- identical(area, "--transversales")
 patron_arg <- if (length(args) > 2 && identical(args[[2]], "--patron")) args[[3]] else NULL
 
 # Los que se corren SIEMPRE, sea cual sea el área. No son «de aulas»: son del
@@ -42,8 +44,8 @@ TRANSVERSALES <- c(
   "test-entregables-catalogo.R",                # un kind registrado en cualquier módulo sin entrada en el catálogo (ADR 0133)
   "test-ceros-izq-portable.R",                  # un sprintf("%0Ns") que en Linux y Windows rellena con espacios
   "test-errors-api-error-reemision.R",         # un tryCatch(api_error = stop, error = h) que pierde el código del error
-  "test-analitica-config-lectura.R",            # un s$analitica_config en cualquier archivo, que por coincidencia parcial lee el contenedor por base
-  "test-escape-regex-perl.R"                    # un gsub("([\\W])", ...) sin perl = TRUE, que toma la W por carácter especial
+  "test-errors-internos.R",                     # un error interno que llega a la pantalla sin causa ni salida
+  "test-analitica-config-lectura.R"             # un s$analitica_config en cualquier archivo, que por coincidencia parcial lee el contenedor por base
 )
 
 # Recorren todo api/R pero lo que vigilan es de UN área, y su área ya los corre: no son transversales.
@@ -62,36 +64,18 @@ if (!dir.exists(dir_tests)) stop("Ejecuta esto desde la raíz del repo.", call. 
 
 # Sin `%||%`: ese helper vive en el paquete y aquí todavía no está cargado.
 patron <- if (is.null(patron_arg)) area else patron_arg
-del_area <- list.files(dir_tests, pattern = paste0("^test-.*(", patron, ").*\\.R$"))
+del_area <- if (solo_transversales) character(0) else
+  list.files(dir_tests, pattern = paste0("^test-.*(", patron, ").*\\.R$"))
 suites <- unique(c(del_area, TRANSVERSALES))
 suites <- suites[file.exists(file.path(dir_tests, suites))]
 
-cat(sprintf("Gate del área «%s»: %d suites (%d del área + %d transversales)\n\n",
-            area, length(suites), length(del_area), length(TRANSVERSALES)))
-
-suppressMessages(pkgload::load_all("api", quiet = TRUE))
-total_ok <- 0L
-total_ko <- 0L
-rotas <- character(0)
-for (suite in suites) {
-  res <- try(testthat::test_file(file.path(dir_tests, suite), reporter = "silent"), silent = TRUE)
-  if (inherits(res, "try-error")) {
-    cat(sprintf("  %-58s ERROR AL CARGAR\n", suite))
-    rotas <- c(rotas, suite)
-    next
-  }
-  d <- as.data.frame(res)
-  ok <- sum(d$passed)
-  ko <- sum(d$failed) + sum(d$error)
-  total_ok <- total_ok + ok
-  total_ko <- total_ko + ko
-  if (ko > 0) rotas <- c(rotas, suite)
-  cat(sprintf("  %-58s %5d pass %s\n", suite, ok,
-              if (ko > 0) sprintf("/ %d FALLA", ko) else ""))
+if (solo_transversales) {
+  cat(sprintf("Contratos transversales: %d suites\n\n", length(suites)))
+} else {
+  cat(sprintf("Gate del área «%s»: %d suites (%d del área + %d transversales)\n\n",
+              area, length(suites), length(del_area), length(TRANSVERSALES)))
 }
 
-cat(sprintf("\n%d pass · %d fail · %d suites rotas\n", total_ok, total_ko, length(rotas)))
-if (length(rotas)) {
-  cat("ROTAS: ", paste(rotas, collapse = ", "), "\n")
-  quit(status = 1L)
-}
+# Varios procesos a la vez, igual que en el CI.
+source(file.path("scripts", "suite-r.R"))
+if (!correr_pruebas(suites, dir_tests)) quit(status = 1L)

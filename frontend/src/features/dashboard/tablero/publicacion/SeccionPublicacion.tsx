@@ -150,8 +150,9 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
     );
   }
 
+  const leyendoPublicados = usePublicacionStore((s) => s.cargaDePublicados) === "cargando";
   const cuantosPublicados = publicados.length + (enlaces?.enlaces.filter((e) => e.enEsteProyecto).length ?? 0);
-  const pestanas = TABLERO_PESTANAS_PUBLICACION.map((p) => (p.id === "publicados" && cuantosPublicados ? { ...p, badge: String(cuantosPublicados) } : p));
+  const pestanas = TABLERO_PESTANAS_PUBLICACION.map((p) => (p.id === "publicados" && cuantosPublicados && !leyendoPublicados ? { ...p, badge: String(cuantosPublicados) } : p));
   return (
     <MarcoDePestanas
       seccion="publicacion"
@@ -159,7 +160,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
       pestanas={pestanas}
       activa={pestana}
       onPestana={onPestana}
-      chips={pestana === "publicados" ? [{ id: "publicados", label: cuantosPublicados === 1 ? "publicado" : "publicados", valor: String(cuantosPublicados), rank: 1 }] : undefined}
+      chips={pestana === "publicados" && !leyendoPublicados ? [{ id: "publicados", label: cuantosPublicados === 1 ? "publicado" : "publicados", valor: String(cuantosPublicados), rank: 1 }] : undefined}
       fuera={(
         <DialogoPublicar
           generacion={generacion}

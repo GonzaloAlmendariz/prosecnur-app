@@ -3,6 +3,7 @@ import { ApiError } from "../../api/core";
 import { apiMonitoreoAulasPublicarDistribucion, apiMonitoreoAulasPublicarLibro } from "../../api/monitoreo";
 import { apiMonitoreoAulasEntrega, apiMonitoreoAulasTraerEntrega } from "../../api/monitoreoAulasEntrega";
 import { apiMonitoreoAulasTablasConstruidas, type TablasConstruidas } from "../../api/monitoreoAulasTablas";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { PulsoField } from "../../components/PulsoField";
@@ -14,7 +15,7 @@ import { construirTablasEnSheets, estadoEnElSheets, rotuloDeHoja, type Resultado
 export const TABLAS = {
   libro: {
     titulo: "Las tablas que campo llena",
-    nota: "Arma en el Sheets del estudio las hojas que llena el equipo; Monitoreo las lee para el seguimiento. Antes de escribir lee lo que el equipo ya tecleó y no pisa sus hojas.",
+    nota: "Arma en el Sheets del estudio las hojas que llena el equipo. Monitoreo las lee para el seguimiento. Antes de escribir lee lo que el equipo ya tecleó y no pisa sus hojas.",
     campo: "Enlace del Sheets del operativo",
     accion: "Construir las tablas en Sheets",
     publicar: async (enlace?: string) => {
@@ -78,7 +79,7 @@ export function ConstruirTablasEnSheets({ entregado, tabla = "libro", enElSheets
     try {
       setResultado(await construirTablasEnSheets({ entrega: apiMonitoreoAulasEntrega, traer: apiMonitoreoAulasTraerEntrega, publicar: t.publicar }, enlace));
     } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudieron construir las tablas.";
+      const mensaje = mensajeDeError(err, "No se pudieron construir las tablas.");
       setResultado({ ok: false, motivo: err instanceof ApiError && err.code === "E_SHEETS_SPREADSHEET" ? "Falta el enlace del Sheets del operativo: pégalo una vez y queda guardado." : mensaje });
     } finally {
       setOcupado(false);

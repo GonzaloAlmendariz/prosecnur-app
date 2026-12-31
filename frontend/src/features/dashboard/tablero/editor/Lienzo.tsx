@@ -50,6 +50,7 @@ import {
   cambiarTipoDe,
   duplicarSeleccion,
   moverSeleccion,
+  crecerBloque,
   pasarBloqueA,
   redimensionarSeleccion,
   titularBloque,
@@ -64,6 +65,7 @@ import { useGuiaDelLienzo } from "./arrastre/useGuiaDelLienzo";
 import { limiteGuardado, usePistaDelTirador } from "./limites/pistaDelTirador";
 import { CapaDePantalla, type AvisoEnPantalla, type GestoEnPantalla } from "./zoom/CapaDePantalla";
 import { ControlDeZoom } from "./zoom/ControlDeZoom";
+import { AjustarAlto } from "./limites/AjustarAlto";
 import { aireBajoLaPagina, ANCHO_DEL_LECTOR, escalaDelLienzo } from "./zoom/escala";
 import { useZoomDelLienzo } from "./zoom/useZoomDelLienzo";
 import { useAtajosDelLienzo, type AccionDeTeclado } from "./atajos";
@@ -578,6 +580,9 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
             </div>
           </div>
           <CapaDePantalla escala={escala} pasos={PASOS_DE_PAGINA} gesto={gesto} avisos={avisos} alPasar={pasarBloqueA} />
+          {enGesto || acomodo ? null : (
+            <AjustarAlto bloques={pagina.bloques} pasos={PASOS_DE_PAGINA} escala={escala} titulo={tituloDe} sinBoton={(id) => avisoDe.has(id) || editando === id} alAjustar={(id, filas) => crecerBloque(pagina.id, id, filas)} />
+          )}
           <DragOverlay dropAnimation={movimientoReducido ? null : AL_SOLTAR} zIndex={1600} modifiers={modificadores}>
             {tomado && Fantasma ? (
               <div className="tablero-fantasma" aria-hidden="true">

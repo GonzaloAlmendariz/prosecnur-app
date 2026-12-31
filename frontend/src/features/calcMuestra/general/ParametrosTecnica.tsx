@@ -11,6 +11,7 @@ import type { ComponentePatch } from "../sharedCore";
 import { AvisoModulo } from "../universidad/shared/AvisoModulo";
 import {
   avisosVigentes,
+  claveDeMagnitud,
   ayudaDeParametro,
   formatearZ,
   neymanSinPPorEstrato,
@@ -20,12 +21,12 @@ import {
   parametrosDeTecnica,
   parametrosVisibles,
   patchDeParametro,
-  placeholderDe,
+  sugeridoDe,
   tipoDeCampo,
   valorDeOpcion,
   valorNumerico,
 } from "./modeloParametros";
-import { EntradaDecimal } from "./EntradaDecimal";
+import { CampoConUnidad } from "../campos/CampoConUnidad";
 import { useCatalogoParametros, type EstadoCatalogo } from "./useCatalogoParametros";
 import "./general.css";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
@@ -62,11 +63,14 @@ export function ParametrosTecnicaVista({
   estado,
   onReintentar,
   onParametro,
+  onImposible,
 }: {
   comp: CalcMuestraComponente;
   estado: EstadoCatalogo;
   onReintentar: () => void;
   onParametro: (clave: string, valor: number | string) => void;
+  /** El motor no puede usar lo escrito en ese parámetro. */
+  onImposible?: (clave: string, rotulo: string, imposible: boolean) => void;
 }) {
   if (estado.fase === "cargando") return <CargaDeBloque label="Leyendo los parámetros de la técnica…" />;
   if (estado.fase === "error") {
@@ -103,6 +107,7 @@ export function ParametrosTecnicaVista({
           parametros={comp.parametros}
           aviso={avisos[param.clave] ?? null}
           onParametro={onParametro}
+          onImposible={onImposible}
         />
       ))}
     </div>
@@ -116,6 +121,7 @@ export function CampoParametro({
   parametros,
   aviso,
   onParametro,
+  onImposible,
 }: {
   compId: string;
   /** Una condición del valor elegido que el usuario debe ver (no un error). */
@@ -124,6 +130,7 @@ export function CampoParametro({
   parametros: CalcMuestraParametros;
   aviso: CalcMuestraAvisoParametro | null;
   onParametro: (clave: string, valor: number | string) => void;
+  onImposible?: (clave: string, rotulo: string, imposible: boolean) => void;
 }) {
   const id = `cmg-param-${compId}-${param.clave}`;
   const ayudaId = `${id}-ayuda`;
@@ -154,14 +161,15 @@ export function CampoParametro({
     );
   } else {
     control = (
-      <EntradaDecimal
+      <CampoConUnidad
         id={id}
+        clave={claveDeMagnitud(param.clave, parametros)}
         valor={valor}
-        entero={tipo === "entero"}
-        placeholder={placeholderDe(param.clave)}
+        sugerido={sugeridoDe(param.clave)}
         describedBy={describedBy}
         invalido={Boolean(aviso)}
         onNumero={(n) => onParametro(param.clave, n)}
+        onImposible={(imposible) => onImposible?.(param.clave, param.rotulo, imposible)}
       />
     );
   }

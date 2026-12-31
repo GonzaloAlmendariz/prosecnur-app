@@ -249,17 +249,17 @@ describe("RespuestasCodificador: la tabla como el prototipo", () => {
     ],
   });
 
-  test("cada fila tiene su casilla y la cabecera la de elegir todas; elegir abre la barra de selección", async () => {
+  test("cada fila tiene su interruptor y la cabecera el de elegir todas; elegir abre la barra de selección", async () => {
     api.respuestas.mockResolvedValue(conParecidas());
     await act(async () => {
       root.render(<RespuestasCodificador parent="p3" marco={marco} cabeceraDePregunta={() => null} />);
     });
     act(() => radio("Tabla").click());
-    const casillas = Array.from(host.querySelectorAll<HTMLButtonElement>(".pulso-ct-fila .pulso-ct-casilla"));
-    expect(casillas).toHaveLength(3);
-    expect(host.querySelector('.pulso-ct-cab-fila .pulso-ct-casilla')?.getAttribute("aria-label")).toBe("Elegir todas las respuestas a la vista");
-    act(() => casillas[0].click());
-    act(() => casillas[1].click());
+    const interruptores = Array.from(host.querySelectorAll<HTMLButtonElement>(".pulso-ct-fila .pulso-ct-c-elegir [role='switch']"));
+    expect(interruptores).toHaveLength(3);
+    expect(host.querySelector('.pulso-ct-cab-fila [role="switch"]')?.getAttribute("aria-label")).toBe("Elegir todas las respuestas a la vista");
+    act(() => interruptores[0].click());
+    act(() => interruptores[1].click());
     expect(host.querySelectorAll(".pulso-ct-fila[data-elegida]")).toHaveLength(2);
     expect(host.querySelector('[role="toolbar"][aria-label="Respuestas seleccionadas"]')).not.toBeNull();
   });

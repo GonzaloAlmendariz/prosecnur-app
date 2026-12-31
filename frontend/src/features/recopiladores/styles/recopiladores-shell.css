@@ -2,14 +2,6 @@
   --rec-accent: var(--pulso-primary);
   color: var(--pulso-text);
 }
-/* Los interruptores encendidos llevan el verde del módulo, no el azul de la app; también en los diálogos del
-   módulo, que se montan fuera de la página (portal) y quedaban con el azul. */
-.rec-page,
-:where([role="dialog"][class*="rec-"]) {
-  --pulso-switch-accent: var(--pulso-module-fieldkit);
-  --pulso-switch-accent-ring: color-mix(in srgb, var(--pulso-module-fieldkit) 18%, transparent);
-}
-
 /* `.rec-section-selector` ya sólo aporta el `min-width: 0` que necesita dentro
    del chrome: el aspecto lo pone `pulso-phase-pillbar` de theme.css, igual que
    en Cálculo de muestra, Hojas de ruta y Monitoreo. Antes esta regla dibujaba
@@ -238,6 +230,11 @@
   padding: var(--pulso-rail-bubble-offset);
 }
 
+/* Las vistas de dos columnas se apilan por el ancho que les queda, no por el de la ventana: el riel ocupa más con nombres. */
+.rec-correo-pestanas > .rec-tab-panel { container: rec-correo-vista / inline-size; }
+
+/* El título del panel, a la altura de sus botones. */
+.rec-correo-pestanas .pulso-panel-header { align-items: center; }
 .rec-correo-pestanas > .rec-tab-panel[hidden] {
   display: none;
 }

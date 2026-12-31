@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Origen telefónico (ADR 0155 §4): el tablero de status por clase y las tarjetas de
 // operadores. Lo que vigila: quitar un operador nunca ocurre con el primer clic, y cambiar
-// la clase de un status guarda el catálogo completo en su orden.
+// la clase de un estado guarda el catálogo completo en su orden.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,15 +81,15 @@ describe("Telefónica › Operadores", () => {
   });
 });
 
-describe("Telefónica › Status del barrido", () => {
-  it("pinta las cinco clases con su conteo y el número de orden de cada status", async () => {
+describe("Telefónica › Estados del barrido", () => {
+  it("pinta las cinco clases con su conteo y el número de orden de cada estado", async () => {
     await act(async () => { raiz.render(<TableroDeStatus config={config()} guardando={false} error="" guardar={vi.fn(async () => true)} />); });
     const columnas = [...contenedor.querySelectorAll<HTMLElement>(".rec-tel-st-columna")];
     expect(columnas.map((c) => c.dataset.clase)).toEqual(["efectiva", "pendiente", "no_contacto", "rechazo", "invalido"]);
     expect(columnas.map((c) => c.querySelector("h4")?.textContent)).toEqual(["Efectiva", "Pendiente", "No contacto", "Rechazo", "Inválido"]);
     expect(columnas.map((c) => c.querySelector(".rec-tel-st-cuenta")?.textContent)).toEqual(["1", "1", "1", "1", "0"]);
     expect(columnas[3].textContent).toContain("3Rechazo");
-    expect(columnas[4].textContent).toContain("Sin status; se sueltan aquí");
+    expect(columnas[4].textContent).toContain("Sin estados. Se sueltan aquí");
     expect(contenedor.querySelector('[data-qa-geometry-group="material-campo/telefonica/status"]')?.getAttribute("data-qa-geometry-contract")).toBe("equal");
   });
 

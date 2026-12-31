@@ -1,32 +1,23 @@
 # =============================================================================
-# lamina_contraste_grupos.R — el contraste y las aperturas con tres o cuatro grupos se leen por pregunta (S7)
+# lamina_contraste_grupos.R — el contraste y las aperturas con tres grupos o más (S7)
 # =============================================================================
 #
 # Gonzalo, 2026-11-09, sobre «Diferencias por ciclo» (tres ciclos, siete preguntas): «al ser tres y tantas premisas no
-# queda claro cuál es cuál». Las sub-filas de una pregunta y las de la siguiente iban al mismo paso. Regla:
-#   - el hueco entre preguntas es al menos un paso de sub-fila (de la última sub-fila de una pregunta a la primera de la
-#     siguiente hay al menos dos pasos; `.lam_contraste_geom`);
-#   - un filete fino entre preguntas, nunca entre las sub-filas de una misma pregunta;
-#   - el rótulo, centrado en el bloque de sus sub-filas;
+# queda claro cuál es cuál». Desde el 2026-12-29 todos los grupos de una pregunta van en una sola línea (lamina_diferencias.R)
+# y con eso no hay sub-filas que separar. Quedan dos reglas:
 #   - con más de ocho preguntas la lámina avisa que se puede partir en dos con "Continuar desde". Nunca se parte sola.
-#     Gonzalo dejó "Diferencias por ciclo" (tres grupos, siete preguntas) en UNA lámina: partida en 4 y 3 se veía vacía.
+#   - dos láminas que se continúan comparten eje, columna de rótulos y alto de fila.
 
-#' Preguntas a partir de las cuales (más de) la lámina con tres o cuatro grupos avisa
+#' Preguntas a partir de las cuales (más de) la lámina con tres grupos o más avisa
 #' @keywords internal
 .LAM_CONTRASTE_GRUPOS_AVISO <- 8L
 
-#' Filete fino entre dos preguntas del contraste con grupos
-#' @keywords internal
-.lam_contraste_separador <- function(lz, m, y) {
-  .lam_linea(lz, m$ml, y, m$xr, y, .std_color("filete"), pt = 0.5, nombre = "puntos:filete_pregunta")
-}
-
-#' Con tres o cuatro grupos y más de ocho preguntas, el aviso que sugiere partir la lámina (sin partirla)
+#' Con tres grupos o más y más de ocho preguntas, el aviso que sugiere partir la lámina (sin partirla)
 #' @keywords internal
 .lam_contraste_grupos_aviso <- function(espec) {
   k <- length(espec$grupos); n <- length(espec$rotulos)
-  if (identical(espec$modo, "par") || k < 3L || n <= .LAM_CONTRASTE_GRUPOS_AVISO) return(invisible(FALSE))
-  num <- c("tres", "cuatro")[k - 2L]
+  if (k < 3L || n <= .LAM_CONTRASTE_GRUPOS_AVISO) return(invisible(FALSE))
+  num <- c("tres", "cuatro", "cinco", "seis")[k - 2L]
   .pulso_aviso(.aviso_en_lamina(sprintf("Con %s grupos y %d preguntas la lectura se aprieta; puedes partirla en dos láminas con \"Continuar desde\".", num, n)))
   invisible(TRUE)
 }
@@ -45,8 +36,8 @@
   es <- tryCatch({
     d <- if (!is.null(el$cruce)) {
       .dumbbell_grupos_datos(.resumen_temas_cortos(.dumbbell_grupos_temas(vars_serie, sources)), el$corte, el$cruce, el$grupos, sources,
-                             filtros = el$filtros %||% list())
-    } else .radar_mb_datos(.resumen_temas_cortos(vars_serie), el$corte, sources, filtros = el$filtros %||% list())
+                             filtros = el$filtros %||% list(), decimales = args$valores_decimales %||% 0L)
+    } else .radar_mb_datos(.resumen_temas_cortos(vars_serie), el$corte, sources, filtros = el$filtros %||% list(), decimales = args$valores_decimales %||% 0L)
     a2 <- args; a2$data <- d
     attr(suppressMessages(do.call(graficar_dumbbell, a2)), "pulso_espec")
   }, error = function(e) NULL)

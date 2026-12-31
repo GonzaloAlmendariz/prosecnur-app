@@ -1,6 +1,7 @@
 import { memo, useRef, type ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { useRecienAgregados } from "../../../components/useRecienAgregados";
+import { InterruptorDeRespuesta } from "../InterruptorDeRespuesta";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { InsigniaCodigo } from "../tabla/InsigniaCodigo";
 import type { FilaDeRespuesta } from "./modeloDeCodificar";
@@ -77,18 +78,13 @@ export const FilaRespuesta = memo(function FilaRespuesta({
       data-clic-delegado="la fila entera elige con Mayús o Cmd; el teclado entra por el botón de la respuesta"
       onClick={(evento) => onPulsar(fila.clave, modoDeClic(evento))}
     >
-      {/* La casilla del prototipo: elige o suelta la respuesta sin tocar las demás. La fila entera se sigue
+      {/* El interruptor elige o suelta la respuesta sin tocar las demás. La fila entera se sigue
           arrastrando y eligiendo con clic, Mayús y Cmd o Ctrl como antes. */}
-      <button
-        type="button"
-        className="pulso-ct-casilla pulso-cc-fila-asa"
-        aria-pressed={seleccionada}
-        aria-label={`${seleccionada ? "Soltar" : "Elegir"} "${fila.texto}"`}
+      <InterruptorDeRespuesta
+        elegida={seleccionada}
+        nombre={`Elegir "${fila.texto}"`}
         tabIndex={-1}
-        onClick={(evento) => {
-          evento.stopPropagation();
-          onPulsar(fila.clave, "alternar");
-        }}
+        onAlternar={() => onPulsar(fila.clave, "alternar")}
       />
       <button
         type="button"

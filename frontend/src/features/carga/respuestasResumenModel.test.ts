@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DataPreview } from "./RespuestasResumen";
-import { gruposDeAjustes, lecturaDeCompatibilidad, tipoLegible } from "./respuestasResumenModel";
+import { baseLeidaConFormulario, gruposDeAjustes, lecturaDeCompatibilidad, tipoLegible } from "./respuestasResumenModel";
 
 type Normalizacion = NonNullable<DataPreview["normalizacion"]>;
 const normalizacion = (n: Partial<Record<keyof Normalizacion, unknown>>) => ({ applied: true, aliases: 0, select_multiple: 0, dropped_columns: 0, ...n }) as Normalizacion;
@@ -12,6 +12,13 @@ describe("cómo calza la base con el formulario", () => {
       missing_columns: [], extra_columns: [], n_extra: 20,
     })).toEqual({ ok: true, preguntas: { leidas: 118, total: 118 }, ajenas: 20, faltantes: null });
     expect(lecturaDeCompatibilidad({ applied: false, ok: null, matched_columns: 0, missing_columns: [], extra_columns: [] })).toBeNull();
+  });
+
+  it("una base limpia cuenta como leída con su formulario y ofrece su descarga", () => {
+    const compatibilidad = { applied: true, ok: true, status: "ok", message: "", matched_columns: 10, missing_columns: [], extra_columns: [] };
+    const sinAjustes = normalizacion({ applied: false });
+    expect(baseLeidaConFormulario({ compatibilidad, normalizacion: sinAjustes })).toBe(true);
+    expect(baseLeidaConFormulario({ compatibilidad: { ...compatibilidad, applied: false }, normalizacion: sinAjustes })).toBe(false);
   });
 
   it("nombra las que faltan, hasta seis, y cuenta el resto", () => {

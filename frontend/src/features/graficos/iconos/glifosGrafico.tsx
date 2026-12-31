@@ -7,6 +7,7 @@
 
 import { BarrasComparativas, filasDe, filaY, PuntosComparativos } from "./glifoRadarPocos";
 import { GLIFOS_INDICADORES } from "./glifosIndicadores";
+import { GLIFOS_PUBLICO } from "./glifosPublico";
 
 type Tono = "p" | "a" | "e1" | "e2" | "e3" | "e4" | "n" | "v" | "r";
 /**
@@ -169,6 +170,7 @@ function Radar({ cx, cy, r, lados, series, ejes = false }: {
 const ESCALA: readonly Tono[] = ["e1", "e2", "e3", "e4", "n"];
 
 const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
+  ...GLIFOS_PUBLICO,
   ...GLIFOS_INDICADORES,   // F3.4: los graficadores de indicadores (glifosIndicadores.tsx)
   // Columnas de mayor a menor con su cifra encima (recetario p68).
   // Con grupos (maqueta): cada categoría con una columna por grupo y la leyenda arriba.
@@ -240,7 +242,7 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
-  // Ranking con puntos (p72).
+  // Lista ordenada, en barras desde el 2026-12-29.
   // Con «Conservar sólo las primeras» (maqueta) salen menos filas, más holgadas; «Destacar» pinta una en énfasis.
   p_lollipop: (o) => {
     const fines = [136, 114, 98, 80, 64];
@@ -255,8 +257,7 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
           return (
             <g key={i}>
               <Rotulo x={12} y={y - 1.5} w={22} />
-              <Trazo d={`M42 ${y}H${x}`} ancho={1.5} t={t === "r" ? "r" : "a"} />
-              <Punto cx={x} cy={y} r={4} t={t} />
+              <Barra x={42} y={y - 4.5} w={x - 42} h={9} t={t} />
             </g>
           );
         })}
@@ -411,6 +412,17 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
+  // Columnas por público: un panel por público, una columna por respuesta y su cifra encima.
+  p_sintesis_columnas: () => (
+    <>
+      {[[8, 14, 24, 40, 30], [10, 26, 38, 22, 12]].map((altos, k) => (
+        <g key={k}>
+          <Rotulo x={22 + k * 76} y={10} w={24} />
+          {altos.map((h, j) => <Barra key={j} x={10 + k * 76 + j * 11} y={84 - h * 1.35} w={9} h={h * 1.35} t={(["e1", "e2", "e2", "e3", "e4"] as const)[j]} rx={1} />)}
+        </g>
+      ))}
+    </>
+  ),
   // Síntesis, puntos por grupo: una fila por pregunta, un punto por grupo sobre una línea gris.
   p_sintesis_puntos: () => {
     const filas: ReadonlyArray<readonly number[]> = [[70, 96, 128], [60, 88, 116], [52, 74, 140], [64, 100, 120]];
@@ -445,6 +457,24 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
             <Rotulo x={126} y={b - 1.5} w={26} />
           </g>
         ))}
+      </>
+    );
+  },
+  // Síntesis, resultado por año: un panel por público con las mediciones anteriores en claro y la actual en azul.
+  p_sintesis_anios: () => {
+    const paneles: ReadonlyArray<readonly number[]> = [[40, 46, 54], [30, 38, 34], [48, 42, 50]];
+    return (
+      <>
+        {paneles.map((alturas, p) => {
+          const x = 10 + p * 48;
+          return (
+            <g key={x}>
+              <Rotulo x={x} y={12} w={26} />
+              {alturas.map((h, i) => <Barra key={i} x={x + i * 13} y={84 - h} w={11} h={h} t={i === 2 ? "p" : "a"} />)}
+              <Trazo d={`M${x} 84H${x + 37}`} ancho={1} t="n" />
+            </g>
+          );
+        })}
       </>
     );
   },
@@ -671,27 +701,22 @@ const GLIFOS: Readonly<Record<string, DibujoGlifo>> = {
       </>
     );
   },
-  // Puntos comparativos: tres públicos sobre la misma guía.
-  p_puntos_comparativos: () => {
-    const filas: ReadonlyArray<readonly [number, number, number]> = [[118, 92, 70], [104, 80, 128], [86, 112, 60], [130, 98, 76]];
-    return (
-      <>
-        {filas.map(([p, a, n], i) => {
-          const y = 18 + i * 18;
-          return (
-            <g key={y}>
-              <Rotulo x={12} y={y - 1.5} w={24} />
-              <Trazo d={`M44 ${y}H146`} ancho={1} t="n" />
-              <Punto cx={n} cy={y} r={3.5} t="n" />
-              <Punto cx={a} cy={y} r={3.5} t="a" />
-              <Punto cx={p} cy={y} r={3.5} t="p" />
-            </g>
-          );
-        })}
-        <Leyenda x={44} y={88} tonos={["p", "a", "n"]} />
-      </>
-    );
-  },
+  // Un porcentaje por grupo: una barra por grupo, en su orden, con la cifra y los casos al lado.
+  p_puntos_comparativos: () => (
+    <>
+      {[70, 92, 58, 80].map((w, i) => {
+        const y = 14 + i * 19;
+        return (
+          <g key={y}>
+            <Rotulo x={12} y={y + 3} w={22} />
+            <Barra x={42} y={y} w={w} h={9} t={i === 1 ? "p" : "a"} />
+            <Valor x={46 + w} y={y + 2.75} />
+          </g>
+        );
+      })}
+      <Eje d="M40 10V88" />
+    </>
+  ),
   // Total y línea por nivel (CCSS 2026): arriba la franja del total partida en sus segmentos; abajo, una línea por serie
   // con un punto por nivel del eje, la primera en el principal. Con `cifras`, un rótulo sobre cada punto de esa línea.
   p_lineas_nivel: (o) => {

@@ -1,8 +1,8 @@
 /**
  * Escenario de la vista de armado: la escena elegida dibujada con el escenario real (`escenas/Escenario`) a 16:9, tan
  * grande como cabe en su zona, con la capa de edición encima. Al pasar de una escena a otra viaja como al presentar.
- * Pegado debajo, su pie: a la izquierda en qué escena se está, con las flechas a la anterior y a la siguiente; a la
- * derecha "Ver la entrada" y "Explorar el tablero".
+ * Al pie de la mesa, las acciones de la escena elegida: a la izquierda en cuál se está, con las flechas a la anterior
+ * y a la siguiente; a la derecha "Ver la entrada", duplicarla y borrarla. Lo del recorrido entero va en la cabecera.
  *
  * "Ver la entrada" repite la llegada a la escena sin tocar el escenario: lo vuelve a montar en la escena anterior y,
  * dibujada esa, le pide la elegida, que llega como al presentar (viaje o fundido, según su Movimiento). Mientras dura,
@@ -15,7 +15,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { ChevronLeft, ChevronRight, RotateCcw } from "../../../../vendor/lucide-react";
+import { nombreDeAtajo } from "../../../../lib/teclado";
+import { ChevronLeft, ChevronRight, Copy, RotateCcw, Trash2 } from "../../../../vendor/lucide-react";
 import { Escenario } from "../escenas/Escenario";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useArmado } from "./armado";
@@ -28,6 +29,10 @@ import { vecinaEnElGuion } from "./resumenDelRecorrido";
 export type EscenarioDeArmadoProps = {
   /** Pasa a otra escena del guion (las flechas del pie). */
   alElegir: (id: string) => void;
+  /** Duplica la escena elegida. */
+  alDuplicar: () => void;
+  /** Borra la escena elegida. */
+  alBorrar: () => void;
 };
 
 /** Lo que tarda en dibujarse la escena anterior antes de pedir la elegida. */
@@ -54,13 +59,14 @@ function useTitularLargo(marco: RefObject<HTMLDivElement | null>, paso: string) 
   }, [marco, paso]);
 }
 
-export function EscenarioDeArmado({ alElegir }: EscenarioDeArmadoProps) {
+export function EscenarioDeArmado({ alElegir, alDuplicar, alBorrar }: EscenarioDeArmadoProps) {
   const a = useArmado();
   const c = useContextoDeRecorridos();
   const marco = useRef<HTMLDivElement | null>(null);
   const alListo = useCallback((listo: boolean) => useRecorridosStore.getState().ponerCalculando(!listo), []);
   useTitularLargo(marco, a.paso.id);
   const total = a.escenas.length;
+  const unaSola = total < 2;
   const anterior = vecinaEnElGuion(total, a.indice, -1);
   const siguiente = vecinaEnElGuion(total, a.indice, 1);
   // "Ver la entrada": cuántas veces se pidió (la clave que vuelve a montar el escenario) y en qué va.
@@ -96,30 +102,45 @@ export function EscenarioDeArmado({ alElegir }: EscenarioDeArmadoProps) {
           <Escenario key={vueltas.current} fuente={fuente} escenas={a.escenas} indice={indice} movimientoReducido={c.movimientoReducido} alListo={alListo} />
           {entrada || apertura !== null ? null : <CapaDeEdicion marco={marco} />}
         </div>
-        <div className="tablero-arm-escenario-pie">
-          <span className="tablero-arm-pie-pasos">
-            <PulsoButton variant="icon" size="sm" aria-label="Escena anterior" ayuda="Escena anterior" disabled={anterior === null} onClick={() => anterior !== null && alElegir(a.escenas[anterior].id)}>
-              <ChevronLeft size={16} aria-hidden="true" />
-            </PulsoButton>
-            <span className="tablero-arm-pie-cuenta" aria-live="polite">{`Escena ${a.indice + 1} de ${total}`}</span>
-            <PulsoButton variant="icon" size="sm" aria-label="Escena siguiente" ayuda="Escena siguiente" disabled={siguiente === null} onClick={() => siguiente !== null && alElegir(a.escenas[siguiente].id)}>
-              <ChevronRight size={16} aria-hidden="true" />
-            </PulsoButton>
-          </span>
-          <span className="tablero-arm-pie-acciones">
-            <PulsoButton
-              variant="secondary"
-              size="sm"
-              aria-label="Ver la entrada"
-              ayuda={anterior === null ? "La primera escena no llega desde otra" : "Repite la llegada desde la escena anterior"}
-              aria-disabled={anterior === null || undefined}
-              onClick={verLaEntrada}
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-              <span className="tablero-arm-pie-rotulo">Ver la entrada</span>
-            </PulsoButton>
-          </span>
-        </div>
+      </div>
+      <div className="tablero-arm-escenario-pie" role="group" aria-label="Escena elegida">
+        <span className="tablero-arm-pie-pasos">
+          <PulsoButton variant="icon" size="sm" aria-label="Escena anterior" ayuda="Escena anterior" disabled={anterior === null} onClick={() => anterior !== null && alElegir(a.escenas[anterior].id)}>
+            <ChevronLeft size={16} aria-hidden="true" />
+          </PulsoButton>
+          <span className="tablero-arm-pie-cuenta" aria-live="polite">{`Escena ${a.indice + 1} de ${total}`}</span>
+          <PulsoButton variant="icon" size="sm" aria-label="Escena siguiente" ayuda="Escena siguiente" disabled={siguiente === null} onClick={() => siguiente !== null && alElegir(a.escenas[siguiente].id)}>
+            <ChevronRight size={16} aria-hidden="true" />
+          </PulsoButton>
+        </span>
+        <span className="tablero-arm-pie-acciones">
+          <PulsoButton
+            variant="secondary"
+            size="sm"
+            aria-label="Ver la entrada"
+            ayuda={anterior === null ? "La primera escena no llega desde otra" : "Repite la llegada desde la escena anterior"}
+            aria-disabled={anterior === null || undefined}
+            onClick={verLaEntrada}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            <span className="tablero-arm-pie-rotulo">Ver la entrada</span>
+          </PulsoButton>
+          <PulsoButton variant="secondary" size="sm" className="tablero-arm-pie-icono" aria-label="Duplicar la escena" ayuda="Duplicar la escena" atajo={nombreDeAtajo("D")} onClick={alDuplicar}>
+            <Copy size={14} aria-hidden="true" />
+          </PulsoButton>
+          <PulsoButton
+            variant="secondary"
+            size="sm"
+            className="tablero-arm-pie-icono"
+            aria-label="Borrar la escena"
+            ayuda={unaSola ? "Es la única escena del recorrido" : "Borrar la escena"}
+            atajo={unaSola ? undefined : "Supr"}
+            aria-disabled={unaSola || undefined}
+            onClick={() => !unaSola && alBorrar()}
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </PulsoButton>
+        </span>
       </div>
     </section>
   );

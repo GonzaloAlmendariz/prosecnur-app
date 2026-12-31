@@ -25,7 +25,7 @@ const SNAPSHOT: Record<string, number> = {
   "features/graficos/v2/styles/editor-v2.css": 6,
   "features/monitoreo/MonitoreoShell.css": 1,
   "features/monitoreo/monitoreo.css": 10,
-  "features/monitoreo/profiles/profilePage.css": 9,
+  "features/monitoreo/profiles/profilePage.css": 8,
   "features/monitoreo/profiles/telefonico/telefonicoProfile.css": 3,
   "features/monitoreo/profiles/territorial/territorialProfile.css": 3,
   "features/monitoreo/salidas/outputsWorkbench.css": 1,

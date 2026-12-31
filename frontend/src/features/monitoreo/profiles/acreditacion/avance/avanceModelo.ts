@@ -67,6 +67,19 @@ export function tieneMeta(tarjeta: AcreditacionAdvanceCard): boolean {
   return tarjeta.meta != null && tarjeta.meta > 0;
 }
 
+/**
+ * La barra de un público contra su meta: la marca está en la meta y la barra la alcanza al cumplirla. Quien la pasa
+ * estira la escala, para que el excedente se vea después de la marca. Sin meta, la base es el universo.
+ */
+export function barraContraMeta(tarjeta: AcreditacionAdvanceCard): { relleno: number; marca: number | null } {
+  if (!tieneMeta(tarjeta)) {
+    return { relleno: tarjeta.universe > 0 ? Math.min(100, (tarjeta.effective / tarjeta.universe) * 100) : 0, marca: null };
+  }
+  const meta = tarjeta.meta as number;
+  const escala = Math.max(meta, tarjeta.effective);
+  return { relleno: (tarjeta.effective / escala) * 100, marca: (meta / escala) * 100 };
+}
+
 /** Primer día en que el acumulado alcanzó la meta, si ocurrió. */
 export function diaDeMetaCumplida(serie: readonly DiaDeAvance[], meta: number): string | null {
   if (!(meta > 0)) return null;

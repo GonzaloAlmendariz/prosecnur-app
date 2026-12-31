@@ -13,6 +13,13 @@
   border-top: 0;
 }
 
+/* El campo de color del informe (estilo/ColorDelInforme.tsx) dentro de la tarjeta lleva el rótulo de sus vecinos. */
+.pulso-f6-twobox .pulso-f6-fi-fila-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .pulso-f6-twobox-caja {
   display: grid;
   gap: var(--pulso-space-1);
@@ -66,3 +73,9 @@
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
 }
+
+/* Un estado y la acción que lo resuelve, en una fila. */
+.pulso-f6-estado-accion { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-3); font-size: var(--pulso-type-caption-size); line-height: 1.45; color: var(--pulso-text-soft); }
+.pulso-f6-estado-accion > span { min-width: 0; }
+.pulso-f6-estado-accion > .pulso-button { flex: none; }
+.pulso-f6-estado-accion.is-aviso > [role="status"] { color: var(--pulso-warn-fg); }

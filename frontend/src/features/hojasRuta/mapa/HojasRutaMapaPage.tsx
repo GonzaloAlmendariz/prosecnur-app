@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chipsDeFase, type ChipDeFase } from "../chrome/chipsDeFase";
 import { ReglaPiloto } from "./manzanas/ReglaPiloto";
-import { ParecidoAlMarco } from "./manzanas/ParecidoAlMarco";
+import { NseDeLaMuestra } from "./manzanas/NseDeLaMuestra";
 import { muestraV1 } from "./manzanas/sorteoV1";
 import { Backpack, Inbox } from "../../../vendor/lucide-react";
 import { AvisosDeLaBarra } from "../chrome/AvisosDeLaBarra";
@@ -13,7 +13,7 @@ import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { ChromeIndicator, ChromeIndicatorGroup } from "../../../components/ChromeIndicator";
 import { leerEstadoAlEntrar } from "./estadoAlEntrar";
-import { apiHojasRutaCreateFieldFromPilot, apiHojasRutaGeometria, apiHojasRutaGuardarConfig, apiHojasRutaMarcoElegiblePreview, apiHojasRutaPersistWorkspace, apiHojasRutaPopulationPreview, apiHojasRutaQuotaPreview, apiHojasRutaSamplePreview, apiHojasRutaSampleSizePreview, apiHojasRutaSetPhase, apiHojasRutaState, normalizeHojasRutaEstratoMuestral, type HojasRutaIntegratedConfig, type HojasRutaMarcoElegiblePreview, type HojasRutaPilotExclusionMode, type HojasRutaRouteSnapshot, type HojasRutaSamplePreview, type HojasRutaState } from "../../../api/hojasRuta";
+import { apiHojasRutaCreateFieldFromPilot, apiHojasRutaGuardarConfig, apiHojasRutaMarcoElegiblePreview, apiHojasRutaPersistWorkspace, apiHojasRutaPopulationPreview, apiHojasRutaQuotaPreview, apiHojasRutaSamplePreview, apiHojasRutaSampleSizePreview, apiHojasRutaSetPhase, apiHojasRutaState, normalizeHojasRutaEstratoMuestral, type HojasRutaIntegratedConfig, type HojasRutaMarcoElegiblePreview, type HojasRutaPilotExclusionMode, type HojasRutaRouteSnapshot, type HojasRutaSamplePreview, type HojasRutaState } from "../../../api/hojasRuta";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { usePlannerModos } from "../../estudio/usePlannerModos";
 import { EntregaCuotas } from "./seleccion/EntregaCuotas";
@@ -35,7 +35,9 @@ import { LienzoMapa, type UtilLienzo, type CapaLienzo } from "./lienzo/LienzoMap
 import { dibujarContexto } from "./lienzo/contextoOsm";
 import { useContextoOsm } from "./useContextoOsm";
 import { dibujarExcluidasPiloto } from "./lienzo/excluidasPiloto";
-import { piezasDeGeometria, unirCajas, type PiezaManzana, type PiezasDistrito } from "./lienzo/piezas";
+import { AvanceDeMapas } from "./lienzo/AvanceDeMapas";
+import { useGeometriasDelEstudio } from "./lienzo/useGeometriasDelEstudio";
+import { unirCajas, type PiezaManzana, type PiezasDistrito } from "./lienzo/piezas";
 import {
   dibujarContornos,
   dibujarReemplazosMundo,
@@ -107,6 +109,8 @@ import "./angosto.css";
 import { formatoMargen } from "./muestra/formatoMargen";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { LoadingBlock, ErrorBlock } from "../../../components/States";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { DatoEnEspera } from "./DatoEnEspera";
 /**
  * Hojas de ruta con el mapa como lienzo (ADR 0114). Esqueleto de U4: barra del
  * documento en la top bar, estructura, lienzo e inspector, con lo que el
@@ -125,9 +129,8 @@ export default function HojasRutaMapaPage() {
   const location = useLocation();
   const [estado, setEstado] = useState<HojasRutaState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [geometrias, setGeometrias] = useState<Record<string, PiezasDistrito>>({});
-  // Distritos cuya geometría no llegó: la readiness de una ruta enfocada no los espera (colgaría el QA).
-  const [sinGeometria, setSinGeometria] = useState<ReadonlySet<string>>(() => new Set());
+  // Cada lectura al entrar o al reintentar. Mientras no hay `estado`, ningún texto afirma que algo falta.
+  const [lectura, setLectura] = useState(0);
   const [guardando, setGuardando] = useState(false);
   // Desde cuándo corre el sorteo (SorteoEnCurso): el pedido tarda minutos y no informa avance.
   const [sorteoDesde, setSorteoDesde] = useState<number | null>(null);
@@ -158,7 +161,9 @@ export default function HojasRutaMapaPage() {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [lectura]);
+  const errorDeLectura = estado ? null : error;
+  const reintentarLectura = () => { setError(null); setLectura((n) => n + 1); };
 
   const confirmados = useMemo(() => estado?.integrated_config.territorios ?? [], [estado]);
   const borrador = useMemo(() => borradorCrudo ?? confirmados, [borradorCrudo, confirmados]);
@@ -268,29 +273,10 @@ export default function HojasRutaMapaPage() {
   );
 
 
-  // Geometría de cada distrito confirmado, de a uno: la primera lectura de un
-  // distrito cuesta segundos en el backend y no conviene pedirlas todas juntas.
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      for (const u of confirmados) {
-        if (!vivo || geometrias[u]) continue;
-        try {
-          const geo = await apiHojasRutaGeometria(u);
-          if (vivo && geo.ok) setGeometrias((prev) => ({ ...prev, [u]: piezasDeGeometria(geo) }));
-          else if (vivo) setSinGeometria((prev) => new Set(prev).add(u));
-        } catch {
-          // Un distrito sin geometría sigue visible por su contorno.
-          if (vivo) setSinGeometria((prev) => new Set(prev).add(u));
-        }
-      }
-    })();
-    return () => {
-      vivo = false;
-    };
-    // geometrias se consulta, no dispara: pedirla de nuevo al llegar cada una repetiría el bucle
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [confirmados]);
+  // Los que no llegaron (sinGeometria) no los espera la readiness de una ruta enfocada: colgaría el QA.
+  const idsTitulares = useMemo(() => (salidasSanas(estado?.workspace_outputs)?.sample?.blocks ?? []).map((b) => String(b.id_manzana)), [estado]);
+  const distritoElegido = useLienzoHojasRuta((s) => s.distritoEnfocado);
+  const { geometrias, sinGeometria, puntos: puntosTitulares, reintentar: reintentarGeometrias } = useGeometriasDelEstudio(confirmados, umpEnfocada ? umpEnfocada.slice(0, 6) : distritoElegido, idsTitulares);
 
   const distritos = useMemo(() => confirmados.map((u) => geometrias[u]).filter((d): d is PiezasDistrito => Boolean(d)), [confirmados, geometrias]);
   const territorios = useMemo(() => (estado?.territories ?? []).filter((t) => confirmados.includes(t.ubigeo)), [estado, confirmados]);
@@ -388,7 +374,7 @@ export default function HojasRutaMapaPage() {
         setSorteoBorrador(null);
         setEstado(await apiHojasRutaState());
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "No se pudo cambiar de corrida");
+        setError(e instanceof Error ? e.message : "No se pudo cambiar de selección");
       } finally {
         setGuardando(false);
       }
@@ -515,6 +501,11 @@ export default function HojasRutaMapaPage() {
     const ids = new Set(grupos.flatMap((g) => g.filas.map((f) => f.id)));
     return titulares.filter((t) => ids.has(t.id) || t.id === umpEnfocada);
   }, [enSeleccion, soloPorRevisar, busquedaUmp, titulares, grupos, umpEnfocada]);
+  // Las de un distrito que todavía no llegó, como punto y solo para dibujar: los cuadros cuentan las que ya tienen mapa.
+  const titularesPendientes = useMemo<TitularEnMapa[]>(() => bloquesTitulares.flatMap((b, i) => {
+    const manzana = manzanaPorId.has(b.id_manzana) ? undefined : puntosTitulares.get(b.id_manzana);
+    return manzana && !(enSeleccion && soloPorRevisar) ? [{ id: b.id_manzana, numero: b.hoja_num ?? i + 1, estado: "ok", manzana }] : [];
+  }), [bloquesTitulares, manzanaPorId, puntosTitulares, enSeleccion, soloPorRevisar]);
   const titularEnfocada = enSeleccion && umpEnfocada ? bloquesTitulares.find((b) => b.id_manzana === umpEnfocada) ?? null : null;
   const reemplazosEnfocados = useMemo<PiezaManzana[]>(() => (titularEnfocada ? reemplazosDe(titularEnfocada.id_manzana, bloquesReemplazos).flatMap((b) => manzanaPorId.get(b.id_manzana) ?? []) : []), [titularEnfocada, bloquesReemplazos, manzanaPorId]);
   const cajaEnfocada = useMemo(() => {
@@ -782,17 +773,6 @@ export default function HojasRutaMapaPage() {
     for (const d of cargados) for (const m of d.manzanas) out[m.nse] = (out[m.nse] ?? 0) + Math.max(0, m.viviendas);
     return out;
   }, [distritos, borrador, ciudadAbierta]);
-  // B38: NSE del marco (viviendas de los distritos confirmados) y de la muestra (UMP titulares).
-  const perfilNseMarco = useMemo(() => {
-    const out: Record<number, number> = {};
-    for (const d of distritos) if (confirmados.includes(d.ubigeo)) for (const m of d.manzanas) out[m.nse] = (out[m.nse] ?? 0) + Math.max(0, m.viviendas);
-    return Object.keys(out).length ? out : null;
-  }, [distritos, confirmados]);
-  const perfilNseMuestra = useMemo(() => {
-    const out: Record<number, number> = {};
-    for (const t of titulares) if (t.manzana) out[t.manzana.nse] = (out[t.manzana.nse] ?? 0) + 1;
-    return Object.keys(out).length ? out : null;
-  }, [titulares]);
   // El distrito bajo el cursor, junto al cursor (antes iba al inspector y lo hacía saltar). En
   // Selección, la titular: qué ruta es y que el clic la enfoca, como el de la lista.
   const rotuloDelCursor = useMemo(() => {
@@ -874,7 +854,7 @@ export default function HojasRutaMapaPage() {
       if (nacional.dibujarPantalla(ctx, u)) return;
       // También en Territorio con la ciudad abierta (sin distrito): el atlas y la vista de distrito ya volvieron arriba.
       if (capaMapa === "calles" && conSelectorDeCapa(nav.seccion as SeccionLienzo)) dibujarCallesDeSeccion(ctx, u, callesSeccion);
-      if (!enTerritorio && !enPoblacion && !enMuestra) dibujarTitularesPantalla(ctx, u, titularesVisibles, enSeleccion ? umpEnfocada : null, null, enSeleccion ? reemplazosEnfocados : [], capaContraste);
+      if (!enTerritorio && !enPoblacion && !enMuestra) dibujarTitularesPantalla(ctx, u, [...titularesVisibles, ...titularesPendientes], enSeleccion ? umpEnfocada : null, null, enSeleccion ? reemplazosEnfocados : [], capaContraste);
       // La ruta enfocada dice por qué esquina se entra y hacia dónde se camina, como su ficha impresa.
       const mEnfocada = titularEnfocada ? manzanaPorId.get(titularEnfocada.id_manzana) : undefined;
       if (mEnfocada?.anillos[0] && u.camara.s > 0.5) dibujarRecorridoManzana(ctx, u, mEnfocada.anillos[0], titularEnfocada?.esquina_inicio, titularEnfocada?.sentido_recorrido);
@@ -896,7 +876,7 @@ export default function HojasRutaMapaPage() {
       }
       if (enTerritorio) dibujarNombresFuera(ctx, u, contornosAbiertos.filter((c) => !visibles.includes(c)).map((c) => ({ clave: c.ubigeo, nombre: nombreDistrito(c.nombre), x: c.rotulo[0], y: c.rotulo[1] })), fichas);
     },
-    [vista.sinCiudad, vista.vecinosDepartamento, capaMapa, callesSeccion, nav.seccion, capaAdentro, vista.capa, centrosAdentro.centros, papelesRurales, focoZona, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
+    [vista.sinCiudad, vista.vecinosDepartamento, capaMapa, callesSeccion, nav.seccion, capaAdentro, vista.capa, centrosAdentro.centros, papelesRurales, focoZona, geoAdentro.piezas, vista.longitudPorClave, vista.fracciones, vista.puntosZona, zonaSenalada, vista.tonosZona, enZonas, titularesVisibles, titularesPendientes, confirmados, borrador, enTerritorio, enPoblacion, enMuestra, enSeleccion, umpEnfocada, titularEnfocada, manzanaPorId, reemplazosEnfocados, matriz, tamano, habitantes, capaContraste, enAtlas, atlas, enEstudio, disenoAtlas, ciudadEnfocada, ciudadAbierta, contornos, contornosAbiertos, nacional, escalaCiudad, relieves, adentro],
   );
 
   // B1: la zona de acciones del documento (fase, avisos por revisar, bitácora, Material).
@@ -973,8 +953,8 @@ export default function HojasRutaMapaPage() {
       contexto={
         // Maqueta aprobada (lámina 0): a la izquierda el estudio y su alcance; lo decidido (N, k, estrato) lo resume
         // el botón "Diseño" y el detalle completo sigue en el `title` del grupo.
-        <ChromeIndicatorGroup ariaLabel="Estudio" resumen={decidido.map((i) => i.detalle).join(", ")}>
-          <ChromeIndicator label="Alcance" value={alcanceEstudio(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre), confirmados.length)} prioridad="alta" onClick={() => nav.irA("seccion", "territorio")} />
+        <ChromeIndicatorGroup ariaLabel="Estudio" resumen={estado ? decidido.map((i) => i.detalle).join(", ") : undefined}>
+          <ChromeIndicator label="Alcance" detalle={estado ? undefined : "Alcance del estudio"} value={!estado ? <DatoEnEspera fallo={Boolean(errorDeLectura)} /> : alcanceEstudio(atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre), confirmados.length)} prioridad="alta" onClick={() => nav.irA("seccion", "territorio")} />
         </ChromeIndicatorGroup>
       }
       acciones={accionesChrome}
@@ -1016,7 +996,7 @@ export default function HojasRutaMapaPage() {
           <>
           <header className="hr-mapa-cab">
             <h2>{seccionActual?.label ?? "Hojas de ruta"}</h2>
-            <small>{confirmados.length ? `${confirmados.length} distrito${confirmados.length === 1 ? "" : "s"}` : "Sin distritos confirmados"}</small>
+            {estado ? <small>{confirmados.length ? `${confirmados.length} distrito${confirmados.length === 1 ? "" : "s"}` : "Sin distritos confirmados"}</small> : null}
           </header>
           <ul className="hr-mapa-lista">
             {territorios.map((t) => (
@@ -1031,7 +1011,7 @@ export default function HojasRutaMapaPage() {
             ))}
             {!territorios.length ? (
               <li>
-                {error ? <ErrorBlock label="No se pudo leer el estudio" detail={error} />
+                {errorDeLectura ? <ErrorBlock variante="enmarcado" label="No se pudo leer el estudio" detail={errorDeLectura} acciones={<PulsoButton variant="secondary" size="sm" onClick={reintentarLectura}>Reintentar</PulsoButton>} />
                   : estado ? <EstadoVacio icono={<Inbox size={16} />} titulo="Todavía no hay distritos" descripcion="Confírmalos en Territorio." />
                   : <LoadingBlock variant="inline" label="Leyendo el estudio" />}
               </li>
@@ -1043,7 +1023,7 @@ export default function HojasRutaMapaPage() {
         <LienzoMapa
           className="hr-mapa-lienzo"
           ariaLabel="Mapa del territorio del estudio"
-          miga={enAtlas ? <MigaAtlas total={atlas.length} departamento={departamentoEnfocado} ciudad={atlas.find((c) => c.codigo === ciudadEnfocada) ?? null} distritos={contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada).length} cargando={regionesCargando.length > 0} fallo={regionesFallidas.length > 0} onReintentar={reintentarRegiones} distrito={distritoAtlas ? nombreDistrito(distritoAtlas.nombre) : null} adentro={Boolean(adentro)} cargandoManzanas={geoAdentro.cargando} onCiudad={() => setDistritoEnfocado(null)} enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))} onPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} onDepartamento={(d) => { setCiudadEnfocada(null); setDepartamentoEnfocado(d); }} sinCiudad={vista.contorno ? vista.sinCiudad : null} /> : enTerritorio && ciudadAbierta && vista.contorno ? <><button type="button" className="hr-miga-nivel" onClick={() => setDistritoEnfocado(null)}>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</button> › <b>{nombreDistrito(vista.contorno.nombre)}</b>{geoAdentro.cargando ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}</> : enTerritorio && ciudadAbierta ? <><b>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</b>{regionesCargando.length ? "(cargando su mapa…)" : <span className="hr-lienzo-miga-ayuda">(clic en un distrito para abrirlo)</span>}</> : nacional.miga ? <>{nacional.miga}{regionesCargando.length && nacional.nivel?.nivel !== "nacional" ? <span className="hr-lienzo-miga-ayuda">(cargando sus distritos…)</span> : null}</> : migaLienzo(nav.seccion as SeccionLienzo, confirmados.length, titularEnfocada ? { distrito: nombreDistrito(titularEnfocada.distrito), ump: codigoDeUmp(titularEnfocada) } : null, atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre))}
+          miga={<>{enAtlas ? <MigaAtlas total={atlas.length} departamento={departamentoEnfocado} ciudad={atlas.find((c) => c.codigo === ciudadEnfocada) ?? null} distritos={contornos.filter((c) => ciudadDeUbigeo(c.ubigeo) === ciudadEnfocada).length} cargando={regionesCargando.length > 0} fallo={regionesFallidas.length > 0} onReintentar={reintentarRegiones} distrito={distritoAtlas ? nombreDistrito(distritoAtlas.nombre) : null} adentro={Boolean(adentro)} cargandoManzanas={geoAdentro.cargando} onCiudad={() => setDistritoEnfocado(null)} enEstudio={Boolean(ciudadEnfocada && enEstudio.includes(ciudadEnfocada))} onPeru={() => { setCiudadEnfocada(null); setDepartamentoEnfocado(null); }} onDepartamento={(d) => { setCiudadEnfocada(null); setDepartamentoEnfocado(d); }} sinCiudad={vista.contorno ? vista.sinCiudad : null} /> : enTerritorio && ciudadAbierta && vista.contorno ? <><button type="button" className="hr-miga-nivel" onClick={() => setDistritoEnfocado(null)}>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</button> › <b>{nombreDistrito(vista.contorno.nombre)}</b>{geoAdentro.cargando ? <span className="hr-lienzo-miga-ayuda">(cargando sus calles)</span> : null}</> : enTerritorio && ciudadAbierta ? <><b>{atlas.find((c) => c.codigo === ciudadAbierta)?.nombre}</b>{regionesCargando.length ? "(cargando su mapa…)" : <span className="hr-lienzo-miga-ayuda">(clic en un distrito para abrirlo)</span>}</> : nacional.miga ? <>{nacional.miga}{regionesCargando.length && nacional.nivel?.nivel !== "nacional" ? <span className="hr-lienzo-miga-ayuda">(cargando sus distritos…)</span> : null}</> : !estado ? null : migaLienzo(nav.seccion as SeccionLienzo, confirmados.length, titularEnfocada ? { distrito: nombreDistrito(titularEnfocada.distrito), ump: codigoDeUmp(titularEnfocada) } : null, atlas.filter((c) => enEstudio.includes(c.codigo)).map((c) => c.nombre))}{(enManzanas || enSeleccion) && estado ? <AvanceDeMapas total={confirmados.length} listos={distritos.length} fallidos={territorios.filter((t) => sinGeometria.has(t.ubigeo)).map((t) => nombreDistrito(t.distrito))} onReintentar={reintentarGeometrias} /> : null}</>}
           leyenda={adentro ? leyendaDistrito({ conMuestraRural: papelesRurales.size > 0, capa: vista.capa, capaLienzo: capaAdentro, sinCalles: vista.sinCalles, rangos: (vista.grupos ?? []).filter((g) => g.vias.length).map((g) => g.rango) }) : escalaCiudad ? leyendaCapaDistritos(escalaCiudad) : enAtlas && ciudadEnfocada ? <><span className="hr-atlas-punto" data-forma="distrito" aria-hidden="true" /> Distrito <span className="hr-atlas-punto" data-forma="distrito" data-en-estudio aria-hidden="true" /> En el estudio</> : enAtlas ? <LeyendaAtlas diseno={disenoAtlas} /> : nacional.nivel?.nivel === "nacional" ? <><span className="hr-atlas-punto" data-en-estudio aria-hidden="true" /> Ciudad del estudio</> : leyendaLienzo(nav.seccion as SeccionLienzo, { zonasCortas: zonasCortas.size > 0, areas: (configSorteo?.marco_elegible?.areas_excluidas ?? []).length > 0, capa: capaMapa })}
           // Con una capa por distrito, las manzanas de los confirmados tapaban el color de su distrito.
           distritos={adentro ? (geoAdentro.piezas ? [geoAdentro.piezas] : []) : enPoblacion || enMuestra || escalaCiudad ? [] : distritos}
@@ -1140,8 +1120,8 @@ export default function HojasRutaMapaPage() {
           }
           rotuloCursor={rotuloDelCursor}
         />
-        {enSeleccion ? <SeleccionCajon titulares={bloquesTitulares} reemplazos={bloquesReemplazos} cuotas={cuotas} nseDe={nseDeBloque} /> : null}
-        {enMuestra ? <MuestraCajon cuotas={cuotas} calculando={guardando} onCalcular={salidas?.sample_size_preview && !bloqueado ? () => void calcularCuotas() : undefined} modoCuotas={enCuotas} fase={fase} version={estado?.integrated_config} /> : null}
+        {enSeleccion && estado ? <SeleccionCajon titulares={bloquesTitulares} reemplazos={bloquesReemplazos} cuotas={cuotas} nseDe={nseDeBloque} /> : null}
+        {enMuestra && estado ? <MuestraCajon cuotas={cuotas} calculando={guardando} onCalcular={salidas?.sample_size_preview && !bloqueado ? () => void calcularCuotas() : undefined} modoCuotas={enCuotas} fase={fase} version={estado.integrated_config} /> : null}
         {enPoblacion && estado ? <PoblacionCajon matriz={matriz} rangos={rangosConfig} sexo={estado.integrated_config.subquota_var !== "ninguna"} zonas={zonas} config={estado.integrated_config} /> : null}
         <section className="hr-mapa-inspector" aria-label={enTerritorio ? "Territorio" : "Lo decidido"}>
           {(enSeleccion && !titularEnfocada) || enManzanas ? (manzanaFicha ? (
@@ -1183,7 +1163,7 @@ export default function HojasRutaMapaPage() {
               viviendas={territorios.reduce((a, t) => a + t.viviendas, 0)}
               manzanas={territorios.reduce((a, t) => a + t.manzanas, 0)}
               listoParaSortear={Boolean(salidas?.sample_size_preview) && confirmados.length > 0}
-              parecido={<ParecidoAlMarco marco={perfilNseMarco} muestra={perfilNseMuestra} causaV1={Boolean(muestraV1(salidas?.sample?.alerts))} />}
+              nse={muestraV1(salidas?.sample?.alerts) ? null : <NseDeLaMuestra muestra={salidas?.sample ?? null} />}
               conPiloto={fase === "field" && Boolean(estado?.runs?.pilot)}
               bloqueado={bloqueado}
               guardando={guardando}
@@ -1239,7 +1219,7 @@ export default function HojasRutaMapaPage() {
                 {decidido.map((i) => (
                   <div key={i.id}>
                     <dt>{i.label}</dt>
-                    <dd>{i.value}</dd>
+                    <dd>{estado ? i.value : <DatoEnEspera fallo={Boolean(errorDeLectura)} />}</dd>
                   </div>
                 ))}
               </dl>

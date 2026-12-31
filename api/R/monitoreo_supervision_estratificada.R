@@ -94,7 +94,7 @@
   "N", "Fecha", "COD.proGres", "Código proGres", "Codigo proGres", "proGres", "Código PULSO", "Codigo PULSO",
   "CodPulso", "Cod Pulso", "Nombre del encuestador/a", "Nombre del encuestador", "Encuestador", "Nombre",
   "Telefono_final", "Teléfono final", "Tef1", "Tef2", "Tef3", "Observaciones", "Responsable de la supervisión",
-  "Responsable de la supervision", "Status", "Status supervisión", "Status supervision", "Intentos supervisión",
+  "Responsable de la supervisión", "Status", "Status supervisión", "Status supervision", "Intentos supervisión",
   "Intentos supervision", "Observaciones re barrido", "Status final", "Estado final", "Coincide",
   "Respuestas coinciden", "Coinciden"
 )
@@ -159,7 +159,7 @@
     coincide_hoja = leer(col(c("Coincide", "Respuestas coinciden", "Coinciden"))),
     observacion = leer(col(c("Observaciones re barrido", "Observaciones supervisión"))),
     observaciones = leer(col("Observaciones")),
-    supervisor = leer(col(c("Responsable de la supervisión", "Responsable de la supervision"))),
+    supervisor = leer(col(c("Responsable de la supervisión", "Responsable de la supervisión"))),
     status_barrido = leer(col(c("Status", "Status barrido"))),
     intentos = leer(col(c("Intentos supervisión", "Intentos supervision")))
   )
@@ -454,15 +454,15 @@
   # "Efectivas sin ronda", fila a fila, para que el multiactor la cuente por público.
   base_df$`Sin ronda` <- if (length(guardadas)) ifelse(claves_base %in% vistos, "No", "Sí") else rep("", nrow(base_df))
   list(
-    .monitoreo_report_block("supervision_resumen", "Supervisión: resumen del sorteo", resumen),
+    .monitoreo_report_block("supervision_resumen", "Supervisión: resumen de la selección aleatoria", resumen),
     .monitoreo_report_block("supervision_reparto", "Supervisión: reparto por enumerador", reparto_df,
                             "Proporcional a las efectivas de cada enumerador, con al menos un caso por enumerador con efectivas."),
-    .monitoreo_report_block("supervision_casos", "Supervisión: casos sorteados", casos,
+    .monitoreo_report_block("supervision_casos", "Supervisión: casos seleccionados", casos,
                             if (conectada) "Resultado de la rellamada según la hoja de supervisión." else "Sin hoja de supervisión conectada."),
     .monitoreo_report_block("supervision_controles", "Supervisión: preguntas de control frente a Kobo", controles_df,
                             if (!conectada) "Sin hoja de supervisión conectada." else if (!length(controles_largo)) "La hoja no trae preguntas que existan en Kobo." else ""),
     .monitoreo_report_block("supervision_rondas", "Supervisión: rondas", .monitoreo_supervision_rondas_df(rondas),
-                            if (length(guardadas)) "" else "Ronda 1 sin guardar: el sorteo de supervision_n sobre todas las efectivas."),
+                            if (length(guardadas)) "" else "Ronda 1 sin guardar: selección aleatoria de supervision_n sobre todas las efectivas."),
     .monitoreo_report_block("supervision_avisos", "Supervisión: avisos de la hoja", .monitoreo_supervision_avisos_df(
       rondas, ((cfg %||% list())$monitoreo_profile %||% list())$supervision_bases_excel)),
     .monitoreo_report_block("supervision_base", "Supervisión: efectivas de Kobo", base_df,

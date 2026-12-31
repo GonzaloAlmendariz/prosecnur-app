@@ -320,3 +320,12 @@ test_that("R3 no cuenta las cifras del eje (formas `<tipo>:eje`), sí el resto d
   # Sin formas de eje, todos.
   expect_identical(.verif_tamanos_texto(paste0(sp("a", 1100), sp("b", 1400))), c(11, 14))
 })
+
+test_that("R7: el título de dos líneas sube lo decidido y el de una línea sigue con el piso del aprobado", {
+  sp <- function(txt) sprintf('<p:sld><p:sp><a:off x="0" y="0"/><a:rPr sz="2400"/><a:t>%s</a:t></p:sp></p:sld>', txt)
+  uno <- .verif_titulo_top_min_cm(sp("Uso de medios"), 0.78)
+  dos <- .verif_titulo_top_min_cm(sp(paste(rep("Frecuencia con la que revisa los medios institucionales", 2), collapse = " ")), 0.78)
+  expect_equal(uno, 0.78)
+  expect_lt(dos, 0.71)
+  expect_gt(dos, 0.4)
+})

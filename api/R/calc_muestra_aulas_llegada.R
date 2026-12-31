@@ -176,7 +176,7 @@ calc_muestra_aulas_novedades <- function(aula_frame, baseline, config = list()) 
     if (!(.cm_criterios_fac_key(f) %in% fac_keys)) {
       huerfanas[[length(huerfanas) + 1L]] <- list(
         criterio = "minEligible.byFaculty", valor = f,
-        detalle = "minimo propio declarado para una facultad que la base nueva no trae"
+        detalle = "mínimo propio declarado para una facultad que la base nueva no trae"
       )
     }
   }
@@ -185,7 +185,7 @@ calc_muestra_aulas_novedades <- function(aula_frame, baseline, config = list()) 
     if (!(.cm_criterios_fac_key(f) %in% fac_keys)) {
       huerfanas[[length(huerfanas) + 1L]] <- list(
         criterio = "session_type.exceptions", valor = f,
-        detalle = "excepcion de tipo de sesion declarada para una facultad ausente"
+        detalle = "excepción de tipo de sesión declarada para una facultad ausente"
       )
     }
   }

@@ -351,7 +351,17 @@
   font-weight: 600;
 }
 
-.lobby-t-sub.is-error { color: var(--pulso-danger-fg); }
+.lobby-t-sub.is-ambar {
+  color: var(--pulso-warn-fg);
+  font-weight: 600;
+}
+
+/* La causa de un fallo se lee entera: recortada no servía para pedir ayuda. */
+.lobby-t-sub.is-error {
+  color: var(--pulso-danger-fg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 /* La ruta del que se prepara se recorta por el inicio: lo que distingue un .pulso es el final. */
 .lobby-t-ruta {
@@ -409,6 +419,19 @@
 }
 
 .lobby-entrar:active:not(:disabled) { transform: scale(var(--mov-press, 0.97)); }
+
+.lobby-guardar {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 10px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lobby-guardar:hover:not(:disabled) { background: var(--pulso-surface-2); }
 
 .lobby-icono-btn {
   width: 32px;

@@ -1,0 +1,59 @@
+/* Temas por revisar del corte, sobre la lista de salidas de Entregas. */
+
+.mon-temas {
+  display: grid;
+  gap: var(--pulso-space-2);
+  margin-bottom: var(--pulso-space-3);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.mon-temas-lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mon-temas-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-height: 36px;
+}
+
+.mon-temas-lista li + li {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.mon-temas-lista li > :first-child {
+  justify-self: start;
+  padding-inline: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.mon-temas-lista b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mon-temas-revisados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  margin: 0;
+  color: var(--pulso-text-muted);
+}
+
+.mon-temas-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  margin-bottom: var(--pulso-space-3);
+}

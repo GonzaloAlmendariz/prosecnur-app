@@ -22,6 +22,11 @@
 #'   La caja crece con el tamaño (0.3 in la primera línea y 0.22 cada una más, a 13 pt).
 #' @keywords internal
 .lam_panel_titulo <- function(lz, x, y, w, texto, base = NULL, size = .std_pt("pregunta"), align = "left") {
+  if (is.null(texto) || !nzchar(texto)) {   # sin enunciado, los casos del panel se escriben igual: si no, su base se perdía
+    if (is.null(base) || !nzchar(base)) return(invisible(y))
+    .lam_txt(lz, base, x, y, w, 0.26, .std_pt("n"), .std_color("texto_tenue"), align = align, nombre = "panel:base")
+    return(invisible(y + 0.26))
+  }
   nl <- .lam_panel_lineas(texto, w, size); k <- size / .std_pt("pregunta")
   alto <- (0.3 + 0.22 * (nl - 1)) * k
   .lam_txt(lz, texto, x, y, w, alto, size, .std_color("azul"), bold = TRUE, align = align, nombre = "panel:pregunta")
@@ -38,11 +43,12 @@
 #'
 #' `filas` = índices de la especificación, en el orden en que se dibujan.
 #' @keywords internal
-.lam_likert_panel <- function(lz, espec, x, y, w, filas, g = 0.34, fila = 0.66, wlab = 1.45, size_lab = 11, altos = NULL) {
+.lam_likert_panel <- function(lz, espec, x, y, w, filas, g = 0.34, fila = 0.66, wlab = 1.45, size_lab = 11, altos = NULL,
+                              aire = NULL, alinear = "right", hueco = 0.1, cab = 0.3, bloques = NULL) {
   ttb_col <- !is.null(espec$box$unidades)
-  verde <- .std_color("verde_top_two_box")
+  verde <- .color_top_two_box(espec)
   wttb <- if (ttb_col) .std_geom("columna_top_two_box") else 0
-  xb <- x + wlab + 0.12; wb <- w - wlab - 0.12 - wttb - (if (ttb_col) 0.1 else 0)
+  xb <- x + wlab + 0.12; wb <- w - wlab - 0.12 - wttb - (if (ttb_col) hueco else 0)
   if (ttb_col) {
     # En mayúsculas, como en la escala de lámina entera; la caja crece con la tinta (más sus márgenes internos) para que
     # «TOP TWO BOX» quepa en una línea, siempre centrada sobre la columna de cifras.
@@ -51,18 +57,25 @@
     .lam_txt(lz, rot, .lam_cabecera_box_x(x, w, wttb, wr), y - 0.05, wr, 0.24, .std_pt("rotulo_top_two_box"), verde,
              bold = TRUE, align = "center", nombre = "box:rotulo")
   }
-  yy <- y + 0.3
-  if (any(vapply(filas, function(i) .lam_tiene_peq(.lam_escala_seg(espec, i), wb), TRUE)) && fila - g < .std_geom("aire_cifra_chica")) {
+  yy <- y + cab
+  # `aire`: la fila ya cuenta el lugar de sus cifras chicas (lamina_panel_escala.R) y no se agranda aquí.
+  if (is.null(aire) && any(vapply(filas, function(i) .lam_tiene_peq(.lam_escala_seg(espec, i), wb), TRUE)) && fila - g < .std_geom("aire_cifra_chica")) {
     fila <- g + .std_geom("aire_cifra_chica")
   }
   # G2 (ola 2): `altos` da el alto de cada fila (el rótulo envuelto manda si es más alto que la fila; lamina_paneles_vertical_alto.R).
   altos <- if (length(altos) == length(filas)) pmax(altos, fila) else rep(fila, length(filas))
   for (j in seq_along(filas)) {
-    i <- filas[[j]]; fila <- altos[j]
+    i <- filas[[j]]; fila <- altos[j]; lab <- espec$filas$rotulo[i]; wl <- wlab; al <- alinear
+    if (!is.null(bloques)) {   # varias afirmaciones por público: cada bloque escribe la suya (lamina_panel_grupos.R)
+      k <- bloques$tramo[j]; wl <- bloques$w_publico; al <- "right"
+      if (j == 1L || bloques$tramo[j - 1L] != k) yy <- .lam_panel_bloque_texto(lz, bloques, k, x, w, yy, fila, size_lab)
+      if (.lam_mismo_texto(lab, bloques$texto[k])) lab <- ""
+    }
     yb <- yy + (fila - g) / 2 + 0.05
-    lab <- espec$filas$rotulo[i]; h <- .lam_alto_txt(lab, wlab, size_lab, TRUE)
-    .lam_txt(lz, lab, x, yb + g / 2 - h / 2, wlab, h, size_lab, .std_color("azul"), bold = TRUE, align = "right", nombre = "panel:rotulo")
-    .lam_barra_apilada(lz, xb, yb, wb, .lam_escala_seg(espec, i), g)
+    h <- .lam_alto_txt(lab, wl, size_lab, TRUE)
+    if (nzchar(lab)) .lam_txt(lz, lab, x + wlab - wl, yb + g / 2 - h / 2, wl, h, size_lab, .std_color("azul"), bold = is.null(bloques) || bloques$lado,
+                              align = al, nombre = "panel:rotulo")
+    .lam_barra_apilada(lz, xb, yb, wb, .lam_escala_seg(espec, i), g, aire = aire %||% Inf)
     if (ttb_col) .lam_txt(lz, espec$box$cifras[i], x + w - wttb, yb + (g - 0.3) / 2, wttb, 0.3, .std_pt("cifra"), verde,
                           bold = TRUE, align = "center", nombre = "box:cifra")
     yy <- yy + fila
@@ -84,33 +97,32 @@
 #' @param tipo Id del tipo de lámina en `estandar_pulso.json` (hoy `p_slide_2_graficos`).
 #' @keywords internal
 .lam_laminas_paneles <- function(doc, especs, preguntas, tipo = "p_slide_2_graficos", titulo, ante = NULL, base = NULL,
-                                 folio = NULL, layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc) {
+                                 folio = NULL, layout = "Graficos2", master = "Office Theme", por_lamina = function(doc) doc, sub = NULL) {
   force(folio)   # antes de add_slide: el documento officer se modifica en sitio
   g_ <- .std_geom
   ranuras <- Filter(function(r) identical(r$tipo, "grafico"), .std_tipo_lamina(tipo)$ranuras)
   ranuras <- ranuras[order(vapply(ranuras, function(r) r$x, 0))]
   doc <- officer::add_slide(doc, layout = layout, master = master)
-  doc <- .lam_titulo(doc, titulo, ante = ante)
+  doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)
   lz <- .lam_lienzo()
-  y0 <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
+  preguntas <- lapply(seq_along(especs), function(k) .lam_panel_pregunta(especs[[k]], preguntas[[k]]))   # lamina_panel_grupos.R
+  pr <- .lam_paneles_preguntas(preguntas, c(titulo, sub)); w <- vapply(ranuras, function(r) r$w, 0)[seq_along(especs)]
+  # La pregunta común va una vez y el alto se reparte (lamina_paneles_reparto.R).
+  R <- .lam_paneles_reparto(vapply(especs, function(e) length(e$orden$aplicado), 0L), pr, w)
+  if (!is.null(pr$comun)) .lam_panel_titulo(lz, ranuras[[1]]$x, R$y0, g_("ancho") - ranuras[[1]]$x - g_("margen_der"), pr$comun)
   for (k in seq_along(especs)) {
     r <- ranuras[[k]]; e <- especs[[k]]
-    .lam_panel_titulo(lz, r$x, y0, r$w, preguntas[[k]])
-    filas <- e$orden$aplicado
-    # Recetario: g 0.46 y fila 0.9 con cuatro públicos; con más filas la fila se acorta para caber sobre la
-    # leyenda, y la barra nunca baja del piso de panel (`ppt.grosor.piso_panel_cm`, 0,66 cm como Contabilidad).
-    disp <- (g_("leyenda_y") - 0.1) - (y0 + 0.5 + 0.3)
-    fila <- min(0.9, disp / max(1L, length(filas))); g <- max(.std_piso_panel_in(), min(0.46, fila - .std_geom("aire_cifra_chica")))
-    .lam_likert_panel(lz, e, r$x, y0 + 0.5, r$w, filas, g = g, fila = fila)
+    if (nzchar(pr$preguntas[[k]])) .lam_panel_titulo(lz, r$x, R$y0, r$w, pr$preguntas[[k]])
+    .lam_likert_panel(lz, e, r$x, R$y, r$w, e$orden$aplicado, g = R$g, fila = R$fila[k], cab = R$cab[k])
   }
   if (length(ranuras) >= 2L) {
     for (k in seq_len(length(ranuras) - 1L)) {
       xm <- (ranuras[[k]]$x + ranuras[[k]]$w + ranuras[[k + 1L]]$x) / 2
-      .lam_separador_v(lz, xm, y0, yf - 0.3)
+      .lam_separador_v(lz, xm, if (is.null(pr$comun)) R$y0 else R$y, R$y_fin)
     }
   }
   e1 <- especs[[1]]; ley <- e1$leyenda
-  .lam_leyenda(lz, g_("leyenda_y") - 0.04, e1$categorias$rotulo[ley], e1$categorias$color[ley], centrar_en = g_("ancho") / 2)
+  .lam_leyenda(lz, R$y_leyenda, e1$categorias$rotulo[ley], e1$categorias$color[ley], centrar_en = g_("ancho") / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:paneles")
   doc <- .lam_pie(doc, base, folio)
   por_lamina(doc)
@@ -129,6 +141,9 @@
   doc <- .lam_titulo(doc, titulo, ante = ante)
   lz <- .lam_lienzo()
   # G1/G2 (ola 2): el alto libre se reparte y cada fila mide al menos su rótulo (lamina_paneles_vertical_alto.R).
+  preguntas <- lapply(seq_along(especs), function(k) .lam_panel_pregunta(especs[[k]], preguntas[[k]]))   # lamina_panel_grupos.R
+  pr <- .lam_paneles_preguntas(preguntas, titulo); preguntas <- as.list(pr$preguntas)   # una sola vez (lamina_paneles_reparto.R)
+  if (!is.null(pr$comun)) preguntas[[1]] <- pr$comun
   pl <- .lam_vertical_plan(especs, preguntas)
   y <- pl$y0
   for (k in seq_along(especs)) {

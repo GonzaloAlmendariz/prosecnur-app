@@ -55,6 +55,8 @@ export type ConfigSeguimiento = {
   ultima_para: string;
   /** Cuándo corrió (ISO UTC). */
   ultima_at: string;
+  /** La última lectura no terminó bien y el envío todavía no sale; `null` si no hay nada pendiente. */
+  ultimo_fallo: { para: string; at: string; mensaje: string } | null;
 };
 
 export type CampanaSeguimiento = {
@@ -74,6 +76,8 @@ export type CampanaSeguimiento = {
   /** `null`: todavía no se leyó quién respondió. */
   respondieron: number | null;
   a_medias: number | null;
+  /** Contactos con enlace que entraron a la lista después de la última lectura. */
+  sin_leer?: number;
   leido_en: string;
   archivados: boolean;
   grupos: { A: number; B: number };
@@ -157,6 +161,7 @@ function normalizeCampana(r: Record<string, unknown>): CampanaSeguimiento | null
     personas: num(r.personas),
     con_enlace: num(r.con_enlace),
     respondieron: numOrNull(r.respondieron),
+    sin_leer: num(r.sin_leer),
     a_medias: numOrNull(r.a_medias),
     leido_en: str(r.leido_en),
     archivados: bool(r.archivados),
@@ -247,6 +252,9 @@ export function normalizeEstadoSeguimiento(raw: unknown): EstadoSeguimiento {
       antes_de_envio: { activo: bool(ade.activo), minutos: num(ade.minutos, 30) || 30 },
       ultima_para: str(c.ultima_para),
       ultima_at: str(c.ultima_at),
+      ultimo_fallo: isRecord(c.ultimo_fallo) && str(c.ultimo_fallo.mensaje)
+        ? { para: str(c.ultimo_fallo.para), at: str(c.ultimo_fallo.at), mensaje: str(c.ultimo_fallo.mensaje) }
+        : null,
     },
     campanas: registros(r.campanas).map(normalizeCampana).filter((x): x is CampanaSeguimiento => x !== null),
     horario: normalizeHorario(r.horario),

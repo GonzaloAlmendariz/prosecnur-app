@@ -2,14 +2,18 @@
  * de la casa cuando el tipo se puede elegir y una escala neutra cuando no sirve para la pregunta. */
 
 .tablero-maqueta {
-  --mq-a: var(--pulso-data-seq-3);
-  --mq-b: var(--pulso-data-seq-1);
-  --mq-c: var(--pulso-data-seq-0);
-  --mq-tinta: var(--pulso-data-seq-5);
+  --mq-a: var(--pulso-tablero-seq-4);
+  --mq-b: var(--pulso-tablero-seq-1);
+  --mq-c: color-mix(in srgb, var(--pulso-tablero-seq-1) 36%, var(--pulso-surface));
+  --mq-tinta: var(--pulso-tablero-seq-5);
   --mq-linea: var(--pulso-border-strong);
-  --mq-calido: var(--pulso-nse-4);
-  --mq-calido-2: var(--pulso-nse-5);
-  --mq-medio: var(--pulso-nse-3);
+  /* Una escala, con los cuatro colores de partida de la casa (`modelo/paletas.ts`); una dona, con su categórica. */
+  --mq-escala-1: var(--pulso-std-escala-1);
+  --mq-escala-2: var(--pulso-std-escala-2);
+  --mq-escala-3: var(--pulso-std-escala-3);
+  --mq-escala-4: var(--pulso-std-escala-4);
+  --mq-cat-2: var(--pulso-tablero-cat-2);
+  --mq-cat-3: var(--pulso-tablero-cat-3);
   --mq-fondo: var(--pulso-surface);
   display: block;
   width: 100%;
@@ -30,7 +34,10 @@
   --mq-c: var(--pulso-surface-3);
   --mq-tinta: var(--pulso-border-strong);
   --mq-linea: var(--pulso-border);
-  --mq-calido: var(--pulso-border-strong);
-  --mq-calido-2: var(--pulso-border-strong);
-  --mq-medio: var(--pulso-border);
+  --mq-escala-1: var(--pulso-border-strong);
+  --mq-escala-2: var(--pulso-border);
+  --mq-escala-3: var(--pulso-surface-3);
+  --mq-escala-4: var(--pulso-border-strong);
+  --mq-cat-2: var(--pulso-border);
+  --mq-cat-3: var(--pulso-surface-3);
 }

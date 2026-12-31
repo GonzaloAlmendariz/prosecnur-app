@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CollectionMaterialInstance, CollectionPlan, CollectionState } from "../../api/recopiladores";
-import { unidadesDelPlan } from "./codigoOperativo";
-// H22 — módulo PROPUESTO, aún no existe: el implementador lo crea con estos
-// nombres (`frontend/src/features/recopiladores/fichasDelEstado.ts`).
-import { fichasAlDia, fichasHechasDelEstado, instanciaReutilizable } from "./fichasDelEstado";
-import { cuentaDeFichas } from "./MaterialsSection";
+import { fichasHechasDelEstado, instanciaQueCubre } from "./fichasDelEstado";
 
 /**
  * H22 — Paquetes decía «0 de 2,373» con las fichas ya hechas.
@@ -62,10 +58,9 @@ function estado(instances: CollectionMaterialInstance[]): CollectionState {
 }
 
 describe("H22 — fichas hechas salen del estado persistido", () => {
-  it('una instancia persistida que cubre las 3 unidades del plan da "3 de 3"', () => {
+  it('una instancia persistida que cubre las 3 unidades del plan da 3', () => {
     const state = estado([instancia("inst-1", ["u-1", "u-2", "u-3"])]);
     expect(fichasHechasDelEstado(state)).toBe(3);
-    expect(cuentaDeFichas(fichasHechasDelEstado(state), unidadesDelPlan(state.plan))).toBe("3 de 3");
   });
 
   it("cuenta unidades distintas del plan, no instancias, y no cuenta las stale", () => {
@@ -85,32 +80,16 @@ describe("H22 — fichas hechas salen del estado persistido", () => {
 });
 
 describe("H22 — generar reutiliza la instancia persistida en vez de crear otra", () => {
-  it("devuelve la instancia persistida no stale", () => {
-    const state = estado([instancia("inst-stale", ["u-1"], "stale"), instancia("inst-1", ["u-1", "u-2", "u-3"])]);
-    expect(instanciaReutilizable(state)?.instance_id).toBe("inst-1");
+  it("devuelve la vigente que trae todas las unidades pedidas", () => {
+    const state = estado([instancia("inst-stale", ["u-1"], "stale"), instancia("inst-parcial", ["u-1"]), instancia("inst-1", ["u-1", "u-2", "u-3"])]);
+    expect(instanciaQueCubre(state, ["u-1"])?.instance_id).toBe("inst-parcial");
+    expect(instanciaQueCubre(state, ["u-3", "u-1"])?.instance_id).toBe("inst-1");
   });
 
-  it("sin instancias vigentes devuelve null (y sólo entonces se crea una)", () => {
-    expect(instanciaReutilizable(estado([instancia("inst-stale", ["u-1"], "stale")]))).toBeNull();
-    expect(instanciaReutilizable(null)).toBeNull();
-  });
-});
-
-describe('"Crear las fichas" no duplica una instancia que ya cubre el plan', () => {
-  it("con todas las unidades cubiertas por una vigente, están al día", () => {
-    expect(fichasAlDia(estado([instancia("inst-1", ["u-1", "u-2", "u-3"])]))).toBe(true);
-  });
-
-  it("si la que las cubre está stale, hay que crear", () => {
-    expect(fichasAlDia(estado([instancia("inst-1", ["u-1", "u-2", "u-3"], "stale")]))).toBe(false);
-  });
-
-  it("si faltan unidades, hay que crear", () => {
-    expect(fichasAlDia(estado([instancia("inst-1", ["u-1", "u-2"])]))).toBe(false);
-  });
-
-  it("sin plan o sin instancias no se da por al día", () => {
-    expect(fichasAlDia(null)).toBe(false);
-    expect(fichasAlDia(estado([]))).toBe(false);
+  it("sin una vigente que las cubra devuelve null (y sólo entonces se crea una)", () => {
+    expect(instanciaQueCubre(estado([instancia("inst-stale", ["u-1"], "stale")]), ["u-1"])).toBeNull();
+    // Un aula agregada después de crear las fichas no está en la instancia anterior.
+    expect(instanciaQueCubre(estado([instancia("inst-1", ["u-1", "u-2"])]), ["u-2", "u-3"])).toBeNull();
+    expect(instanciaQueCubre(null, ["u-1"])).toBeNull();
   });
 });

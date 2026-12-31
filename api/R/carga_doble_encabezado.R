@@ -45,7 +45,7 @@
     stop_api(400, "E_DATA_ILEGIBLE", paste0(
       "La base tiene dos filas de encabezado: la segunda dice \"Response\" o el nombre de cada opción, ",
       "como en la exportación de SurveyMonkey a Excel o CSV. Así esa fila se leería como una respuesta más. ",
-      "Exporta las respuestas en SPSS (.sav) o conecta la cuenta de SurveyMonkey en Configuración, Conexiones, e impórtala desde la Carga."
+      "Exporta las respuestas en SPSS (.sav) o conecta la cuenta de SurveyMonkey en Ajustes, Cuentas conectadas, e impórtala desde la Carga."
     ))
   }
   df

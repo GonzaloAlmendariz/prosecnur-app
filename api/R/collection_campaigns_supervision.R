@@ -24,7 +24,7 @@ MATERIAL_SUPERVISION_COLUMNAS_FIJAS <- c("Observaciones del supervisor", "Estatu
 MATERIAL_SUPERVISION_VEREDICTOS <- c("Confirmada", "No confirmada", "No contactado")
 
 # Las columnas del supervisor en la base de cada corte de la telefónica (ADR 0155 §2, etapa 6), en este orden y al
-# final. "Status de la supervisión" usa la lista de Status del barrido; "Status final", el catálogo del Veredicto
+# final. "Status de la supervisión" usa la lista de Estados del barrido; "Status final", el catálogo del Veredicto
 # (pendiente de confirmar con Gonzalo si lleva otro).
 MATERIAL_SUPERVISION_COLUMNAS_SUPERVISOR <- c(
   "¿Entra en supervisión?", "Responsable de la supervisión", "Status de la supervisión", "Intentos de supervisión",

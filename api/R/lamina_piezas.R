@@ -94,7 +94,8 @@
                 '<a:latin typeface="', fuente, '"/><a:ea typeface="', fuente, '"/><a:cs typeface="', fuente, '"/></a:rPr>')
   # Un "\n" es un salto de verdad también en un cuadro que parte el texto: dentro de <a:t> PowerPoint y LibreOffice lo
   # leen como un espacio y el texto de la lámina perdía sus saltos (prueba con Acreditación, 2026-12-20).
-  corridas <- unlist(lapply(strsplit(gsub("\r\n?", "\n", as.character(s)), "\n", fixed = TRUE), function(x) if (length(x)) x else ""),
+  s <- .texto_espacio_duro(as.character(s))   # en todo texto de la lámina la cifra no se separa de su "%" (texto_espacio_duro.R)
+  corridas <- unlist(lapply(strsplit(gsub("\r\n?", "\n", s), "\n", fixed = TRUE), function(x) if (length(x)) x else ""),
                      use.names = FALSE)
   if (!length(corridas)) corridas <- ""
   cuerpo <- paste0('<a:r>', rpr, '<a:t>', .lam_xml_esc(corridas), '</a:t></a:r>', collapse = paste0('<a:br>', rpr, '</a:br>'))
@@ -123,7 +124,7 @@
   # Un salto de línea dentro de un tramo es un salto de verdad (<a:br>), con el formato de su tramo; el formato se arma
   # directo y no se recorta con un regex (que no cruzaba el «\n» y anidaba un run dentro de otro: verificador de N7).
   runs <- vapply(tramos, function(tr) {
-    texto <- as.character(tr[[1]]); negrita <- isTRUE(tr[[2]])
+    texto <- .texto_espacio_duro(as.character(tr[[1]])); negrita <- isTRUE(tr[[2]])
     partes <- strsplit(texto, "\n", fixed = TRUE)[[1]]
     if (!length(partes)) partes <- ""
     if (endsWith(texto, "\n")) partes <- c(partes, "")                       # «Uno.\n» guarda su salto
@@ -180,11 +181,27 @@
 #' cuenta por caracteres (0.52 em), sobraba más de un 10 % en rótulos y ahora mide lo mismo.
 #' @keywords internal
 .LAM_MEDIDA_RES <- 7200
+#' Medidas ya hechas en este proceso: fuente, cuerpo, negrita y texto
+#' @keywords internal
+.LAM_MEDIDAS <- new.env(parent = emptyenv())
 .lam_ancho_tinta <- function(s, size, bold = FALSE) {
   # Sin textos no hay tinta que medir: systemfonts no admite un vector vacío (o NULL) y abortaba la lámina vacía.
   if (!length(s)) return(numeric(0))
   s <- as.character(s); s[is.na(s)] <- ""
-  systemfonts::string_width(s, family = .std_pt("fuente"), size = size, res = .LAM_MEDIDA_RES, bold = bold) / .LAM_MEDIDA_RES
+  medir <- function(s, size, bold)
+    systemfonts::string_width(s, family = .std_pt("fuente"), size = size, res = .LAM_MEDIDA_RES, bold = bold) / .LAM_MEDIDA_RES
+  if (any(nchar(s) > 2000L)) return(medir(s, size, bold))
+  # Componer una lámina mide los mismos rótulos miles de veces (cuatro gráficos: 9 de sus 20 s): cada medida se guarda.
+  size <- rep_len(size, length(s)); bold <- rep_len(bold, length(s))
+  clave <- paste(.std_pt("fuente"), size, bold, s, sep = "|")
+  ancho <- vapply(mget(clave, envir = .LAM_MEDIDAS, ifnotfound = NA_real_), as.numeric, 0, USE.NAMES = FALSE)
+  k <- which(is.na(ancho))
+  if (length(k)) {
+    ancho[k] <- medir(s[k], size[k], bold[k])
+    if (length(.LAM_MEDIDAS) > 20000L) rm(list = ls(.LAM_MEDIDAS, all.names = TRUE), envir = .LAM_MEDIDAS)
+    for (i in k) assign(clave[i], ancho[i], envir = .LAM_MEDIDAS)
+  }
+  ancho
 }
 .lam_ancho_txt <- function(s, size, bold = FALSE) .lam_ancho_tinta(as.character(s), size, bold)
 .lam_lineas <- function(s, w, size, bold = FALSE) max(1, ceiling(.lam_ancho_txt(s, size, bold) / (w - 0.2)))
@@ -277,9 +294,12 @@
 #' Líneas de una narrativa: cada párrafo (salto de línea) se mide aparte con la tinta (verificador de N7)
 #' @keywords internal
 .lam_narrativa_lineas <- function(texto, w, size = 15) {
+  negrita <- grepl("**", as.character(texto)[1], fixed = TRUE)
   parrafos <- strsplit(gsub("**", "", as.character(texto)[1], fixed = TRUE), "\n")[[1]]
   if (!length(parrafos)) return(1L)
-  sum(vapply(parrafos, function(p) max(1, ceiling(.lam_ancho_tinta(p, size, TRUE) / (w - 0.22 - 0.1))), 0))
+  # Palabra por palabra, como parte el cuadro de texto: con el largo total entre el ancho, el filete quedaba una o dos
+  # líneas más corto que un texto en columna, o una más largo que un texto de una línea.
+  sum(.lam_lineas_tinta(parrafos, w - 0.22, size, negrita))
 }
 
 #' Narrativa del recetario: filete coral y párrafo con tramos en negrita (`narrativa()`, recetario_piezas.R:30)

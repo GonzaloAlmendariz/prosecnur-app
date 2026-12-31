@@ -16,9 +16,10 @@
 // =============================================================================
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Cloud, FileSpreadsheet, LayoutGrid, Lock, Plus, Upload } from "../../../vendor/lucide-react";
+import { Check, ChevronDown, Cloud, FileSpreadsheet, LayoutGrid, Plus, Upload } from "../../../vendor/lucide-react";
 import type { LibraryEntry } from "../state/persistence";
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { PulsoButton } from "../../../components/PulsoButton";
 
 export type FormSwitcherProps = {
   forms: LibraryEntry[];
@@ -114,7 +115,6 @@ export function MenuFormularios({
     onCerrar();
     accion();
   };
-  const bloqueo = `Hay ${maxForms ?? forms.length} formularios, el tope del proyecto. Elimina uno para agregar otro.`;
   return (
     <div className="pulso-more-views-menu pulso-xf-form-switcher-menu" role="menu">
       <span className="pulso-more-views-eyebrow pulso-xf-form-switcher-eyebrow">
@@ -156,10 +156,16 @@ export function MenuFormularios({
         );
       })}
       <div className="pulso-xf-form-switcher-divider" aria-hidden="true" />
+      {canCreate ? null : (
+        <div className="pulso-xf-form-switcher-limite" role="note">
+          <p>{forms.length} de {maxForms ?? forms.length} formularios. Elimina uno para agregar otro.</p>
+          <PulsoButton variant="secondary" size="sm" onClick={alta(onViewAll)}>Ir a la biblioteca</PulsoButton>
+        </div>
+      )}
       <ItemMenu
-        icono={canCreate ? <Plus size={16} /> : <Lock size={16} />}
+        icono={<Plus size={16} />}
         titulo="Nuevo formulario"
-        detalle={canCreate ? "Un formulario vacío para construirlo pregunta por pregunta." : bloqueo}
+        detalle="Vacío, pregunta por pregunta"
         habilitado={canCreate}
         onClick={alta(onNew)}
       />
@@ -167,7 +173,7 @@ export function MenuFormularios({
         <ItemMenu
           icono={<Upload size={16} />}
           titulo="Importar XLSForm"
-          detalle="Trae un .xlsx como formulario nuevo del proyecto."
+          detalle="Desde un archivo .xlsx"
           habilitado={canCreate}
           onClick={alta(onImportXlsform)}
         />
@@ -176,7 +182,7 @@ export function MenuFormularios({
         <ItemMenu
           icono={<Cloud size={16} />}
           titulo="Traducir de SurveyMonkey"
-          detalle="Convierte una encuesta de SurveyMonkey en formulario."
+          detalle="Desde una encuesta de esa cuenta"
           habilitado={canCreate}
           onClick={alta(onImportSurveyMonkey)}
         />
@@ -185,7 +191,7 @@ export function MenuFormularios({
       <ItemMenu
         icono={<LayoutGrid size={16} />}
         titulo="Ver todos"
-        detalle="Vuelve a la biblioteca de formularios del proyecto."
+        detalle="Biblioteca del proyecto"
         habilitado
         onClick={alta(onViewAll)}
       />

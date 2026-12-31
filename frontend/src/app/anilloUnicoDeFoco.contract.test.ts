@@ -207,7 +207,7 @@ const HALOS_SOLOS_HEREDADOS: Record<string, number> = {
   "features/calcMuestra/universidad/ui/explicacionPlegable.css": 1,
   "features/calcMuestra/universidad/ui/ui.css": 4,
   "features/carga/carga-v2.css": 11,
-  "features/codificacion/codificacion-v2.css": 9,
+  "features/codificacion/codificacion-v2.css": 8,
   "features/graficos/v2/styles/editor-v2.css": 1,
   "features/home/home-v2.css": 8,
   "features/monitoreo/monitoreo.css": 1,

@@ -39,7 +39,7 @@
     lab <- celda(seq_len(nrow(tab))); dentro[] <- ifelse(lab > 0 & tab$n[pmax(1, lab)] > 0, as.character(tab$.label[pmax(1, lab)]), "")
   }
   list(version = "histograma_grupos/1", tipo = "histograma_grupos", rotulos = bins, grupos = as.character(grupos),
-       colores = unname(as.character(colores[grupos])), valores = valores, cima = cima, dentro = dentro,
+       colores = unname(as.character(colores[grupos])), valores = valores, casos = celda(tab$n), cima = cima, dentro = dentro,
        resumen = trimws(as.character(resumen %||% "")[1]), leyenda = isTRUE(mostrar_leyenda) && length(grupos) > 1L)
 }
 

@@ -36,3 +36,17 @@ describe("aplicar una forma con la misma pregunta", () => {
     expect(aplicar(multi, cruce, "b").args).not.toHaveProperty("vars");
   });
 });
+
+describe("pasar a un gráfico de indicadores", () => {
+  const tabla = meta("p_tabla_indicadores", [arg("vars", "variables_list"), arg("cruce", "variable_opt")]);
+
+  it("una columna de la base no entra en la lista, aunque guarde un puntaje", () => {
+    expect(aplicar(tabla, { graficador: apiladas.name, args: { var: "base$puntaje_1" } }, "base$puntaje_1").args).toEqual({});
+    expect(aplicar(tabla, { graficador: multi.name, args: { vars: ["a", "b"] } }, "a").args).toEqual({});
+  });
+
+  it("entre gráficos de indicadores la lista se conserva", () => {
+    const barras = { graficador: "p_barras_indicadores", args: { vars: ["base$ind:tec", "base$ind:fin"] } };
+    expect(aplicar(tabla, barras, "base$ind:tec").args).toEqual({ vars: ["base$ind:tec", "base$ind:fin"] });
+  });
+});

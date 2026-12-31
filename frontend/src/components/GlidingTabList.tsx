@@ -148,7 +148,8 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
 
 type GlidingItemLike = {
   dataset: { glidingKey?: string };
-  hidden: boolean;
+  // El DOM admite también `hidden="until-found"`, y desde TypeScript 7 el tipo del elemento lo dice.
+  hidden: boolean | string;
 };
 
 export type GlidingRovingItemLike = GlidingItemLike & {

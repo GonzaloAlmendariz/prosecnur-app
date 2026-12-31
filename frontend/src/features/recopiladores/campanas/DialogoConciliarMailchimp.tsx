@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { apiConciliarConMailchimp, type PlanDelEstudio, type PublicoDelPlan } from "../../../api/materialPlanDelEstudio";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Dialog } from "../../../components/Dialog";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -46,7 +47,7 @@ export function DialogoConciliarMailchimp({ publico, onCerrar, onGuardado }: Pro
       const plan = await apiConciliarConMailchimp(filas.map((m) => aConciliacion(m, valores[m.mcId] ?? valorDe(m), publico)));
       onGuardado(plan);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar la conciliación.");
+      setError(mensajeDeError(e, "No se pudo guardar la conciliación."));
     } finally {
       setGuardando(false);
     }
@@ -59,6 +60,10 @@ export function DialogoConciliarMailchimp({ publico, onCerrar, onGuardado }: Pro
       open={publico !== null}
       onOpenChange={(v) => { if (!v && !guardando) onCerrar(); }}
       dismissible={!guardando}
+      cambiosSinGuardar={{
+        cantidad: filas.filter((m) => valores[m.mcId] !== undefined && valores[m.mcId] !== valorDe(m)).length,
+        guardar,
+      }}
       icon={<Link2 size={16} aria-hidden />}
       title={publico ? `Conciliar ${publico.publico} con Mailchimp` : "Conciliar con Mailchimp"}
       subtitle="Para envíos armados directamente en Mailchimp: di a qué envío del plan corresponde cada campaña. Se guarda por el id de la campaña."

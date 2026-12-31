@@ -6,7 +6,7 @@
 # públicos), siempre que las dos partes sigan cabiendo; si no caben, la partición queda como estaba.
 
 #' Rebalancea la partición para que la última lámina no quede con una sola barra
-#' @param partes Partición de `.lam_multilista_planear` (lista de láminas; cada una, lista de bloques).
+#' @param partes Partición de `.lam_escala_planear_laminas` (lista de láminas; cada una, lista de bloques).
 #' @param cabe Función `function(parte)` que dice si una parte cabe en una lámina.
 #' @return La partición, rebalanceada o como llegó.
 #' @keywords internal

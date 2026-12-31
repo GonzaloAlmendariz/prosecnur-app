@@ -8,7 +8,8 @@
 
 import { apiFetch, handle, headers } from "./core";
 
-export type PasoDelGuion = { id: string; titulo: string; texto: string };
+/** `indicacion`: el paso es para el operador y no se lee en voz alta. */
+export type PasoDelGuion = { id: string; titulo: string; texto: string; indicacion?: boolean };
 export type ObjecionDelGuion = { id: string; objecion: string; respuesta: string };
 
 export type GuionTelefonico = {
@@ -18,10 +19,12 @@ export type GuionTelefonico = {
   propio: boolean;
   revision: number;
   actualizado_en: string | null;
-  /** Los campos que admite el texto, sin llaves: Nombre, Operador, Estudio. */
+  /** Los campos que admite el texto, sin llaves: Nombre, Operador, Estudio y los estratos que el operador ve en su hoja. */
   campos: string[];
   pasos: PasoDelGuion[];
   objeciones: ObjecionDelGuion[];
+  /** El nombre con que se menciona el estudio en la llamada; vacío, el de la Ficha. */
+  estudio: string;
 };
 
 /** Topes del backend (`collection_telefonica_guion.R`). */
@@ -30,6 +33,7 @@ export const GUION_OBJECIONES_MAX = 20;
 export const GUION_TITULO_MAX = 80;
 export const GUION_TEXTO_MAX = 1200;
 export const GUION_OBJECION_MAX = 200;
+export const GUION_ESTUDIO_MAX = 120;
 
 function esRegistro(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -56,12 +60,13 @@ export function normalizarGuion(valor: unknown): GuionTelefonico {
     revision: Number.isFinite(revision) && revision >= 0 ? Math.floor(revision) : 0,
     actualizado_en: texto(o.actualizado_en) || null,
     campos: campos.length ? campos : ["Nombre", "Operador", "Estudio"],
-    pasos: lista(o.pasos).filter(esRegistro).map((p, i) => ({ id: texto(p.id) || `paso-${i + 1}`, titulo: texto(p.titulo), texto: texto(p.texto) })),
+    pasos: lista(o.pasos).filter(esRegistro).map((p, i) => ({ id: texto(p.id) || `paso-${i + 1}`, titulo: texto(p.titulo), texto: texto(p.texto), indicacion: escalar(p.indicacion) === true })),
     objeciones: lista(o.objeciones).filter(esRegistro).map((p, i) => ({
       id: texto(p.id) || `objecion-${i + 1}`,
       objecion: texto(p.objecion),
       respuesta: texto(p.respuesta),
     })),
+    estudio: texto(o.estudio),
   };
 }
 
@@ -72,7 +77,7 @@ export async function apiGuionTelefonico(campaignId: string): Promise<GuionTelef
   return normalizarGuion(await handle<unknown>(await apiFetch(`${B}?${qs.toString()}`, { headers: headers() })));
 }
 
-export type CambioDeGuion = { pasos: PasoDelGuion[]; objeciones: ObjecionDelGuion[] } | { restaurar: true };
+export type CambioDeGuion = { pasos: PasoDelGuion[]; objeciones: ObjecionDelGuion[]; estudio?: string } | { restaurar: true };
 
 export async function apiGuardarGuionTelefonico(campaignId: string, cambio: CambioDeGuion, expectedRevision: number): Promise<GuionTelefonico> {
   return normalizarGuion(

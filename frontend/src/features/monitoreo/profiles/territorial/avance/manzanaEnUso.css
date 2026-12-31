@@ -21,19 +21,6 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
-.mon-mzu-opcion {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--pulso-space-2);
-  font-size: var(--pulso-type-body-size);
-  cursor: pointer;
-}
-
-.mon-mzu-opcion input {
-  margin-top: 3px;
-  accent-color: var(--pulso-brand-navy);
-}
-
 /* Celdas de la tabla: el dato arriba y su procedencia debajo, en el cuerpo menor. */
 .mon-mzu-celda {
   display: grid;

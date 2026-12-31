@@ -136,6 +136,17 @@ test_that("normalizador: clave ajena, sin schema o de otra campaña se lee vací
   expect_identical(collection_territorial_asignacion_get(sid)$codigos_fuera_del_equipo, list("P844"))
 })
 
+test_that("PUT: quien salió de la lista conserva lo suyo y no impide cambiar otra UMP, pero no recibe nada nuevo", {
+  sid <- .mta_campana(); on.exit(session_delete(sid), add = TRUE)
+  collection_territorial_asignacion_put(sid, asignacion = list(list(id_manzana = T1, codigo = "P844"), list(id_manzana = R1, codigo = "P844")))
+  s <- session_get(sid); s$monitoreo_config$territorial$enumerator_roster$assignments[[1]] <- NULL; .session_env[[sid]] <- s
+  r <- collection_territorial_asignacion_put(sid, asignacion = list(
+    list(id_manzana = T1, codigo = "P844"), list(id_manzana = R1, codigo = "P844"), list(id_manzana = T2, codigo = "P930")))
+  expect_identical(vapply(r$asignacion, `[[`, "", "codigo")[match(c(T1, T2), vapply(r$asignacion, `[[`, "", "id_manzana"))], c("P844", "P930"))
+  expect_identical(.mta_status(collection_territorial_asignacion_put(sid, asignacion = list(
+    list(id_manzana = T1, codigo = "P844"), list(id_manzana = T2, codigo = "P844")))), 422L)
+})
+
 test_that("lista de Monitoreo por DNI: no se expone nadie ni un DNI, y no se asigna", {
   sid <- .mta_campana(); on.exit(session_delete(sid), add = TRUE)
   .mta_roster(sid, code_format = "DNI")

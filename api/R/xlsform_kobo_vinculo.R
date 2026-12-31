@@ -53,20 +53,28 @@ xlsform_kobo_de <- function(entry) {
   out
 }
 
+#' Las hojas survey, choices y settings tal como van a Kobo.
+#' @keywords internal
+xlsform_kobo_hojas <- function(workbook) {
+  survey <- .xlsform_editor_payload_to_df(workbook$survey, "survey")
+  choices <- .xlsform_editor_payload_to_df(workbook$choices, "choices")
+  settings <- .xlsform_editor_payload_to_df(workbook$settings, "settings")
+  expandido <- xlsform_orden_tabla_expandir(survey, choices)
+  nombrado <- xlsform_nombrar_idioma_principal(
+    .xlsform_editor_strip_app_columns(expandido$survey), .xlsform_editor_strip_app_columns(expandido$choices), settings
+  )
+  list(survey = nombrado$survey, choices = nombrado$choices, settings = settings)
+}
+
 #' Escribe el XLSForm de Kobo de un workbook del editor: survey, choices y settings sin las columnas de la app.
 #'
 #' Es el mismo archivo que "Exportar .xlsx" con destino Kobo / ODK (router_xlsform_editor.R): rankings expandidos,
 #' sin relaciones a dibujos que openxlsx no escribe y con la dimensión de cada hoja corregida para pyxform.
 #' @keywords internal
 xlsform_kobo_escribir_xlsx <- function(workbook, path) {
-  survey <- .xlsform_editor_payload_to_df(workbook$survey, "survey")
-  choices <- .xlsform_editor_payload_to_df(workbook$choices, "choices")
-  settings <- .xlsform_editor_payload_to_df(workbook$settings, "settings")
-  expandido <- xlsform_orden_tabla_expandir(survey, choices)
-  survey <- .xlsform_editor_strip_app_columns(expandido$survey)
-  choices <- .xlsform_editor_strip_app_columns(expandido$choices)
+  hojas <- xlsform_kobo_hojas(workbook)
   wb <- openxlsx::createWorkbook()
-  for (hoja in list(list("survey", survey), list("choices", choices), list("settings", settings))) {
+  for (hoja in list(list("survey", hojas$survey), list("choices", hojas$choices), list("settings", hojas$settings))) {
     openxlsx::addWorksheet(wb, hoja[[1]])
     openxlsx::writeData(wb, hoja[[1]], hoja[[2]])
   }

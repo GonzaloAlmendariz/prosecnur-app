@@ -266,10 +266,11 @@ indicadores_resumen_estado <- function(n) {
 #'   (`analitica_config$cruces$significancia`): las letras salen de la misma
 #'   regla que la tabla de Cruces (indicadores_resumen_letras.R).
 #' @keywords internal
-indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, caso = NULL, significancia = NULL) {
+indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, caso = NULL, significancia = NULL,
+                                diseno = NULL) {
   if (!is.data.frame(data)) .indicadores_resumen_falla("La base debe ser una tabla de datos.")
   ctx <- .indicadores_resumen_preparar(indicador, data, caso)
-  ctx$margen_por_diseno <- .indicadores_margen_por_diseno(significancia)   # F5.2: sin margen bajo diseño
+  ctx$margen_motivo <- .indicadores_margen_motivo(significancia, data, diseno)   # F5.2: sin margen bajo diseño
   en_grupo <- .indicadores_resumen_grupo(grupo, nrow(data))
   cal_total <- .indicadores_resumen_calcular(ctx, en_grupo)
   out <- list(indicador = ctx$id, tipo = ctx$tipo, nivel = "personas",
@@ -287,8 +288,8 @@ indicadores_resumen <- function(indicador, data, grupo = NULL, cruce = NULL, cas
   }
   if (!is.null(cal_total$margen)) {
     out$pie <- c(out$pie, if (ctx$ponderado) INDICADORES_PIE_MARGEN else INDICADORES_PIE_MARGEN_SIN_PESO)
-  } else if (isTRUE(ctx$margen_por_diseno) && ctx$resumen %in% c("porcentaje", "neto", "promedio", "razon")) {
-    out$pie <- c(out$pie, INDICADORES_PIE_MARGEN_DISENO)
+  } else if (!is.null(ctx$margen_motivo) && ctx$resumen %in% c("porcentaje", "neto", "promedio", "razon")) {
+    out$pie <- c(out$pie, ctx$margen_motivo)
   }
   if (is.null(cruce)) return(out)
   cruce <- .origen_externo_chr(cruce)

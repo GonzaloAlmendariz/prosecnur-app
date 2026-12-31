@@ -49,7 +49,7 @@ test_that("S4: un rótulo que ni en cuatro líneas cabe no se corta; va entero y
   expect_false(any(grepl("…", f$textos, fixed = TRUE)))
   expect_identical(f$largos, largo)
   expect_message(.lam_rotulos_largos_aviso(f$largos),
-                 "El rótulo de \"El Departamento de Arte y Diseño\" es largo: dale un rótulo corto en Gráficos › Identidad › Rótulos cortos.",
+                 "El rótulo de \"El Departamento de Arte y Diseño\" es largo: dale un rótulo corto en Gráficos, Formato, Rótulos cortos.",
                  fixed = TRUE)
 })
 

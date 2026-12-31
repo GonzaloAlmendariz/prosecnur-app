@@ -15,6 +15,7 @@ import { DuracionPorResponsable } from "./DuracionPorResponsable";
 import { useFilasALaVista } from "./filasALaVista";
 import { claveDe, fmt, minutos, pausasEnTexto, ROTULO_DE_ORIGEN } from "./FichaDelCaso";
 import "./calidad-duracion.css";
+import { Fecha } from "../../../../components/Fecha";
 
 const pct = (parte: number, base: number) => (base > 0 ? `${formatoDecimal((100 * parte) / base, 1)} %` : "0 %");
 
@@ -216,7 +217,7 @@ function Apartadas({ modelo, rotulo, apartar }: { modelo: ModeloCalidadDuracion;
                 <tr key={claveDe(caso)}>
                   <th scope="row">{caso.caso || caso.responseId || "Sin código"}</th>
                   <td>{caso.responsable}</td>
-                  <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>
+                  <td className="is-fecha"><Fecha valor={caso.fecha}>{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</Fecha></td>
                   <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
                   {modelo.conAuditoria ? <td>{ROTULO_DE_ORIGEN[caso.origen ?? ""]}</td> : null}
                 </tr>
@@ -320,7 +321,7 @@ export function RecuperadasPorAuditoria({ modelo, rotuloResponsable }: { modelo:
                 <tr key={claveDe(caso)}>
                   <th scope="row">{caso.caso || caso.responseId || "Sin código"}</th>
                   <td>{caso.responsable}</td>
-                  <td className="is-fecha">{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</td>
+                  <td className="is-fecha"><Fecha valor={caso.fecha}>{caso.fecha ? fechaDelEnvio(caso.fecha) : "Sin fecha"}</Fecha></td>
                   <td className="is-num">{caso.inicioFinSegundos == null ? "sin dato" : duracionDeCaso(caso.inicioFinSegundos)}</td>
                   <td className="is-num">{duracionDeCaso(caso.segundos)}</td>
                   <td className="is-num">{pausasEnTexto(caso)}</td>

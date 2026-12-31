@@ -482,7 +482,7 @@ export function buildCaseCrossingExplanation(item: MonitoreoInternalQueryCase): 
         : (metadataEmail ? "Correo del envío no cruza" : "Correo observado no cruza"),
       detail: metadataEmail
         ? "La llave fuerte es el correo del destinatario registrado por SurveyMonkey."
-        : "El snapshot trae un correo observado; úsalo como evidencia secundaria si no viene metadata del envío.",
+        : "La última lectura trae un correo observado; úsalo como evidencia secundaria si no viene metadata del envío.",
       evidenceLabel: evidence.label,
       evidenceDetail: evidence.detail,
       decisionLabel,

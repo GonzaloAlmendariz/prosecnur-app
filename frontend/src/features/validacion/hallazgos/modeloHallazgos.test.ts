@@ -382,7 +382,7 @@ describe("la decisión", () => {
     expect(lineaDeAlcance({ accion: "ignore_rule", todos: true, n: 7, marcados: 0, alcance: "caso", unidad: "casos" }))
       .toBe("Cubre los casos que la regla marque, también los de una auditoría nueva.");
     expect(lineaDeAlcance({ accion: "nullify_fields", todos: true, n: 7, marcados: 0, alcance: "caso", unidad: "casos" }))
-      .toBe("Se aplica a los 7 casos que la regla marca hoy; los que marque una auditoría nueva quedan por decidir.");
+      .toBe("Se aplica a los 7 casos que la regla marca hoy. Los que marque una auditoría nueva quedan por decidir.");
     expect(lineaDeAlcance({ accion: "exclude_cases", todos: false, n: 7, marcados: 1, alcance: "encuestado", unidad: "casos" }))
       .toBe("Se aplica solo al caso marcado. La regla es de un grupo repetido: sale el encuestado entero, con todos sus registros.");
   });
@@ -418,7 +418,7 @@ describe("el caso completo y su dirección", () => {
   it("el antetítulo solo con lo que el motor publicó", () => {
     expect(antetituloDelCaso({ fecha_respuesta: null, recopilador: null, numero_encuesta: null, digitador: null, fecha_envio: null, duracion_min: null, n_respondidas: 21, n_preguntas: 23 })).toBeNull();
     expect(antetituloDelCaso({ fecha_respuesta: "2026-11-03T15:00:00", recopilador: "Correo, 1.ª invitación", numero_encuesta: null, digitador: null, fecha_envio: null, duracion_min: 14, n_respondidas: 6, n_preguntas: 6 }))
-      .toBe("Correo, 1.ª invitación. Respondió el 3 nov 2026 en 14 minutos");
+      .toBe("Correo, 1.ª invitación. Respondió el 3 nov en 14 minutos");
     expect(antetituloDelCaso({ fecha_respuesta: null, recopilador: "Ana", numero_encuesta: "412", digitador: "Luis", fecha_envio: null, duracion_min: null, n_respondidas: null, n_preguntas: null }))
       .toBe("Ana. Digitó Luis");
   });
@@ -438,8 +438,8 @@ describe("el caso completo y su dirección", () => {
     const base = { variable: "p10", etiqueta: null, tipo: null, valor: null, valor_etiqueta: null, opciones: [], origen: "respuesta" as const, especial: false, especial_etiqueta: null, fuera_de_opciones: null };
     expect(valorDeRespuesta({ ...base, estado: "vacia_por_salto" })).toBe("No le correspondía");
     expect(valorDeRespuesta({ ...base, estado: "vacia" })).toBe("Vacía");
-    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "99", especial: true, especial_etiqueta: "No responde" })).toBe("No responde (99)");
-    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "1", valor_etiqueta: "Lima" })).toBe("Lima (1)");
+    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "99", especial: true, especial_etiqueta: "No responde" })).toBe("No responde (código 99)");
+    expect(valorDeRespuesta({ ...base, estado: "respondida", valor: "1", valor_etiqueta: "Lima" })).toBe("Lima (código 1)");
   });
 
   it("abrir el caso usa el foco para el caso; cerrarlo lo devuelve al hallazgo", () => {

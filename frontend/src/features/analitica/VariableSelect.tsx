@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../lib/busqueda";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "../../vendor/lucide-react";
@@ -128,10 +129,10 @@ export function VariableSelect({
 
   const filtradas = useMemo(() => {
     let base = filter ? variables.filter(filter) : variables;
-    const query = q.toLowerCase().trim();
+    const query = paraBuscar(q);
     if (!query) return base;
     return base.filter(
-      (v) => (mostrarNombre && v.name.toLowerCase().includes(query)) || v.label.toLowerCase().includes(query),
+      (v) => (mostrarNombre && paraBuscar(v.name).includes(query)) || paraBuscar(v.label).includes(query),
     );
   }, [variables, filter, q, mostrarNombre]);
 

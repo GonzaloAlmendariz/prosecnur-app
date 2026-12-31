@@ -6,6 +6,7 @@ import "./bitacora.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { LoadingBlock } from "../../../../components/States";
 import { Inbox } from "../../../../vendor/lucide-react";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 /**
  * Bitácora de decisiones (U17) dentro de las salidas de Selección (ADR 0114 §3,
  * enmienda de U17). Nació aquí y no en un `?panel=bitacora` propio porque el QA
@@ -33,10 +34,7 @@ export const mensajeBitacoraVacia = (conDecisionesPrevias: boolean) =>
     ? "Este proyecto es anterior al registro de decisiones: sus decisiones previas no quedaron anotadas. Desde ahora se anota aquí cada selección aleatoria y cada cambio de tamaño o de marco elegible."
     : "Todavía no hay decisiones registradas. Aquí se anota cada selección aleatoria y cada cambio de tamaño o de marco elegible.";
 
-const cuando = (iso: string) => {
-  const d = new Date(iso.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("es-PE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-};
+const cuando = (iso: string) => formatoFecha.fechaYHora(iso.replace(/([+-]\d{2})(\d{2})$/, "$1:$2")) || iso;
 
 /** `conDecisionesPrevias`: el proyecto ya tiene muestra; si la bitácora está vacía, es anterior a ella (B23). */
 export function BitacoraSeccion({ conDecisionesPrevias = false }: { conDecisionesPrevias?: boolean } = {}) {

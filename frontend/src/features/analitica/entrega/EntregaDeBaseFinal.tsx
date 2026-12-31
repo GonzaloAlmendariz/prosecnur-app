@@ -31,6 +31,7 @@ import { SeConstruyeCon, dependenciaDeVersion } from "../libro/SeConstruyeCon";
 import { ArchivosDeEntrega } from "./ArchivosDeEntrega";
 import { EleccionDeAjuste } from "./EleccionDeAjuste";
 import { notaDelSav } from "./modeloDeBaseFinal";
+import { estadoDelFormato } from "./modeloDeEntrega";
 import { useLecturaDeMetadatos } from "./useLecturaDeMetadatos";
 
 type Formato = "sav" | "csv" | "xlsx" | "unidas";
@@ -221,9 +222,9 @@ export function EntregaDeBaseFinal(_props: { fuente?: ReactNode }) {
         />
         <ArchivosDeEntrega
           archivos={[
-            { clave: "sav", formato: bases.sav.incluir_sps ? "zip" : "sav", nombre: "Base final en SAV", run: runSav },
-            { clave: "csv", formato: "csv", nombre: "Base final en CSV", run: runCsv },
-            { clave: "xlsx", formato: "xlsx", nombre: relacional ? "Libro relacional en Excel" : "Base final en Excel", run: runXlsx },
+            { clave: "sav", formato: bases.sav.incluir_sps ? "zip" : "sav", nombre: "Base final en SAV", run: runSav, estado: estadoDelFormato("sav", state) },
+            { clave: "csv", formato: "csv", nombre: "Base final en CSV", run: runCsv, estado: estadoDelFormato("csv", state) },
+            { clave: "xlsx", formato: "xlsx", nombre: relacional ? "Libro relacional en Excel" : "Base final en Excel", run: runXlsx, estado: estadoDelFormato("xlsx", state) },
             ...(conUnidas ? [
               { clave: "unidas", formato: "xlsx", nombre: "Bases unidas", run: runUnidas },
               {
@@ -239,6 +240,7 @@ export function EntregaDeBaseFinal(_props: { fuente?: ReactNode }) {
               formato: "xlsx",
               nombre: "Respuestas sin formato de análisis",
               run: runRespuestas,
+              estado: estadoDelFormato("respuestas", state),
               onGenerar: () => void runRespuestas.runSync(apiAnaliticaBasesData),
             },
           ]}

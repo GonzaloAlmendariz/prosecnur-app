@@ -234,4 +234,25 @@ describe("BarraFiltros", () => {
       else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
     }
   });
+
+  it("al reemplazar un filtro dice cuál volvió a Todos y lo devuelve", () => {
+    const nota = () => host.querySelector('.tb-filtros-reemplazo')?.textContent;
+    const antes: FiltroActivo = [{ variable: "E2_sex", codigo: "2" }];
+    const elegir = (texto: string) => act(() => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === texto)?.click());
+    pintar(antes);
+    expect(nota()).toBe("");
+    act(() => host.querySelector<HTMLButtonElement>(".tb-filtros-ampliar")?.click());
+    elegir("Secundaria");
+    pintar(ultimo);
+    expect(nota()).toBe("Sexo pasó a Todos. Este tablero admite un filtro a la vez.Volver a Mujer");
+    elegir("Volver a Mujer");
+    expect(ultimo).toEqual(antes);
+    pintar(ultimo);
+    expect(nota()).toBe("");
+    // Quitar un filtro o elegir uno sin otro puesto no deja nota, y con dos filtros a la vez tampoco se reemplaza.
+    pintar(antes, true);
+    elegir("Secundaria");
+    pintar(ultimo, true);
+    expect(nota()).toBe("");
+  });
 });

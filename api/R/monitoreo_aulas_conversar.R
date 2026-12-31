@@ -69,7 +69,7 @@
 #'     vuelve vacía pero el documento RESPONDE y no tiene NINGUNA pestaña del
 #'     libro, el libro no existe todavía. Antes se sembraba aquí
 #'     (`documento_virgen`); construir es de Material, así que no se escribe
-#'     nada y el aviso manda a Material › Entrega. La sonda es UN GET de
+#'     nada y el aviso manda a Material › Traspaso a Monitoreo. La sonda es UN GET de
 #'     metadata que solo corre en esta rama; una pestaña del libro presente
 #'     pero ilegible sigue siendo `lectura_fallo` (desde fuera no se distingue
 #'     de un GET caído, y ante la duda no se escribe).
@@ -123,7 +123,7 @@ monitoreo_aulas_conversar_libro <- function(sid, cfg = list()) {
     # dice y no escribe nada. Material lo construye desde Entrega.
     return(list(
       conversado = FALSE, motivo = "sin_construir",
-      mensaje = "El libro todavía no se construyó en el Sheets: se construye en Material › Entrega."
+      mensaje = "El libro todavía no se construyó en el Sheets: se construye en Material › Traspaso a Monitoreo."
     ))
   } else {
     return(list(conversado = FALSE, motivo = "lectura_fallo", mensaje = lectura[["mensaje"]]))

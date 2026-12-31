@@ -122,10 +122,7 @@ export function AplicarAHermanas({ panel, origen, campanas, sinGuardar, onAplica
                   <fieldset className="rec-hermanas-lista" disabled={ocupado}>
                     <legend className="xfk-over">Campañas</legend>
                     {hermanas.map((c) => (
-                      <label key={c.campaign_id} className="rec-hermanas-fila">
-                        <input type="checkbox" checked={elegidas.includes(c.campaign_id)} onChange={() => alternar(c.campaign_id)} />
-                        <span>{rotuloDeCampana(c)}</span>
-                      </label>
+                      <PulsoSwitch key={c.campaign_id} size="sm" className="rec-hermanas-fila" label={rotuloDeCampana(c)} checked={elegidas.includes(c.campaign_id)} disabled={ocupado} onCheckedChange={() => alternar(c.campaign_id)} />
                     ))}
                   </fieldset>
                 ) : (

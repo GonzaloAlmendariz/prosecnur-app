@@ -48,6 +48,20 @@ test_that("guardar sube la revisión, limpia espacios y persiste por campaña", 
   expect_length(r2$objeciones, 0L)
 })
 
+test_that("el saludo de partida se lee entero y el nombre del estudio en la llamada se guarda con el guion", {
+  sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
+  g <- collection_telefonica_guion_get(sid, .tg_tel)
+  expect_match(g$pasos[[1]]$texto, "le llamo por el estudio \"{{Estudio}}\".", fixed = TRUE)
+  expect_identical(g$estudio, "")
+  r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, estudio = " Encuesta de servicio ")
+  expect_identical(r$estudio, "Encuesta de servicio")
+  # Guardar solo los pasos conserva el nombre.
+  r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 1L, pasos = r$pasos)
+  expect_identical(r$estudio, "Encuesta de servicio")
+  expect_identical(.tg_code(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 2L, estudio = strrep("a", 121))),
+                   "E_COLLECTION_TELEFONICA_GUION_INVALIDO")
+})
+
 test_that("revisión vieja da 409; campo inexistente, paso vacío o guion sin pasos dan 422", {
   sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
   ok <- list(list(titulo = "Saludo", texto = "Hola"))
@@ -82,4 +96,42 @@ test_that("restaurar vuelve al guion de partida y el PUT de la configuración no
   otra <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 2L, pasos = list(list(titulo = "Dos", texto = "Hola")))
   expect_true(otra$propio)
   expect_identical(otra$revision, 3L)
+})
+
+test_that("los estratos que el operador ve en su hoja son campos del guion; uno sensible o ajeno, no", {
+  sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
+  cfg <- collection_telefonica_config_get(sid, .tg_tel)
+  collection_telefonica_config_put(sid, .tg_tel, estratos = list("Sede", "Puntaje", "Nombre {x}"), sensibles = list("Puntaje"),
+                                   expected_revision = cfg$revision)
+  g <- collection_telefonica_guion_get(sid, .tg_tel)
+  expect_identical(unlist(g$campos), c("Nombre", "Operador", "Estudio", "Sede"))
+  pasos <- function(campo) list(list(titulo = "Saludo", texto = sprintf("Le llamo por la atención en {{%s}}.", campo)))
+  r <- collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, pasos = pasos("Sede"))
+  expect_match(r$pasos[[1]]$texto, "{{Sede}}", fixed = TRUE)
+  e <- tryCatch(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 1L, pasos = pasos("Puntaje")), api_error = function(e) e)
+  expect_identical(e$code, "E_COLLECTION_TELEFONICA_GUION_INVALIDO")
+  expect_match(conditionMessage(e), "{{Sede}}", fixed = TRUE)
+})
+
+test_that("el caso de ejemplo trae el valor de cada campo que sale de una columna", {
+  df <- data.frame(Nombre = c("", "Rosa"), Sede = c("Norte", " Sur "), Responsable = "Ana", stringsAsFactors = FALSE)
+  casos <- list(df = df, llave = c("U-1", "U-2"), cuota = c("a", "a"), telefonos = character(0))
+  x <- .mtca_ejemplo(casos, c(.MTG_CAMPOS, "Sede", "Turno"))
+  expect_identical(x$caso, "U-2")
+  expect_identical(x$datos, list(list(campo = "Sede", valor = "Sur")))
+})
+
+test_that("un paso puede ser una indicación para el operador, y un guion anterior a la marca conserva la de partida", {
+  sid <- .tg_sesion(); on.exit(session_delete(sid), add = TRUE)
+  marcas <- function(g) vapply(g$pasos, function(p) isTRUE(p$indicacion), NA)
+  expect_identical(which(marcas(collection_telefonica_guion_get(sid, .tg_tel))), 5L)
+  pasos <- list(list(id = "a", titulo = "Saludo", texto = "Hola.", indicacion = FALSE),
+                list(id = "b", titulo = "Registro", texto = "Anote el código.", indicacion = TRUE))
+  expect_identical(marcas(collection_telefonica_guion_put(sid, .tg_tel, expected_revision = 0L, pasos = pasos)), c(FALSE, TRUE))
+  # Guardado sin la marca, como lo dejaba la versión anterior.
+  s <- session_get(sid)
+  s$material_telefonica_guion[[.tg_tel]]$pasos <- list(list(id = "saludo", titulo = "Saludo", texto = "Hola."),
+                                                       list(id = "encuesta", titulo = "Encuesta", texto = "Abra la encuesta."))
+  .session_env[[sid]] <- s
+  expect_identical(marcas(collection_telefonica_guion_get(sid, .tg_tel)), c(FALSE, TRUE))
 })

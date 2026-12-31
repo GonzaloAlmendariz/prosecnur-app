@@ -12,6 +12,7 @@
  * cuántas existen en el catálogo vigente (tipo/ciclo salen de ese join). Un
  * ranking sin denominadores se leería como censo, y no lo es.
  */
+import { Termino } from "../../../../components/Termino";
 import type { CalcMuestraReferenciaAsistencia } from "../../../../api/calcMuestra";
 import { fmtInt } from "../../sharedCore";
 import {
@@ -112,7 +113,7 @@ export function RankingDesempenoCard({
             <table className="cmv2-tabla">
               <thead>
                 <tr>
-                  <th scope="col">Curso-horario</th>
+                  <th scope="col"><Termino>Curso-horario</Termino></th>
                   {columnas.tipo ? <th scope="col">Tipo</th> : null}
                   {columnas.ciclo ? <th scope="col" className="cmv2-num">Ciclo</th> : null}
                   <th scope="col" className="cmv2-num">Alumnos</th>

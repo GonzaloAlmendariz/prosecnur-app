@@ -70,7 +70,7 @@ BASE_CONTROL_CAMPOS <- list(
   # plataforma y por eso se publica aparte: verlas juntas es el control de campo.
   list(campo = "declared_surveys",    titulos = c("ENCUESTAS APLICADAS DECLARADAS")),
   list(campo = "refusals",            titulos = c("RECHAZOS DECLARADOS")),
-  list(campo = "last_response_day",   titulos = c("ÚLTIMO DÍA DE RESPUESTA", "ULTIMO DIA DE RESPUESTA")),
+  list(campo = "last_response_day",   titulos = c("ULTIMO DIA DE RESPUESTA", "ÚLTIMO DÍA DE RESPUESTA")),
 
   # ---- 3. RENDIMIENTO ESPERADO --------------------------------------------
   #
@@ -301,7 +301,7 @@ base_control_a_filas <- function(df, titulos) {
 #' @export
 base_control_leer <- function(path, hoja = "Base de control") {
   if (!file.exists(path)) {
-    stop_api(400, "E_BASE_CONTROL_NO_EXISTE", "No se encontro el libro de base de control.")
+    stop_api(400, "E_BASE_CONTROL_NO_EXISTE", "No se encontró el libro de base de control.")
   }
   hojas <- tryCatch(readxl::excel_sheets(path), error = function(e) character(0))
   if (!hoja %in% hojas) {

@@ -13,7 +13,7 @@ function elemento(id: string, n: number, pendiente = true): ElementoDeCola {
   return {
     id, nombre: id, narrativa: {} as ElementoDeCola["narrativa"], n, unidad: "casos", clase: "inconsistencia",
     origen: "Regla propia", pendiente, decision: null, conBorrador: false, nFicha: 0, decididoHoy: !pendiente,
-    tratamiento: pendiente ? null : "Se dejó como está", noAplicable: false, nCasosNuevos: 0,
+    tratamiento: pendiente ? null : "Se dejó como está", noAplicable: false, nCasosNuevos: 0, coincidentes: [],
   };
 }
 

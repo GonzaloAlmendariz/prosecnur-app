@@ -56,7 +56,7 @@ hojas_ruta_territorios <- function() {
     layer_url = "",
     query_url = "",
     year = as.integer(capa$anio_dato),
-    provider = "Instituto Nacional de Estadistica e Informatica",
+    provider = "Instituto Nacional de Estadística e Informática",
     version = capa$version,
     coverage = paste(prov$provincia, prov$departamento, sep = ", "),
     dir_name = basename(capa$ruta),

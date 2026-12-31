@@ -23,7 +23,7 @@ const ESCENAS = {} as Record<ClaveEscenas, EscenaCarga[]>;
 
 // ---------------------------------------------------------------- Cálculo de muestra
 ESCENAS.calc = [
-  { id: 'embudo', marca: true, accion: 'Sorteo de titulares', donde: 'Marco › Selección', titulo: 'Marco y sorteo de titulares',
+  { id: 'embudo', marca: true, accion: 'Selección aleatoria de titulares', donde: 'Marco › Selección', titulo: 'Marco y selección de titulares',
     svg() {
       let s = T(16, 22, 'MARCO DE CURSOS-HORARIO', 's-eyebrow');
       const filtros = ['Facultad del estudio', 'Con 15 o más alumnos', 'Misma facultad ≥ 70 %'];
@@ -53,7 +53,7 @@ ESCENAS.calc = [
       });
       s += `<line x1="232" x2="232" y1="66" y2="184"${C('s-hair')}/>`;
       s += TA(306, 40, '186', 'sube', 0.86, 's-num s-tonetxt', 'end');
-      s += TA(306, 52, 'titulares sorteados', 'sube', 0.88, 's-micro s-mute', 'end');
+      s += TA(306, 52, 'titulares seleccionados', 'sube', 0.88, 's-micro s-mute', 'end');
       return s;
     } },
   { id: 'cadena', accion: 'Tamaño de muestra', donde: 'Cálculo › Propuestas', titulo: 'Tamaño de muestra y cursos-horario',
@@ -241,7 +241,7 @@ function mapaBase(kBase: number, conEtiquetas = true): string {
   return s;
 }
 ESCENAS.rutas = [
-  { id: 'sorteo', marca: true, accion: 'Sorteo de manzanas', donde: 'Manzanas', titulo: 'Manzanas sorteadas por distrito',
+  { id: 'seleccion', marca: true, accion: 'Selección aleatoria de manzanas', donde: 'Manzanas', titulo: 'Manzanas seleccionadas por distrito',
     svg() {
       let s = mapaBase(0);
       let m = 0;

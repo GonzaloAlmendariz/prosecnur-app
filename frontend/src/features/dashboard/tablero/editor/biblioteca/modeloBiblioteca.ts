@@ -21,7 +21,7 @@ import { perfilDe, tipoDePartida } from "../../modelo/compatibles";
 import { NOMBRE_DE_ESTILO, TAMANO_DE_SECCION } from "../../modelo/estiloDeBloque";
 import type { NivelTerritorio, Pagina, Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
 import { nombresDistintos, recodificadasPrimero } from "../../vista/fichas/nombresDistintos";
-import { contextoDeClases, esDeLaClase, nombreDeSeccion, VARIABLES_CONSTRUIDAS, type ClaseDePregunta, type ContextoDeClases } from "./clasesDePregunta";
+import { contextoDeClases, esDeLaClase, nombreDeSeccion, originalesDeRecodificadas, VARIABLES_CONSTRUIDAS, type ClaseDePregunta, type ContextoDeClases } from "./clasesDePregunta";
 
 export const SIN_SECCION = "Preguntas sin sección";
 
@@ -30,7 +30,19 @@ export function normalizarBusqueda(t: string): string {
 }
 
 /** `id` vacío: preguntas sin sección; `construidas`: las variables sin sección que van al final de la base. */
-export type GrupoDePreguntas = { id: string; seccion: string; preguntas: VariableDeFuente[] };
+export type GrupoDePreguntas = {
+  id: string;
+  seccion: string;
+  preguntas: VariableDeFuente[];
+  /** La pregunta original de cada recodificada que se lista, por la variable recodificada: se añade desde su tarjeta. */
+  originales: ReadonlyMap<string, VariableDeFuente>;
+};
+
+function sinOriginales(preguntas: VariableDeFuente[]): Pick<GrupoDePreguntas, "preguntas" | "originales"> {
+  const originales = originalesDeRecodificadas(preguntas);
+  const ocultas = new Set([...originales.values()].map((v) => v.variable));
+  return { preguntas: preguntas.filter((v) => !ocultas.has(v.variable)), originales };
+}
 
 /** Identificador del grupo de variables construidas sin sección; ninguna sección del instrumento puede llamarse así. */
 export const ID_DE_CONSTRUIDAS = " construidas";
@@ -73,7 +85,7 @@ export function gruposDePreguntas(
   const b = normalizarBusqueda(busqueda);
   const ctx = filtro?.contexto ?? contextoDeClases(variables, capas.territorio ?? null);
   const clases = filtro?.clases ?? [];
-  const grupos = new Map<string, GrupoDePreguntas>();
+  const grupos = new Map<string, Omit<GrupoDePreguntas, "originales">>();
   for (const v of variables) {
     if (capas.excluidas.includes(v.variable)) continue;
     if (clases.length && !clases.some((c) => esDeLaClase(v, c, ctx))) continue;
@@ -84,12 +96,12 @@ export function gruposDePreguntas(
       const pajar = normalizarBusqueda(`${v.etiqueta} ${rotuloEnBiblioteca(v, capas.rotulos)} ${v.variable} ${seccion} ${v.seccion?.etiqueta ?? ""} ${NOMBRE_DE_PREGUNTA[v.tipo]}`);
       if (!pajar.includes(b)) continue;
     }
-    const g = grupos.get(id) ?? { id, seccion, preguntas: [] };
+    const g = grupos.get(id) ?? { id, seccion, preguntas: [] as VariableDeFuente[] };
     g.preguntas.push(v);
     grupos.set(id, g);
   }
-  // En cada sección, la recodificada va delante de la pregunta que se llama igual.
-  const lista = [...grupos.values()].map((g) => ({ ...g, preguntas: recodificadasPrimero(g.preguntas, (v) => rotuloEnBiblioteca(v, capas.rotulos)) }));
+  // En cada sección, la recodificada va en el lugar de su original y delante de otra que se llame igual.
+  const lista = [...grupos.values()].map((g) => ({ ...g, ...sinOriginales(recodificadasPrimero(g.preguntas, (v) => rotuloEnBiblioteca(v, capas.rotulos))) }));
   const sinSeccion = (g: GrupoDePreguntas) => g.id === "" || g.id === ID_DE_CONSTRUIDAS;
   // Las secciones del cuestionario en su orden; después las preguntas sin sección y, al final, las variables construidas.
   return [...lista.filter((g) => !sinSeccion(g)), ...lista.filter((g) => g.id === ""), ...lista.filter((g) => g.id === ID_DE_CONSTRUIDAS)];
@@ -131,7 +143,9 @@ export function seccionALaPagina(
   conVista: (t: TipoBloque) => boolean,
   filtro?: FiltroDeBiblioteca,
 ): SeccionALaPagina {
-  const faltan = grupo.preguntas.filter((v) => !enLaPagina.has(v.variable));
+  // Con la original ya en la página, su recodificada no entra: serían dos gráficos con el mismo título.
+  const puesta = (v: VariableDeFuente) => enLaPagina.has(v.variable) || enLaPagina.has(grupo.originales.get(v.variable)?.variable ?? v.variable);
+  const faltan = grupo.preguntas.filter((v) => !puesta(v));
   const entran = faltan.filter((v) => conVista(tipoDePartida(perfilDe(v, capas.territorio?.variable ?? null))));
   const deLaSeccion = gruposDePreguntas(variables, { excluidas: [], rotulos: capas.rotulos }, busqueda, filtro).find((g) => g.id === grupo.id)?.preguntas ?? [];
   return {

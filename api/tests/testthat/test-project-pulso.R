@@ -1711,3 +1711,24 @@ test_that("round-trip .pulso conserva la configuración de significancia de Cruc
   expect_identical(sig$estrato, "nivel_curso")
   expect_identical(sig$correccion, "holm")
 })
+
+test_that("el estado se guarda con la compresión rápida y uno guardado con la anterior se abre igual", {
+  sid <- session_create()
+  on.exit(session_delete(sid))
+  session_set(sid, "codif_source_active", "respuestas")
+  ruta <- tempfile(fileext = ".pulso")
+  carpeta <- tempfile("estado_")
+  on.exit(unlink(c(ruta, carpeta), recursive = TRUE, force = TRUE), add = TRUE)
+  build_pulso(sid, ruta)
+  zip::unzip(ruta, exdir = carpeta)
+  estado <- file.path(carpeta, "state.rds")
+  # 1f 8b es gzip. xz empieza con fd 37 y tenía al motor varios segundos sin atender.
+  expect_identical(readBin(estado, "raw", 2L), as.raw(c(0x1f, 0x8b)))
+
+  saveRDS(readRDS(estado), estado, version = 3, compress = "xz")
+  zip::zip(ruta, files = list.files(carpeta, recursive = TRUE), root = carpeta)
+  otra <- NULL
+  on.exit(session_delete(otra), add = TRUE)
+  otra <- load_pulso(ruta)$session_id
+  expect_identical(session_get(otra)$codif_source_active, "respuestas")
+})

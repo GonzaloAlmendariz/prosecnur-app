@@ -409,7 +409,8 @@
 # -----------------------------------------------------------------------------
 .resolve_explorar_data <- function(sid, base_nombre = NULL, fuente = "raw") {
   fuente <- if (is.null(fuente)) "raw" else as.character(fuente)
-  if (!(fuente %in% c("raw", "final"))) {
+  # "vigente" es la que rige el estudio (limpia y codificada si lo está); la piden otros módulos, no la pantalla.
+  if (!(fuente %in% c("raw", "final", "vigente"))) {
     stop_api(400, "E_BAD_FUENTE",
              sprintf("fuente debe ser 'raw' o 'final' (recibido: '%s').", fuente))
   }
@@ -452,10 +453,16 @@
 
   inst <- inst_sources[[effective_base]]
 
+  if (identical(fuente, "vigente")) {
+    return(list(data = data_sources[[effective_base]], instrumento = inst,
+                effective_base = effective_base, fuente = "vigente"))
+  }
+  # Explorar parte de lo recibido, no de la base que rige (explorador_base_recibida.R).
+  recibida <- .explorar_base_recibida(sid, effective_base)
   if (identical(fuente, "raw")) {
     return(list(
-      data = data_sources[[effective_base]],
-      instrumento = inst,
+      data = recibida$data %||% data_sources[[effective_base]],
+      instrumento = recibida$instrumento %||% inst,
       effective_base = effective_base,
       fuente = "raw"
     ))
@@ -466,15 +473,15 @@
   preview <- scope$limpieza_preview %||% NULL
   artifacts <- scope$limpieza_artifacts %||% NULL
   finalized_at <- artifacts$finalized_at %||% NULL
-  if (is.null(preview) || is.null(preview$data_final) ||
-      is.null(finalized_at) || !nzchar(as.character(finalized_at))) {
+  if (is.null(finalized_at) || !nzchar(as.character(finalized_at))) {
     stop_api(409, "E_NOT_FINALIZED",
              "La base final aún no se ha cerrado. Termina Limpieza primero.")
   }
 
   list(
-    data = preview$data_final,
-    instrumento = inst,
+    # Un cierre sin decisiones deja la base tal como se recibió.
+    data = preview$data_final %||% recibida$data %||% data_sources[[effective_base]],
+    instrumento = recibida$instrumento %||% inst,
     effective_base = effective_base,
     fuente = "final"
   )
@@ -642,7 +649,7 @@
   s <- session_get(sid)
   xlsform_files <- Filter(function(f) f$kind == "xlsform", s$files)
   if (length(xlsform_files) == 0) {
-    stop_api(409, "E_NO_XLSFORM", "No XLSForm uploaded yet. Upload one with kind='xlsform' first.")
+    stop_api(409, "E_NO_XLSFORM", "El estudio todavía no tiene formulario. Súbelo en Carga.")
   }
   xlsform_files[[length(xlsform_files)]]
 }
@@ -651,7 +658,7 @@
   s <- session_get(sid)
   data_files <- Filter(function(f) f$kind %in% c("data", "sav"), s$files)
   if (length(data_files) == 0) {
-    stop_api(409, "E_NO_DATA", "No data file uploaded yet. Upload with kind='data' or 'sav' first.")
+    stop_api(409, "E_NO_DATA", "El estudio todavía no tiene respuestas. Súbelas en Carga.")
   }
   data_files[[length(data_files)]]
 }
@@ -843,7 +850,9 @@ mount_validacion <- function(pr) {
     plumber::pr_post("/api/validacion/v2/limpieza/revertir-promocion", wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       base <- .get_base_nombre(req)
-      linaje <- limpieza_revertir_promocion(sid = sid, base_nombre = base)
+      linaje <- limpieza_revertir_promocion(
+        sid = sid, base_nombre = base,
+        retirar_codificacion = identical(as.character(req$args$retirar_codificacion %||% ""), "true"))
       list(ok = TRUE, base_nombre = base %||% NA_character_, promocion = linaje)
     })) |>
 
@@ -890,7 +899,7 @@ mount_validacion <- function(pr) {
       base <- .get_base_nombre(req)
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$plan_result) || is.null(scope$plan_result$plan)) {
-        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validacion.")
+        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validación.")
       }
       s <- session_get(sid)
       resolved_base <- tryCatch(.resolve_base_nombre(s, base), error = function(e) base)
@@ -925,7 +934,7 @@ mount_validacion <- function(pr) {
       base <- .get_base_nombre(req)
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$plan_result) || is.null(scope$plan_result$plan)) {
-        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validacion.")
+        stop_api(409, "E_NO_PLAN", "Primero construye el plan de validación.")
       }
       s <- session_get(sid)
       resolved_base <- tryCatch(.resolve_base_nombre(s, base), error = function(e) base)
@@ -1159,7 +1168,7 @@ mount_validacion <- function(pr) {
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$plan_result)) {
         stop_api(409, "E_NO_PLAN",
-                 "Primero construye el plan con POST /api/validacion/v2/instrumento/plan.")
+                 "Primero construye el plan de validación.")
       }
       files <- .resolve_base_files(sid, base)
       inst <- leer_xlsform_limpieza(files$xlsform$path, verbose = FALSE)
@@ -1260,7 +1269,7 @@ mount_validacion <- function(pr) {
       scope <- .get_base_scope(sid, base)
       if (is.null(scope$evaluacion)) {
         stop_api(409, "E_NO_AUDITORIA",
-                 "Primero corre la auditoría con POST /api/validacion/v2/instrumento/auditoria")
+                 "Primero ejecuta la auditoría.")
       }
       ev <- scope$evaluacion
       resumen <- ev$resumen
@@ -1886,7 +1895,10 @@ mount_validacion <- function(pr) {
         list(
           ok = TRUE,
           base_nombre = base %||% NA_character_,
-          identidad = tryCatch(identidad_candidatas(data), error = function(e) vacio$identidad),
+          identidad = tryCatch(identidad_candidatas(
+            data, survey = survey,
+            declarados = .roles_declarados_en_monitoreo(session_get(sid)$monitoreo_config)
+          ), error = function(e) vacio$identidad),
           periodo = if (length(periodo)) periodo[[1]]$semilla else NULL,
           caso_valido = cv,
           abiertas = abiertas

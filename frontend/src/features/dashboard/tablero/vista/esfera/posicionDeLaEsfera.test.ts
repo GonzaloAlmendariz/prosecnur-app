@@ -53,6 +53,22 @@ function correr(R: Radial, solo: readonly string[] | null = null, parar = false)
     }
   };
   try {
+    // Las comprobaciones cortas van primero: tres mutaciones solo caen en ellas, y con `parar` la batería termina ahí en
+    // vez de recorrer antes las cuatro resoluciones.
+    if (!solo) {
+      for (const w of [320, 600, 759, 900]) ok(R.medidas(w, false).lado >= 44 && R.medidas(w, true).lado >= 44, `a ${w} px la herramienta baja de 44`);
+      // Un vacío conocido gana: datos a la izquierda, libre a la derecha.
+      const M = R.medidas(1000);
+      const caja = { x: 0, y: 0, w: 1000, h: 600 };
+      const r = R.colocar({ centro: { x: 500, y: 300 }, items: items(6), caja, obstaculos: [{ x: 0, y: 0, w: 480, h: 600, tipo: "dato" }], ancho: ANCHO, ...M });
+      ok(!!r && r.puntaje.dato < 1000, `con sitio libre no tapa datos (${r?.puntaje.dato.toFixed(0)})`);
+      const r2 = R.colocar({ centro: { x: 500, y: 300 }, items: items(6), caja, obstaculos: [{ x: 0, y: 0, w: 1000, h: 290, tipo: "control" }], ancho: ANCHO, ...M });
+      ok(!!r2 && r2.puntaje.control < 1, "con sitio libre no tapa controles");
+      const s = (k: number) => R.colocar({ centro: { x: 500, y: 300 }, items: items(k), caja, ancho: ANCHO, ...M });
+      ok((s(12)?.rr ?? 0) > (s(4)?.rr ?? Infinity), "con más herramientas el radio crece");
+      const r3 = R.colocar({ centro: { x: 500, y: 300 }, items: items(5), caja, ancho: ANCHO, ...M });
+      ok(!!r3 && r3.radio <= 110, `a igualdad, el radio menor (${r3?.radio})`);
+    }
     for (const [res, [w, h]] of Object.entries(LAM)) {
       if (solo && !solo.includes(res)) continue;
       for (const tactil of res === "1180x820" ? [true] : [false]) {
@@ -109,20 +125,6 @@ function correr(R: Radial, solo: readonly string[] | null = null, parar = false)
             );
         }
       }
-    }
-    if (!solo) {
-      for (const w of [320, 600, 759, 900]) ok(R.medidas(w, false).lado >= 44 && R.medidas(w, true).lado >= 44, `a ${w} px la herramienta baja de 44`);
-      // Un vacío conocido gana: datos a la izquierda, libre a la derecha.
-      const M = R.medidas(1000);
-      const caja = { x: 0, y: 0, w: 1000, h: 600 };
-      const r = R.colocar({ centro: { x: 500, y: 300 }, items: items(6), caja, obstaculos: [{ x: 0, y: 0, w: 480, h: 600, tipo: "dato" }], ancho: ANCHO, ...M });
-      ok(!!r && r.puntaje.dato < 1000, `con sitio libre no tapa datos (${r?.puntaje.dato.toFixed(0)})`);
-      const r2 = R.colocar({ centro: { x: 500, y: 300 }, items: items(6), caja, obstaculos: [{ x: 0, y: 0, w: 1000, h: 290, tipo: "control" }], ancho: ANCHO, ...M });
-      ok(!!r2 && r2.puntaje.control < 1, "con sitio libre no tapa controles");
-      const s = (k: number) => R.colocar({ centro: { x: 500, y: 300 }, items: items(k), caja, ancho: ANCHO, ...M });
-      ok((s(12)?.rr ?? 0) > (s(4)?.rr ?? Infinity), "con más herramientas el radio crece");
-      const r3 = R.colocar({ centro: { x: 500, y: 300 }, items: items(5), caja, ancho: ANCHO, ...M });
-      ok(!!r3 && r3.radio <= 110, `a igualdad, el radio menor (${r3?.radio})`);
     }
   } catch (e) {
     if (!(e instanceof Parar)) throw e;

@@ -81,7 +81,8 @@
 #' @param indicador Nombre del indicador (`corte_etiqueta`): encabezado de la primera columna.
 #' @param titulo_tema `tabla_titulo` declarado; manda sobre el indicador.
 #' @param encabezados `tabla_encabezados` (clave -> título), como en la tabla del radar.
-#' @return `list(encabezado, ejes, grupos, cifras)`; `cifras` es una matriz de texto criterios x públicos.
+#' @return `list(encabezado, ejes, grupos, series, cifras)`; `cifras` es una matriz de texto criterios x públicos y `series`,
+#'   el nombre de cada público en el gráfico, con el que se cruza su color (lamina_tabla_publicos.R).
 #' @keywords internal
 .radar_mb_tabla_cifras <- function(datos, decimales = 0L, indicador = "", titulo_tema = "", encabezados = list()) {
   dec <- suppressWarnings(as.integer(decimales)[1]); if (!is.finite(dec)) dec <- 0L
@@ -94,7 +95,7 @@
     }, "")
   }, character(length(ejes)))
   cifras <- matrix(cifras, nrow = length(ejes), ncol = length(crudos))
-  nombres <- .radar_mb_capitalizar(crudos)
+  nombres <- series <- .radar_mb_capitalizar(crudos)
   for (clave in names(encabezados %||% list())) {
     j <- match(clave, crudos)
     if (!is.na(j)) nombres[j] <- as.character(encabezados[[clave]])
@@ -105,7 +106,7 @@
   # Vacío se escribe como un espacio: la tabla nativa (PPT y Word, flextable) nombra sus columnas por este texto y una
   # columna sin nombre la rompe. Se ve igual de vacía.
   if (is.na(enc) || !nzchar(enc)) enc <- " "
-  list(encabezado = enc, ejes = ejes, grupos = nombres, cifras = cifras, decimales = dec)
+  list(encabezado = enc, ejes = ejes, grupos = nombres, series = series, cifras = cifras, decimales = dec)
 }
 
 #' Tabla de cifras como `data.frame` de texto (primera columna = criterios, encabezado = indicador)
@@ -141,7 +142,7 @@
   .tabla_nativa_adjuntar(g, df, estilo = list(
     font_family = "Arial", body_size = M$cuerpo_pt, header_size = M$enc_pt, lugar_auto = TRUE,
     ancho_col1_in = M$col1, alto_fila = M$fila, tabla_dibuja = dibuja,
-    tabla_ejes = info$ejes, tabla_grupos = info$grupos, tabla_encabezado = info$encabezado
+    tabla_ejes = info$ejes, tabla_grupos = info$grupos, tabla_encabezado = info$encabezado, tabla_info = info
   ))
 }
 

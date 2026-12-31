@@ -31,6 +31,7 @@ import { ClassroomRiskList } from "./ClassroomRiskList";
 import "../../didactica/didactica.css";
 import "./aulas.css";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 export function AulasAuditoriaTab({
   model,
@@ -75,7 +76,7 @@ export function AulasAuditoriaTab({
   const frameHash = frame?.frame_hash ? String(frame.frame_hash) : "";
   const selectionHash = selection?.frame_hash ? String(selection.frame_hash) : "";
   const frameChangedAfterSelection = Boolean(frameHash && selectionHash && frameHash !== selectionHash);
-  const generatedAt = frame?.generated_at ? String(frame.generated_at).slice(0, 16).replace("T", " ") : "";
+  const generatedAt = frame?.generated_at ? formatoFecha.fechaYHora(String(frame.generated_at)) || String(frame.generated_at) : "";
   const stageNotice = resolveAulasStageNotice(model, "auditoria");
 
   return (
@@ -231,14 +232,14 @@ export function AulasAuditoriaTab({
                 origen={selection ? "motor" : undefined}
               />
               <CifraMotor
-                label="Corrida de selección"
+                label="Identificador de la selección"
                 value={selection?.selection_run_id ? String(selection.selection_run_id) : "pendiente"}
                 detalle="identificador auditable"
                 origen={selection?.selection_run_id ? "motor" : undefined}
                 monospace
               />
               <CifraMotor
-                label="Corridas MC"
+                label="Repeticiones de la simulación"
                 value={mcRuns ? fmtInt(mcRuns) : "—"}
                 detalle="auditoría por simulación"
                 origen={mcRuns ? "motor" : undefined}

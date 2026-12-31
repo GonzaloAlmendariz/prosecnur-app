@@ -22,7 +22,7 @@ test_that("la espec de varias series cruza cada cifra por categoría y serie, no
   expect_null(.espec_barras_series_agrupadas(df, "cat", c("Sí", "No"), c(), orientacion = "vertical"))   # sólo horizontal
 })
 
-test_that("seis públicos por tres criterios salen en piezas nativas, sin choques y con la leyenda en el antetítulo", {
+test_that("seis públicos por tres criterios salen en piezas nativas, sin choques y con la leyenda debajo", {
   e <- .bs_espec()
   expect_true(.lam_barras_series_cabe(e))
   p <- structure(list(), pulso_series_espec = e)
@@ -36,16 +36,18 @@ test_that("seis públicos por tres criterios salen en piezas nativas, sin choque
   nm <- xml2::xml_attr(xml2::xml_find_all(xml, "//p:cNvPr"), "name")
   expect_equal(sum(nm == "barras:barra"), 18L); expect_equal(sum(nm == "barras:cifra"), 18L)
   expect_true("prosecnur:grafico:barras_series" %in% nm)
-  ante <- xml2::xml_text(xml2::xml_find_first(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='Antetitulo lamina']]"))
-  expect_match(ante, "DOCENTES.*EMPLEADORES")
+  expect_false("Antetitulo lamina" %in% nm)                                        # la leyenda va debajo (Gonzalo, 2026-12-29)
+  ley <- xml2::xml_text(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[starts-with(@name, 'leyenda')]]"))
+  expect_true(all(e$series %in% trimws(ley)))
   rot <- xml2::xml_text(xml2::xml_find_all(xml, "//p:sp[p:nvSpPr/p:cNvPr[@name='barras:rotulo']]"))
   expect_true(any(grepl("consolidados", rot)))                                     # el criterio entero, sin recortar
 })
 
 test_that("lo que no cabe a lo alto no se compone nativo", {
   e <- .bs_espec()
-  muchas <- preparar_barras_series(paste("Criterio", 1:20), e$series, matrix(0.5, 20, 6), matrix("50%", 20, 6), e$colores)
-  expect_false(.lam_barras_series_cabe(muchas))
+  con <- function(K) preparar_barras_series(paste("Criterio", 1:K), e$series, matrix(0.5, K, 6), matrix("50%", K, 6), e$colores)
+  expect_true(.lam_barras_series_cabe(con(14L)))    # un panel por serie (lamina_barras_series_paneles.R)
+  expect_false(.lam_barras_series_cabe(con(40L)))
 })
 
 test_that("el radar de públicos con menos de cinco criterios deja la espec de barras nativas", {

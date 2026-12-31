@@ -92,6 +92,18 @@ describe("D4: un bloque cuyas cifras llegan después de su ajuste", () => {
     dejar();
   });
 
+  it("una fila que todavía entra no le quita letra al gráfico: se mide con la entrada terminada y sigue su camino", () => {
+    // Mientras entra, su desplazamiento suma al alto que pide el bloque y ninguna escala cabía (sala abierta en su escena).
+    const entrada = { playState: "running", currentTime: 100 as number | null, effect: { getComputedTiming: () => ({ endTime: 600 }) } };
+    const enCamino = () => (entrada.currentTime ?? 0) < 599;
+    const slot = bloque((z) => 100 * z + (enCamino() ? 1000 : 0));
+    raizCon(slot);
+    slot.getAnimations = () => [entrada as unknown as Animation];
+    ajustarBloque(slot);
+    expect(zoomDe(slot)).toBe(2);
+    expect(entrada.currentTime).toBe(100);
+  });
+
   it("sin movimiento en curso y sin desborde no vuelve a ajustar", async () => {
     const slot = bloque((z) => 100 * z);
     const raiz = raizCon(slot);

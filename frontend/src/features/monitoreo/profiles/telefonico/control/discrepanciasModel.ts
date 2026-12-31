@@ -146,7 +146,7 @@ const QUE_PASA: Record<SentidoDeDiscrepancia, string> = {
 };
 
 export function queDice(caso: Pick<CasoDeDiscrepancia, "sentido" | "hojaDice">) {
-  return caso.sentido === "kobo_sin_hoja" ? `${QUE_PASA.kobo_sin_hoja} (dice "${caso.hojaDice || "sin status"}")` : QUE_PASA.hoja_sin_kobo;
+  return caso.sentido === "kobo_sin_hoja" ? `${QUE_PASA.kobo_sin_hoja} (dice "${caso.hojaDice || "sin estado"}")` : QUE_PASA.hoja_sin_kobo;
 }
 
 /** Texto para pegar en el chat del equipo: un bloque por responsable, un caso por línea. */

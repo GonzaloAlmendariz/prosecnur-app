@@ -108,6 +108,7 @@
 
 .carga_leer_respuestas_sin_memoria <- function(path, ext, lector) {
   if (identical(lector, "alta")) return(.read_data_any_path(path, ext))
+  if (ext %in% c("xlsx", "xls")) archivo_respuestas_no_es_cuestionario(path)
   # Un archivo dañado es un 400 con la causa, no un error interno (carga_archivo_ilegible.R).
   .carga_leer_o_avisar(ext, switch(
     ext,

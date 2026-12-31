@@ -44,7 +44,12 @@ describe("describeScale", () => {
   });
 
   it("resume las escalas largas por sus extremos", () => {
-    expect(describeScale(ACUERDO)).toBe("Totalmente de acuerdo … Totalmente en desacuerdo (4 categorías)");
+    expect(describeScale(ACUERDO)).toBe("Totalmente de acuerdo a Totalmente en desacuerdo (4 categorías)");
+  });
+
+  it("los extremos son de la escala: SIN INF va aparte", () => {
+    const conSinInf: ScaleVar = { ...ACUERDO, choices: [...(ACUERDO.choices ?? []), { name: "99", label: "SIN INF" }] };
+    expect(describeScale(conSinInf)).toBe("Totalmente de acuerdo a Totalmente en desacuerdo (4 categorías y SIN INF)");
   });
 
   it("es explícita cuando no hay categorías", () => {
@@ -70,7 +75,7 @@ describe("evaluateScaleCompat", () => {
     expect(verdict.tone).toBe("error");
     expect(verdict.message).toContain("Sí / No");
     expect(verdict.message).toContain("Totalmente de acuerdo");
-    expect(verdict.message).toContain("pestaña Bloques");   // como se llama la pestaña (D4)
+    expect(verdict.message).toContain("en su propio bloque");   // como se llama la pestaña (D4)
   });
 
   it("no opina sin preguntas ni con variables ausentes", () => {
@@ -101,7 +106,7 @@ describe("multiApiladasScaleGroups", () => {
   });
 
   it("valida cada bloque de multilista por separado", () => {
-    // Combinar bloques existe para mezclar escalas ENTRE bloques: un bloque
+    // Los bloques existen para mezclar escalas ENTRE bloques: un bloque
     // Likert junto a otro Sí/No es válido y no debe reportarse como conflicto.
     const groups = multiApiladasScaleGroups({
       modo: "multilista",

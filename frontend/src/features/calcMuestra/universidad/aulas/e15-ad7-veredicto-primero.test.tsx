@@ -54,7 +54,7 @@ describe("AD7 · veredicto primero, explicación plegada después", () => {
   it('"¿Este sorteo o otro?" abre con la corrida y pliega la prosa al final', () => {
     const selection = { rerandomizacion: corrida({}) } as unknown as CalcMuestraAulasSelection;
     const html = renderToStaticMarkup(<AulasRerandomizacionTab config={config} selection={selection} />);
-    const iVeredicto = html.indexOf("Qué pasó en la última corrida");
+    const iVeredicto = html.indexOf("Resultado de la última selección");
     const iCriterio = html.indexOf("El criterio");
     const iExplica = html.indexOf("Seleccionar una vez, o repetir hasta que sirva");
     expect(iVeredicto).toBeGreaterThanOrEqual(0);

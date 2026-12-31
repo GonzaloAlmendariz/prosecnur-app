@@ -180,14 +180,7 @@ read_sheet_ci <- function(path_xlsx, sheet_name){
 # -------- plantilla: resolver hoja --------------------------------------------
 .ppra_clean <- function(x) gsub("[^A-Za-z0-9]+", "", tolower(trimws(as.character(x))))
 ppra_resolve_template_sheet <- function(path_plantilla, parent_var){
-  sh <- readxl::excel_sheets(path_plantilla)
-  hoja <- .codif_hoja_de_variable_en_archivo(path_plantilla, parent_var, sh)
-  if (!is.na(hoja)) return(hoja)
-  cl_parent <- .ppra_clean(parent_var); cl_sheets <- .ppra_clean(sh)
-  hit <- which(cl_sheets == cl_parent); if (length(hit)) return(sh[hit[1]])
-  d <- adist(cl_parent, cl_sheets); j <- which.min(d)
-  if (length(j) && is.finite(d[j]) && d[j] <= 5) return(sh[j])
-  NA_character_
+  .codif_hoja_en_archivo(path_plantilla, parent_var)
 }
 
 .ppra_blank_to_na <- function(x){
@@ -603,7 +596,7 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
   new_tokens <- vector("list", nrow(df_work))
   new_label_candidates <- list()
   if (!is.null(tpl)) {
-    rx_new <- paste0("^", .codif_regex_escape(parent), "/[^/]+_(?i:recod)$")
+    rx_new <- paste0("^", parent, "/[^/]+_(?i:recod)$")
     new_cols <- tnames[grepl(rx_new, tnames, perl = TRUE)]
     new_cols <- new_cols[!.ppra_is_sm_example_col(parent, new_cols)]
     if (length(new_cols)) {
@@ -823,7 +816,7 @@ resolve_child_recod_col <- function(parent, colnames_tpl, text_col = NULL){
   if (length(j)) return(nm[j[1]])
 
   # 3) Fallback: parent/..._recod o parent_..._recod
-  rx <- paste0("^(?:", .codif_regex_escape(parent), "([_/]).+_recod)$")
+  rx <- paste0("^(?:", parent, "([_/]).+_recod)$")
   cand <- nm[grepl(rx, nm, ignore.case = TRUE, perl = TRUE)]
   if (!length(cand)) return(NA_character_)
   cand[1]
@@ -1107,6 +1100,7 @@ ppra_export_preserving_sheets <- function(path_datos, out_path,
     openxlsx::freezePane(wb, "datos", firstActiveRow = 2)
     openxlsx::setColWidths(wb, "datos", cols = seq_along(df_main), widths = "auto")
     openxlsx::saveWorkbook(wb, out_path, overwrite = TRUE)
+    xlsx_quitar_relaciones_huerfanas(out_path)
     return(invisible(out_path))
   }
 
@@ -1140,6 +1134,7 @@ ppra_export_preserving_sheets <- function(path_datos, out_path,
   }
 
   openxlsx::saveWorkbook(wb, out_path, overwrite = TRUE)
+  xlsx_quitar_relaciones_huerfanas(out_path)
   invisible(out_path)
 }
 

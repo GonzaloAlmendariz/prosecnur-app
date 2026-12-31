@@ -11,7 +11,7 @@
 import type { MotivoSinComparar } from "../modelo/consultaComparada";
 import { variablesPropias } from "../modelo/corteDeBloque";
 import { formatoCasos, formatoEntero } from "../modelo/formato";
-import type { Escena, Filtro } from "../modelo/tipos";
+import type { Escena, Filtro, Resultado } from "../modelo/tipos";
 import type { EntradaResuelta } from "./entradas";
 
 /** Fichas del estado de la escena: una por filtro y otra por "comparar por". */
@@ -118,11 +118,25 @@ export function sinCompararEnLlano(motivo: MotivoSinComparar): string {
 }
 
 /** Escalones del titular: baja de tamaño hasta caber en dos líneas (prototipo, `ajustarTitular`). */
-export const ESCALONES_DEL_TITULAR = [38, 34, 30] as const;
+export const ESCALONES_DEL_TITULAR = [38, 34, 30, 26] as const;
 export const INTERLINEA_DEL_TITULAR = 1.16;
 
-/** ¿Un texto de `alto` px con letra de `letra` px cabe en dos líneas del titular? */
-export const caberEnDosLineas = (alto: number, letra: number): boolean => alto <= Math.ceil(letra * INTERLINEA_DEL_TITULAR * 2) + 2;
+/** ¿Un texto de `alto` px con letra de `letra` px cabe en `lineas` líneas del titular? */
+export const caberEnLineas = (alto: number, letra: number, lineas: number): boolean => alto <= Math.ceil(letra * INTERLINEA_DEL_TITULAR * lineas) + 2;
+
+/** Escala del titular en cada estilo (`--lam-tit-escala`, `estilosDeLamina.css`), para reservar su alto. Las menores a 1 no cuentan. */
+export const escalaDelTitular = (estilo: string): number => (estilo === "titular" ? 1.3 : 1);
+
+/**
+ * La base de un resultado. Un gráfico de varias preguntas (una escala) no trae una base suya: si todas sus preguntas
+ * tienen la misma, es esa; si no, `null` y el gráfico la dice en su pie.
+ */
+export function baseDelResultado(r: Pick<Resultado, "base" | "partes">): number | null {
+  if (r.base !== null) return r.base;
+  const bases = new Set(r.partes.map((p) => p.resultado.base));
+  const unica = bases.size === 1 ? [...bases][0] : null;
+  return unica && unica > 0 ? unica : null;
+}
 
 /** El escalón del titular que cabe en dos líneas, o `null` si ni el menor cabe (entonces se corta en dos líneas). */
 export function tamanoDelTitular(cabe: (escalon: number) => boolean): number | null {

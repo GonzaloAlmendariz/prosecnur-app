@@ -7,6 +7,7 @@ import type { MonitoreoTerritorialDashboard } from "../../../../../api/client";
 import { fmt } from "../rotulos";
 import { construirSenales, CORTES_POR_DEFECTO, type CortesDeDuracion, type FilaDeEncuestador, type FilaDeSenales, type Histograma } from "./senalesModel";
 import { construirCalidadDuracion, corteEnTexto } from "../../../core/calidadDuracion/calidadDuracionModelo";
+import { GpsSinMedir } from "./GpsSinMedir";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import { ReservaDeSiluetas, SiluetaDeDistrito } from "../avance/SiluetaDeDistrito";
 import "./senales.css";
@@ -19,7 +20,7 @@ import { useEnvioPorCuotas } from "../navegacion/envioPorCuotas";
  * por distrito, con los cortes de duración del estudio. Las entrevistas cortas caso por caso y las apartadas están
  * en su sub-vista Duración (`DuracionTab.tsx`). La dirección sigue siendo `pestana=senales`.
  */
-function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | null }) {
+function SenalesTabImpl({ reports, onRecargar }: { reports: MonitoreoTerritorialDashboard | null; onRecargar?: () => Promise<void> | void }) {
   const calidad = useMemo(() => construirCalidadDuracion(reports?.calidad_duracion), [reports]);
   const cortes = useMemo<CortesDeDuracion>(() => (calidad.publicado
     ? { umbral: calidad.umbralSegundos, muyCorta: calidad.muyCortaSegundos, apartar: calidad.apartarSegundos }
@@ -28,6 +29,7 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
   const porCuotas = useEnvioPorCuotas();
   // N31: sin ningún GPS cruzable, diez tramos en cero no dicen nada. La distancia queda en una línea con su causa y la
   // duración toma el ancho.
+  const sinMedir = porCuotas ? 0 : reports?.kpis?.gps_sin_medir ?? 0;
   const sinDistancia = modelo.disponible && modelo.distancia.base === 0;
 
   if (!modelo.disponible) {
@@ -60,11 +62,13 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
             <header className="mon-sen-cabecera">
               <RotuloDePestana />
               <h3 id="mon-sen-distancia">Distancia del GPS a la manzana</h3>
-              <span className="mon-sen-sin-distancia">
+              {sinMedir > 0 ? (
+                <GpsSinMedir n={sinMedir} validas={reports?.kpis.validas ?? 0} fase={String(reports?.active_route_phase ?? "")} onMedido={onRecargar} />
+              ) : <span className="mon-sen-sin-distancia">
                 {porCuotas
                   ? "No se mide: el envío por cuotas no tiene manzanas."
                   : "No se mide: ningún envío del corte trae GPS que cruce con su manzana."}
-              </span>
+              </span>}
             </header>
           </section>
           <PanelDeHistograma
@@ -82,7 +86,7 @@ function SenalesTabImpl({ reports }: { reports: MonitoreoTerritorialDashboard | 
             id="distancia"
             encabezado={<RotuloDePestana />}
             titulo="Distancia del GPS a la manzana"
-            base={`${fmt(modelo.distancia.base)} que cuentan con GPS cruzable`}
+            base={`${fmt(modelo.distancia.base)} efectivas con GPS cruzable`}
             criterio="En observación desde 150 m"
             mediana={modelo.distancia.mediana != null ? `Mediana ${fmt(Math.round(modelo.distancia.mediana))} m` : "Sin mediana"}
             histograma={modelo.distancia}
@@ -204,9 +208,9 @@ function MatrizPorDistrito({ modelo, sinDistancia }: { modelo: ReturnType<typeof
       data-qa-geometry-member="matriz"
       titulo={titulo}
       tituloId="mon-sen-matriz"
-      bajada={<>{fmt(modelo.total.casos + modelo.sinDistrito)} que cuentan
-        {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no válidas: no entran a las señales">{fmt(modelo.fuera)} fuera del conteo</span> : null}
-        {!porEncuestador && modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Cuentan pero no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
+      bajada={<>{fmt(modelo.total.casos + modelo.sinDistrito)} efectivas
+        {modelo.fuera ? <span className="mon-ter-cuenta" title="Sin consentimiento o no efectivas: no entran a las señales">{fmt(modelo.fuera)} fuera del conteo</span> : null}
+        {!porEncuestador && modelo.sinDistrito ? <span className="mon-ter-cuenta" title="Efectivas que no traen distrito: no entran a la matriz">{fmt(modelo.sinDistrito)} sin distrito</span> : null}</>}
       acciones={
         <GlidingRadioGroup
           className="pulso-segmentado is-compacto mon-sen-corte"

@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { useRecienAgregados } from "../../../components/useRecienAgregados";
+import { InterruptorDeRespuesta } from "../InterruptorDeRespuesta";
 import { InsigniaCodigo } from "./InsigniaCodigo";
 import type { FilaTabla } from "./tablaCodificarModelo";
 import "./tablaCodificar.css";
@@ -54,17 +55,7 @@ export const FilaCodificar = memo(function FilaCodificar({
     >
       {onElegir ? (
         <div role="cell" className="pulso-ct-c-elegir">
-          {/* Elegir la fila no la activa: el clic se queda en la casilla. */}
-          <button
-            type="button"
-            className="pulso-ct-casilla"
-            aria-pressed={Boolean(elegida)}
-            aria-label={`${elegida ? "Soltar" : "Elegir"} "${fila.texto}"`}
-            onClick={(evento) => {
-              evento.stopPropagation();
-              onElegir();
-            }}
-          />
+          <InterruptorDeRespuesta elegida={Boolean(elegida)} nombre={`Elegir "${fila.texto}"`} onAlternar={onElegir} />
         </div>
       ) : null}
       <div role="cell" className="pulso-ct-c-resp">

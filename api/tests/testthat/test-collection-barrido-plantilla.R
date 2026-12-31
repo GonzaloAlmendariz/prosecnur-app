@@ -23,7 +23,7 @@ test_that("el libro trae sus cinco hojas, la identidad del estudio y la cola id�
   expect_identical(barrido[["Cod pulso"]], as.numeric(1:300))
   expect_true(all(c("Teléfono 1", "Teléfono 3", "Periodo de Llegada") %in% cab))
   # "Teléfono de la encuesta" va apagada por defecto (ADR 0155 §4).
-  expect_identical(utils::tail(cab, 5), c("Responsable", "Status", "Intentos", "Fecha", "Observación"))
+  expect_identical(utils::tail(cab, 7), c("Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observación"))
   expect_false("Reemplaza a" %in% cab)
   listas <- openxlsx::read.xlsx(l$path, sheet = "Listas", check.names = FALSE, sep.names = " ")
   expect_identical(nrow(listas[!is.na(listas$Status), ]), 14L)
@@ -102,7 +102,7 @@ test_that("T12–T15: reemplazo al final, rótulo de la observación, columnas s
   cab <- names(openxlsx::read.xlsx(l$path, sheet = "Barrido", check.names = FALSE, sep.names = " "))
   expect_true("Teléfono 4" %in% cab)
   # T12: la cola contigua, la observación con su rótulo y el reemplazo al final.
-  expect_identical(utils::tail(cab, 8), c("Responsable", "Status", "Intentos", "Fecha", "Observaciones",
+  expect_identical(utils::tail(cab, 10), c("Responsable", "Status", "Intentos", "Fecha", "Fecha de rellamada", "Hora de rellamada", "Observaciones",
                                           "Reemplaza a", "Reemplazado por", "¿Se reemplaza con el respaldo?"))
   # T14: la sensible se declara en la respuesta y en Control.
   expect_identical(unlist(r$sensibles), "Estatus Legal")

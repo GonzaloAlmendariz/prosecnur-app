@@ -14,6 +14,7 @@ import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { ChevronLeft, ChevronRight, Pencil, Plus } from "../../../../vendor/lucide-react";
+import { escenasDelRecorrido } from "../escenas/entradas";
 import { FORMA_DE_PARTIDA, type FormaRecorrido } from "../modelo/formasDeRecorrido";
 import { NOMBRES_DE_ESTILO } from "../modelo/maquetas";
 import { nombreDeRecorridoNuevo, PATRON_DE_PARTIDA } from "../modelo/operacionesDeRecorridos";
@@ -23,7 +24,7 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { AparienciaDePartida, FormaDePartida } from "./FormatoDePartida";
 import { LaminaConCifras } from "./LaminaConCifras";
 import { conTransicion } from "./previaDelFormato";
-import { conTextoDelPaso, resumenDelRecorrido } from "./resumenDelRecorrido";
+import { resumenDelRecorrido } from "./resumenDelRecorrido";
 
 /** Lo que el recorrido nuevo toma del creador además de su portada: el nombre y la apariencia. */
 export type FormatoNuevo = { nombre: string; forma: FormaRecorrido; estilo: EstiloRecorrido; paleta: PaletaRecorrido };
@@ -31,8 +32,6 @@ export type FormatoNuevo = { nombre: string; forma: FormaRecorrido; estilo: Esti
 function comoRecorrido(nombre: string, portada: Paso, formato: Omit<FormatoNuevo, "nombre">): Recorrido {
   return { id: "nuevo", nombre, forma: formato.forma, estilo: formato.estilo, paleta: formato.paleta, patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: [portada] };
 }
-
-const resumenDe = (r: Recorrido): string => resumenDelRecorrido(r.pasos.map(conTextoDelPaso));
 
 export type CreadorDeRecorridoProps = {
   /** La portada con la que nace el recorrido nuevo; la vista previa la dibuja con lo elegido. */
@@ -64,12 +63,18 @@ export function CreadorDeRecorrido({ portada, creados = [], alCrear, alEditar, a
       title="Nuevo recorrido"
       titleLevel={2}
       actions={
-        alVolver ? (
-          <PulsoButton variant="secondary" size="sm" onClick={alVolver}>
-            <ChevronLeft size={15} aria-hidden="true" />
-            Volver al recorrido
+        <>
+          {alVolver ? (
+            <PulsoButton variant="secondary" size="sm" onClick={alVolver}>
+              <ChevronLeft size={15} aria-hidden="true" />
+              Volver al recorrido
+            </PulsoButton>
+          ) : null}
+          <PulsoButton variant="primary" size="sm" onClick={crear}>
+            <Plus size={15} aria-hidden="true" />
+            Crear recorrido
           </PulsoButton>
-        ) : undefined
+        </>
       }
     >
       <div className="tablero-rec-creador">
@@ -107,13 +112,6 @@ export function CreadorDeRecorrido({ portada, creados = [], alCrear, alEditar, a
             {masOpciones ? <AparienciaDePartida muestra={muestra} formato={formato} alCambiar={cambiar(setFormato)} /> : null}
           </div>
 
-          <div className="tablero-rec-creador-accion">
-            <PulsoButton variant="primary" onClick={crear}>
-              <Plus size={15} aria-hidden="true" />
-              Crear recorrido
-            </PulsoButton>
-          </div>
-
           {creados.length && alEditar ? (
             <section className="tablero-rec-creador-creados" aria-labelledby="tablero-rec-creador-creados">
               <h3 id="tablero-rec-creador-creados" className="tablero-rec-creador-sub">
@@ -128,7 +126,7 @@ export function CreadorDeRecorrido({ portada, creados = [], alCrear, alEditar, a
                       </span>
                       <span className="tablero-rec-contenido-txt">
                         <span className="tablero-rec-contenido-nombre">{r.nombre}</span>
-                        <span className="tablero-rec-contenido-detalle">{resumenDe(r)}</span>
+                        <span className="tablero-rec-contenido-detalle">{resumenDelRecorrido(escenasDelRecorrido(c.tablero, r))}</span>
                       </span>
                       <ChevronRight className="tablero-rec-contenido-ir" size={16} aria-hidden="true" />
                     </button>

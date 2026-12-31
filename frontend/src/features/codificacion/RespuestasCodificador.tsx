@@ -17,7 +17,6 @@ import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { ErrorBlock } from "../../components/States";
 import { BarraDeAvance } from "../../components/BarraDeAvance";
-import { SaveStatusIndicator } from "../../components/SaveStatusIndicator";
 import { PanelDeMesa } from "../../components/procesamiento/PanelDeMesa";
 import type { CifraDePestana } from "../../components/procesamiento/CifrasDePestana";
 import { MessageSquare, Undo2 } from "../../vendor/lucide-react";
@@ -43,6 +42,7 @@ import { useFiltroRespuestas } from "./codificar/filtroRespuestasStore";
 import { ListaRespuestas } from "./codificar/ListaRespuestas";
 import { BarraDeSeleccion } from "./codificar/BarraDeSeleccion";
 import { Switch } from "../../components/Switch";
+import { InterruptorDeRespuesta } from "./InterruptorDeRespuesta";
 import { avisosDelLote, marcasDelLote, buscarRespuestas, type CifraDeCasos, filasDeRespuestas, filtrarPorCodigo, sumarCasosConTexto, tarjetasDeCodigos } from "./codificar/modeloDeCodificar";
 import { BotonModuloSugerido, propuestasPorConfirmar } from "./codificar/ModuloSugerido";
 import { PanelCodigos } from "./codificar/PanelCodigos";
@@ -486,8 +486,6 @@ export function RespuestasCodificador({ parent, rotulo, marco, cabeceraDePregunt
   const acciones = <ConmutadorVista vista={vista} onElegir={elegirVista} />;
   const guardadoYDeshacer = (
     <>
-      {/* En la cabecera del contenedor el estado va en su ícono; el texto queda en su nombre y su `title`. */}
-      <SaveStatusIndicator state={mesa.guardado} variant="badge" showLabel={false} />
       {/* Con su nombre a la vista: la flecha sola no decía que deshace la última asignación. */}
       <PulsoButton
         variant="ghost"
@@ -584,17 +582,11 @@ export function RespuestasCodificador({ parent, rotulo, marco, cabeceraDePregunt
               <p className="pulso-cv2-modsug-banda-vacia pulso-cc-nota" role="note">No se pudo proponer un módulo para estos comentarios: {sugerencias.mensaje}</p>
             ) : null}
             <div className="pulso-cc-busca">
-              {vista === "tarjetas" ? (
-                <input
-                  type="checkbox"
-                  className="pulso-cc-todas"
-                  checked={todasElegidas}
-                  disabled={orden.length === 0}
-                  ref={(casilla) => {
-                    if (casilla) casilla.indeterminate = seleccion.claves.length > 0 && !todasElegidas;
-                  }}
-                  onChange={() => setSeleccion(todasElegidas ? soltarSeleccion(seleccion) : seleccionarTodo(orden, seleccion))}
-                  aria-label="Seleccionar todas las respuestas a la vista"
+              {vista === "tarjetas" && orden.length > 0 ? (
+                <InterruptorDeRespuesta
+                  elegida={todasElegidas ? true : seleccion.claves.length > 0 ? "mixed" : false}
+                  onAlternar={() => setSeleccion(todasElegidas ? soltarSeleccion(seleccion) : seleccionarTodo(orden, seleccion))}
+                  nombre="Seleccionar todas las respuestas a la vista"
                   title="Seleccionar todas"
                 />
               ) : null}

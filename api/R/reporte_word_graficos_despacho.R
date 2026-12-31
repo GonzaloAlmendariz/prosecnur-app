@@ -24,6 +24,8 @@
   mapa = function(e) .word_g_mapa(e),
   fortalezas = function(e) .word_g_fortalezas(e),
   cuadrantes = function(e) .word_g_cuadrantes(e),
+  gn_tabla = function(e) .word_g_gn(e),
+  gn_barras = function(e) .word_g_gn(e),
   total_y_cruce = function(e) .word_g_lineas_nivel(e)
 )
 

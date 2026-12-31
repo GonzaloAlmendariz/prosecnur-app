@@ -12,13 +12,9 @@
   margin: 0;
 }
 
-.pulso-cc-todas {
-  flex: 0 0 auto;
-  inline-size: var(--pulso-space-4);
-  block-size: var(--pulso-space-4);
-  margin: 0;
-  accent-color: var(--cc-acento);
-  cursor: pointer;
+/* El interruptor que elige todas queda en la misma columna que el de cada respuesta. */
+.pulso-cc-busca:has(> .pulso-cod-interruptor) {
+  padding-inline-start: var(--pulso-space-2);
 }
 
 .pulso-cc-lista {
@@ -63,7 +59,7 @@
   /* La copia de la insignia que sale se posiciona sobre la fila (useSalidaDeInsignias). */
   position: relative;
   display: grid;
-  grid-template-columns: var(--pulso-space-5) minmax(min(10rem, 35%), 1fr) minmax(0, max-content) auto;
+  grid-template-columns: auto minmax(min(10rem, 35%), 1fr) minmax(0, max-content) auto;
   column-gap: var(--pulso-space-2);
   row-gap: var(--pulso-space-1);
   align-items: center;
@@ -91,11 +87,6 @@
 
 .pulso-cc-fila[data-levantada] {
   opacity: 0.42;
-}
-
-/* La casilla de la fila (prototipo `pp-check`); su forma es la de la tabla (`.pulso-ct-casilla`). */
-.pulso-cc-fila-asa {
-  justify-self: center;
 }
 
 /* El texto de la respuesta se lee entero: parte en renglones, no se corta. */
@@ -139,15 +130,15 @@
   outline-offset: -2px;
 }
 
-/* Con un solo renglón la casilla ocupa solo el primero: abarcar un segundo que no existe abre una fila vacía
+/* Con un solo renglón el interruptor ocupa solo el primero: abarcar un segundo que no existe abre una fila vacía
    y su separación queda como interior sin usar bajo cada fila (`capacity-drift`, 5 px). */
-.pulso-cc-fila-asa {
+.pulso-cc-fila > .pulso-cod-interruptor {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
 }
 
-.pulso-cc-fila.pulso-cv2-resp-row:has(> .pulso-cc-fila-sugerencia, > .pulso-cc-fila-variantes) > .pulso-cc-fila-asa {
+.pulso-cc-fila.pulso-cv2-resp-row:has(> .pulso-cc-fila-sugerencia, > .pulso-cc-fila-variantes) > .pulso-cod-interruptor {
   grid-row: 1 / span 2;
 }
 

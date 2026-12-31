@@ -10,7 +10,7 @@ import { formatearFechaLocal } from "../modelo";
 function localEsperado(iso: string): string {
   const d = new Date(iso);
   const dos = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  return `${d.getDate()} set, ${dos(d.getHours())}:${dos(d.getMinutes())}`;
 }
 
 describe("formatearFechaLocal", () => {
@@ -24,8 +24,8 @@ describe("formatearFechaLocal", () => {
     const previa = process.env.TZ;
     process.env.TZ = "America/Lima";
     try {
-      expect(formatearFechaLocal("2026-09-27T13:25:00Z")).toBe("2026-09-27 08:25");
-      expect(formatearFechaLocal("2026-09-28T02:10:00Z")).toBe("2026-09-27 21:10");
+      expect(formatearFechaLocal("2026-09-27T13:25:00Z")).toBe("27 set, 08:25");
+      expect(formatearFechaLocal("2026-09-28T02:10:00Z")).toBe("27 set, 21:10");
     } finally {
       process.env.TZ = previa;
     }

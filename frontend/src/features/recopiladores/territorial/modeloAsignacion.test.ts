@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarAsignacionTerritorial, type AsignacionTerritorial } from "../../../api/materialTerritorial";
-import { asignarColumna, borradorDe, codigoDeColumna, codigoDeZona, cuerpoConZona, cuerpoDelBorrador, hayCambios, motivoDeBloqueo } from "./modeloAsignacion";
+import { codigoDeZona, cuerpoConPase, cuerpoConZona, cuerpoGuardado, motivoDeBloqueo, origenesDelPase, porHacer } from "./modeloAsignacion";
+import { armarTablero } from "./modeloTablero";
 
 const leida = (extra: Record<string, unknown> = {}): AsignacionTerritorial =>
   normalizarAsignacionTerritorial({
@@ -20,25 +21,42 @@ const leida = (extra: Record<string, unknown> = {}): AsignacionTerritorial =>
     ...extra,
   });
 
-describe("asignación por columna del calendario", () => {
-  it("el borrador sólo lleva lo explícito: la herencia del reemplazo la resuelve el backend", () => {
-    expect(borradorDe(leida())).toEqual({ a: "P844" });
+describe("pasar UMP a otro encuestador", () => {
+  const titularDe = new Map([["r", "a"], ["r2", "b"]]);
+  const varias = () => leida({
+    asignacion: [
+      { id_manzana: "a", label: "UMP 1", role: "titular", codigo: "P844", origen: "explicita" },
+      { id_manzana: "b", label: "UMP 2", role: "titular", codigo: "P844", origen: "explicita" },
+      { id_manzana: "r", label: "R 1", role: "reemplazo", codigo: "P844", origen: "explicita" },
+      { id_manzana: "r2", label: "R 2", role: "reemplazo", codigo: "P930", origen: "explicita" },
+    ],
   });
-  it("una columna toma el código común, vacío si no hay y null si están mezcladas", () => {
-    expect(codigoDeColumna(["a"], { a: "P844" })).toBe("P844");
-    expect(codigoDeColumna(["b", "c"], { a: "P844" })).toBe("");
-    expect(codigoDeColumna(["a", "b"], { a: "P844" })).toBeNull();
+  it("lo guardado lleva solo lo explícito: la herencia del reemplazo la resuelve el backend", () => {
+    expect(cuerpoGuardado(leida())).toEqual([{ id_manzana: "a", codigo: "P844" }]);
   });
-  it('asignar la columna pisa todas sus UMP; "sin asignar" las quita', () => {
-    const b = asignarColumna({ a: "P844", z: "P930" }, ["a", "b"], "P930");
-    expect(b).toEqual({ a: "P930", b: "P930", z: "P930" });
-    expect(asignarColumna(b, ["a", "b"], "")).toEqual({ z: "P930" });
-    expect(cuerpoDelBorrador({ b: "P1", a: "P2" })).toEqual([{ id_manzana: "a", codigo: "P2" }, { id_manzana: "b", codigo: "P1" }]);
+  it("cambia las elegidas y deja las demás como estaban", () => {
+    expect(cuerpoConPase(varias(), ["b"], "P930", titularDe)).toEqual([
+      { id_manzana: "a", codigo: "P844" }, { id_manzana: "r", codigo: "P844" }, { id_manzana: "r2", codigo: "P930" }, { id_manzana: "b", codigo: "P930" },
+    ]);
   });
-  it("detecta cambios contra lo guardado", () => {
-    expect(hayCambios({ a: "P844" }, leida())).toBe(false);
-    expect(hayCambios({ a: "P930" }, leida())).toBe(true);
+  it("el reemplazo que iba con quien la tenía sigue a su titular; el de una tercera persona se queda", () => {
+    expect(cuerpoConPase(varias(), ["a"], "P930", titularDe).map((f) => f.id_manzana)).toEqual(["b", "r2", "a"]);
+    expect(cuerpoConPase(varias(), ["b"], "P777", titularDe)).toContainEqual({ id_manzana: "r2", codigo: "P930" });
   });
+  it("quien salió de la lista de Monitoreo aparece primero, con sus UMP", () => {
+    const unidades = { units: ["a", "b", "c"].map((id, i) => ({ unit_id: id, label: `UMP ${i + 1}`, role: "titular", distrito: "ATE" })) } as unknown as Parameters<typeof armarTablero>[0];
+    const datos = leida({ asignacion: [
+      { id_manzana: "a", role: "titular", codigo: "P844", origen: "explicita" },
+      { id_manzana: "b", role: "titular", codigo: "P999", origen: "explicita" },
+    ] });
+    expect(origenesDelPase(armarTablero(unidades, datos)).map((o) => [o.codigo, o.fuera, o.piezas.map((p) => p.unitId)])).toEqual([["P999", true, ["b"]], ["P844", false, ["a"]]]);
+  });
+  it("lo finalizado, reemplazado o anulado no se marca de partida", () => {
+    expect([null, "pendiente", "en-campo", "finalizada", "reemplazada", "anulada"].map((enCampo) => porHacer({ enCampo } as Parameters<typeof porHacer>[0]))).toEqual([true, true, true, false, false, false]);
+  });
+});
+
+describe("asignación leída", () => {
   it("bloquea sin envío, con la foto desactualizada o sin lista de Monitoreo", () => {
     expect(motivoDeBloqueo(leida())).toBeNull();
     expect(motivoDeBloqueo(leida({ sin_fuente: true }))).toMatch(/vuelve a enviarla/);

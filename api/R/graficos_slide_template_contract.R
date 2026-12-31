@@ -38,6 +38,8 @@
   graficos_3_1mas2 = c(title = "titulo", izquierda = "izquierda", superior_derecha = "superior_derecha", inferior_derecha = "inferior_derecha", base = "base"),
   graficos_3_fila = c(title = "titulo", izquierda = "izquierda", centro = "centro", derecha = "derecha", base = "base"),
   graficos_3_1arriba = c(title = "titulo", superior = "superior", inferior_izquierda = "inferior_izquierda", inferior_derecha = "inferior_derecha", base = "base"),
+  resumen_publico = c(title = "titulo", superior = "superior", inferior_izquierda = "inferior_izquierda", inferior_centro = "inferior_centro",
+                      inferior_derecha = "inferior_derecha", base = "base"),
   graficos_2_vertical = c(title = "titulo", superior = "superior", inferior = "inferior", base = "base"),
   graficos_2_asimetrico = c(title = "titulo", principal = "principal", apoyo = "apoyo", base = "base"),
   poblacion_3_tira = c(title = "titulo", superior = "superior", medio = "medio", inferior = "inferior", icon = "icono", base = "base"),
@@ -475,8 +477,8 @@
   # El número es una cuenta declarada, no un tope: sube cuando se añade una
   # lámina (la última, el cierre con hallazgos del ADR 0135, en 2026-11-07). Lo que protege de verdad
   # es el `anyDuplicated`, que caza dos láminas compartiendo renderer.
-  if (length(render_keys) != 37L || any(!nzchar(render_keys)) || anyDuplicated(render_keys)) {
-    stop("El metadata de slides debe declarar 37 `render_key` únicos.", call. = FALSE)
+  if (length(render_keys) != 38L || any(!nzchar(render_keys)) || anyDuplicated(render_keys)) {
+    stop("El metadata de slides debe declarar 38 `render_key` únicos.", call. = FALSE)
   }
 
   contract <- .ppt_slide_template_manual_contracts(.PPT_CONTRACT)

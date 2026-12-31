@@ -128,8 +128,8 @@ function CifrasDeLaSerie({ modelo }: { modelo: ModeloRitmoDiario }) {
           <Info size={14} aria-hidden="true" />
           <span>
             {modelo.sinFecha === 1
-              ? "1 encuesta que cuenta no tiene fecha y queda fuera de esta serie"
-              : `${fmt(modelo.sinFecha)} encuestas que cuentan no tienen fecha y quedan fuera de esta serie`}
+              ? "1 efectiva no tiene fecha y queda fuera de esta serie"
+              : `${fmt(modelo.sinFecha)} efectivas no tienen fecha y quedan fuera de esta serie`}
           </span>
         </p>
       ) : null}
@@ -143,7 +143,7 @@ function CifrasDeLaSerie({ modelo }: { modelo: ModeloRitmoDiario }) {
           <dd>
             {modelo.mejorDia
               ? <><b>{fmt(modelo.mejorDia.cuentan)}</b><small>el {modelo.mejorDia.rotulo}</small></>
-              : <b className="is-suave">Ningún día con encuestas que cuentan</b>}
+              : <b className="is-suave">Ningún día con efectivas</b>}
           </dd>
         </div>
         <div>
@@ -264,13 +264,13 @@ function GraficoDelRitmo({ modelo }: { modelo: ModeloRitmoDiario }) {
   );
 }
 
-/** Con envío por cuotas el acumulado incluye las sin cuota: no es "Cuentan para la meta" de Resumen. */
+/** Con envío por cuotas el acumulado incluye las sin cuota: no es "Efectivas" de Resumen. */
 function rotuloDelAcumulado(modelo: ModeloRitmoDiario): string {
-  return modelo.sinCuota == null ? "Acumulado para la meta" : "Acumulado de las que cuentan";
+  return modelo.sinCuota == null ? "Acumulado para la meta" : "Acumulado de efectivas";
 }
 
 function tituloDelDia(dia: DiaDelRitmoDiario): string {
-  return `${dia.rotulo}: ${fmt(dia.cuentan)} ${dia.cuentan === 1 ? "cuenta" : "cuentan"}, ${fmt(dia.acumulado)} acumuladas, ${fmt(dia.observacion)} en observación`;
+  return `${dia.rotulo}: ${fmt(dia.cuentan)} ${dia.cuentan === 1 ? "efectiva" : "efectivas"}, ${fmt(dia.acumulado)} acumuladas, ${fmt(dia.observacion)} en observación`;
 }
 
 function descripcion(modelo: ModeloRitmoDiario): string {
@@ -289,7 +289,7 @@ function filasDeMatriz(modelo: ModeloRitmoDiario): FilaDeMatriz[] {
   const noCuentan = dias.map((dia) => dia.noCuentan);
   const ump = dias.map((dia) => dia.umpCompletadas);
   return [
-    { clave: "cuentan", rotulo: "Cuentan", sumaDeDias: suma(cuentan), valores: cuentan },
+    { clave: "cuentan", rotulo: "Efectivas", sumaDeDias: suma(cuentan), valores: cuentan },
     { clave: "acumulado", rotulo: "Acumulado", sumaDeDias: modelo.acumulado, valores: dias.map((dia) => dia.acumulado), tono: "acumulado" as const },
     { clave: "faltan", rotulo: "Faltan tras el día", sumaDeDias: null, valores: dias.map((dia) => dia.faltan), tono: "falta" as const },
     ...(observacion.some((valor) => valor > 0) ? [{ clave: "observacion", rotulo: "En observación", sumaDeDias: suma(observacion), valores: observacion }] : []),

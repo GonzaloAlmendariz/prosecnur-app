@@ -84,7 +84,7 @@ collection_territorial_centros_poblados <- function(lectura) {
 # "SAN JERONIMO" -> "San Jeronimo"; las partículas en minúscula ("Santa Rosa de Lima").
 .mtcp_nombre_propio <- function(x) {
   if (is.null(x) || !nzchar(x %||% "")) return("")
-  gsub("(?<=\\s)(De|Del|La|Las|Los|El|Y)\\b", "\\L\\1", tools::toTitleCase(tolower(x)), perl = TRUE)
+  .nombre_de_lugar_con_tildes(gsub("(?<=\\s)(De|Del|La|Las|Los|El|Y)\\b", "\\L\\1", tools::toTitleCase(tolower(x)), perl = TRUE))
 }
 
 #' Hoja "Centros poblados" del Excel de asignación: un centro poblado por fila con su ubicación del censo, su tope y

@@ -56,6 +56,7 @@
 # Una tabla categórica empieza en la fila cuyas columnas 2 y 3 dicen "N" y "%";
 # una numérica, en la que dice "Estadístico" y "Valor". El título es la fila de
 # arriba; el cuerpo llega hasta la primera nota o hasta una fila vacía.
+.fp_pie <- "^((Fuente|Base): |Respondieron |Marcaron alguna opción |Cada persona pudo )"
 .fp_leer_archivo <- function(path) {
   x <- suppressMessages(readxl::read_excel(
     path, sheet = "Frecuencias", col_names = FALSE, col_types = "list", .name_repair = "minimal"
@@ -83,7 +84,7 @@
     notas <- character(0)
     sin_datos <- FALSE
     j <- i + 1L
-    while (j <= n && !is.na(txt(1, j)) && !grepl("^(Fuente|Base): ", txt(1, j))) {
+    while (j <= n && !is.na(txt(1, j)) && !grepl(.fp_pie, txt(1, j))) {
       if (identical(txt(1, j), "Sin datos") && is.na(num(2, j))) {
         sin_datos <- TRUE
         j <- j + 1L
@@ -92,8 +93,9 @@
       filas[[length(filas) + 1L]] <- list(etiqueta = txt(1, j), n = num(2, j), pct = num(3, j))
       j <- j + 1L
     }
-    while (j <= n && !is.na(txt(1, j)) && grepl("^(Fuente|Base): ", txt(1, j))) {
-      notas <- c(notas, txt(1, j))
+    while (j <= n && !is.na(txt(1, j)) && grepl(.fp_pie, txt(1, j))) {
+      # La línea de lectura es solo del archivo: en la app, la base va junto al título (test-frecuencias-excel-lectura.R).
+      if (grepl("^(Fuente|Base): ", txt(1, j))) notas <- c(notas, txt(1, j))
       j <- j + 1L
     }
     bloques[[length(bloques) + 1L]] <- list(
@@ -138,7 +140,8 @@
     }
     if (!identical(b$tipo, "categorica")) nota(v, ": el archivo la resume como numérica")
     con_total <- !isTRUE(t$sin_datos)
-    et <- c(vapply(t$filas, function(f) f$etiqueta, character(1)), if (con_total) "Total")
+    # La app señala el valor fuera de la lista con una etiqueta aparte; el archivo, en el mismo rótulo.
+    et <- c(vapply(t$filas, function(f) if (isTRUE(f$fuera_de_lista)) paste(f$etiqueta, "(fuera de la lista)") else f$etiqueta, character(1)), if (con_total) "Total")
     nn <- c(vapply(t$filas, function(f) f$n, numeric(1)), if (con_total) t$total$n)
     pp <- c(vapply(t$filas, function(f) f$pct, numeric(1)), if (con_total) t$total$pct)
     if (!identical(et, et_archivo)) nota(v, ": opciones o su orden")
@@ -533,17 +536,18 @@ test_that("el archivo de la base armada a mano no cambió al separar el cálculo
     v
   }
   expect_identical(col(1), c(
-    "OPINIÓN", "", "Voto", "", "Partido A", "Partido B", "7", "Partido D",
+    "OPINIÓN", "", "Voto", "", "Partido A", "Partido B", "7 (fuera de la lista)", "Partido D",
     "No responde", "No sé / Prefiero no decir", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "",
     "Acuerdo", "", "En desacuerdo", "Neutral", "De acuerdo", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "",
-    "Medios", "", "Radio", "Televisión", "Redes", "Total", "Fuente: Pulso PUCP.", "Base: Todos.", "", "",
+    "Medios", "", "Radio", "Televisión", "Redes", "Total",
+    "Cada persona pudo marcar varias opciones, por eso los porcentajes suman más de 100 %.", "Fuente: Pulso PUCP.", "Base: Todos.", "", "",
     "HOGAR", "", "Hijos", "Estadístico", "Casos válidos", "Promedio", "Desviación estándar", "Mínimo",
     "Percentil 25", "Mediana (Percentil 50)", "Percentil 75", "Máximo", "Fuente: Pulso PUCP.", "Base: Todos."
   ))
   expect_identical(col(2), c(
     "", "", "", "N", "3", "2.5", "1", "0", "4", "1", "11.5", "", "", "",
     "", "N", "2", "5.5", "8", "15.5", "", "", "",
-    "", "N", "9", "5", "3", "12", "", "", "", "",
+    "", "N", "9", "5", "3", "12", "", "", "", "", "",
     "", "", "", "Valor", "9", "2.1", "1.9", "0", "1", "1", "5", "5", "", ""
   ))
   pct <- suppressWarnings(as.numeric(col(3)))

@@ -29,8 +29,10 @@ export function modoDeActualizacion(base: {
   sourceKind: string | null;
   integrada: boolean;
 }): ModoDeActualizacion | null {
-  if (!base.enEstudio || base.integrada) return null;
+  if (base.integrada) return null;
+  // También con una sola base (fuera de un estudio de varias), si vino de un archivo.
   if (base.recibeNuevaVersion) return "archivo";
+  if (!base.enEstudio) return null;
   const k = (base.sourceKind ?? "").trim();
   if (k === "surveymonkey" || k === "formulario_publicado_surveymonkey" || k.startsWith("kobo")) return "plataforma";
   return null;

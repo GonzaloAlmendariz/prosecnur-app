@@ -176,7 +176,7 @@ describe("vista general con encendidos legibles", () => {
 
 describe("hojas", () => {
   const css = (f: string) => readFileSync(path.join(aqui, f), "utf8");
-  it("el fundido es cruzado: la nueva está entera debajo desde el primer cuadro y la anterior se desvanece encima, sin cuadro vacío", () => {
+  it("en el fundido, la nueva está entera debajo desde el primer cuadro y el fondo de la anterior se desvanece encima, sin cuadro vacío", () => {
     const s = css("escenario.css");
     expect(s).toMatch(/\.tb-esc-capa\.is-saliendo\[data-llegada="fundido"\] \{\s*animation-name: tb-esc-sale-cruzado;/);
     expect(s).toMatch(/@keyframes tb-esc-sale-cruzado \{\s*from \{ opacity: 1; \}\s*to \{ opacity: 0; \}/);

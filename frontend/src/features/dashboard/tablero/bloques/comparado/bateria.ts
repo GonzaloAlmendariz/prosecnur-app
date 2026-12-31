@@ -6,7 +6,8 @@
  *
  * Una fila por pregunta, con la cifra del indicador de cada grupo y la del Total. El indicador sale, en este orden, de
  * `aspecto.codigo` (o del promedio, en un promedio) y, sin él, del primer extremo que calculó el motor (el mismo que
- * escribe la columna de resumen de la escala). Sin ninguno no se adivina: la batería apilada no lo necesita; las
+ * escribe la columna de resumen de la escala). Después, la cifra con que parte el gráfico sin comparar (el Top Two Box
+ * de una escala, `partidaDeBateria`). Sin ninguno no se adivina: la batería apilada no lo necesita; las
  * demás formas quedan sin comparar y lo dicen.
  *
  * Lo que se compara se dice siempre en la vista (revisión metodológica del 2026-11-24, M3): `notasDelIndicador` da
@@ -16,8 +17,10 @@
  * Aquí solo se eligen celdas que el motor publicó: no se resta, suma ni promedia nada. Archivo puro.
  */
 
+import type { ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, Celda, MinimoCasos, ParteDeResultado, Resultado } from "../../modelo/tipos";
 import { gruposElegidos } from "../../escenas/formaComparada";
+import { cifraDePartida } from "../cifraDePartida";
 import { ID_OTROS } from "../grupos";
 import { celdaDelIndicador, escalaDelIndicador, queSeCompara, textoDeLoQueSeCompara, traeElIndicador, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { columnasDelCalor } from "../MapaCalor";
@@ -71,6 +74,19 @@ export function indicadorDeBateria(original: Bloque, partes: readonly ParteDeRes
   return extremo?.codigo ? { tipo: "codigo", codigo: extremo.codigo } : null;
 }
 
+/**
+ * Con qué parte la batería comparada si no hay opción elegida ni extremo del motor: la misma cifra que el gráfico sin
+ * comparar (`cifraDePartida.ts`), el Top Two Box en una escala. La primera opción de la lista solo vale en los gráficos
+ * que ya la muestran sin comparar (el radar): una batería apilada muestra todas y no se adivina cuál comparar.
+ */
+function partidaDeBateria(original: Bloque, partes: readonly ParteDeResultado[], partesTotal: readonly ParteDeResultado[], listas: ContextoDeBloque["listas"]) {
+  const propio = indicadorDeBateria(original, partesTotal.length ? partesTotal : partes);
+  if (propio) return { que: propio, partes, partesTotal };
+  const p = cifraDePartida(original, partes, { listas });
+  if (!p.que || (p.partida === "primera" && original.tipo !== "radar")) return { que: null, partes, partesTotal };
+  return { que: p.que, partes: p.partes, partesTotal: cifraDePartida(original, partesTotal, { listas }).partes };
+}
+
 /** La celda del indicador como fila de la pregunta (su código es la pregunta, su rótulo el nombre de la pregunta). */
 const comoFila = (c: Celda | undefined, clave: string, nombre: string): Celda | undefined => (c ? { ...c, codigo: clave, etiqueta: nombre } : undefined);
 
@@ -78,11 +94,9 @@ const comoFila = (c: Celda | undefined, clave: string, nombre: string): Celda | 
  * Arma la batería comparada desde el cruce (cada pregunta partida por la de comparar) y el Total. `null` si el
  * cruce no trae partes.
  */
-export function armarBateria(cruce: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>>, pedidos: readonly string[] | null = null): BateriaComparada | null {
-  const partes = cruce.partes;
-  if (!partes.length) return null;
-  const partesTotal = total?.partes ?? [];
-  const que = indicadorDeBateria(original, partesTotal.length ? partesTotal : partes);
+export function armarBateria(cruce: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>>, pedidos: readonly string[] | null = null, listas: ContextoDeBloque["listas"] = undefined): BateriaComparada | null {
+  if (!cruce.partes.length) return null;
+  const { que, partes, partesTotal } = partidaDeBateria(original, cruce.partes, total?.partes ?? [], listas);
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   // Grupos: los de todas las preguntas, con la base de cada una (o el rango si difieren); los sin casos, aparte.
   const todos = columnasDelCalor(partes);
@@ -92,9 +106,12 @@ export function armarBateria(cruce: Resultado, total: Resultado | null, original
   const dibujados = elegidos.size ? con.filter((s) => elegidos.has(s.codigo)) : con;
   const conEtiqueta = conEtiquetaDe(partesTotal, partes);
   const nombre = (clave: string) => nombreDePregunta(original, conEtiqueta(clave), rotulos);
-  const filas: FilaComparada[] = partes.map((p) => {
+  // Cada fila se escribe como en el gráfico sin comparar, sin el comienzo que comparten todas ("Estados financieros");
+  // el enunciado entero queda en su etiqueta (el `title` y la tabla del lector de pantalla).
+  const cortos = rotulosDeLasFilas(partes.map((p) => ({ etiqueta: nombre(p.clave) })));
+  const filas: FilaComparada[] = partes.map((p, i) => {
     const t = partesTotal.find((x) => x.clave === p.clave)?.resultado;
-    return { codigo: p.clave, etiqueta: nombre(p.clave), total: (t && que ? comoFila(celdaDelIndicador(t, que, null), p.clave, nombre(p.clave)) : null) ?? null };
+    return { codigo: p.clave, etiqueta: nombre(p.clave), ...(cortos[i] !== nombre(p.clave) ? { rotulo: cortos[i] } : {}), total: (t && que ? comoFila(celdaDelIndicador(t, que, null), p.clave, nombre(p.clave)) : null) ?? null };
   });
   const celdas = que
     ? partes.flatMap((p) => dibujados.flatMap((s) => comoFila(celdaDelIndicador(p.resultado, que, s.codigo), p.clave, nombre(p.clave)) ?? []))
@@ -111,7 +128,8 @@ export function armarBateria(cruce: Resultado, total: Resultado | null, original
     escala,
     todos,
   };
-  return { datos, r, que, escala, partes, partesTotal, notas: notasDelIndicador(partes, partesTotal, que, nombre) };
+  // Las partes van como las dio el motor: la suma de partida no es un extremo declarado y no quita la columna de resumen.
+  return { datos, r, que, escala, partes: cruce.partes, partesTotal: total?.partes ?? [], notas: notasDelIndicador(partes, partesTotal, que, nombre) };
 }
 
 /** Opciones de la escala de las preguntas, en el orden de la primera que las trae (la leyenda de la batería apilada). */

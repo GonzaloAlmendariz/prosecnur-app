@@ -138,7 +138,7 @@ test_that("los demás lectores de la global tampoco reciben el contenedor por ba
     }
     invisible(NULL)
   }
-  for (archivo in list.files(dir_r, pattern = "\\.R$", full.names = TRUE)) {
+  for (archivo in .fuentes_r_con(dir_r, clave)) {
     for (e in as.list(parse(archivo, keep.source = FALSE))) caminar(e, archivo)
   }
   hallazgos

@@ -391,7 +391,7 @@ auditar_consistencia_corpus <- function(corpus,
       if (.es_cruce_principal_hijo_sin_agg(expected$Tabla[[i]], vars_imp, survey, section_map, rhs)) {
         expected$audit_expected_state[[i]] <- "ambigua"
         expected$audit_issue_code[[i]] <- "cross_table_ambiguous"
-        expected$audit_detail[[i]] <- "Calculate principal-hijo sin agregacion explicita."
+        expected$audit_detail[[i]] <- "Calculate principal-hijo sin agregación explícita."
       }
     }
   }
@@ -500,7 +500,7 @@ auditar_consistencia_corpus <- function(corpus,
   if (identical(exp_state, "no_ejecutable")) {
     estado <- "incorrecta_generacion"
     issue <- "extra_rule"
-    detalle <- "Se genero una regla para un calculate marcado como no ejecutable."
+    detalle <- "Se generó una regla para un calculate marcado como no ejecutable."
   } else if (!identical(exp_row$tabla_esperada %||% "", act_row$tabla_generada %||% "")) {
     estado <- "incorrecta_generacion"
     issue <- "wrong_table"
@@ -512,7 +512,7 @@ auditar_consistencia_corpus <- function(corpus,
     if (identical(exp_state, "ambigua")) {
       estado <- "ambigua"
       issue <- "cross_table_ambiguous"
-      detalle <- exp_detail %||% "La regla es ambigua y no debe evaluarse automaticamente."
+      detalle <- exp_detail %||% "La regla es ambigua y no debe evaluarse automáticamente."
     } else if (!identical(exp_proc, act_proc)) {
       if (.audit_has_self_gate(exp_proc, act_proc, exp_row$variable_origen)) {
         estado <- "incorrecta_generacion"
@@ -521,7 +521,7 @@ auditar_consistencia_corpus <- function(corpus,
       } else if (.audit_same_core_signal(exp_proc, act_proc, exp_row$variable_origen)) {
         estado <- "incorrecta_generacion"
         issue <- "wrong_gate"
-        detalle <- "La condicion de apertura generada no coincide con la esperada."
+        detalle <- "La condición de apertura generada no coincide con la esperada."
       } else {
         estado <- "incorrecta_generacion"
         issue <- "wrong_rhs"

@@ -136,7 +136,7 @@ describe("panel con todos los tipos", () => {
     expect(document.getElementById(p.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Tipo de gráfico");
     expect(document.getElementById(p.getAttribute("aria-describedby") ?? "")?.textContent).toBe("¿Cuál es su sexo?");
     const elegibles = [...(p.querySelector('[role="radiogroup"]')?.querySelectorAll<HTMLElement>(".tablero-gal-tipo") ?? [])];
-    expect(elegibles.map((t) => t.querySelector(".tablero-gal-tipo-nombre")?.textContent)).toEqual(["Barras", "Columnas", "Lollipop", "Dona", "Torta", "Ranking", "Escala", "Brecha por opción", "Cifra destacada", "Hallazgo", "Tabla"]);
+    expect(elegibles.map((t) => t.querySelector(".tablero-gal-tipo-nombre")?.textContent)).toEqual(["Barras", "Columnas", "Líneas y círculos", "Dona", "Torta", "Ranking", "Escala", "Brecha por opción", "Cifra destacada", "Hallazgo", "Tabla"]);
     // "Sexo" tiene 2 opciones: conviene la dona, y su tarjeta dice por qué.
     expect(tarjeta("Dona")?.querySelector(".tablero-gal-recomendado")?.textContent).toBe("Recomendado");
     expect(tarjeta("Dona")?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Con 2 opciones se lee mejor en dona o en cifra.");
@@ -311,7 +311,7 @@ describe("gráficos de resumen en el panel", () => {
     montar(bloque("barras", "sexo", "b1"));
     abrir();
     const nombres = [...(panel()?.querySelectorAll<HTMLElement>('[data-qa-geometry-group^="tablero/galeria/resumenes"] .tablero-gal-tipo-nombre') ?? [])].map((t) => t.textContent);
-    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Fortalezas y alertas", "Total y línea por nivel", "Cobertura y participación", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
+    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Puntajes extremos", "Total y línea por nivel", "Cobertura y participación", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
     // Panorama pide preguntas de escala; sexo es de una opción.
     expect(tarjeta("Panorama de públicos")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("Pide preguntas de escala.");
     // El estudio de prueba no tiene una pregunta con grupos.

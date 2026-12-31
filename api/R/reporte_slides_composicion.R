@@ -20,6 +20,7 @@
   graficos_3_1mas2 = c("izquierda", "superior_derecha", "inferior_derecha"),
   graficos_3_fila = c("izquierda", "centro", "derecha"),
   graficos_3_1arriba = c("superior", "inferior_izquierda", "inferior_derecha"),
+  resumen_publico = c("superior", "inferior_izquierda", "inferior_centro", "inferior_derecha"),   # lamina_resumen_publico.R
   graficos_2_vertical = c("superior", "inferior"),
   graficos_2_asimetrico = c("principal", "apoyo"),
   poblacion_3_tira = c("superior", "medio", "inferior"),
@@ -61,6 +62,8 @@
   if (is.null(nombres)) {
     nombres <- setdiff(names(contract$slots), c("title", "base", "icon"))
   }
+  nombres <- .composicion_ranuras_usadas(slide, stype, nombres)   # lamina_cifras_graficos.R
+  op_cifras <- .lam_cifras_graficos_fijar(stype, nombres); on.exit(options(op_cifras), add = TRUE)
 
   els <- list(); els0 <- list()   # els0: sin la base por gráfico (la plantilla de dos gráficos con texto la lleva al pie)
   for (nm in nombres) {
@@ -125,9 +128,10 @@
     especs_c <- lapply(unname(rendered), .lam_espec_de)
     tit_c <- slots$title %||% slide$title; if (inherits(tit_c, "ppt_element_text")) tit_c <- tit_c$text
     tit_c <- if (is.character(tit_c) && length(tit_c) && !is.na(tit_c[1])) tit_c[1] else NULL
-    caben <- .lam_mixta_caben(especs_c, .lam_mixta_geo(stype), unname(els), helpers$title_of_var, titulo = tit_c)
+    sub_c <- if (is.character(slots$subtitle)) slots$subtitle[1]
+    caben <- .lam_mixta_caben(especs_c, .lam_mixta_geo(stype), unname(els), helpers$title_of_var, titulo = tit_c, sub = sub_c)
     para_lamina <- rendered
-    enc_c <- if (any(!caben)) .lam_mixta_encabezados(especs_c, unname(els), helpers$title_of_var)
+    enc_c <- if (any(!caben)) .lam_mixta_encabezados(especs_c, unname(els), helpers$title_of_var, c(tit_c, sub_c))
     for (i in which(!caben)) {
       # G6/A12: sin título ni subtítulo (el panel tiene su encabezado) y con el alto real de su cajón (lamina_titulo_lienzo.R).
       alto_i <- .composicion_alto_respaldo(stype, i, enc_c$preguntas[[i]] %||% NULL, (enc_c$publicos %||% list())[i][[1]] %||% NULL)
@@ -147,9 +151,17 @@
     b <- .lam_grilla_base(if (is.character(decl) && length(decl) && nzchar(trimws(decl[1]))) decl[1], unname(els), unname(rendered), FALSE, function(e) NULL)
     redib <- .lam_mixta_redibujador(unname(els), function(el, ancho_slot, alto_slot) helpers$render_element(el, ancho_slot = ancho_slot, alto_slot = alto_slot),
                                     helpers$inject_title_override)
-    nativo <- .lam_composicion_mixta(doc, stype, unname(para_lamina), unname(els), slide, titulo_de_var = helpers$title_of_var, base = b$base,
-                                     solo_base_declarada = b$solo, redibujar = redib)
-    if (!is.null(nativo)) return(list(doc = .texto2_dibujar_texto(nativo, slide), rendered = unname(rendered), elementos = els))
+    componer <- function(d, ps, s) {
+      d <- .lam_composicion_mixta(d, stype, ps, unname(els), s, titulo_de_var = helpers$title_of_var, base = b$base,
+                                  solo_base_declarada = b$solo, redibujar = redib)
+      if (!is.null(d)) .texto2_dibujar_texto(d, s)
+    }
+    # La escala con texto al lado que no cabe ni achicada sale en varias láminas, con su texto en cada una (lamina_texto_partir.R).
+    nativo <- if (!all(caben)) .lam_texto1_partir(doc, stype, rendered[[1]], els[[1]], slide, helpers$title_of_var, function(d, p, s) componer(d, list(p), s))
+    # El gráfico que junto a su texto quedaría achicado hasta no leerse lo lleva arriba (lamina_texto_arriba.R).
+    if (is.null(nativo) && !all(caben)) nativo <- .lam_texto_arriba(doc, stype, rendered[[1]], els[[1]], slide, helpers$title_of_var, base = b$base)
+    nativo <- nativo %||% componer(doc, unname(para_lamina), slide)
+    if (!is.null(nativo)) return(list(doc = nativo, rendered = unname(rendered), elementos = els))
   }
   tipo_std <- if (identical(stype, "graficos_2_vertical")) "p_slide_2_graficos_vertical" else stype
   if (.lam_compositor_aplica_paneles(unname(rendered), slide, tipo = tipo_std)) {
