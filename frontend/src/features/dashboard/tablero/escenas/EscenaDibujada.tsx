@@ -501,7 +501,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const formaComun = formaDeLaEscena(
     resuelta.entradas.flatMap((x): FormaComparada[] => {
       const lugar = lugarDe.get(x.clave);
-      const f = x.comparado && lugar && !lugar.tenue ? formaQueCabe(x, cargaEn(porGrupo, x.carga), lugar, x.total ? cargaEn(porGrupo, x.total) : null) : null;
+      const f = x.comparado && lugar && !lugar.tenue ? formaQueCabe(x, cargaEn(porGrupo, x.carga), lugar, x.total ? cargaEn(porGrupo, x.total) : null, listas) : null;
       return f ? [f] : [];
     }),
   );

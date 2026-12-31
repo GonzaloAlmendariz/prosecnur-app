@@ -231,26 +231,11 @@
   padding: 0 4px;
 }
 
-/* rec-package-card/rec-render-card: desde E10 usan <Panel> (su recipe glass
-   y header viven ahí, no acá). Solo queda el layout de contenido y el
-   ícono inline del título de rec-package-card, igual que rec-summary-card
-   en plan.css. */
-.rec-package-card,
+/* Panel de la ficha de prueba: la tarjeta y su encabezado son de <Panel>. */
 .rec-render-card {
   align-content: start;
   display: grid;
   gap: 14px;
-}
-
-/* Como el panel de configuración de Accesos: la ficha del lote se queda con el alto de sus filas y su botón;
-   estirarla al alto de la tarjeta de salidas dejaba media tarjeta en blanco bajo "Crear las fichas". */
-.rec-package-layout > .rec-package-card {
-  align-self: start;
-}
-
-.rec-package-card .pulso-panel-title svg {
-  color: var(--rec-accent);
-  flex-shrink: 0;
 }
 
 @media (max-width: 1120px) {
@@ -281,27 +266,4 @@
   .rec-editor > * + * {
     margin-top: 8px;
   }
-}
-
-/* La composición del total de fichas, debajo de la cuenta.
-   Bloque propio y no un sufijo en la misma línea: «0 de 2.616» y «193
-   titulares · 507 reemplazos · 1.916 adicionales» son dos lecturas y una sola
-   línea las aplasta. */
-.rec-cuenta-composicion {
-  display: block;
-  margin-top: 2px;
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.35;
-}
-
-/* El vacío del panel de render cuando explica un bloqueo: dos lecturas —qué
-   pasa y qué hacer— y por eso van en bloques, no en una línea corrida. */
-
-/* Nota del panel de render cuando ya hay accesos: una línea, subordinada a los botones. */
-.rec-render-nota {
-  margin: 0;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-caption-weight);
-  color: var(--pulso-text-soft);
 }

@@ -15,6 +15,8 @@
  * para volver a él al cerrarlo. El enlace viejo al detalle de una regla en
  * Hallazgos (`panel=regla&foco=<id>`) abre ese hallazgo, sin panel.
  */
+import { normalizarCierre } from "../../../api/validacionCierre";
+import { situacionDeLaBase } from "../cierre/modeloCierre";
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, FileCheck2, ListChecks, Play, RefreshCw } from "../../../vendor/lucide-react";
@@ -483,11 +485,11 @@ export function PestanaHallazgosMesa() {
       <PulsoButton
         variant="secondary"
         disabled={fase.tipo === "cargando" || fase.tipo === "error" || h.auditando || !!causaAuditar}
-        title={causaAuditar}
+        title={causaAuditar || "Volver a auditar"}
         onClick={() => void h.auditar()}
       >
         <RefreshCw size={14} aria-hidden="true" />
-        Volver a auditar
+        <span className="pulso-hz-auditar-rotulo">Volver a auditar</span>
       </PulsoButton>
       </>
     );
@@ -503,11 +505,15 @@ export function PestanaHallazgosMesa() {
   );
   const preservadas = describirDecisionesPreservadas(data?.decisiones_preservadas);
   const grupos = lineasDeGruposRepetidos(h.cifras);
-  const listaParaCerrar = !!data?.summary?.ready_to_finalize && fase.tipo === "con-hallazgos";
-  const avisosDeLaMesa = h.error || h.aviso || h.controlesSinAplicar || preservadas || grupos.length || listaParaCerrar ? (
+  // Con la base cerrada y nada cambiado después, decidir ya no pide volver a Cierre.
+  const situacion = data ? situacionDeLaBase(data, normalizarCierre(data.cierre)) : null;
+  const cerradaEl = situacion?.tipo === "cerrada" ? fechaCorta(situacion.cerradaEn) : null;
+  const listaParaCerrar = situacion?.tipo !== "cerrada" && !!data?.summary?.ready_to_finalize && fase.tipo === "con-hallazgos";
+  const avisosDeLaMesa = h.error || h.aviso || h.controlesSinAplicar || preservadas || grupos.length || listaParaCerrar || cerradaEl ? (
     <div className="pulso-hz-franja-avisos">
       {h.error ? <ErrorBlock label="No se pudo completar la acción" detail={h.error} /> : null}
       {h.aviso ? <Alert kind="info">{h.aviso}</Alert> : null}
+      {cerradaEl ? <p className="pulso-hz-base-cerrada">{`Base cerrada el ${cerradaEl}`}</p> : null}
       {listaParaCerrar ? (
         <Alert kind="info" acciones={<PulsoButton variant="secondary" size="sm" onClick={() => irAPestana("cierre")}>Ir a Cierre</PulsoButton>}>
           Las decisiones están listas: la base se puede cerrar.
@@ -705,6 +711,7 @@ export function PestanaHallazgosMesa() {
                 cifra={cifra}
                 onVerRegla={verRegla}
                 pautas={estadoCentro === "lista" ? pautas?.revisar ?? [] : []}
+                coincidentes={elegido.coincidentes.map((c) => c.nombre)}
               />
             )}
             pautas={estadoCentro === "lista" && filtroFuera.length ? <AvisoFiltroFueraDeLista filtros={filtroFuera} /> : null}

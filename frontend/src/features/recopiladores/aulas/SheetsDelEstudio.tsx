@@ -25,7 +25,7 @@ export function SheetsDelEstudio() {
         <section className="rec-aul-bloque" aria-labelledby="rec-aul-sheets-equipo">
           <strong id="rec-aul-sheets-equipo">Del equipo</strong>
           <ul>{HOJAS_DEL_EQUIPO.map((h) => <li key={h}>{h}</li>)}</ul>
-          <p>La app solo las siembra si están vacías; después no las toca.</p>
+          <p>La app las llena solo si están vacías y después no las toca.</p>
         </section>
         <section className="rec-aul-bloque" aria-labelledby="rec-aul-sheets-app">
           <strong id="rec-aul-sheets-app">De la app</strong>

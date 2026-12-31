@@ -6,6 +6,7 @@
  * Sin techo declarado no pinta nada — un presupuesto de 0 no es presupuesto.
  */
 import { Gauge } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import { fmtInt } from "../../sharedCore";
 import { efectividadExplicada, etiquetaDocente } from "./efectividadExplicadaModel";
 import "./docenteUnico.css";
@@ -141,7 +142,7 @@ export function PresupuestoVisitasCard({
                 <tr>
                   <th scope="col">Tipo de docente</th>
                   <th scope="col">Tasa de aplicación</th>
-                  <th scope="col">Titulares</th>
+                  <th scope="col"><Termino>Titulares</Termino></th>
                 </tr>
               </thead>
               <tbody>

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { apiQuitarAulaFueraDeMuestra } from "../../../api/aulasFueraDeMuestra";
 import type { CollectionStatePayload, CollectionUnit } from "../../../api/recopiladores";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { usePanelDireccionable } from "../../../lib/navegacion/paneles";
@@ -39,7 +40,7 @@ export function AulasFueraDeMuestraPanel({ payload, aulas, onState }: Props) {
     try {
       onState(await apiQuitarAulaFueraDeMuestra(revision, unit.unit_id));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo quitar el aula.");
+      setError(mensajeDeError(cause, "No se pudo quitar el aula."));
     } finally {
       setQuitando("");
     }

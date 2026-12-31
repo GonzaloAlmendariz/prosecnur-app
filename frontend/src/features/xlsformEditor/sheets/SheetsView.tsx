@@ -35,9 +35,8 @@ import { TablaHoja } from "./TablaHoja";
 import { BarraFormula, type CeldaElegida } from "./BarraFormula";
 import { PanelFila as PanelFilaBase } from "./PanelFila";
 import type { LogicScope } from "../logic";
-import type { BuilderDiagnostic, BuilderStructure } from "../types";
+import type { ArregloDiagnostico, BuilderDiagnostic, BuilderStructure } from "../types";
 import "./editorXlsform.css";
-import { columnaDeIdComillas, rectificarComillas } from "../parsing/comillas";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -61,6 +60,8 @@ export type SheetsViewProps = {
   structure?: BuilderStructure | null;
   /** Revisión del formulario (los mismos avisos del encabezado del editor). */
   diagnostics?: BuilderDiagnostic[];
+  /** Aplica la corrección de un aviso. */
+  onArreglar?: (arreglo: ArregloDiagnostico) => void;
   onUpdateCell: (
     sheetName: TabKey,
     rowIndex: number,
@@ -94,6 +95,7 @@ export function SheetsView({
   scope,
   structure = null,
   diagnostics = [],
+  onArreglar,
   onUpdateCell,
   onUpdateCells,
   onAddRow,
@@ -355,13 +357,8 @@ export function SheetsView({
           celda={celdaActiva}
           diagnosticos={diagnostics}
           onIrAFila={(fila) => { setActiveTab("survey"); setCelda({ hoja: "survey", fila, columna: "name" }); setIrAFila(fila); }}
-          onArreglar={(d) => {
-            const columna = columnaDeIdComillas(d.id);
-            const survey = workbook.survey;
-            const ci = columna ? survey.columns.indexOf(columna) : -1;
-            if (!columna || ci < 0 || typeof d.rowIndex !== "number") return;
-            onUpdateCell("survey", d.rowIndex, columna, rectificarComillas(survey.rows[d.rowIndex]?.[ci] ?? ""));
-          }}
+          nombreDeFila={(fila) => workbook.survey.rows[fila]?.[workbook.survey.columns.indexOf("name")] ?? ""}
+          onArreglar={onArreglar}
         />
       </div>
     </div>

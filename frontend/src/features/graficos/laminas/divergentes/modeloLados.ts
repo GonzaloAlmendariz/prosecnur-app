@@ -2,7 +2,8 @@
 // lee (graficador_barras_divergentes.R, `.divergentes_reparto`, y graficos_ola4_plan.R):
 //   - `n_negativas`: cuántos niveles sustantivos, contando desde el primero DEL REPARTO, van a la izquierda del cero
 //     (vacío: la mitad, `.ola4_n_negativas`);
-//   - `direccion_escala`: «positivo_negativo» invierte el reparto (los negativos son los últimos de la escala visible);
+//   - `direccion_escala`: "positivo_negativo" invierte el reparto (los negativos son los últimos de la escala visible);
+//     sin declarar, la de los extremos de la escala (graficos_divergentes_direccion.R), que se lee del detalle;
 //   - `incluir_neutro`: con un número impar de niveles y el corte justo en el medio, el central se parte a cada lado.
 // La tira muestra las sustantivas en el orden de la escala; el asa es el borde entre negativas y el resto, en orden
 // visible. Las cifras («Negativo 21%, Positivo 64%») las da el detalle del motor (`lados` de cada fila).
@@ -26,14 +27,20 @@ export function sustantivas(det: DetalleCifras | null): string[] {
 
 const acotar = (k: number, n: number) => Math.min(Math.max(1, n - 1), Math.max(1, k));
 
-/** Lo guardado, con los defaults del registro (la mitad, neutro partido, negativo → positivo). */
-export function leerLados(args: Readonly<Record<string, unknown>>, n: number): Lados {
+/** La dirección con que el motor repartió la escala, leída del lado de sus dos extremos. */
+export function direccionDelDetalle(det: DetalleCifras | null): Direccion {
+  const lados = (det?.categorias ?? []).filter((c) => c.lado !== "sin_inf" && !c.especial).map((c) => c.lado);
+  return lados[0] === "pos" && lados.at(-1) === "neg" ? "positivo_negativo" : "negativo_positivo";
+}
+
+/** Lo guardado, con los defaults del registro (la mitad, neutro partido, la dirección de la escala). */
+export function leerLados(args: Readonly<Record<string, unknown>>, n: number, deLaEscala: Direccion = "negativo_positivo"): Lados {
   const crudo = typeof args.n_negativas === "number" ? args.n_negativas : typeof args.n_negativas === "string" ? Number(args.n_negativas) : NaN;
   const k = Number.isFinite(crudo) ? Math.trunc(crudo) : Math.floor(n / 2);
   return {
     k: acotar(k, n),
     incluirNeutro: args.incluir_neutro !== false,
-    direccion: args.direccion_escala === "positivo_negativo" ? "positivo_negativo" : "negativo_positivo",
+    direccion: args.direccion_escala === "positivo_negativo" || args.direccion_escala === "negativo_positivo" ? args.direccion_escala : deLaEscala,
   };
 }
 
@@ -106,7 +113,7 @@ export function preguntaDeLados(args: Readonly<Record<string, unknown>>): string
 export function avisoDosNiveles(args: Readonly<Record<string, unknown>>, cats: readonly string[], vista: Lados): string | null {
   if (cats.length !== 2) return null;
   const fijado = (args.n_negativas !== undefined && args.n_negativas !== null && args.n_negativas !== "")
-    || (typeof args.direccion_escala === "string" && args.direccion_escala !== "");
+    || args.direccion_escala === "positivo_negativo" || args.direccion_escala === "negativo_positivo";
   if (fijado) return null;
   const lados = repartoLados(2, vista);
   const negativa = cats[lados.indexOf("neg")];

@@ -52,13 +52,13 @@ export function opcionesDe(variables: readonly VarWithSource[], ref: string): Op
 }
 
 /**
- * Cuántos grupos admite la brecha entre grupos: dos en el recetario; hasta cuatro en el contraste del resumen ejecutivo
+ * Cuántos grupos admite la brecha entre grupos: dos en el recetario; hasta seis en el contraste del resumen ejecutivo
  * (ADR 0134: aperturas internas por ciclo o dedicación), que es lo que acepta `.p_dumbbell_grupos()`.
  */
 export const MAX_GRUPOS_RECETARIO = 2;
-export const MAX_GRUPOS_RESUMEN = 4;
+export const MAX_GRUPOS_RESUMEN = 6;
 export function maxGrupos(args: Args): number {
-  return args.estilo === "resumen" ? MAX_GRUPOS_RESUMEN : MAX_GRUPOS_RECETARIO;
+  return args.estilo === "resumen" || esEntreGrupos(args) ? MAX_GRUPOS_RESUMEN : MAX_GRUPOS_RECETARIO;
 }
 
 /** Los grupos elegidos, sin huecos al final (los dos primeros conservan su posición: primero menos segundo). */
@@ -68,7 +68,7 @@ export function gruposElegidos(args: Args): string[] {
 
 /**
  * Las casillas de grupo que la tarjeta muestra: siempre dos; en el resumen, una más vacía mientras quepa otra (hasta
- * cuatro). Un plan guardado con más grupos de los que admite su estilo los muestra todos para poder quitarlos: no se
+ * seis). Un plan guardado con más grupos de los que admite su estilo los muestra todos para poder quitarlos: no se
  * recortan en silencio (faltaEnBrecha lo avisa).
  */
 export function gruposDe(args: Args): string[] {
@@ -105,7 +105,7 @@ export function conCruce(variables: readonly VarWithSource[], ref: string | null
 }
 
 /**
- * Los grupos que arrancan encendidos al elegir la pregunta que divide en el resumen (Q4-4): hasta cuatro con al menos una
+ * Los grupos que arrancan encendidos al elegir la pregunta que divide en el resumen (Q4-4): hasta seis con al menos una
  * respuesta, en el orden de la lista. Sin conteo no se adivina: ninguno.
  */
 export function gruposPorDefecto(opciones: readonly Opcion[], conteos: ReadonlyMap<string, number> | null, tope = MAX_GRUPOS_RESUMEN): string[] {
@@ -191,7 +191,9 @@ export function conGrupo(args: Args, k: number, codigo: string): Record<string, 
     vistos.add(x);
     return x;
   });
-  return { grupos: limpio.filter((x, i) => i < 2 || x) };
+  const grupos = limpio.filter((x, i) => i < 2 || x);
+  // El estilo de dos grupos no dibuja un tercero: al elegirlo, el gráfico pasa al que compara hasta seis.
+  return grupos.length > MAX_GRUPOS_RECETARIO && args.estilo !== "resumen" ? { grupos, estilo: "resumen" } : { grupos };
 }
 
 /** Las opciones de la casilla `k`: las del cruce menos las elegidas en las demás casillas. */
@@ -226,11 +228,7 @@ export function sinCruce(args: Args): boolean {
 export function faltaEnBrecha(args: Args): string | null {
   if (!texto(args.cruce)) return FALTA_CRUCE;
   const [a, b] = gruposDe(args);
-  const tope = maxGrupos(args);
-  if (gruposElegidos(args).length > tope) {
-    return 'Recetario compara dos grupos: quita los demás o elige "Contraste de públicos" en Estilo.';
-  }
-  if (!a || !b) return tope > MAX_GRUPOS_RECETARIO ? FALTAN_GRUPOS : "Faltan los dos grupos que se comparan.";
+  if (!a || !b) return FALTAN_GRUPOS;
   if (!preguntasDeclaradas(args).length && !usaPublicos(args.vars)) return "Falta al menos una pregunta.";
   if (!corteDe(args).length) return "Faltan las respuestas que suman el indicador.";
   return null;

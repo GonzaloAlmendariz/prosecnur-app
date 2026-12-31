@@ -143,6 +143,13 @@
   transform: scale(var(--mov-press));
 }
 
+/* Una zona con desplazamiento y sin controles recibe el foco del navegador y se recorre con las flechas. Sin esta
+   regla su anillo era el negro de fábrica. Va hacia adentro porque la zona recorta lo que sale de su borde. */
+:where(div, section, article, aside, main, ul, ol, pre):where(:focus-visible) {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :where(button, [role="button"], [role="tab"], summary):active { transform: none; }
 }

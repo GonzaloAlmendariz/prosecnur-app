@@ -469,6 +469,35 @@
       ]
     },
     {
+      "name": "p_slide_resumen_publico",
+      "titulo_humano": "Resumen de un público",
+      "categoria": "4graficos",
+      "estandar": "p_slide_resumen_publico",
+      "en_selector": true,
+      "ranuras": [
+        {
+          "name": "superior",
+          "role": "chart",
+          "label": "Superior"
+        },
+        {
+          "name": "inferior_izquierda",
+          "role": "chart",
+          "label": "Inferior izquierda"
+        },
+        {
+          "name": "inferior_centro",
+          "role": "chart",
+          "label": "Inferior centro"
+        },
+        {
+          "name": "inferior_derecha",
+          "role": "chart",
+          "label": "Inferior derecha"
+        }
+      ]
+    },
+    {
       "name": "p_slide_2_graficos_vertical",
       "titulo_humano": "Dos gráficos apilados",
       "categoria": "2graficos",
@@ -882,7 +911,7 @@
     },
     {
       "name": "p_puntos_comparativos",
-      "titulo_humano": "Puntos comparativos",
+      "titulo_humano": "Un porcentaje por grupo",
       "familia_editor": "comparadas",
       "salida": "nativa",
       "en_selector": true,
@@ -999,7 +1028,7 @@
     },
     {
       "name": "p_fortalezas",
-      "titulo_humano": "Fortalezas y alertas",
+      "titulo_humano": "Puntajes extremos",
       "familia_editor": "sintesis",
       "salida": "nativa",
       "en_selector": true,
@@ -1052,7 +1081,7 @@
     },
     {
       "name": "p_lollipop",
-      "titulo_humano": "Ranking (lollipop)",
+      "titulo_humano": "Lista ordenada",
       "familia_editor": "barras",
       "salida": "nativa",
       "en_selector": true,
@@ -1151,7 +1180,7 @@
         "pregunta": ["escala"],
         "publicos": "uno_o_varios",
         "padron": false,
-        "cruce": false
+        "cruce": true
       }
     },
     {
@@ -1164,7 +1193,20 @@
         "pregunta": ["escala"],
         "publicos": "uno_o_varios",
         "padron": false,
-        "cruce": false
+        "cruce": true
+      }
+    },
+    {
+      "name": "p_sintesis_columnas",
+      "titulo_humano": "Respuestas en columnas",
+      "familia_editor": "sintesis",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": true
       }
     },
     {
@@ -1188,6 +1230,123 @@
       "en_selector": true,
       "usa": {
         "pregunta": ["escala"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_sintesis_anios",
+      "titulo_humano": "Resultado por medición",
+      "familia_editor": "sintesis",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["escala", "opcion_unica", "multiple"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_opciones_publico",
+      "titulo_humano": "Opciones por público",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_opciones_tipo",
+      "titulo_humano": "Opciones por tipo",
+      "familia_editor": "barras",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_tipos_respuesta",
+      "titulo_humano": "Combinación de respuestas",
+      "familia_editor": "barras_100",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_opcion_frecuencia",
+      "titulo_humano": "Opciones y su detalle",
+      "familia_editor": "barras_100",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_puestos",
+      "titulo_humano": "Puestos por público",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica"],
+        "publicos": "uno_o_varios",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_diferencias_total",
+      "titulo_humano": "Diferencias con el total",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple", "opcion_unica", "escala"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": true
+      }
+    },
+    {
+      "name": "p_opciones_juntas",
+      "titulo_humano": "Opciones que se eligen juntas",
+      "familia_editor": "comparadas",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["multiple"],
+        "publicos": "uno",
+        "padron": false,
+        "cruce": false
+      }
+    },
+    {
+      "name": "p_casos_publico",
+      "titulo_humano": "Casos por público",
+      "familia_editor": "especiales",
+      "salida": "nativa",
+      "en_selector": true,
+      "usa": {
+        "pregunta": ["cualquiera"],
         "publicos": "uno_o_varios",
         "padron": false,
         "cruce": false
@@ -1240,7 +1399,7 @@
       "nombre_version": "Contraste de públicos",
       "familia": "comparadas",
       "icono": "MoveHorizontal",
-      "descripcion": "La misma pregunta en 2 a 4 públicos y su diferencia, ordenadas por diferencia.",
+      "descripcion": "La misma pregunta en 2 a 6 públicos y su diferencia, ordenadas por diferencia.",
       "args_fijos": {
         "estilo": "resumen",
         "cruce": null
@@ -1300,11 +1459,16 @@
         },
         {
           "graficador": "p_lollipop",
-          "nombre": "Lollipop"
+          "nombre": "Lista ordenada",
+          "en_ajustes": true
         },
         {
           "graficador": "p_dicotomica",
           "nombre": "Dicotómica"
+        },
+        {
+          "graficador": "p_opciones_tipo",
+          "nombre": "Opciones por tipo"
         }
       ]
     },
@@ -1341,6 +1505,14 @@
         {
           "graficador": "p_barras_divergentes",
           "nombre": "Divergente"
+        },
+        {
+          "graficador": "p_tipos_respuesta",
+          "nombre": "Combinación de respuestas"
+        },
+        {
+          "graficador": "p_opcion_frecuencia",
+          "nombre": "Opciones y su detalle"
         }
       ]
     },
@@ -1357,6 +1529,10 @@
         {
           "graficador": "p_barras_indicadores",
           "nombre": "Por indicador"
+        },
+        {
+          "graficador": "p_opciones_publico",
+          "nombre": "Opciones por público"
         }
       ]
     },
@@ -1368,7 +1544,7 @@
       "versiones": [
         {
           "graficador": "p_puntos_comparativos",
-          "nombre": "Puntos comparativos"
+          "nombre": "Un porcentaje por grupo"
         },
         {
           "graficador": "p_dumbbell",
@@ -1393,6 +1569,18 @@
         {
           "graficador": "p_tabla_indicadores",
           "nombre": "Indicadores"
+        },
+        {
+          "graficador": "p_puestos",
+          "nombre": "Puestos por público"
+        },
+        {
+          "graficador": "p_diferencias_total",
+          "nombre": "Diferencias con el total"
+        },
+        {
+          "graficador": "p_opciones_juntas",
+          "nombre": "Opciones que se eligen juntas"
         }
       ]
     },
@@ -1536,7 +1724,7 @@
       "id": "premisas_ordenadas",
       "familia": "sintesis",
       "nombre": "Premisas ordenadas",
-      "descripcion": "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+      "descripcion": "Una barra horizontal por pregunta con su porcentaje, ordenadas. Con varios públicos o grupos, un panel para cada uno con las preguntas en las mismas filas.",
       "versiones": [
         {
           "graficador": "p_sintesis_premisas",
@@ -1548,11 +1736,23 @@
       "id": "mapa_calor",
       "familia": "sintesis",
       "nombre": "Mapa de calor",
-      "descripcion": "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+      "descripcion": "Preguntas en filas y públicos o grupos en columnas. Cada celda lleva su porcentaje y su tono.",
       "versiones": [
         {
           "graficador": "p_sintesis_calor",
           "nombre": "Mapa de calor"
+        }
+      ]
+    },
+    {
+      "id": "columnas_publico",
+      "familia": "sintesis",
+      "nombre": "Respuestas en columnas",
+      "descripcion": "Una pregunta de escala con una columna por respuesta y un panel por público o por grupo.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_columnas",
+          "nombre": "Respuestas en columnas"
         }
       ]
     },
@@ -1577,6 +1777,18 @@
         {
           "graficador": "p_sintesis_pendiente",
           "nombre": "Pendiente entre mediciones"
+        }
+      ]
+    },
+    {
+      "id": "anios",
+      "familia": "sintesis",
+      "nombre": "Resultado por medición",
+      "descripcion": "Una columna por medición y un panel por público, con el resultado actual en azul y los anteriores en un tono claro.",
+      "versiones": [
+        {
+          "graficador": "p_sintesis_anios",
+          "nombre": "Resultado por medición"
         }
       ]
     },
@@ -1617,6 +1829,18 @@
         {
           "graficador": "p_cobertura",
           "nombre": "Por públicos"
+        }
+      ]
+    },
+    {
+      "id": "casos",
+      "familia": "especiales",
+      "nombre": "Casos por público",
+      "descripcion": "Una barra por público con sus casos y su porcentaje sobre el total de personas que respondieron.",
+      "versiones": [
+        {
+          "graficador": "p_casos_publico",
+          "nombre": "Casos por público"
         }
       ]
     }

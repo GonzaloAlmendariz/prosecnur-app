@@ -214,8 +214,8 @@ describe("entrega bloqueada sin accesos", () => {
     const html = (onIrAAccesos?: () => void) => renderToStaticMarkup(
       <DeliverySection payload={sinAccesos} latestArtifact={null} onState={() => undefined} onIrAAccesos={onIrAAccesos} />,
     );
-    expect(html(() => undefined)).toContain("Ir a Accesos");
-    expect(html()).not.toContain("Ir a Accesos");
+    expect(html(() => undefined)).toContain("Ir a Formulario");
+    expect(html()).not.toContain("Ir a Formulario");
   });
 });
 

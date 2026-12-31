@@ -283,7 +283,7 @@ function usadosDe(usados: number, total: number, que: "reservas" | "extras") {
       valor: "—",
       titulo: que === "reservas"
         ? "La selección no dejó reservas de cadena aquí."
-        : "El sorteo no dejó banco de extras aquí.",
+        : "La selección aleatoria no dejó banco de extras aquí.",
     };
   }
   return {
@@ -398,7 +398,7 @@ function coberturaDe(dashboard: MonitoreoAulasDashboard, foco: string): Cobertur
     return {
       tipo: "vacio",
       vacio: foco && !deLaFacultad
-        ? { clase: "legitimo", causa: `El sorteo no dejó cursos-horario con meta en ${facultadEnPalabras(foco)}.` }
+        ? { clase: "legitimo", causa: `La selección aleatoria no dejó cursos-horario con meta en ${facultadEnPalabras(foco)}.` }
         : {
           clase: "desconexion",
           causa: "Este tablero se calculó con una versión anterior, que no reparte la cobertura de cada curso-horario. Actualiza para recalcularlo.",

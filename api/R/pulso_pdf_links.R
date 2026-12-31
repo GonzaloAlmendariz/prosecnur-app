@@ -60,7 +60,7 @@ pulso_pdf_add_link_annotations <- function(path, links) {
   starts <- .ppl_find(raw, "startxref", fixed = TRUE)
   trailers <- .ppl_find(raw, "trailer", fixed = TRUE)
   if (!length(starts) || !length(trailers)) {
-    warning("El PDF no trae xref clasica; no se agregaron hipervinculos.", call. = FALSE)
+    warning("El PDF no trae xref clásica; no se agregaron hipervínculos.", call. = FALSE)
     return(invisible(0L))
   }
   start_pos <- starts[[length(starts)]]
@@ -80,7 +80,7 @@ pulso_pdf_add_link_annotations <- function(path, links) {
   }
   size_obj <- suppressWarnings(as.integer(sub("(?s)^.*/Size\\s+(\\d+).*$", "\\1", trailer, perl = TRUE)))
   if (is.na(prev_xref) || is.na(size_obj) || !nzchar(root)) {
-    warning("No se pudo leer el trailer del PDF; no se agregaron hipervinculos.", call. = FALSE)
+    warning("No se pudo leer el trailer del PDF; no se agregaron hipervínculos.", call. = FALSE)
     return(invisible(0L))
   }
 
@@ -95,7 +95,7 @@ pulso_pdf_add_link_annotations <- function(path, links) {
     integer(0)
   }
   if (!length(page_objs)) {
-    warning("No se encontraron paginas en el PDF; no se agregaron hipervinculos.", call. = FALSE)
+    warning("No se encontraron páginas en el PDF; no se agregaron hipervínculos.", call. = FALSE)
     return(invisible(0L))
   }
 
@@ -106,7 +106,7 @@ pulso_pdf_add_link_annotations <- function(path, links) {
     numeric(0)
   }
   if (length(dims) < 4L) {
-    warning("El PDF no declara MediaBox; no se agregaron hipervinculos.", call. = FALSE)
+    warning("El PDF no declara MediaBox; no se agregaron hipervínculos.", call. = FALSE)
     return(invisible(0L))
   }
   page_w <- dims[[3]] - dims[[1]]

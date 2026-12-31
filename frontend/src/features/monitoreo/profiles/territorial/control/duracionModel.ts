@@ -56,6 +56,8 @@ export type FilaDeEncuestador = {
   /** Mediana en minutos sobre sus formularios con duración. */
   mediana: number | null;
   ultimo: string;
+  /** La misma fecha como la trae el motor, para su forma completa. */
+  ultimoIso?: string;
 };
 
 export type ModeloDuracion = {
@@ -282,6 +284,7 @@ export function construirDuracion(
       muyCorta,
       mediana: centro == null ? null : centro / 60,
       ultimo: diaYMes(ultimaFecha),
+      ultimoIso: ultimaFecha,
     };
   }).sort((a, b) => (b.corta + b.muyCorta) - (a.corta + a.muyCorta)
     || b.muyCorta - a.muyCorta

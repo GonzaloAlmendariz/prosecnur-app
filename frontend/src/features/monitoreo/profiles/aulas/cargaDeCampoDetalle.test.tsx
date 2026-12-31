@@ -99,8 +99,8 @@ describe("el calendario se recorre por semana", () => {
     expect(html).toContain(">Hoy<");
     // Abre en «todas»: paginar es un gesto del usuario, no un recorte de
     // apertura — las dos fechas están en pantalla.
-    expect(html).toContain("Lunes 14/09");
-    expect(html).toContain("Lunes 21/09");
+    expect(html).toContain("Lunes 14 set");
+    expect(html).toContain("Lunes 21 set");
   });
 
   it("con una sola semana no hay nada que paginar y el pager no se pinta", () => {
@@ -125,8 +125,8 @@ describe("B46 — el día que toca, hermanado en el calendario", () => {
   );
 
   it('la fila pasada se atenúa y la próxima lleva su sello "próxima salida"', () => {
-    expect(conFechas).toMatch(/es-pasado[\s\S]{0,400}Lunes 07\/09/);
-    expect(conFechas).toMatch(/es-el-que-toca[\s\S]{0,400}Lunes 14\/09/);
+    expect(conFechas).toMatch(/es-pasado[\s\S]{0,400}Lunes 7 set/);
+    expect(conFechas).toMatch(/es-el-que-toca[\s\S]{0,400}Lunes 14 set/);
     // Mapa de jergas 2026-09-03: el sello dejó de decir «toca».
     expect(conFechas).toContain(">próxima salida<");
     // La leyenda del pie declara el sello — un rótulo nuevo sin leyenda es

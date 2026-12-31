@@ -20,6 +20,7 @@
 
 INDICADORES_PIE_MARGEN <- "Margen de error al 95 % con el tamaño efectivo de la muestra por el peso (Kish); no considera estratos ni conglomerados."
 INDICADORES_PIE_MARGEN_DISENO <- "Sin margen de error: el estudio declara estratos o conglomerados y el margen por el peso no los considera."
+INDICADORES_PIE_MARGEN_SIN_CONGLOMERADO <- "Sin margen de error: la muestra es por manzanas o aulas y la base no trae esa columna, así que el margen saldría más chico que el real."
 INDICADORES_PIE_MARGEN_SIN_PESO <- "Margen de error al 95 % sobre los casos con valor; no considera estratos ni conglomerados."
 
 #' ¿La significancia vigente del estudio usa el diseño (estratos o conglomerados)?
@@ -27,6 +28,22 @@ INDICADORES_PIE_MARGEN_SIN_PESO <- "Margen de error al 95 % sobre los casos con 
 .indicadores_margen_por_diseno <- function(significancia) {
   spec <- tryCatch(.cruces_significancia_normalizar(.sig_spec_vigente(significancia)), error = function(e) NULL)
   identical(spec$metodo, "diseno")
+}
+
+#' Por qué no se publica el margen, o NULL si se publica
+#'
+#' En una muestra por manzanas o aulas no se publica aunque nadie haya guardado la regla de diferencias: la propuesta y
+#' la guardada describen la misma muestra.
+#' @param diseno Clase de diseño del estudio (`.sig_diseno_del_estudio`) o NULL.
+#' @return El texto del pie o NULL.
+#' @keywords internal
+.indicadores_margen_motivo <- function(significancia, data, diseno = NULL) {
+  regla <- (.sig_informe_vigente() %||% list())$regla
+  por_conglomerados <- identical(diseno, "conglomerados") || isTRUE(attr(regla, "sin_conglomerado_del_diseno"))
+  if (.indicadores_margen_por_diseno(significancia)) return(INDICADORES_PIE_MARGEN_DISENO)
+  if (!por_conglomerados) return(NULL)
+  columna <- .sig_columna_conocida(data, c(.SIG_CONGLOMERADOS_CONOCIDOS, .SIG_CONGLOMERADOS_TERRITORIALES))
+  if (is.null(columna)) INDICADORES_PIE_MARGEN_SIN_CONGLOMERADO else INDICADORES_PIE_MARGEN_DISENO
 }
 
 #' Tamaño efectivo de Kish de los pesos de una celda
@@ -48,7 +65,7 @@ INDICADORES_PIE_MARGEN_SIN_PESO <- "Margen de error al 95 % sobre los casos con 
   r <- ctx$resumen
   aplica <- r %in% c("porcentaje", "neto", "promedio") || (identical(r, "razon") && identical(ctx$razon_modo, "por_caso"))
   n_ef <- .indicadores_n_efectivo(ws)
-  if (isTRUE(ctx$margen_por_diseno)) return(list(margen = NULL, n_efectivo = NULL))
+  if (!is.null(ctx$margen_motivo)) return(list(margen = NULL, n_efectivo = NULL))
   if (!aplica || !is.finite(n_ef) || n_ef < 2 || !is.finite(varianza)) return(list(margen = NULL, n_efectivo = NULL))
   if (r %in% c("porcentaje", "neto") && varianza <= 0) return(list(margen = NULL, n_efectivo = NULL))
   escala <- if (r %in% c("porcentaje", "neto")) 100 else 1

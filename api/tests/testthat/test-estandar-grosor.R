@@ -21,14 +21,9 @@
   )))
 }
 
-# El estándar trae un piso de 1,12 cm (2026-10-26); esta suite mide la tabla de grosor y la geometría sin él.
-# A nivel de archivo (no teardown_env(), que sólo restaura al final de TODO test_dir y dejaba el 0 a los archivos
-# siguientes del shard: rompía test-lamina-escala-m1-sin-cont.R en el shard 4 de CI).
-withr::local_options(prosecnur.grosor_piso_cm = 0)
-
 test_that("el grosor dibujado sale de la tabla del estándar en todo el rango de filas", {
   skip_if_not_installed("cowplot")
-  for (n in c(1, 2, 3, 5, 7, 9, 10, 12)) {
+  for (n in c(1, 2, 3, 5, 7)) {   # más filas no caben con el mínimo de 1,12 cm en esta ranura: la lámina se parte (ADR 0164)
     lay <- attr(.apilada_estandar(n), "pulso_barras_apiladas_layout")
     # ±0.03 in, la tolerancia del banco: con muchas filas cortas manda el tope de
     # fracción (las barras no se tocan) y la barra puede quedar unas milésimas abajo.

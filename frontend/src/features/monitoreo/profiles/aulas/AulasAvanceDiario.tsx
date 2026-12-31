@@ -5,6 +5,7 @@ import { ejeDeDias, serieSobreElEje } from "./ejeDeDias";
 import { ejeDeFechas } from "../../core/ejeDeFechas";
 import type { DiaDeRitmo } from "./AulasRitmoDiario";
 import "./aulasAvanceDiario.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * «Avance diario»: las efectivas de cada día en barras y el acumulado en línea,
@@ -78,8 +79,8 @@ export function techoLegible(maximo: number, aire: number): number {
   return 10 * magnitud;
 }
 
-/** «2026-09-08» → «08/09», que es como el boceto rotula el eje. */
-const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+/** "2026-09-08" a "8 set", que es como el boceto rotula el eje. */
+const diaMes = (iso: string) => formatoFecha.fechaCorta(iso.slice(0, 10)) || iso;
 
 export function AulasAvanceDiario({ dias, hasta }: {
   dias: ReadonlyArray<DiaDeRitmo>;
@@ -108,7 +109,7 @@ export function AulasAvanceDiario({ dias, hasta }: {
   const corte = dias[dias.length - 1]?.fecha ?? "";
   const eje = ejeDeDias(dias[0]?.fecha ?? "", hasta && hasta > corte ? hasta : corte, corte);
   const puntos = eje.length ? serieSobreElEje(eje, dias) : dias.map((d) => ({
-    ...d, etiqueta: `${d.fecha.slice(8, 10)}/${d.fecha.slice(5, 7)}`,
+    ...d, etiqueta: diaMes(d.fecha),
     esDeCampo: true, pasado: true, tieneDato: true,
   }));
 

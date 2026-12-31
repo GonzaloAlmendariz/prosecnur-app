@@ -159,7 +159,7 @@ export function AulasOperationsPanel({
       hint: config?.selection_run_id
         ? aulasOpsShortId(config.selection_run_id)
         : hayPlan
-          ? `${filasDelPlan} del libro, sin corrida de cálculo`
+          ? `${filasDelPlan} del libro, sin selección de cálculo`
           : esperando
             ? `${fmt(esperando)} cursos-horario seleccionados sin traer`
             : "el cálculo de muestra todavía no seleccionó aulas",
@@ -359,7 +359,7 @@ export function AulasOperationsPanel({
           <button
             type="button"
             onClick={() => onIrAMaterial()}
-            title="Las tablas del Sheets se construyen en Material › Entrega; aquí se leen y se supervisan"
+            title="Las tablas del Sheets se construyen en Material › Traspaso a Monitoreo; aquí se leen y se supervisan"
           >
             <UploadCloud size={14} />
             <span>Construir en Material</span>

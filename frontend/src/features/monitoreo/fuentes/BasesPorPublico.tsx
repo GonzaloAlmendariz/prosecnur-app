@@ -1,3 +1,4 @@
+import { Termino } from "../../../components/Termino";
 import type { MonitoreoActorUnit } from "../../../api/monitoreo";
 import { AlertTriangle, Check, ClipboardCheck, Layers3, ListChecks, Minus, PhoneCall } from "../../../vendor/lucide-react";
 import type { LucideIcon } from "../../../vendor/lucide-react";
@@ -47,7 +48,7 @@ export function BasesPorPublico({
       <table>
         <thead>
           <tr>
-            <th scope="col">Público</th>
+            <th scope="col"><Termino>Público</Termino></th>
             <th scope="col">Canales</th>
             {columnas.map((pieza) => {
               const Icono = ICONO_DE_PAPEL_EN_TABLA[pieza.papel];

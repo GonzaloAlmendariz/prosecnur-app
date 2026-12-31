@@ -458,7 +458,7 @@ test_that("libro a Sheets: lo publicado se relee con aulas_libro_leer_de_sheets 
 
 test_that("el destino del operativo se guarda en la config y se relee", {
   # Contrato mínimo (guardar → leer); la forma final del setter la fija
-  # backend-r. Lo pineado: la ruta de lectura es
+  # el motor. Lo pineado: la ruta de lectura es
   # cfg$aulas_universitarias$libro_sheets$spreadsheet_id, el campo del frontend
   # trae el ENLACE (decisión 2026-08-31) y el helper devuelve el id pelado. El
   # id NO es secreto (el token sí, ADR 0005): puede viajar en cfg/.pulso.

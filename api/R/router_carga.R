@@ -508,7 +508,10 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
 # es no-op (esperar a que ambos estén listos).
 .read_data_any_path <- function(path, ext) {
   ext <- tolower(ext %||% tools::file_ext(path))
-  if (ext %in% c("xlsx", "xls")) return(.carga_leer_o_avisar(ext, suppressWarnings(.read_excel_data(path))))
+  if (ext %in% c("xlsx", "xls")) {
+    archivo_respuestas_no_es_cuestionario(path)
+    return(.carga_leer_o_avisar(ext, suppressWarnings(.read_excel_data(path))))
+  }
   if (ext == "csv") return(.read_csv_data(path))
   if (ext == "sav") {
     if (!requireNamespace("haven", quietly = TRUE)) {
@@ -519,7 +522,22 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
   stop_api(400, "E_UNSUPPORTED_EXT", sprintf("Extensión de datos no soportada: %s. Usa CSV, XLSX, XLS o SAV.", ext))
 }
 
-estudio_init_default_base <- function(sid, choice_code_maps) {
+#
+# `llega` dice qué archivo se acaba de subir. Con la base ya creada, solo ese
+# cambia: el otro es el que la base tiene (`carga_par_de_la_base()`), no el
+# último subido, que puede ser un listado de contactos. Las reglas propias y las
+# decisiones de limpieza se conservan (carga_conservar_trabajo.R).
+estudio_init_default_base <- function(sid, choice_code_maps, llega = c("ambos", "formulario", "respuestas")) {
+  llega <- match.arg(llega)
+  sin_mapas <- missing(choice_code_maps)
+  accion <- function() {
+    if (sin_mapas) .estudio_init_default_base(sid, llega = llega)
+    else .estudio_init_default_base(sid, choice_code_maps, llega)
+  }
+  carga_con_trabajo_conservado(sid, "default", accion)
+}
+
+.estudio_init_default_base <- function(sid, choice_code_maps, llega = "ambos") {
   session_before_init <- session_get(sid)
   tryCatch({
   s <- session_get(sid)
@@ -547,8 +565,9 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     return(invisible(FALSE))
   }
   # Última subida de cada tipo (orden de inserción del files store).
-  xls_meta <- xls_metas[[length(xls_metas)]]
-  dat_meta <- dat_metas[[length(dat_metas)]]
+  par <- carga_par_de_la_base(s, xls_metas[[length(xls_metas)]], dat_metas[[length(dat_metas)]], llega)
+  xls_meta <- par$formulario
+  dat_meta <- par$respuestas
 
   # Computar reportes (caros: parsea xlsform + lee data completa).
   # Con memoria por archivo, formulario y mapas (carga_lectura_memoria.R).
@@ -596,6 +615,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
       n_columnas      = as.integer(ncol(data_df))
     )
   }
+  session_set(sid, "carga_formulario_pendiente", NULL)
   base_variables_carga_registrar(sid, "default", retiro)
   if (tolower(as.character(dat_meta$ext %||% "")) %in% c("xlsx", "xls")) {
     .carga_xlsx_register_repeat_bases(sid, parent_base_name = "default")
@@ -1133,7 +1153,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
   out <- lapply(assets, function(asset) {
     if (!is.list(asset)) asset <- list(asset_uid = asset)
     asset_uid <- .carga_chr1(asset$asset_uid %||% asset$assetUid %||% asset$uid, "")
-    if (!nzchar(asset_uid)) stop_api(400, "E_KOBO_ASSET_REQUIRED", "Todas las fuentes Kobo necesitan asset_uid.")
+    if (!nzchar(asset_uid)) stop_api(400, "E_KOBO_ASSET_REQUIRED", "Todas las fuentes de KoboToolbox necesitan un formulario elegido.")
     list(
       asset_uid = asset_uid,
       title = .carga_chr1(asset$title %||% asset$name %||% asset$source_title %||% asset$label, ""),
@@ -1179,7 +1199,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
   }
   if ((length(existing) + length(assets)) > independent_limit) {
     stop_api(400, "E_BASE_LIMITE",
-             sprintf("La importacion excede el limite de %d bases hermanas independientes.", independent_limit))
+             sprintf("La importación excede el limite de %d bases hermanas independientes.", independent_limit))
   }
 
   existing_names <- names(existing)
@@ -1481,7 +1501,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     if (length(candidates) > 1L) {
       stop_api(
         409, "E_KOBO_REPEAT_AMBIGUOUS",
-        sprintf("El repeat '%s' tiene mas de una base hija vinculada.", spec$name)
+        sprintf("El repeat '%s' tiene más de una base hija vinculada.", spec$name)
       )
     }
     blob_col <- .kobo_repeat_blob_column(data_df, spec$name)
@@ -1527,7 +1547,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
 
     if (length(candidates)) {
       child_name <- candidates[[1]]
-      estudio_replace_base_files(
+      estudio_reemplazar_conservando(
         sid, child_name,
         xlsform_file_id = inst_meta$file_id,
         data_file_id = data_meta$file_id,
@@ -1628,7 +1648,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     asset_uid <- .carga_chr1(spec$asset_uid %||% base$survey_id, "")
     if (!nzchar(asset_uid)) {
       stop_api(400, "E_KOBO_ASSET_UID",
-               sprintf("La base '%s' no tiene asset_uid Kobo guardado.", base_name))
+               sprintf("La base \"%s\" no tiene un formulario de KoboToolbox elegido. Elígelo en Carga.", base_name))
     }
     profile_id <- .carga_chr1(spec$connection_profile_id, "")
     base_url <- .carga_chr1(spec$base_url, "")
@@ -1697,7 +1717,7 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
     source_spec$previous_data_file_id <- .carga_chr1(base$data_file_id, "")
 
     estudio_preserve_original_base_files(sid, base_name)
-    estudio_replace_base_files(
+    estudio_reemplazar_conservando(
       sid,
       base_name,
       xlsform_file_id = inst_meta$file_id,

@@ -32,6 +32,9 @@
   min-height: 0;
 }
 
+/* Sin aviso, su fila vacía sumaba un segundo espacio bajo la barra. */
+.rec-mail > .rec-mail-barra:has(+ :is(.rec-mail-col, .rec-mail-lienzo)) { margin-bottom: -12px; }
+
 .rec-mail > * {
   min-height: 0;
   min-width: 0;

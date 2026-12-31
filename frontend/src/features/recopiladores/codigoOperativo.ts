@@ -63,6 +63,7 @@ export function composicionDelPlan(plan: Pick<CollectionPlan, "units"> | null | 
     titulares: units.filter((u) => rol(u) === "titular").length,
     reemplazos: units.filter((u) => rol(u) === "chain_reserve").length,
     adicionales: units.filter((u) => rol(u) === "extra_reserve_pool").length,
+    fueraDeMuestra: units.filter((u) => rol(u) === "fuera_de_muestra").length,
   };
 }
 

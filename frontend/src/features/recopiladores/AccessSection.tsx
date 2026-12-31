@@ -12,8 +12,10 @@ import {
   type CollectionStatePayload,
   type CollectionTarget,
 } from "../../api/recopiladores";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
+import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { CheckCircle2, Eye, Link2, Loader2, Save, ShieldCheck } from "../../vendor/lucide-react";
 import {
   CAMPO_ACTIVO_DERIVADO,
@@ -36,9 +38,12 @@ import "./styles/access.css";
 import { laAppLoHace, nombreDeCapacidad, plataformaAdmite } from "./capacidadDelCanal";
 import { EstadoVacio } from "../../components/EstadoVacio";
 import { AulasSinAcceso, ChequeosDelOrigen, CifrasDeAccesos } from "./AccesosTablero";
+import { DetalleTecnico } from "./DetalleTecnico";
+import { FormularioDeCaptura } from "./aulas/FormularioDeCaptura";
+import { filaDeFormulario, hechosDelCanal } from "./aulas/modeloFormularioDeCaptura";
 import { EnlaceDeAula } from "./aulas/EnlaceDeAula";
 import { filasDeVinculacion } from "./aulas/accesosDeVinculacion";
-import { BotonExcelDeAccesos, CuerpoDeVinculacion, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
+import { BotonExcelDeAccesos, CuerpoDeVinculacion, useFiltroDeEnlaces, useQrDeVinculacion } from "./aulas/TablaDeVinculacion";
 import { TableScroll } from "./TableScroll";
 import { unidadesConAcceso } from "./aulas/coberturaDeAccesos";
 
@@ -211,8 +216,10 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
   const titulares = (plan?.units ?? []).filter((u) => (u.role ?? "").toLowerCase().replace(/[ -]+/g, "_") === "titular");
   const conEnlace = unidadesConAcceso(candidate);
   const conAcceso = titulares.filter((u) => conEnlace.has(u.unit_id)).length;
+  const formulario = filaDeFormulario(payload, aulasDelPlan, conAcceso);
   // Vinculación con el enlace que va en cada QR (prototipo v42): curso-horario, código, enlace y QR.
   const filasVinculacion = useMemo(() => filasDeVinculacion(plan, candidate), [plan, candidate]);
+  const filtro = useFiltroDeEnlaces(filasVinculacion);
   const qrDeFila = useQrDeVinculacion();
   const backendBlocking = preflight?.blocking ?? [];
   const blocked = localBlocking.length > 0 || backendBlocking.length > 0;
@@ -261,7 +268,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         target_ref: targetParaEnviar(target, pendientes),
       }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo comprobar la conexión.");
+      setError(mensajeDeError(cause, "No se pudo comprobar la conexión."));
     } finally {
       setBusy(null);
     }
@@ -277,7 +284,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
       // comprobación, así que la vista previa salía y no se veía. Se muestra donde vive: Vinculación.
       if (activeTab === "canales") onVerVinculacion?.();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo construir la vista previa.");
+      setError(mensajeDeError(cause, "No se pudo construir la vista previa."));
     } finally {
       setBusy(null);
     }
@@ -291,7 +298,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
     try {
       onState(await apiRecopiladoresDeploymentPut(payload.state_revision, deployment));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron guardar los accesos.");
+      setError(mensajeDeError(cause, "No se pudieron guardar los accesos."));
     } finally {
       setBusy(null);
     }
@@ -304,7 +311,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
     try {
       onState(await apiRecopiladoresDeploymentPrepare(payload.state_revision, candidate));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron preparar los accesos.");
+      setError(mensajeDeError(cause, "No se pudieron preparar los accesos."));
     } finally {
       setBusy(null);
     }
@@ -316,50 +323,40 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
 
   return (
     <div className="rec-access-pagina">
-    {activeTab === "canales" ? <CifrasDeAccesos aulas={aulasDelPlan} conAcceso={conAcceso} /> : null}
-    <div className="rec-access-layout">
-      <Panel
+    {activeTab === "canales" ? (
+      formulario ? <FormularioDeCaptura fila={formulario} /> : <CifrasDeAccesos aulas={aulasDelPlan} conAcceso={conAcceso} />
+    ) : null}
+    {/* La conexión se edita solo en Canales: repetida en Vinculación parecía un segundo formulario. */}
+    <div className="rec-access-layout" data-columnas={activeTab === "canales" ? undefined : "una"}>
+      {activeTab === "canales" ? <Panel
         className="rec-target-panel"
         // C1: los grupos de campos son secciones independientes de un mismo
         // formulario (Kobo muestra tres, SurveyMonkey dos): cada encabezado
         // mide lo suyo y ninguno se estira para igualar a otro.
         data-qa-geometry-group="material-campo/canal-campos"
         data-qa-geometry-contract="intrinsic"
-        eyebrow="Canal de acceso"
-        title={<><Link2 size={18} aria-hidden /> Origen existente</>}
+        title={<><Link2 size={18} aria-hidden /> Conexión del formulario</>}
       >
-        <span className="rec-field-group-heading" data-qa-geometry-member>Conexión</span>
         <label>Tipo de acceso
           <select value={adapterId} onChange={(event) => changeAdapter(event.target.value as CollectionAdapterId)}>
             {Object.entries(COLLECTION_ADAPTER_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <label>Referencia de conexión
-          <input value={profile} onChange={(event) => setProfile(event.target.value)} placeholder="profile-… (sin credenciales)" />
-        </label>
         {adapterId === "kobo_existing_v1" || adapterId === "surveymonkey_weblink_existing_v1" ? (
-          <label>URL base de captura
+          <label>Dirección del formulario
             <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://…" />
           </label>
         ) : null}
         {adapterId === "kobo_existing_v1" ? (
           <>
-            <span className="rec-field-group-heading" data-qa-geometry-member>Identidad del asset</span>
-            <label>Asset UID<input value={remoteId} onChange={(event) => setRemoteId(event.target.value)} /></label>
-            <label>Tipo observado
-              <select value={assetType} onChange={(event) => setAssetType(event.target.value)}>
-                <option value="survey">survey</option><option value="collection">collection</option><option value="unknown">unknown</option>
-              </select>
-            </label>
-            <label className="rec-check">
-              <input
-                type="checkbox"
-                aria-label="El formulario acepta respuestas"
-                aria-describedby={activoDeducido ? "rec-activo-deducido" : undefined}
-                checked={active}
-                onChange={(event) => { tocar(CAMPO_ACTIVO_DERIVADO); setActive(event.target.checked); }}
-              /> El formulario acepta respuestas
-            </label>
+            <label>Identificador del formulario en Kobo<input value={remoteId} onChange={(event) => setRemoteId(event.target.value)} /></label>
+            <PulsoSwitch
+              size="sm"
+              label="El formulario acepta respuestas"
+              describedBy={activoDeducido ? "rec-activo-deducido" : undefined}
+              checked={active}
+              onCheckedChange={(v) => { tocar(CAMPO_ACTIVO_DERIVADO); setActive(v); }}
+            />
             {/* H27: el visto lo dedujo el backend del último chequeo guardado;
                 no es una observación nueva y no se reenvía hasta confirmarlo. */}
             {activoDeducido ? (
@@ -368,15 +365,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
                 <PulsoButton variant="ghost" size="sm" onClick={() => tocar(CAMPO_ACTIVO_DERIVADO)}>Confirmar</PulsoButton>
               </p>
             ) : null}
-            <span className="rec-field-group-heading" data-qa-geometry-member>Personalización del enlace</span>
-            <label>Campo de personalización (avanzado)
-              <input
-                value={prefillField}
-                onChange={(event) => setPrefillField(event.target.value)}
-                placeholder="collectorID"
-              />
-            </label>
-            <label>Return URL
+            <label>Página al terminar la encuesta
               <input
                 value={returnUrl}
                 onChange={(event) => setReturnUrl(event.target.value)}
@@ -393,24 +382,45 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
         ) : null}
         {adapterId.startsWith("surveymonkey") ? (
           <>
-            <span className="rec-field-group-heading" data-qa-geometry-member>Identidad del collector</span>
-            <label>Collector ID<input value={remoteId} onChange={(event) => setRemoteId(event.target.value)} /></label>
+            <label>Identificador del recopilador<input value={remoteId} onChange={(event) => setRemoteId(event.target.value)} /></label>
           </>
         ) : null}
         {adapterId === "surveymonkey_weblink_existing_v1" ? (
-          <label>Custom Variable observada<input value={customVariable} onChange={(event) => setCustomVariable(event.target.value)} placeholder="unit_id" /></label>
+          <label>Variable del enlace con el código del aula<input value={customVariable} onChange={(event) => setCustomVariable(event.target.value)} placeholder="unit_id" /></label>
         ) : null}
         {adapterId === "surveymonkey_recipient_existing_v1" ? (
-          <label>Recipients aprovisionados (JSON)
+          <label>Destinatarios creados en SurveyMonkey (JSON)
             <textarea value={recipientJson} onChange={(event) => setRecipientJson(event.target.value)} rows={5} spellCheck={false} />
           </label>
         ) : null}
+        <DetalleTecnico>
+          <div className="rec-detalle-campos">
+            <label>Perfil de conexión
+              <input value={profile} onChange={(event) => setProfile(event.target.value)} placeholder="Sin credenciales" />
+            </label>
+            {adapterId === "kobo_existing_v1" ? (
+              <>
+                <label>Tipo de recurso en Kobo
+                  <select value={assetType} onChange={(event) => setAssetType(event.target.value)}>
+                    <option value="survey">Formulario</option><option value="collection">Colección</option><option value="unknown">Sin identificar</option>
+                  </select>
+                </label>
+                <label>Campo que recibe el código del aula
+                  <input value={prefillField} onChange={(event) => setPrefillField(event.target.value)} placeholder="collectorID" />
+                </label>
+              </>
+            ) : null}
+          </div>
+        </DetalleTecnico>
         <div className="rec-target-actions">
-          <PulsoButton variant="secondary" size="sm" onClick={() => { void runPreflight(); }} disabled={Boolean(busy)}>
-            {busy === "preflight" ? <Loader2 size={14} className="pulso-spin" /> : <ShieldCheck size={14} />} Comprobar
-          </PulsoButton>
+          {/* Antes de la primera comprobación el botón está en el panel de al lado: aquí queda para repetirla. */}
+          {preflight ? (
+            <PulsoButton variant="secondary" size="sm" onClick={() => { void runPreflight(); }} disabled={Boolean(busy)}>
+              {busy === "preflight" ? <Loader2 size={14} className="pulso-spin" /> : <ShieldCheck size={14} />} Comprobar
+            </PulsoButton>
+          ) : null}
           <PulsoButton variant="primary" size="sm" onClick={() => { void runPreview(); }} disabled={Boolean(busy) || blocked}>
-            {busy === "preview" ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />} Vista previa local
+            {busy === "preview" ? <Loader2 size={14} className="pulso-spin" /> : <Eye size={14} />} Ver los enlaces
           </PulsoButton>
         </div>
         {/* La garantía es real —el motor declara `remote_write` deshabilitada en
@@ -418,18 +428,17 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
             saber que esto no le va a tocar el formulario, no leer «escritura
             hacia el proveedor». */}
         <p className="rec-policy-note"><ShieldCheck size={13} /> Esta pantalla solo lee: no crea ni cambia nada en la plataforma.</p>
-      </Panel>
+      </Panel> : null}
 
       <Panel
         className="rec-access-result"
         data-qa-geometry-capacity="owned"
-        eyebrow={activeTab === "canales" ? "Capacidad del canal" : "Vinculación"}
-        title={activeTab === "canales" ? "Comprobación del origen" : "Accesos por aula"}
+        title={activeTab === "canales" ? "Comprobación del formulario" : "Enlace y QR"}
         actions={activeTab === "canales" ? undefined : (
           <div className="rec-result-actions">
-            <BotonExcelDeAccesos filas={filasVinculacion} />
+            <BotonExcelDeAccesos filas={filtro.vistas} />
             <PulsoButton variant="secondary" size="sm" onClick={() => { void save(); }} disabled={!deploymentFromPreview(preview) || Boolean(busy)}><Save size={14} /> Guardar borrador</PulsoButton>
-            <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar</PulsoButton>
+            <PulsoButton variant="primary" size="sm" onClick={() => { void prepare(); }} disabled={!candidate || blocked || Boolean(busy)}><CheckCircle2 size={14} /> Preparar enlaces</PulsoButton>
           </div>
         )}
       >
@@ -449,19 +458,20 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
               // El texto anterior era exacto y aun así ilegible: los tres ejes
               // que separa el preflight son de verdad tres —`supported`,
               // `available` y la política de la versión— y se dicen así.
-              <ChequeosDelOrigen ocupado={Boolean(busy)} onComprobar={() => { void runPreflight(); }} />
+              <ChequeosDelOrigen ocupado={Boolean(busy)} hechos={hechosDelCanal(payload, aulasDelPlan, conAcceso)} onComprobar={() => { void runPreflight(); }} />
             )}
           </>
         ) : (
           <>
             {filasVinculacion.length ? (
               <>
+                {filtro.controles}
                 {qrDeFila.contenedor}
-                <TableScroll>
+                {filtro.vistas.length ? <TableScroll>
                   <table className="rec-vinculacion-tabla">
-                    <CuerpoDeVinculacion filas={filasVinculacion} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
+                    <CuerpoDeVinculacion filas={filtro.vistas} rotuloDeEstado={bindingStatusLabel} onQr={qrDeFila.descargar} />
                   </table>
-                </TableScroll>
+                </TableScroll> : null}
               </>
             ) : (
               // El vacío decía «la vista previa no produjo enlaces», que es
@@ -470,7 +480,7 @@ export function AccessSection({ payload, activeTab, onState, onIr, onVerVinculac
               aulasDelPlan > 0 ? (
                 <AulasSinAcceso codigos={titulares.map((u) => codigosDeUnidad.get(u.unit_id) || u.label)} />
               ) : (
-                <EstadoVacio icono={<Link2 size={16} aria-hidden />} titulo="Todavía no hay plan del que colgar accesos" />
+                <EstadoVacio icono={<Link2 size={16} aria-hidden />} titulo="Falta el plan de aulas para preparar los accesos" />
               )
             )}
           </>

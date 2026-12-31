@@ -262,7 +262,7 @@
   dim <- cfg$dimensiones %||% list()
   if (!length(dim)) {
     stop_api(400, "E_JSON_SIN_DIMENSIONES",
-      "El JSON no contiene la sección `config.dimensiones`. ¿Es un export válido de Analítica?")
+      "El archivo no contiene dimensiones. Elige una configuración exportada desde Analítica.")
   }
 
   sv <- rp_inst$survey
@@ -459,7 +459,7 @@
     vars <- as.character(unlist(s$vars %||% list()))
     if (!nzchar(nombre) || !length(vars)) {
       stop_api(422, "E_DIM_SUBINDICE_INVALIDO",
-        sprintf("Sub-índice (bloque) #%d inválido: requiere `nombre` y al menos una variable.", i))
+        sprintf("El subíndice %d necesita un nombre y al menos una variable.", i))
     }
     out[[i]] <- subindice(nombre = nombre, etiqueta = etiqueta, vars = vars)
   }
@@ -476,7 +476,7 @@
     subs <- as.character(unlist(idx$subindices %||% list()))
     if (!nzchar(nombre) || !length(subs)) {
       stop_api(422, "E_DIM_INDICE_INVALIDO",
-        sprintf("Índice #%d inválido: requiere `nombre` y al menos un sub-índice.", i))
+        sprintf("El índice %d necesita un nombre y al menos un subíndice.", i))
     }
     out[[i]] <- indice(nombre = nombre, etiqueta = etiqueta, subindices = subs)
   }

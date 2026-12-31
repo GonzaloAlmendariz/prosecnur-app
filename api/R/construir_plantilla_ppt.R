@@ -66,7 +66,7 @@
 ) {
   node_ref <- xml2::xml_find_first(doc_ref, xpath, ns)
   if (inherits(node_ref, "xml_missing")) {
-    stop("No se encontro el nodo requerido en la referencia: ", xpath, call. = FALSE)
+    stop("No se encontró el nodo requerido en la referencia: ", xpath, call. = FALSE)
   }
 
   node_new <- .ppt_clone_node(node_ref)
@@ -79,14 +79,14 @@
   if (!is.null(before_xpath)) {
     before_node <- xml2::xml_find_first(doc_base, before_xpath, ns)
     if (inherits(before_node, "xml_missing")) {
-      stop("No se encontro el nodo de insercion requerido en la base: ", before_xpath, call. = FALSE)
+      stop("No se encontró el nodo de inserción requerido en la base: ", before_xpath, call. = FALSE)
     }
     if (!inherits(node_base, "xml_missing")) xml2::xml_remove(node_base)
     xml2::xml_add_sibling(before_node, node_new, .where = "before")
   } else if (inherits(node_base, "xml_missing")) {
     parent <- xml2::xml_find_first(doc_base, parent_xpath, ns)
     if (inherits(parent, "xml_missing")) {
-      stop("No se encontro el nodo padre requerido en la base: ", parent_xpath, call. = FALSE)
+      stop("No se encontró el nodo padre requerido en la base: ", parent_xpath, call. = FALSE)
     }
     xml2::xml_add_child(parent, node_new)
   } else {
@@ -178,7 +178,7 @@
   rel_node <- xml2::xml_find_first(ref_rels_doc, rel_xpath, ns)
   if (inherits(rel_node, "xml_missing")) {
     stop(
-      "No se pudo resolver la relacion `", old_id,
+      "No se pudo resolver la relación `", old_id,
       "` en el master de la referencia.",
       call. = FALSE
     )
@@ -305,7 +305,7 @@
 .ppt_remove_static_sp_tree_nodes <- function(doc, ns) {
   sp_tree <- xml2::xml_find_first(doc, ".//p:cSld/p:spTree", ns)
   if (inherits(sp_tree, "xml_missing")) {
-    stop("No se encontro `<p:spTree>` en el XML de PowerPoint.", call. = FALSE)
+    stop("No se encontró `<p:spTree>` en el XML de PowerPoint.", call. = FALSE)
   }
 
   children <- xml2::xml_children(sp_tree)
@@ -470,14 +470,14 @@
   if (!is.null(before_xpath)) {
     before_node <- xml2::xml_find_first(doc_base, before_xpath, ns)
     if (inherits(before_node, "xml_missing")) {
-      stop("No se encontro el nodo de insercion requerido en la base: ", before_xpath, call. = FALSE)
+      stop("No se encontró el nodo de inserción requerido en la base: ", before_xpath, call. = FALSE)
     }
     if (!inherits(node_base, "xml_missing")) xml2::xml_remove(node_base)
     xml2::xml_add_sibling(before_node, node_new, .where = "before")
   } else if (inherits(node_base, "xml_missing")) {
     parent <- xml2::xml_find_first(doc_base, parent_xpath, ns)
     if (inherits(parent, "xml_missing")) {
-      stop("No se encontro el nodo padre requerido en la base: ", parent_xpath, call. = FALSE)
+      stop("No se encontró el nodo padre requerido en la base: ", parent_xpath, call. = FALSE)
     }
     xml2::xml_add_child(parent, node_new)
   } else {
@@ -588,7 +588,7 @@
 .ppt_set_node_geom <- function(node, geom, ns) {
   xfrm <- xml2::xml_find_first(node, ".//a:xfrm", ns)
   if (inherits(xfrm, "xml_missing")) {
-    stop("No se encontro `<a:xfrm>` en el placeholder a adaptar.", call. = FALSE)
+    stop("No se encontró `<a:xfrm>` en el placeholder a adaptar.", call. = FALSE)
   }
 
   off <- xml2::xml_find_first(xfrm, "./a:off", ns)
@@ -1290,7 +1290,7 @@
   doc <- xml2::read_xml(presentation_path)
   sld_sz <- xml2::xml_find_first(doc, ".//p:sldSz", ns)
   if (inherits(sld_sz, "xml_missing")) {
-    stop("No se encontro `<p:sldSz>` en ", etiqueta, ".", call. = FALSE)
+    stop("No se encontró `<p:sldSz>` en ", etiqueta, ".", call. = FALSE)
   }
 
   cx <- suppressWarnings(as.numeric(xml2::xml_attr(sld_sz, "cx")))
@@ -1299,7 +1299,7 @@
 
   if (!is.finite(ratio) || abs(ratio - (16 / 9)) > 0.01) {
     stop(
-      etiqueta, " no es 16:9. Se esperaba una presentacion widescreen.",
+      etiqueta, " no es 16:9. Se esperaba una presentación widescreen.",
       call. = FALSE
     )
   }
@@ -1479,8 +1479,8 @@ p_construir_plantilla <- function(
     }
     if (!nzchar(base) || !file.exists(base)) {
       stop(
-        "No se encontro la plantilla interna `inst/plantillas/plantilla_16_9.pptx`. ",
-        "Pase una ruta explicita en `base=`.",
+        "No se encontró la plantilla interna `inst/plantillas/plantilla_16_9.pptx`. ",
+        "Pase una ruta explícita en `base=`.",
         call. = FALSE
       )
     }
@@ -1602,7 +1602,7 @@ p_construir_plantilla <- function(
       stop("La referencia no contiene slide masters.", call. = FALSE)
     }
     if (length(ref_masters) > 1L) {
-      msg("La referencia contiene varios masters; se usara solo el primero: ", basename(ref_masters[[1]]))
+      msg("La referencia contiene varios masters; se usará solo el primero: ", basename(ref_masters[[1]]))
     }
 
     master_base_path <- base_masters[[1]]
@@ -1652,7 +1652,7 @@ p_construir_plantilla <- function(
       ns = ns
     )
 
-    msg("Actualizando master base con fondo, estilos y branding estatico...")
+    msg("Actualizando master base con fondo, estilos y branding estático...")
     .ppt_remove_static_sp_tree_nodes(doc_master_base, ns)
 
     .ppt_copy_master_static_nodes(
@@ -1696,7 +1696,7 @@ p_construir_plantilla <- function(
       }
 
       if (is.na(ref_layout_path)) {
-        msg("Sin layout de referencia compatible para `", layout_name, "`; se conserva la geometria base.")
+        msg("Sin layout de referencia compatible para `", layout_name, "`; se conserva la geometría base.")
         next
       }
 

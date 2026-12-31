@@ -3,6 +3,9 @@ import type { LecturaDelCampo } from "../../../api/monitoreoLecturas";
 import { CorteConLecturas } from "./LecturasDelCorte";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { ChevronDown, Loader2, RefreshCw } from "lucide-react";
+import { formatoConteo } from "../../../lib/formatoNumero";
+import type { CorteDelEstado } from "../core/barraComun";
+import { DetalleDeLaLectura, hayDetalleDeLaLectura } from "./DetalleDeLaLectura";
 import "./barraDelModo.css";
 
 /**
@@ -32,10 +35,22 @@ export type EstadoDelModo =
   | { clave: "al-dia" }
   | { clave: "actualizando"; paso?: number; pasos?: number }
   | { clave: "fallo"; detalle?: string }
-  | { clave: "preparando"; detalle?: string; porRecalcular?: boolean };
+  | { clave: "preparando"; detalle?: string; porRecalcular?: boolean }
+  /** Ninguna fuente respondió: el corte es el anterior. */
+  | { clave: "sin-lectura" }
+  /** Entró lo nuevo, pero no se comprobaron las respuestas ya leídas. */
+  | { clave: "sin-comprobar"; detalle?: string }
+  | { clave: "con-cambios"; respuestas: number }
+  | { clave: "antiguo"; dias: number }
+  | { clave: "final" };
 
 /** El tono que pintaba `.mon-modo-estado.is-*`: actualizar y preparar iban en azul. */
-const TONO_DE_ESTADO: Record<EstadoDelModo["clave"], "success" | "info" | "danger"> = {
+const TONO_DE_ESTADO: Record<EstadoDelModo["clave"], "success" | "info" | "danger" | "warn" | "neutral"> = {
+  "sin-lectura": "danger",
+  "sin-comprobar": "warn",
+  "con-cambios": "info",
+  antiguo: "warn",
+  final: "neutral",
   "al-dia": "success",
   actualizando: "info",
   preparando: "info",
@@ -54,7 +69,29 @@ export function etiquetaDeEstado(estado: EstadoDelModo): string {
       return "Falló";
     case "preparando":
       return estado.porRecalcular ? "Por recalcular" : "Preparando";
+    case "sin-lectura":
+      return "No se actualizó";
+    case "sin-comprobar":
+      return "Cambios sin comprobar";
+    case "con-cambios":
+      return estado.respuestas === 1 ? "1 respuesta cambió" : `${formatoConteo(estado.respuestas)} respuestas cambiaron`;
+    case "antiguo":
+      return `Corte de hace ${formatoConteo(estado.dias)} días`;
+    case "final":
+      return "Corte final";
   }
+}
+
+/**
+ * Lo que se lee en la píldora. La frase completa va en el `title`: escrita en la barra ensanchaba la píldora y
+ * corría las secciones cada vez que cambiaba el estado.
+ */
+export function rotuloDeEstado(estado: EstadoDelModo): string {
+  if (estado.clave === "actualizando" && estado.paso != null && estado.pasos != null) return `Paso ${estado.paso} de ${estado.pasos}`;
+  if (estado.clave === "sin-comprobar") return "Sin comprobar";
+  if (estado.clave === "con-cambios") return estado.respuestas === 1 ? "1 cambio" : `${formatoConteo(estado.respuestas)} cambios`;
+  if (estado.clave === "antiguo") return `Hace ${formatoConteo(estado.dias)} días`;
+  return etiquetaDeEstado(estado);
 }
 
 /**
@@ -99,9 +136,13 @@ export type BarraDelModo = {
    */
   selector?: ReactNode;
   indicadores: readonly IndicadorDelModo[];
-  /** Fecha y hora del corte, ya formateadas («27/07/26 09:04»). */
+  /** Fecha y hora del corte, ya formateadas ("27 jul, 09:04"). */
   corte: string;
+  /** La misma marca con el año ("27 de julio de 2026, 09:04"), para la ayuda. */
+  corteCompleto?: string;
   estado: EstadoDelModo;
+  /** El estado leído del motor: con él, la píldora abre el resultado de la última lectura. */
+  lectura?: CorteDelEstado | null;
   actualizar: AccionDeActualizar;
   /** Variantes de Actualizar que viven en el menú del botón. */
   otrasActualizaciones?: readonly AccionDeActualizar[];
@@ -115,7 +156,7 @@ export function IndicadoresDelModo({ indicadores }: { indicadores: readonly Indi
       {indicadores.map((item) => (
         <span
           key={item.etiqueta}
-          className={`mon-modo-stat${item.tono ? ` is-${item.tono}` : ""}`}
+          className={`mon-modo-stat${item.tono ? ` is-${item.tono}` : ""}${item.etiqueta === "Eje de cuota" ? " is-eje" : ""}`}
           title={item.detalle ?? `${item.etiqueta}: ${item.valor}`}
         >
           <small>{item.etiqueta}</small>
@@ -187,13 +228,13 @@ export function MenuDeActualizar({
 }
 
 /**
- * El corte con el año aparte ("16/11<span>/26</span> 18:30"): con la banda angosta cede el año, que el `title`
+ * El corte con el año aparte ("16 nov<span> 2025</span>, 18:30"): con la banda angosta cede el año, que el `title`
  * conserva. Un corte con otra forma se pinta tal cual.
  */
 export function CorteDeLaBarra({ corte }: { corte: string }) {
-  const partes = corte.match(/^(\d{2}\/\d{2})(\/\d{2}) (\d{2}:\d{2})$/);
+  const partes = corte.match(/^(\d{1,2} \p{L}+)( \d{4})(, \d{2}:\d{2})$/u);
   if (!partes) return <>{corte}</>;
-  return <>{partes[1]}<span className="mon-modo-corte-anio">{partes[2]}</span> {partes[3]}</>;
+  return <>{partes[1]}<span className="mon-modo-corte-anio">{partes[2]}</span>{partes[3]}</>;
 }
 
 function itemsDelMenu(lista: HTMLElement | null) {
@@ -269,23 +310,33 @@ export function HerramientasDelModo({
   return (
     <div className="mon-modo-herramientas">
       {lecturas ? (
-        <CorteConLecturas lecturas={lecturas.lista} modo={lecturas.modo} titulo={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
+        <CorteConLecturas lecturas={lecturas.lista} modo={lecturas.modo} titulo={barra.corte ? `Corte: ${barra.corteCompleto || barra.corte}` : "Fecha y hora del último corte"}>
           <small>Corte</small>
           <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
         </CorteConLecturas>
       ) : (
-        <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corte}` : "Fecha y hora del último corte"}>
+        <span className="mon-modo-stat is-corte" title={barra.corte ? `Corte: ${barra.corteCompleto || barra.corte}` : "Fecha y hora del último corte"}>
           <small>Corte</small>
           <b>{cargando && !barra.corte ? "Leyendo…" : barra.corte ? <CorteDeLaBarra corte={barra.corte} /> : "Sin corte"}</b>
         </span>
       )}
       {estadoVisible(estado, barra.corte, Boolean(cargando)) ? (
         <span className="mon-modo-estado">
-          <EstadoChip
-            label={etiquetaDeEstado(estado)}
-            tone={TONO_DE_ESTADO[estado.clave]}
-            detail={(estado.clave === "fallo" || estado.clave === "preparando") && estado.detalle ? estado.detalle : undefined}
-          />
+          {!actualizando && hayDetalleDeLaLectura(barra.lectura) ? (
+            <DetalleDeLaLectura
+              rotulo={rotuloDeEstado(estado)}
+              titulo={etiquetaDeEstado(estado)}
+              tono={TONO_DE_ESTADO[estado.clave]}
+              lectura={barra.lectura}
+              onActualizar={ocupado || barra.actualizar.disabled ? undefined : barra.actualizar.onElegir}
+            />
+          ) : (
+            <EstadoChip
+              label={rotuloDeEstado(estado)}
+              tone={TONO_DE_ESTADO[estado.clave]}
+              detail={("detalle" in estado && estado.detalle) || etiquetaDeEstado(estado)}
+            />
+          )}
         </span>
       ) : null}
       <span className="mon-modo-actualizar" ref={raiz}>

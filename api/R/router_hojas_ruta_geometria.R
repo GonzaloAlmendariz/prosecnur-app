@@ -15,5 +15,10 @@ mount_hojas_ruta_geometria <- function(pr) {
       res$setHeader("Content-Length", as.character(nchar(body, type = "bytes")))
       res$body <- body
       res
+    })) |>
+    plumber::pr_post("/api/hojas-ruta/geometria/puntos", wrap_endpoint(function(req, res) {
+      session_header(req)
+      body <- tryCatch(jsonlite::fromJSON(req$postBody %||% "{}", simplifyVector = TRUE), error = function(e) list())
+      list(ok = TRUE, puntos = hojas_ruta_geometria_puntos(body$ids %||% character(0)))
     }))
 }

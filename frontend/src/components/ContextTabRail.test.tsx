@@ -156,4 +156,18 @@ describe("ContextTabRail", () => {
       /\.pulso-context-tab-item:hover:not\(:active\)\s*\{\s*transform:\s*none;/,
     );
   });
+
+  it("con nombres, el ancho desde el que se ven es el mismo en el CSS y en el globo, y el nombre no se corta", () => {
+    const css = fs.readFileSync(path.join(__dirname, "ContextTabRail.css"), "utf8");
+    const tsx = fs.readFileSync(path.join(__dirname, "ContextTabRail.tsx"), "utf8");
+    const umbral = tsx.match(/LABELED_RAIL_MEDIA_QUERY = "(.+)"/)?.[1] ?? "";
+    expect(umbral).toBe("(min-width: 1180px)");
+    const desde = css.indexOf(`@media ${umbral}`);
+    expect(desde).toBeGreaterThan(-1);
+    expect(css.slice(desde)).toContain("grid-template-columns: var(--pulso-rail-named-width)");
+    // Un nombre cortado con puntos suspensivos no dice qué abre la pestaña: pasa a dos líneas.
+    const reglas = [...css.slice(desde).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /-tab-label\b/.test(r[1]));
+    expect(reglas.length).toBeGreaterThan(0);
+    expect(reglas.some((r) => /ellipsis|nowrap/.test(r[2]))).toBe(false);
+  });
 });

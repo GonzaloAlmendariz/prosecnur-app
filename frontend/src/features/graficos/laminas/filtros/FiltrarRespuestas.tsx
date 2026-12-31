@@ -29,7 +29,7 @@ import { FichasEscritas } from "../FichasEscritas";
 import { useCategoriasGrafico } from "../useCategoriasGrafico";
 import {
   admiteFiltro, claseDeFiltro, codigosDe, fraseDeRegla, leerReglas, nuevaRegla, operadorPara, OPERADORES_POR_CLASE,
-  reglaCompleta, reglasAGuardar, type ClaseFiltro, type OperadorFiltro, type ReglaFiltro,
+  reglaCompleta, reglasAGuardar, valorDeCodigos, type ClaseFiltro, type OperadorFiltro, type ReglaFiltro,
 } from "./modeloFiltros";
 import "./filtrarRespuestas.css";
 
@@ -170,7 +170,7 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
     const nombre = parseVarRef(ref ?? "").name;
     if (nombre === regla.variable) return;
     // Otra pregunta: sus respuestas son otras, así que el valor se vacía y el operador se ajusta a su clase.
-    onCambio({ variable: nombre, value: "", op: regla.op === "notin" || regla.op === "neq" ? "notin" : "in" });
+    onCambio({ variable: nombre, value: "", literal: undefined, op: regla.op === "notin" || regla.op === "neq" ? "notin" : "in" });
   };
 
   return (
@@ -217,10 +217,10 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
                 size="sm"
                 type={clase === "numero" ? "number" : "text"}
                 inputMode={clase === "numero" ? "decimal" : undefined}
-                value={regla.value}
+                value={typeof regla.value === "string" ? regla.value : regla.value.join(", ")}
                 placeholder={clase === "numero" ? "Número" : "Texto"}
                 aria-label={`Valor, ${rotulo.toLowerCase()}`}
-                onChange={(e) => onCambio({ value: e.target.value, op })}
+                onChange={(e) => onCambio({ value: e.target.value, literal: undefined, op })}
               />
             </div>
           )}
@@ -234,14 +234,14 @@ function TarjetaCondicion({ regla, indice, base, scope, info, onCambio, onQuitar
               graficador=""
               valor={regla.value}
               modo="elegir"
-              onCambio={(codigos) => onCambio({ value: codigos.join(","), op })}
+              onCambio={(codigos) => onCambio({ ...valorDeCodigos(codigos), op })}
               nota={codigosDe(regla).length > 1 ? (
                 <span className="pulso-f6-dato-ayuda">
                   {op === "notin" ? "Deja fuera a quien marcó cualquiera de las elegidas." : "Cuenta a quien marcó cualquiera de las elegidas."}
                 </span>
               ) : null}
               textoRespaldo={<FichasEscritas id={`${idBase}-codigos`} rotulo="Código de la respuesta" valores={codigosDe(regla)}
-                onCambio={(codigos) => onCambio({ value: codigos.join(","), op })} />}
+                onCambio={(codigos) => onCambio({ ...valorDeCodigos(codigos), op })} />}
             />
           )}
         </div>

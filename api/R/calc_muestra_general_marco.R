@@ -138,11 +138,11 @@ calc_muestra_general_seleccionar <- function(estudio, estado, componente_id, dat
   if (is.na(modalidad) && comp$tecnica %in% c("prob_conglomerado_multietapico", "prob_estratificado_independiente")) {
     rotulo <- .cm_reporte_rotulos()$tecnica[[comp$tecnica]]
     stop_api(409, "E_CALC_MUESTRA_GENERAL_TECNICA",
-             sprintf("«%s» se sortea desde el modo de aulas de Cálculo de muestra: en Muestra general sólo se dimensiona el n.", rotulo))
+             sprintf("«%s» se selecciona al azar desde el modo de aulas de Cálculo de muestra: en Muestra general sólo se dimensiona el n.", rotulo))
   }
   if (is.na(modalidad)) {
     stop_api(409, "E_CALC_MUESTRA_GENERAL_TECNICA",
-             sprintf("La técnica «%s» no selecciona unidades con probabilidad conocida: no hay sorteo ni π que publicar.",
+             sprintf("La técnica «%s» no selecciona unidades con probabilidad conocida: no hay selección aleatoria ni π que publicar.",
                      comp$tecnica))
   }
   if (identical(modalidad, "censo")) {
@@ -181,7 +181,7 @@ calc_muestra_general_seleccionar <- function(estudio, estado, componente_id, dat
   )
   if (!identical(sorteo$corrida$marco_hash, marco$marco_hash)) {
     stop_api(409, "E_CALC_MUESTRA_GENERAL_MARCO_CAMBIO",
-             "El archivo del marco cambió desde que se declaró: vuelve a declararlo antes de sortear.")
+             "El archivo del marco cambió desde que se declaró: vuelve a declararlo antes de seleccionar.")
   }
   sorteo$corrida$modalidad <- modalidad
   corrida <- c(sorteo, list(n_fuente = n, componente_id = componente_id,

@@ -2,6 +2,8 @@
 // valor intermedio, fechas repartidas en el eje y un encuadre que no deja que un
 // atípico aplaste al resto. Lo comparten la serie, la dispersión, las cajas y el
 // histograma, así que todos los ejes del explorador se leen igual.
+import * as formatoFecha from "../../../../lib/formatoFecha";
+
 
 /** Paso «lindo» (1, 2, 2.5 o 5 × 10^k) para unas `cuantas` marcas en el rango. */
 function pasoLindo(rango: number, cuantas: number): number {
@@ -47,14 +49,9 @@ export function marcasDeFechas(fechas: readonly string[], cuantas = 5): string[]
   return [...new Set(Array.from({ length: cuantas }, (_, i) => fechas[Math.round(i * paso)]))];
 }
 
-// «set», como el eje de fechas de Monitoreo (core/ejeDeFechas): en el Perú se dice setiembre.
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-
 /** «2026-06-13» → «13 jun». Lo que no es una fecha ISO queda como vino. */
 export function fechaCorta(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  if (!m) return iso;
-  return `${Number(m[3])} ${MESES[Number(m[2]) - 1] ?? m[2]}`;
+  return formatoFecha.fechaCorta(iso.slice(0, 10)) || iso;
 }
 
 function cuantil(ordenados: readonly number[], p: number): number {

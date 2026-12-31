@@ -32,7 +32,7 @@ test_that("las posiciones de las cifras de fuera se separan sin cambiar el orden
 
 test_that("en la torta nativa la porción chica lleva su cifra fuera con una línea guía, y dos chicas no se enciman", {
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
-  o <- .lam_laminas_torta(doc, .lg_espec(c(95, 3, 2)), "Torta", folio = 1)
+  o <- .lam_laminas_dona_grande(doc, .lg_espec(c(95, 3, 2)), "Torta", folio = 1)
   x <- .lg_xml(o)
   expect_gte(length(.lg_sp(x, "torta:guia")), 2L)
   fuera <- .lg_caja(.lg_sp(x, "torta:cifra_fuera"))
@@ -80,7 +80,7 @@ test_that("la separación abre el grupo hacia los dos lados alrededor de su porc
 
 test_that("en la torta nativa la guía es radial y luego en arco, y las cifras de fuera no se tocan", {
   doc <- officer::read_pptx(system.file("plantillas", "plantilla_16_9.pptx", package = "prosecnurapp"))
-  o <- .lam_laminas_torta(doc, .lg_espec(c(96, 2, 2)), "Torta", folio = 1)
+  o <- .lam_laminas_dona_grande(doc, .lg_espec(c(96, 2, 2)), "Torta", folio = 1)
   x <- .lg_xml(o)
   expect_gte(length(.lg_sp(x, "torta:guia")), 3L)              # radial + tramos del arco
   ln <- xml2::xml_find_first(.lg_sp(x, "torta:guia"), "p:spPr/a:ln")

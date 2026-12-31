@@ -3,24 +3,25 @@
 // de la matriz de equivalencias; se arma con los temas por público (EditorTemasEquivalentes), que la matriz sugiere.
 
 import { RadioSegmentado } from "../../subpestanas/RadioSegmentado";
-import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { useId, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Plus, X } from "../../../../vendor/lucide-react";
+import { Plus } from "../../../../vendor/lucide-react";
 import { useGraficosReportScope } from "../../reportScope";
 import { GruposPadron } from "../gruposPadron/GruposPadron";
 import { PadronPublicos } from "../gruposPadron/PadronPublicos";
 import { EntradaEmparejado } from "../emparejado/EntradaEmparejado";
 import VariablePicker from "../../VariablePicker";
 import { EditorTemasEquivalentes } from "../../temasEquivalentes/EditorTemasEquivalentes";
-import { useVariables } from "../../useVariables";
+import { FilasDePreguntas, filaDeVariable } from "../../preguntas/FilasDePreguntas";
+import { RespuestasQueSuman } from "../../preguntas/RespuestasQueSuman";
+import { parseVarRef, useVariables } from "../../useVariables";
 import { publicoEnFrase } from "../mazoResumen/modeloMazo";
 import { PublicosGrafico } from "../publicosGrafico/PublicosGrafico";
 import { usaPublicos } from "../publicosGrafico/modeloPublicos";
 import { cargarCategorias } from "../useCategoriasGrafico";
 import {
   aEntreBases, aEntreGrupos, baseDelCruce, brechaSinPreguntas, comodinDelCruce, conCorte, conCruce, conGrupo, conPreguntas, corteDe,
-  esEntreGrupos, FALTA_CRUCE, faltaEnBrecha, gruposDe, gruposPorDefecto, maxGrupos, mismaBase, opcionesDe, opcionesDeGrupo, preguntasDeclaradas,
+  esEntreGrupos, FALTA_CRUCE, faltaEnBrecha, gruposDe, gruposPorDefecto, mismaBase, opcionesDe, opcionesDeGrupo, preguntasDeclaradas,
   preguntasPorRegla, soloComodinDelCruce,
 } from "./modeloBrechaGrupos";
 import "./brechaEntreGrupos.css";
@@ -30,15 +31,15 @@ import { conSeparador, separadoresDe } from "./separadoresFilas";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 
-type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void };
+type Props = { args: Readonly<Record<string, unknown>>; onCambio: (patch: Record<string, unknown>) => void; /** Cómo ordena la lámina las filas, si no es en el orden de la lista. */ ordenLamina?: string | null };
 
-const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto"];
+const ORDINAL: readonly string[] = ["Primer", "Segundo", "Tercer", "Cuarto", "Quinto", "Sexto"];
 /** Valor del select para vaciar una casilla opcional (Radix reserva la cadena vacía). */
 const SIN_GRUPO = "__ninguno";
 
 const esSelectOne = (tipo: string) => /^select_one/.test(tipo) || tipo === "so";
 
-export function BrechaEntreGrupos({ args, onCambio }: Props) {
+export function BrechaEntreGrupos({ args, onCambio, ordenLamina }: Props) {
   const id = useId();
   const { variables } = useVariables();
   const grupos = esEntreGrupos(args);
@@ -46,8 +47,8 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
   // Las elegidas una por una; el `base$*` del cruce no es una fila (R8-1).
   const preguntas = preguntasDeclaradas(args);
   const opcionesCruce = cruce ? opcionesDe(variables, cruce) : [];
-  const casillas = gruposDe(args);
-  const varios = maxGrupos(args) > 2;
+  // Con todos los grupos de la variable elegidos no se ofrece otra casilla.
+  const casillas = gruposDe(args).filter((g, k) => k < 2 || g || !opcionesCruce.length || k < opcionesCruce.length);
   const escala = grupos && preguntas.length ? opcionesDe(variables, preguntas[0]) : [];
   const corte = new Set(corteDe(args));
   // R9-16: sin «Dividir por» y con regla, la falta la dice la regla (con su camino a «Dividir por», R8-7); aquí se decía
@@ -63,7 +64,7 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
   const deLaRegla = grupos && !!cruce && preguntasPorRegla(args);
   const baseCruce = cruce ? baseDelCruce(variables, cruce) : "";
   const sinPreguntas = grupos && brechaSinPreguntas(args) && !!baseCruce;
-  // Q4-4: en el resumen, al elegir la pregunta que divide arrancan encendidos hasta cuatro grupos con respuestas. Se
+  // Q4-4: en el resumen, al elegir la pregunta que divide arrancan encendidos hasta seis grupos con respuestas. Se
   // espera su conteo y se aplica todo en un solo cambio (un Ctrl+Z); una respuesta vieja de otro cruce no pisa la última.
   const pedido = useRef(0);
   // D4: un separador entre dos preguntas con un clic; el motor nunca lo pone solo. Ronda 20: también en la versión base,
@@ -93,16 +94,16 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           opciones={[{ clave: "bases", rotulo: "Bases distintas" }, { clave: "grupos", rotulo: "Grupos de una base" }]} />
       </div>
 
-      {!grupos && <EditorTemasEquivalentes tipo="brecha" args={args} onCambio={onCambio} />}
+      {!grupos && <EditorTemasEquivalentes tipo="brecha" ordenLamina={ordenLamina} args={args} onCambio={onCambio} />}
       {!grupos && resumen && <EntradaEmparejado args={args} scope={scope} onCambio={onCambio} />}
       {!grupos && resumen && args.base_en === "tabla" && <PadronPublicos graficador="p_dumbbell" args={args} scope={scope} onCambio={onCambio} />}
 
       {grupos && (
         <>
           <div className="pulso-f6-dato is-apilado" data-campo="cruce">
-            <span className="pulso-f6-dato-rotulo">{resumen ? "Partir por una variable" : "Grupos de"}</span>
+            <span className="pulso-f6-dato-rotulo">Variable de grupo</span>
             <div className="pulso-f6-dato-control">
-              <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Falta la pregunta (ej. sexo)"
+              <VariablePicker value={cruce || null} allowEmpty filter={esSelectOne} placeholder="Elegir variable"
                               onChange={elegirCruce} />
             </div>
           </div>
@@ -110,12 +111,12 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           {cruce && !resumen && (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">
-                {varios ? "Los grupos (hasta cuatro)" : "Los dos grupos"}
-                <AyudaGlobo rotulo={varios ? "Los grupos" : "Los dos grupos"} detalle="La brecha es el primero menos el segundo." />
+                Grupos
+                <AyudaGlobo rotulo="Grupos" detalle="Con dos, la diferencia es el primero menos el segundo. Desde el tercero, hasta seis, el mayor menos el menor." />
               </span>
               <div className="pulso-f6-brecha-grupos" data-grupos={casillas.length}>
                 {casillas.map((g, k) => (
-                  // G4 (hallazgo 18): el select del kit. La tercera y la cuarta casilla son opcionales: "Ninguno" las vacía.
+                  // G4 (hallazgo 18): el select del kit. Desde la tercera, las casillas son opcionales: "Ninguno" las vacía.
                   <PulsoSelect key={k} size="sm" className="pulso-f6-dato-select" ariaLabel={ORDINAL[k] ? `${ORDINAL[k]} grupo` : `Grupo ${k + 1}`}
                     value={g} placeholder={k < 2 ? `${ORDINAL[k]} grupo` : `${ORDINAL[k] ?? "Otro"} grupo (opcional)`}
                     onValueChange={(v) => onCambio(conGrupo(args, k, v === SIN_GRUPO ? "" : v))}
@@ -140,31 +141,20 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
           ) : (
             <div className="pulso-f6-dato is-apilado">
               <span className="pulso-f6-dato-rotulo">Preguntas</span>
-              <ul className="pulso-f6-brecha-preguntas" data-qa-geometry-group="graficos/f6-brecha-preguntas" data-qa-geometry-contract="intrinsic">
-                {preguntas.map((ref, i) => (
-                  <li key={`${ref}-${i}`} className="pulso-f6-brecha-pregunta">
-                    <div className="pulso-f6-dato-control">
-                      <VariablePicker value={ref} filter={esSelectOne}
-                                      onChange={(v) => onCambio(conPreguntas(variables, preguntas.map((p, j) => (j === i ? v ?? "" : p))))} />
-                    </div>
-                    <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" aria-label="Quitar la pregunta"
-                            onClick={() => onCambio(conPreguntas(variables, preguntas.filter((_, j) => j !== i)))}>
-                      <X aria-hidden="true" />
-                    </PulsoButton>
-                    {cruce && !mismaBase(variables, cruce, ref) && <span className="pulso-f6-dato-ayuda is-aviso">Está en otra base que el cruce.</span>}
-                    {i < preguntas.length - 1 && (
-                      <div className="pulso-f6-brecha-separador">
-                        <SeparadorEntreFilas posicion={i + 1} activo={separadores.has(i + 1)}
-                          onCambiar={(on) => onCambio(conSeparador(args, i + 1, on))} />
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div className="pulso-f6-dato-control">
-                <VariablePicker value={null} allowEmpty filter={esSelectOne} placeholder="Agregar pregunta"
+              <FilasDePreguntas ordenLamina={ordenLamina} etiqueta="Preguntas del gráfico" selector={{ filter: esSelectOne }} onChange={(refs) => onCambio(conPreguntas(variables, refs))}
+                filas={preguntas.map((ref) => {
+                  const r = parseVarRef(ref);
+                  return {
+                    ...filaDeVariable(ref, variables.find((x) => x.name === r.name && (!r.source || x.source === r.source)), false),
+                    aviso: cruce && !mismaBase(variables, cruce, ref) ? "Está en otra base que la variable de grupo." : undefined,
+                  };
+                })}
+                entre={(i) => (
+                  <SeparadorEntreFilas posicion={i + 1} activo={separadores.has(i + 1)} onCambiar={(on) => onCambio(conSeparador(args, i + 1, on))} />
+                )}>
+                <VariablePicker agrega value={null} filter={esSelectOne} placeholder="Agregar pregunta" excluir={new Set(preguntas)}
                                 onChange={(v) => v && onCambio(conPreguntas(variables, [...preguntas, v]))} />
-              </div>
+              </FilasDePreguntas>
               {separadores.size > 0 && preguntas.length > 1 && (
                 <span className="pulso-f6-dato-ayuda">Con separador, las filas salen en el orden de la lista.</span>
               )}
@@ -179,22 +169,14 @@ export function BrechaEntreGrupos({ args, onCambio }: Props) {
               {deLaRegla && baseCruce && (
                 <span className="pulso-f6-dato-ayuda">{`Todas las de escala de ${publicoEnFrase(baseCruce)}; la regla elige cuáles salen.`}</span>
               )}
-              {!preguntas.length && !deLaRegla && !sinPreguntas && <span className="pulso-f6-dato-ayuda"><Plus size={12} aria-hidden="true" /> Preguntas con la misma escala, de la base del cruce.</span>}
+              {!preguntas.length && !deLaRegla && !sinPreguntas && <span className="pulso-f6-dato-ayuda"><Plus size={12} aria-hidden="true" /> Preguntas con la misma escala, de la base de la variable de grupo.</span>}
             </div>
           )}
           {falta && <p className="pulso-f6-dato-ayuda is-aviso" role="status">{falta}</p>}
         </>
       )}
-      {escala.length > 0 && (
-        <fieldset className="pulso-f6-dato is-apilado pulso-f6-brecha-corte">
-          <legend className="pulso-f6-dato-rotulo">Respuestas que suman el indicador</legend>
-          {escala.map((o) => (
-            <div key={o.codigo} className="pulso-f6-brecha-opcion">
-              <PulsoSwitch size="sm" label={o.etiqueta} checked={corte.has(o.codigo)} onCheckedChange={(on) => onCambio(conCorte(args, o.codigo, on))} />
-            </div>
-          ))}
-        </fieldset>
-      )}
+      <RespuestasQueSuman rotulo="Respuestas que suman el indicador" escala={escala} marcadas={corte}
+        onAlternar={(codigo, on) => onCambio(conCorte(args, codigo, on))} />
 
     </div>
   );

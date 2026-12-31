@@ -63,7 +63,7 @@ test_that("emitir a campo sin decisión da 409; con la decisión registrada pasa
   err <- tryCatch(.hojas_ruta_exigir_decision_cobertura(sid), api_error = function(e) e)
   expect_identical(err$code, "E_COVERAGE_DECISION_REQUIRED")
   expect_identical(err$status, 409)
-  expect_match(err$message, "12,4 %")
+  expect_match(err$message, "12.4 %")
   # Anotar desde el router: la huella la pone el servidor aunque el cliente mande otra.
   pr <- mount_hojas_ruta_bitacora(plumber::pr())
   post <- Find(function(e) identical(e$verbs, "POST"), unlist(pr$endpoints, recursive = FALSE))
@@ -104,6 +104,6 @@ test_that("la muestra lleva el estado y el aviso W_COVERAGE_DECISION_MISSING, si
 
 test_that("la frase nombra hasta dos distritos y resume el rango con más", {
   d <- function(n, p) list(ubigeo = n, distrito = n, excluida = p)
-  expect_identical(.hojas_ruta_cobertura_frase(list(d("ATE", 0.124))), "ATE pierde el 12,4 % de su población")
-  expect_match(.hojas_ruta_cobertura_frase(list(d("A", 0.5), d("B", 0.6), d("C", 0.817))), "^3 distritos pierden entre el 50,0 % y el 81,7 %")
+  expect_identical(.hojas_ruta_cobertura_frase(list(d("ATE", 0.124))), "ATE pierde el 12.4 % de su población")
+  expect_match(.hojas_ruta_cobertura_frase(list(d("A", 0.5), d("B", 0.6), d("C", 0.817))), "^3 distritos pierden entre el 50.0 % y el 81.7 %")
 })

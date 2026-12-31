@@ -816,7 +816,7 @@ export function FacultadDecisionBloque({
             <div className="cmv2-chfp-decision-barra">
               <p className="cmv2-chfp-decision-hint">
                 Los criterios van en el orden en que se aplican. Cada uno admite todo hasta que lo restrinjas para
-                esta facultad; nada cambia el marco hasta recalcular.
+                esta facultad. Nada cambia el marco hasta recalcular.
               </p>
               {/* G39 · Plegar o desplegar todos. Gonzalo: «arriba debe haber un
                   botón para comprimir todos o descomprimir todos de forma

@@ -2,10 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { normalizarRegistroDeCampanas, type RegistroDeCampanas, type TipoDeCampana } from "../../../api/materialCampanas";
+import { normalizarRegistroDeCampanas, type RegistroDeCampanas } from "../../../api/materialCampanas";
 import { REGISTRO_CRUDO, REGISTRO_VACIO_CRUDO } from "../../../api/materialCampanas.fixture";
 import { accionesDeCampana } from "./accionesDeCampana";
-import { TiposDeCampana } from "./DialogoNuevaCampana";
+import { soloFaltaLaMuestra, TiposDeCampana } from "./DialogoNuevaCampana";
 import { hrefDeCampana } from "./direccionDeCampanas";
 import { ListaDeCampanas } from "./ListaDeCampanas";
 
@@ -49,26 +49,39 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).not.toContain('data-qa-geometry-group="material-campo/campanas"');
   });
 
-  it("una campaña: una tarjeta, miembro del grupo equal, que enlaza a su dirección canónica", () => {
+  it("una campaña: un renglón ampliado, miembro del grupo equal, que enlaza a su dirección canónica", () => {
     const html = lista(conCorreos(1));
     expect(html).toContain('data-qa-geometry-group="material-campo/campanas" data-qa-geometry-contract="equal"');
-    // La tarjeta y sus dos etapas (los envíos del correo).
-    expect(html.match(/data-qa-geometry-member/g)).toHaveLength(3);
+    expect(html.match(/data-qa-geometry-member/g)).toHaveLength(1);
+    expect(html).toContain("rec-prep is-ampliada");
     expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.c0&amp;seccion=preparacion&amp;pestana=contactos"');
     expect(html).toContain('data-audit-ready="material-campo/campanas"');
   });
 
-  it("varias: el mismo marco para cada una (C2), con tipo, origen, etapas, estado y avance", () => {
+  it("varias: las mismas columnas para cada una (C2), con su tipo y el lugar de sus piezas mientras se leen", () => {
     const html = lista(LLENO);
-    expect(html.match(/rec-tarjeta-campana is-/g)?.length).toBe(2);
     expect(html).toContain("Campo en aulas");
-    expect(html).toContain("120 de 175 titulares con enlace");
-    // El origen con su cifra (ADR 0155 §1): aulas entra de Cálculo de muestra; el correo, de sus contactos.
-    expect(html).toContain("<span>Cálculo de muestra</span></p>");
-    expect(html).toContain("<dt>unidades</dt><dd>2,468</dd>");
-    expect(html).toContain("<span>Lista de contactos</span><b>cargada</b>");
     expect(html).toContain('href="/material-campo?modo=aulas&amp;campana=aulas.principal&amp;seccion=preparacion&amp;pestana=fuente"');
-    expect(lista(conCorreos(12)).match(/data-qa-geometry-member/g)).toHaveLength(12 * 3); // la tarjeta y sus dos envíos
+    for (const pieza of ["Muestra", "Material", "Responsable", "Fecha", "Monitoreo"]) expect(html).toContain(`<span class="rec-prep-pieza-rotulo">${pieza}</span>`);
+    const doce = lista(conCorreos(12));
+    expect(doce.match(/data-qa-geometry-member/g)).toHaveLength(12);
+    expect(doce).not.toContain("is-ampliada");
+  });
+
+  it("los pendientes van primero y no afirman nada mientras se leen", () => {
+    const html = lista(LLENO);
+    expect(html.indexOf('data-qa-geometry-group="material-campo/pendientes"')).toBeLessThan(html.indexOf('data-qa-geometry-group="material-campo/campanas"'));
+    expect(html).toContain("Leyendo los pendientes");
+    expect(html).not.toContain("Sin pendientes");
+  });
+
+  it("el calendario del estudio va con una campaña de correo y reserva una fila por público mientras se lee", () => {
+    const html = lista(LLENO);
+    expect(html).toContain("Calendario del estudio");
+    expect(html).toContain('<span class="rec-plan-publico" title="Egresados">Egresados</span>');
+    const sinCorreo = lista({ ...LLENO, campaigns: LLENO.campaigns.filter((c) => c.tipo !== "correo") });
+    expect(sinCorreo).toContain("Campo en aulas");
+    expect(sinCorreo).not.toContain("Calendario del estudio");
   });
 
   it("agrupa por estudio: el título lleva la cuenta de campañas (ADR 0155 §1)", () => {
@@ -77,25 +90,6 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(html).toContain("<small>2 campañas</small>");
     // Sin la Ficha leída (aquí no corre el efecto) no se afirma un nombre: sólo la cuenta.
     expect(html).not.toContain("Sin nombre en la Ficha del estudio");
-  });
-
-  it("las etapas de aulas son las cinco del ADR 0161; sin cierres en el registro marcan lo que el estado prueba (M11)", () => {
-    const html = lista(LLENO);
-    const aulas = html.slice(html.indexOf('data-campana="aulas.principal"'), html.indexOf('data-campana="correo.egresados"'));
-    expect(aulas).toContain('aria-label="Secciones"');
-    for (const etapa of ["Preparación", "Revisión", "Salida a campo", "Seguimiento", "Cierre"]) expect(aulas).toContain(etapa);
-    // 2,468 unidades pero 120 de 175 titulares con enlace: Preparación no está. Las demás, sin dato.
-    expect(aulas).toMatch(/class="rec-etapa" data-cierre="abierta"[^>]*title="Preparación"/);
-    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(4);
-  });
-
-  it("en correo cada envío es una etapa; la exportada se cierra con check", () => {
-    const html = lista(LLENO);
-    const correo = html.slice(html.indexOf('data-campana="correo.egresados"'));
-    expect(correo).toContain('aria-label="Envíos"');
-    expect(correo).toContain('class="rec-etapa is-cerrada" data-cierre="cerrada" data-qa-geometry-member="true" title="Invitación, exportado 2 set"');
-    expect(correo).toContain('class="rec-etapa" data-cierre="abierta" data-qa-geometry-member="true" title="Recordatorio 1, pendiente"');
-    expect(correo.match(/lucide-check/g)).toHaveLength(1);
   });
 
   it('una archivada sale de la grilla y queda en "Archivadas", sin enlace', () => {
@@ -134,8 +128,8 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
 });
 
 describe('"Nueva campaña"', () => {
-  function tipos(registro: RegistroDeCampanas, elegido: TipoDeCampana | null = null) {
-    return renderToStaticMarkup(<MemoryRouter><TiposDeCampana registro={registro} elegido={elegido} ocupado={false} onElegir={noop} /></MemoryRouter>);
+  function tipos(registro: RegistroDeCampanas) {
+    return renderToStaticMarkup(<MemoryRouter><TiposDeCampana registro={registro} ocupado={false} onElegir={noop} /></MemoryRouter>);
   }
 
   it("muestra los cuatro tipos, sin supervisión; territorial deshabilitada con su motivo", () => {
@@ -149,20 +143,28 @@ describe('"Nueva campaña"', () => {
     expect(html.match(/disabled=""/g)).toHaveLength(1);
   });
 
-  it("el enlace a Hojas de ruta sólo acompaña la elección, no a otro tipo ya elegido", () => {
+  it("el enlace a Hojas de ruta sólo aparece si el estudio ofrece el territorial", () => {
     const sinEnvio: RegistroDeCampanas = {
       ...VACIO,
       tipos: VACIO.tipos.map((t) => (t.tipo === "territorial" ? { ...t, motivo: "Primero envía la muestra desde Hojas de ruta" } : t)),
     };
     const enlace = "Enviar la muestra desde Hojas de ruta";
     expect(tipos(sinEnvio)).toContain(enlace);
-    expect(tipos(sinEnvio, "telefonica")).not.toContain(enlace);
     // En un estudio que no ofrece el territorial (telefónico, correo), el enlace tampoco aparece.
     const sinTerritorial: RegistroDeCampanas = {
       ...sinEnvio,
       tipos: sinEnvio.tipos.map((t) => (t.tipo === "territorial" ? { ...t, del_estudio: false } : t)),
     };
     expect(tipos(sinTerritorial)).not.toContain(enlace);
+  });
+
+  it("con solo el territorial y sin muestra, el vacío no pide elegir un tipo", () => {
+    const soloTerritorial: RegistroDeCampanas = {
+      ...VACIO,
+      tipos: VACIO.tipos.map((t) => (t.tipo === "territorial" ? { ...t, motivo: "Primero envía la muestra desde Hojas de ruta" } : { ...t, del_estudio: false })),
+    };
+    expect(soloFaltaLaMuestra(soloTerritorial)).toBe(true);
+    expect(soloFaltaLaMuestra({ ...soloTerritorial, tipos: soloTerritorial.tipos.map((t) => ({ ...t, del_estudio: true })) })).toBe(false);
   });
 
   it("aulas se deshabilita si el proyecto ya tiene la suya", () => {

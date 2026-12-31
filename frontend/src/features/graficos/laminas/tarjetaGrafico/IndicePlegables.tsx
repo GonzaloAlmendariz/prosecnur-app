@@ -4,8 +4,9 @@
 // surface-2) en partes iguales a todo el ancho. Con el clic salta y enfoca la sección; con las flechas salta sin sacar
 // el foco del índice, para poder seguir recorriéndolo. Volver a pulsar la opción elegida vuelve a saltar.
 
-import { useState, type ButtonHTMLAttributes, type RefObject } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type RefObject } from "react";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
+import { duenoDelScroll } from "../../revelarFila";
 import { irASeccion } from "./irASeccion";
 import "../../subpestanas/radioSegmentado.css";
 
@@ -17,12 +18,15 @@ type Props = {
   entradas: readonly EntradaIndice[];
   etiqueta: string;
   onAbrir: (clave: string) => void;
+  /** Marca la sección que se está leyendo al desplazar el panel (panel del gráfico, con sus grupos siempre abiertos). */
+  seguir?: boolean;
 };
 
 type PropsOpcion = ButtonHTMLAttributes<HTMLButtonElement> & { [dato: `data-${string}`]: string };
 
-export function IndicePlegables({ tarjeta, entradas, etiqueta, onAbrir }: Props) {
+export function IndicePlegables({ tarjeta, entradas, etiqueta, onAbrir, seguir = false }: Props) {
   const [activa, setActiva] = useState(entradas[0]?.clave ?? "");
+  useSeccionALaVista(tarjeta, entradas, seguir, setActiva);
   const ir = (clave: string, enfocar: boolean) => {
     setActiva(clave);
     onAbrir(clave);
@@ -61,4 +65,40 @@ export function IndicePlegables({ tarjeta, entradas, etiqueta, onAbrir }: Props)
       </GlidingRadioGroup>
     </nav>
   );
+}
+
+/** Cuánto antes de llegar arriba cuenta ya una sección como la que se lee. */
+const ANTICIPO = 48;
+
+/** La última sección cuyo comienzo pasó bajo el índice; al final del recorrido, la última. Las ocultas no cuentan. */
+export function seccionALaVista(secciones: readonly { clave: string; top: number; visible: boolean }[], limite: number, alFinal: boolean): string | null {
+  const visibles = secciones.filter((s) => s.visible);
+  if (!visibles.length) return null;
+  if (alFinal) return visibles[visibles.length - 1].clave;
+  return [...visibles].reverse().find((s) => s.top <= limite)?.clave ?? visibles[0].clave;
+}
+
+function useSeccionALaVista(tarjeta: RefObject<HTMLElement>, entradas: readonly EntradaIndice[], activo: boolean, marcar: (clave: string) => void) {
+  useEffect(() => {
+    const raiz = tarjeta.current;
+    if (!activo || !raiz) return undefined;
+    let cuadro = 0;
+    const medir = () => {
+      cuadro = 0;
+      const dueno = duenoDelScroll(raiz);
+      if (!dueno) return;
+      const indice = raiz.querySelector<HTMLElement>("[data-indice-tarjeta]")?.offsetHeight ?? 0;
+      const clave = seccionALaVista(entradas.map((e) => {
+        const caja = raiz.querySelector<HTMLElement>(`[data-seccion-tarjeta="${e.clave}"]`)?.getBoundingClientRect();
+        return { clave: e.clave, top: caja?.top ?? 0, visible: !!caja && caja.height > 0 };
+      }), dueno.getBoundingClientRect().top + indice + ANTICIPO, dueno.scrollTop > 0 && dueno.scrollTop + dueno.clientHeight >= dueno.scrollHeight - 2);
+      if (clave) marcar(clave);
+    };
+    const alDesplazar = () => { cuadro ||= requestAnimationFrame(medir); };
+    document.addEventListener("scroll", alDesplazar, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("scroll", alDesplazar, { capture: true });
+      cancelAnimationFrame(cuadro);
+    };
+  }, [tarjeta, entradas, activo, marcar]);
 }

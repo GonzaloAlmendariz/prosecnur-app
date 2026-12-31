@@ -503,7 +503,7 @@ describe("Frecuencias: se vuelve a pedir cuando cambia lo que cambia el archivo"
     await pulsar("Formulario");
     expect(hoja()?.hasAttribute("data-releyendo")).toBe(true);
     const s = await store();
-    await act(async () => { s.getState().setErrorGuardado("Sin conexión con el backend."); });
+    await act(async () => { s.getState().setErrorGuardado("Sin conexión con el motor."); });
     expect(texto().match(/No se pudieron guardar los ajustes\. La vista previa muestra los anteriores\./g)).toHaveLength(1);
     expect(hoja()?.hasAttribute("data-releyendo")).toBe(false);
     expect(boton("Generar Excel")?.disabled).toBe(true);
@@ -668,7 +668,7 @@ describe("Frecuencias: lo que cada control escribe y lo que se envía", () => {
     expect(document.getElementById(grupoDeOrden?.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Orden de las respuestas");
     expect(Array.from(ajustes?.querySelectorAll('[role="radio"]') ?? []).map((r) => r.textContent)).toEqual(["Mayor a menor", "Formulario", "Menor a mayor"]);
     // Por defecto rige la regla de Gráficos y la nota la dice; no hay nada que devolver.
-    expect(ajustes?.textContent).toContain("Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario; Otros y No sabe, al final.");
+    expect(ajustes?.textContent).toContain("Recomendado. Las escalas y las preguntas de Sí o No quedan en el orden del formulario. Otros y No sabe, al final.");
     expect(ajustes?.textContent).not.toContain("Usar el recomendado");
     await pulsar("Menor a mayor");
     expect((await config()).frecuencias.orden).toBe("asc");

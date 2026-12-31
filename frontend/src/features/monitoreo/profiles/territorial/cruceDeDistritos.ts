@@ -1,3 +1,5 @@
+import { paraBuscar } from "../../../../lib/busqueda";
+
 /**
  * El veredicto del cruce de distritos entre Hojas de Ruta y Kobo.
  *
@@ -39,4 +41,26 @@ export function cruceDeDistritos(alineados: number, total: number, fmt: (n: numb
     pista: cuadran ? "Hojas de ruta y la plataforma coinciden" : "Revisar cobertura territorial",
     tono: cuadran ? "ready" : "warning",
   };
+}
+
+export type DistritoDelEstudio = { kobo_code: string; kobo_label: string; ubigeo: string; distrito: string };
+
+/**
+ * Los distritos que se cruzan con la plataforma: los que el estudio declara o, sin declarar, los de su muestra. Sin
+ * ninguno de los dos no hay distritos, y el veredicto lo dice.
+ */
+export function distritosDelEstudio(
+  declarados: readonly DistritoDelEstudio[],
+  delAvance: readonly { ubigeo?: string | null; distrito?: string | null }[] | null | undefined,
+): DistritoDelEstudio[] {
+  if (declarados.length) return [...declarados];
+  return (delAvance ?? []).flatMap(({ ubigeo, distrito }) =>
+    distrito ? [{ kobo_code: ubigeo || distrito, kobo_label: distrito, ubigeo: ubigeo ?? "", distrito }] : []);
+}
+
+/** Por código o ubigeo y, si el formulario usa otro código, por su nombre sin tildes ni mayúsculas. */
+export function esElMismoDistrito(fila: DistritoDelEstudio, opcion: { name: string; label?: string | null }): boolean {
+  if (opcion.name === fila.kobo_code || (fila.ubigeo !== "" && opcion.name === fila.ubigeo)) return true;
+  const rotulo = paraBuscar(opcion.label ?? "").trim();
+  return rotulo !== "" && (rotulo === paraBuscar(fila.kobo_label).trim() || rotulo === paraBuscar(fila.distrito).trim());
 }

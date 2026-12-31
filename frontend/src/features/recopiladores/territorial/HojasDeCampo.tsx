@@ -29,6 +29,7 @@ import {
   type PiezaDePapel,
   type UnidadesTerritoriales,
 } from "../../../api/materialTerritorial";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
@@ -52,7 +53,7 @@ const CRITERIO_MAX = 40;
 const CARAS = [[1, "Una cara"], [2, "Doble cara"]] as const;
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 /** Los códigos del estudio: se leen al entrar y se guardan con la revisión leída. */
@@ -295,7 +296,7 @@ export function HojasDelPaquete({ campaignId, unidades }: ConCampana) {
       data-qa-geometry-member
       aria-label="Hojas de campo"
       title={<><ListOrdered size={16} aria-hidden /> Hojas de ruteo y de consolidados</>}
-      hint="Una de cada por UMP, con su encuestador y los códigos del estudio. Los reemplazos se imprimen cuando se activan; inclúyelos si quieres llevarlos de reserva."
+      hint="Una de cada por UMP, con su encuestador y los códigos del estudio. Los reemplazos se imprimen cuando se activan. Inclúyelos si quieres llevarlos de reserva."
     >
       <PulsoSwitch size="sm" label={`Incluir los reemplazos (${reemplazos.toLocaleString("es-PE")} UMP más)`} checked={conReemplazos} disabled={generando} onCheckedChange={setConReemplazos} />
       <div className="rec-terr-fila">

@@ -5,7 +5,7 @@ Estado: Vigente
 Fecha: 2026-07-30
 Autoridad: Línea base comparativa; la medición viva la produce el gate de deuda
 
-Medición de referencia contra la que compara el skill `/auditoria-deuda` (agente `auditor-deuda`, comandos canónicos en `.claude/agents/auditor-deuda.md`). Al re-medir, actualizar la columna "Hoy" y mover la anterior al histórico.
+Medición de referencia para comparar la deuda de hoy, que se mide con `node scripts/debt-audit.mjs --json`. Al re-medir, actualizar la columna "Hoy" y mover la anterior al histórico.
 
 ## Baseline — 2026-07-10 · Anterior — 2026-07-24 · Hoy — 2026-07-30
 

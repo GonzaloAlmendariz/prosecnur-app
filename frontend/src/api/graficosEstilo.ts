@@ -235,7 +235,7 @@ export function normalizeLogoSubido(raw: unknown): LogoSubido {
     return Number.isFinite(n) ? n : 0;
   };
   const fileId = texto(r.file_id);
-  if (!fileId) throw new Error("El backend no devolvió el identificador del logo.");
+  if (!fileId) throw new Error("El motor no devolvió el identificador del logo.");
   return {
     fileId,
     nombre: texto(r.nombre),

@@ -107,7 +107,7 @@ mount_calc_muestra_general <- function(pr) {
       corrida <- estado$corridas[[calc_str(componente_id, "")]]
       if (is.null(corrida)) {
         stop_api(404, "E_CALC_MUESTRA_GENERAL_SIN_CORRIDA",
-                 "Este componente todavía no tiene un sorteo.")
+                 "Este componente todavía no tiene una selección aleatoria.")
       }
       c(list(ok = TRUE), corrida)
     })) |>
@@ -128,7 +128,7 @@ mount_calc_muestra_general <- function(pr) {
       corrida <- estado$corridas[[componente_id]]
       if (is.null(corrida)) {
         stop_api(404, "E_CALC_MUESTRA_GENERAL_SIN_CORRIDA",
-                 "Este componente todavía no tiene un sorteo que exportar.")
+                 "Este componente todavía no tiene una selección aleatoria que exportar.")
       }
       estudio <- s$calc_muestra_estudio %||% calc_muestra_normalize_estudio(list())
       comp <- estudio$componentes[[.cm_general_buscar_componente(estudio, componente_id)]]

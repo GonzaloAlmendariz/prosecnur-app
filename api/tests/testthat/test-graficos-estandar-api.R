@@ -43,7 +43,7 @@ test_that("cada lámina del registro nombra su tipo del estándar, y las de estr
   por_nombre <- setNames(reg$slides, vapply(reg$slides, `[[`, "", "name"))
   ids_std <- vapply(.ea_json()$ppt$tipos_lamina, `[[`, "", "id")
   con <- names(por_nombre)[names(por_nombre) %in% ids_std]
-  expect_length(con, 22L)
+  expect_length(con, 23L)
   for (nm in con) {
     e <- por_nombre[[nm]]$estandar
     expect_identical(e$id, nm)

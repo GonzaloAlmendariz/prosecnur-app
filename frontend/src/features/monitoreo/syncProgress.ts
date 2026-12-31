@@ -22,7 +22,7 @@ export type SourceSyncJobState = {
 const SOURCE_SYNC_STAGES = {
   prepare: { percent: 2, phase: "Preparando", message: "Guardando configuración y preparando actualización..." },
   config: { percent: 6, phase: "Configuración", message: "Guardando la configuración local..." },
-  start: { percent: 10, phase: "Iniciando", message: "Creando el job de actualización..." },
+  start: { percent: 10, phase: "Iniciando", message: "Creando el trabajo de actualización..." },
   queued: { percent: 12, phase: "En cola", message: "Esperando al motor local de actualización..." },
   occurrences: { percent: 94, phase: "Ocurrencias", message: "Sincronizando reportes de trabajo de campo..." },
   finalize: { percent: 99, phase: "Finalizando", message: "Cargando el tablero actualizado..." },

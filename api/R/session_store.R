@@ -155,7 +155,7 @@ session_set_many <- function(sid, named_values) {
     stop("session_set_many() requiere una lista nombrada.", call. = FALSE)
   }
   if (anyNA(keys) || any(!nzchar(trimws(keys)))) {
-    stop("session_set_many() no acepta nombres vacios.", call. = FALSE)
+    stop("session_set_many() no acepta nombres vacíos.", call. = FALSE)
   }
   if (anyDuplicated(keys)) {
     stop("session_set_many() no acepta nombres duplicados.", call. = FALSE)
@@ -230,7 +230,7 @@ session_header <- function(req) {
 #   Plan de retiro del espejo (auditoría 2026-07, unidad 5.8): bloqueado por
 #   routers no migrados; candidato a retiro cuando el censo de consumidores
 #   (`grep -rl '\$rp_data\b\|\$rp_inst\b' api/R/`) baje a cero — revisar en la
-#   auditoría mensual de deuda (/auditoria-deuda). Censo al 2026-07-23:
+#   auditoría de deuda (scripts/debt-audit.mjs). Censo al 2026-07-23:
 #   ~30 archivos, concentrados en routers (analitica, carga, dashboard,
 #   diseno_estudio, estudio, graficos, hojas_ruta, plan_trabajo, sistema),
 #   dashboard_* (source, pane, resumen, secciones, dimensiones, relacion,
@@ -1448,6 +1448,7 @@ codif_set <- function(sid, key, value, source = NULL, marcar = TRUE) {
   src <- if (is.null(source)) codif_source_active(sid) else source
   if (is.null(s$codif_por_base)) s$codif_por_base <- list()
   if (is.null(s$codif_por_base[[src]])) s$codif_por_base[[src]] <- list()
+  s$codif_por_base[[src]] <- .codif_conservar_aplicados(s$codif_por_base[[src]], key, value)
   s$codif_por_base[[src]][[key]] <- value
   # "inst" y "data" son caches del XLSForm parseado y del dataframe adaptado
   # — se rederivan al abrir un .pulso desde el file_id, así que no son

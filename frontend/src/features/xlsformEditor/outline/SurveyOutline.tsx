@@ -35,6 +35,7 @@ import { AddElementMenu } from "../shell/AddElementMenu";
 import { countFieldsInOutline } from "../shell/editorMetrics";
 import { estadoLista } from "../parsing/diagnostics";
 import type { DestinoInsercion } from "../state/accionesConstructor";
+import type { Lectura } from "../state/lecturaEnunciado";
 import type { RowMovePlan } from "./outlineUtils";
 import { BarraEstructura } from "./BarraEstructura";
 import { BotonInsertar } from "./BotonInsertar";
@@ -88,9 +89,12 @@ export type SurveyOutlineProps = {
   /** Aplica un arrastre concreto al workbook. */
   onApplyMove: (plan: RowMovePlan) => void;
   /** Avisos por fila, armados por la página desde los diagnósticos (contrato con la ficha: no cambiar la forma). */
-  avisosPorFila?: ReadonlyMap<number, { nivel: "error" | "warn"; titulo: string }[]>;
+  avisosPorFila?: ReadonlyMap<number, AvisoFila[]>;
   /** Inserta una pieza en el lugar del «+». */
   onInsertar?: (destino: { despuesDeFila: number | null; seccionFila: number | null }, baseType: string) => void;
+  /** Agrega la pregunta que se leyó de un enunciado escrito en ese mismo menú. */
+  onEnunciado?: (destino: DestinoInsercion, lectura: Lectura) => void;
+  onPegar?: (destino: DestinoInsercion, texto: string) => void;
   /** Mueve una fila cualquiera un lugar (Alt+↑ / Alt+↓). Sin esto, el teclado mueve solo la fila elegida. */
   onMoverFila?: (rowIndex: number, direccion: "up" | "down") => void;
   /** Mover el cierre de la sección elegida («Incluir la siguiente» / «Sacar la última»). */
@@ -128,6 +132,8 @@ export function SurveyOutline({
   onApplyMove,
   avisosPorFila,
   onInsertar,
+  onEnunciado,
+  onPegar,
   onMoverFila,
   limiteSeccion,
   formularioId = null,
@@ -170,7 +176,7 @@ export function SurveyOutline({
         oblig: marcasNodo(nodo, null, reglas?.requiredRaw(nodo.rowIndex)).oblig !== null,
         regla: nodo.constraint.trim() !== "",
         sinLista: lista === "sin-lista" || lista === "sin-catalogo",
-        aviso: !!avisosPorFila?.get(nodo.rowIndex)?.length,
+        aviso: !!avisosPorFila?.get(nodo.rowIndex)?.some((a) => a.nivel !== "pendiente"),
       };
       cache.set(nodo.rowIndex, h);
       return h;
@@ -717,6 +723,8 @@ export function SurveyOutline({
           anchorElement={insertando.ancla}
           destino={textoDestino(structure, insertando.destino, (n) => tituloPlano(tituloDe(n)))}
           onClose={() => setInsertando(null)}
+          onEnunciado={onEnunciado ? (lectura) => onEnunciado(insertando.destino, lectura) : undefined}
+          onPegar={onPegar ? (texto) => onPegar(insertando.destino, texto) : undefined}
         />
       ) : null}
     </div>

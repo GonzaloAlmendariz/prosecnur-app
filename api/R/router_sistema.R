@@ -346,7 +346,7 @@ mount_sistema <- function(pr) {
       meta <- .demo_meta(demo_name)
       if (is.null(meta)) {
         stop_api(404, "E_DEMO_UNKNOWN",
-                 sprintf("Demo desconocido: '%s'. Revisa /api/system/demos.", demo_name))
+                 sprintf("El proyecto de ejemplo \"%s\" no existe.", demo_name))
       }
       if (!isTRUE(meta$available)) {
         faltan <- if (is.list(meta$bases_resolved)) {
@@ -646,7 +646,8 @@ mount_sistema <- function(pr) {
         # usuario ejecuta Preparar o construye una base integrada; recalcularla
         # aqui invocaba .load_rp_sources() y ensuciaba el proyecto solo por
         # abrir una pantalla.
-        analitica_multibase_available = isTRUE(s$analitica_multibase_available),
+        # Al reabrir el proyecto lo preparado no se conserva: la base integrada lo declara.
+        analitica_multibase_available = isTRUE(s$analitica_multibase_available) || .analitica_multibase_declarada(s),
         analitica_multibase_ok = isTRUE(s$analitica_multibase_ok),
         analitica_panel_ok = isTRUE(s$analitica_panel_ok),
         # D6: la base que lee Analítica ("panel" o "" para las mediciones).

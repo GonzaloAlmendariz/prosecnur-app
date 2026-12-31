@@ -1,0 +1,92 @@
+/* La ficha de una persona de la lista: secciones cortas separadas por espacio y una línea fina. */
+
+.rec-ficha {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--pulso-type-body-size);
+}
+
+.rec-ficha-seccion {
+  align-items: flex-start;
+  border-top: 1px solid var(--pulso-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-4) 0;
+}
+
+.rec-ficha-seccion:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.rec-ficha-seccion h3 {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  margin: 0;
+}
+
+.rec-ficha-seccion p {
+  line-height: 1.45;
+  margin: 0;
+}
+
+.rec-ficha-enlace,
+.rec-ficha-marca {
+  align-items: center;
+  display: flex;
+  gap: var(--pulso-space-2);
+  justify-content: space-between;
+  width: 100%;
+}
+
+.rec-ficha-enlace code {
+  background: var(--pulso-surface-2);
+  border-radius: var(--pulso-radius-chip);
+  font-size: var(--pulso-type-caption-size);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 6px 8px;
+  user-select: all;
+}
+
+.rec-ficha-enlace .pulso-button,
+.rec-ficha-marca .pulso-button {
+  flex: none;
+}
+
+.rec-ficha-envios {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.rec-ficha-envios > li {
+  align-items: baseline;
+  display: grid;
+  gap: var(--pulso-space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  padding: 6px 0;
+}
+
+.rec-ficha-envios > li + li {
+  border-top: 1px solid var(--pulso-surface-3);
+}
+
+.rec-ficha-envios b {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-ficha-envios small {
+  color: var(--pulso-text-soft);
+  display: block;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-ficha-envios > li[data-tono="aviso"] > span:last-child {
+  color: var(--pulso-warn-fg);
+}

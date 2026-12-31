@@ -220,13 +220,6 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
-.mon-anu-confirmar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pulso-space-2);
-}
-
 .mon-anu-boton {
   display: inline-flex;
   align-items: center;

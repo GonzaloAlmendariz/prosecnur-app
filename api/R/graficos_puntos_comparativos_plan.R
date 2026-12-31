@@ -9,7 +9,7 @@
   if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(trimws(x))) {
     .plan_spec_abort(
       "p_puntos_comparativos(): `", argumento,
-      "` debe ser character(1) no vacio."
+      "` debe ser character(1) no vacío."
     )
   }
   trimws(x)
@@ -40,6 +40,8 @@
 #' @param corte Uno o mas codigos objetivo de la escala de `var`.
 #' @param orden_grupos Permutacion exacta opcional de los grupos observados.
 #' @param excluir_opciones Codigos o etiquetas que salen del denominador.
+#' @param excluir_grupos Grupos de `cruces` (rótulos o códigos) que no entran en el gráfico ni en su base.
+#' @param dibujo `barras` (de fábrica) o `puntos`.
 #' @export
 p_puntos_comparativos <- function(
     var,
@@ -50,7 +52,9 @@ p_puntos_comparativos <- function(
     base = list(),
     filtros = list(),
     orden_grupos = NULL,
-    excluir_opciones = NULL
+    excluir_opciones = NULL,
+    excluir_grupos = NULL,
+    dibujo = NULL
 ) {
   var <- .puntos_comparativos_ref(var, "var")
   cruces <- .puntos_comparativos_ref(cruces, "cruces")
@@ -58,6 +62,7 @@ p_puntos_comparativos <- function(
   corte <- .puntos_comparativos_codigos(corte, "corte")
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
+  overrides <- .ppt_slot_override(overrides, "dibujo", dibujo, "opcion", opciones = c("barras", "puntos"))
 
   orden <- if (is.null(orden_grupos)) {
     NULL
@@ -82,6 +87,7 @@ p_puntos_comparativos <- function(
     orden_grupos = orden,
     excluir_opciones = exclusiones
   )
+  el$excluir_grupos <- .ppt_norm_chr_vec_arg(excluir_grupos, "excluir_grupos")
   class(el) <- c("ppt_element", "list")
   el
 }
@@ -170,6 +176,15 @@ p_puntos_comparativos <- function(
     )
   }
   ctx <- .puntos_comparativos_contextos(el, data_sources, instrument_sources)
+  base_preset <- if (length(preset_args)) {
+    preset_args
+  } else {
+    .puntos_comparativos_preset()
+  }
+  args_usuario <- utils::modifyList(
+    as.list(base_preset %||% list()),
+    as.list(el$overrides %||% list())
+  )
   datos <- .puntos_comparativos_calcular(
     data = ctx$data,
     instrumento = ctx$instrumento,
@@ -178,7 +193,8 @@ p_puntos_comparativos <- function(
     corte = el$corte,
     filtros = el$filtros %||% list(),
     orden_grupos = el$orden_grupos %||% NULL,
-    excluir_opciones = el$excluir_opciones %||% NULL
+    excluir_opciones = el$excluir_opciones %||% NULL,
+    decimales = args_usuario$valores_decimales %||% 0L
   )
 
   pregunta <- attr(datos, "puntos_comparativos_pregunta", exact = TRUE)
@@ -194,15 +210,6 @@ p_puntos_comparativos <- function(
     "Porcentajes no ponderados. n = casos válidos después de filtros y exclusiones."
   }
 
-  base_preset <- if (length(preset_args)) {
-    preset_args
-  } else {
-    .puntos_comparativos_preset()
-  }
-  args_usuario <- utils::modifyList(
-    as.list(base_preset %||% list()),
-    as.list(el$overrides %||% list())
-  )
   nota_usuario <- as.character(args_usuario$nota_pie %||% character(0))
   nota_usuario <- trimws(nota_usuario[!is.na(nota_usuario)])
   nota_usuario <- nota_usuario[nzchar(nota_usuario)]

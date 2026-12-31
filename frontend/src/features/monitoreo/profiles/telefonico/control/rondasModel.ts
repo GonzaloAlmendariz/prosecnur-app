@@ -68,7 +68,7 @@ function conConteo(cantidad: number, uno: string, varios: string) {
  * motivos van siempre, también en cero: así se ve que se buscaron. Una ronda
  * guardada antes de la selección dirigida no buscó sospechosos y no lo dice.
  */
-export function lineaDeMotivos(conteo: ConteoPorMotivo, seleccion: FilaDeRonda["seleccion"] = "dirigida") {
+export function lineaDeMotivos(conteo: ConteoPorMotivo, seleccion: FilaDeRonda["seleccion"] = "dirigida", marcadosConSospecha = 0) {
   const azar = `${formatoConteo(conteo.aleatorio)} al azar`;
   if (seleccion !== "dirigida") {
     return conteo.marcado ? `${azar} y ${conConteo(conteo.marcado, "agregado", "agregados")} por el analista` : azar;
@@ -77,11 +77,22 @@ export function lineaDeMotivos(conteo: ConteoPorMotivo, seleccion: FilaDeRonda["
   const detalle = [
     conConteo(conteo.corta, "corta", "cortas"),
     `${formatoConteo(conteo.efectiva_sin_envio)} sin envío`,
-    conConteo(conteo.marcado, "marcado", "marcados"),
+    // Con marcados contados como cortos o sin envío, "0 marcados" a secas contradice al paso 2.
+    `${conConteo(conteo.marcado, "marcado", "marcados")}${marcadosConSospecha ? " sin otro motivo" : ""}`,
     // Un sospechoso que perdió su motivo se nombra aparte, sólo si lo hay.
     ...(conteo.sospecha ? [`${formatoConteo(conteo.sospecha)} sin motivo registrado`] : []),
   ].join(", ");
   return `${sospecha ? formatoConteo(sospecha) : "Ninguno"} por sospecha (${detalle}) y ${azar}`;
+}
+
+/** Los marcados que ya se cuentan entre los sospechosos; vacío si no hay ninguno. */
+export function notaDeMarcadosConSospecha(conSospecha: number, marcados: number): string {
+  if (conSospecha <= 0) return "";
+  const cola = "entre los sospechosos y se cuenta una sola vez.";
+  if (marcados === 1) return `El caso marcado ya está ${cola}`;
+  if (conSospecha === 1) return `1 de los ${formatoConteo(marcados)} marcados ya está ${cola}`;
+  const sujeto = conSospecha === marcados ? `Los ${formatoConteo(marcados)} marcados` : `${formatoConteo(conSospecha)} de los ${formatoConteo(marcados)} marcados`;
+  return `${sujeto} ya están entre los sospechosos y se cuentan una sola vez.`;
 }
 
 export type CasoDeLaBase = {

@@ -81,7 +81,7 @@
   ev <- scope$evaluacion
   resumen <- ev$resumen
   if (is.null(resumen) || !nrow(resumen)) {
-    return('<p class="empty">Sin auditoría corrida todavía.</p>')
+    return('<p class="empty">Sin auditoría ejecutada todavía.</p>')
   }
   id_col <- if ("id_regla" %in% names(resumen)) "id_regla" else "ID"
   name_col <- if ("nombre_regla" %in% names(resumen)) "nombre_regla" else "Nombre de regla"

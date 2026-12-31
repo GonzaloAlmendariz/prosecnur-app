@@ -1,7 +1,7 @@
 # M1 con piso (Gonzalo, 2026-10-22): «mientras menos (cont) haya mejor» y, antes, «seis barras caben en una lámina».
 # Con `grosor_piso_cm` (N1) se quitó la tolerancia 1,15 de la partición y bloques de 6 barras de un solo público se
-# partían en «(cont.)». Ahora, con piso, se comprime el AIRE entre premisas (gap >= 0,12 in) y no la barra: 6 barras de
-# un solo público caben en una lámina si, con el grosor del piso y ese gap mínimo, entran en la franja; si no, se parte.
+# partían en «(cont.)». Se comprime el AIRE entre premisas y no la barra: 6 barras de un solo público caben en una lámina si,
+# con el grosor mínimo y el aire mínimo, entran en la franja; si no, se parte (lamina_escala_reparto.R, ADR 0164).
 # Contexto propio: sin piso global (lo da cada espec); no depende de lo que deje otro archivo del shard.
 withr::local_options(list(prosecnur.grosor_piso_cm = NULL))
 .m1_niv <- c(t1 = "Totalmente en desacuerdo", t2 = "En desacuerdo", t3 = "De acuerdo", t4 = "Totalmente de acuerdo")
@@ -31,8 +31,9 @@ PISO <- 1.12
 test_that("M1 con piso: cinco enunciados de 3 líneas de un solo público caben en UNA lámina, sin bajar el grosor del piso", {
   e <- .m1_espec(5, "media", PISO)
   pr <- .lam_escala_premisas(e); wp <- .lam_escala_ancho_prem(pr)
-  expect_true(all(abs(vapply(pr, .lam_premisa_alto, 0, wp = wp) - 0.75) < 0.01))      # 3 líneas por enunciado
-  expect_gt(.lam_escala_alto(pr), .lam_escala_alto_util())                           # con el gap de hoy (0,26 in) no cabía
+  tres <- 0.1 + 3 * .std_pt("enunciado") * 1.2 / 72
+  expect_true(all(abs(vapply(pr, .lam_premisa_alto, 0, wp = wp) - tres) < 0.01))      # 3 líneas por enunciado
+  expect_lt(.lam_escala_plan(list(.lam_escala_bloque(e, pr)))$reparto$s, 1)           # con el aire preferido no cabía
   o <- .m1_lam(e)
   expect_identical(o$partes, 1L)
   seg <- .m1_formas(o$doc); seg <- seg[seg$nombre == "segmento", ]
@@ -60,7 +61,7 @@ test_that("M1 con piso: la leyenda no pisa la última barra, las premisas no se 
 test_that("M1 con piso: seis barras de enunciados mixtos (sin cifras chicas) caben en una lámina; con cifras chicas y 3 líneas no", {
   expect_identical(.m1_lam(.m1_espec(6, c("media", "corta", "corta"), PISO, chica = FALSE))$partes, 1L)
   e6 <- .m1_espec(6, "media", PISO); p6 <- .lam_escala_premisas(e6)
-  withr::with_options(list(prosecnur.grosor_piso_cm = PISO), expect_gt(.lam_escala_partes_con(p6, e6, 0), 1L))   # 6 x 0,75 in no caben ni con el aire mínimo
+  expect_gt(length(.lam_escala_planear_laminas(list(.lam_escala_bloque(e6, p6)))), 1L)   # seis enunciados de 3 líneas no caben ni con el aire mínimo
   expect_identical(.m1_lam(e6)$partes, 1L)   # el ensanche justo de esa lámina los hace caber (lamina_escala_ensanche_justo.R)
 })
 
@@ -69,33 +70,15 @@ test_that("M1: más de 6 barras, o enunciados que no caben ni comprimidos, se pa
   expect_gt(.m1_lam(.m1_espec(5, "larga", PISO))$partes, 1L)
 })
 
-test_that("M1: evitar_cont = FALSE devuelve el comportamiento de N1 (se parte); sin piso nada cambia", {
+test_that("M1: evitar_cont = FALSE no comprime el aire y la lámina se parte", {
   e <- .m1_espec(5, "media", PISO)
   expect_identical(.m1_lam(e)$partes, 1L)
   op <- options(prosecnur.evitar_cont = FALSE); on.exit(options(op))
   expect_identical(.m1_lam(e)$partes, 2L)
-  options(op)
-  expect_null(getOption("prosecnur.grosor_piso_cm"))
-  pr <- .lam_escala_premisas(.m1_espec(7, "corta"))
-  fn <- function(p) .lam_escala_aire_minimo(p)$alto
-  expect_identical(.lam_escala_partir(pr, aire_min_fn = fn), .lam_escala_partir(pr))   # sin piso el aire mínimo no actúa
-  pr6 <- .lam_escala_premisas(.m1_espec(6, "corta"))
-  expect_length(.lam_escala_partir(pr6, alto_fn = function(p) 1.10 * .lam_escala_alto_util(), aire_min_fn = fn), 1L)   # y la tolerancia 1,15 sigue
 })
 
 test_that("M1: evitar_cont se declara en el informe (presets$base$args$evitar_cont)", {
   op <- .evitar_cont_fijar(list(base = list(args = list(evitar_cont = FALSE)))); on.exit(options(op))
   expect_false(isTRUE(getOption("prosecnur.evitar_cont")))
   expect_identical(.evitar_cont_fijar(list(base = list(args = list()))), list())
-})
-
-test_that("M1: el aire mínimo pide la separación de la cifra chica solo antes de la premisa que la tiene", {
-  g <- 1.12 / 2.54
-  m <- .lam_aire_minimo(rep(0.533, 3), rep(1, 3), g, chica = c(FALSE, FALSE, TRUE))
-  expect_equal(m$gaps, c(0.08, g + 0.28 + 0.075 - 0.533), tolerance = 1e-9)
-  expect_equal(.lam_aire_minimo(rep(0.533, 3), rep(1, 3), g, chica = FALSE)$gaps, c(0.08, 0.08))
-  # enunciados de 3 líneas (0,75 in): el paso de la cifra chica ya lo da el texto y basta el gap mínimo
-  expect_equal(.lam_aire_minimo(rep(0.75, 4), rep(1, 4), g, chica = TRUE)$gaps, rep(0.08, 3))
-  # la barra no es parte del aire: el alto crece con el piso, no se comprime por debajo de él
-  expect_gte(m$fila, g + 0.08)
 })

@@ -159,6 +159,6 @@ export async function apiMonitoreoSegmentosExcel(publicos: readonly string[] = [
   );
   const o = r && typeof r === "object" && !Array.isArray(r) ? (r as Record<string, unknown>) : {};
   const file_id = texto(o.file_id);
-  if (!file_id) throw new Error("El backend no devolvió el Excel del avance por segmento.");
+  if (!file_id) throw new Error("El motor no devolvió el Excel del avance por segmento.");
   return { ...camposDeEntregable(o), file_id, filename: texto(o.filename) };
 }

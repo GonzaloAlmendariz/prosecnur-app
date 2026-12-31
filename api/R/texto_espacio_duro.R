@@ -16,5 +16,7 @@
   s <- gsub("([0-9])[   ]+%", paste0("\\1", nb, "%"), s, perl = TRUE)
   # «N° 5», «N.° 12», «Nº 3»: el número que sigue; y al final del texto (el prefijo del rótulo del Word va antes del SEQ).
   s <- gsub("(\\bN\\.?[°º])[ ]+(?=[0-9]|$)", paste0("\\1", nb), s, perl = TRUE)
+  # «(1 de 3)» de una lámina partida no se corta entre líneas (evaluación v6 de DCI, p52 a p54).
+  s <- gsub("\\(([0-9]+)[ ]+de[ ]+([0-9]+)\\)", paste0("(\\1", nb, "de", nb, "\\2)"), s, perl = TRUE)
   s
 }

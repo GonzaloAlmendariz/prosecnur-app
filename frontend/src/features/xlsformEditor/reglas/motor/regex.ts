@@ -316,11 +316,16 @@ function ejemplo(sec: Nodo[]): string[] | null {
   return out;
 }
 
+/** El patrón que escribe el bloque "tiene como máximo N decimales". */
+const DECIMALES = /^\^-\?\[0-9\]\+\(\\\.\[0-9\]\{1,(\d+)\}\)\?\$$/;
+
 /** Lo que acepta el patrón, como frase nominal. null si no se deja leer. */
 export function leerPatron(patron: string): Frase | null {
   const p = patron.trim();
   if (p.includes("@") && /\\\.|\[\^@/.test(p)) return [t("un correo electrónico")];
   if (/https?/i.test(p)) return [t("un enlace web")];
+  const decimales = DECIMALES.exec(p);
+  if (decimales) return [t("un número con máximo"), v(decimales[1]!), t(decimales[1] === "1" ? "decimal" : "decimales")];
   let alts: Nodo[][];
   try {
     alts = new Lector(p).leer();

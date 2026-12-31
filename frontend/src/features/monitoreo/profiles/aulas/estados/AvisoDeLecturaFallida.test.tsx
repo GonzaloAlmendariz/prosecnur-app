@@ -18,7 +18,7 @@ describe("AvisoDeLecturaFallida", () => {
       <AvisoDeLecturaFallida error="Kobo no respondió · E_KOBO_API_FAILED" corte="2026-10-01T15:03:00Z" onReintentar={() => {}} />,
     );
     expect(html).toContain("E_KOBO_API_FAILED");
-    expect(html).toContain("El corte del 1 oct a las 15:03 sigue vigente.");
+    expect(html).toContain("El corte del 1 oct, 10:03 sigue vigente.");
     expect(html).toContain("Reintentar");
   });
 });

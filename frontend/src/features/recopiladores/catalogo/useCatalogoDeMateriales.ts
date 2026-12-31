@@ -8,9 +8,10 @@ import {
 } from "../../../api/materialCatalog";
 import { ESTADO_INICIAL_CATALOGO, reducirCatalogo } from "./estadoCatalogo";
 import { claveDeVista } from "./modeloCatalogo";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 function mensajeDe(cause: unknown, fallback: string): string {
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /**

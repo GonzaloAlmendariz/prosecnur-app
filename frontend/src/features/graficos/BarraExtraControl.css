@@ -27,44 +27,6 @@
   color: var(--pulso-text);
 }
 
-.pulso-barra-extra-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pulso-space-2);
-  min-width: 0;
-}
-
-.pulso-barra-extra-chip {
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-chip);
-  padding: var(--pulso-space-1) var(--pulso-space-3);
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.35;
-  cursor: pointer;
-  white-space: normal;
-  text-align: left;
-}
-
-.pulso-barra-extra-chip[aria-pressed="true"] {
-  border-color: var(--pulso-primary-border);
-  background: var(--pulso-primary-soft);
-  color: var(--pulso-primary);
-  font-weight: 700;
-}
-
-.pulso-barra-extra-chip:disabled {
-  color: var(--pulso-text-soft);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.pulso-barra-extra-chip:focus-visible {
-  outline: var(--mov-foco, 2px solid var(--pulso-primary));
-  outline-offset: 2px;
-}
-
 .pulso-barra-extra-nota,
 .pulso-barra-extra-estado {
   margin: 0;

@@ -17,7 +17,7 @@ import { Skeleton } from "../../../../components/Skeleton";
 import { CifraEstado } from "../cifrasInspector/CifraEstado";
 import { useDetalleCifras } from "../cifrasInspector/useDetalleCifras";
 import { useCifraEnVivo } from "../reglaPreguntas/useCifraEnVivo";
-import { avisoDosNiveles, bordeVisual, central, kDesdeBorde, leerLados, parcheLados, preguntaDeLados, repartoLados, sustantivas, textoLados, trasClicCentral, type Lados } from "./modeloLados";
+import { avisoDosNiveles, bordeVisual, central, direccionDelDetalle, kDesdeBorde, leerLados, parcheLados, preguntaDeLados, repartoLados, sustantivas, textoLados, trasClicCentral, type Lados } from "./modeloLados";
 import "./ladosEscala.css";
 import { PulsoButton } from "../../../../components/PulsoButton";
 
@@ -48,7 +48,7 @@ export function LadosEscala({ id, graficador, scope, args, onCambio, respaldo }:
   const ajeno = !!base && !base.vigente && preguntaDelDetalle.current !== null && preguntaDelDetalle.current !== pregunta;
   const cats = ajeno ? [] : sustantivas(base?.detalle ?? null);
   const n = cats.length;
-  const guardado = leerLados(args, Math.max(n, 2));
+  const guardado = leerLados(args, Math.max(n, 2), direccionDelDetalle(ajeno ? null : base?.detalle ?? null));
   const enVivo = useCifraEnVivo(guardado.k, `${n}|${guardado.direccion}|${guardado.incluirNeutro}`, (k) => onCambio(parcheLados({ ...guardado, k })));
   const vista: Lados = { ...guardado, k: enVivo.valor };
   // Las cifras del reparto que se ve: con el borrador, antes de soltar (sin borrador no se pide nada más).

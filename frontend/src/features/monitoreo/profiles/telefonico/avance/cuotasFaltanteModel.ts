@@ -20,6 +20,7 @@ import { caracterEfectivo, estadoDeCuota, type CaracterDeCuota, type EstadoDeCuo
 import { buildTelefonicoCumplimiento } from "../telefonicoGoalModel";
 import { parseAcreditacionDailyDate } from "./ritmoDiario";
 import { enumerar } from "../../../../../lib/enumerar";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 export type CuotaDeEntrada = {
   id: string;
@@ -138,9 +139,7 @@ function claveDeFecha(fecha: string): string {
 
 /** «2026-07-05» a «05/07». */
 export function fechaCorta(clave: string | null): string | null {
-  if (!clave) return null;
-  const partes = clave.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return partes ? `${partes[3]}/${partes[2]}` : clave;
+  return clave ? formatoFecha.fechaCorta(clave) || clave : null;
 }
 
 function serieDiaria(puntos: CuotaDeEntrada["dailyPoints"]): Map<string, number> {

@@ -98,7 +98,7 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'marco muestral',
     llano:
-      'Es la lista completa de donde puedes elegir: todos los salones de clase (con sus alumnos matriculados) que existen en la universidad este semestre. Si un salón no está en la lista, nunca podrá salir sorteado.',
+      'Es la lista completa de donde puedes elegir: todos los salones de clase (con sus alumnos matriculados) que existen en la universidad este semestre. Si un salón no está en la lista, nunca podrá salir seleccionado.',
     tecnico:
       'Registro exhaustivo de las unidades de muestreo disponibles. En estos estudios se construye a partir de la base de matrícula oficial del semestre, típicamente como dos bases relacionadas (alumno × curso-horario y curso-horario), depuradas con filtros de elegibilidad.',
     fuenteId: 'metodologia-detallada',
@@ -106,7 +106,7 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'curso-horario',
     llano:
-      'La combinación identificable de curso y horario; puede incluir sección, día, hora, salón y docente. Es la unidad que se sortea, porque concentra estudiantes en un lugar y momento operativo.',
+      'La combinación identificable de curso y horario; puede incluir sección, día, hora, salón y docente. Es la unidad que se selecciona al azar, porque concentra estudiantes en un lugar y momento operativo.',
     tecnico:
       'Unidad primaria de muestreo del diseño por conglomerados de una etapa. Cada curso-horario agrupa a los estudiantes matriculados en esa sesión específica; la inferencia se realiza a nivel del universo de pregrado.',
     fuenteId: 'propuesta-2026',
@@ -114,7 +114,7 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'estrato',
     llano:
-      'Los "cajones" en los que divides a la población antes de sortear, para asegurarte de que ningún grupo importante quede fuera. Aquí los cajones principales son facultad y sexo.',
+      'Los "cajones" en los que divides a la población antes de seleccionar, para asegurarte de que ningún grupo importante quede fuera. Aquí los cajones principales son facultad y sexo.',
     tecnico:
       'Subdivisión de la población dentro de la cual se asigna y selecciona muestra de forma independiente. En los estudios de referencia se estratifica por facultad × sexo, con un estrato secundario operativo por tamaño del curso-horario (G1 a G4).',
     fuenteId: 'propuesta-2026',
@@ -170,15 +170,15 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'salto k',
     llano:
-      'El ritmo del sorteo: si tienes 271 salones en una facultad y necesitas 39, ordenas la lista, sorteas un punto de partida y tomas un salón "cada k" posiciones. Así la selección recorre toda la lista en vez de amontonarse.',
+      'El ritmo de la selección aleatoria: si tienes 271 salones en una facultad y necesitas 39, ordenas la lista, eliges al azar un punto de partida y tomas un salón "cada k" posiciones. Así la selección recorre toda la lista en vez de amontonarse.',
     tecnico:
-      'Intervalo del muestreo sistemático: k = floor(N_cursos_horario_en_marco / cursos_horario_a_coordinar), calculado por facultad. Se sortea un arranque aleatorio entre 0 y k con semilla fija y se toman las posiciones arranque, arranque + k, arranque + 2k, etc. La probabilidad de inclusión resultante es 1/k.',
+      'Intervalo del muestreo sistemático: k = floor(N_cursos_horario_en_marco / cursos_horario_a_coordinar), calculado por facultad. Se elige un arranque al azar entre 0 y k con semilla fija y se toman las posiciones arranque, arranque + k, arranque + 2k, etc. La probabilidad de inclusión resultante es 1/k.',
     fuenteId: 'propuesta-2026',
   },
   {
     termino: 'pi (probabilidad de inclusión)',
     llano:
-      'La probabilidad que tenía cada curso-horario de salir sorteado. Se guarda junto a cada unidad seleccionada como su "partida de nacimiento": después sirve para reconstruir el sorteo y calcular pesos correctos.',
+      'La probabilidad que tenía cada curso-horario de salir seleccionado. Se guarda junto a cada unidad seleccionada como su "partida de nacimiento": después sirve para reconstruir la selección aleatoria y calcular pesos correctos.',
     tecnico:
       'Probabilidad de que una unidad del marco entre a la muestra bajo el diseño; en selección sistemática equivale a 1/k dentro de su estrato. Los estudios de referencia preservan los campos `probabilidad` y `salto (k)` en la base operativa para trazabilidad y cálculo de factores de expansión.',
     fuenteId: 'metodologia-2025',
@@ -210,7 +210,7 @@ export const GLOSARIO: GlosarioEntry[] = [
   {
     termino: 'reemplazo (M1, M2, M3…)',
     llano:
-      'El plan B ya sorteado: si un salón del plan principal falla (el docente no responde, cambió el horario), activas su "gemelo" de la segunda lista, con el mismo perfil de facultad y tamaño. Nada se improvisa el día de campo.',
+      'El plan B ya seleccionado: si un salón del plan principal falla (el docente no responde, cambió el horario), activas su "gemelo" de la segunda lista, con el mismo perfil de facultad y tamaño. Nada se improvisa el día de campo.',
     tecnico:
       'Bolsas de cursos-horario seleccionadas en cascada sobre el remanente del marco, con perfil equivalente a la muestra principal (M1). Se activan secuencialmente (M2, M3, …) ante fallas operativas; la cadena de sustituciones queda registrada para auditoría y ajuste de ponderadores.',
     fuenteId: 'metodologia-2025',
@@ -362,7 +362,7 @@ export const RESPALDOS: PasoRespaldo[] = [
     parrafos: [
       'Las encuestas no se reparten a personas sueltas sino a cursos-horario. El número de unidades se calcula facultad por facultad: cursos_horario = ceil(cuota_facultad / (promedio de matriculados elegibles por curso-horario × tasa de rendimiento)). En el estudio de referencia el tamaño promedio varió de 12.9 elegibles (facultades pequeñas) a 41.4 (cursos de servicio masivos), así que un promedio único de toda la universidad habría dado un plan equivocado.',
       'La tasa de rendimiento —qué fracción de los elegibles termina entregando respuesta válida— se midió empíricamente: promedio ponderado global de 0.53, con tres patrones claros por facultad. Facultades pequeñas y cohesionadas: 0.80 a 1.00. Facultades intermedias: 0.50 a 0.72. Cursos-horario masivos transversales de estudios generales: 0.39 a 0.42, por su tamaño, mezcla de carreras y volatilidad de asistencia. Dimensionar con la tasa de cada facultad, no con una uniforme, es lo que hace realista el plan.',
-      'La selección de qué cursos-horario visitar es un muestreo sistemático con arranque aleatorio: dentro de cada facultad se ordenan las unidades por nivel de estudio, se calcula el salto k = floor(cursos_horario_en_marco / cursos_horario_a_coordinar), se sortea el arranque con semilla fija y se toma una unidad cada k posiciones. Este método distribuye la muestra a lo largo de todo el marco, hereda naturalmente la composición por nivel y tamaño (grupos G1 a G4), y deja trazabilidad: cada curso-horario conserva su probabilidad de selección (1/k).',
+      'La selección de qué cursos-horario visitar es un muestreo sistemático con arranque aleatorio: dentro de cada facultad se ordenan las unidades por nivel de estudio, se calcula el salto k = floor(cursos_horario_en_marco / cursos_horario_a_coordinar), se elige al azar el arranque con semilla fija y se toma una unidad cada k posiciones. Este método distribuye la muestra a lo largo de todo el marco, hereda naturalmente la composición por nivel y tamaño (grupos G1 a G4), y deja trazabilidad: cada curso-horario conserva su probabilidad de selección (1/k).',
       'Las posiciones no seleccionadas forman las bolsas de reemplazo M2, M3 y siguientes, cada curso-horario con un equivalente de perfil similar. La cascada operativa es simple: se trabaja el plan base M1 (170 cursos-horario en el caso de referencia); si uno falla —docente que rechaza o no responde, cambio de horario, asistencia insuficiente— se activa su equivalente de M2, luego M3. En el referencial se aplicaron 194 frente a 170 previstos: las bolsas restantes son reserva priorizada, no encuestas adicionales. La propuesta más reciente añade una bolsa operativa de +1 curso-horario por facultad.',
     ],
     fuenteIds: ['propuesta-2026', 'metodologia-2025'],
@@ -524,8 +524,8 @@ export const EJEMPLO_TRABAJADO = {
   narrativa: [
     'Imagina una universidad peruana con 22,037 estudiantes de pregrado elegibles (mayores de 18 años, matriculados en el semestre) repartidos en 15 facultades. Queremos estimar la prevalencia de un fenómeno sensible con 95 % de confianza y un margen de error de ±2.5 %. Una ola anterior del estudio midió 30.2 % en el indicador más prevalente, así que en lugar del conservador p = 0.50 calibramos p = 0.30 como cota superior razonable. Y como vamos a encuestar salones completos, donde los estudiantes se parecen entre sí, aplicamos un efecto de diseño deff = 2.0.',
     'Con la fórmula n = (N · Z² · p(1-p) · deff) / ((N-1) · e² + Z² · p(1-p) · deff), el numerador es 22,037 × 3.8416 × 0.21 × 2 ≈ 35,548 y el denominador es (22,036 × 0.000625) + (3.8416 × 0.21 × 2) ≈ 15.39. El resultado es n ≈ 2,310 respuestas válidas. Como dentro del curso-horario no responde el 100 % (la experiencia previa indica ~92.4 % de respuesta efectiva), dividimos 2,310 / 0.924 ≈ 2,500; con los redondeos de cuotas la meta operativa queda en 2,500 encuestas. Verificación: con n = 2,500 el margen de error efectivo retrocede a ±2.39 %.',
-    'La muestra se reparte proporcionalmente entre las 15 facultades y, dentro de cada una, por sexo: 30 cuotas en total. Luego se traduce a cursos-horario: cada facultad tiene su propio tamaño de unidad (de 12.9 a 41.4 elegibles en promedio) y su tasa de rendimiento medida (de 0.39 en unidades masivas transversales a 1.00 en facultades pequeñas; 0.53 global). Dividiendo cuota entre elegibles promedio × tasa de rendimiento salen 170 cursos-horario base. Sobre la meta de 2,500 se prepara una sobremuestra del 50 % (techo de 3,750) que se materializa en bolsas de reemplazo sorteadas con el mismo método.',
-    'Los cursos-horario concretos se eligen por muestreo sistemático: dentro de cada facultad se ordenan por nivel, se calcula el salto k = floor(cursos-horario del marco / cursos-horario a coordinar), se sortea un arranque aleatorio y se toma una unidad cada k posiciones. Cada curso-horario conserva su probabilidad de inclusión y su salto k, y recibe un QR propio con identificador, de modo que se sabe de qué unidad vino cada respuesta sin identificar a nadie.',
-    'El campo aplicó 194 cursos-horario (los 170 previstos más reemplazos activados) y obtuvo 3,296 respuestas válidas: 27 de las 30 cuotas se sobrecumplieron. El cierre estadístico cuadra cada celda con su meta: el exceso se recorta por sorteo reproducible y las dos celdas faltantes se compensan con pesos de 1.02 y 1.15. La base final tiene 2,471 casos físicos cuya suma de pesos es exactamente 2,500. Del cálculo a la aplicación, cada número quedó trazado: esa es la marca de un buen diseño de muestra de cursos-horario.',
+    'La muestra se reparte proporcionalmente entre las 15 facultades y, dentro de cada una, por sexo: 30 cuotas en total. Luego se traduce a cursos-horario: cada facultad tiene su propio tamaño de unidad (de 12.9 a 41.4 elegibles en promedio) y su tasa de rendimiento medida (de 0.39 en unidades masivas transversales a 1.00 en facultades pequeñas; 0.53 global). Dividiendo cuota entre elegibles promedio × tasa de rendimiento salen 170 cursos-horario base. Sobre la meta de 2,500 se prepara una sobremuestra del 50 % (techo de 3,750) que se materializa en bolsas de reemplazo seleccionadas con el mismo método.',
+    'Los cursos-horario concretos se eligen por muestreo sistemático: dentro de cada facultad se ordenan por nivel, se calcula el salto k = floor(cursos-horario del marco / cursos-horario a coordinar), se elige un arranque al azar y se toma una unidad cada k posiciones. Cada curso-horario conserva su probabilidad de inclusión y su salto k, y recibe un QR propio con identificador, de modo que se sabe de qué unidad vino cada respuesta sin identificar a nadie.',
+    'El campo aplicó 194 cursos-horario (los 170 previstos más reemplazos activados) y obtuvo 3,296 respuestas válidas: 27 de las 30 cuotas se sobrecumplieron. El cierre estadístico cuadra cada celda con su meta: el exceso se recorta por selección aleatoria reproducible y las dos celdas faltantes se compensan con pesos de 1.02 y 1.15. La base final tiene 2,471 casos físicos cuya suma de pesos es exactamente 2,500. Del cálculo a la aplicación, cada número quedó trazado: esa es la marca de un buen diseño de muestra de cursos-horario.',
   ],
 } as const;

@@ -75,7 +75,7 @@ function formatMessage(message?: string, phase?: string) {
   if (!raw || MENSAJE_GENERICO.test(raw)) return formatPhase(phase === "running" ? undefined : phase);
   if (normalized.includes("token local")) return "Cuenta lista. Buscando respuestas nuevas...";
   if (normalized.includes("servidor")) return "Conectando con la fuente de datos...";
-  if (normalized.includes("perfil de conexion") || normalized.includes("preparando perfil")) {
+  if (normalized.includes("perfil de conexión") || normalized.includes("preparando perfil")) {
     return "Preparando conexión...";
   }
   if (normalized.includes("buscando registros nuevos")) return "Buscando respuestas nuevas...";

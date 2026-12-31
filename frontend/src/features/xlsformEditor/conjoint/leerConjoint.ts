@@ -10,6 +10,7 @@ import { rowToRecord } from "../parsing/sheetUtils";
 import type { XlsformEditorWorkbook } from "../types";
 import {
   generarConjoint,
+  SUFIJO_PREVIO,
   validarDiseno,
   type AtributoConjoint,
   type DisenoConjoint,
@@ -209,6 +210,7 @@ export function leerConjoint(wb: Pick<XlsformEditorWorkbook, "survey"> | null): 
   const clave = (tipo: string, t: number, p: Perfil, k: number) => `${tipo}|${t}|${p}|${k}`;
   const atributos: AtributoConjoint[] = [];
   const base = notas[0]!;
+  let evitarIguales = false;
   for (const [k, fila] of base.filas.entries()) {
     const lecturas: { t: number; p: Perfil; texto: string; nivel: string; azar: string }[] = [];
     let niveles: NivelConjoint[] | null = null;
@@ -218,7 +220,10 @@ export function leerConjoint(wb: Pick<XlsformEditorWorkbook, "survey"> | null): 
         const textoN = p === "A" ? n.filas[k]!.a : n.filas[k]!.b;
         const lt = leerTexto(porNombre.get(textoN)?.calculation ?? "");
         if (!lt) return null;
-        const ln = leerNivel(porNombre.get(lt.nivel)?.calculation ?? "");
+        // Con "Evitar", el segundo perfil guarda aparte el nivel que sacó antes de compararse con el primero.
+        const previo = p === "B" ? porNombre.get(`${lt.nivel}${SUFIJO_PREVIO}`) : undefined;
+        if (previo) evitarIguales = true;
+        const ln = leerNivel((previo ?? porNombre.get(lt.nivel))?.calculation ?? "");
         if (!ln || (porNombre.get(ln.azar)?.calculation ?? "").replace(/\s/g, "") !== "once(random())") return null;
         if (!niveles) {
           if (ln.codigos.join("|") !== lt.niveles.map((x) => x.codigo).join("|")) return null;
@@ -280,12 +285,18 @@ export function leerConjoint(wb: Pick<XlsformEditorWorkbook, "survey"> | null): 
     pregunta: eleccion1.label.trim(),
     ...(intro ? { intro: intro.label.trim() } : {}),
     ordenAleatorio: false,
+    ...(evitarIguales ? { evitarIguales } : {}),
   };
 
   const sorteo = new Map<number, number>();
   for (const [key, nombre] of nombreDe) {
     const f = porNombre.get(nombre);
     if (f) sorteo.set(f.i, Number(key.split("|")[1]));
+  }
+  if (evitarIguales) {
+    for (const p of pares) {
+      filas.slice(p.grupo, p.fin).filter((f) => f.type === "calculate" && !sorteo.has(f.i)).forEach((f) => sorteo.set(f.i, p.tarea));
+    }
   }
   const delExperimento = new Set<number>(sorteo.keys());
   if (intro) delExperimento.add(intro.i);

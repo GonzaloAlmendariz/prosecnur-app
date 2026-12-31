@@ -2,8 +2,8 @@
 // separan en silencio: el skill /preparar-release copiaba ocho comandos y dejaba
 // fuera cuatro que el CI sí corría (diagnóstico del ciclo de release,
 // 2026-11-10). Este contrato ata las dos:
-// - cada `run:` de los jobs agentic-os y frontend tiene su paso en el pre-flight
-//   o figura entre los excluidos con su motivo;
+// - cada `run:` del job agentic-os y de los dos del frontend tiene su paso en el
+//   pre-flight o figura entre los excluidos con su motivo;
 // - cada paso del pre-flight cita un `run:` que sigue existiendo en el workflow.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -51,9 +51,12 @@ test('cada paso del job agentic-os tiene su espejo en el pre-flight', () => {
   assert.deepEqual(sinEspejo(runs, PASOS), [], 'quality.yml corre en agentic-os un paso que scripts/preflight-rapido.mjs no espeja')
 })
 
-test('cada paso del job frontend tiene su espejo o está excluido con motivo', () => {
-  const runs = runsDelJob(workflow, 'frontend')
-  assert.ok(runs?.length >= 8, 'no se pudo leer el job frontend de quality.yml')
+test('cada paso de los jobs del frontend tiene su espejo o está excluido con motivo', () => {
+  const frontend = runsDelJob(workflow, 'frontend')
+  const pruebas = runsDelJob(workflow, 'frontend-tests')
+  assert.ok(frontend?.length >= 8, 'no se pudo leer el job frontend de quality.yml')
+  assert.ok(pruebas?.length >= 2, 'no se pudo leer el job frontend-tests de quality.yml')
+  const runs = [...frontend, ...pruebas]
   assert.deepEqual(sinEspejo(runs, PASOS, FUERA_DEL_PREFLIGHT), [], 'quality.yml corre en frontend un paso que scripts/preflight-rapido.mjs ni espeja ni excluye con motivo')
   for (const [run, motivo] of Object.entries(FUERA_DEL_PREFLIGHT)) {
     assert.ok(runs.includes(run), `la exclusión ya no corresponde a ningún paso de quality.yml: ${run}`)

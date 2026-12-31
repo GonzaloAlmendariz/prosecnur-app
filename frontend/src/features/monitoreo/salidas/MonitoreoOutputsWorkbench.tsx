@@ -37,6 +37,7 @@ import {
 } from "./motorDeSalidasModelo";
 import { useMotorDeSalidas } from "./estandar/accionesDeSalida/useMotorDeSalidas";
 import "./outputsWorkbench.css";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 // Lo puro del motor vive en `motorDeSalidasModelo.ts` y el estado en `useMotorDeSalidas`: se reexporta lo que ya
 // importaban los tests y la portada estándar.
@@ -109,16 +110,7 @@ export type MonitoreoOutputsWorkbenchProps = {
 };
 
 function formatDate(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return value ? formatoFecha.fechaYHora(value) || value : "";
 }
 
 /**
@@ -159,7 +151,7 @@ export function MonitoreoOutputsWorkbench(props: MonitoreoOutputsWorkbenchProps)
     ? [
         `${fmt(corte.ingesta)} recibidas`,
         corte.procesable != null ? `${fmt(corte.procesable)} procesables` : null,
-        `${corte.oficial == null ? "efectivas sin determinar" : `${fmt(corte.oficial)} válidas`}`,
+        `${corte.oficial == null ? "efectivas sin determinar" : `${fmt(corte.oficial)} efectivas`}`,
         syncedAt ? `corte ${formatDate(syncedAt)}` : null,
       ].filter((pieza): pieza is string => Boolean(pieza))
     : [];

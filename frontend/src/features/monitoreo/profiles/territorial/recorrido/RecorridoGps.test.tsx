@@ -61,7 +61,7 @@ describe("Avance › Recorrido por GPS", () => {
     expect(html).toContain(">Todo el campo</button>");
     expect(html).toContain("UMP 143");
     expect(html).toContain("Cuota");
-    expect(html).toContain("Solo los que cuentan");
+    expect(html).toContain("Solo efectivas");
     expect(html).toContain("Asignada a");
   });
 

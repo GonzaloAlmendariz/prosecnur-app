@@ -1521,6 +1521,20 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
   font-size: var(--pulso-type-caption-size);
 }
 
+/* ---------- Corte de Monitoreo, en el inspector y en su diálogo ---------- */
+
+.pulso-bases-corte,
+.pulso-bases-corte-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-bases-corte-estado {
+  display: flex;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pulso-bases-zona {
     transition: none;

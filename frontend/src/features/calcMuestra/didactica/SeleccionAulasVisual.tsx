@@ -209,7 +209,7 @@ export function SeleccionAulasVisual({
         Ninguno de estos cursos-horario se eligió "a dedo". La calculadora ordenó el marco y avanzó con un{" "}
         <TerminoGlosario termino="salto k" /> — como contar "1 de cada k" en una fila — de modo que cada curso-horario
         entró con una <TerminoGlosario termino="pi (probabilidad">probabilidad de inclusión</TerminoGlosario>{" "}
-        conocida antes del sorteo. Esa probabilidad registrada es lo que permite defender la muestra ante
+        conocida antes de la selección aleatoria. Esa probabilidad registrada es lo que permite defender la muestra ante
         cualquier auditoría: se puede reconstruir por qué salió cada curso-horario y qué probabilidad tenía.
       </p>
 
@@ -219,7 +219,7 @@ export function SeleccionAulasVisual({
             <School size={11} aria-hidden="true" /> De dónde salen los pesos
           </small>
           <span>
-            Cada curso-horario pesa 1/π: los cursos-horario con menor probabilidad de salir sorteados pesan más al
+            Cada curso-horario pesa 1/π: los cursos-horario con menor probabilidad de salir seleccionados pesan más al
             expandir. El detalle técnico vive en Sustento técnico.
           </span>
         </div>

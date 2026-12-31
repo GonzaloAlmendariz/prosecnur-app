@@ -125,7 +125,7 @@ export function LlaveYFiltros({
               caso.
             </NotaDelModo>
           ) : null}
-          <NotaDelModo tono="neutro">La columna de la base sale del listado conectado en Fuentes; la de las respuestas se elige en "Pregunta con el código personal".</NotaDelModo>
+          <NotaDelModo tono="neutro">La columna de la base sale del listado conectado en Fuentes. La de las respuestas se elige en "Pregunta con el código personal".</NotaDelModo>
         </section>
 
         <section className="mon-ctl-panel mon-insumos-tarjeta" aria-label="Cruce con la base" data-qa-geometry-member>

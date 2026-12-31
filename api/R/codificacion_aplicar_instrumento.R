@@ -120,9 +120,9 @@
     stop("path_data_adaptada debe ser data.frame o ruta a XLSX con la data adaptada.")
   }
   if (!length(cols)) return(character(0))
-  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", col_rec), "[\\._/][^\\._/]+$")
+  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", col_rec, perl = TRUE), "[\\._/][^\\._/]+$")
   dummy_cols <- cols[grepl(rx, cols, perl = TRUE)]
-  suffix <- sub(paste0("^", gsub("([\\W])", "\\\\\\1", col_rec), "[\\._/]"), "", dummy_cols, perl = TRUE)
+  suffix <- sub(paste0("^", gsub("([\\W])", "\\\\\\1", col_rec, perl = TRUE), "[\\._/]"), "", dummy_cols, perl = TRUE)
   dummy_cols[!tolower(suffix) %in% c("label", "labels", "etiqueta", "etiquetas")]
 }
 
@@ -258,17 +258,7 @@
 }
 
 .template_sheet_name <- function(path_xlsx, parent_var){
-  sh <- readxl::excel_sheets(path_xlsx)
-  hit <- which(sh == parent_var); if (length(hit)) return(sh[hit[1]])
-  hit <- which(tolower(sh) == tolower(parent_var)); if (length(hit)) return(sh[hit[1]])
-  p31 <- substr(parent_var, 1, 31)
-  hit <- which(sh == p31 | tolower(sh) == tolower(p31)); if (length(hit)) return(sh[hit[1]])
-  cl_parent <- gsub("[^A-Za-z0-9]+", "", tolower(parent_var))
-  cl_sheets <- gsub("[^A-Za-z0-9]+", "", tolower(sh))
-  hit <- which(cl_sheets == cl_parent); if (length(hit)) return(sh[hit[1]])
-  d <- adist(cl_parent, cl_sheets); j <- which.min(d)
-  if (length(j) && is.finite(d[j]) && d[j] <= 5) return(sh[j])
-  NA_character_
+  .codif_hoja_en_archivo(path_xlsx, parent_var)
 }
 
 .collect_sm_code_label_map_from_template <- function(path_plantilla, parent,
@@ -285,7 +275,7 @@
   label_row <- as.character(tpl[1, , drop = TRUE])
   names(label_row) <- cols
 
-  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent), "/[^/]+_(?i:recod)$")
+  rx <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "/[^/]+_(?i:recod)$")
   sm_cols <- cols[grepl(rx, cols, perl = TRUE)]
   sm_cols <- sm_cols[!tolower(sm_cols) %in% tolower(c(
     paste0(parent, "/ejemplo_recod"),
@@ -439,7 +429,7 @@
 .collect_child_cols <- function(df_or_path, parent){
   # Devuelve nombres de columnas hijas *_recod a lo largo de todas las hojas:
   # ^<parent>_.+_recod$, excluyendo <parent>_recod
-  rx   <- paste0("^", gsub("([\\W])","\\\\\\1", parent), "_.+_recod$")
+  rx   <- paste0("^", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "_.+_recod$")
   main <- paste0(parent, "_recod")
 
   if (is.character(df_or_path) && file.exists(df_or_path)) {
@@ -478,7 +468,7 @@
 
   is_text <- grepl("^text\\b", trimws(as.character(survey$type)))
   rel <- as.character(survey[[rel_col]] %||% "")
-  parent_rx <- paste0("\\$\\{", gsub("([\\W])", "\\\\\\1", parent), "\\}")
+  parent_rx <- paste0("\\$\\{", gsub("([\\W])", "\\\\\\1", parent, perl = TRUE), "\\}")
   hits <- is_text & grepl(parent_rx, rel, perl = TRUE)
   unique(as.character(survey$name[hits]))
 }
@@ -1016,7 +1006,9 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
           path_plantilla = path_plantilla,
           parent = pv,
           target_col = cc,
-          known_codes = known_codes,
+          # El texto va en su propia variable: sus códigos pueden repetir los de la
+          # pregunta con otro significado, y vale la etiqueta que se les declaró.
+          known_codes = character(0),
           required_codes = required_new,
           context = cc
         )
@@ -1029,7 +1021,8 @@ ppra_adaptar_instrumento <- function(path_instrumento_in,
             context = cc
           )
         }
-        lab_map <- c(known_label_map, lab_map)
+        # Sin etiqueta propia, el código es una opción de la pregunta y toma la suya.
+        lab_map <- c(lab_map, known_label_map[setdiff(names(known_label_map), names(lab_map))])
 
         # base para la etiqueta: versión sin _recod
         base_child_name <- sub("(?i)_recod$", "", cc, perl = TRUE)

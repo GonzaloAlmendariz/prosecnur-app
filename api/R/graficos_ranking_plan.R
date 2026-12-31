@@ -21,6 +21,8 @@
 #'   `banda` o `filete` (ver `graficar_ranking`).
 #' @param realce_n Cuántas opciones se realzan (de partida, 3).
 #' @param mostrar_sin_ubicar En un ordenamiento parcial, la barra termina con la parte que no ubicó la opción.
+#' @param encabezado_primero,encabezado_total,rotulo_otro_lugar,rotulo_sin_ubicar,mostrar_total En el estilo `dos_tonos`, los textos de sus dos columnas y de su leyenda, y si va la
+#'   segunda (ver `graficar_ranking`).
 #' @export
 p_ranking <- function(var,
                       estilo = NULL,
@@ -32,19 +34,29 @@ p_ranking <- function(var,
                       realce = NULL,
                       realce_n = NULL,
                       mostrar_sin_ubicar = NULL,
+                      encabezado_primero = NULL,
+                      encabezado_total = NULL,
+                      rotulo_otro_lugar = NULL,
+                      rotulo_sin_ubicar = NULL,
+                      mostrar_total = NULL,
                       titulo = NULL,
                       overrides = list(),
                       base = list(),
                       filtros = list(),
                       excluir_opciones = NULL) {
   if (!is.character(var) || length(var) != 1L || !nzchar(trimws(var))) {
-    .plan_spec_abort("p_ranking(): `var` debe ser character(1) no vacio.")
+    .plan_spec_abort("p_ranking(): `var` debe ser character(1) no vacío.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   ov <- .ppt_slot_override(overrides, "estilo", estilo, "opcion", opciones = .RANKING_ESTILOS)
   ov <- .ppt_slot_override(ov, "centro", centro, "opcion", opciones = .RANKING_CENTROS)
   ov <- .ppt_slot_override(ov, "cifra_derecha", cifra_derecha, "opcion", opciones = c("auto", "centro", "primeros"))
   ov <- .ppt_slot_override(ov, "realce", realce, "opcion", opciones = .RANKING_REALCES)
+  ov <- .ppt_slot_override(ov, "encabezado_primero", encabezado_primero, "texto")
+  ov <- .ppt_slot_override(ov, "encabezado_total", encabezado_total, "texto")
+  ov <- .ppt_slot_override(ov, "rotulo_otro_lugar", rotulo_otro_lugar, "texto")
+  ov <- .ppt_slot_override(ov, "rotulo_sin_ubicar", rotulo_sin_ubicar, "texto")
+  ov <- .ppt_slot_override(ov, "mostrar_total", mostrar_total, "bool")
   if (!is.null(realce_n)) {
     rn <- suppressWarnings(as.integer(realce_n)[1])
     if (!is.finite(rn) || rn < 1L) .plan_spec_abort("p_ranking(): `realce_n` debe ser un entero de 1 en adelante.")

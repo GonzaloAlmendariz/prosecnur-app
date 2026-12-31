@@ -7,7 +7,7 @@
   if (!nzchar(body_raw)) return(list())
   tryCatch(
     jsonlite::fromJSON(body_raw, simplifyVector = FALSE),
-    error = function(e) stop_api(400, "E_BAD_JSON", "Body JSON invalido.")
+    error = function(e) stop_api(400, "E_BAD_JSON", "Body JSON inválido.")
   )
 }
 
@@ -298,7 +298,7 @@
   s$hojas_ruta_ui_state <- active$ui_state
   s$hojas_ruta_workspace_outputs <- active$workspace_outputs
   if (cambio_real) {
-    s <- .mark_project_dirty(s, if (is.null(notice)) "hojas_ruta_runs" else "hojas_ruta_runs (corrida antigua migrada a Piloto)")
+    s <- .mark_project_dirty(s, if (is.null(notice)) "hojas_ruta_runs" else "hojas_ruta_runs (selección antigua migrada a Piloto)")
   }
   .session_env[[sid]] <- s
   invisible(s)
@@ -353,7 +353,7 @@
     changed <- TRUE
     notice <- list(
       kind = "legacy_sample_migrated",
-      message = "La corrida de 30 entrevistas quedó guardada como Piloto.",
+      message = "La selección de 30 entrevistas quedó guardada como Piloto.",
       migrated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
       pilot_total_entrevistas = as.integer(legacy_sample$total_entrevistas %||% 0L),
       pilot_titulars = as.integer(length(.hojas_ruta_sample_titular_ids(legacy_sample)))
@@ -701,7 +701,7 @@ mount_hojas_ruta <- function(pr) {
       runs <- current$session$hojas_ruta_runs
       pilot <- runs$pilot %||% NULL
       if (is.null(pilot)) {
-        stop_api(409, "E_NO_PILOT_RUN", "No hay una piloto historica desde la cual crear campo real.")
+        stop_api(409, "E_NO_PILOT_RUN", "No hay una piloto histórica desde la cual crear campo real.")
       }
       # Crear campo desde el piloto reemplaza la corrida de campo entera: con muestra o envío, sólo
       # si se pide explícitamente (revisión de guardian-contratos de la P1, B2).
@@ -952,11 +952,15 @@ mount_hojas_ruta <- function(pr) {
       )
       sample_override <- parsed$sample %||% parsed$sample_snapshot %||% parsed$sampleSnapshot %||% outputs$sample %||% NULL
       if (is.null(sample_override) || !is.list(sample_override)) {
-        stop_api(409, "E_NO_SAMPLE", "Primero genera una seleccion de manzanas antes de pedir reemplazos puntuales.")
+        stop_api(409, "E_NO_SAMPLE", "Primero genera una selección de manzanas antes de pedir reemplazos puntuales.")
       }
       # ADR 0115 §5: los reemplazos puntuales salen del marco elegible con el que se sorteó.
       marco_muestra <- hojas_ruta_marco_elegible_de_la_muestra(cfg, sample_override)
       cfg <- marco_muestra$config
+      # Con los puntuales ya entregados en la muestra, una segunda petición no repite sus manzanas (ADR 0170).
+      sample_override <- material_territorial_con_puntuales(session_get(sid), active$phase, sample_override)
+      fase_puntuales <- active$phase
+      motivo_puntuales <- .hojas_ruta_envio_chr(parsed$motivo)
       titular_ids <- .hojas_ruta_chr_vec(
         parsed$titular_ids %||%
           parsed$titularIds %||%
@@ -982,17 +986,11 @@ mount_hojas_ruta <- function(pr) {
       )
       cfg_path <- job_save_rds(sid, "hojas_ruta_config", cfg)
       sample_path <- job_save_rds(sid, "hojas_ruta_sample_snapshot", sample_override)
-      api_path <- .app_api_dir()
 
       job_id <- job_submit(
         sid = sid,
         kind = "hojas_ruta.manual_replacements_pdf",
-        func = function(cfg_path, api_path, sample_path, titular_ids, replacements_per_titular, result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+        func = function(cfg_path, sample_path, titular_ids, replacements_per_titular, result_path, progress_path = NULL) {
           cfg <- readRDS(cfg_path)
           sample <- readRDS(sample_path)
           hojas_ruta_generar_reemplazos_manual_pdf(
@@ -1006,13 +1004,13 @@ mount_hojas_ruta <- function(pr) {
         },
         args = list(
           cfg_path = cfg_path,
-          api_path = api_path,
           sample_path = sample_path,
           titular_ids = titular_ids,
           replacements_per_titular = replacements_per_titular
         ),
         result_filename = .export_filename(sid, "hojas_ruta_reemplazos_puntuales", "pdf"),
         on_complete = function(j) {
+          material_territorial_reemplazos_registrar(j$sid, fase_puntuales, j$result_data$replacement_blocks, motivo_puntuales)
           meta <- .register_output_file(j$sid, "hojas_ruta_reemplazos_puntuales", j$result_path)
           entregable_respuesta(list(
             ok = TRUE,
@@ -1080,19 +1078,13 @@ mount_hojas_ruta <- function(pr) {
       } else {
         job_save_rds(sid, "hojas_ruta_sample_snapshot", sample_override)
       }
-      api_path <- .app_api_dir()
       # El job no tiene sesión: el personal de las fichas se resuelve aquí y viaja ya listo.
       personal_fichas <- collection_territorial_personal_de_fichas(sid)
 
       job_id <- job_submit(
         sid = sid,
         kind = "hojas_ruta.generate",
-        func = function(cfg_path, api_path, sample_path = NULL, personal_fichas = list(), result_path, progress_path = NULL) {
-          if (requireNamespace("pkgload", quietly = TRUE)) {
-            pkgload::load_all(api_path, quiet = TRUE)
-          } else if (requireNamespace("devtools", quietly = TRUE)) {
-            devtools::load_all(api_path, quiet = TRUE)
-          }
+        func = function(cfg_path, sample_path = NULL, personal_fichas = list(), result_path, progress_path = NULL) {
           cfg <- readRDS(cfg_path)
           sample_override <- if (!is.null(sample_path) && file.exists(sample_path)) readRDS(sample_path) else NULL
           # El engine (congelado) no recibe el personal por argumento: el worker es un proceso por job y
@@ -1105,7 +1097,7 @@ mount_hojas_ruta <- function(pr) {
             sample_override = sample_override
           )
         },
-        args = list(cfg_path = cfg_path, api_path = api_path, sample_path = sample_path,
+        args = list(cfg_path = cfg_path, sample_path = sample_path,
                     personal_fichas = personal_fichas),
         result_filename = .export_filename(sid, "hojas_ruta_zip", "zip"),
         on_complete = function(j) {
@@ -1156,7 +1148,7 @@ mount_hojas_ruta <- function(pr) {
       # que el reporte tenga contenido util.
       if (is.null(outputs$sample_size_preview)) {
         stop_api(409, "E_NO_SAMPLE_SIZE",
-                 "Ejecuta el calculo de tamano muestral en Hojas de Ruta antes de generar el reporte.")
+                 "Ejecuta el calculo de tamaño muestral en Hojas de Ruta antes de generar el reporte.")
       }
       frame <- tryCatch(hojas_ruta_inei_frame(), error = function(e) NULL)
       territorios_all <- if (!is.null(frame)) .hojas_ruta_territories(frame) else list()
@@ -1240,7 +1232,7 @@ mount_hojas_ruta <- function(pr) {
         }
         if (is.null(meta$path) || !file.exists(meta$path)) {
           stop_api(404, "E_NO_REPORTE",
-                   "No hay reporte decisional generado todavia.")
+                   "No hay reporte decisional generado todavía.")
         }
       }
       n <- file.info(meta$path)$size

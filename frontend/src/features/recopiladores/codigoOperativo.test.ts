@@ -99,12 +99,12 @@ describe("unidadesDelPlan · el denominador de las fichas", () => {
 
   it("la composición reparte el total en los tres cajones del paquete", () => {
     const c = composicionDelPlan(plan);
-    expect(c).toEqual({ titulares: 3, reemplazos: 5, adicionales: 7 });
+    expect(c).toEqual({ titulares: 3, reemplazos: 5, adicionales: 7, fueraDeMuestra: 0 });
     expect(c.titulares + c.reemplazos + c.adicionales).toBe(unidadesDelPlan(plan));
   });
 
   it("sin plan no inventa un total", () => {
     expect(unidadesDelPlan(null)).toBe(0);
-    expect(composicionDelPlan(undefined)).toEqual({ titulares: 0, reemplazos: 0, adicionales: 0 });
+    expect(composicionDelPlan(undefined)).toEqual({ titulares: 0, reemplazos: 0, adicionales: 0, fueraDeMuestra: 0 });
   });
 });

@@ -95,7 +95,7 @@ describe("Avance › Resumen › Ritmo diario", () => {
 
   it("habla con las fechas y palabras del módulo", () => {
     const visibles = textos(html);
-    for (const rotulo of ["13/06", "14/06", "16/06", "Acumulado para la meta", "Encuestas del día", "Faltan para la meta"]) {
+    for (const rotulo of ["13 jun", "14 jun", "16 jun", "Acumulado para la meta", "Encuestas del día", "Faltan para la meta"]) {
       expect(visibles).toContain(rotulo);
     }
     for (const vetado of VETADOS) expect(visibles.filter((texto) => texto.includes(vetado))).toEqual([]);
@@ -153,4 +153,13 @@ describe("el rótulo de Distritos y Ritmo diario nombra lo que se ve", () => {
       expect(html.match(/role="radiogroup"/g)).toHaveLength(1);
     });
   }
+});
+
+describe("Distritos sin muestra", () => {
+  it("dice que faltan los distritos y lleva a la muestra de Hojas de ruta", () => {
+    const html = pintar("distritos", { ...CORTE_DE_RESUMEN, district_progress: [], advance: undefined } as unknown as MonitoreoTerritorialDashboard);
+    expect(html).toContain("Faltan los distritos del estudio");
+    expect(html).toContain("Abrir la muestra en Hojas de ruta");
+    expect(html).not.toContain("SAN MARTIN DE PORRES");
+  });
 });

@@ -7,41 +7,20 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const fuente = fs.readFileSync(path.join(aqui, "MaterialsSection.tsx"), "utf8");
 
 /**
- * **Lo que la pantalla promete y lo que el botón hace salen del mismo sitio.**
+ * **La instancia cubre todas las unidades del plan, y lo que se imprime se elige aparte.**
  *
- * Medido en pantalla el 2026-08-23 sobre el estudio de 193: Materiales decía
- * «Fichas 0 de **193**» y `createInstances`, en el botón de al lado, mandaba
- * `plan.units.map(...)` entero — **2.616**. Dos conjuntos distintos a tres
- * centímetros, y el que se anuncia no es el que se crea.
- *
- * **Esto es un guardián de fuente, y conviene decir por qué.** Lo suyo sería
- * renderizar la sección y leer el contador, pero `MaterialsSection` arranca en
- * `loading` y pinta después de un `useEffect` que hace fetch: con
- * `renderToStaticMarkup` —lo único que este repo usa, no hay
- * @testing-library/react— nunca llega a dibujar la cifra. Por eso el componente
- * no tenía test y el mutante sobrevivía.
- *
- * Así que se vigila la relación que la regresión necesita: que el denominador
- * cuente TODAS las unidades, igual que `unit_refs`. Mata el mutante de volver a
- * `titularesDelPlan`; no comprueba el número pintado, que se verificó a mano.
+ * Crear la instancia con las titulares dejaría a un reemplazo sin ficha el día que su titular cae. El total del plan se
+ * muestra con su composición: "2,616" a secas se lee como si se fueran a visitar 2,616 aulas. Es un guardián de fuente:
+ * `MaterialsSection` arranca en carga y con `renderToStaticMarkup` nunca llega a dibujar las cifras.
  */
-describe("el denominador de fichas y las unidades que se crean", () => {
-  it("el contador cuenta todas las unidades del plan", () => {
-    expect(fuente).toContain("unidadesDelPlan(payload?.state.plan)");
-    // Y NO las titulares, que es de donde venía la promesa de 193.
-    expect(fuente).not.toMatch(/const aulasDelPlan = titularesDelPlan\(/);
-  });
-
-  it("y la acción sigue mandando todas, que es lo que el contador anuncia", () => {
+describe("las fichas del plan y las que se imprimen", () => {
+  it("la instancia se crea con todas las unidades y el render recibe las elegidas", () => {
     expect(fuente).toContain("plan?.units.map((unit) => unit.unit_id)");
+    expect(fuente).toContain("unit_refs: unitRefs");
   });
 
-  it("el total va acompañado de su composición por rol", () => {
-    // «2.616» a secas se lee como si se fueran a visitar 2.616 aulas.
-    expect(fuente).toContain("composicionDelPlan");
-    expect(fuente).toContain("titulares");
-    expect(fuente).toContain("reemplazos");
-    expect(fuente).toContain("adicionales");
+  it("el total va por su lugar en la muestra", () => {
+    for (const rol of ["composicionDelPlan", "titulares", "reemplazos", "adicionales", "fueraDeMuestra"]) expect(fuente).toContain(rol);
   });
 });
 
@@ -58,32 +37,28 @@ describe("el denominador de fichas y las unidades que se crean", () => {
  * correcta contestando otra pregunta.
  */
 describe("el panel de render explica su propio bloqueo", () => {
-  it("hay un motivo único que alimenta los tres botones y el vacío", () => {
+  it("hay un motivo único que alimenta el aviso y los dos paneles", () => {
     // Uno solo: dos textos distintos para el mismo bloqueo vuelven a separarse
     // en cuanto alguien toque uno.
     expect(fuente).toContain("const motivoBloqueo = deployment");
-    expect(fuente.match(/title=\{motivoBloqueo/g) ?? []).toHaveLength(3);
+    expect(fuente.match(/motivoBloqueo=\{motivoBloqueo\}/g) ?? []).toHaveLength(2);
   });
 
   it("la ficha de prueba comparte ese motivo en vez de escribir el suyo", () => {
-    // Es la cuarta acción del panel y se apaga por lo mismo que las otras tres.
+    // Se apaga por lo mismo que imprimir el lote.
     // Vive en su propio componente —`FichaPruebaControl`, que sí se puede
     // renderizar y mirar— pero el motivo se le PASA, no se le duplica.
     expect(fuente).toContain("<FichaPruebaControl");
     expect(fuente).toContain("motivoBloqueo={motivoBloqueo}");
     expect(fuente).toContain("apiRecopiladoresMaterialPrueba");
-    // Y no pasa por createInstances(): no persiste nada en el plan.
-    expect(fuente).not.toMatch(/renderPrueba[\s\S]{0,400}createInstances/);
+    // Y no pasa por crearInstancias(): no persiste nada en el plan.
+    expect(fuente).not.toMatch(/renderPrueba[\s\S]{0,400}crearInstancias/);
   });
 
   it("el motivo dice la causa, no sólo el hecho", () => {
     // «Sin accesos» es el hecho; que la ficha no tenga enlace que codificar es
     // la causa, y es lo que deja actuar.
-    expect(fuente).toContain("no tiene enlace que codificar");
-    expect(fuente).toContain("Los accesos se preparan en la sección Accesos");
-  });
-
-  it("con accesos listos, el vacío vuelve a su nota de archivo", () => {
-    expect(fuente).toContain("no se guardan dentro del proyecto");
+    expect(fuente).toContain("su ficha saldría sin QR");
+    expect(fuente).toContain("Los enlaces se preparan en Preparación, Formulario.");
   });
 });

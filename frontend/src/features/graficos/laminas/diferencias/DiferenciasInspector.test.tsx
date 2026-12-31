@@ -25,7 +25,7 @@ function pintar(estado: EstadoInspector, extra: Partial<Parameters<typeof Difere
   return renderToStaticMarkup(
     <DiferenciasInspectorVista
       estado={estado}
-      encendido={estado !== "apagado" && estado !== "sin_cruce"}
+      encendido={estado !== "apagado"}
       lamina={null}
       regla={null}
       errorCarga={null}
@@ -56,10 +56,10 @@ describe("los seis estados del inspector de diferencias", () => {
     expect(html).toContain("Ver por qué");
     expect(html).toContain("Regla del informe: Prueba z, Bonferroni");
   });
-  it("sin cruce: el vacío explica y ofrece «Agregar cruce»", () => {
+  it("sin variable de grupo: dice la causa y lleva a elegirla", () => {
     const html = pintar("sin_cruce");
     expect(html).toContain('data-estado="sin_cruce"');
-    expect(html).toContain("Agregar cruce");
+    expect(html).toContain("Elegir variable");
     expect(html).toContain('data-audit-ready="graficos-diferencias"');
   });
   it("calculando: esqueleto y la única marca en false", () => {
@@ -68,10 +68,10 @@ describe("los seis estados del inspector de diferencias", () => {
     expect(html).toContain('data-audit-ready="false"');
     expect(html).toContain('aria-busy="true"');
   });
-  it("ninguna diferencia: propone quitar el cruce", () => {
+  it("ninguna diferencia: propone quitar la variable de grupo", () => {
     const html = pintar("ninguna", { lamina: { ...LAMINA, estado: "ninguna", pares: [], nota: "Ninguna diferencia entre grupos es significativa." } });
     expect(html).toContain('data-estado="ninguna"');
-    expect(html).toContain("Quitar el cruce");
+    expect(html).toContain("Quitar la variable de grupo");
     expect(html).toContain("Ninguna diferencia entre grupos es significativa.");
     expect(html).not.toContain("frágiles");
   });
@@ -96,9 +96,10 @@ describe("los seis estados del inspector de diferencias", () => {
     const html = pintar("error", { errorCarga: { code: "E_SIG_SIN_LAMINA", message: "No existe la lámina.", error_id: null } });
     expect(html).toContain("E_SIG_SIN_LAMINA");
   });
-  it("apagado no pide nada y lo dice", () => {
+  it("apagado queda en su interruptor: sin texto ni regla", () => {
     const html = pintar("apagado");
     expect(html).toContain('data-estado="apagado"');
-    expect(html).toContain("no marca diferencias");
+    expect(html).not.toContain("pulso-sig-texto");
+    expect(html).not.toContain("Regla del estudio");
   });
 });

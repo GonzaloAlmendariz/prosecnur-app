@@ -234,6 +234,18 @@ export function pedidoDeAccion(
   return { pedido: { ...base, accion: "deshacer", ump_id: umpId, que: clave === "deshacer-decision" ? "decision" : "declaracion" } };
 }
 
+/** Lo que devuelve la UMP a como estaba; `null` si no se conoce lo que había (una decisión que se deshizo). */
+export function pedidoParaDeshacer(
+  hecho: MonitoreoTerritorialManzanaEnUsoPedido,
+  antes: Pick<TerritorialManzanaEnUsoDeUmp, "declarado" | "declaradoMotivo"> | null,
+): MonitoreoTerritorialManzanaEnUsoPedido | null {
+  const base = { ...(hecho.fase ? { fase: hecho.fase } : {}), ump_id: hecho.ump_id };
+  if (hecho.accion === "decidir") return { ...base, accion: "deshacer", que: "decision" };
+  if (hecho.accion === "deshacer" && hecho.que !== "declaracion") return null;
+  if (antes?.declarado != null) return { ...base, accion: "declarar", sustituir: antes.declarado, ...(antes.declaradoMotivo ? { motivo: antes.declaradoMotivo } : {}) };
+  return hecho.accion === "declarar" ? { ...base, accion: "deshacer", que: "declaracion" } : null;
+}
+
 export const TITULO_DE_ACCION: Record<ClaveDeAccion, string> = {
   sustituir: "Sustituir por el reemplazo",
   mantener: "Mantener la titular",

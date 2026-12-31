@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { Search } from "../../../../vendor/lucide-react";
 import { cifra, type FilaBorrador, normalizarBusqueda, porcentaje, textoAMeta } from "./avanceCuotasModelo";
 
@@ -51,7 +52,7 @@ export function AvanceCuotasEditorMetas({
         <thead>
           <tr>
             <th scope="col">Categoría</th>
-            <th scope="col" className="is-num">Universo</th>
+            <th scope="col" className="is-num"><Termino>Universo</Termino></th>
             <th scope="col" className="is-num">{referencial ? "Referencia" : "Meta"}</th>
             <th scope="col" className="is-num">{referencial ? "Del universo" : "De su universo"}</th>
           </tr>

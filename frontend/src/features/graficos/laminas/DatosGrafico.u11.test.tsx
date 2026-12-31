@@ -33,6 +33,7 @@ vi.mock("../useGraficosRegistry", () => ({ useGraficosRegistry: () => ({ grafica
 vi.mock("../reportScope", () => ({ useGraficosReportScope: () => "active" }));
 vi.mock("../../../lib/SessionContext", () => ({ useSession: () => ({ state: { active_base: "b1" } }) }));
 vi.mock("./OrdenCategoriasGrafico", () => ({ OrdenCategoriasGrafico: () => null }));
+vi.mock("./useCategoriasGrafico", () => ({ useCategoriasGrafico: () => ({ fase: "cargando", reintentar: () => undefined }) }));
 vi.mock("./EtiquetasCortas", () => ({ EtiquetaCortaPregunta: () => null, EtiquetasCortasPreguntas: () => null }));
 vi.mock("../VariablePicker", () => ({ default: () => null }));
 vi.mock("./tarjetaGrafico/TwoBoxGrafico", () => ({ TwoBoxGrafico: () => null }));

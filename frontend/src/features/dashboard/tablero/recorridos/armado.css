@@ -903,20 +903,9 @@
 .tablero-arm-plano-bloque {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   gap: var(--pulso-space-2);
-  width: 100%;
-  min-height: 36px;
-  margin: 0;
-  padding: 6px var(--pulso-space-2);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding-right: var(--pulso-space-2);
   color: var(--pulso-text-soft);
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  white-space: normal;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
@@ -924,41 +913,26 @@
   border-top: 1px solid var(--pulso-border);
 }
 
-.tablero-arm-plano-bloque:active {
-  transform: none;
-}
-
-.tablero-arm-plano-casilla {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--pulso-border-strong);
-  border-radius: 4px;
-  background: var(--pulso-surface);
-  color: var(--pulso-surface);
-}
-
-.tablero-arm-plano-marca {
-  animation: tablero-arm-marca-entra var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-/* La marca de elegido aparece creciendo desde el centro, sin mover el nombre. */
-@keyframes tablero-arm-marca-entra {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-}
-
-.tablero-arm-plano-nombre {
+/* Toda la fila conmuta: el nombre es la etiqueta del interruptor y llega hasta sus bordes. */
+.tablero-arm-plano-interruptor {
   flex: 1 1 auto;
   min-width: 0;
+  padding-left: var(--pulso-space-2);
+}
+
+.tablero-arm-plano-interruptor .pulso-switch-field-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-arm-plano-interruptor .pulso-switch-field-label {
+  display: block;
+  padding: 9px 0;
+  color: inherit;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);
   line-height: 1.3;
+  cursor: pointer;
 }
 
 .tablero-arm-plano-principal {
@@ -974,18 +948,8 @@
   }
 }
 
-.tablero-arm-plano-bloque:focus-visible {
-  outline: var(--mov-foco);
-  outline-offset: -2px;
-}
-
 .tablero-arm-plano-bloque.is-encendido {
   color: var(--pulso-text);
-}
-
-.tablero-arm-plano-bloque.is-encendido .tablero-arm-plano-casilla {
-  border-color: var(--module-accent, var(--pulso-primary));
-  background: var(--module-accent, var(--pulso-primary));
 }
 
 .tablero-arm-cuenta {
@@ -1373,10 +1337,6 @@
   .tablero-arm-opcion,
   .tablero-arm-plano-bloque {
     transition: none;
-  }
-
-  .tablero-arm-plano-marca {
-    animation: none;
   }
 }
 

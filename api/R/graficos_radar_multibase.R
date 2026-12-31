@@ -28,7 +28,9 @@
 # total de filas—: un público con más no-respuesta saldría artificialmente bajo
 # y la comparación entre públicos, que es para lo que existe el radar, dejaría
 # de ser justa.
-.radar_mb_pct <- function(valores, codigos, pesos = NULL) {
+#
+# Con `decimales`, un corte de dos o tres respuestas es la suma de sus cifras rotuladas (graficos_corte_rotulado.R).
+.radar_mb_pct <- function(valores, codigos, pesos = NULL, decimales = NULL) {
   v <- as.character(valores)
   w <- if (is.null(pesos)) {
     rep(1, length(v))
@@ -48,8 +50,8 @@
   w <- w[validos]
   n <- sum(w)
   if (!is.finite(n) || n <= 0) return(list(valor = NA_real_, n = 0))
-  dentro <- sum(w[v %in% as.character(codigos)])
-  list(valor = 100 * dentro / n, n = n)
+  partes <- vapply(unique(as.character(codigos)), function(cd) sum(w[v == cd]), numeric(1))
+  list(valor = .pct_del_corte(partes, n, decimales), n = n)
 }
 
 # Adapta la declaracion publica del peso al contrato historico de `.peso_vec()`.
@@ -216,7 +218,8 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
 #'   `valor` en porcentaje 0–100. Los ejes salen en el orden declarado y los
 #'   grupos en el orden en que aparecen: un radar cuyo poligono cambia de forma
 #'   al reordenar las series seria ilegible entre laminas.
-.radar_mb_datos <- function(ejes, corte, sources, filtros = list()) {
+#' @param decimales Los que escribe el gráfico (graficos_corte_rotulado.R).
+.radar_mb_datos <- function(ejes, corte, sources, filtros = list(), decimales = NULL) {
   codigos <- .radar_mb_codigos(corte)
   if (!length(codigos)) {
     stop_api(400, "E_RADAR_SIN_CORTE",
@@ -310,7 +313,7 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
         mode = "strict"
       )
       pesos_ref <- .radar_mb_pesos(datos)
-      medida <- .radar_mb_pct(datos[[col]], codigos, pesos = pesos_ref)
+      medida <- .radar_mb_pct(datos[[col]], codigos, pesos = pesos_ref, decimales = decimales)
       # ADR 0134: los casos sin ponderar de cada celda, para la base `n (cobertura %)` del contraste.
       filas[[length(filas) + 1L]] <- data.frame(
         eje = titulo, grupo = ctx$source,
@@ -588,7 +591,12 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
   # de 24 barras el gráfico se parte en un panel por público, lado a lado, con los temas en las mismas filas: cada
   # barra tiene el alto de una fila y la cifra queda a 10 pt (fase 2 del revamp de Gráficos).
   n_barras <- nlevels(d$eje) * nlevels(d$grupo)
-  if (n_barras > 24L && nlevels(d$grupo) > 1L) return(.radar_mb_barras_paneles(d, colores, titulo, navy, fuente))
+  # La lámina las dibuja con piezas nativas, con el nombre entero de cada criterio (lamina_barras_series.R).
+  con_espec <- function(g) {
+    attr(g, "pulso_series_espec") <- .espec_barras_series_radar(transform(d, eje_entero = as.character(datos$eje)), levels(datos$eje), colores)
+    g
+  }
+  if (n_barras > 24L && nlevels(d$grupo) > 1L) return(con_espec(.radar_mb_barras_paneles(d, colores, titulo, navy, fuente)))
   denso <- n_barras > 24L
   ancho <- if (denso) 0.9 else 0.8
   pt_cifra <- if (denso) max(7, min(11, 1.15 * 4.3 * 72 * ancho / n_barras)) else 11
@@ -610,9 +618,7 @@ ave_seq <- function(x) ave(seq_along(x), x, FUN = seq_along)
       legend.position = "bottom", legend.text = ggplot2::element_text(colour = navy, size = 11),
       plot.background = ggplot2::element_rect(fill = "transparent", colour = NA),
       panel.background = ggplot2::element_rect(fill = "transparent", colour = NA))
-  # La lámina las dibuja con piezas nativas, con el nombre entero de cada criterio (lamina_barras_series.R).
-  attr(g, "pulso_series_espec") <- .espec_barras_series_radar(transform(d, eje_entero = as.character(datos$eje)), levels(datos$eje), colores)
-  g
+  con_espec(g)
 }
 
 # Barras del radar con muchos temas y públicos: un panel por público (en la paleta de actores, en el orden del radar),
@@ -944,13 +950,13 @@ p_radar_publicos <- function(
   forma <- .radar_mb_forma(forma)
   eje_pocos_l <- .radar_mb_eje_pocos(eje_pocos, eje_pocos_min, eje_pocos_max)
   if (!is.list(vars) || !length(vars)) {
-    .plan_spec_abort("p_radar_publicos(): `vars` debe ser una lista nombrada no vacia.")
+    .plan_spec_abort("p_radar_publicos(): `vars` debe ser una lista nombrada no vacía.")
   }
   if (is.null(names(vars)) || any(!nzchar(trimws(names(vars))))) {
     .plan_spec_abort("p_radar_publicos(): cada eje necesita nombre — es la etiqueta del vertice.")
   }
   if (!length(.radar_mb_codigos(corte))) {
-    .plan_spec_abort("p_radar_publicos(): `corte` debe traer al menos un codigo de la escala.")
+    .plan_spec_abort("p_radar_publicos(): `corte` debe traer al menos un código de la escala.")
   }
   if (!is.list(overrides)) .plan_spec_abort("`overrides` debe ser lista.")
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
@@ -1069,7 +1075,8 @@ p_radar_publicos <- function(
   }
   sources <- list(data_sources = data_sources, inst_sources = inst_sources)
 
-  datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list())
+  datos <- .radar_mb_datos(el$vars, el$corte, sources, filtros = el$filtros %||% list(),
+                           decimales = .radar_mb_resolver(el, preset_args)$decimales)
   invalidas <- which(
     !is.finite(datos$valor) | !is.finite(datos$n) | datos$n <= 0
   )
@@ -1184,8 +1191,8 @@ p_radar_publicos <- function(
 # ("Estudiantes_de_pregrado") y el panorama, el radar, el dumbbell, la cobertura y
 # el pie la escribían tal cual. El nombre del público va con espacios, como en la
 # app (`nombrePublico`, multiapiladas/temasPublicos.ts).
-.radar_mb_capitalizar <- function(x) {
-  x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
+.radar_mb_capitalizar <- function(x, declarado = TRUE) {
+  if (isTRUE(declarado)) x <- .graficos_rotulo_base_declarado(x)   # el nombre que la base tiene en la app (graficos_rotulo_publico.R)
   x <- ifelse(is.na(x), x, trimws(gsub("_+", " ", x)))
   primera <- substr(x, 1, 1)
   hay <- !is.na(x) & nzchar(x) & primera != toupper(primera)
@@ -1248,6 +1255,7 @@ p_radar_publicos <- function(
     }
     attr(grafico, "pulso_espec") <- espec
   }
+  if (.solo_espec()) return(grafico)
   if (!requireNamespace("gridExtra", quietly = TRUE) ||
       !requireNamespace("cowplot", quietly = TRUE)) {
     return(grafico)

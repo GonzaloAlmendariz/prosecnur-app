@@ -35,7 +35,7 @@
 #' Filas de leyenda que pide el ranking en un panel de ancho `w` (sólo la distribución lleva leyenda)
 #' @keywords internal
 .lam_ranking_filas_leyenda <- function(espec, w) {
-  if (!identical(espec$forma %||% "distribucion", "distribucion") || !length(espec$categorias$rotulo)) return(0L)
+  if (!(espec$forma %||% "distribucion") %in% c("distribucion", "dos_tonos") || !length(espec$categorias$rotulo)) return(0L)
   max(1L, length(.lam_leyenda_filas(espec$categorias$rotulo, w)))
 }
 

@@ -22,6 +22,8 @@ export type ProjectStatus = {
   nombre_estudio?: string | null;
   /** Color del isotipo declarado en la Ficha del estudio (lib/coloresDeProyecto.ts). Ausente en backends viejos. */
   color_proyecto?: string | null;
+  /** Identificador del estudio dentro del `.pulso`. Ausente en backends viejos. */
+  study_id?: string | null;
   dirty: boolean;
   last_saved_at: string | null;
   /** Campañas de correo cuyos contactos viajan en el `.pulso` (ADR 0112 §5). Ausente en backends viejos. */
@@ -85,10 +87,12 @@ export async function apiProjectStatus(): Promise<ProjectStatus> {
 
 // Guarda el estado actual al .pulso. Si `path` es null, usa el project_path
 // activo (save in place). Si no hay activo y no se pasa path → 400.
-export async function apiProjectSave(path: string | null = null, projectName?: string) {
+export async function apiProjectSave(path: string | null = null, projectName?: string, opciones: { forzar?: boolean } = {}) {
   const body: Record<string, unknown> = {};
   if (path) body.path = path;
   if (projectName) body.project_name = projectName;
+  // Reemplaza el archivo aunque otra persona lo haya guardado después de abrirlo.
+  if (opciones.forzar) body.forzar = true;
   return handle<{
     ok: true; path: string; size: number; saved_at: string;
     /** Campañas de correo cuyos contactos viajan en el `.pulso` (ADR 0112 §5). */
@@ -139,7 +143,8 @@ export async function apiProjectDuplicate(payload: {
 // Abre un .pulso. El backend devuelve el sid nuevo en el header
 // X-Pulso-Session, que `handle()` captura y dispara `pulso:session-changed`
 // para que SessionContext re-hidrate todo.
-export async function apiProjectOpen(path: string) {
+// `enSitio` conserva la sesión: reemplaza su contenido por el del archivo.
+export async function apiProjectOpen(path: string, opciones: { enSitio?: boolean } = {}) {
   return handle<{
     ok: true;
     session_id: string;
@@ -149,7 +154,7 @@ export async function apiProjectOpen(path: string) {
     await apiFetch("/api/project/open", {
       method: "POST",
       headers: headers({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ path }),
+      body: JSON.stringify(opciones.enSitio ? { path, in_place: true } : { path }),
     })
   );
 }

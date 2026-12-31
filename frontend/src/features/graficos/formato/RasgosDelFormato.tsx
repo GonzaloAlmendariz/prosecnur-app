@@ -40,13 +40,13 @@ function Dibujo({ f, r }: { f: AparienciaFormato; r: RasgoFormato }) {
 }
 
 /** `n`: la n de la base de la lámina, ya formateada; `graficador`: el de la ranura activa, que decide qué rasgos van. */
-export function RasgosDelFormato({ f, n, graficador }: { f: AparienciaFormato; n?: string | null; graficador?: string | null }) {
+export function RasgosDelFormato({ f, n, graficador, decimalesPropios }: { f: AparienciaFormato; n?: string | null; graficador?: string | null; decimalesPropios?: boolean }) {
   return (
     <section className="pulso-formato-rasgos" aria-label={`Formato ${f.nombre}`} style={{ "--formato-principal": f.graf.principal } as CSSProperties}
       data-qa-geometry-group="graficos/formato-rasgos" data-qa-geometry-contract="intrinsic">
       <span className="pulso-formato-rasgos-rotulo" aria-hidden="true">Formato {f.nombre}</span>
       <ul className="pulso-formato-rasgos-lista" data-qa-geometry-group="graficos/formato-rasgos-lista" data-qa-geometry-contract="equal">
-        {rasgosDeFormato(f, n, graficador).map((r) => (
+        {rasgosDeFormato(f, n, graficador, decimalesPropios).map((r) => (
           <li key={r.clave} className="pulso-formato-rasgo" data-qa-geometry-member data-rasgo={r.clave}>
             <Dibujo f={f} r={r} />
             <span>{r.texto}</span>

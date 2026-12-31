@@ -7,9 +7,12 @@
  *
  * happy-dom no tiene geometría: cada caja se simula con su borde de abajo, como en `BarrasEnLaCelda.test.ts`.
  */
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { dejarFueraEnLaCelda, FILAS } from "./BarrasEnLaCelda";
+import { dejarFueraEnLaCelda, FILAS, useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const ALTO_DE_FILA = 30;
 const NOTA = 20;
 const NOMBRES = ["Lima Norte", "Lima Sur", "Lima Este", "Callao", "Lima Centro"];
@@ -92,5 +95,30 @@ describe("filas que salen enteras de su celda, con su nota", () => {
   it("una fila de otra lista no cuenta: un `div` sin dato (`dt`) no es fila de la ficha", () => {
     document.body.innerHTML = `<div class="tb-celda"><article class="tb-bloque"><div class="tb-bloque-cuerpo"><div class="x"><div>a</div><div>b</div></div></div></article></div>`;
     expect(document.querySelector<HTMLElement>(".x")!.querySelectorAll(FILAS)).toHaveLength(0);
+  });
+});
+
+describe("al imprimir desde el menú del navegador", () => {
+  it.each(Object.keys(FORMAS))("%s: vuelven todas las filas y la nota se retira; al cerrar el diálogo se mide otra vez", async (forma) => {
+    const { lista } = bloque(forma, 150);
+    const caja = document.body.appendChild(document.createElement("div"));
+    const raiz = createRoot(caja);
+    const ref = { current: lista };
+    const Vigia = () => {
+      useBarrasEnLaCelda(ref, true);
+      return null;
+    };
+    act(() => raiz.render(createElement(Vigia)));
+    const fuera = () => lista.querySelectorAll('[data-fuera="si"]').length;
+    const cuerpo = lista.closest<HTMLElement>(".tb-bloque-cuerpo")!;
+    const antes = fuera();
+    expect(antes).toBeGreaterThan(0);
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(fuera()).toBe(0);
+    expect(cuerpo.dataset.quedan).toBeUndefined();
+    window.dispatchEvent(new Event("afterprint"));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fuera()).toBe(antes);
+    act(() => raiz.unmount());
   });
 });

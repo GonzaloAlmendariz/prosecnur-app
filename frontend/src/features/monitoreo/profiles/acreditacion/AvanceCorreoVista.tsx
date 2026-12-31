@@ -122,7 +122,7 @@ export function AvanceCorreoVista({
             tamano="normal"
             icono={<PlugZap size={18} />}
             titulo="Falta conectar Mailchimp"
-            descripcion="La clave de Mailchimp se guarda en Configuración › Conexiones, fuera del proyecto."
+            descripcion="La clave de Mailchimp se guarda en Ajustes, Cuentas conectadas, fuera del proyecto."
             accion={onConectar ? <PulsoButton variant="primary" size="sm" onClick={onConectar}>Conectar Mailchimp</PulsoButton> : undefined}
           />
         </div>

@@ -16,8 +16,9 @@ const gateArea = readFileSync(new URL("../gate-area.R", import.meta.url), "utf8"
 // es la forma más común, y un `[^)]*` se cortaba en el primer `)` y no la veía.
 const LEE_TODOS_LOS_R = /list\.files\((?:[^()]|\([^()]*\))*?pattern\s*=\s*"(?:\\\\\.R\$|\[\.\]R\$)"/;
 
+/** `.fuentes_r_con()` busca en todos los .R y devuelve los que contienen un texto: es la misma clase de suite. */
 export function leeTodosLosR(fuente) {
-  return LEE_TODOS_LOS_R.test(fuente);
+  return LEE_TODOS_LOS_R.test(fuente) || fuente.includes(".fuentes_r_con(");
 }
 
 /** Los nombres de un vector `NOMBRE <- c(...)` de gate-area.R. */
@@ -42,10 +43,11 @@ test("el detector da rojo por una suite nueva que lee todos los .R y nadie decid
   const fuentes = {
     "test-nuevo-contrato.R": 'archivos <- list.files(test_path("..", "..", "R"), pattern = "\\\\.R$", full.names = TRUE)',
     "test-corchete.R": 'fs <- list.files(dir_r, pattern = "[.]R$")',
+    "test-por-texto.R": 'fs <- .fuentes_r_con(test_path("..", "..", "R"), "new_handle")',
     "test-de-dominio.R": 'fs <- list.files(dir_r, pattern = "^hojas_ruta.*[.]R$")',
     "test-ya-esta.R": 'list.files(dir_r, pattern = "\\\\.R$")',
     "test-del-area.R": 'list.files(dir_r, pattern = "\\\\.R$")',
   };
   const gateFalso = 'TRANSVERSALES <- c(\n  "test-ya-esta.R"\n)\nRECORREN_PERO_SON_DEL_AREA <- c(\n  "test-del-area.R"\n)\n';
-  assert.deepEqual(faltantes(Object.keys(fuentes), (s) => fuentes[s], gateFalso), ["test-nuevo-contrato.R", "test-corchete.R"]);
+  assert.deepEqual(faltantes(Object.keys(fuentes), (s) => fuentes[s], gateFalso), ["test-nuevo-contrato.R", "test-corchete.R", "test-por-texto.R"]);
 });

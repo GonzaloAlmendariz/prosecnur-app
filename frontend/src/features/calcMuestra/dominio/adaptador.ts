@@ -34,6 +34,7 @@ import type {
   FilaCobertura,
   PerfilInstitucional,
 } from "./tipos";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 /** Impacto medido de activar un criterio opcional (shape de CriterioAula.impactoActivar). */
 export type ImpactoOpcionalAula = NonNullable<CriterioAula["impactoActivar"]>;
@@ -100,14 +101,7 @@ function fmtMiles(n: number): string {
 
 /** "DD/MM/YYYY" desde un timestamp ISO/R ("2026-07-11 10:30:00"), o null. */
 function fechaCorta(iso: string | null): string | null {
-  if (!iso) return null;
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return null;
-  const dd = String(fecha.getDate()).padStart(2, "0");
-  const mm = String(fecha.getMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${fecha.getFullYear()}`;
+  return formatoFecha.fechaCorta(iso) || null;
 }
 
 /** Año del timestamp del frame; si no se puede leer, el año actual. */

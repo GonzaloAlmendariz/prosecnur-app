@@ -69,7 +69,7 @@ describe("ArmadorPiezas", () => {
     expect(hueco.getAttribute("aria-pressed")).toBe("false");
     clic(hueco);
     expect(q('[data-hueco="regla"]').getAttribute("aria-pressed")).toBe("true");
-    expect(q(".destino").textContent).toBe("Se coloca en el hueco elegido.");
+    expect(q(".destino").textContent).toBe("Se coloca en el espacio elegido.");
     clic(boton("Condición: se cumple alguna"));
     expect((ultimo as Restriccion).regla).toEqual({ k: "o", items: [null, null] });
     const siguiente = q('[data-hueco="regla.items.0"]');
@@ -99,7 +99,7 @@ describe("ArmadorPiezas", () => {
     montar(<ArnesRestriccion inicial={{ regla: null, cuando: null }} ctx={ctxNumero} />);
     clic(boton("Valor: un número"));
     expect(ultimo).toBeNull();
-    expect(q(".destino").textContent).toBe("Este bloque va dentro de una condición: elegir primero un hueco.");
+    expect(q(".destino").textContent).toBe("Este bloque va dentro de una condición: elegir primero un espacio.");
   });
 
   test("el desplegable se abre y se elige con el teclado", () => {
@@ -250,7 +250,7 @@ describe("ArmadorPiezas", () => {
   test("Cálculos vacío: guía para empezar y ningún aviso de faltantes antes de colocar nada", () => {
     montar(<ArnesCalculo inicial={null} />);
     expect(document.querySelector(".chip--aviso")).toBeNull();
-    expect(q(".lienzo .vacio-guia").textContent).toBe("Arrastrar un valor de la paleta al hueco, o elegir el hueco y luego el bloque.");
+    expect(q(".lienzo .vacio-guia").textContent).toBe("Arrastrar un valor de la paleta al espacio, o elegir el espacio y luego el bloque.");
     clic(boton("Valor: según el caso"));
     expect(document.querySelector(".vacio-guia")).toBeNull();
   });
@@ -444,7 +444,7 @@ describe("ArmadorPiezas", () => {
     expect(pregunta.getAttribute("aria-expanded")).toBe("true");
     await esperar();
     expect(document.activeElement).toBe(dialogo);
-    expect(q(".ayuda__forma", dialogo).textContent).toBe("Encaja en un hueco de condición");
+    expect(q(".ayuda__forma", dialogo).textContent).toBe("Encaja en un espacio de condición");
     const lee = q<HTMLParagraphElement>(".ayuda__lee", dialogo);
     expect(lee.hidden).toBe(false);
     expect(lee.textContent).toBe("Se lee: la respuesta está entre 18 y 65");

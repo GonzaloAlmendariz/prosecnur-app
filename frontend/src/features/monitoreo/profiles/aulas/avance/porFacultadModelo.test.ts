@@ -188,13 +188,13 @@ describe("construirPorFacultad · CCSS (eje nivel)", () => {
   it("cuota por nivel: los de meta en orden y los fuera del diseño al final", () => {
     if (m.cuota.tipo !== "eje") throw new Error("se esperaba la tabla del eje");
     expect(m.cuota.titulo).toBe("Cuota por nivel");
-    expect(m.cuota.filas.map((f) => [f.nombre, f.cuotaTexto, f.avanceTexto, f.estado.texto])).toEqual([
-      ["Nivel 6", "119", "127.7 %", "Cumplida"],
-      ["Nivel 9", "62", "91.9 %", "Faltan 5"],
-      ["Nivel 5", "Sin meta", "—", "Fuera del diseño"],
-      ["Nivel 10", "Sin meta", "—", "Fuera del diseño"],
+    expect(m.cuota.filas.map((f) => [f.nombre, f.sobrante, f.cuotaTexto, f.avanceTexto, f.estado.texto])).toEqual([
+      ["Nivel 6", 33, "119", "100.0 %", "Cumplida"],
+      ["Nivel 9", 0, "62", "91.9 %", "Faltan 5"],
+      ["Nivel 5", 0, "Sin meta", "—", "Fuera del diseño"],
+      ["Nivel 10", 0, "Sin meta", "—", "Fuera del diseño"],
     ]);
-    expect(m.cuota.sub).toBe("1 de 2 niveles con meta ya cumplen; el nivel sale del padrón con el código del alumno");
+    expect(m.cuota.sub).toBe("1 de 2 niveles con meta ya cumplen, según el nivel del padrón con el código del alumno");
   });
 
   it("a quién se está alcanzando: padrón frente a efectivas, por sexo", () => {
@@ -263,7 +263,7 @@ describe("construirPorFacultad · procedencia de la cuota y aviso del eje", () =
       discrepancias: [{ tipo: "variable_sin_celdas", variable: "nivel", texto: 'El Planner declara "nivel" como variable de cuota y el diseño no reparte metas por ella.' }],
     };
     const m = construirPorFacultad(d);
-    expect(m.procedencia?.detalle).toContain("Universo y variables declarados en el Planner.");
+    expect(m.procedencia?.detalle).toContain("Universo y variables declarados en la Ficha del estudio.");
     expect(m.avisoDelEje).toBe('El Planner declara "nivel" como variable de cuota y el diseño no reparte metas por ella.');
   });
 

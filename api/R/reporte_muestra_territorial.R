@@ -38,17 +38,17 @@ reporte_muestra_territorial <- function(config,
 
   if (!requireNamespace("quarto", quietly = TRUE)) {
     stop_api(500, "E_NO_QUARTO_PKG",
-             "El paquete `quarto` es necesario para generar el reporte.")
+             "El reporte necesita Quarto y esta instalación no lo trae. Reinstala la app.")
   }
   if (!nzchar(Sys.which("quarto"))) {
     stop_api(500, "E_NO_QUARTO_CLI",
-             "No se encontro el ejecutable `quarto` en el sistema.")
+             "El reporte necesita Quarto y no está instalado en esta computadora. Se descarga en quarto.org.")
   }
 
   template_qmd <- .mt_locate_template()
   if (!nzchar(template_qmd) || !file.exists(template_qmd)) {
     stop_api(500, "E_NO_TEMPLATE",
-             "No se encontro la plantilla `plantillas/muestra_territorial.qmd`.")
+             "No se encontró la plantilla `plantillas/muestra_territorial.qmd`.")
   }
 
   if (!is.null(progress_path)) {
@@ -104,7 +104,7 @@ reporte_muestra_territorial <- function(config,
     )
   } else {
     stop_api(500, "E_QUARTO_OLD",
-             "Version de `quarto` muy antigua: falta `execute_params`.")
+             "La versión de Quarto de esta computadora es antigua. Actualízala desde quarto.org.")
   }
   if ("quiet" %in% qr_formals) render_args$quiet <- isTRUE(quiet)
   if ("output_dir" %in% qr_formals) render_args$output_dir <- tmp_root
@@ -120,7 +120,7 @@ reporte_muestra_territorial <- function(config,
   ok <- file.copy(rendered_file, output_file, overwrite = TRUE)
   if (!isTRUE(ok)) {
     stop_api(500, "E_COPY_FAIL",
-             "No se pudo copiar el reporte renderizado a output_file.")
+             "El reporte se generó, pero no se pudo guardar. Revisa que la carpeta exista y que el archivo no esté abierto.")
   }
 
   if (!is.null(progress_path)) {
@@ -145,7 +145,7 @@ reporte_muestra_territorial <- function(config,
 
 .mt_titulo_default <- function(config, territorios) {
   if (!is.null(config$titulo) && nzchar(config$titulo)) return(config$titulo)
-  if (length(territorios) == 0L) return("Calculo muestral territorial")
+  if (length(territorios) == 0L) return("Cálculo muestral territorial")
   n <- length(territorios)
   sprintf("Propuesta muestral territorial - %d %s",
           n, if (n == 1L) "distrito" else "distritos")

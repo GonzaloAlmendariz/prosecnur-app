@@ -4,6 +4,7 @@
 // Lógica sin React: cuándo un "@" abre la lista, qué campos casan con lo
 // escrito después y cómo se recorre la lista con las flechas.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import type { MailTemplate } from "../../../api/materialMail";
 import { CAMPO_NOMBRE } from "./modeloCorreo";
 
@@ -42,7 +43,7 @@ function sinTildes(texto: string): string {
 export function camposQueCasan(campos: readonly CampoDeArroba[], filtro: string): CampoDeArroba[] {
   const q = sinTildes(filtro.trim());
   if (!q) return [...campos];
-  return campos.filter((c) => sinTildes(c.label).includes(q) || c.key.toLowerCase().includes(q));
+  return campos.filter((c) => sinTildes(c.label).includes(q) || paraBuscar(c.key).includes(q));
 }
 
 /** El índice siguiente o anterior, dando la vuelta. */

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { Check, FolderOpen, Pencil, Plus, Settings2 } from "lucide-react";
 import type { BootManifestPeekItem } from "../../api/bootClient";
 import type { ProyectoAbierto, RecentProject } from "../../features/project/types";
@@ -17,7 +17,7 @@ function normalizarRuta(ruta: string) {
 }
 
 /**
- * La columna derecha del lobby (ADR 0154): cabecera con la marca y Configuración, "Proyectos" con abrir y crear,
+ * La columna derecha del lobby (ADR 0154): cabecera con la marca y Ajustes, "Proyectos" con abrir y crear,
  * los proyectos abiertos con su estado y los recientes. Un solo dueño de scroll: el cuerpo.
  */
 export function SelectorProyectos({
@@ -27,12 +27,14 @@ export function SelectorProyectos({
   recientes,
   peeks,
   error,
+  recuperado,
   enfocado,
   onAbrir,
   onCrear,
   onAbrirReciente,
   onQuitarReciente,
   onEntrar,
+  onGuardar,
   onCerrar,
 }: {
   version: string;
@@ -41,12 +43,15 @@ export function SelectorProyectos({
   recientes: RecentProject[];
   peeks: Record<string, BootManifestPeekItem>;
   error: string;
+  /** Copias que dejó un cierre inesperado; nada si no hay. */
+  recuperado?: ReactNode;
   enfocado: string | null;
   onAbrir: () => void;
   onCrear: () => void;
   onAbrirReciente: (path: string) => void;
   onQuitarReciente: (path: string) => void;
   onEntrar: (id: string) => void;
+  onGuardar?: (id: string) => void;
   onCerrar: (id: string) => void;
 }) {
   const [editando, setEditando] = useState(false);
@@ -91,7 +96,7 @@ export function SelectorProyectos({
           }}
         >
           <Settings2 size={16} aria-hidden="true" />
-          Configuración
+          Ajustes
         </button>
       </header>
 
@@ -114,6 +119,8 @@ export function SelectorProyectos({
           {error ? <p className="lobby-error" role="alert">{error}</p> : null}
         </div>
 
+        {recuperado}
+
         {abiertos.length ? (
           <section className="lobby-bloque" aria-labelledby="lobby-abiertos-titulo">
             <div className="lobby-bloque-cab">
@@ -128,6 +135,7 @@ export function SelectorProyectos({
                   desplegada={desplegado?.id === p.id}
                   textoEspera={espera}
                   onEntrar={() => onEntrar(p.id)}
+                  onGuardar={onGuardar ? () => onGuardar(p.id) : undefined}
                   onCerrar={() => onCerrar(p.id)}
                 />
               ))}

@@ -71,7 +71,7 @@ describe("Ocurrencias › Por día (M7)", () => {
     expect(html).not.toContain("Partes por día");
     expect(html).toContain("Intentos por día");
     expect(html).toContain("<small><b>31</b><span>jul</span></small>");
-    expect(html).toContain("<small><b>01</b><span>ago</span></small>");
+    expect(html).toContain("<small><b>1</b><span>ago</span></small>");
   });
 });
 

@@ -1,0 +1,28 @@
+/* Ventana para elegir una variable: enunciado y código en una línea, sus datos en texto debajo. */
+.pulso-gv2-variable-popover[role="dialog"] { gap: var(--pulso-space-3); padding: var(--pulso-space-4) var(--pulso-space-4) 0; overflow: hidden; border-color: var(--pulso-border); background: var(--pulso-surface); box-shadow: var(--pulso-shadow-popover); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-popover-head { display: block; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-popover-head > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pulso-space-3); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-popover-head strong { font-size: var(--pulso-type-title-size); font-weight: var(--pulso-weight-bold); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-popover-head small { flex: none; margin: 0; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-regular); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-sources { flex-wrap: wrap; gap: var(--pulso-space-2); overflow: visible; padding: 0; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-sources button { min-height: 30px; padding: 4px 11px; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-sources button.is-active { font-weight: var(--pulso-weight-semibold); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-sources b { min-width: 0; height: auto; background: none; color: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-regular); font-variant-numeric: tabular-nums; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-search:focus-within { border-color: var(--gv2-accent, var(--pulso-primary)); box-shadow: none; }
+
+.pulso-gv2-variable-popover .pulso-gv2-variable-list { display: block; margin-inline: calc(-1 * var(--pulso-space-4)); padding: 0 0 var(--pulso-space-2); border-top: 1px solid var(--pulso-border); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option { width: 100%; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: var(--pulso-space-2); min-height: 0; padding: 9px var(--pulso-space-4) 9px var(--pulso-space-3); border: 0; border-radius: 0; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option:focus-visible { outline: 2px solid var(--gv2-accent, var(--pulso-primary)); outline-offset: -2px; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-check { width: 16px; height: 18px; border-radius: 0; background: none; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-main { gap: 2px; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-title { justify-content: space-between; gap: var(--pulso-space-3); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-title strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-medium); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-title code { max-width: 40%; padding: 0; border: 0; border-radius: 0; background: none; font-family: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-regular); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-meta { flex-wrap: wrap; gap: 0 var(--pulso-space-3); }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-meta em { max-width: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-regular); line-height: 1.4; }
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-meta em.is-muted { color: var(--pulso-warn-fg); }
+/* GI5 (19-12): la lámina donde ya se usa la pregunta, en el tono del módulo. */
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option-meta em.is-usada { color: var(--pulso-module-processing); }
+
+/* La opción que Enter elige, con el foco en el buscador (`useListaConTeclado`). */
+.pulso-gv2-variable-popover .pulso-gv2-variable-list .pulso-gv2-variable-option[data-senalada] { border-color: var(--gv2-accent, var(--pulso-primary)); background: color-mix(in srgb, var(--gv2-accent-soft, var(--pulso-primary-soft)) 48%, var(--pulso-surface)); }

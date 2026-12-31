@@ -96,7 +96,7 @@ test_that("lo enviado se reconoce por el registro; grupos A y B suman y la lista
 
 test_that("borrador y exportación se distinguen de lo enviado", {
   sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
-  local_mocked_bindings(.mcamp_correo_estado = function(session, campaign) list(envios_detalle = lapply(
+  local_mocked_bindings(.mcamp_correo_estado = function(session, campaign, ...) list(envios_detalle = lapply(
     .cmail_sends_of(campaign), function(x) list(
       borrador_at = if (identical(x$send_id, "invitacion")) "2026-10-20T10:00:00-0500" else NA_character_,
       last_export_at = if (identical(x$send_id, "recordatorio-1")) "2026-10-21T10:00:00-0500" else NA_character_))))
@@ -160,7 +160,7 @@ test_that("estudio armado en Mailchimp fuera de la app: rondas por día, grupos 
 
 .ccj_universo <- function(sid) {
   s <- session_get(sid)
-  fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor,
+  fila <- function(tok, actor, at = "") list(case_key = paste0("codigo:", tok), actor = actor, channel = "Correo",
                                               counts_in_advance = nzchar(at), response_datetime = at)
   s$monitoreo_dashboard_cache <- list(acreditacion_reports = list(internal_queries = list(case_rollup = list(
     fila("E1", "Estudiantes", "2026-10-30T10:00:00"), fila("E2", "Estudiantes"), fila("E3", "Estudiantes"),
@@ -344,4 +344,17 @@ test_that("una supervisión por lote de antes no sale como campaña del plan: es
   .session_env[[sid]] <- s
   otras <- unlist(lapply(collection_campaigns_conjunto(sid)$publicos, function(p) vapply(p$otras, `[[`, "", "tipo")))
   expect_identical(unname(otras), "telefonica")
+})
+
+test_that("cada envío dice la ronda del público que abre su campaña, solo si el estudio tiene rondas", {
+  sid <- .ccj_sesion(); on.exit(session_delete(sid), add = TRUE)
+  rondas <- function(g) lapply(g$publicos, function(p) unique(vapply(p$envios, `[[`, 1L, "ronda")))
+  expect_identical(rondas(collection_campaigns_conjunto(sid)), list(NA_integer_, NA_integer_))
+  testthat::local_mocked_bindings(
+    .mcamp_proposito = function(...) "acreditacion",
+    .macr_relacion_de_correo = function(s, reg, campaign_id) {
+      list(publico = campaign_id, ronda = if (campaign_id == "docentes") 3L else 1L, viene_de = NULL)
+    }
+  )
+  expect_identical(rondas(collection_campaigns_conjunto(sid)), list(1L, 3L))
 })

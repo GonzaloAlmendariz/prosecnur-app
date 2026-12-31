@@ -5,6 +5,7 @@ import { marcasDeEje, type DiaDeAvance } from "./avanceModelo";
 import { ALTO_DEL_EJE_DE_FECHAS, ANCHO_DEL_DIA, ejeDeFechas as ejeDeFechasComun } from "../../../core/ejeDeFechas";
 import { altoDeCifras, letraQueCabe, type LetraDeRotulos } from "./letraQueCabe";
 import { ejeHastaCierre } from "./cierrePrevisto";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Gráficos de Avance dibujados en SVG con los datos del corte. Todos llevan
@@ -14,13 +15,9 @@ import { ejeHastaCierre } from "./cierrePrevisto";
  * deforma.
  */
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-
 /** «11 jun». */
 export function fechaCorta(iso: string): string {
-  const [, mes, dia] = iso.slice(0, 10).split("-").map(Number);
-  if (!mes || !dia) return iso;
-  return `${dia} ${MESES[mes - 1]}`;
+  return formatoFecha.fechaCorta(iso.slice(0, 10)) || iso;
 }
 
 export function useTamano<T extends HTMLElement>() {
@@ -201,7 +198,8 @@ export function CurvaAcumulada({
   // cifra final bajo su punto y la proyección hacia donde haya lugar.
   const cercaDeLaMeta = meta > 0 && Math.abs(yAcum(final) - yAcum(meta)) < 22;
   const metaAbajoSiVaALaDerecha = cercaDeLaMeta && yAcum(meta) + 18 < arriba + h;
-  const finalAbajo = cercaDeLaMeta && yAcum(final) > yAcum(meta) + 2;
+  // Mientras falte para la meta, su cifra va bajo la línea: encima están "Meta" y la fecha de la proyección.
+  const finalAbajo = cercaDeLaMeta && final < meta;
   const textoProyeccion = tramo
     ? tramo.alcanzaLaMeta
       ? `≈ ${fechaCorta(sumarDias(serie[n - 1].fecha, tramo.dias))} al ritmo actual`

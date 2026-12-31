@@ -467,11 +467,11 @@ calc_muestra_reporte_meta_marcar_stale <- function(meta) {
     internal_sheet_name = calc_str(cfg$internal_sheet_name, "CalcMuestra_Aulas_Interno"),
     client_sheet_name = calc_str(cfg$client_sheet_name, "CalcMuestra_Cliente"),
     frame_sheet_name = calc_str(cfg$frame_sheet_name, "Marco muestral"),
-    sample_calculation_sheet_name = calc_str(cfg$sample_calculation_sheet_name, "Calculo muestral"),
-    classroom_selection_sheet_name = calc_str(cfg$classroom_selection_sheet_name, "Seleccion de cursos-horario"),
+    sample_calculation_sheet_name = calc_str(cfg$sample_calculation_sheet_name, "Cálculo muestral"),
+    classroom_selection_sheet_name = calc_str(cfg$classroom_selection_sheet_name, "Selección de cursos-horario"),
     replacement_sheet_name = calc_str(cfg$replacement_sheet_name, "Aulas de reemplazo"),
     agenda_sheet_name = calc_str(cfg$agenda_sheet_name, "Agenda de aulas"),
-    methodology_sheet_name = calc_str(cfg$methodology_sheet_name, "Sustento metodologico"),
+    methodology_sheet_name = calc_str(cfg$methodology_sheet_name, "Sustento metodológico"),
     include_workbook = calc_bool(cfg$include_workbook, TRUE),
     include_methodology = calc_bool(cfg$include_methodology, TRUE),
     include_frame_audit = calc_bool(cfg$include_frame_audit, TRUE),
@@ -956,14 +956,14 @@ calc_muestra_componentes_sin <- function(componentes, id) {
                              list(oversample_pct = 0.50, tasa_respuesta = 0.70,
                                   promedio_conglomerado = 25, tau = 0.50)),
         regla = "conglomerados_e25_deff2_si_censo_pide_mas_que_la_muestra",
-        justificacion = "Estudiantes con marco de cursos-horario: conglomerados por aulas a ±2.5% (95% de confianza, p = 0.5, deff 2), sobremuestra 50%. Se sortea porque intentar el censo con cobertura mínima de 60% pediría más encuestas que la muestra."
+        justificacion = "Estudiantes con marco de cursos-horario: conglomerados por aulas a ±2.5% (95% de confianza, p = 0.5, deff 2), sobremuestra 50%. Se selecciona al azar porque intentar el censo con cobertura mínima de 60% pediría más encuestas que la muestra."
       ))
     }
     return(list(
       tecnica = "intencion_censal",
       minimo_cobertura = 0.60,
       regla = "intencion_censal_60_mientras_mas_pida_60",
-      justificacion = "Estudiantes: intención censal con cobertura mínima 60%, porque la muestra por aulas a ±2.5% pediría al menos ese 60% (o no hay marco de cursos-horario que sortear)."
+      justificacion = "Estudiantes: intención censal con cobertura mínima 60%, porque la muestra por aulas a ±2.5% pediría al menos ese 60% (o no hay marco de cursos-horario que seleccionar)."
     ))
   }
   # Corte por precisión, no por N fijo: calc_muestra_acreditacion_cuadro.R.
@@ -1993,7 +1993,7 @@ calc_muestra_calcular_componente <- function(comp) {
   ) else NULL
   sin_casos <- sum(as.integer(cuotas) == 0L & pesos > 0L)
   aviso_vacios <- if (sin_casos > 0L) sprintf(
-    "%d de %d estratos quedan sin casos: su población no entra al sorteo ni a la estimación. Sube n (o la meta) para cubrirlos.",
+    "%d de %d estratos quedan sin casos: su población no entra a la selección aleatoria ni a la estimación. Sube n (o la meta) para cubrirlos.",
     sin_casos, length(pesos)) else NULL
   if (isTRUE(attr(cuotas, "piso_incumplible")) && !is.null(base_result$asignacion) &&
       !identical(base_result$asignacion, "proporcional")) {

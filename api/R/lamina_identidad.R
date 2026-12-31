@@ -128,19 +128,26 @@
 #' recetario; uno escrito por el analista se respeta.
 #' @keywords internal
 .lam_laminas_top_two_box <- function(doc, slots, folio = NULL, ante = "Cómo leer este informe", layout = "Graficos",
-                                     master = "Office Theme", por_lamina = function(doc) doc) {
+                                     master = "Office Theme", por_lamina = function(doc) doc, env = NULL) {
   force(folio)
   g_ <- .std_geom; ml <- g_("margen_izq"); W <- g_("ancho"); mr <- g_("margen_der"); yt <- g_("zona_datos_y0")
-  verde <- .std_color("verde_top_two_box"); azul <- .std_color("azul")
+  verde <- .color_top_two_box(); azul <- .std_color("azul")
   v <- suppressWarnings(as.numeric(slots$valores %||% c(5, 5, 35, 55))); k <- length(v)
   idx <- as.integer(slots$top_two_indices %||% c(k - 1L, k))
   et <- as.character(slots$etiquetas %||% seq_len(k))
   # 3 a 5 puntos (la compuerta no deja pasar más: la paleta likert tiene cinco colores y el quinto es «Sin
   # información»; con 6 y 7 salían colores NA, verificador de N7). Con 3, el positivo es el verde fuerte.
   pal <- switch(as.character(k), "5" = .std_paleta("likert_neutro"), "3" = .std_paleta("likert")[c(1, 3, 4)], .std_paleta("likert")[seq_len(k)])
-  rot <- if (k == 4L) .std_valor("ppt", "paletas", "likert", "rotulos")[1:4] else {
-    r <- rep("", k); r[1] <- gsub("\\s*\\n\\s*", " ", slots$extremo_izquierda %||% ""); r[k] <- gsub("\\s*\\n\\s*", " ", slots$extremo_derecha %||% ""); r
-  }
+  # Los de la escala del informe con las mismas respuestas (lamina_ttb_escala.R).
+  leyenda <- .ttb_leyenda(et, slots$extremo_izquierda, slots$extremo_derecha, k)
+  extremos <- sub("^[0-9]+\\s+", "", leyenda[c(1L, k)])
+  pal <- .ttb_colores_informe(k, extremos, env) %||% pal
+  # Evaluación v6 (DCI p8): los colores que declara el plan (`colores`, los de las escalas del informe) mandan sobre los
+  # del estándar; antes la lámina nativa los ignoraba y el ejemplo salía con el neutro gris aunque el informe lo pinta amarillo.
+  col_plan <- unlist(slots$colores %||% (slots$estilo %||% list())$colores, use.names = FALSE)
+  if (length(col_plan) == k && all(grepl("^#?[0-9A-Fa-f]{6}$", col_plan))) pal <- ifelse(startsWith(col_plan, "#"), col_plan, paste0("#", col_plan))
+  # Una escala que va de lo positivo a lo negativo (el primer color es un verde de la paleta) tiene el Top Two Box a la izquierda.
+  positivo_izq <- toupper(sub("^#", "", pal[1])) %in% toupper(sub("^#", "", .std_paleta("likert")[3:4])) || .ttb_al_reves(extremos)
   titulo <- as.character(slots$title %||% "Top Two Box")[1]
   if (identical(toupper(titulo), "TOP TWO BOX")) titulo <- "Top Two Box"
   texto <- as.character(slots$text %||% .TTB_TEXTO_RECETARIO)[1]
@@ -162,7 +169,7 @@
   .lam_caja(lz, x3, yb - 0.32, 0.025, 0.2, verde, nombre = "ttb:llave"); .lam_caja(lz, x4 - 0.025, yb - 0.32, 0.025, 0.2, verde, nombre = "ttb:llave")
   .lam_caja(lz, (x3 + x4) / 2 - 0.0125, yb - 0.5, 0.025, 0.2, verde, nombre = "ttb:llave")
   llave <- if (length(idx) == 1L) (if (idx == k) "El valor superior" else if (idx == 1L) "El valor inferior" else "El valor que se toma")
-           else if (max(idx) == k) "Los dos valores superiores" else if (min(idx) == 1L) "Los dos valores inferiores" else "Los valores que se suman"
+           else if (max(idx) == k || (min(idx) == 1L && positivo_izq)) "Los dos valores superiores" else if (min(idx) == 1L) "Los dos valores inferiores" else "Los valores que se suman"
   if (length(idx) > 2L) llave <- sub("dos ", "", llave, fixed = TRUE)
   .lam_txt(lz, llave, (x3 + x4) / 2 - 2, yb - 0.85, 4, 0.3, 12, verde, bold = TRUE, align = "center", nombre = "ttb:llave_rotulo")
   xt <- xb + wb + 0.2
@@ -172,7 +179,7 @@
   .lam_txt(lz, paste(paste0(.pulso_fmt_half_up(v[idx], 0), "%"), collapse = " + "), xt, yb + g / 2 + 0.06, wcol, 0.24, .std_pt("n"), verde,
            align = "center", nombre = "ttb:suma")
   # La leyenda va centrada en el eje del conjunto (la barra con su columna), que es el centro de la lámina.
-  .lam_leyenda(lz, yb + g + 0.45, trimws(paste0(et, "  ", rot)), pal, centrar_en = (xb + xt + wcol) / 2)
+  .lam_leyenda(lz, yb + g + 0.45, leyenda, pal, centrar_en = (xb + xt + wcol) / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:top_two_box")
   doc <- .lam_pie(doc, NULL, folio)
   list(doc = por_lamina(doc), partes = 1L)

@@ -283,3 +283,37 @@
   .tb-filtros:not([data-ampliada]) > .tb-filtros-fila { display: none; }
   .tb-filtros[data-ampliada] > .tb-filtros-fila { flex-basis: 100%; }
 }
+
+/* --- Filtro reemplazado ----------------------------------------------------------- */
+
+.tb-filtros-reemplazo:empty {
+  display: none;
+}
+
+.tb-filtros-reemplazo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+  color: var(--tb-texto-suave);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tb-filtros-volver {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tb-acento);
+  font: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tb-filtros-volver:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}

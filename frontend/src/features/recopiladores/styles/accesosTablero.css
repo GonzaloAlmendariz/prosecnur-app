@@ -6,6 +6,7 @@
   gap: var(--pulso-space-4);
   min-height: 100%;
 }
+.rec-access-pagina > .pulso-panel { margin-bottom: 0; }
 .rec-access-pagina > .rec-access-layout { flex: 1 1 auto; min-height: 0; }
 
 /* —— Los tres chequeos —— */

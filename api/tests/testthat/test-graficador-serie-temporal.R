@@ -309,7 +309,7 @@ test_that("el constructor exige nombre en cada tema y codigos en el corte", {
   )
   expect_error(
     p_serie_temporal(vars = list("Tema" = "a$b"), corte = ""),
-    "al menos un codigo"
+    "al menos un código"
   )
 })
 

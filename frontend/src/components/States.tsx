@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
+import { detalleParaSoporte } from "../api/detalleParaSoporte";
+import { CopiarDetalleParaSoporte } from "./CopiarDetalleParaSoporte";
 import { splitErrorDetail } from "./errorPresentation";
 import { BarraDeAvance } from "./BarraDeAvance";
 import { PulsoButton } from "./PulsoButton";
@@ -115,6 +117,7 @@ export function ErrorBlock({
               )}
             </span>
           )}
+          {detail ? <CopiarDetalleParaSoporte error={detail} /> : null}
         </span>
       </div>
     );
@@ -122,7 +125,7 @@ export function ErrorBlock({
 
   const copiaDeEste = copia && copia.id === identificador ? copia : null;
   const copiado = copiaDeEste?.lograda === true;
-  const explicacion = causa ?? parsed?.message;
+  const explicacion = causa ?? (parsed ? parsed.message : undefined);
   return (
     <div
       className="pulso-error-block pulso-error-block--con-causa"
@@ -161,7 +164,7 @@ export function ErrorBlock({
             size="sm"
             aria-label={copiado ? "Identificador copiado" : "Copiar el identificador"}
             onClick={() => {
-              copiarTexto(identificador).then(
+              copiarTexto(detalleParaSoporte(`(ref. ${identificador})`) ?? identificador).then(
                 () => setCopia({ id: identificador, lograda: true }),
                 () => setCopia({ id: identificador, lograda: false }),
               );
@@ -173,7 +176,7 @@ export function ErrorBlock({
             {copiaDeEste ? (copiaDeEste.lograda ? "Copiado" : "No se pudo copiar") : null}
           </span>
         </div>
-      ) : null}
+      ) : detail ? <CopiarDetalleParaSoporte error={detail} /> : null}
     </div>
   );
 }

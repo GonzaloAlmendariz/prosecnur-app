@@ -79,7 +79,7 @@ export function RedondeoDelGraficoVista({ fila, args, onCambio, cifras = null }:
               {cifras && <CifraEstado texto={cifras.mayor ?? null} vigente={cifras.vigente} qa="redondeo-mayor" />}
             </span>
           )}
-          <span className="pulso-f6-dato-ayuda">Sólo este gráfico; el informe usa {delInforme}.</span>
+          <span className="pulso-f6-dato-ayuda">Solo este gráfico; el informe usa {delInforme}.</span>
         </>
       ) : (
         <span className="pulso-f6-dato-ayuda">Sigue la regla del informe: {delInforme}.</span>

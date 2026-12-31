@@ -152,7 +152,7 @@
                                            if (length(ns) > 1L) paste0(paste(ns[-length(ns)], collapse = ", "), " y ", ns[length(ns)]) else ns)
     notas <- if (length(fuera)) sprintf("No se muestran %s: menos de %s casos o de %s %ss.", paste(fuera, collapse = ", "),
                                         format(regla$base_minima %||% 30), format(cmin), .sig_nombre_conglomerado(regla$conglomerado)) else NULL
-    return(list(filas = filas, total = fi$total, titulo = titulo %||% paste0(kpi$texto %||% .tarjetas_rotulo_var(var, fuente$survey), ", según ", tolower(rc)),
+    return(list(filas = filas, total = fi$total_leido, titulo = titulo %||% paste0(kpi$texto %||% .tarjetas_rotulo_var(var, fuente$survey), ", según ", tolower(rc)),
                 base = base, cruce = cruce, notas = notas, n_fuera = length(fuera), diferencias = any(filas$estado == "dif")))
   }
   ind <- tryCatch(.sig_indicadores(fuente$data, .reporte_plan_resolve_recod_var(var, fuente$data), survey = fuente$survey,
@@ -229,7 +229,7 @@
   if (!is.null(comp) && identical(comp$estado, "sin_prueba")) comp <- NULL
   tambien <- if (identical(it$comparacion, "auto")) .halla_tambien(ev, auto, cx) else NULL
   graf <- if (isTRUE(con_grafico) && !is.null(it$grafico)) .halla_grafico_datos(fuente, it$grafico, it, sig, cx, tauto) else NULL
-  list(var = fi$var, fila = fi$key, valor = fi$total, cifra = .tarjetas_pct(fi$total), texto = texto, intervalo = iv,
+  list(var = fi$var, fila = fi$key, valor = fi$total, cifra = .tarjetas_pct(fi$total_leido), texto = texto, intervalo = iv,
        intervalo_texto = .intervalo_texto(iv), n = fi$n, base = base, comparacion = comp, tambien = tambien, grafico = graf,
        tipo_pregunta = fi$tipo, sumar = fi$sumar)
 }

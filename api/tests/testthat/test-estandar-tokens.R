@@ -11,7 +11,8 @@ test_that("el estándar trae la geometría y la tipografía de la lámina del re
   expect_equal(.std_geom("columna_top_two_box"), 1)
   expect_equal(.std_aire_chica(), 0.36)
   expect_equal(.std_pt("titulo"), 24)
-  expect_equal(.std_pt("base"), 10)
+  expect_equal(.std_pt("base"), 11)
+  expect_equal(.std_pt("n"), .std_pt("base"))   # un solo texto secundario (Gonzalo, 2026-12-29)
   expect_equal(.std_pt("leyenda"), 12)
   expect_equal(.std_pt("cifra"), 14)
   expect_equal(.std_color("coral"), "#CA5651")
@@ -28,12 +29,9 @@ test_that("las paletas del núcleo traen sus colores en orden", {
 })
 
 test_that("el grosor de barra sale de la tabla por número de filas, escalonado", {
-  withr::local_options(prosecnur.grosor_piso_cm = 0)   # la tabla cruda: sin el piso de 1,12 cm que el estándar trae
   expect_equal(.std_grosor(1, "escala_apilada"), 0.50)
   expect_equal(.std_grosor(3, "escala_apilada"), 0.48)
-  expect_equal(.std_grosor(4, "escala_apilada"), 0.44)
-  expect_equal(.std_grosor(9, "escala_apilada"), 0.38)
-  expect_equal(.std_grosor(14, "escala_apilada"), 0.32)
+  for (n in c(4, 9, 14)) expect_equal(.std_grosor(n, "escala_apilada"), 1.12 / 2.54)   # nunca bajo el mínimo (ADR 0164)
   expect_equal(.std_grosor(3, "categorias"), 0.26)
   expect_equal(.std_grosor(7, "categorias"), 0.30)
   expect_equal(.std_grosor(20, "categorias"), 0.32)
@@ -42,9 +40,9 @@ test_that("el grosor de barra sale de la tabla por número de filas, escalonado"
   expect_true(all(diff(g) <= 0))
 })
 
-test_that("los 22 tipos de lámina del recetario traen ranuras dentro de la lámina", {
+test_that("los 23 tipos de lámina del recetario traen ranuras dentro de la lámina", {
   ids <- .std_tipos_lamina()
-  expect_length(ids, 22L)
+  expect_length(ids, 23L)
   expect_false(anyDuplicated(ids) > 0)
   for (id in ids) {
     t <- .std_tipo_lamina(id)
@@ -78,7 +76,7 @@ test_that("los presets literales del motor no se apartan del estándar", {
   expect_equal(base$size_leyenda, .std_pt("leyenda"))
   expect_equal(base$font_family, .std_pt("fuente"))
   expect_equal(base$color_titulo, .std_color("coral"))
-  expect_equal(base$color_nota_pie, .std_color("azul"))
+  expect_equal(base$color_nota_pie, .std_color("azul"))   # es también el texto de las conclusiones
   expect_equal(.PULSO_PPT_COLORS$azul, .std_color("azul"))
   expect_equal(.PULSO_PPT_COLORS$rojo, .std_color("coral"))
   # Literales del suelo (código de primer nivel, no puede leer el JSON al

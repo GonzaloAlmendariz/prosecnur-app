@@ -25,12 +25,9 @@ import {
 import { CalculoComparacionEscenarios } from "./CalculoComparacionEscenarios";
 import { RazonesDelEstado } from "./RazonesDelEstado";
 import "./calculoDistribucion.css";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 const DECIMAL = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });
-const DATE = new Intl.DateTimeFormat("es-PE", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 function fmtPct(value: number): string {
   return `${DECIMAL.format(value * 100)} %`;
@@ -45,8 +42,7 @@ function fmtHash(value: string): string {
 }
 
 function fmtDate(value: string): string {
-  const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) ? DATE.format(parsed) : value;
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 function fmtSensitivityValue(axis: CalcMuestraDistribucionI19SensitivityAxis, value: number | null): string {
@@ -65,7 +61,7 @@ function DistributionState({ state, onIrAAlumnosPorCh }: { state: Exclude<CalcMu
       }
     : state.kind === "legacy"
       ? {
-          title: "Esta corrida es de una versión anterior de la app",
+          title: "Esta selección es de una versión anterior de la app",
           hint: "Ve a Propuestas y recalcula la muestra para ver su distribución.",
           icon: <RefreshCw size={20} aria-hidden="true" />,
         }

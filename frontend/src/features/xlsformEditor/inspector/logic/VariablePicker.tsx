@@ -14,6 +14,7 @@
 //     → estado warn con tooltip "no encontrada".
 // =============================================================================
 
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search, AlertTriangle } from "lucide-react";
 import { iconForType } from "../../helpers/icons";
@@ -80,13 +81,13 @@ export function VariablePicker({
   );
   const isOrphan = !!selected && !selectedVar;
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = paraBuscar(query);
   const filtered = useMemo(() => {
     if (!normalizedQuery) return variables;
     return variables.filter(
       (v) =>
-        v.name.toLowerCase().includes(normalizedQuery) ||
-        v.label.toLowerCase().includes(normalizedQuery),
+        paraBuscar(v.name).includes(normalizedQuery) ||
+        paraBuscar(v.label).includes(normalizedQuery),
     );
   }, [variables, normalizedQuery]);
 

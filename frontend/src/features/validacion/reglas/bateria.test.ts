@@ -167,7 +167,7 @@ describe("el resumen de cada caso", () => {
       ["bateria:patron", "falla"],
     ]);
     expect(t.filas[0].id).toBe("u07");
-    expect(t.filas[0].valores["b1"]).toBe("Mucho (4)");
+    expect(t.filas[0].valores["b1"]).toBe("Mucho (código 4)");
     expect(t.filas[0].valores["bateria:patron"]).toBe("respondió \"Mucho\" (4) en las 3 preguntas de la batería");
   });
 });

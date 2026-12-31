@@ -24,6 +24,14 @@ const CORTE = {
 describe("Control › Subsanaciones", () => {
   const modelo = construirSubsanaciones(CORTE);
 
+  it("con cuotas y sin manzanas, la pestaña no se aplica; sin cuotas declaradas no se afirma", () => {
+    const vacio = { reason: "sin_cuotas", deficits: [], suggestions: [], applied: [] };
+    const por = (cuotas: unknown) => construirSubsanaciones({ operational_adjustments: vacio, cuotas } as unknown as MonitoreoTerritorialDashboard).sinManzanas;
+    expect(por({ kind: "cuotas" })).toBe(true);
+    expect(por(undefined)).toBe(false);
+    expect(modelo.sinManzanas).toBe(false);
+  });
+
   it("agrupa las celdas con déficit por UMP, las elegibles primero, sin las ya cubiertas", () => {
     expect(modelo.umps.map((item) => [item.ump, item.elegible, item.falta])).toEqual([["143", true, 1], ["96", false, 3]]);
     expect(modelo.umps[1].celdas).toEqual([{ texto: "hombre de 18 a 29 años", falta: 1 }, { texto: "mujer de 60 o más años", falta: 2 }]);
@@ -43,7 +51,7 @@ describe("Control › Subsanaciones", () => {
   it("activas por distrito, revertidas y el historial con lo último primero", () => {
     expect(modelo).toMatchObject({ activas: 1, revertidas: 1 });
     expect(modelo.activasPorDistrito).toEqual([{ distrito: "Ate", casos: 1 }]);
-    expect(modelo.historial.map((item) => [item.cuando, item.estado])).toEqual([["03/07 20:22", "activa"], ["03/07 20:21", "revertida"]]);
+    expect(modelo.historial.map((item) => [item.cuando, item.estado])).toEqual([["3 jul, 20:22", "activa"], ["3 jul, 20:21", "revertida"]]);
     expect(modelo.historial[0].texto).toBe("Aplicada: de la UMP 101 a la UMP 107, 1 caso de mujer de 60 o más años, por coordinacion");
     expect(modelo.historial[0].nota).toBe("Cierra la 107");
     expect(modelo.idsActivos.has("x1")).toBe(true);
@@ -62,7 +70,7 @@ describe("Control › Subsanaciones", () => {
     const con = construirSubsanaciones(CORTE, [rechazo]);
     expect(con.sugerencias[0].rechazo?.nota).toBe("Campo dice que no");
     expect(con.rechazadas).toBe(1);
-    expect(con.historial[0]).toMatchObject({ cuando: "04/07 09:00", estado: "rechazada", nota: "Campo dice que no", texto: "Rechazada: de la UMP 142 a la UMP 143, hombre de 30 a 44 años, por coordinacion" });
+    expect(con.historial[0]).toMatchObject({ cuando: "4 jul, 09:00", estado: "rechazada", nota: "Campo dice que no", texto: "Rechazada: de la UMP 142 a la UMP 143, hombre de 30 a 44 años, por coordinacion" });
     expect(construirSubsanaciones(CORTE).sugerencias[0].rechazo).toBeNull();
   });
 

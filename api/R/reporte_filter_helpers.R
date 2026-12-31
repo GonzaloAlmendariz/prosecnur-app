@@ -28,10 +28,19 @@
 #   (**) Antes `contains` usaba solo vals[1] en silencio; ahora es OR sobre
 #       todos los valores separados por coma.
 #
+#   Valor literal: una regla con `literal = TRUE` lleva sus valores como vector y
+#   no se parten por comas. La arma el motor (`.filter_regla`) cuando un codigo es
+#   el nombre del grupo y ese nombre tiene comas ("Letras, Artes y Diseno").
+#
 #   Puente numerico: si la columna es numeric y el valor del filtro parsea como
 #   numero, la igualdad se evalua ADEMAS numericamente — "1" == "1.0" == 1. En
 #   columnas character NO se puentea ("01" != "1"): los codigos string se
 #   comparan literales, tal como los manda el catalogo de choices.
+#
+#   Opcion multiple: la base guarda una columna 0/1 por opcion (`pA.3`) y no la
+#   columna `pA`. Un filtro sobre `pA` toma los codigos de sus opciones: `eq`,
+#   `in` y `contains` dejan a quien marco alguna; `neq` y `notin`, a quien
+#   respondio la pregunta y no marco ninguna.
 #
 # ── Modos: columnas ausentes y filtros incompletos ───────────────────────────
 #
@@ -51,6 +60,48 @@
 #   ({variable, op, value}) con variable o value vacios es no-op SILENCIOSO —
 #   el usuario esta editando en vivo y el export no debe romper ni ensuciar el
 #   log por una fila a medio escribir.
+
+#' Regla de filtro para unos valores exactos: separados por comas y, si alguno lleva una, como valores literales
+#' @keywords internal
+.filter_regla <- function(variable, op, valores) {
+  valores <- as.character(valores)
+  if (any(grepl(",", valores, fixed = TRUE))) return(list(variable = variable, op = op, value = valores, literal = TRUE))
+  list(variable = variable, op = op, value = paste(valores, collapse = ","))
+}
+
+#' Los filtros de un gráfico en la forma que usa el resto del motor
+#'
+#' "Filtrar respuestas" guarda reglas (`[{variable, op, value}]`). Las que piden alguna respuesta de una pregunta pasan a
+#' la lista nombrada de siempre (`list(sexo = c("1", "2"))`), y así el pie nombra al público y la pregunta filtro las lee.
+#' Con otra condición ("no es ninguna de", "mayor que") o dos sobre la misma pregunta quedan como reglas. Una a medio
+#' escribir no filtra. Lo que no son reglas sale igual.
+#' @keywords internal
+.filtros_de_reglas <- function(filtros) {
+  reglas <- if (is.data.frame(filtros) && all(c("variable", "op", "value") %in% names(filtros))) .base_filtros_como_reglas(filtros) else filtros
+  es_regla <- function(r) is.list(r) && all(c("variable", "value") %in% names(r))
+  if (!is.list(reglas) || is.data.frame(reglas) || !length(reglas) || !all(vapply(reglas, es_regla, TRUE))) return(filtros)
+  reglas <- Filter(Negate(is.null), lapply(unname(reglas), function(r) {
+    v <- trimws(as.character(unlist(r$variable))[1]); op <- trimws(as.character(unlist(r$op) %||% "eq")[1])
+    x <- as.character(unlist(r$value)); x <- x[!is.na(x)]
+    if (!isTRUE(unlist(r$literal)[1])) x <- unlist(strsplit(x, ",", fixed = TRUE), use.names = FALSE)
+    x <- trimws(x); x <- x[nzchar(x)]
+    if (is.na(v) || !nzchar(v) || !length(x)) NULL else .filter_regla(v, op, x)
+  }))
+  vars <- vapply(reglas, `[[`, "", "variable")
+  if (!all(vapply(reglas, `[[`, "", "op") %in% c("eq", "in")) || anyDuplicated(vars)) return(reglas)
+  stats::setNames(lapply(reglas, function(r) if (isTRUE(r$literal)) r$value else strsplit(r$value, ",", fixed = TRUE)[[1]]), vars)
+}
+
+#' Los filtros `a` más los de `b`, que mandan si son de la misma pregunta; las reglas se conservan como reglas
+#' @keywords internal
+.filtros_sumar <- function(a, b) {
+  a <- a %||% list(); b <- b %||% list()
+  con_nombre <- function(f) !length(f) || (!is.data.frame(f) && !is.null(names(f)) && all(nzchar(names(f))))
+  if (con_nombre(a) && con_nombre(b)) { a[names(b)] <- b; return(a) }
+  a <- .base_filtros_como_reglas(a); b <- .base_filtros_como_reglas(b)
+  de <- vapply(b, function(r) as.character(r$variable)[1], "")
+  c(Filter(function(r) !as.character(r$variable)[1] %in% de, a), b)
+}
 
 #' Igualdad canonica valor-de-columna vs valores de filtro.
 #'
@@ -82,6 +133,42 @@
   !is.na(xv_chr) & !.filter_values_match(x, vals)
 }
 
+#' Las columnas de una pregunta de opción múltiple: una por opción (`pA.3` o `pA/3`), con 1 en quien la marcó
+#'
+#' La base del informe no guarda la columna de la pregunta (reporte_data.R la quita al separar sus opciones).
+#' @return Vector con nombre: el código de la opción y, como valor, su columna. Vacío si la pregunta no es de ese tipo.
+#' @keywords internal
+.filter_columnas_multiple <- function(df, nm) {
+  if (nm %in% names(df)) return(character(0))
+  col <- names(df)[startsWith(names(df), paste0(nm, ".")) | startsWith(names(df), paste0(nm, "/"))]
+  stats::setNames(col, substring(col, nchar(nm) + 2L))
+}
+
+#' Quién marcó al menos una de las opciones, y quién respondió la pregunta
+#' @return `list(marco, respondio)`, o `NULL` si `nm` no es de opción múltiple en `df`.
+#' @keywords internal
+.filter_marcas_multiple <- function(df, nm, vals) {
+  col <- .filter_columnas_multiple(df, nm)
+  if (!length(col)) return(NULL)
+  marca <- function(v) { x <- trimws(as.character(df[[v]])); !is.na(x) & tolower(x) %in% c("1", "true") }
+  con_dato <- function(v) { x <- as.character(df[[v]]); !is.na(x) & nzchar(trimws(x)) }
+  alguna <- function(cols, f) Reduce(`|`, lapply(cols, f), rep(FALSE, nrow(df)))
+  list(marco = alguna(col[names(col) %in% as.character(vals)], marca), respondio = alguna(col, con_dato))
+}
+
+#' Una regla sobre una pregunta de opción múltiple: elegir una opción es haberla marcado, sola o con otras
+#' @keywords internal
+.filter_multiple_match <- function(df, nm, op, vals) {
+  m <- .filter_marcas_multiple(df, nm, vals)
+  if (is.null(m)) return(NULL)
+  if (op %in% c("neq", "notin")) return(m$respondio & !m$marco)
+  if (op %in% c("gt", "lt", "gte", "lte")) {
+    warning(sprintf("Filtro `%s` (op `%s`) sobre una pregunta de opción múltiple: ninguna fila lo satisface.", nm, op), call. = FALSE)
+    return(rep(FALSE, nrow(df)))
+  }
+  m$marco
+}
+
 #' `contains` canonico: OR de substring (tolower, fixed) sobre TODOS los
 #' valores del filtro. NA nunca matchea.
 #' @keywords internal
@@ -105,7 +192,7 @@
   ref <- suppressWarnings(as.numeric(vals[1]))
   if (is.na(ref)) {
     warning(sprintf(
-      paste0("Filtro `%s` (op `%s`) con umbral no numerico (`%s`): ",
+      paste0("Filtro `%s` (op `%s`) con umbral no numérico (`%s`): ",
              "ninguna fila lo satisface."),
       nm, op, as.character(vals[1])
     ), call. = FALSE)
@@ -132,17 +219,25 @@
     vals[nzchar(vals)]
   }
 
+  .rule_values <- function(rule) {
+    if (!isTRUE(rule$literal)) return(.split_filter_values(rule$value %||% ""))
+    vals <- trimws(as.character(unlist(rule$value)))
+    vals[!is.na(vals) & nzchar(vals)]
+  }
+
   .apply_rule_rows <- function(out, rules) {
-    if (is.null(rules) || !NROW(rules)) return(out)
-    for (i in seq_len(NROW(rules))) {
-      rule <- rules[i, , drop = FALSE]
+    for (rule in rules) {
       nm <- trimws(as.character(rule$variable %||% "")[1])
       op <- trimws(as.character(rule$op %||% "eq")[1])
-      val <- rule$value %||% ""
-      vals <- .split_filter_values(val)
+      vals <- .rule_values(rule)
 
       # Mientras el usuario edita una fila incompleta, no debe romper el export.
       if (!nzchar(nm) || !length(vals)) next
+      multiple <- .filter_multiple_match(out, nm, op, vals)
+      if (!is.null(multiple)) {
+        out <- out[multiple, , drop = FALSE]
+        next
+      }
       if (!(nm %in% names(out))) {
         if (identical(mode, "lenient")) next
         .filter_abort_missing_column(nm, arg_name)
@@ -173,7 +268,7 @@
   # reglas sin pasar por el formato legacy de lista nombrada.
   if (is.data.frame(filters)) {
     if (all(c("variable", "op", "value") %in% names(filters))) {
-      return(.apply_rule_rows(out = df, rules = filters))
+      return(.apply_rule_rows(out = df, rules = lapply(seq_len(NROW(filters)), function(i) as.list(filters[i, , drop = FALSE]))))
     }
   }
 
@@ -209,15 +304,7 @@
     all(vapply(filters, function(x) {
       is.list(x) && any(c("variable", "op", "value") %in% names(x))
     }, logical(1)))
-  if (isTRUE(is_rule_list)) {
-    rules <- data.frame(
-      variable = vapply(filters, function(x) as.character(x$variable %||% "")[1], character(1)),
-      op       = vapply(filters, function(x) as.character(x$op %||% "eq")[1], character(1)),
-      value    = vapply(filters, function(x) paste(.split_filter_values(x$value %||% ""), collapse = ","), character(1)),
-      stringsAsFactors = FALSE
-    )
-    return(.apply_rule_rows(out = out, rules = rules))
-  }
+  if (isTRUE(is_rule_list)) return(.apply_rule_rows(out = out, rules = unname(filters)))
 
   if (is.null(f_names) || any(!nzchar(trimws(f_names)))) {
     stop("`", arg_name, "` debe ser una lista nombrada por variable.", call. = FALSE)
@@ -245,13 +332,18 @@
       if (identical(mode, "strict") && length(filters[[nm]])) {
         warning(sprintf(
           paste0("Filtro `%s` con valores vacios/NA se degrada a no-op: ",
-                 "la lamina se calcula SIN esa restriccion."),
+                 "la lámina se calcula SIN esa restricción."),
           nm
         ), call. = FALSE)
       }
       next
     }
 
+    multiple <- .filter_multiple_match(out, nm, "in", vals)
+    if (!is.null(multiple)) {
+      out <- out[multiple, , drop = FALSE]
+      next
+    }
     if (!(nm %in% names(out))) {
       if (identical(mode, "lenient")) next
       .filter_abort_missing_column(nm, arg_name)

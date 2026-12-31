@@ -8,12 +8,13 @@
 
 import { Link } from "react-router-dom";
 
-import type { UnidadTerritorial } from "../../../api/materialTerritorial";
+import type { UnidadTerritorial, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { X } from "../../../vendor/lucide-react";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import type { SupuestosVisitas } from "../../hojasRuta/seleccion/visitas";
 import { alcanceDeUmp, type AlcanceDeUmp } from "./modeloAlcanceUmp";
-import type { EstadoUnidad } from "./revisionUnidades";
+import { RevisionDeManzana } from "./RevisionDeManzana";
+import { porRevisar, type EstadoUnidad } from "./revisionUnidades";
 import { HREF_REENVIO } from "./rutasTerritoriales";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import type { EncuestadorDeFila } from "./reemplazoHeredado";
@@ -21,6 +22,11 @@ import "./unidades.css";
 import { AbrirEnModulo } from "../../../components/AbrirEnModulo";
 
 type Props = {
+  campaignId: string;
+  /** Las viviendas de las demás titulares del distrito, para comparar una manzana muy grande. */
+  referencia?: string;
+  /** Las unidades ya con la nota guardada o quitada. */
+  onUnidades: (unidades: UnidadesTerritoriales) => void;
   unidad: UnidadTerritorial;
   reemplazos: readonly UnidadTerritorial[];
   /** En un reemplazo, la titular a la que sustituye. */
@@ -38,7 +44,7 @@ type Props = {
 
 const cifra = (n: number | null) => (n === null ? "sin dato" : n.toLocaleString("es-PE"));
 
-export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encuestador, hrefCerrar, hrefFicha, hrefReemplazo, hrefDeFoco, supuestos }: Props) {
+export function InspectorUmp({ campaignId, referencia = "", onUnidades, unidad, reemplazos, titular = null, estado, encuestador, hrefCerrar, hrefFicha, hrefReemplazo, hrefDeFoco, supuestos }: Props) {
   const alcance = alcanceDeUmp(unidad, supuestos);
   const conAviso = estado && estado.tono !== "ok";
   const numeracion = unidad.rango_inicio !== null && unidad.rango_fin !== null
@@ -66,6 +72,17 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
       <div className="rec-terr-inspector-cuerpo" data-qa-geometry-capacity="owned">
         <CifrasDeAlcance alcance={alcance} />
         {alcance.causa ? <p className="rec-terr-inspector-causa">{alcance.causa}</p> : null}
+        {estado && (porRevisar(estado) || unidad.conservada) ? (
+          <RevisionDeManzana
+            key={unidad.unit_id}
+            campaignId={campaignId}
+            unidad={unidad}
+            estado={estado}
+            referencia={referencia}
+            hrefReemplazo={hrefReemplazo}
+            onUnidades={onUnidades}
+          />
+        ) : null}
         <dl className="rec-terr-inspector-datos">
           <dt>Zona y manzana</dt><dd>{[unidad.zona ? rotuloZona(unidad.zona) : "", unidad.manzana].filter(Boolean).join(", ") || "sin dato"}</dd>
           <dt>Numeración</dt><dd>{numeracion}</dd>
@@ -86,7 +103,7 @@ export function InspectorUmp({ unidad, reemplazos, titular = null, estado, encue
         ) : null}
       </div>
       <footer className="rec-terr-inspector-pie">
-        {unidad.role === "titular" ? (
+        {unidad.role === "titular" && !porRevisar(estado) ? (
           <Link className="pulso-button pulso-button--primary pulso-button--md rec-terr-inspector-principal" to={hrefReemplazo}>Pedir un reemplazo puntual</Link>
         ) : null}
         <span className="rec-terr-inspector-secundarias">

@@ -75,7 +75,7 @@ p_matriz_cuadrantes <- function(temas, corte_x, corte_y, eje_x = NULL, eje_y = N
     if (!isTRUE(ctx$exists)) stop("matriz de cuadrantes: la pregunta `", ref, "` no existe en su base.", call. = FALSE)
     d <- (sources$data_sources %||% list())[[ctx$source]]
     d <- .apply_named_filters_safe(d, filters = filtros, arg_name = "filtros de la matriz", mode = "strict")
-    m <- .radar_mb_pct(d[[ctx$resolved_variable]], .radar_mb_codigos(corte), pesos = .radar_mb_pesos(d))
+    m <- .radar_mb_pct(d[[ctx$resolved_variable]], .radar_mb_codigos(corte), pesos = .radar_mb_pesos(d), decimales = 0L)   # la matriz escribe enteros
     m$base <- ctx$source
     m
   }
@@ -277,6 +277,8 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
                          length(pisados), if (length(pisados) == 1L) "nombre de tema se pisa con otro" else "nombres de temas se pisan con otros",
                          substr(pisados[1], 1, 40)))
   }
+  # La guía de los rótulos que no caben junto a su punto, debajo de los puntos (lamina_cuadrantes_rotulos.R).
+  for (u in ubicados) if (!is.null(u$guia)) .lam_linea(lz, u$guia[1], u$guia[2], u$guia[3], u$guia[4], tenue, pt = 0.75, nombre = "cuadrantes:guia_tema")
   for (i in seq_along(espec$temas)) {
     dest <- identical(espec$cuadrante[i], espec$destacado); col <- if (dest) coral else azul
     .lam_caja(lz, px(espec$x[i]) - 0.1, py(espec$y[i]) - 0.1, 0.2, 0.2, col, nombre = "cuadrantes:punto", geom = "ellipse")
@@ -313,42 +315,13 @@ graficar_matriz_cuadrantes <- function(data, eje_x = "", eje_y = "", linea_x = N
   list(doc = por_lamina(doc), partes = 1L)
 }
 
-#' Dónde va el rótulo de cada punto sin pisar a otro ni a los puntos
+#' Cuántas de las dos líneas de corte (la vertical en `lx`, la horizontal en `ly`) atraviesan la tinta de un rótulo
 #'
-#' Hasta dos líneas en `wmax` in (2.4 con la lista, 3.2 sin ella). Se prueba a la derecha del punto y a la izquierda, subiendo o bajando de a media línea;
-#' gana la primera posición libre dentro del área. Si ninguna lo está, queda a la derecha (el aviso lo dice el QA visual).
+#' El cuadro lleva 0.1 in de relleno a los lados y 0.05 arriba y abajo: una línea que sólo pasa por el relleno no tacha
+#' el texto.
 #' @keywords internal
-.lam_cuadrantes_rotulos <- function(espec, px, py, xl, wl, yt, hy, size = 11, obstaculos = NULL, wmax = 2.4) {
-  cajas <- lapply(seq_along(espec$temas), function(i) c(px(espec$x[i]) - 0.11, py(espec$y[i]) - 0.11, 0.22, 0.22))
-  # Los rótulos de las dos líneas ("Promedio 76%") también son obstáculos: donde los puso la cabecera o, sin ella, el de
-  # la horizontal al final de su línea.
-  cajas <- c(cajas, obstaculos %||% list(c(xl + wl - 1.6, py(espec$cy) + 0.04, 1.6, 0.24)))
-  # Un roce de menos de 0.05 in entre cuadros es el relleno del cuadro, no tinta sobre tinta: no cuenta como choque.
-  t <- 0.05
-  choques <- function(b, otras) sum(vapply(otras, function(o) b[1] < o[1] + o[3] - t && o[1] < b[1] + b[3] - t && b[2] < o[2] + o[4] - t && o[2] < b[2] + b[4] - t, logical(1)))
-  orden <- order(espec$y, decreasing = TRUE)
-  res <- vector("list", length(espec$temas))
-  for (i in orden) {
-    s <- espec$temas[i]
-    # El cuadro deja 0.1 in de margen por lado y algo de holgura: con 0.26 el render partía la última palabra a una
-    # segunda línea que no estaba medida y pisaba al rótulo vecino (Acreditación, 2026-12-20). El alto se mide en el ancho
-    # real del cuadro.
-    negrita <- identical(espec$cuadrante[i], espec$destacado)   # los del destacado van en negrita y son más anchos
-    w <- min(wmax, .lam_ancho_tinta(s, size, negrita) + 0.4)
-    h <- .lam_lineas_tinta(s, w, size, negrita) * size * 1.2 / 72 + 0.08
-    xp <- px(espec$x[i]); yp <- py(espec$y[i])
-    candidatos <- list()
-    for (dy in c(0, -0.18, 0.18, -0.36, 0.36, -0.54, 0.54)) {
-      candidatos[[length(candidatos) + 1L]] <- list(l = xp + 0.13, t = yp - h / 2 + dy, w = w, h = h, align = "left")
-      candidatos[[length(candidatos) + 1L]] <- list(l = xp - 0.13 - w, t = yp - h / 2 + dy, w = w, h = h, align = "right")
-    }
-    dentro <- function(c0) c0$l >= xl - 0.05 && c0$l + c0$w <= xl + wl + 0.05 && c0$t >= yt - 0.05 && c0$t + c0$h <= yt + hy + 0.05
-    otras <- c(cajas[-i], Filter(Negate(is.null), lapply(res, function(r) if (is.null(r)) NULL else c(r$l, r$t, r$w, r$h))))
-    validos <- Filter(dentro, candidatos)
-    if (!length(validos)) validos <- candidatos
-    n <- vapply(validos, function(c0) choques(c(c0$l, c0$t, c0$w, c0$h), otras), numeric(1))
-    res[[i]] <- validos[[which.min(n)]]   # el primero libre; si ninguno, el que menos pisa dentro del área
-    res[[i]]$choques <- min(n)
-  }
-  res
+.lam_cuadrantes_cruza_lineas <- function(c0, lx, ly, t = 0.05) {
+  v <- is.finite(lx) && c0$l + 0.1 < lx && lx < c0$l + c0$w - 0.1
+  h <- is.finite(ly) && c0$t + t < ly && ly < c0$t + c0$h - t
+  as.numeric(v) + as.numeric(h)
 }

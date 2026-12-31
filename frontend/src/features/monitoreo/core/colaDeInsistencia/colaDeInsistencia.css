@@ -76,10 +76,9 @@
 /* Barra de filtros: una sola fila. Los anchos siguen al valor elegido
  * (`field-sizing`); si la barra no alcanza, el control de menor uso pasa a
  * «Más filtros» antes que partir la fila (Sede primero, luego Intentos y el
- * interruptor). Los peldaños miden la barra, no el viewport. */
+ * interruptor). */
 .mon-cola-filtros-marco {
   flex: none;
-  container: cola-filtros / inline-size;
 }
 
 .mon-cola-filtros {
@@ -229,39 +228,30 @@
   display: none;
 }
 
-@container cola-filtros (max-width: 1330px) {
-  .mon-cola-filtros > [data-prioridad="baja"] {
-    display: none;
-  }
-
-  .mon-cola-mas {
-    display: inline-flex;
-  }
-
-  .mon-cola-mas-lista > [data-prioridad="baja"] {
-    display: inline-flex;
-  }
+/* `data-nivel` lo escribe `useNivelDeFiltros` según lo que mide cada filtro. */
+.mon-cola-filtros:is([data-nivel="1"], [data-nivel="2"]) > [data-prioridad="baja"],
+.mon-cola-filtros[data-nivel="2"] > [data-prioridad="media"] {
+  display: none;
 }
 
-/* Peldaño medido (QA final, 1440): con el rótulo al lado la barra mide
- * ~1.170 px y el interruptor quedaba montado sobre el borde. Intentos y el
- * interruptor pasan al menú antes de no caber. */
-@container cola-filtros (max-width: 1240px) {
-  .mon-cola-filtros > [data-prioridad="media"] {
-    display: none;
-  }
+.mon-cola-filtros:is([data-nivel="1"], [data-nivel="2"]) > .mon-cola-mas,
+.mon-cola-filtros:is([data-nivel="1"], [data-nivel="2"]) .mon-cola-mas-lista > [data-prioridad="baja"],
+.mon-cola-filtros[data-nivel="2"] .mon-cola-mas-lista > [data-prioridad="media"] {
+  display: inline-flex;
+}
 
-  .mon-cola-mas-lista > [data-prioridad="media"] {
-    display: inline-flex;
-  }
+.mon-cola-filtros[data-nivel="2"] > .mon-cola-mas {
+  margin-left: auto;
+}
 
-  .mon-cola-mas {
-    margin-left: auto;
-  }
+/* Sin nada más que pasar al menú, los selectores ceden ancho antes que salirse. */
+.mon-cola-filtros[data-nivel="2"] > .mon-cola-filtro {
+  flex-shrink: 1;
+}
 
-  .mon-cola-buscar {
-    width: 176px;
-  }
+.mon-cola-filtros[data-nivel="2"] > .mon-cola-filtro select {
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 /* Cuerpo de tres columnas. */
@@ -1022,3 +1012,36 @@
 
 .mon-cola-centro-cabecera .mon-cola-copia.is-exito { color: var(--pulso-success-fg); }
 .mon-cola-centro-cabecera .mon-cola-copia.is-error { color: var(--pulso-danger-fg); }
+
+/* Baja del correo: la persona sigue en la lista de llamadas, con su nota. */
+.mon-cola-baja {
+  display: block;
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Agenda de rellamadas: la franja elegida encima de la tabla, y su rótulo en la fila. */
+.mon-cola-agenda {
+  border-bottom: 1px solid var(--pulso-border);
+  flex: none;
+  overflow-x: auto;
+  padding: var(--pulso-space-2) var(--pulso-space-4);
+  scrollbar-width: thin;
+}
+
+.mon-cola-agenda .pulso-segmentado { width: max-content; }
+.mon-cola-agenda b { font-variant-numeric: tabular-nums; margin-left: 4px; }
+
+.mon-cola-franja,
+.mon-cola-falta {
+  display: block;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.mon-cola-franja { color: var(--pulso-info-fg); font-weight: var(--pulso-weight-semibold); }
+.mon-cola-falta { color: var(--pulso-text-muted); }
+.mon-cola-rellamada-error { color: var(--pulso-danger-fg); margin: 0; }
+
+/* En una franja la frase del operador se lee entera: es lo que sostiene el momento propuesto. */
+.mon-cola-tabla.is-agenda .mon-cola-observacion { display: block; -webkit-line-clamp: none; line-clamp: none; }

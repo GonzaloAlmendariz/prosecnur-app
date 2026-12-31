@@ -275,6 +275,11 @@
 #'   entre graficos. Si `TRUE`, ajusta el maximo al valor observado.
 #' @param marcas_eje Con la escala de 0 a 100 %, escribe las marcas 0, 25, 50, 75 y 100 % bajo las barras (variante
 #'   del recetario; Gonzalo, 2026-10-09: «Opcional brindar ambas opciones»). Sin efecto con el eje libre.
+#' @param rotulo_niveles `"auto"`, `"si"` o `"no"`: el texto entre paréntesis del rótulo va debajo del nombre
+#'   (lamina_rotulo_niveles.R).
+#' @param series_en Con varias series: `"auto"`, `"grupos"` (las barras de cada respuesta juntas) o `"columnas"` (una
+#'   columna por serie y las respuestas una sola vez).
+#' @param resaltar_diferencias Con dos series, color intenso en las respuestas con 10 puntos o más de diferencia.
 #' @param referencia_barra `"pista"` o `"eje"` (eje sobrio abajo, sin pista); manda sobre `pista_barras`. `NULL`: lo de
 #'   `pista_barras` (lamina_referencia_barra.R).
 #' @param pista_barras Pista gris hasta el 100% bajo cada barra de la lámina nativa: `"auto"` (con la escala de 0 a
@@ -303,6 +308,7 @@
 #' @param max_categorias Número máximo de categorías visibles. Si se define y
 #'   hay más categorías, conserva las principales y agrega el resto en `"Otros"`
 #'   solo para el gráfico.
+#' @param opciones_visibles Rótulos que nunca pasan a "Otros" aunque su frecuencia sea baja.
 #' @param agrupar_resto_en_otros Si `TRUE`, agrupa las categorías excedentes
 #'   cuando `max_categorias` aplica.
 #' @param etiqueta_otros Etiqueta usada para el grupo agregado del resto.
@@ -461,6 +467,9 @@ graficar_barras_agrupadas <- function(
     usar_eje_libre            = FALSE,
     marcas_eje                = FALSE,
     pista_barras              = "auto",   # v7.11: pista gris hasta el 100% en la lámina nativa (lamina_barras_pista.R)
+    rotulo_niveles            = "auto",   # la explicación entre paréntesis debajo del nombre (lamina_rotulo_niveles.R)
+    series_en                 = "auto",   # "columnas": una columna por serie y las respuestas una vez (lamina_lista_publicos.R)
+    resaltar_diferencias      = FALSE,    # con dos series, color intenso donde la diferencia es de 10 puntos o más
     referencia_barra          = NULL,     # B8: "pista" o "eje"; manda sobre pista_barras (lamina_referencia_barra.R)
     color_fondo               = NA,
     font_family               = "Arial",
@@ -478,6 +487,7 @@ graficar_barras_agrupadas <- function(
 	    orden_categorias_manual   = NULL,
 	    max_categorias            = NULL,
 	    agrupar_resto_en_otros    = TRUE,
+	    opciones_visibles         = NULL,
 	    etiqueta_otros            = "Otros",
 	    otros_al_final            = TRUE,
 	    invertir_leyenda          = FALSE,
@@ -552,6 +562,7 @@ graficar_barras_agrupadas <- function(
   n_base_casos_agr <- if (!is.null(var_n_casos) && var_n_casos %in% names(data)) unique(suppressWarnings(as.numeric(data[[var_n_casos]]))) else NULL
   # Base ponderada de una serie, antes de que `var_n` pase a casos: el detalle de cifras la publica (graficos_cifras_detalle.R).
   n_base_pond_agr <- if (!is.null(var_n) && var_n %in% names(data)) unique(suppressWarnings(as.numeric(data[[var_n]]))) else NULL
+  resto_multiple <- attr(data, "resto_multiple", exact = TRUE)   # personas que marcaron alguna de las juntadas: graficos_otros_multiple.R
   var_n <- .graficos_col_casos(data, var_n, var_n_casos)
   cols_n <- .graficos_cols_casos(data, cols_n, cols_n_casos)
 
@@ -802,8 +813,7 @@ graficar_barras_agrupadas <- function(
 	    keep_n <- max(0L, max_categorias_eff - length(idx_final_protegido) - 1L)
 	    idx_keep <- integer(0)
 	    if (length(idx_no_final) && keep_n > 0L) {
-	      idx_ord <- idx_no_final[order(-totales_cat[idx_no_final], seq_along(idx_no_final))]
-	      idx_keep <- head(idx_ord, keep_n)
+	      idx_keep <- .otros_se_quedan(idx_no_final, totales_cat, cat_vals, keep_n, opciones_visibles)
 	    }
 
 	    idx_resto <- setdiff(seq_len(nrow(df)), c(idx_keep, idx_final_protegido))
@@ -814,7 +824,8 @@ graficar_barras_agrupadas <- function(
 	      df_otros[[var_categoria]] <- etiqueta_otros
 
       n_vals <- suppressWarnings(as.numeric(df[[var_n]][idx_resto]))
-      df_otros[[var_n]] <- if (all(!is.finite(n_vals) | is.na(n_vals))) {
+      # Con los casos de cada opción en su propia columna, `var_n` es la base de la pregunta: se conserva, no se suma.
+      df_otros[[var_n]] <- if (all(!is.finite(n_vals) | is.na(n_vals)) || (!is.null(cols_n_map) && !var_n %in% cols_n_map && length(unique(n_vals)) == 1L)) {
         df[[var_n]][idx_resto[1]]
       } else {
         sum(n_vals, na.rm = TRUE)
@@ -828,6 +839,11 @@ graficar_barras_agrupadas <- function(
           df_otros[[cc]] <- sum(suppressWarnings(as.numeric(df[[cc]][idx_resto])), na.rm = TRUE)
         }
       }
+
+	      if (is.function(resto_multiple)) {
+	        juntas <- resto_multiple(cat_vals[idx_resto])
+	        for (cc in unique(c(cols_porcentaje, unname(cols_n_map)))) df_otros[[cc]] <- juntas[[cc]] %||% NA_real_   # la medición anterior no trae sus personas
+	      }
 
 	      df <- rbind(df_keep, df_otros)
 	    }
@@ -845,7 +861,7 @@ graficar_barras_agrupadas <- function(
     ) |>
     dplyr::mutate(.serie = dplyr::recode(.data$.col_pct, !!!etiquetas_series))
 
-  if (!is.numeric(df_long$.valor)) stop("Las columnas de porcentaje deben ser numericas.", call. = FALSE)
+  if (!is.numeric(df_long$.valor)) stop("Las columnas de porcentaje deben ser numéricas.", call. = FALSE)
 
   df_long$.valor_raw_plot <- if (escala_valor == "proporcion_100") df_long$.valor / 100 else df_long$.valor
   df_long$.valor_plot <- df_long$.valor_raw_plot
@@ -866,6 +882,8 @@ graficar_barras_agrupadas <- function(
     }))
     names(n_long)[names(n_long) == ".pulso_tmp_join_id"] <- row_id_col
     df_long <- dplyr::left_join(df_long, n_long, by = c(row_id_col, ".col_pct"))
+    casos_serie <- attr(data, "casos_serie", exact = TRUE)
+    if (length(casos_serie)) df_long$.base_serie <- unname(casos_serie[as.character(df_long$.col_pct)])
     # Series por grupo: un grupo chico lleva sus casos aunque el total no sea chico (graficos_casos_junto_series.R).
     chicas <- .casos_junto_series_chicas(df_long, casos_propio)
     if (!is.null(chicas) && !isTRUE(mostrar_n_en_etiquetas)) {
@@ -1011,7 +1029,7 @@ graficar_barras_agrupadas <- function(
   }, error = function(e) { message("[espec agrupada] ", conditionMessage(e)); NULL }) else NULL
   # Gonzalo (2026-10-09): «si vamos a usar barras agrupadas es mejor que por defecto vayan de 0 a 100%». La lámina
   # nativa escala a 100 % salvo que se pida el eje libre, como ya hacía el eje de este ggplot.
-  if (!is.null(espec_agrupada)) { espec_agrupada$escala_completa <- !isTRUE(usar_eje_libre); espec_agrupada$marcas_eje <- isTRUE(marcas_eje) && !isTRUE(usar_eje_libre); espec_agrupada$colorear_por_opcion <- isTRUE(colorear_por_opcion); espec_agrupada$pista <- pista_barras; espec_agrupada$referencia <- referencia_barra }
+  if (!is.null(espec_agrupada)) { espec_agrupada$escala_completa <- !isTRUE(usar_eje_libre); espec_agrupada$marcas_eje <- isTRUE(marcas_eje) && !isTRUE(usar_eje_libre); espec_agrupada$colorear_por_opcion <- isTRUE(colorear_por_opcion); espec_agrupada$pista <- pista_barras; espec_agrupada$referencia <- referencia_barra; espec_agrupada$rotulo_niveles <- rotulo_niveles; espec_agrupada$resaltar_diferencias <- isTRUE(resaltar_diferencias) }
   if (!is.null(espec_agrupada)) espec_agrupada <- .espec_categorica_detalle(espec_agrupada, n_base_pond_agr, "estandar", 0L)
   n_categorias <- length(cat_lvls)
   canvas_min_filas_eff <- suppressWarnings(as.numeric(canvas_min_filas)[1])
@@ -1155,6 +1173,11 @@ graficar_barras_agrupadas <- function(
     frac_panel_agr <- .agrupadas_frac_panel(alto, titulo, subtitulo, canvas_h_header_in, mostrar_leyenda && !legend_is_side && length(cols_porcentaje) > 1L,
                                             canvas_h_legend_in, nzchar(paste0(nota_pie %||% "", nota_pie_derecha %||% "")), canvas_h_caption_in,
                                             canvas_h_reserva_pie_in, canvas_h_toprow_in)
+    # Con marcas del eje la fila es más baja: las cifras del eje toman su alto y el panel deja un décimo de fila en cada borde.
+    # El 1.11 es lo que tres líneas miden de más al dibujarse: el dispositivo separa las líneas 1.2 veces el interlineado.
+    if (isTRUE(marcas_eje) && !isTRUE(usar_eje_libre) && isTRUE(as.numeric(alto)[1] > 0)) {
+      frac_panel_agr <- max(0.3, frac_panel_agr - 0.2 / as.numeric(alto)[1]) * n_categorias / (n_categorias + 0.2) / 1.11
+    }
     # CCSS-7: en un cruce la columna de rótulos mide lo que sus rótulos y el resto va a las barras (graficador_barras_agrupadas_cruce.R).
     aj_cruce <- if (!forzar_ancho_max_eje_y && isTRUE(es_cruce_agr)) .agrupadas_cruce_rotulos(
       cat_lvls, ancho, canvas_w_etiquetas, canvas_w_bars,
@@ -1357,6 +1380,8 @@ graficar_barras_agrupadas <- function(
     }
     bajo_umbral <- !mask_zero & !con_piso & !is.na(df_lab$.valor_plot) &
       df_lab$.valor_plot < umbral_etiqueta
+    # La lámina nativa escribe la cifra corta al lado de su barra: con el umbral de fábrica no la calla (como en una sola serie).
+    df_lab$.cifra_corta <- ifelse(bajo_umbral & umbral_etiqueta <= 0.03 & !is.na(lab_base), paste0(lab_base, sufijo_etiqueta), "")
     lab_base[bajo_umbral] <- NA_character_
     lab_base[is.na(df_lab$.valor_plot)]                                         <- NA_character_
 
@@ -1405,7 +1430,7 @@ graficar_barras_agrupadas <- function(
                             if (".n_label_val" %in% names(df_lab)) df_lab$.n_label_val[o_lab] else NULL, residuales_al_final = FALSE, sin_ceros = sin_ceros_espec,
                             n_base_casos = if (length(n_base_casos_agr) == 1L) n_base_casos_agr, casos = mostrar_n_en_etiquetas, resaltar = resaltar_mayor, resaltar_opciones = resaltar_opciones, residuales_gris = isTRUE(residuales_gris)),
         error = function(e) espec_agrupada)
-      if (!is.null(espec_agrupada)) { espec_agrupada$escala_completa <- !isTRUE(usar_eje_libre); espec_agrupada$marcas_eje <- isTRUE(marcas_eje) && !isTRUE(usar_eje_libre); espec_agrupada$colorear_por_opcion <- isTRUE(colorear_por_opcion); espec_agrupada$pista <- pista_barras; espec_agrupada$referencia <- referencia_barra }
+      if (!is.null(espec_agrupada)) { espec_agrupada$escala_completa <- !isTRUE(usar_eje_libre); espec_agrupada$marcas_eje <- isTRUE(marcas_eje) && !isTRUE(usar_eje_libre); espec_agrupada$colorear_por_opcion <- isTRUE(colorear_por_opcion); espec_agrupada$pista <- pista_barras; espec_agrupada$referencia <- referencia_barra; espec_agrupada$rotulo_niveles <- rotulo_niveles; espec_agrupada$resaltar_diferencias <- isTRUE(resaltar_diferencias) }
       if (!is.null(espec_agrupada)) espec_agrupada <- .espec_categorica_detalle(espec_agrupada, n_base_pond_agr, "estandar", dec)
     }
 
@@ -1590,7 +1615,7 @@ graficar_barras_agrupadas <- function(
     pal_fill <- base_col
   }
   p <- p + ggplot2::scale_fill_manual(values = pal_fill)
-  espec_series <- if (is.null(espec_agrupada) && length(cols_porcentaje) > 1L) .espec_barras_series_agrupadas(if (exists("df_lab", inherits = FALSE)) df_lab else df_long, var_categoria, if (exists("cat_lvls_lectura", inherits = FALSE)) cat_lvls_lectura else rev(cat_lvls), pal_fill, !isTRUE(usar_eje_libre), isTRUE(marcas_eje), orientacion)   # varias series en nativo (lamina_barras_series.R)
+  espec_series <- if (is.null(espec_agrupada) && length(cols_porcentaje) > 1L) .espec_barras_series_agrupadas(if (exists("df_lab", inherits = FALSE)) df_lab else df_long, var_categoria, if (exists("cat_lvls_lectura", inherits = FALSE)) cat_lvls_lectura else rev(cat_lvls), pal_fill, !isTRUE(usar_eje_libre), isTRUE(marcas_eje), orientacion, df_long) |> .espec_series_opciones(rotulo_niveles, series_en, resaltar_diferencias, pista_barras, referencia_barra)   # varias series en nativo (lamina_barras_series.R)
 
   if (!is.null(ancho_max_eje_y_eff)) {
     if (!requireNamespace("stringr", quietly = TRUE)) stop("Para `ancho_max_eje_y` se requiere stringr.", call. = FALSE)
@@ -1837,7 +1862,7 @@ graficar_barras_agrupadas <- function(
       }
     }
 
-    stop("Tipo de exportacion no soportado.", call. = FALSE)
+    stop("Tipo de exportación no soportado.", call. = FALSE)
   }
 
   # ---------------------------------------------------------------------------
@@ -2233,7 +2258,7 @@ graficar_barras_agrupadas <- function(
     cowplot::draw_plot(p_panel, x = x_bars0, y = y_main0, width = w_bars, height = main_h)
 
   # coords Y por fila
-  y_npc <- (seq_len(n_categorias) - 0.5) / n_categorias
+  y_npc <- .agrupadas_centros_fila(p_panel, n_categorias, main_h * (if (isTRUE(alto_hueco > 0)) alto_hueco else h_total_in))
   y_abs <- y_main0 + y_npc * main_h
 
   # etiquetas izquierda
@@ -2408,5 +2433,5 @@ graficar_barras_agrupadas <- function(
     }
   }
 
-  stop("Tipo de exportacion no soportado.", call. = FALSE)
+  stop("Tipo de exportación no soportado.", call. = FALSE)
 }

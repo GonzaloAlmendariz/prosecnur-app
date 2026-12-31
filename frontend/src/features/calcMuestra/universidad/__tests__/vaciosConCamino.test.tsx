@@ -38,7 +38,7 @@ describe("vacíos con camino", () => {
         onNavigate={nav}
       />,
     );
-    expect(html).toContain("Todavía no hay una selección corrida");
+    expect(html).toContain("Todavía no hay una selección hecha");
     expect(html).toContain("Ir a Cursos-horario titulares");
   });
 });

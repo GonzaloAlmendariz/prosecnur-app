@@ -1,5 +1,7 @@
 import type { MonitoreoAulasConfig, MonitoreoAulasDashboard, MonitoreoSource } from "../../../../../api/monitoreo";
 import { fmt } from "../kpisDeAulas";
+import { fechaDeCorrida } from "../../../../recopiladores/fechaDeCorrida";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Insumos › Fuentes (ficha I1, `docs/qa/revamp-monitoreo/aulas.md`). ¿Qué está
@@ -47,16 +49,10 @@ export type ModeloFuentes = {
   cursosDelPlan: number;
 };
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-
 /** «18 set, 16:42» o el texto tal cual si no es una fecha legible. */
 export function fechaCorta(iso: string | undefined | null): string {
   const t = (iso ?? "").trim();
-  if (!t) return "";
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(t);
-  if (!m) return t;
-  const base = `${Number(m[3])} ${MESES[Number(m[2]) - 1] ?? m[2]}`;
-  return m[4] ? `${base}, ${Number(m[4])}:${m[5]}` : base;
+  return formatoFecha.fechaYHora(formatoFecha.enLima(t)) || t;
 }
 
 function n(v: unknown): number {
@@ -83,7 +79,7 @@ function filaDelPlan(config: MonitoreoAulasConfig | null | undefined, dashboard:
   return {
     clave: "plan",
     fuente: "Plan de la selección",
-    sub: corrida ? `corrida ${corrida.slice(0, 8)}` : "Cálculo de muestra",
+    sub: fechaDeCorrida(corrida) ? `selección del ${fechaDeCorrida(corrida)}` : "Cálculo de muestra",
     trae: "titulares, reservas y banco",
     volumen: titulares ? [fmt(titulares), fmt(reservas), fmt(banco)].join(" + ") : "—",
     lectura: fechaCorta(config?.imported_at),
@@ -266,7 +262,7 @@ export function construirFuentes(
   const rol = dashboard?.course_status_rol_y_estado;
   return {
     filas,
-    pie: `${fmt(filas.length)} ${filas.length === 1 ? "fuente" : "fuentes"}; ${fmt(conectadas)} de respuestas ${conectadas === 1 ? "conectada" : "conectadas"}. Leer es de aquí; publicar, de Avance › Salidas.`,
+    pie: `${fmt(filas.length)} ${filas.length === 1 ? "fuente" : "fuentes"}, ${fmt(conectadas)} de respuestas ${conectadas === 1 ? "conectada" : "conectadas"}. Se leen aquí y se publican en Avance › Salidas.`,
     recibo: reciboDe(dashboard),
     libro: libroDe(config),
     union: unionDe(dashboard),

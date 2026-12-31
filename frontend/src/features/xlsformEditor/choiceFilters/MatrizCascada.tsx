@@ -2,6 +2,7 @@
 // columna de la cascada (en choices); la columna «Fija» suma la opción como `or name = '…'`. La columna de la
 // respuesta que tiene la vista previa queda resaltada. Encabezado y primera columna fijos; la tabla tiene su scroll.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useMemo, useState } from "react";
 import type { XlsformEditorSheet } from "../../../api/multiIntegrado";
 import { Search } from "../../../vendor/lucide-react";
@@ -52,8 +53,8 @@ export function MatrizCascada({ a, choices, actual, resaltadas, editable, onMarc
   const conAlgo = respuestas.filter((r) => conOpciones.has(r.codigo) || actual.includes(r.codigo));
   const columnas = !muchas || todas ? respuestas : conAlgo.length ? conAlgo : respuestas.slice(0, MUCHAS_COLUMNAS);
   const ocultas = respuestas.length - columnas.length;
-  const q = busca.trim().toLowerCase();
-  const filas = q ? a.opciones.filter((o) => `${o.codigo} ${o.etiqueta}`.toLowerCase().includes(q)) : a.opciones;
+  const q = paraBuscar(busca);
+  const filas = q ? a.opciones.filter((o) => paraBuscar(`${o.codigo} ${o.etiqueta}`).includes(q)) : a.opciones;
   const mostradas = filas.slice(0, tope);
 
   return (

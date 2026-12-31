@@ -34,12 +34,24 @@
 
 .mcm_tasa <- function(n, base) if (is.finite(base) && base > 0) n / base else NA_real_
 
-# Una fila por persona del universo: llave, actor, efectiva y fecha de respuesta.
+# Canal por el que llegó la respuesta, con los mismos nombres del ritmo de Avance. A diferencia de esa tabla, un
+# canal vacío no se da por correo: queda "Sin canal" y su respuesta no se atribuye a ningún envío.
+.mcm_canal <- function(channel) {
+  unicos <- unique(channel)
+  nombres <- vapply(unicos, function(x) {
+    if (!nzchar(x)) return("Sin canal")
+    if (grepl("^telef", .monitoreo_text_key(x))) return("Telefónico")
+    .monitoreo_report_channel_label(x)
+  }, character(1))
+  unname(nombres[match(channel, unicos)])
+}
+
+# Una fila por persona del universo: llave, actor, efectiva, fecha y canal de la respuesta.
 .mcm_universo <- function(case_rollup) {
   filas <- Filter(is.list, case_rollup %||% list())
   campo <- function(nombre) vapply(filas, function(r) .mcm_chr(r[[nombre]]), character(1))
   if (!length(filas)) {
-    return(.mcm_df(list(llave = character(0), actor = character(0), efectiva = logical(0), respuesta_at = character(0))))
+    return(.mcm_df(list(llave = character(0), actor = character(0), efectiva = logical(0), respuesta_at = character(0), canal = character(0))))
   }
   llave <- campo("case_key")
   llave[!grepl("^codigo:", llave)] <- ""
@@ -48,13 +60,22 @@
   respuesta_at[sin_hora] <- campo("date")[sin_hora]
   efectiva <- vapply(filas, function(r) isTRUE(.monitoreo_bool(r$counts_in_advance, FALSE)), logical(1))
   respuesta_at[!efectiva] <- ""
-  .mcm_df(list(llave = llave, actor = campo("actor"), efectiva = efectiva, respuesta_at = respuesta_at))
+  canal <- .mcm_canal(campo("channel"))
+  canal[!efectiva] <- ""
+  .mcm_df(list(llave = llave, actor = campo("actor"), efectiva = efectiva, respuesta_at = respuesta_at, canal = canal))
 }
 
-# Envío de cada efectiva: donde hizo clic por primera vez o, sin clic
-# registrado, el último envío recibido antes de responder.
+# Efectivas de un público que no llegaron por correo, por canal y de mayor a menor.
+.mcm_otros_canales <- function(u) {
+  otros <- sort(table(u$canal[u$efectiva & u$canal != "Correo"]), decreasing = TRUE)
+  lapply(names(otros), function(canal) list(canal = canal, n = as.integer(otros[[canal]])))
+}
+
+# Envío de cada efectiva por correo: donde hizo clic por primera vez o, sin clic
+# registrado, el último envío recibido antes de responder. Las que llegaron por
+# otro canal (teléfono, QR) no son rendimiento de ningún envío.
 .mcm_atribuir <- function(personas, universo, envios) {
-  efectivas <- universo[universo$efectiva & nzchar(universo$llave), , drop = FALSE]
+  efectivas <- universo[universo$efectiva & universo$canal == "Correo" & nzchar(universo$llave), , drop = FALSE]
   if (!nrow(efectivas) || !nrow(personas)) return(character(0))
   enviado_at <- vapply(envios, function(e) .mcm_chr(e$enviado_at), character(1))
   p <- personas[personas$llave %in% efectivas$llave, , drop = FALSE]
@@ -304,6 +325,7 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
     list(
       actor = a, universo = nrow(u), invitados = length(unique(pa$llave[nzchar(pa$llave)])),
       invalidos = n_invalidos, alcanzable = alcanzable, efectivas = efectivas,
+      por_correo = sum(u$efectiva & u$canal == "Correo"), otros_canales = .mcm_otros_canales(u),
       tasa_universo = .mcm_tasa(efectivas, nrow(u)), tasa_alcanzable = .mcm_tasa(efectivas, alcanzable),
       bajas = sum(bajas$actor == a), quejas = sum(quejas$actor == a),
       # Los dos grupos de un recordatorio son un solo envío del plan.
@@ -333,7 +355,7 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
                                 if (length(muestra)) paste0(": ", paste(sprintf("\"%s\"", muestra), collapse = ", ")) else ""))
   }
 
-  list(
+  out <- list(
     publicos = publicos,
     envios = envios_out,
     invalidos = list(
@@ -344,4 +366,8 @@ monitoreo_mailchimp_modelo <- function(snapshot = list(), case_rollup = list(), 
     umbrales = umbrales,
     avisos = as.list(avisos)
   )
+  # Envío de cada efectiva, por persona: lo lee el momento del recordatorio (collection_mail_momento.R). Va como
+  # atributo porque son llaves de personas y la salida de este modelo llega a la interfaz.
+  attr(out, "atribucion") <- atribucion
+  out
 }

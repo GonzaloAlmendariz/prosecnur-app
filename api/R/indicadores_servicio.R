@@ -119,7 +119,7 @@ indicadores_guardar_base <- function(sid, base, contenido, expected_revision) {
   variable <- .origen_externo_chr(grupo$variable)
   codigos <- .base_variables_lista(grupo$codigos)
   if (!nzchar(variable) || !length(codigos)) {
-    .indicadores_resumen_falla("El grupo de casos se pide como {variable, codigos}.", campo = "grupo")
+    .indicadores_resumen_falla("El grupo de casos se pide como {variable, códigos}.", campo = "grupo")
   }
   if (!variable %in% names(data)) {
     .indicadores_resumen_falla(sprintf("La base no trae la variable del grupo \"%s\".", variable), campo = "grupo")

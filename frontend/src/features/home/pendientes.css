@@ -1,0 +1,31 @@
+.home-pend, .home-no-aplica {
+  box-sizing: border-box; width: 100%; margin-inline: auto;
+  max-width: var(--home-ancho-contenido, calc(var(--home-cols, 4) * var(--home-ancho-col, 400px)));
+}
+.home-pend { flex: none; border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface); }
+.home-pend__cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 6px 12px 6px 17px; }
+.home-pend__cab h2 { margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
+.home-pend ul { margin: 0; padding: 0; list-style: none; }
+.home-pend li {
+  display: grid; grid-template-columns: 156px minmax(0, 1fr) auto; align-items: center; gap: 6px 14px;
+  padding: 6px 12px 6px 17px; border-top: 1px solid var(--pulso-border); font-size: var(--pulso-type-body-size);
+}
+.home-pend__modulo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--home-mod-accent, var(--pulso-primary)); font-weight: var(--pulso-weight-semibold); }
+.home-pend__modulo svg { flex: none; }
+.home-pend__motivo { min-width: 0; color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+.home-pend__motivo b { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
+.home-pend__acciones { display: inline-flex; align-items: center; gap: 8px; }
+.home-pend__quieto, .home-no-aplica button {
+  min-height: 28px; padding: 3px 8px; border: 0; border-radius: var(--pulso-control-radius); background: none;
+  font: inherit; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); cursor: pointer;
+}
+.home-pend__quieto:hover, .home-no-aplica button:hover { background: var(--pulso-surface-2); color: var(--pulso-text); }
+.home-pend__quieto:focus-visible, .home-no-aplica button:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+
+.home-no-aplica { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 17px; font-size: var(--pulso-type-body-size); color: var(--pulso-text-soft); }
+.home-no-aplica > svg { flex: none; color: var(--home-mod-accent, var(--pulso-text-faint)); }
+
+@media (max-height: 930px) {
+  .home-pend li { padding-block: 3px; }
+  .home-pend__cab { padding-block: 2px; }
+}

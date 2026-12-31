@@ -3,6 +3,7 @@
 // mismas respuestas; ese nombre es el que se elige luego desde la tarjeta de un gráfico. Se pinta con combinaciones y
 // muestras de la marca; el código de color queda como «Otro color». Lo que se elige aquí es lo que pintan PPT y Word.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useId, useMemo, useState } from "react";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
@@ -267,7 +268,7 @@ export function ColoresRespuestas() {
   const tituloId = useId();
 
   const faltan = filas.filter((f) => !lleno(f)).length;
-  const coincide = (f: FilaPaleta) => !consulta.trim() || f.nombre.toLowerCase().includes(consulta.trim().toLowerCase()) || f.grupos.some((g) => grupoCoincide(g, consulta));
+  const coincide = (f: FilaPaleta) => !consulta.trim() || paraBuscar(f.nombre).includes(paraBuscar(consulta)) || f.grupos.some((g) => grupoCoincide(g, consulta));
   const visibles = filas.filter((f) => coincide(f) && (filtro === "todos" || (filtro === "faltan" ? !lleno(f) : lleno(f))));
   const mapas: Mapas = { paletas, vinculos };
   const aplicar = (m: Mapas, abrir?: string) => { setPaletasYVinculos(m.paletas, m.vinculos); if (abrir) setAbierto(abrir); };

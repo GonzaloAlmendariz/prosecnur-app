@@ -87,8 +87,8 @@ describe("Destino en la revisión", () => {
     montar(<DestinoDeEnlace onAbrirConexiones={abrir} />);
     expect(radio("Enlace público")?.disabled).toBe(true);
     expect(radio("Carpeta o zip")?.getAttribute("aria-checked")).toBe("true");
-    expect(todo()).toContain("Falta conectar Cloudflare en Configuración");
-    act(() => boton("Abrir Conexiones")?.click());
+    expect(todo()).toContain("Falta conectar Cloudflare en Ajustes");
+    act(() => boton("Abrir Cuentas conectadas")?.click());
     expect(abrir).toHaveBeenCalled();
   });
 
@@ -203,11 +203,11 @@ describe("Diálogo de publicar con enlace", () => {
       expect(usePublicacionStore.getState().dialogo).toBe("revision");
     });
 
-    it("credencial: el texto del código y Abrir Conexiones", () => {
+    it("credencial: el texto del código y Abrir Cuentas conectadas", () => {
       fallar("E_CLOUDFLARE_TOKEN", "texto del motor");
       const { onAbrirConexiones } = dialogo();
       expect(todo()).toContain("Cloudflare rechazó el token: revisa que siga activo y que tenga el permiso Workers Scripts: Edit sobre la cuenta.");
-      act(() => boton("Abrir Conexiones")?.click());
+      act(() => boton("Abrir Cuentas conectadas")?.click());
       expect(onAbrirConexiones).toHaveBeenCalled();
     });
 
@@ -251,25 +251,25 @@ describe("Publicados, enlaces públicos", () => {
     ...extra,
   });
 
-  it("sin credencial lo dice, ofrece Abrir Conexiones y apaga Reemplazar y Retirar", () => {
+  it("sin credencial lo dice, ofrece Abrir Cuentas conectadas y apaga Reemplazar y Retirar", () => {
     act(() => usePublicacionStore.setState({ cargaDeEnlaces: "listo", enlaces: { cuenta: null, enlaces: [enlace({ enLaCuenta: null })], avisos: [{ codigo: "sin_credencial", mensaje: null, code: null }] } }));
     const abrir = vi.fn();
     montar(<TablaDeEnlaces onAbrirConexiones={abrir} />);
-    expect(todo()).toContain("Falta conectar Cloudflare en Configuración, Conexiones: la lista sale del registro del proyecto y no se puede reemplazar ni retirar.");
+    expect(todo()).toContain("Falta conectar Cloudflare en Ajustes, Cuentas conectadas: la lista sale del registro del proyecto y no se puede reemplazar ni retirar.");
     expect(boton("Retirar")?.disabled).toBe(true);
     expect(boton("Reemplazar")?.disabled).toBe(true);
-    act(() => boton("Abrir Conexiones")?.click());
+    act(() => boton("Abrir Cuentas conectadas")?.click());
     expect(abrir).toHaveBeenCalled();
   });
 
-  it("sin credencial y sin enlaces, un solo vacío con la causa y Abrir Conexiones, sin la banda", () => {
+  it("sin credencial y sin enlaces, un solo vacío con la causa y Abrir Cuentas conectadas, sin la banda", () => {
     act(() => usePublicacionStore.setState({ cargaDeEnlaces: "listo", enlaces: { cuenta: null, enlaces: [], avisos: [{ codigo: "sin_credencial", mensaje: null, code: null }] } }));
     const abrir = vi.fn();
     montar(<TablaDeEnlaces onAbrirConexiones={abrir} />);
     expect(todo()).toContain("Ningún enlace público");
-    expect(todo()).toContain("Para publicar un enlace falta conectar Cloudflare en Configuración, Conexiones.");
+    expect(todo()).toContain("Para publicar un enlace falta conectar Cloudflare en Ajustes, Cuentas conectadas.");
     expect(document.querySelector(".tablero-publicacion-enlaces .pulso-alert, .tablero-publicacion-enlaces [role=alert]")).toBeNull();
-    act(() => boton("Abrir Conexiones")?.click());
+    act(() => boton("Abrir Cuentas conectadas")?.click());
     expect(abrir).toHaveBeenCalled();
   });
 

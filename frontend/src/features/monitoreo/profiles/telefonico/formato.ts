@@ -4,6 +4,7 @@
 // y cada gemelo conserva la suya para que el diff siga siendo legible.
 
 import { corteCorto } from "../../core/barraComun";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 export function fmt(value: unknown, fallback = "0") {
   if (value == null || value === "") return fallback;
@@ -27,8 +28,7 @@ export function countText(count: number, singular: string, plural = `${singular}
  * dos formatos y, fuera de Lima, con dos horas distintas.
  */
 export function formatDate(value: string) {
-  const dateOnly = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1].slice(-2)}`;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return formatoFecha.fechaCorta(value) || value;
   return corteCorto(value) || value;
 }
 

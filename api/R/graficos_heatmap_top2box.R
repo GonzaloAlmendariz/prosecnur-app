@@ -4,7 +4,7 @@
 #
 # En CCSS Perfil 2026 (lámina 63 del mazo V2) la tabla de calor de una escala de acuerdo por carrera no traía el Top
 # Two Box, que es lo que el título compara («el esfuerzo basta… varía según la carrera»). La columna se agrega al final,
-# separada por un filete y con las cifras en el verde del Top Two Box de las multiapiladas; no entra a la escala de color
+# separada por un filete y con las cifras en el color del Top Two Box de las multiapiladas (lamina_color_box.R); no entra a la escala de color
 # (no es parte de la distribución de la fila).
 #
 # Criterio: el de las multiapiladas (`.box_decidir`, graficador_box_cobertura.R). El box suma las categorías DECLARADAS
@@ -70,11 +70,11 @@
 #' @keywords internal
 .lam_calor_box_ancho <- function(espec) if (is.null(espec$col_box)) 0 else 1.2
 
-#' Dibuja la columna Top Two Box de la tabla de calor (rótulo y cifras en el verde del box, con su filete)
+#' Dibuja la columna Top Two Box de la tabla de calor (rótulo y cifras en el color del box, con su filete)
 #' @keywords internal
 .lam_calor_box <- function(lz, espec, x, wc, y0, hc, dos = FALSE, extra = 0) {
   j <- espec$col_box; if (is.null(j)) return(invisible(lz))
-  verde <- .std_color("verde_top_two_box"); nf <- nrow(espec$valores)
+  verde <- .color_top_two_box(espec); nf <- nrow(espec$valores)
   .lam_caja(lz, x - 0.01, y0 - 0.1, 0.02, nf * hc + 0.1, .std_color("azul"), nombre = "calor:filete")
   .lam_txt(lz, espec$columnas$rotulo[j], x, y0 - (if (dos) 0.62 else 0.58) - extra, wc, (if (dos) 0.46 else 0.26) + extra, 11, verde, bold = TRUE,   # `extra`: encabezados de tres líneas
            align = "center", nombre = "calor:box_columna")

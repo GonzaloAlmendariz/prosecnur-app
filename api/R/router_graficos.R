@@ -170,6 +170,16 @@
   args
 }
 
+# Un ajuste que cambia qué entra en el gráfico y que ese tipo no admite se descartaba sin decirlo: la lámina salía con el
+# grupo que el analista había quitado (mazo de propuestas de DCI, 2026-12-28).
+.GRAFICOS_AJUSTES_CON_AVISO <- c(excluir_grupos = "excluir grupos", reparto = "elegir a mano las respuestas de cada lado (se usa la dirección de la escala)")
+.graficos_avisar_no_admitidos <- function(args, fn) {
+  no <- setdiff(intersect(names(args), names(.GRAFICOS_AJUSTES_CON_AVISO)), names(formals(fn)))
+  no <- no[!vapply(args[no], .graficos_is_blank_json_value, TRUE)]
+  for (a in no) .pulso_aviso(sprintf("Este tipo de gráfico no permite %s; sale sin ese ajuste.", .GRAFICOS_AJUSTES_CON_AVISO[[a]]))
+  invisible(no)
+}
+
 .clean_rebuild_args <- function(args, fn) {
   args <- .graficos_normalize_rebuild_aliases(args, fn)
   if ("titulo" %in% names(args) && "overrides" %in% names(formals(fn))) {
@@ -198,6 +208,7 @@
       args$titulo <- NULL
     }
   }
+  .graficos_avisar_no_admitidos(args, fn)
   args <- args[names(args) %in% names(formals(fn))]
   args[!vapply(args, function(v) {
     is.null(v) ||
@@ -345,8 +356,8 @@
     nombre <- .aviso_nombre_icono(ref, icon_registry)
     .aviso_detalle("ícono no disponible: ref=", ref, " ruta=", path)   # al `.err` del job; el aviso no lleva el id
     .pulso_aviso(.aviso_en_lamina(
-      sprintf("su ícono%s ya no está en el catálogo de íconos y sale sin él. Vuelve a subirlo en Identidad > Íconos si lo necesitas.", nombre),
-      sin_contexto = sprintf("Un ícono%s elegido para una lámina ya no está en el catálogo de íconos y esa lámina sale sin él. Vuelve a subirlo en Identidad > Íconos si lo necesitas.", nombre)
+      sprintf("su ícono%s ya no está en el catálogo de íconos y sale sin él. Vuelve a subirlo en Gráficos, Formato, Íconos propios si lo necesitas.", nombre),
+      sin_contexto = sprintf("Un ícono%s elegido para una lámina ya no está en el catálogo de íconos y esa lámina sale sin él. Vuelve a subirlo en Gráficos, Formato, Íconos propios si lo necesitas.", nombre)
     ))
     return(NULL)
   }
@@ -382,8 +393,8 @@
     # tener razón. Ahora la UI la tiene.
     .aviso_detalle("ícono requerido ausente en ", tipo, "; se usa builtin:users")
     .pulso_aviso(.aviso_en_lamina(
-      "necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Identidad > Íconos.",
-      sin_contexto = sprintf("Una lámina «%s» necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Identidad > Íconos.", .aviso_tipo_lamina(tipo))
+      "necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Gráficos, Formato, Íconos propios.",
+      sin_contexto = sprintf("Una lámina «%s» necesita un ícono y no había ninguno disponible: se usó el integrado. Elige un PNG en Gráficos, Formato, Íconos propios.", .aviso_tipo_lamina(tipo))
     ))
     payload$icono <- tryCatch(
       p_ggplot_raw(.graficos_builtin_icon_plot("builtin:users")),
@@ -392,7 +403,7 @@
     if (is.null(payload$icono)) {
       stop(
         sprintf(
-          "La lámina «%s» requiere un ícono. Elige un PNG en Identidad > Íconos.",
+          "La lámina «%s» requiere un ícono. Elige un PNG en Gráficos, Formato, Íconos propios.",
           .aviso_tipo_lamina(tipo)
         ),
         call. = FALSE
@@ -898,7 +909,7 @@
                                     error = function(e) character(0))
     .txt_dic_adjuntar_fuentes(sid, src)   # TXT-6/7: el diccionario de cada pregunta viaja con el instrumento de su base (también al worker)
   }
-
+  if (!is.null(unavez <- .graficos_fuentes_del_pedido(sid))) return(unavez)   # ya leídas en este pedido (graficos_maqueta_cifras.R)
   sources <- .graficos_raw_processing_sources(sid)
   valid <- .graficos_filter_valid_sources(sources$data_sources, sources$inst_sources)
   if (.graficos_sources_usable(valid$data_sources, valid$inst_sources) &&
@@ -1063,9 +1074,11 @@
 
 .graficos_blank_graph_element <- function() {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
-    stop("Se requiere el paquete 'ggplot2' para crear placeholders de graficos vacios.", call. = FALSE)
+    stop("Se requiere el paquete 'ggplot2' para crear placeholders de gráficos vacíos.", call. = FALSE)
   }
-  p_ggplot_raw(ggplot2::ggplot() + ggplot2::theme_void())
+  el <- p_ggplot_raw(ggplot2::ggplot() + ggplot2::theme_void())
+  el[[".en_blanco"]] <- TRUE   # la lámina de cifras con gráficos no le reserva lugar (lamina_cifras_graficos.R)
+  el
 }
 
 .rebuild_graf <- function(g) {
@@ -2395,7 +2408,7 @@
     } else if (soffice_available) {
       "Se encontró LibreOffice, pero falta el rasterizador de PDF (pdftools o pdftoppm): la vista previa saldría vacía."
     } else {
-      "No se encontro renderer headless. Configura LibreOffice/soffice o un renderer interno de desarrollo."
+      "No se encontró renderer headless. Configura LibreOffice/soffice o un renderer interno de desarrollo."
     },
     renderers = list(
       list(
@@ -3141,7 +3154,7 @@ mount_graficos <- function(pr) {
       # Enriquecer presets con canvas-always + debug_ph global antes de
       # pasarlos al worker (invariantes Pulso).
       cfg <- .graficos_effective_config(sid, config)
-      ed <- .informe_edicion(cfg$informe, edicion)   # G13: una edición por actor sale del mismo plan con sus datos filtrados
+      ed <- .informe_edicion(cfg$informe, edicion); cfg$informe$edicion <- ed   # G13: una edición por actor sale del mismo plan con sus datos filtrados
       scoped_sources <- .informe_filtrar_fuentes(scoped_sources, ed)
       # Los argumentos del worker se arman donde también los arma el arnés de QA (graficos_ppt_job_args.R).
       # El worker vive en graficos_jobs.R como función top-level del paquete: el bootstrap de job_submit() carga el
@@ -3194,7 +3207,7 @@ mount_graficos <- function(pr) {
       for (base in bases) {
         cfg <- .graficos_effective_config_for_base(sid, base, s = s)
         if (!.graficos_config_has_slides(cfg)) {
-          errors <- c(errors, sprintf("Base '%s': no tiene un plan de graficos guardado.", base))
+          errors <- c(errors, sprintf("Base '%s': no tiene un plan de gráficos guardado.", base))
           next
         }
         plan_b <- .normalize_plan(cfg$plan)
@@ -3282,7 +3295,7 @@ mount_graficos <- function(pr) {
       # Qué ícono elige el motor para cada texto y por qué (capítulos del índice, actores del objetivo, filas de la ficha).
       crudo <- .graficos_body_sin_simplificar(req, c("contexto", "textos")) %||% list()
       contexto <- as.character(unlist(crudo$contexto) %||% "capitulo")[1]
-      if (!contexto %in% names(.LAM_ICONOS_REGLAS)) stop_api(400, "E_BAD_ICONO_CONTEXTO", "«contexto» debe ser capitulo, actor o ficha.")
+      if (!contexto %in% names(.LAM_ICONOS_REGLAS)) stop_api(400, "E_BAD_ICONO_CONTEXTO", "«contexto» debe ser capítulo, actor o ficha.")
       textos <- as.character(unlist(crudo$textos) %||% character(0))
       list(ok = TRUE, contexto = contexto, elecciones = lapply(textos, function(t) c(list(texto = t), .lam_icono_elegir(t, contexto))))
     })) |>
@@ -3320,7 +3333,7 @@ mount_graficos <- function(pr) {
       # Mismas invariantes que en /ppt.
       cfg <- .graficos_effective_config(sid, config)
       presets <- .enriquecer_presets(presets, NULL)  # D17: las guías de depuración nunca llegan al entregable
-      ed <- .informe_edicion(cfg$informe, edicion)   # G13, como en /ppt
+      ed <- .informe_edicion(cfg$informe, edicion); cfg$informe$edicion <- ed   # G13, como en /ppt
       scoped_sources <- .informe_filtrar_fuentes(scoped_sources, ed)
       # Serializamos las LISTAS NOMBRADAS (multi-base) a RDS para el
       # worker. Cuando hay 1 sola base, la lista tiene 1 sola entrada

@@ -247,7 +247,7 @@ export function AulasSeleccionTab({
             * panel cerrado escondiera la semilla en esta misma pestaña.
             */}
           <PanelAvanzado
-            titulo="Semilla e historial de corridas"
+            titulo="Semilla e historial de selecciones"
             // Abierto a propósito. El contrato de `cssHuerfano` prohíbe plegar
             // en esta área, y nació justamente de que un PanelAvanzado cerrado
             // escondía la semilla aquí mismo. Agrupar sí, ocultar no.
@@ -271,7 +271,7 @@ export function AulasSeleccionTab({
             </CifraFila>
             <p className="cmv2-aulas-nota-semilla">
               La semilla y la firma del marco determinan la selección aleatoria por completo: con las
-              mismas dos, el resultado es idéntico. Si una corrida no reproduce a otra, la
+              mismas dos, el resultado es idéntico. Si una selección no reproduce a otra, la
               diferencia está en el marco y no en el azar.
             </p>
             {workspace ? <HistorialCorridas workspace={workspace} /> : null}

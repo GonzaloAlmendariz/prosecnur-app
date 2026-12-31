@@ -3,6 +3,8 @@
 // ícono que el plan nombra y ya no está entre los subidos se conserva y se dice. Subir íconos todavía no está en
 // Láminas (IconosEditor, pendiente del retiro): sin íconos subidos, lo dice en su sitio.
 
+import { Link } from "react-router-dom";
+import { RUTA_ICONOS_PROPIOS } from "../../pestanaGraficos";
 import { useId } from "react";
 import { AlertTriangle, Ban, History } from "../../../../vendor/lucide-react";
 import type { ArgMetadata } from "../../../../api/graficos";
@@ -62,7 +64,7 @@ export function SelectorIconoSubido({ arg, valor, iconos, onCambio }: Props) {
       {iconos.length === 0 && (
         <p className="pulso-f6-pendiente">
           <History size={14} aria-hidden="true" />
-          <span>El proyecto no tiene íconos subidos. Súbelos en Formato.</span>
+          <span>El proyecto no tiene íconos subidos. Se suben en <Link to={RUTA_ICONOS_PROPIOS}>Formato, Íconos propios</Link>.</span>
         </p>
       )}
     </fieldset>

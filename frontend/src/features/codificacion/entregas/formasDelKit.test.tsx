@@ -150,7 +150,7 @@ describe("anclada: la barra de Matrices", () => {
     expect(lista?.textContent).toContain("Descargado");
     expect(espia.descargar).toHaveBeenCalledWith("blob:codificacion", "HSVG2026_codificacion.json");
 
-    espia.respaldo.mockRejectedValueOnce(new Error("El backend no respondió."));
+    espia.respaldo.mockRejectedValueOnce(new Error("El motor no respondió."));
     await act(async () => { boton("Respaldo JSON").click(); });
     const fallo = contenedor("anclada");
     expect(fallo?.dataset.entregableFase).toBe("fallo");

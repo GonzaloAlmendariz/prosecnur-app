@@ -138,7 +138,7 @@ monitoreo_aulas_traslape_fuente <- function(cfg = list()) {
   )
   if (!is.list(st)) {
     stop_api(422, "E_AULAS_TRASLAPE_SIN_PLAN", sprintf(
-      "El proyecto «%s» no se pudo leer como un `.pulso` de Prosecnur.", basename(ruta)))
+      "El proyecto \"%s\" no se pudo leer como un proyecto de Prosecnur.", basename(ruta)))
   }
   plan <- st[["monitoreo_aulas_plan"]] %||%
     ((st[["monitoreo_config"]] %||% list())[["aulas_universitarias"]] %||% list())[["plan"]] %||%
@@ -269,8 +269,8 @@ monitoreo_aulas_traslape_recalcular <- function(unidades, cfg = list()) {
   if (!isTRUE(fuente$declarada)) {
     stop_api(409, "E_AULAS_TRASLAPE_SIN_FUENTE", paste(
       "El estudio no declara contra qué otro estudio se cruza, así que no hay",
-      "nada que releer. Se declara en la configuración de aulas",
-      "(`traslape_fuente`), con el proyecto del otro estudio y su Sheets."))
+      "nada que releer. Se declara en la configuración de aulas,",
+      "con el proyecto del otro estudio y su Sheets."))
   }
   ajeno <- .matf_plan_ajeno(fuente$pulso)
   g <- function(pl, k) vapply(pl, function(r) {

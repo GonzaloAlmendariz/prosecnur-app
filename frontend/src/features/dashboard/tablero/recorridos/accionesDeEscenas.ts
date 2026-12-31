@@ -28,6 +28,7 @@ import { crearRecorrido } from "../modelo/operacionesDeRecorridos";
 import type { Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { escenasGrabadas, insertarAntesDelCierre } from "./grabarPaso";
 import type { DatosParaProponer } from "./laminasDePartida";
+import { conTitularDePartida, titularDeLosBloques, type TitularDeBloques } from "./titularDelBloque";
 
 const deshacer = () => useTableroStore.getState().deshacer();
 
@@ -51,10 +52,10 @@ function conDocumento<T>(op: (doc: Tablero) => { documento: Tablero; valor: T })
   return r.valor;
 }
 
-/** Cambia la escena del paso. Devuelve si el documento cambió. */
+/** Cambia la escena del paso y renueva su título de partida si cambian sus gráficos. Devuelve si el documento cambió. */
 export function editarLaEscena(recorrido: string, paso: string, cambiar: (e: Escena) => Escena): boolean {
   const doc = useTableroStore.getState().documento;
-  return doc ? aplicar(editarEscena(doc, recorrido, paso, cambiar)) : false;
+  return doc ? aplicar(editarEscena(doc, recorrido, paso, (e) => conTitularDePartida(e, cambiar(e), titularDeLosBloques(doc)))) : false;
 }
 
 /**
@@ -76,7 +77,7 @@ export function editarLaEscenaCon(recorrido: string, paso: string, cambiar: (e: 
 // --- Guion -------------------------------------------------------------------------------------
 
 /** Escena nueva después de la elegida, con lo que el analista eligió en "Agregar escena". Devuelve su id. */
-export function escenaNueva(recorrido: string, despuesDe: string | null, titularDe: (bloque: string) => string, eleccion: EleccionDeEscena): string | null {
+export function escenaNueva(recorrido: string, despuesDe: string | null, titularDe: TitularDeBloques, eleccion: EleccionDeEscena): string | null {
   return conDocumento((doc) => {
     const r = insertarEscenaNueva(doc, recorrido, despuesDe, titularDe, eleccion);
     return { documento: r.documento, valor: r.id };

@@ -27,7 +27,7 @@ import {
 /** Pedir más preguntas al servicio cuando la lista viene cortada. */
 export type MasPreguntas = { rotulo: string; cargando: boolean; onMostrar: () => void };
 
-export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = false, vacio = null, total, mas, onElegir, pie }: {
+export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = false, vacio = null, total, mas, marcadas, onElegir, pie }: {
   pestana: "frecuencias" | "cruces";
   grupos: readonly GrupoDePreguntas[];
   /** La pregunta cuya tabla se ve. */
@@ -42,6 +42,8 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
   total?: number;
   /** La lista viene cortada: el botón que pide las siguientes, al final de la lista. */
   mas?: MasPreguntas;
+  /** En Cruces, las preguntas con alguna diferencia entre grupos. */
+  marcadas?: ReadonlySet<string>;
   onElegir: (variable: string) => void;
   /** Los enlaces a donde se decide qué entra al archivo. */
   pie?: ReactNode;
@@ -146,6 +148,9 @@ export function ListaDePreguntas({ pestana, grupos, elegida, leyendo, sinLeer = 
                           {p.codigo !== p.etiqueta ? <code className="tablas-pregunta-codigo">{p.codigo}</code> : null}
                           {p.codigo !== p.etiqueta && p.recodificada ? <span className="tablas-recodificada">recodificada</span> : null}
                           <span className="tablas-pregunta-etiqueta">{p.recodificada ? etiquetaSinRecodificada(p.etiqueta) : p.etiqueta}</span>
+                          {marcadas?.has(p.variable) ? (
+                            <span className="tablas-pregunta-marca" title="Con diferencias entre grupos"><span className="pulso-sr-only">, con diferencias entre grupos</span></span>
+                          ) : null}
                         </button>
                       </li>
                     );

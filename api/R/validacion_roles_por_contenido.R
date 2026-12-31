@@ -106,14 +106,17 @@
 #' Candidatas de los roles del caso por contenido
 #'
 #' @param data data.frame de la base cargada.
+#' @param survey hoja `survey` del formulario, o NULL si no se pudo leer.
+#' @param declarados columnas que Monitoreo ya declaró (`.roles_declarados_en_monitoreo()`).
 #' @param max_por_rol cuántas candidatas devolver por rol.
 #' @return lista con `llaves`, `agentes` y `fechas`; cada candidata con
-#'   `variable`, `distintos`, `cobertura` y `porque` (su causa).
+#'   `variable`, `etiqueta` (su enunciado, o ""), `distintos`, `cobertura` y `porque` (su causa).
 #' @keywords internal
-.roles_candidatas_por_contenido <- function(data, max_por_rol = 3L) {
+.roles_candidatas_por_contenido <- function(data, max_por_rol = 3L, survey = NULL, declarados = list()) {
   vacio <- list(llaves = list(), agentes = list(), fechas = list())
   if (!is.data.frame(data) || !nrow(data) || !ncol(data)) return(vacio)
   n <- nrow(data)
+  etiquetas <- .roles_etiquetas(survey)
   perfil <- lapply(names(data), function(nm) .roles_perfil(nm, data[[nm]], n))
   perfil <- Filter(function(p) p$cobertura >= .ROLES_COBERTURA_MINIMA && p$distintos > 1L, perfil)
   num <- function(lista, campo) vapply(lista, function(p) as.numeric(p[[campo]]), numeric(1))
@@ -126,9 +129,11 @@
   llaves <- Filter(function(p) p$ratio >= .ROLES_LLAVE_RATIO && !.roles_es_fecha(p) &&
                                  is.null(p$personal), perfil)
   llaves <- llaves[order(-num(llaves, "ratio"), num(llaves, "largo_medio"))]
+  llaves <- .roles_ordenar_llaves(llaves, etiquetas)
 
   agentes <- Filter(function(p) p$distintos <= .ROLES_AGENTE_MAX_DISTINTOS && p$ratio < 0.5 &&
-                                  !.roles_es_fecha(p) && (!p$solo_numeros || p$nombre_de_equipo), perfil)
+                                  !.roles_es_fecha(p) && (!p$solo_numeros || p$nombre_de_equipo) &&
+                                  .roles_agente_admitido(p, etiquetas), perfil)
   # Primero lo que parece nombre de persona; entre iguales, el nombre de la
   # columna y luego más valores: un equipo de campo tiene varias personas.
   agentes <- agentes[order(-num(agentes, "nominal"), -num(agentes, "nombre_de_equipo"),
@@ -136,9 +141,14 @@
 
   fmt <- function(p, causa) list(variable = p$nombre, distintos = as.integer(p$distintos),
                                  cobertura = round(p$cobertura, 3), porque = causa)
-  list(
+  out <- list(
     llaves = lapply(utils::head(llaves, max_por_rol), function(p) fmt(p, .roles_causa_llave(p, n))),
     agentes = lapply(utils::head(agentes, max_por_rol), function(p) fmt(p, .roles_causa_agente(p))),
     fechas = lapply(utils::head(fechas, max_por_rol), function(p) fmt(p, .roles_causa_fecha(p)))
   )
+  out$llaves <- .roles_anteponer_declarada(out$llaves, declarados$llave %||% "", perfil, n, max_por_rol, unica = TRUE)
+  out$agentes <- .roles_anteponer_declarada(out$agentes, declarados$agente %||% "", perfil, n, max_por_rol)
+  lapply(out, function(rol) lapply(rol, function(cand) {
+    c(cand, list(etiqueta = .roles_enunciado(etiquetas, cand$variable)))
+  }))
 }

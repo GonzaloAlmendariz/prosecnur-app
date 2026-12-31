@@ -7,13 +7,15 @@
 # Grano y fuente: una fila por envío de una campaña de correo (`campaign.sends`, collection_mail_sends.R), leída
 # del estado del proyecto (`collection_state$mail_campaigns`). No hay base: las campañas son del proyecto.
 #
-# - Fases = campañas, en el orden guardado. La fase lleva el nombre de la campaña y su público (`actor`).
+# - Filas = lo que se ve y lo que baja al Excel: los envíos iguales del mismo día (misma ronda, mismo nombre) ocupan
+#   una sola, con los públicos a los que llegan (collection_mail_cronograma_filas.R).
+# - Fases = campañas, en el orden guardado, con sus envíos uno por uno: las lee el calendario de cada campaña.
 # - Un envío sin fecha prevista no se marca: queda en su fase con "Sin fecha prevista" y el modelo lo cuenta y lo
 #   avisa. Una fecha que no se puede leer se trata igual y se avisa aparte.
 # - Alcance de un envío (ADR 0155 §5, "a todos los que no responden o solo a los públicos con menor avance"):
-#   denominador = campañas del cronograma con al menos un envío fechado; numerador = campañas con un envío ese
-#   mismo día. Todas = "todos los públicos"; menos = "algunos públicos". El motivo (menor avance) no está en los
-#   datos de la campaña, así que el rótulo no lo afirma.
+#   denominador = públicos con al menos un envío fechado; numerador = públicos de su fila. Todos = "todos los
+#   públicos"; menos = "algunos públicos". Un público con dos rondas tiene dos campañas y cuenta una vez. El motivo
+#   (menor avance) no está en los datos de la campaña, así que el rótulo no lo afirma.
 # - Sin tope de recordatorios: se recorren todos los envíos que tenga cada campaña.
 # - Calendario académico: lo declara el analista (collection_mail_calendario.R). Sin eventos el modelo lo declara
 #   como faltante y el Excel no lleva esa fase.
@@ -26,6 +28,7 @@
 .CMAIL_CRONO_NO_COMPLETARON <- "No completaron la encuesta"
 .CMAIL_CRONO_ALCANCES <- c(todos_los_publicos = "Envío a todos los públicos",
                            algunos_publicos = "Envío solo a algunos públicos",
+                           sin_registro = "Fecha pasada sin envío registrado",
                            referencia = "Calendario académico (referencial)")
 .CMAIL_CRONO_ROMANOS <- c("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV",
                           "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII")
@@ -127,29 +130,28 @@
 #' @param estudio nombre del estudio (Ficha del estudio) o NULL.
 #' @param calendario NULL si el proyecto no tiene calendario académico; si no, lista de eventos
 #'   `list(label, desde, hasta)` con fechas AAAA-MM-DD.
-#' @return lista serializable: titulo, estudio, rango, semanas, dias, fases, calendario_academico, resumen, avisos.
+#' @param registrados `list(campaign_id = send_id)` con los envíos que constan como hechos.
+#' @param hoy fecha contra la que un envío previsto está pasado.
+#' @return lista serializable: titulo, estudio, rango, semanas, dias, filas, fases, calendario_academico, resumen, avisos.
 #' @keywords internal
-.cmail_crono_modelo <- function(campanas, estudio = NULL, calendario = NULL) {
+.cmail_crono_modelo <- function(campanas, estudio = NULL, calendario = NULL, registrados = NULL, hoy = Sys.Date()) {
   estudio <- .cmail_one(estudio)
   if (!is.null(estudio) && !nzchar(trimws(estudio))) estudio <- NULL
   titulo <- if (is.null(estudio)) "Cronograma de envíos" else sprintf("Cronograma de envíos: %s", estudio)
 
   por_campana <- lapply(campanas, function(cp) {
-    list(campaign_id = .cmail_one(cp$campaign_id) %||% "", name = .cmail_one(cp$name) %||% "",
-         actor = trimws(.cmail_one(cp$actor) %||% ""), envios = .cmail_crono_envios_de(cp))
+    id <- .cmail_one(cp$campaign_id) %||% ""
+    nombre <- .cmail_one(cp$name) %||% ""
+    actor <- trimws(.cmail_one(cp$actor) %||% "")
+    list(campaign_id = id, name = nombre, actor = actor, envios = .cmail_crono_envios_de(cp),
+         publico = .cmail_one(cp$relacion$publico) %||% (if (nzchar(actor)) actor else id),
+         publico_rotulo = if (nzchar(actor)) actor else nombre,
+         ronda = suppressWarnings(as.integer(unlist(cp$relacion$ronda %||% NA)[[1L]])),
+         registrados = as.character(unlist(registrados[[id]])))
   })
   eventos <- .cmail_crono_eventos_calendario(calendario)
 
-  # Denominador del alcance: campañas con al menos un envío fechado.
-  fechadas <- Filter(function(cp) any(vapply(cp$envios, function(e) !is.na(e$fecha), NA)), por_campana)
-  ids_fechadas <- vapply(fechadas, `[[`, "", "campaign_id")
-  campanas_del_dia <- function(fecha) {
-    ids <- character(0)
-    for (cp in fechadas) {
-      if (any(vapply(cp$envios, function(e) !is.na(e$fecha) && e$fecha == fecha, NA))) ids <- c(ids, cp$campaign_id)
-    }
-    ids
-  }
+  filas <- .cmail_crono_filas(por_campana, hoy)
 
   todas_fechas <- do.call(c, c(
     lapply(por_campana, function(cp) do.call(c, lapply(cp$envios, `[[`, "fecha"))),
@@ -162,8 +164,7 @@
     hasta <- .cmail_crono_lunes(max(todas_fechas)) + 6L
   }
 
-  nombre_de <- setNames(vapply(por_campana, function(cp) cp$name, ""), vapply(por_campana, `[[`, "", "campaign_id"))
-  n_sin_fecha <- 0L; n_ilegibles <- 0L; n_algunos <- 0L; n_rec <- 0L; n_inv <- 0L
+  n_sin_fecha <- 0L; n_ilegibles <- 0L; n_rec <- 0L; n_inv <- 0L
   fases <- lapply(seq_along(por_campana), function(i) {
     cp <- por_campana[[i]]
     actividades <- lapply(seq_along(cp$envios), function(j) {
@@ -174,12 +175,7 @@
         n_sin_fecha <<- n_sin_fecha + 1L
         if (isTRUE(e$fecha_ilegible)) n_ilegibles <<- n_ilegibles + 1L
       } else {
-        ids <- campanas_del_dia(e$fecha)
-        tipo <- if (setequal(ids, ids_fechadas)) "todos_los_publicos" else "algunos_publicos"
-        if (identical(tipo, "algunos_publicos")) n_algunos <<- n_algunos + 1L
-        alcance <- list(tipo = tipo, rotulo = unname(.CMAIL_CRONO_ALCANCES[[tipo]]),
-                        publicos = as.list(unname(nombre_de[ids])), n_publicos = length(ids),
-                        de_publicos = length(ids_fechadas))
+        alcance <- filas$alcance_de(cp$campaign_id, e$send_id)
       }
       .cmc_drop_nulls_deep(list(
         codigo = sprintf("%d.%d", i, j), send_id = e$send_id, kind = e$kind, label = e$label,
@@ -252,11 +248,14 @@
     rango = if (hay_rango) list(desde = format(desde, "%Y-%m-%d"), hasta = format(hasta, "%Y-%m-%d")) else NULL,
     semanas = if (hay_rango) .cmail_crono_semanas(desde, hasta) else list(),
     dias = if (hay_rango) .cmail_crono_dias(desde, hasta) else list(),
+    filas = filas$filas,
     fases = fases,
     calendario_academico = calendario_academico,
     resumen = list(campanas = length(por_campana), invitaciones = n_inv, recordatorios = n_rec,
-                   envios = n_inv + n_rec, sin_fecha = n_sin_fecha, a_algunos_publicos = n_algunos,
-                   publicos_con_envios_fechados = length(ids_fechadas)),
+                   envios = n_inv + n_rec, sin_fecha = n_sin_fecha,
+                   a_algunos_publicos = sum(vapply(filas$filas, function(f) identical(f$alcance$tipo, "algunos_publicos"), NA)),
+                   sin_registro = sum(vapply(filas$filas, function(f) length(f$sin_registro) > 0L, NA)),
+                   publicos_con_envios_fechados = filas$publicos),
     avisos = avisos
   )
 }
@@ -308,7 +307,8 @@
   state <- .collection_current(session)
   campanas <- .cmail_campaigns_of(state)$campaigns
   modelo <- .cmail_crono_modelo(campanas, estudio = .limpieza_estudio_nombre(session),
-                                calendario = .cmail_crono_calendario(session))
+                                calendario = .cmail_crono_calendario(session),
+                                registrados = .cmail_crono_registrados(session, campanas))
   # La revisión del almacén viaja con el calendario: el PUT la exige.
   modelo$calendario_academico$revision <- .cmail_cal_almacen(session)$revision
   modelo
@@ -324,7 +324,7 @@ collection_mail_cronograma_get <- function(sid) {
 
 .CMAIL_CRONO_COLOR <- list(titulo = "#D9D9D9", encabezado = "#F2F2F2", fase = "#1F4E78", borde = "#BFBFBF",
                            fin = "#FCE4D6", mes = "#BDD7EE", todos_los_publicos = "#C6E0B4",
-                           algunos_publicos = "#FFE699", referencia = "#D9D9D9")
+                           algunos_publicos = "#DDEBF7", sin_registro = "#FFE699", referencia = "#D9D9D9")
 
 #' Escribe el modelo en un XLSX con el formato del cronograma de Pulso. Función pura sobre el modelo.
 #' @keywords internal
@@ -399,28 +399,28 @@ collection_mail_cronograma_get <- function(sid) {
     openxlsx::setRowHeights(wb, hoja, rows = fila, heights = 30)
   }
 
-  for (f in modelo$fases) {
-    fila_fase(f$titulo)
-    for (a in f$actividades) {
-      segunda <- if (isTRUE(a$sin_fecha)) paste0(a$destinatarios, ". Sin fecha prevista") else a$destinatarios
-      fila_actividad(sprintf("%s  %s\n%s", a$codigo, a$label, segunda))
-      if (!isTRUE(a$sin_fecha)) marcar(fila, a$dias, .CMAIL_CRONO_COLOR[[a$alcance$tipo]], "X")
-      fila <- fila + 1L
-    }
+  # Las mismas filas de la pantalla, con el mismo color.
+  fila_fase("I. Envíos de correo")
+  marca_de <- function(f) if (length(f$sin_registro)) "sin_registro" else f$alcance$tipo
+  for (j in seq_along(modelo$filas)) {
+    f <- modelo$filas[[j]]
+    fila_actividad(sprintf("1.%d  %s\n%s%s", j, f$nombre, f$publicos_rotulo, if (isTRUE(f$sin_fecha)) ". Sin fecha prevista" else ""))
+    if (!isTRUE(f$sin_fecha)) marcar(fila, f$fecha, .CMAIL_CRONO_COLOR[[marca_de(f)]], "X")
+    fila <- fila + 1L
   }
   cal <- modelo$calendario_academico
   if (isTRUE(cal$disponible) && length(cal$eventos)) {
-    fila_fase(sprintf("%s. Calendario académico (referencial)", .cmail_crono_romano(length(modelo$fases) + 1L)))
+    fila_fase("II. Calendario académico (referencial)")
     for (j in seq_along(cal$eventos)) {
       e <- cal$eventos[[j]]
-      fila_actividad(sprintf("%d.%d  %s", length(modelo$fases) + 1L, j, e$label))
+      fila_actividad(sprintf("2.%d  %s", j, e$label))
       marcar(fila, unlist(e$dias), .CMAIL_CRONO_COLOR$referencia, "")
       fila <- fila + 1L
     }
   }
 
   # Leyenda: solo los colores que aparecen.
-  usados <- unique(unlist(lapply(modelo$fases, function(f) lapply(f$actividades, function(a) a$alcance$tipo))))
+  usados <- unique(unlist(lapply(Filter(function(f) !isTRUE(f$sin_fecha), modelo$filas), marca_de)))
   if (isTRUE(cal$disponible) && length(cal$eventos)) usados <- c(usados, "referencia")
   fila <- fila + 1L
   for (t in intersect(names(.CMAIL_CRONO_ALCANCES), usados)) {

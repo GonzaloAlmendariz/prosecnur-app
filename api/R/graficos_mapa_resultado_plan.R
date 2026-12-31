@@ -5,7 +5,7 @@
 # El recetario (recetario_m3e.R:201-216) pinta cada distrito de Lima y Callao según un indicador en clases y, al lado,
 # lista los distritos de mayor a menor con su barra. El indicador es el porcentaje de respuestas en el `corte` (por
 # ejemplo, «satisfecho o muy satisfecho») entre las válidas de cada distrito, con el peso del estudio si lo declara: el
-# mismo cálculo que los puntos comparativos, sin su tope de 12 grupos.
+# mismo cálculo que los puntos comparativos, sin su tope de 45 grupos.
 #
 # `reporte_plan_ppt.R` despacha por convención `.render_<element_type>` y está congelado: el renderer vive aquí y recupera
 # las fuentes con `dynGet()`, como `graficos_puntos_comparativos_plan.R`.

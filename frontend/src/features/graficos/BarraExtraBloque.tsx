@@ -1,4 +1,4 @@
-// Barra extra de UN bloque de la multiapilada (editor «Combinar bloques»): el mismo control de la tarjeta, con el valor
+// Barra extra de UN bloque de la multiapilada (editor por bloques): el mismo control de la tarjeta, con el valor
 // del bloque (`bloques[j].barra_extra`) y, mientras no declare uno, el que hereda de la lámina o del estilo del informe
 // (precedencia bloque > lámina > preset, `barraExtra.ts`). Las categorías de cada box son del bloque.
 

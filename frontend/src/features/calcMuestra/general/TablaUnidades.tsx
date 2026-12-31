@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Table2 } from "lucide-react";
 
+import { Termino } from "../../../components/Termino";
 import type { CalcMuestraGeneralUnidad } from "../../../api/calcMuestraGeneral";
 import { Panel } from "../../../components/Panel";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
@@ -91,7 +92,7 @@ export function TablaUnidades({
               <thead>
                 <tr>
                   <th scope="col">Id</th>
-                  <th scope="col">Estrato</th>
+                  <th scope="col"><Termino>Estrato</Termino></th>
                   <th scope="col" className="cmv2-num cmg-simbolo">π</th>
                   <th scope="col" className="cmv2-num">Peso base</th>
                   <th scope="col">Estado</th>

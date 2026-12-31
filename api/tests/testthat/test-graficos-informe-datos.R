@@ -86,7 +86,7 @@ test_that("G12: con públicos por variable, cada categoría es un público de la
   expect_identical(levels(datos$publico), c("Ingeniería civil", "Arquitectura"))
   # La cifra de cada público es la de la base filtrada por su categoría, con la misma función.
   civil <- list(data_sources = list(civil = src$data_sources$estudiantes[1:3, ]), inst_sources = list(civil = .id_inst()))
-  esperado <- .panorama_datos("civil$*", "4,5", civil)
+  esperado <- .panorama_datos("civil$*", "4,5", civil, decimales = 0L)   # como la síntesis, que escribe enteros
   got <- datos[as.character(datos$publico) == "Ingeniería civil", ]
   expect_equal(got$valor[match(esperado$item, got$item)], esperado$valor)
   # Sin informe, la base entera es un público.
@@ -209,4 +209,23 @@ test_that("G12: dos códigos con el mismo rótulo o un rótulo con $ siguen sien
   datos <- .id_con_informe(inf, .sintesis_datos(p_sintesis_calor(vars = "estudiantes$*", corte = "4,5"), src))
   expect_identical(levels(datos$publico), c("Sede $ norte (1)", "Sede $ norte (2)"))
   expect_identical(nrow(datos), 6L)
+})
+
+test_that("G12 y G13: con el tipo y la lista en columnas aparte, como los deja el lector del cuestionario, salen las mismas preguntas", {
+  src <- .id_src()
+  aparte <- function(inst) {
+    inst$survey$list_name <- sub("^select_one ", "", inst$survey$type)
+    inst$survey$type <- "select_one"
+    rbind_aux <- data.frame(name = c("__aux", "abierta"), type = c("select_one acu", "text"), label = c("Auxiliar", "Comentario"),
+                            list_name = NA_character_, stringsAsFactors = FALSE)
+    inst$survey <- rbind(inst$survey, rbind_aux)
+    inst
+  }
+  leido <- src
+  leido$inst_sources <- lapply(src$inst_sources, aparte)
+  leido$data_sources <- lapply(src$data_sources, function(d) { d$`__aux` <- d$p1; d$abierta <- "x"; d })
+  expect_identical(.informe_variables_candidatas(leido), .informe_variables_candidatas(src))
+  expect_identical(.informe_preguntas_candidatas(leido), .informe_preguntas_candidatas(src))
+  expect_identical(.informe_categorias(leido$data_sources$estudiantes, leido$inst_sources$estudiantes, "carrera")$rotulo,
+                   c("Ingeniería civil", "Arquitectura"))
 })

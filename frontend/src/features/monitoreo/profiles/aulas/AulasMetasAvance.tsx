@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { fmt, pctPerfil } from "./kpisDeAulas";
 import { claseDeFacultad } from "./tonoDeFacultad";
 import { carrilesDeLaFila, aulasPorFacultad, filasAlfabeticas } from "./metasDeLaPestana";
@@ -78,7 +79,7 @@ export function AulasMetasAvance({ filas, aulas , eje}: {
             <th className="es-izq" />
             <th className="es-izq">Avance</th>
             <th>%</th>
-            <th>{orden.every((f) => f.sin_sexo) ? "Cuentan" : "Efectivas"}</th>
+            <th><Termino>Efectivas</Termino></th>
             <th>Meta</th>
             <th>Faltan</th>
             <th>Aulas aplicadas</th>

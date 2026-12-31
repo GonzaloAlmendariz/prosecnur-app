@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import { apiSupervisionSheets, type SupervisionEnSheets as Resultado } from "../../../api/materialSupervision";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { ExternalLink, FileSpreadsheet } from "../../../vendor/lucide-react";
@@ -20,7 +21,7 @@ export function SupervisionEnSheets({ campaignId, loteId }: { campaignId: string
     setError("");
     apiSupervisionSheets(campaignId, enlace.trim())
       .then(setHecho)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo construir la supervisión en el Sheets."))
+      .catch((e: unknown) => setError(mensajeDeError(e, "No se pudo construir la supervisión en el Sheets.")))
       .finally(() => setOcupado(false));
   };
   return (

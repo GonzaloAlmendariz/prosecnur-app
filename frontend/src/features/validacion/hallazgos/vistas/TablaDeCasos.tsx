@@ -25,6 +25,7 @@
  * desplaza en horizontal, la tabla es dueña de ese eje y el encabezado sigue
  * con ella.
  */
+import { paraBuscar } from "../../../../lib/busqueda";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Search } from "../../../../vendor/lucide-react";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -73,13 +74,13 @@ export function TablaDeCasos({
   const idCausa = useId();
   const [busqueda, setBusqueda] = useState("");
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = paraBuscar(busqueda);
     if (!q) return filas;
     return filas.filter(
       (f) =>
-        (f.id ?? "").toLowerCase().includes(q) ||
-        (f.id ? rotuloDeCaso(f.id).texto.toLowerCase().includes(q) : false) ||
-        Object.values(f.valores).some((v) => v.toLowerCase().includes(q)),
+        paraBuscar(f.id).includes(q) ||
+        (f.id ? paraBuscar(rotuloDeCaso(f.id).texto).includes(q) : false) ||
+        Object.values(f.valores).some((v) => paraBuscar(v).includes(q)),
     );
   }, [busqueda, filas]);
   const [paginaPedida, setPaginaPedida] = useState(0);
@@ -273,10 +274,12 @@ function Encabezado({ columna, detalle, tono }: { columna: ColumnaDeTabla | Colu
  */
 function Celda({ celda, falla = false, conTitulo = false }: { celda: CeldaDeCaso | undefined; falla?: boolean; conTitulo?: boolean }) {
   if (!celda) return null;
-  const titulo = celda.titulo ?? (celda.fueraDeLista ? `${celda.valor}: no está entre las opciones de la pregunta` : conTitulo ? celda.valor : undefined);
+  // La opción se nombra y su código queda al señalarla.
+  const [, etiqueta = celda.valor, codigo] = /^(.+) \((código [^()]+)\)$/.exec(celda.valor) ?? [];
+  const titulo = celda.titulo ?? (celda.fueraDeLista ? `${celda.valor}: no está entre las opciones de la pregunta` : codigo ? `${etiqueta}, ${codigo}` : conTitulo ? celda.valor : undefined);
   return (
     <span className="pulso-hz-celda" title={titulo}>
-      <span className="pulso-hz-celda-valor" data-falla={falla ? "" : undefined}>{celda.valor}</span>
+      <span className="pulso-hz-celda-valor" data-falla={falla ? "" : undefined}>{etiqueta}</span>
       {celda.fueraDeLista ? <span className="pulso-hz-fuera-de-lista">Fuera de la lista</span> : null}
       {celda.original ? <span className="pulso-hz-celda-gris">{celda.original}</span> : null}
       {celda.nota ? <span className="pulso-hz-celda-gris">{celda.nota}</span> : null}

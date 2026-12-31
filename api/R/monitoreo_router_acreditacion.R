@@ -113,13 +113,33 @@
   dashboard$acreditacion_reports <- reports
   dashboard
 }
+# "undo" retira la decisión guardada: el caso vuelve a lo que dice el cruce.
+.monitoreo_acreditacion_acciones_de_caso <- c("keep_excluded", "include_with_caveat", "undo")
+
+.monitoreo_acreditacion_undo_case_reconciliation <- function(cfg, profile, response_id) {
+  recon <- profile$reconciliation_decisions %||% list()
+  manual <- .monitoreo_normalize_manual_case_reconciliations(recon$manual_case_reconciliations %||% list())
+  previa <- manual[[response_id]]
+  if (is.null(previa)) {
+    stop_api(409, "E_MONITOREO_DECISION_NOT_FOUND", "Este caso ya no tiene una decisión que deshacer.")
+  }
+  manual[[response_id]] <- NULL
+  profile$reconciliation_decisions <- list(
+    include_response_ids = as.list(setdiff(.monitoreo_chr_vec(recon$include_response_ids), response_id)),
+    exclude_response_ids = as.list(setdiff(.monitoreo_chr_vec(recon$exclude_response_ids), response_id)),
+    manual_case_reconciliations = manual
+  )
+  cfg$monitoreo_profile <- monitoreo_normalize_profile(profile, acreditacion = cfg$acreditacion)
+  list(config = cfg, decision = utils::modifyList(previa, list(action = "undo", new_status = "undone")), case = NULL, selected = NULL)
+}
+
 .monitoreo_acreditacion_apply_case_reconciliation <- function(data, config = list(), payload = list()) {
   if (!is.list(payload)) payload <- list()
   response_id <- .monitoreo_scalar(payload$response_id %||% payload$responseId, "")
   action <- .monitoreo_scalar(payload$action %||% payload$accion, "")
-  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Falta response_id para guardar la decision.")
-  if (!action %in% c("keep_excluded", "include_with_caveat")) {
-    stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded o include_with_caveat.")
+  if (!nzchar(response_id)) stop_api(400, "E_MONITOREO_RESPONSE_ID", "Elige el caso sobre el que decides.")
+  if (!action %in% .monitoreo_acreditacion_acciones_de_caso) {
+    stop_api(400, "E_MONITOREO_DECISION_ACTION", "action debe ser keep_excluded, include_with_caveat o undo.")
   }
   if (!is.data.frame(data) || !nrow(data)) {
     stop_api(409, "E_MONITOREO_NO_SNAPSHOT", "No hay snapshot local de monitoreo para auditar el caso.")
@@ -127,16 +147,17 @@
 
   cfg <- monitoreo_normalize_config(config %||% list(), data)
   profile <- cfg$monitoreo_profile %||% monitoreo_normalize_profile(list())
+  if (identical(action, "undo")) return(.monitoreo_acreditacion_undo_case_reconciliation(cfg, profile, response_id))
   queries <- .monitoreo_acreditacion_internal_queries(data, profile)
   cases <- queries$cases %||% list()
   hits <- Filter(function(item) identical(.monitoreo_scalar(item$response_id, ""), response_id), cases)
-  if (!length(hits)) stop_api(404, "E_MONITOREO_CASE_NOT_FOUND", "No se encontró el response_id en los casos del corte.")
+  if (!length(hits)) stop_api(404, "E_MONITOREO_CASE_NOT_FOUND", "El caso no está en el corte actual. Actualiza el corte y vuelve a abrirlo.")
   item <- hits[[1]]
   assisted <- item$assisted_review %||% list()
   reviewable_case <- .monitoreo_text_key(item$base_result %||% "") %in% c("sin cruce", "sin llave") ||
     .monitoreo_text_key(item$issue_type %||% "") %in% c("fuera_base", "sin_llave", "incluido_con_salvedad")
   if (!isTRUE(assisted$eligible) && is.null(assisted$manual_decision) && !isTRUE(reviewable_case)) {
-    stop_api(409, "E_MONITOREO_CASE_NOT_REVIEWABLE", "Este caso no tiene evidencia secundaria para revision asistida.")
+    stop_api(409, "E_MONITOREO_CASE_NOT_REVIEWABLE", "Este caso no tiene evidencia secundaria para revisión asistida.")
   }
 
   note <- .monitoreo_scalar(payload$note %||% payload$nota, "")

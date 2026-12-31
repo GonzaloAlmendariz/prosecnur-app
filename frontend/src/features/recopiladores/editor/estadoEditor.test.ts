@@ -31,7 +31,7 @@ describe("la receta en el editor", () => {
     expect(estado.guardando).toBe(false);
     expect(estado.historia?.past).toEqual([]);
     expect(hayCambiosSinGuardar(estado.historia!.present, estado.guardada)).toBe(false);
-    expect(estado.aviso).toEqual({ tono: "ok", texto: "Receta guardada." });
+    expect(estado.aviso).toEqual({ tono: "ok", texto: "Ficha guardada." });
   });
 
   it("un guardado sin cambios lo dice", () => {
@@ -129,7 +129,7 @@ describe("guardarReceta", () => {
     respuesta = json({ error: { code: "E_COLLECTION_STATE_STALE", message: "stale" } }, 409);
     expect(await guardarReceta(12, TEMPLATE_FICHA_CAMPO)).toEqual({
       type: "guardado-error",
-      texto: "Otro cambio del módulo se guardó antes. Vuelve a cargar la receta para no pisarlo.",
+      texto: "Otro cambio del módulo se guardó antes. Vuelve a cargar la ficha para no pisarlo.",
     });
   });
   it("dos guardados seguidos sin refresco: el segundo manda la revisión que devolvió el primero", async () => {
@@ -151,7 +151,7 @@ describe("guardarReceta", () => {
     expect(enviado?.expected_revision).toBe(5);
     expect(segunda).toMatchObject({ type: "guardado-ok", stateRevision: 6 });
     estado = reducirEditor(estado, segunda);
-    expect(estado.aviso).toEqual({ tono: "ok", texto: "Receta guardada." });
+    expect(estado.aviso).toEqual({ tono: "ok", texto: "Ficha guardada." });
     expect(estado.revisionDelGuardado).toBe(6);
   });
 
@@ -175,7 +175,7 @@ describe("guardarReceta", () => {
     expect(estado.guardando).toBe(false);
     expect(estado.aviso).toEqual({
       tono: "error",
-      texto: "Otro cambio del módulo se guardó antes. Vuelve a cargar la receta para no pisarlo.",
+      texto: "Otro cambio del módulo se guardó antes. Vuelve a cargar la ficha para no pisarlo.",
     });
   });
 });

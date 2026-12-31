@@ -44,8 +44,8 @@ function deOtroSorteo(origen: CollectionOrigen): string {
     false,
   );
   return delPlan && vigente
-    ? `Material de campo tiene un plan del sorteo del ${delPlan} (${unidadesDelPlan(origen)}); esta selección es del ${vigente}.`
-    : `Material de campo tiene un plan de otro sorteo (${unidadesDelPlan(origen)}).`;
+    ? `Material de campo tiene un plan de la selección aleatoria del ${delPlan} (${unidadesDelPlan(origen)}); esta selección es del ${vigente}.`
+    : `Material de campo tiene un plan de otra selección aleatoria (${unidadesDelPlan(origen)}).`;
 }
 
 /**
@@ -96,16 +96,16 @@ export function avisoMaterialCampo(
     return {
       tono: "info",
       texto: fichas > 0
-        ? `Material de campo: ${n(fichas)} ${fichas === 1 ? "ficha lista" : "fichas listas"}${entregadas}; su plan es de otro sorteo con las mismas unidades.`
-        : "Material de campo tiene un plan de otro sorteo con las mismas unidades; aún sin fichas.",
+        ? `Material de campo: ${n(fichas)} ${fichas === 1 ? "ficha lista" : "fichas listas"}${entregadas}; su plan es de otra selección aleatoria con las mismas unidades.`
+        : "Material de campo tiene un plan de otra selección aleatoria con las mismas unidades; aún sin fichas.",
       enlace: ABRIR,
     };
   }
   return {
     tono: "info",
     texto: fichas > 0
-      ? `Material de campo: ${n(fichas)} ${fichas === 1 ? "ficha lista" : "fichas listas"} de este sorteo${entregadas}.`
-      : "Material de campo tiene un plan de este mismo sorteo; aún sin fichas.",
+      ? `Material de campo: ${n(fichas)} ${fichas === 1 ? "ficha lista" : "fichas listas"} de esta selección aleatoria${entregadas}.`
+      : "Material de campo tiene un plan de esta misma selección aleatoria; aún sin fichas.",
     enlace: ABRIR,
   };
 }

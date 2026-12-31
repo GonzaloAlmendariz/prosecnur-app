@@ -1,3 +1,4 @@
+import { AvanceDeMapas } from "../../../../hojasRuta/mapa/AvanceDeMapas";
 import { useMemo, useRef } from "react";
 import type { TerritorialBlockProgress } from "../../../../../api/client";
 import { CargaDeBloque } from "../../../../../components/CargaDeBloque";
@@ -162,7 +163,7 @@ export function MapaDeMovimientos({ movimiento }: { movimiento: MovimientoEnfoca
         </span>
         {cargando
           // Mientras llega la cartografía el mapa no está listo para mirarlo: la carga del kit hace esperar a la auditoría.
-          ? <CargaDeBloque label="Cargando cartografía" />
+          ? <><CargaDeBloque label="Cargando cartografía" /><AvanceDeMapas /></>
           : extremos
             ? <span className="mon-sub-mapa-fuente" title={fuenteDelMapa(calles.atribucion)}>{fuenteDelMapa(calles.atribucion)}</span>
             : <span className="mon-sub-mapa-fuente">Las manzanas del paquete no están en la cartografía</span>}

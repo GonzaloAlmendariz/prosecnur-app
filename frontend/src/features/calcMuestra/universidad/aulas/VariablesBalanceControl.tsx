@@ -38,7 +38,7 @@ export function VariablesBalanceControl({
       <header>
         <strong>Variables de balance</strong>
         <span>
-          el cubo iguala la muestra al marco en estas variables; cuantos más niveles tiene una, más
+          el cubo iguala la muestra al marco en estas variables. Cuantos más niveles tiene una, más
           cuesta la selección, y el cálculo descarta las que no caben declarándolo en su aviso
         </span>
       </header>

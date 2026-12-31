@@ -18,6 +18,9 @@ import { useListasOpciones } from "../listas/useListasOpciones";
 import { gruposDeListas, nombreDeOrigen, nombreLegible, origenDeLista, usosDeLista, usosPorLista } from "./opcionesModel";
 import { tomarFocoListaNueva } from "./focoListaNueva";
 import { agregarOpcion, crearLista, moverOpcion, nombreUnificadoCorto, totalListas } from "./edicionOpciones";
+import { escalaParecida, usarEscala } from "./escalaParecida";
+import { PreguntaDeLaLista, preguntaSiguiente } from "./PreguntaDeLaLista";
+import { findVarReferences, SURVEY_COLUMNS_WITH_VAR_REFS } from "../parsing/sheetUtils";
 import { UnificarListas } from "./UnificarListas";
 import { useAnchoCompacto } from "./useAnchoCompacto";
 import "./opciones.css";
@@ -44,6 +47,8 @@ export type PestanaOpcionesProps = {
   onChoiceMove: (listName: string, fromRowIndex: number, toRowIndex: number) => void;
   onDeleteCatalog: (listName: string) => void;
   onIrAPregunta: (name: string) => void;
+  /** Código de la pregunta desde cuya ficha se abrió la lista. */
+  preguntaDeOrigen?: string | null;
   /** Abre Filtros con "Nuevo filtro" en cascada para esa pregunta: la columna de filtro se crea ahí. */
   onFiltrar?: (pregunta: string) => void;
 };
@@ -141,6 +146,13 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
     setAnuncio(`"${texto}" pasó a la posición ${i + delta + 1} de ${actual.items.length}.`);
   };
 
+  const origenEnUso = usos.find((n) => n.name === p.preguntaDeOrigen) ?? null;
+  // Cambiar los códigos de una lista que otra pregunta usa, o que una condición ya cita, cambiaría lo que significan.
+  const listaPropia = usos.length <= 1
+    && !usos.some((n) => findVarReferences(workbook.survey, n.name, SURVEY_COLUMNS_WITH_VAR_REFS).length > 0);
+  const textos = actual?.items.map((it) => it.label).join("\n") ?? "";
+  const escala = useMemo(() => (listaPropia ? escalaParecida(textos.split("\n")) : null), [listaPropia, textos]);
+
   const lateral = actual ? (
           <div className="xfo-lateral" data-qa-geometry-group="xlsform/opciones-lateral" data-qa-geometry-contract="intrinsic">
             <PanelCard title="Dónde se usa" meta={usos.length ? String(usos.length) : undefined}>
@@ -200,6 +212,20 @@ export function PestanaOpciones(p: PestanaOpcionesProps) {
         vacioDetalle={banco.abierto ? bancoCard : <EstadoVacio icono={<Plus size={14} />} titulo="Crea la primera lista para las preguntas de selección" />}
         lateral={compacto || banco.abierto ? undefined : lateral}
       >
+        {origenEnUso && !banco.abierto ? (
+          <PreguntaDeLaLista pregunta={origenEnUso} siguiente={preguntaSiguiente(p.structure, origenEnUso.name)} onIrAPregunta={p.onIrAPregunta} />
+        ) : null}
+        {actual && escala && !banco.abierto ? (
+          <div className="xfo-escala" role="group" aria-label="Escala parecida del banco">
+            <span className="xfo-escala__txt">
+              <b>{escala.entrada.titulo}</b>
+              <span>{escala.opciones.map((o) => o.etiqueta).join(", ")}</span>
+            </span>
+            <PulsoButton variant="secondary" size="sm" title="Reemplaza las opciones escritas. Se puede deshacer." onClick={() => onWorkbookChange(usarEscala(workbook, actual.listName, escala))}>
+              Usar esta escala
+            </PulsoButton>
+          </div>
+        ) : null}
         {banco.abierto ? bancoCard : actual ? (
           // Una lista dinámica es una nota y su código: la tarjeta se ajusta a eso y el resto del alto queda en la
           // columna (M1). Una lista de choices llena la columna, que es donde crecen sus opciones.

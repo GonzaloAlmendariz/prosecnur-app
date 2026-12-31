@@ -1,5 +1,5 @@
 # =============================================================================
-# monitoreo_status_reglas.R — Status del barrido gobernado por `state_rules`
+# monitoreo_status_reglas.R — Estados del barrido gobernado por `state_rules`
 # =============================================================================
 #
 # Checklist 2.1 y 2.2 (ACNUR RMS 2026). Hasta hoy solo «Efectivo» y «Rechazo»

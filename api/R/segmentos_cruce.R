@@ -84,11 +84,11 @@ segmentos_normalizar_clave <- function(x) {
              "El segmento necesita su escala estándar: al menos un código con su etiqueta.")
   }
   if (!is.list(escala)) {
-    stop_api(422, "E_SEGMENTO_ESCALA_INVALIDA", "'escala' debe ser una lista de { codigo, etiqueta }.")
+    stop_api(422, "E_SEGMENTO_ESCALA_INVALIDA", "'escala' debe ser una lista de { código, etiqueta }.")
   }
   out <- lapply(escala, function(e) {
     if (!is.list(e)) {
-      stop_api(422, "E_SEGMENTO_ESCALA_INVALIDA", "Cada categoría de la escala es { codigo, etiqueta }.")
+      stop_api(422, "E_SEGMENTO_ESCALA_INVALIDA", "Cada categoría de la escala es { código, etiqueta }.")
     }
     codigo <- .codif_agrupar_codigo_chr(.segmentos_chr(e$codigo))
     if (is.na(codigo) || !nzchar(codigo) || !grepl(.EQUIV_ARMON_CODIGO_RE, codigo)) {

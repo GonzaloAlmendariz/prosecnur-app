@@ -15,7 +15,7 @@ export const SECCIONES_TELEFONICAS = MODO?.sections ?? [];
 export const PESTANAS_TELEFONICAS: Readonly<Record<SeccionTelefonica, readonly string[]>> = {
   preparacion: ["casos", "operadores", "estados", "plantilla", "guion"],
   revision: ["comprobaciones"],
-  salida: ["asignacion"],
+  salida: ["asignacion", "entrega"],
   seguimiento: ["cortes", "columnas"],
   cierre: ["traspaso"],
 };

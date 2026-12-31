@@ -23,7 +23,7 @@ AULAS_LIBRO_HOJAS <- list(
 #' @export
 aulas_libro_importar <- function(path) {
   if (!file.exists(path)) {
-    stop_api(400, "E_AULAS_LIBRO_NO_EXISTE", "No se encontro el libro del estudio de aulas.")
+    stop_api(400, "E_AULAS_LIBRO_NO_EXISTE", "No se encontró el libro del estudio de aulas.")
   }
   hojas <- tryCatch(readxl::excel_sheets(path), error = function(e) character(0))
   if (!length(hojas)) {

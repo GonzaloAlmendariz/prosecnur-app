@@ -18,8 +18,8 @@
 #     en silencio. Un valor vacío de la variable de cuota es su propia cuota, "Sin dato".
 #
 # La configuración (`asignacion` de material_telefonica_config) no guarda datos personales: nombres de
-# operador (los responsables de la campaña), valores de un estrato, cargas y la semilla. El reparto se calcula
-# al leer y no se guarda.
+# operador (los responsables de la campaña), valores de un estrato, cargas y la semilla. Este reparto se calcula
+# al leer; el que está en uso se guarda en collection_telefonica_reparto_vigente.R.
 
 .MBR_UNA_CUOTA <- "Todos los casos"
 .MBR_SIN_DATO <- "Sin dato"

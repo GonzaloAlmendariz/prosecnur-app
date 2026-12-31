@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Slide } from "../../../api/graficos";
 import { validarPlan, type EntradaValidarPlan } from "../usePlanValidator";
+import { columnaPorBloque } from "./ttbSinRespuestas";
 import { leerTwoBox } from "./tarjetaGrafico/twoBox";
 
 const CALIDAD = ["Muy malo", "Malo", "Regular", "Bueno", "Muy bueno"];
@@ -40,5 +41,19 @@ describe("CCSS-UI-1 · Top Two Box sin respuestas, como lo decide el motor", () 
 
   it("una escala con orden y sin respuestas elegidas sigue avisando", () => {
     expect(avisosTtb(slide("calidad", "p_barras_apiladas", { var: "calidad", barra_extra: ["top2box"] }))).toEqual(["calidad"]);
+  });
+});
+
+describe("Top Two Box por bloque: lo que dice el panel es lo que dibuja la lámina", () => {
+  const escala = { vars: ["calidad"], modo: "var" };
+  const sino = { vars: ["beca"], modo: "var" };
+  it("distingue el bloque que la dibuja, el que no tiene respuestas elegidas y el que no la lleva", () => {
+    expect(columnaPorBloque([{ ...escala, top2box_labels: ["Bueno", "Muy bueno"] }, escala, sino], ["top2box"], VARS)).toEqual(["sale", "falta", "no"]);
+    expect(columnaPorBloque([{ ...escala, barra_extra: false }], ["top2box"], VARS)).toEqual(["no"]);
+  });
+  it("con varios bloques, el aviso sale si a uno con escala le faltan sus respuestas", () => {
+    const lamina = (bloques: unknown[]) => slide("m", "p_barras_multiapiladas", { barra_extra: ["top2box"], bloques });
+    expect(avisosTtb(lamina([escala, sino]))).toEqual(["m"]);
+    expect(avisosTtb(lamina([{ ...escala, top2box_labels: ["Bueno", "Muy bueno"] }, sino]))).toEqual([]);
   });
 });

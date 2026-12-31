@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dependenciaDe } from "../DependenciaLamina";
-import { trazoLlave } from "./LlaveDependencia";
+import { filasQueHabilitan, trazoLlave } from "./LlaveDependencia";
 
 const izq = { x: 0.05, y: 0.2, w: 0.42, h: 0.6 };
 const der = { x: 0.53, y: 0.2, w: 0.42, h: 0.6 };
@@ -10,9 +10,17 @@ const abajo = { x: 0.05, y: 0.55, w: 0.9, h: 0.3 };
 describe("llave de la dependencia en la maqueta (F5)", () => {
   it("lado a lado, la llave va en la calle entre los dos y llega al dependiente", () => {
     const d = trazoLlave(izq, der);
-    expect(d).toContain(`H ${der.x}`);
     const xs = [...d.matchAll(/H ([\d.]+)/g)].map((m) => Number(m[1]));
+    // Llega al dependiente sin tocar la primera letra de su pregunta.
+    expect(Math.max(...xs)).toBeCloseTo(der.x - 0.006);
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(izq.x + izq.w - 0.02);
+  });
+
+  it("con las cifras puestas se sabe qué filas habilitan", () => {
+    const dibujo = (r: string[]) => ({ forma: "barras" as const, orientacion: "barras" as const, tope: 1, encabezado: null, filas: r.map((rotulo) => ({ rotulo, v: 0.2, cifra: "20%", color: null, destacada: false })) });
+    expect(filasQueHabilitan(dibujo(["A", "B", "C", "D"]), ["B", "A"])).toEqual({ k: 2, n: 4 });
+    expect(filasQueHabilitan(dibujo(["A", "C", "B"]), ["A", "B"])).toBeUndefined();
+    expect(filasQueHabilitan(null, ["A"])).toBeUndefined();
   });
 
   it("uno sobre otro, la llave va bajo el de arriba", () => {

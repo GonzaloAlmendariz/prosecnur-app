@@ -32,6 +32,7 @@ import { EscenaTitulares } from "./escenas/EscenaTitulares";
 import "./relato.css";
 import { fmtInt } from "../../../sharedCore";
 import { Panel } from "../../../../../components/Panel";
+import { fechaDeCorrida } from "../../../../recopiladores/fechaDeCorrida";
 
 /**
  * Presupuesto de autoplay ≤ 60 s por facultad: 5 escenas × 5.5 s + el
@@ -156,7 +157,7 @@ export function RelatoTab({
         {stageNotice ? (
           <AulasStageNotice notice={stageNotice} onNavigate={onNavigate} />
         ) : (
-          <Panel className="cmv2-aulas-panel" aria-labelledby="cmv2-relato-vacio-titulo" title={<span id="cmv2-relato-vacio-titulo">Relato de la selección</span>} hint="La corrida vigente no publica filas narrables" aria-live="polite">
+          <Panel className="cmv2-aulas-panel" aria-labelledby="cmv2-relato-vacio-titulo" title={<span id="cmv2-relato-vacio-titulo">Relato de la selección</span>} hint="La selección vigente no publica filas narrables" aria-live="polite">
             {null}
           </Panel>
         )}
@@ -179,7 +180,7 @@ export function RelatoTab({
         className="cmv2-relato-escenario-panel"
         aria-labelledby="cmv2-relato-titulo"
         title={<span id="cmv2-relato-titulo">Relato de la selección</span>}
-        hint={`Corrida ${relato.runId || "sin identificador"}${relato.semilla ? `, semilla ${relato.semilla}` : ", sin semilla publicada"}`}
+        hint={`${fechaDeCorrida(relato.runId) ? `Selección del ${fechaDeCorrida(relato.runId)}` : "Selección sin fecha registrada"}${relato.semilla ? `, semilla ${relato.semilla}` : ", sin semilla publicada"}`}
         actions={
           <label className="cmv2-compact-field cmv2-relato-foco">
             <span>Lente</span>

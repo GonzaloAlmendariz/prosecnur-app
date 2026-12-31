@@ -106,7 +106,10 @@ ESTUDIO_FICHA_FUENTES <- c("ficha_estudio", "calculo", "hojas_ruta", "monitoreo"
   comps <- (calc %||% list())$components %||% list()
   out <- lapply(seq_along(comps), function(i) {
     v <- .estudio_ficha_numero(((comps[[i]] %||% list())$parametros %||% list())[[clave]])
-    if (is.null(v)) NULL else list(componente = .ficha_tecnica_calc_component_label(comps[[i]], i), valor = v)
+    if (is.null(v)) return(NULL)
+    # El margen de una media se declara como parte de la media, no en puntos porcentuales.
+    es_media <- clave == "e" && .cm_general_es_media((comps[[i]] %||% list())$parametros)
+    c(list(componente = .ficha_tecnica_calc_component_label(comps[[i]], i), valor = v), if (es_media) list(media = TRUE))
   })
   Filter(Negate(is.null), out)
 }
@@ -406,7 +409,7 @@ estudio_ficha_tecnica <- function(sid, base = NULL, data = NULL) {
   poner("margen_logrado", .estudio_ficha_margen_segun_diseno((.sig_diseno_del_estudio(s) %||% list())$clase, confianza, casos,
                                                              n_eff, universo, diseno$deff_diseno))   # D5
   poner("ponderacion", .estudio_ficha_pieza(pond, "dato", TRUE,
-                                            "Ponderación con que salen las cifras de la base (estado de la corrida de Analítica)."))
+                                            "Ponderación con que salen las cifras de la base (estado de Analítica)."))
   poner("deff_pesos", if (!is.null(pond$deff_pesos)) {
     .estudio_ficha_pieza(pond$deff_pesos, "dato", TRUE, "Efecto de diseño de los pesos (Kish, 1 + CV²) de la base.")
   } else list(motivo = "La base no tiene ponderación aplicada."))

@@ -774,7 +774,7 @@
         "^sin\\s*inf",
         "sin informacion suficiente",
         "sin información suficiente",
-        "no tiene informacion suficiente",
+        "no tiene información suficiente",
         "no tiene información suficiente",
         "^ns/?nr$",
         "no sabe",

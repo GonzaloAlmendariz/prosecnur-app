@@ -5,6 +5,7 @@
 // se reparte el peso nominal de cada pregunta de un índice, que sale de la
 // estructura y no de los datos.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import type {
   CeldaDeIndicador,
@@ -219,10 +220,10 @@ export function pasaFiltro(
   estado: EstadoParaFiltro,
   dimension: DimensionDeIndicadores | null,
 ): boolean {
-  const q = busqueda.trim().toLocaleLowerCase("es-PE");
+  const q = paraBuscar(busqueda);
   if (q) {
     const lectura = ind.lectura?.tipo === "meta" ? "meta" : ind.lectura?.tipo === "semaforo" ? "semáforo" : "";
-    const pajar = [ind.nombre, NOMBRE_DE_TIPO[ind.tipo], dimension?.nombre ?? "", lectura].join(" ").toLocaleLowerCase("es-PE");
+    const pajar = paraBuscar([ind.nombre, NOMBRE_DE_TIPO[ind.tipo], dimension?.nombre ?? "", lectura].join(" "));
     if (!pajar.includes(q)) return false;
   }
   if (filtro === "avisos") return estado.avisos > 0;
@@ -490,8 +491,9 @@ export function geometriaDeBarra(valor: number, escala: { lo: number; hi: number
 }
 
 /**
- * La pregunta con que abre la desagregación: la que el estudio ya usa en
- * Cruces, si es de opción única; si no, la primera que no forma parte del
+ * La pregunta con que abre la desagregación: el público, si el estudio tiene
+ * varios (va primero en `crucesDelEstudio`); si no, la que ya usa en Cruces,
+ * si es de opción única; si no, la primera que no forma parte del
  * propio indicador. `null` si la base no tiene ninguna.
  */
 export function corteInicial(

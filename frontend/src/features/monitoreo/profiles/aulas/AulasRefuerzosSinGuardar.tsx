@@ -63,7 +63,7 @@ export function AulasRefuerzosSinGuardar({ marcados }: {
     <div className="mon-aulas-refuerzos-sin-guardar" role="status">
       <div>
         <strong>{fmt(marcados)} {marcados === 1 ? "refuerzo pedido" : "refuerzos pedidos"} sin guardar</strong>
-        <em>Viven en la sesión. Si el backend se reinicia, se pierden: el Sheets los conserva sólo si ya los publicaste.</em>
+        <em>Viven en la sesión. Si el motor se reinicia, se pierden: el Sheets los conserva sólo si ya los publicaste.</em>
       </div>
       <div className="mon-aulas-refuerzos-sin-guardar-accion">
         <button type="button" onClick={() => void guardar()} disabled={guardando || !ruta}>

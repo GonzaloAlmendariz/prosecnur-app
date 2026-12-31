@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { CollectionAccessBinding, CollectionDeployment, CollectionUnit } from "../../../api/recopiladores";
-import { filasDeVinculacion, hojaDeAccesos, nombreDelExcelDeAccesos } from "./accesosDeVinculacion";
+import { filasDeVinculacion, filtrarVinculacion, hojaDeAccesos, nombreDelExcelDeAccesos } from "./accesosDeVinculacion";
+import { TODAS } from "./modeloImpresion";
 import { codificarComoR, enlaceDeAcceso } from "./enlaceDeAcceso";
 import { conteoPorFiltro, fichasDelLote, notaDeLaPagina, paginaDeFichas } from "./modeloFichasDelLote";
 import { crc32, libroXlsx } from "./libroXlsx";
@@ -115,9 +116,19 @@ describe("Vinculación y Excel de accesos", () => {
     expect(filasDeVinculacion(plan, null)).toEqual([]);
   });
 
+  it("se filtra por el lugar en la muestra y por texto sin tildes", () => {
+    const p = { units: [u("u1", "titular", { legacy_ref: "CH 1", course_name: "Estática" }), u("u2", "chain_reserve", { legacy_ref: "R1.1", course_name: "Química", replacement_order: 1 })] };
+    const d = { ...dep, bindings: [binding({ collectorID: "a1" }), { ...binding({ collectorID: "a2" }), unit_id: "u2", access_id: "acc2" }] } as unknown as CollectionDeployment;
+    const filas = filasDeVinculacion(p, d);
+    expect(filas.map((f) => f.muestra)).toEqual(["Titular", "Reemplazo 1"]);
+    expect(filtrarVinculacion(filas, "Reemplazo 1", "").map((f) => f.cursoHorario)).toEqual(["R1.1"]);
+    expect(filtrarVinculacion(filas, TODAS, "estatica").map((f) => f.cursoHorario)).toEqual(["CH 1"]);
+    expect(filtrarVinculacion(filas, "Titular", "quimica")).toEqual([]);
+  });
+
   it("el Excel es un ZIP válido con la hoja Accesos y el conteo en el nombre", () => {
     const hoja = hojaDeAccesos(filasDeVinculacion(plan, dep));
-    expect(hoja.columnas).toEqual(["Curso-horario", "Curso", "Código", "Enlace"]);
+    expect(hoja.columnas).toEqual(["Curso-horario", "Curso", "Facultad", "Muestra", "Código", "Enlace"]);
     const bytes = libroXlsx(hoja);
     const texto = new TextDecoder().decode(bytes);
     expect([...bytes.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);

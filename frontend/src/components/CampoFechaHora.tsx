@@ -76,6 +76,8 @@ export interface CampoFechaHoraProps {
   "aria-label"?: string;
   "aria-describedby"?: string;
   className?: string;
+  /** "sm" cuando va en una fila de controles chicos. */
+  size?: "sm" | "md";
 }
 
 export function CampoFechaHora({
@@ -85,6 +87,7 @@ export function CampoFechaHora({
   min,
   max,
   disabled = false,
+  size = "md",
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedby,
   className,
@@ -129,6 +132,7 @@ export function CampoFechaHora({
       aria-describedby={ariaDescribedby}
     >
       <CampoFecha
+        size={size}
         value={fecha}
         min={min ? min.slice(0, 10) : undefined}
         max={max ? max.slice(0, 10) : undefined}
@@ -137,6 +141,7 @@ export function CampoFechaHora({
         onChange={(dia) => emitir(unirFechaHora(dia, leerHora(texto) ?? hora), true)}
       />
       <PulsoInput
+        size={size}
         className="pulso-campo-fecha-hora-hora"
         inputMode="numeric"
         autoComplete="off"

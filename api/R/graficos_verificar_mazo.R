@@ -350,6 +350,8 @@
 # cosa. La vara es parecerse al entregable TIPICO, no a su peor lamina.
 .VERIF_UMBRALES <- list(
   grosor_escala_cm     = 0.77,
+  # Una escala junto a otro gráfico: el piso de panel del estándar (0.66 cm), no el de su propia lámina.
+  grosor_escala_panel_cm = 0.65,
   grosor_categorica_cm = 0.65,
   barras_por_grafico   = 7L,
   # LA VARA MEDIA UNA PALETA Y EL MAZO TIENE DOS. `barras_por_grafico` sale de
@@ -813,20 +815,23 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   for (i in seq_along(laminas)) {
     xml <- laminas[[i]]
     formas <- .verif_formas(xml)
+    # La barra de ejemplo de "Cómo leer" no es un resultado: su grosor no se mide (Contabilidad p7, 23-12); sus textos, sí.
+    if (grepl('name="prosecnur:top_two_box"', xml, fixed = TRUE)) formas <- Filter(function(f) nzchar(f$texto), formas)
 
     # R1 y R2: grosor y numero de barras en escala.
     gr_esc <- .verif_graficos(.verif_segmentos(formas, .VERIF_RAMPA))
     n_graf_escala <- n_graf_escala + length(gr_esc)
+    piso_esc <- if (grepl('name="prosecnur:grafico:mixta"', xml, fixed = TRUE)) u$grosor_escala_panel_cm %||% u$grosor_escala_cm else u$grosor_escala_cm
     for (g in gr_esc) {
-      if (g$grosor * .VERIF_CM_POR_IN < u$grosor_escala_cm) {
+      if (g$grosor * .VERIF_CM_POR_IN < piso_esc) {
         add("R1 grosor de escala", i, round(g$grosor * .VERIF_CM_POR_IN, 3),
-            sprintf(">= %.2f cm", u$grosor_escala_cm),
+            sprintf(">= %.2f cm", piso_esc),
             sprintf("%d barras", g$n))
       }
       if (g$n > u$barras_por_grafico) {
         add("R2 barras por grafico", i, g$n,
             sprintf("<= %d", u$barras_por_grafico),
-            "la lamina deberia partirse")
+            "la lámina debería partirse")
       }
     }
 
@@ -851,15 +856,15 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
       }
       if (!is.null(u$barras_por_grafico_categorico) &&
           g$n > u$barras_por_grafico_categorico) {
-        add("R11 barras por grafico categorico", i, g$n,
+        add("R11 barras por gráfico categorico", i, g$n,
             sprintf("<= %d", u$barras_por_grafico_categorico),
-            "la lamina deberia partirse")
+            "la lámina debería partirse")
       }
     }
 
       # R7: el titulo no puede pegarse al borde superior.
     tt <- .verif_titulo_top_cm(xml)
-    if (!is.na(tt) && tt < u$titulo_top_min_cm) {
+    if (!is.na(tt) && tt < .verif_titulo_top_min_cm(xml, u$titulo_top_min_cm)) {
       add("R7 posicion del titulo", i, round(tt, 3),
           sprintf(">= %.2f cm", u$titulo_top_min_cm), "pegado al borde")
     }
@@ -891,7 +896,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
     if (dif > u$grosor_dispersion_max_cm) {
       add("B3 grosores desiguales", i, round(dif, 3),
           sprintf("<= %.2f cm", u$grosor_dispersion_max_cm),
-          "dos bloques de la misma lamina con distinto grosor")
+          "dos bloques de la misma lámina con distinto grosor")
     }
 
     # B4 se acumula y se juzga al final: comparar una lamina con su gemela exige
@@ -922,6 +927,13 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
           "el extremo negativo va naranja")
     }
 
+    # R12: conclusiones y recomendaciones, con el texto justificado.
+    sj <- .verif_cierre_sin_justificar(xml)
+    if (sj > 0L) {
+      add("R12 texto de cierre sin justificar", i, sj, "0 parrafos",
+          "conclusiones y recomendaciones van justificadas")
+    }
+
     # R3 se acumula y se juzga al final: ver abajo.
     texto_todo <- c(texto_todo, .verif_tamanos_texto(xml))   # sin las cifras del eje (R3)
   }
@@ -946,7 +958,7 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
     if (gemelas$dif[r] <= u$grosor_gemelas_max_cm) next
     add("B4 gemelas desiguales", NA_integer_, round(gemelas$dif[r], 3),
         sprintf("<= %.2f cm", u$grosor_gemelas_max_cm),
-        sprintf("laminas de firma %s salen a distinto grosor: %s",
+        sprintf("láminas de firma %s salen a distinto grosor: %s",
                 gemelas$firma[r], gemelas$laminas[r]))
   }
 
@@ -1017,6 +1029,20 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
 }
 
 
+#' Borde superior mínimo del título: el título de dos líneas sube lo que decidió Gonzalo (`titulo_sube_dos_lineas`,
+#' CCSS ronda 2, 2026-12-03), así que su piso baja lo mismo; el de una línea sigue con el p10 del aprobado
+#' @keywords internal
+.verif_titulo_top_min_cm <- function(xml, min_cm) {
+  sps <- regmatches(xml, gregexpr("<p:sp>.*?</p:sp>", xml))[[1]]
+  sp <- Filter(function(x) grepl('sz="2400"', x, fixed = TRUE), sps)
+  if (!length(sp)) return(min_cm)
+  txt <- paste(gsub("<[^>]+>", "", regmatches(sp[[1]], gregexpr("<a:t>.*?</a:t>", sp[[1]]))[[1]]), collapse = "")
+  n <- tryCatch(.lam_lineas_tinta(txt, .lam_titulo_ancho(), 24, TRUE), error = function(e) 1L)
+  sube <- suppressWarnings(as.numeric(.std_valor("ppt", "geometria", "titulo_sube_dos_lineas") %||% 0))
+  if (identical(as.integer(n), 2L) && is.finite(sube)) min_cm - sube * .VERIF_CM_POR_IN else min_cm
+}
+
+
 #' Grosores de barra distintos dentro de una misma lamina
 #'
 #' Una lamina que mezcla una escala con una dicotomica dibuja los dos bloques en
@@ -1066,6 +1092,19 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   # no es la familia, pero es lo que el XML deja distinguir.
   paleta <- c(rep("rampa", length(rampa)), rep("azul", length(azul)))[ok]
   barras <- vapply(gr, function(g) g$n, integer(1))[ok]
+  # Medición v8 (22-12): una barra de un porcentaje chico es más corta que gruesa y no entra como segmento, así que una
+  # categórica de 10 opciones contaba 8 o 9 barras según sus cifras y se mezclaba con las de 12 en la misma firma. En la
+  # categórica de un gráfico se cuentan las filas: toda forma azul con el grosor de sus barras, sea cual sea su largo.
+  if (length(azul) == 1L && length(rampa) == 0L) {
+    g_in <- azul[[1]]$grosor
+    # Sin los textos: la caja de "Base:" mide 0.40 in y es del mismo azul, y con barras de 1.04 cm contaba como una fila más
+    # (Acreditación, 22-12: láminas de 7 opciones en la firma de las de 8).
+    filas <- Filter(function(f) f$col %in% .VERIF_AZUL && !nzchar(f$texto) && f$w > 0 && abs(f$h - g_in) <= 0.01, formas)
+    if (length(filas)) {
+      y <- sort(vapply(filas, function(f) f$y, 0))
+      barras <- max(barras, 1L + sum(diff(y) > g_in / 2))   # filas separadas por más de media barra
+    }
+  }
   orden <- order(paleta, barras)
   firma <- paste(paleta[orden], barras[orden], sep = ":", collapse = "-")
   # B4, ronda 6: la barra Si/No (dicotomica: azul institucional y celeste en la misma fila) tambien es parte de la
@@ -1073,6 +1112,12 @@ verificar_mazo <- function(path, umbrales = .VERIF_UMBRALES) {
   # lamina de dos escalas y una Si/No salia gemela de una de dos escalas.
   si_no <- .verif_barras_si_no(formas)
   if (si_no > 0L) firma <- paste0(firma, "-si_no:", si_no)
+  # Una escala de un solo público lleva una barra por categoría (lamina_escala_categorias.R): una por fila, y no los
+  # segmentos de una apilada. No es gemela de ella.
+  if (length(rampa) == 1L) {
+    y <- vapply(Filter(function(f) f$col %in% .VERIF_RAMPA && !nzchar(f$texto) && abs(f$h - rampa[[1]]$grosor) <= 0.01, formas), function(f) f$y, 0)
+    if (length(y) >= 3L && !anyDuplicated(round(y, 2))) firma <- paste0(firma, "-categorias")
+  }
   list(
     lamina = lamina,
     firma = firma,

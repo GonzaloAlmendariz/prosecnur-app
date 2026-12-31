@@ -7,6 +7,8 @@
  * dibuja como tal. Zoom con botones y teclado, foco y Enter en cada área,
  * resaltado enlazado con las áreas ordenadas.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -75,6 +77,20 @@ const pintar = (C: (p: BloqueProps) => JSX.Element, b: Bloque, r: Resultado | nu
 const texto = () => host.textContent ?? "";
 const pie = () => host.querySelector(".tb-bloque-pie")?.textContent ?? "";
 const area = (nombre: string) => host.querySelector<SVGPathElement>(`path[aria-label^="${nombre}"]`);
+
+describe("El mapa al imprimir desde el menú del navegador", () => {
+  it("el lienzo dice la forma con que se dibujó, y la hoja de impresión la conserva", () => {
+    pintar(Mapa, bMapa, resultado);
+    const lienzo = host.querySelector<HTMLElement>(".tb-mapa-lienzo")!;
+    const [, , ancho, alto] = lienzo.querySelector("svg")!.getAttribute("viewBox")!.split(" ").map(Number);
+    expect(Number(lienzo.style.getPropertyValue("--tb-mapa-forma"))).toBeCloseTo(ancho / alto, 3);
+    expect(Number(lienzo.style.getPropertyValue("--tb-mapa-escala"))).toBeGreaterThan(0);
+    const hoja = readFileSync(resolve(import.meta.dirname, "../vista/impresionDelTablero.css"), "utf8");
+    const papel = hoja.slice(hoja.indexOf("@media print"));
+    expect(papel).toMatch(/\.tb-mapa-lienzo \{[^}]*height: calc\(var\(--tb-mapa-papel\) \/ var\(--tb-mapa-forma, 1\)\)/);
+    expect(papel).toMatch(/\.tb-mapa-escala > i \{[^}]*var\(--tb-mapa-escala, 0\)/);
+  });
+});
 
 describe("mapa de resultado en el modo de partida", () => {
   it("colorea toda área con casos, deja vacía la que no tiene y dice la base pequeña al pie", () => {

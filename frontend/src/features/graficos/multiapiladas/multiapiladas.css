@@ -1,42 +1,37 @@
-/* G12 parte 2: editor de multiapiladas (maqueta aprobada 2026-10-13). Intrínseco: crece con sus temas. Sólo tokens. */
-.pulso-mapi-quecompara { display: flex; flex-direction: column; gap: var(--pulso-space-1); }
-.pulso-mapi-rotulo { font-size: var(--pulso-type-eyebrow-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-faint); }
-.pulso-mapi-desc { margin: 0; color: var(--pulso-text); }
+/* Editor de multiapiladas y nombre y sugerencias de los temas (que también usan el radar, la brecha y la serie). Una
+   columna: el panel es el dueño del desplazamiento. Solo tokens. */
+.pulso-mapi { display: flex; flex-direction: column; gap: var(--pulso-mesa-entre, var(--pulso-space-3)); min-width: 0; }
+.pulso-mesa-variables-cuerpo > .pulso-mapi { flex: 1 0 auto; }
+.pulso-mapi-bloques { display: grid; gap: var(--pulso-space-5); min-width: 0; }
+.pulso-mapi-bloque { display: flex; flex-direction: column; gap: var(--pulso-mesa-entre, var(--pulso-space-3)); min-width: 0; }
+.pulso-mapi-bloque-cabeza { display: flex; align-items: center; gap: var(--pulso-space-2); min-width: 0; margin-bottom: calc(-1 * var(--pulso-space-1)); padding-left: 6px; }
+.pulso-mapi-bloque-cabeza > h5 { flex: none; max-width: 60%; margin: 0; color: var(--pulso-text); font-size: var(--pulso-type-card-size); font-weight: var(--pulso-weight-semibold); overflow-wrap: anywhere; }
+.pulso-mapi-bloque-escala { flex: 1; min-width: 0; overflow: hidden; color: var(--pulso-text-faint); font-size: var(--pulso-type-body-size); text-overflow: ellipsis; white-space: nowrap; }
 
-/* Explicación de la opción elegida: boceto de cómo sale el gráfico + qué es cada barra + ejemplo. */
-.pulso-mapi-explica { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--pulso-space-3); align-items: start; padding: var(--pulso-space-2) var(--pulso-space-3); border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); background: var(--pulso-surface-2); }
-.pulso-mapi-explica-texto { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--pulso-type-body-size); line-height: 1.4; }
-.pulso-mapi-explica-linea { margin: 0; color: var(--pulso-text-soft); }
-.pulso-mapi-explica-linea strong { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-boceto { display: flex; flex-direction: column; gap: 6px; padding: var(--pulso-space-2); border-radius: var(--pulso-control-radius); background: var(--pulso-surface); }
-.pulso-mapi-boceto-bloque { display: flex; flex-direction: column; gap: 3px; }
-.pulso-mapi-boceto-titulo { font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
-.pulso-mapi-boceto-fila { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px; align-items: center; }
-.pulso-mapi-boceto-rotulo { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pulso-mapi-boceto-barra { display: flex; height: 8px; border-radius: 2px; overflow: hidden; }
-.pulso-mapi-boceto-barra > .is-t1 { background: color-mix(in srgb, var(--pulso-primary) 18%, var(--pulso-surface)); }
-.pulso-mapi-boceto-barra > .is-t2 { background: color-mix(in srgb, var(--pulso-primary) 38%, var(--pulso-surface)); }
-.pulso-mapi-boceto-barra > .is-t3 { background: color-mix(in srgb, var(--pulso-primary) 68%, var(--pulso-surface)); }
-.pulso-mapi-boceto-barra > .is-t4 { background: var(--pulso-primary); }
-@media (max-width: 1100px) { .pulso-mapi-explica { grid-template-columns: minmax(0, 1fr); } .pulso-mapi-boceto { max-width: 260px; } }
-.pulso-mapi-temas { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-publicos { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); white-space: pre-wrap; }
-.pulso-mapi-tarjeta { border: 1px solid var(--pulso-border); border-radius: var(--pulso-radius-card); padding: var(--pulso-space-2); display: flex; flex-direction: column; gap: var(--pulso-space-1); background: var(--pulso-surface); min-width: 0; }
-.pulso-mapi-tema { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--pulso-space-1); align-items: center; }
-.pulso-mapi-acciones { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.pulso-mapi-linea { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--pulso-space-1); align-items: start; }
-.pulso-mapi-pub { color: var(--pulso-text-soft); padding-top: 6px; font-size: var(--pulso-type-body-size); overflow-wrap: anywhere; }
-.pulso-mapi-pregunta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pulso-mapi-linea.is-aviso .pulso-mapi-pregunta { outline: 1px solid var(--pulso-warn-border); outline-offset: 2px; border-radius: var(--pulso-radius); background: var(--pulso-warn-bg); }
-.pulso-mapi-aviso { color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); }
-.pulso-mapi-agregar { align-self: flex-start; }
-.pulso-mapi-estado { display: flex; flex-wrap: wrap; gap: var(--pulso-space-1) var(--pulso-space-3); color: var(--pulso-text-soft); padding-top: var(--pulso-space-2); border-top: 1px solid var(--pulso-border); }
-.pulso-mapi-estado .is-ok { color: var(--pulso-text); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-estado .is-aviso { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-estado .is-error { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+/* Cada barra: rótulo a la izquierda y las tres opciones a la derecha. */
+.pulso-mapi-decisiones { display: grid; gap: var(--pulso-space-3); min-width: 0; }
+.pulso-mapi-tipo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-1) var(--pulso-space-3); min-width: 0; min-height: 32px; }
+.pulso-mapi-tipo .pulso-f6-segmento.pulso-gliding-tab-list { height: 30px; }
+.pulso-mapi-tipo .pulso-f6-segmento.pulso-gliding-tab-list > button { padding-inline: var(--pulso-space-3); font-size: var(--pulso-type-body-size); }
+.pulso-mapi-motivo { flex-basis: 100%; margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+.pulso-mapi-rotulo { margin-top: var(--pulso-space-1); font-size: var(--pulso-type-body-size); }
+.pulso-mapi-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pulso-mapi-campo > .pulso-f6-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.pulso-mapi :is(.pulso-mapi-campo, .pulso-mapi-tipo) > .pulso-f6-dato-rotulo { font-size: var(--pulso-type-body-size); }
+
+.pulso-mapi-problemas { list-style: none; margin: 0; padding: var(--pulso-space-2) var(--pulso-space-3); display: grid; gap: var(--pulso-space-2); border: 1px solid var(--pulso-warn-border); border-radius: var(--pulso-control-radius); background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); font-size: var(--pulso-type-body-size); line-height: 1.4; }
+.pulso-mapi-problemas > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-mapi-plegable { border-top: 1px solid var(--pulso-border); }
+.pulso-mapi-plegable > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--pulso-space-2); list-style: none; padding-block: var(--pulso-space-2); cursor: pointer; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text-soft); }
+.pulso-mapi-plegable > summary::-webkit-details-marker { display: none; }
+.pulso-mapi-plegable > summary > svg { flex: none; }
+.pulso-mapi-plegable[open] > summary > svg { transform: rotate(180deg); }
+.pulso-mapi-plegable-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-3); padding-bottom: var(--pulso-space-2); }
+
+.pulso-mapi-tema-nombre.pulso-f6-input { field-sizing: content; width: 100%; min-width: 0; box-sizing: border-box; height: auto; min-height: var(--pulso-control-height-sm); padding-block: 5px; line-height: 1.35; resize: none; font-weight: var(--pulso-weight-semibold); }
 /* P20: la matriz sugiere, la lámina decide. ADR 0104: sólo sugiere lo declarado, en violeta (acento de comparación). */
 .pulso-mapi-completar.pulso-button { margin-right: var(--pulso-space-1); color: var(--pulso-accent-violet); border-color: color-mix(in srgb, var(--pulso-accent-violet) 40%, var(--pulso-border)); }
-.pulso-mapi-sugerencia { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--pulso-radius-chip); font: inherit; font-size: var(--pulso-type-body-size); text-align: left; cursor: pointer; border: 1px solid color-mix(in srgb, var(--pulso-accent-violet) 45%, transparent); background: color-mix(in srgb, var(--pulso-accent-violet) 9%, var(--pulso-surface)); color: color-mix(in srgb, var(--pulso-accent-violet) 70%, var(--pulso-text)); transition: background-color 120ms ease, border-color 120ms ease; }
+.pulso-mapi-sugerencia { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--pulso-radius-chip); font: inherit; font-size: var(--pulso-type-caption-size); text-align: left; cursor: pointer; border: 1px solid color-mix(in srgb, var(--pulso-accent-violet) 45%, transparent); background: color-mix(in srgb, var(--pulso-accent-violet) 9%, var(--pulso-surface)); color: color-mix(in srgb, var(--pulso-accent-violet) 70%, var(--pulso-text)); transition: background-color 120ms ease, border-color 120ms ease; }
 .pulso-mapi-sugerencia:hover { background: color-mix(in srgb, var(--pulso-accent-violet) 16%, var(--pulso-surface)); border-color: var(--pulso-accent-violet); }
 .pulso-mapi-sugerencia:focus-visible { outline: 2px solid var(--pulso-accent-violet); outline-offset: 2px; }
 /* Una sola línea con elipsis: el texto completo va en title y aria-label. Con overflow-wrap el chip medía su
@@ -46,53 +41,7 @@
 .pulso-mapi-sugerencia code { font-size: var(--pulso-type-caption-size); }
 .pulso-mapi-sugerencia-escala { flex: none; color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
 @media (prefers-reduced-motion: reduce) { .pulso-mapi-sugerencia { transition: none; } }
-/* Tope de seis barras (2026-10-14): el conteo va al lado del «agregar»; sólo cambia de tono si ya se pasó. */
-.pulso-mapi-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
+/* Tope de seis barras (2026-10-14): el conteo va al lado de "Agregar bloque" y solo cambia de tono si ya se pasó. */
+.pulso-mapi-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pulso-space-1) var(--pulso-space-3); padding-left: 6px; }
 .pulso-mapi-conteo { color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; }
 .pulso-mapi-conteo.is-excede { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-sin-cupo { color: var(--pulso-text-muted); font-size: var(--pulso-type-body-size); padding-top: 6px; }
-/* Deshabilitado honesto (contrato D7): surface-3, text-faint y borde; nunca opacidad. */
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger:disabled { opacity: 1; background: var(--pulso-surface-3); color: var(--pulso-text-faint); border-color: var(--pulso-border); cursor: not-allowed; }
-
-/* R9-1 (acabado): el editor de multiapiladas entra en la familia de Láminas. Alturas 28/36, el radio único de control,
-   dos niveles de marco como mucho (bloque › tarjeta del tema) y filas a todo el ancho, con el borde derecho parejo. */
-.pulso-gv2-multi-builder { display: flex; flex-direction: column; gap: var(--pulso-space-3); min-width: 0; }
-.pulso-mapi-seccion { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; }
-.pulso-mapi-seccion-titulo { display: flex; align-items: center; gap: var(--pulso-space-2); margin: 0; font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
-.pulso-mapi-seccion-titulo > svg { width: var(--pulso-icon-size-sm); height: var(--pulso-icon-size-sm); color: var(--pulso-text-soft); flex: none; }
-.pulso-mapi-seccion-ayuda { margin: 0 0 var(--pulso-space-1); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.45; }
-.pulso-mapi-seccion-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-campo { display: flex; flex-direction: column; gap: var(--pulso-space-1); min-width: 0; }
-.pulso-mapi-campo-rotulo { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--pulso-text); }
-.pulso-mapi-campo-ayuda { font-size: var(--pulso-type-micro-size); color: var(--pulso-text-soft); line-height: 1.35; }
-.pulso-mapi-campo > .pulso-f6-input { width: 100%; min-width: 0; }
-.pulso-mapi-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pulso-space-2); }
-.pulso-mapi-bloques { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-/* El bloque es el Panel del kit (su marco y su relleno); aquí sólo su orden interno. */
-.pulso-mapi-bloque.pulso-panel { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-bloque-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--pulso-space-2); min-height: var(--pulso-control-height-sm); }
-.pulso-mapi-bloque-titulo { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); white-space: nowrap; }
-.pulso-mapi-bloque-cabeza > .pulso-f6-segmento { justify-self: start; }
-.pulso-mapi-bloque-textos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 88px; gap: var(--pulso-space-2); align-items: end; }
-.pulso-mapi-picker { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
-.pulso-mapi-vacio { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); }
-.pulso-mapi-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; border-top: 1px solid var(--pulso-border); }
-.pulso-mapi-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--pulso-space-2); min-height: var(--pulso-control-height-md); padding-block: 2px; border-bottom: 1px solid var(--pulso-border); }
-.pulso-mapi-lista.con-publico .pulso-mapi-fila { grid-template-columns: 104px minmax(0, 1fr) auto auto; }
-.pulso-mapi-fila-publico { color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pulso-mapi-fila-etiqueta { min-width: 0; color: var(--pulso-text); font-size: var(--pulso-type-body-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pulso-mapi-fila-codigo { color: var(--pulso-text-soft); font-size: var(--pulso-type-micro-size); white-space: nowrap; }
-/* Plegable sin caja: un filete arriba lo separa (no suma un nivel de marco dentro del bloque). */
-.pulso-mapi-plegable { border-top: 1px solid var(--pulso-border); }
-.pulso-mapi-plegable > summary { display: flex; align-items: center; min-height: var(--pulso-control-height-sm); cursor: pointer; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); }
-.pulso-mapi-plegable[open] { padding-bottom: var(--pulso-space-2); }
-.pulso-mapi-plegable-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
-.pulso-mapi-escala { display: flex; align-items: center; gap: var(--pulso-space-2); min-height: var(--pulso-control-height-sm); color: var(--pulso-warn-fg); font-size: var(--pulso-type-caption-size); }
-.pulso-mapi-escala[data-tono="ok"] { color: var(--pulso-success-fg); }
-.pulso-mapi-escala[data-tono="error"] { color: var(--pulso-danger-fg); }
-.pulso-mapi-escala[data-tono="idle"] { color: var(--pulso-text-soft); }
-.pulso-mapi-escala > svg { width: var(--pulso-icon-size-sm); height: var(--pulso-icon-size-sm); flex: none; }
-/* El disparador del selector de preguntas, dentro del editor: 36 de alto, el radio único y sin degradado ni sombra. */
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger { border-color: var(--pulso-border); }
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger:hover:not(:disabled) { border-color: var(--pulso-border-strong); box-shadow: none; }
-.pulso-gv2-multi-builder .pulso-gv2-variable-trigger-icon { width: var(--pulso-control-height-sm); height: var(--pulso-control-height-sm); border-radius: calc(var(--pulso-control-radius) - 2px); box-shadow: none; }

@@ -104,7 +104,7 @@ describe("Codificar: la cabecera de las respuestas", () => {
     expect(host.querySelector('.pulso-cc-avance-suelto [role="progressbar"]')).not.toBeNull();
   });
 
-  test("en tabla, el buscador no repite el orden y el guardado va en la cabecera del contenedor", async () => {
+  test("en tabla, el buscador no repite el orden y Deshacer va en la cabecera del contenedor", async () => {
     useFiltroRespuestas.setState({ filtro: "todas" });
     useVistaCodificar.setState({ vista: "tabla" });
     await montar([]);
@@ -113,7 +113,6 @@ describe("Codificar: la cabecera de las respuestas", () => {
     expect(busca?.querySelector('[role="status"]')).toBeNull();
     expect(busca?.textContent).toContain("Agrupar parecidas");
     const cabecera = host.querySelector(".pulso-panel-de-mesa--respuestas .pulso-panel-header");
-    expect(cabecera?.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe("Sin cambios");
     expect(cabecera?.querySelector('button[aria-label^="Deshacer"]')).not.toBeNull();
   });
 });

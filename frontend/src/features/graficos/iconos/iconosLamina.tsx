@@ -204,7 +204,7 @@ const ESTRUCTURA: Readonly<Record<string, DibujoLamina>> = {
   p_slide_cierre_hallazgos: cierreHallazgos,
 };
 
-/** Ícono propio (dibujado): 22 del estándar + 11 de estructura y contenido sin ranuras. */
+/** Ícono propio (dibujado): 23 del estándar + 11 de estructura y contenido sin ranuras. */
 export const ICONOS_LAMINA: Readonly<Record<string, DibujoLamina>> = {
   ...Object.fromEntries(
     Object.keys(RANURAS_ESTANDAR).map((id): [string, DibujoLamina] =>

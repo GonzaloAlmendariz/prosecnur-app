@@ -1,3 +1,4 @@
+import { Termino } from "../../../../../components/Termino";
 import { BloqueDeMonitoreo } from "../../../core/BloqueDeMonitoreo";
 import { fmt } from "../rotulos";
 import {
@@ -60,7 +61,7 @@ export function LadoDeLaJornada({
             </>
           ) : (
             <>
-              <div><dt>UMP</dt><dd>{fmt(resumen.umps.length)}</dd></div>
+              <div><dt><Termino>UMP</Termino></dt><dd>{fmt(resumen.umps.length)}</dd></div>
               <div className={resumen.lejos ? "is-alerta" : ""}><dt>A más de 150 m de la manzana de su UMP</dt><dd>{fmt(resumen.lejos)}</dd></div>
               <div><dt>Distancia mediana</dt><dd>{resumen.medianaM == null ? "Sin GPS" : textoDeDistancia(resumen.medianaM)}</dd></div>
             </>

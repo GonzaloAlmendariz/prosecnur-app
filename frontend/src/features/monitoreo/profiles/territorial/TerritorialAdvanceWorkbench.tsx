@@ -1,3 +1,4 @@
+import { Termino } from "../../../../components/Termino";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
@@ -59,6 +60,7 @@ import {
   territorialRouteBlockIsReplacement,
   type TerritorialSelectedMapFeature,
 } from "./TerritorialRouteCoverageAtlas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 type TerritorialAdvanceTab = "resumen" | "distritos" | "ump" | "ritmo";
 
@@ -290,7 +292,7 @@ function TerritorialExecutiveProgressPanel({
           {/* El número nunca viaja sin su denominador: "1.283 válidas" a secas
               es lo que permitía que cada superficie mostrara un total distinto. */}
           <strong>{textoAvance(advance.validas, advance.meta)}</strong>
-          <em>{advance.meta != null ? "válidas sobre la meta" : "válidas actuales, sin meta declarada"}</em>
+          <em>{advance.meta != null ? "efectivas sobre la meta" : "efectivas, sin meta declarada"}</em>
         </div>
         <figure
           className="mon-territorial-exec-ring"
@@ -311,11 +313,11 @@ function TerritorialExecutiveProgressPanel({
         <div><dt>Objetivo</dt><dd>{formatMetric(advance.meta)}</dd></div>
         <div><dt>Pendientes</dt><dd>{formatMetric(advance.brecha)}</dd></div>
         <div><dt>Distritos</dt><dd>{formatMetric(districtCount)}</dd></div>
-        <div className="is-cutoff"><dt>Corte</dt><dd>{cutLabel}</dd></div>
+        <div className="is-cutoff"><dt><Termino>Corte</Termino></dt><dd>{cutLabel}</dd></div>
       </dl>
       {/* El párrafo largo se comió el espacio del bloque de hechos hasta hacerlo
           desaparecer bajo el recorte. Dice lo mismo en una línea. */}
-      <p title={criterionTitle || undefined}>Criterio de válidas: {criterionLabel}</p>
+      <p title={criterionTitle || undefined}>Criterio de efectiva: {criterionLabel}</p>
     </section>
   );
 }
@@ -458,7 +460,7 @@ function TerritorialExecutiveOperationalCut({
   criterionLabel: string;
 }) {
   const items = [
-    { key: "valid", label: "Cuentan en avance", value: advance.validas, tone: "ready", hint: "válidas actuales" },
+    { key: "valid", label: "Efectivas", value: advance.validas, tone: "ready", hint: "en la plataforma" },
     { key: "review", label: "En observación", value: advance.observacion, tone: "warning", hint: "no bloquea avance" },
     { key: "invalid", label: "No cuentan según criterio", value: advance.noValidas, tone: "muted", hint: criterionLabel },
   ];
@@ -806,7 +808,7 @@ function TerritorialAdvanceUmpSection({
               </header>
               <div className="mon-territorial-ump-detail-status">
                 <span className={`mon-territorial-ump-status is-${blockStatus(selected)}`}>{blockStatusLabel(blockStatus(selected))}</span>
-                <strong>{formatMetric(selected.validas)} / {formatMetric(selected.meta)} válidas</strong>
+                <strong>{formatMetric(selected.validas)} / {formatMetric(selected.meta)} efectivas</strong>
               </div>
               <dl className="mon-territorial-ump-detail-grid">
                 <div><dt>Responsable</dt><dd>{selected.responsable || "Sin responsable asignado"}</dd></div>
@@ -815,7 +817,7 @@ function TerritorialAdvanceUmpSection({
                 <div><dt>Revisión</dt><dd>{formatMetric(selected.revision)}</dd></div>
               </dl>
               <div className="mon-territorial-ump-gps-strip" aria-label="Lectura operativa de manzana seleccionada">
-                <span><strong>{formatMetric(selected.validas)}</strong><em>válidas</em></span>
+                <span><strong>{formatMetric(selected.validas)}</strong><em>efectivas</em></span>
                 <span><strong>{formatMetric(selected.meta)}</strong><em>meta</em></span>
                 <span><strong>{formatMetric(selected.brecha)}</strong><em>brecha</em></span>
                 <span><strong>{formatMetric(selectedGpsPoints.length)}</strong><em>GPS</em></span>
@@ -844,7 +846,7 @@ function TerritorialAdvanceUmpSection({
                 <th>UMP / manzana</th>
                 <th>Avance</th>
                 <th>Estado</th>
-                <th>Cuota</th>
+                <th><Termino>Cuota</Termino></th>
                 <th>Responsable</th>
                 <th>Acción</th>
               </tr>
@@ -1535,7 +1537,7 @@ function TerritorialAdvanceMapFocusStrip({
         <span><Route size={13} /> UMP foco</span>
         <strong title={advanceBlockDetail(selectedBlock)}>{advanceBlockLabel(selectedBlock)}</strong>
         <em title={advanceBlockDetail(selectedBlock)}>{advanceBlockDetail(selectedBlock)}</em>
-        <b>{formatMetric(selectedBlock.validas)} / {formatMetric(selectedBlock.meta)} válidas, {formatMetric(selectedBlock.brecha)} pendientes, {hasSelectedGeometry ? "con geometría" : "sin geometría"}</b>
+        <b>{formatMetric(selectedBlock.validas)} / {formatMetric(selectedBlock.meta)} efectivas, {formatMetric(selectedBlock.brecha)} pendientes, {hasSelectedGeometry ? "con geometría" : "sin geometría"}</b>
         <i aria-hidden="true"><small style={{ width: `${Math.max(4, pct)}%` }} /></i>
       </section>
     );
@@ -1653,7 +1655,7 @@ function TerritorialUmpMapNavigator({
                   <ContactRound size={10} />
                   {block.responsable || "Sin responsable"}
                 </small>
-                <small title={`${formatMetric(block.validas)} / ${formatMetric(block.meta)} válidas`}>
+                <small title={`${formatMetric(block.validas)} / ${formatMetric(block.meta)} efectivas`}>
                   <ListChecks size={10} />
                   {formatMetric(block.validas)} / {formatMetric(block.meta)}
                 </small>
@@ -1947,7 +1949,7 @@ function buildAdvancePriorities(districts: TerritorialDistrictProgress[], blocks
       type: "district" as const,
       districtKey: districtKey(row),
       title: row.distrito || "Sin distrito",
-      detail: `${formatMetric(row.validas)} / ${formatMetric(row.meta)} válidas`,
+      detail: `${formatMetric(row.validas)} / ${formatMetric(row.meta)} efectivas`,
       gap: numberOrZero(row.brecha),
       progressPct: clamp(row.avance_pct ?? 0, 0, 100),
       tone: "warning" as const,
@@ -2159,9 +2161,7 @@ function uniqueNonEmpty(values: string[]) {
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value || "Sin corte";
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value || "Sin corte";
 }
 
 // React.memo (unidad 3.6): la página re-renderiza en cada poll de sync y

@@ -294,8 +294,9 @@
   # Ni el autosave ni las demás rutas que reescriben la entrada son dueños de
   # las opciones de Impreso (L36 · DOC.4, `xlsform_impreso.R`): se conservan.
   if (is.null(entry$impreso) && !is.null(previous$impreso)) entry$impreso <- previous$impreso
-  # Tampoco del uso ni del vínculo con Kobo (xlsform_control_contrato.R, xlsform_kobo_vinculo.R).
-  for (propio in c("uso", "kobo")) if (is.null(entry[[propio]]) && !is.null(previous[[propio]])) entry[[propio]] <- previous[[propio]]
+  # Tampoco del uso, del vínculo con Kobo ni de la versión anterior (xlsform_control_contrato.R,
+  # xlsform_kobo_vinculo.R, xlsform_version_anterior.R).
+  for (propio in c("uso", "kobo", "version_anterior")) if (is.null(entry[[propio]]) && !is.null(previous[[propio]])) entry[[propio]] <- previous[[propio]]
   first <- length(forms) == 0L
   forms[[id]] <- entry
   s$xlsform_forms <- forms
@@ -308,6 +309,16 @@
     s <- .xlsform_forms_set_active(s, id)
   }
   s
+}
+
+# TRUE si dos entradas guardan el mismo cuestionario. La hora y los avisos no cuentan: se recalculan en cada envío.
+# Se compara en JSON porque lo leído de un `.pulso` y lo recibido del editor difieren en atributos, no en contenido.
+.xlsform_forms_mismo_contenido <- function(previa, actual) {
+  if (is.null(previa) || is.null(actual)) return(FALSE)
+  huella <- function(e) {
+    as.character(jsonlite::toJSON(e[c("name", "source", "workbook")], auto_unbox = TRUE, null = "null", digits = NA))
+  }
+  identical(huella(previa), huella(actual))
 }
 
 # Confirma explícitamente que una persona revisó la lógica correspondiente al

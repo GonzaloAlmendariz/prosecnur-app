@@ -152,7 +152,10 @@ test_that("metadata de graficadores expone controles claros y sin duplicados", {
     #   `cierre_hallazgos`    — hallazgos del cierre: lámina de origen, cifra y frase (ADR 0135)
     "cierre_hallazgos",
     #   `universo_categorias` — universo por base y categoría de la cobertura por categorías (ADR 0140)
-    "universo_categorias"
+    "universo_categorias",
+    #   `color` / `base_colors` / `publico` / `secciones_filas`: comparación entre públicos (Gonzalo, 2026-12-29): color de
+    #   un extremo de la escala, color de cada público, público resaltado y títulos que separan las filas
+    "color", "base_colors", "publico", "secciones_filas"
   )
   ui_grupo_soportado <- c(
     "datos", "lectura", "valores", "leyenda", "espacio", "tabla",
@@ -204,7 +207,7 @@ test_that("metadata de graficadores expone controles claros y sin duplicados", {
 	  expect_equal(by_name_agr$orden_barras$default, "instrumento")
   expect_equal(by_name_agr$orden_barras$choices[[1]]$label, "Orden del instrumento")
   expect_equal(by_name_agr$otros_al_final$default, TRUE)
-  expect_equal(by_name_agr$max_categorias$default, 12)
+  expect_equal(by_name_agr$max_categorias$default, 20)
 	  expect_equal(by_name_agr$agrupar_resto_en_otros$default, TRUE)
 	  expect_match(by_name_agr$umbral_posicion$label, "etiquetas pequeñas")
 	  expect_equal(by_name_agr$excluir_opciones$tipo_input, "codigos_list")
@@ -272,7 +275,7 @@ test_that("metadata de graficadores expone controles claros y sin duplicados", {
   expect_false(isTRUE(by_name_graf_agr$mostrar_ceros$default))
   expect_equal(by_name_graf_agr$orden_barras$tipo_input, "choice")
   expect_equal(by_name_graf_agr$orden_barras$default, "instrumento")
-  expect_equal(by_name_graf_agr$max_categorias$default, 12)
+  expect_equal(by_name_graf_agr$max_categorias$default, 20)
   expect_equal(by_name_graf_agr$canvas_w_etiquetas$label, "Espacio para etiquetas")
   expect_equal(by_name_graf_agr$normalizar_etiquetas$tipo_input, "choice")
   expect_true("p_barras_categoricas" %in% names(grafs))
@@ -950,7 +953,7 @@ test_that("preset Pulso PPT usa paleta y escala de texto institucional", {
   expect_equal(.PULSO_PPT_COLORS$azul, "#081F5C")
   expect_equal(.PULSO_PPT_COLORS$rojo, "#CA5651")
   expect_equal(.PULSO_PPT_COLORS$verde, "#85BB85")
-  expect_equal(.PULSO_PPT_COLORS$verde_top2, "#70AD47")
+  expect_equal(.PULSO_PPT_COLORS$verde_top2, "#3B7A2A")
   expect_equal(.PULSO_PPT_COLORS$amarillo, "#EFD25E")
   expect_equal(.PULSO_PPT_COLORS$gris, "#BFBFBF")
 
@@ -963,8 +966,8 @@ test_that("preset Pulso PPT usa paleta y escala de texto institucional", {
   # Mismo calibre del entregable aprobado: la leyenda y los ejes van a 12 pt.
   expect_equal(.PRESETS_DEFAULT_PULSO$base$size_leyenda, 12)
   expect_equal(.PRESETS_DEFAULT_PULSO$base$size_ejes, 12)
-  # La base de la lámina sigue al estándar de los recetarios (ADR 0092): 10 pt.
-  expect_equal(.PRESETS_DEFAULT_PULSO$base$size_nota_pie, 10)
+  # La base lleva la letra del texto secundario, como los casos y los ejes (lamina_inicio.R; Gonzalo, 2026-12-29).
+  expect_equal(.PRESETS_DEFAULT_PULSO$base$size_nota_pie, 11)
   expect_equal(.PRESETS_DEFAULT_PULSO$base$color_titulo, .PULSO_PPT_COLORS$rojo)
 	  expect_equal(.PRESETS_DEFAULT_PULSO$base$color_subtitulo, .PULSO_PPT_COLORS$azul)
 	  expect_equal(.PRESETS_DEFAULT_PULSO$base$color_leyenda, .PULSO_PPT_COLORS$azul)

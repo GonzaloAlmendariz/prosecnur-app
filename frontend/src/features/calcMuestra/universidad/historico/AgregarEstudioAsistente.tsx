@@ -7,6 +7,7 @@
  * lo que se registra lo guarda el motor con POST /historico/estudios.
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { RadioDeTarjeta } from "../../../../components/RadioDeTarjeta";
 import {
   apiCalcMuestraAsistenciaRequisitos,
   apiCalcMuestraMarcoInspeccionarArchivo,
@@ -232,8 +233,7 @@ export function AgregarEstudioAsistente({
               <legend>Hoja con las aulas aplicadas</legend>
               {borrador.hojas.map((h) => (
                 <label key={h.name} className="cmv2-histv-hoja" data-elegida={h.name === borrador.hoja || undefined}>
-                  <input
-                    type="radio"
+                  <RadioDeTarjeta
                     name={`${inputId}-hoja`}
                     value={h.name}
                     checked={h.name === borrador.hoja}

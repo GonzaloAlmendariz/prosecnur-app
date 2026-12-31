@@ -1,0 +1,3 @@
+/* La barra señalada en la lámina: el mismo contorno que su celda en la tabla de variables. */
+.pulso-zona-barra { fill: transparent; stroke: transparent; stroke-width: 1.5; cursor: pointer; }
+.pulso-zona-barra.is-senalada { stroke: var(--module-accent); }

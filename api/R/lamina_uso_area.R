@@ -12,14 +12,15 @@
 
 #' Tope de la fila (in) de las barras horizontales de una serie: barra ≤ 0.62 in y fila ≤ 1.0 in
 #' @keywords internal
-.LAM_USO_AREA <- list(barra_max = 0.62, fila_max = 1.0, fila_vieja = 0.62, g_vieja = 0.42, sobre = 0.2, reserva = 0.45)
+.LAM_USO_AREA <- list(barra_max = 0.62, fila_max = 1.0, fila_vieja = 0.62, g_vieja = 0.42, sobre = 0.2, reserva = 0.45, reserva_min = 0.25)
 
 #' Fila y grosor de barra para `n` categorías en la zona de datos
 #' @keywords internal
 .lam_uso_area_fila <- function(n, disp) {
   U <- .LAM_USO_AREA; n <- max(1L, n)
   fila <- min(U$fila_max, disp / n)
-  list(fila = fila, g = min(U$barra_max, fila * 0.62))
+  # Con 18 a 20 filas la barra cede aire y no grosor: es lo que pide una cifra de 10 pt dentro de ella.
+  list(fila = fila, g = min(U$barra_max, max(fila * 0.62, min(0.165, fila - 0.06))))
 }
 
 #' Desplazamiento vertical (in) desde `zona_datos_y0` del primer renglón: el bloque se centra en el alto disponible

@@ -102,6 +102,7 @@ monitoreo_aulas_filtros_de_validez <- function(cfg = list()) {
   reglas <- .monitoreo_aulas_filas_de_filtro((cfg$source_mapping %||% list())$descartes)
   fuera <- monitoreo_aulas_antes_del_campo(data, cfg)
   if (length(fuera) != nrow(data)) fuera <- rep(FALSE, nrow(data))
+  fuera <- fuera | .monitoreo_kobo_no_aprobada(data)
   for (f in reglas) {
     var <- .monitoreo_scalar(f$var %||% f$variable, "")
     vals <- .monitoreo_chr_vec(f$values %||% f$valores %||% character(0))

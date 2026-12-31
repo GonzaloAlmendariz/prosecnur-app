@@ -100,7 +100,7 @@ test_that("ítem 4 del catálogo: la 104 se dibuja con el lenguaje del mapa de d
   txt <- function(n) xml2::xml_text(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)))
   expect_identical(txt("mapa:valor"), c("77%", "55%", "51%"))
   expect_true("Sin encuestados" %in% txt("leyenda:texto"))
-  expect_identical(txt("leyenda:rango"), c("Menos de 55 %", "55 a 64 %", "65 a 74 %", "75 % a más"))
+  expect_identical(txt("leyenda:rango"), c("Menos de 55\u00a0%", "55 a 64\u00a0%", "65 a 74\u00a0%", "75\u00a0% a más"))
   # La barra mide el porcentaje sobre el 100 % de su pista.
   ext <- function(n) as.numeric(xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)), ".//a:ext"), "cx"))
   expect_equal(ext("mapa:barra")[1] / ext("mapa:barra_fondo")[1], 0.77, tolerance = 0.01)

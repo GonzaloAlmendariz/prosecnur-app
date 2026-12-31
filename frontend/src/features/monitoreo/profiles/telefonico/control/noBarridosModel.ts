@@ -17,6 +17,9 @@
 import type { MonitoreoAcreditacionReports } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
+import { notaEnLinea, type NotaDeBaja } from "../../../core/bajasDelCorreo";
 
 /**
  * Umbrales de severidad, en días sin barrer. Un solo lugar: Avisos, la ficha
@@ -118,10 +121,7 @@ export function severidadDe(dias: number | null): Severidad {
 const ORDEN: Record<Severidad, number> = { grave: 0, aviso: 1, "sin-dato": 2, reciente: 3 };
 
 function corteCorto(corteIso: string | null | undefined) {
-  const corte = corteIso ? new Date(corteIso) : null;
-  if (!corte || Number.isNaN(corte.getTime())) return "";
-  const dos = (n: number) => String(n).padStart(2, "0");
-  return `${dos(corte.getDate())}/${dos(corte.getMonth() + 1)}`;
+  return formatoFecha.fechaCorta(corteIso);
 }
 
 function tieneBloque(reports: MonitoreoAcreditacionReports | null | undefined, id: string) {
@@ -245,8 +245,7 @@ export function diasLegibles(dias: number | null) {
 
 /** «23/10» desde una fecha ISO. */
 export function fechaCorta(fechaIso: string | null) {
-  if (!fechaIso) return "—";
-  return `${fechaIso.slice(8, 10)}/${fechaIso.slice(5, 7)}`;
+  return fechaIso ? formatoFecha.fechaCorta(fechaIso.slice(0, 10)) || fechaIso : SIN_CIFRA;
 }
 
 /** Los casos del operador que ya pasan el umbral de aviso (lo que se le reclama). */
@@ -259,7 +258,7 @@ export function atrasadosDe(operador: OperadorNoBarrido) {
  * más antiguo al más reciente. Si no tiene atrasados, todos sus casos sin
  * barrer. Mismo formato que «Copiar para el equipo» de Discrepancias.
  */
-export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string) {
+export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string, conBaja: NotaDeBaja = () => "") {
   const atrasados = atrasadosDe(operador);
   const lista = atrasados.length ? atrasados : operador.casos;
   const total = lista.length;
@@ -268,7 +267,7 @@ export function mensajeParaElOperador(operador: OperadorNoBarrido, corte: string
     + (operador.maxDias != null && operador.maxDias > 0 ? ` (el más antiguo, ${diasLegibles(operador.maxDias).toLowerCase()}).` : ".");
   return [
     encabezado,
-    ...lista.map((caso) => `- ${caso.codigo}${caso.cuota ? ` (${caso.cuota})` : ""}: ${diasLegibles(caso.dias).toLowerCase()}`),
+    ...lista.map((caso) => `- ${caso.codigo}${caso.cuota ? ` (${caso.cuota})` : ""}: ${diasLegibles(caso.dias).toLowerCase()}${conBaja(caso.codigo) ? `, ${notaEnLinea(conBaja(caso.codigo))}` : ""}`),
   ].join("\n");
 }
 

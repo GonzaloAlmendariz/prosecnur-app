@@ -6,6 +6,7 @@ import type {
   MonitoreoMailchimpPublico,
   MonitoreoMailchimpUmbrales,
 } from "../../../../api/monitoreoMailchimp";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 export type OrdenMatriz = "tasa" | "universo" | "nombre";
 
@@ -87,14 +88,10 @@ export function haceCuanto(iso: string, ahora: number): string {
 
 /** Fecha completa para el `title`: «22 oct. 2026, 11:00». */
 export function fechaCompleta(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
+  return formatoFecha.fechaCompleta(iso) || iso;
 }
 
 /** Fecha corta para ejes: «27/10». */
 export function fechaCorta(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return formatoFecha.fechaCorta(iso);
 }

@@ -33,6 +33,7 @@ import "../control/controlTelefonico.css";
 import "../insumos/insumosTelefonico.css";
 import "./ritmoTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 const ETIQUETA_DE_FAMILIA: Record<FamiliaDeLlamada, string> = {
   efectiva: "Efectiva",
@@ -136,7 +137,7 @@ export function Ritmo({
   const fechas = eje.fechas;
   const esFuturo = (iso: string) => eje.desdeFuturo >= 0 && fechas.indexOf(iso) >= eje.desdeFuturo;
   const bandaFutura = eje.desdeFuturo >= 0 && ventana
-    ? { desde: eje.desdeFuturo, rotulo: `Quedan ${n(ventana.diasRestantes)} ${ventana.diasRestantes === 1 ? "día" : "días"} hasta el cierre`, rotuloCorto: "Por venir" }
+    ? { desde: eje.desdeFuturo, rotulo: `${n(ventana.diasRestantes)} ${ventana.diasRestantes === 1 ? "día" : "días"} del corte al cierre`, rotuloCorto: "Por venir" }
     : null;
   // Lo que falta es el total de Avance › Cuotas (suma por cuota, sin compensar).
   const totalDeCuotas = useMemo(
@@ -170,7 +171,7 @@ export function Ritmo({
             {/* La decisión que apoya: si el ritmo de hoy alcanza para cerrar en la fecha. */}
             {necesario != null && ventana && (alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza") ? (
               <span className={`mon-cadencia-bajada${alCierre.estado === "no-alcanza" ? " is-alerta" : ""}`}>
-                {decimal(alCierre.actual)} por día; para cerrar el {fechaCorta(ventana.cierre)} hacen falta {decimal(necesario)}
+                {decimal(alCierre.actual)} por día. Para cerrar el {fechaCorta(ventana.cierre)} hacen falta {decimal(necesario)}
               </span>
             ) : null}
             {kobo.categorias.length > 1 ? (
@@ -246,7 +247,7 @@ export function Ritmo({
               <thead>
                 <tr>
                   <th scope="col">{rotulo || "Categoría"}</th>
-                  {kobo.fechas.map((iso) => <th key={iso} scope="col" className="is-num">{fechaCorta(iso)}</th>)}
+                  {kobo.fechas.map((iso) => <th key={iso} scope="col" className="is-num"><Fecha valor={iso}>{fechaCorta(iso)}</Fecha></th>)}
                   <th scope="col" className="is-num">Total</th>
                 </tr>
               </thead>
@@ -295,16 +296,16 @@ export function Ritmo({
               <thead>
                 <tr>
                   <th scope="col">Día</th>
-                  <th scope="col" className="is-num">Plataforma</th>
+                  <th scope="col" className="is-num" title="Encuestas efectivas de la plataforma">Efectivas</th>
                   <th scope="col" className="is-num">Acumulado</th>
-                  <th scope="col" className="is-num">Hoja</th>
+                  <th scope="col" className="is-num" title="Casos de la hoja de barrido por la fecha de su último intento">Llamados</th>
                 </tr>
               </thead>
               <tbody>
                 {/* Sólo los días con datos: los que faltan hasta el cierre no tienen cifras que leer. */}
                 {fechasConDatos.map((iso) => (
                   <tr key={iso} className={resumen.pico?.fecha === iso ? "is-pico" : undefined}>
-                    <th scope="row">{fechaCorta(iso)}</th>
+                    <th scope="row"><Fecha valor={iso}>{fechaCorta(iso)}</Fecha></th>
                     <td className="is-num">{n(efectivasDelDia(iso))}</td>
                     <td className="is-num">{acumuladoAl(iso) != null ? n(acumuladoAl(iso) ?? 0) : "—"}</td>
                     {/* Sin registro de la hoja ese día, la raya (como en Calendario), no un cero. */}

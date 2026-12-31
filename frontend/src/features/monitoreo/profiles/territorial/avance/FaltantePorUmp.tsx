@@ -1,5 +1,6 @@
 import { memo, useMemo, useState, type CSSProperties } from "react";
 import { ArrowRightLeft, ChevronLeft, ChevronRight, Info, Map as MapIcon, Target, SearchX } from "lucide-react";
+import { Termino } from "../../../../../components/Termino";
 import { Sideover } from "../../../../../components/Sideover";
 import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
@@ -458,7 +459,7 @@ function TablaDeCuotas({
       <table className="mon-falt-tabla">
         <thead>
           <tr>
-            <th scope="col" className="is-ump">UMP</th>
+            <th scope="col" className="is-ump"><Termino>UMP</Termino></th>
             <th scope="col" className="is-distrito">Distrito</th>
             <th scope="col">Manzana</th>
             <th scope="col" className="is-aplicador">Aplicador</th>

@@ -66,7 +66,8 @@ export function DetalleDocumento({ tituloInforme, resumen }: { tituloInforme: st
       <section className="pulso-f6-informe-seccion" aria-label="Índices" data-qa-geometry-member data-seccion="word-indices">
         <h3 className="pulso-f6-w-titulo">Índices</h3>
         <p className="pulso-f6-informe-ayuda">
-          El documento lleva el contenido, el índice de gráficos y, cuando el informe tiene tablas, el índice de tablas.
+          El documento lleva el contenido, el índice de gráficos y, cuando el informe tiene tablas, el índice de tablas. Word los completa al abrir
+          el documento y, si algo cambia después, con clic derecho sobre el índice y "Actualizar campos".
         </p>
       </section>
       <section className="pulso-f6-informe-seccion" aria-label={pautas} data-qa-geometry-member data-seccion="word-como-leer"

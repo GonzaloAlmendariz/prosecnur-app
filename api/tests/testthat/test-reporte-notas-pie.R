@@ -255,11 +255,13 @@ test_that("frecuencias escribe la línea de base y corre la tabla siguiente", {
   f1 <- which(c1 == "Fuente: Pulso PUCP 2026.")
   expect_length(f1, 2L)
   expect_identical(c1[f1 + 1L], c("Base: total de encuestados.", "Base: quienes respondieron la pregunta 2."))
-  # Con fuente y base el pie ocupa dos filas; sin ninguna, cero: la segunda
-  # tabla baja exactamente dos.
+  # Con fuente y base escritas el pie ocupa dos filas; sin notas, una con la
+  # base calculada, que cede ante la del analista: la segunda tabla baja una.
+  expect_length(grep("^Respondieron ", c0), 2L)
+  expect_length(grep("^Respondieron ", c1), 0L)
   q2_0 <- which(c0 == "Pregunta dos")
   q2_1 <- which(c1 == "Pregunta dos")
-  expect_identical(q2_1, q2_0 + 2L)
+  expect_identical(q2_1, q2_0 + 1L)
   expect_gt(q2_1, f1[1] + 1L)
 })
 

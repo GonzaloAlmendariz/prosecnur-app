@@ -1,4 +1,4 @@
-// Marca «Sólo este gráfico» de un ajuste de la tarjeta (O7b del rediseño, 2026-10-15; pedido de Gonzalo: que se sepa si
+// Marca «Solo este gráfico» de un ajuste de la tarjeta (O7b del rediseño, 2026-10-15; pedido de Gonzalo: que se sepa si
 // un cambio es particular o vale para todos los gráficos del mismo tipo). Sin marca, el ajuste viene del tipo. Con ella,
 // un clic ofrece llevarlo a todos los gráficos del tipo o volver al valor del tipo. Al aplicar, la marca desaparece y el
 // menú se desmonta con ella.
@@ -23,7 +23,7 @@ export function SelloAlcance({ nombreTipo, nTipo, ajuste, onAplicarTipo, onVolve
       className="pulso-f6-alcance-menu"
       trigger={
         <button type="button" className="pulso-f6-alcance" aria-haspopup="menu" title={`${ajuste}: sólo este gráfico`}>
-          Sólo este gráfico
+          Solo este gráfico
         </button>
       }
     >

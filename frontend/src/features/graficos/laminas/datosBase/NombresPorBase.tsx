@@ -1,9 +1,10 @@
-// Fila «Nombre de cada público» de la tarjeta de datos (C44): una caja por base del estudio, con el nombre técnico como
-// rótulo y como placeholder. Mismo valor y formato que el Editor anterior (BaseLabelsField); el vacío lo contiene la fila.
+// Fila "Nombre de cada público" de la tarjeta de datos (C44): una caja por base del estudio, con el nombre del público como
+// rótulo y, en la caja vacía, el nombre que escribe el motor (`.radar_mb_capitalizar`). Mismo valor y formato que el Editor anterior (BaseLabelsField); el vacío lo contiene la fila.
 
 import { useId, useMemo } from "react";
 import { useVariables } from "../../useVariables";
 import { parseBaseLabels, patchNombreDeBase } from "./nombresPorBaseModel";
+import { nombrePublico } from "../../multiapiladas/temasPublicos";
 import "./datosBase.css";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { AyudaGlobo } from "../AyudaGlobo";
@@ -33,11 +34,11 @@ export function NombresPorBase({ argName, rotulo, ayuda, valor, onCambio }: Prop
         <>
           {bases.map((clave) => (
             <label key={clave} className="pulso-f6-nombres-base-fila" data-qa-geometry-member="nombre-base">
-              <span className="pulso-f6-nombres-base-clave" title={clave}>{clave}</span>
+              <span className="pulso-f6-nombres-base-clave" title={clave}>{nombrePublico(clave)}</span>
               <input
                 className="pulso-f6-input"
                 value={mapa[clave] ?? ""}
-                placeholder={clave}
+                placeholder={nombrePublico(clave)}
                 aria-label={`Nombre del público ${clave}`}
                 onChange={(e) => onCambio(patchNombreDeBase(argName, valor, bases, clave, e.target.value))}
               />

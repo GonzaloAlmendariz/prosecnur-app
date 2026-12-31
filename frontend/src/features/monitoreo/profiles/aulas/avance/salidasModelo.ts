@@ -6,6 +6,7 @@ import type {
 import { fmt, pctPerfil } from "../kpisDeAulas";
 import { readinessDeAulas } from "../navegacion/readinessDeAulas";
 import type { Vacio } from "./porFacultadModelo";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
 
 /**
  * Avance › Salidas (ficha A5 de `docs/qa/revamp-monitoreo/aulas.md`), listo
@@ -29,7 +30,7 @@ export const MARCA_SALIDAS_AULAS = readinessDeAulas("avance", "salidas");
 
 export type TonoDeSalida = "ok" | "aviso" | "neutro" | "info";
 
-export type AccionDeSalida = "revisar" | "publicar" | "pdf" | "conectar" | "excel";
+export type AccionDeSalida = "revisar" | "publicar" | "pdf" | "conectar" | "excel" | "metas";
 
 export type Salida = {
   clave: "libro" | "pdf" | "cliente" | "excel";
@@ -84,15 +85,7 @@ function texto(valor: unknown): string {
 
 /** «01/10 a las 15:03», en la hora de Lima como el resto del perfil. */
 export function momentoCorto(iso: string): string {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
-  const partes = new Intl.DateTimeFormat("es-PE", {
-    timeZone: "America/Lima", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-  }).formatToParts(d);
-  // A dos dígitos a mano: sin ICU completo (vitest, algunos Node) «2-digit»
-  // sale a un dígito.
-  const v = (t: string) => (partes.find((p) => p.type === t)?.value ?? "").padStart(2, "0");
-  return `${v("day")}/${v("month")} a las ${v("hour")}:${v("minute")}`;
+  return formatoFecha.fechaYHora(formatoFecha.enLima(iso));
 }
 
 function salidaDelLibro(config: EntradaDeSalidas["config"], corte: string): Salida {
@@ -106,7 +99,7 @@ function salidaDelLibro(config: EntradaDeSalidas["config"], corte: string): Sali
       clave: "libro", titulo: "Libro del operativo", estado: "Sin destino", tono: "neutro",
       // ADR 0125: el libro lo construye Material sobre el enlace del estudio;
       // sin destino, el botón lleva justo allá.
-      detalle: "Todavía no se construyó. Material lo arma sobre el Sheets del estudio, en Material › Entrega.",
+      detalle: "Todavía no se construyó. Material lo arma sobre el Sheets del estudio, en Material › Traspaso a Monitoreo.",
       acciones: [revisar, { accion: "publicar", rotulo: "Construir en Material", principal: true }],
     };
   }
@@ -149,6 +142,17 @@ const SALIDA_PDF: Salida = {
   detalle: "Avance por facultad y sexo, sin metas. Se genera con el corte vigente.",
   acciones: [{ accion: "pdf", rotulo: "Generar PDF" }],
 };
+
+/** Sin cuota del diseño el motor no arma el PDF: la fila lo dice antes de pulsar y lleva a donde se declara. */
+const SALIDA_PDF_SIN_CUOTA: Salida = {
+  ...SALIDA_PDF, estado: "Falta la cuota", tono: "aviso",
+  detalle: "Mide el avance contra la cuota del diseño por facultad, que este estudio no declara. Resumen mide contra la meta del plan, que suma las respuestas esperadas de cada aula.",
+  acciones: [{ accion: "metas", rotulo: "Abrir Metas" }],
+};
+
+function salidaDelPdf(config: EntradaDeSalidas["config"]): Salida {
+  return config && !config.design_targets?.facultades?.length ? SALIDA_PDF_SIN_CUOTA : SALIDA_PDF;
+}
 
 const SALIDA_EXCEL: Salida = {
   clave: "excel", titulo: "Libro en Excel", estado: "Bajo pedido", tono: "neutro",
@@ -210,7 +214,7 @@ function queTocaDe(config: EntradaDeSalidas["config"]): QueTocaPublicar {
       tipo: "hojas",
       sub: publicado
         ? "Reglas de cada hoja; la próxima publicación deja aquí qué pasó con cada una."
-        : "Reglas de cada hoja; el libro aún no se publica desde la app.",
+        : "Reglas de cada hoja. El libro aún no se publica desde la app.",
       app: filas.filter((f) => f.tono !== "nunca"),
       equipo: filas.filter((f) => f.tono === "nunca"),
     };
@@ -276,7 +280,7 @@ function vistaPreviaDe(tablas: EntradaDeSalidas["tablas"], error: string, sinPla
 
 export function construirSalidas(entrada: EntradaDeSalidas): ModeloSalidas {
   return {
-    salidas: [salidaDelLibro(entrada.config, entrada.corte), SALIDA_PDF, salidaDelCliente(entrada.clientSheets), SALIDA_EXCEL],
+    salidas: [salidaDelLibro(entrada.config, entrada.corte), salidaDelPdf(entrada.config), salidaDelCliente(entrada.clientSheets), SALIDA_EXCEL],
     queToca: queTocaDe(entrada.config),
     vistaPrevia: vistaPreviaDe(entrada.tablas, entrada.errorTablas, entrada.sinPlanTablas ?? ""),
   };

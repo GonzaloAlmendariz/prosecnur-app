@@ -1,9 +1,10 @@
 // Una acción de un paso (guardar, crear, conectar): ocupada mientras corre y con su error dicho en una línea.
 import { useCallback, useState } from "react";
+import { mensajeDeError } from "../../../../components/errorPresentation";
 
 /** El mensaje de un error sin el código del final (` · E_CODIGO`, que es para el log). */
 export function textoDeError(e: unknown, porDefecto: string): string {
-  return e instanceof Error && e.message ? e.message.replace(/\s·\s[A-Z0-9_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export function useAccion() {

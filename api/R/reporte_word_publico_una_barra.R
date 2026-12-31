@@ -17,8 +17,8 @@
 
 #' Nombre del público de un elemento de una sola serie, o "" si no aplica
 #'
-#' Una variable calificada con su base (`fuente$variable`), sin `vars` ni cruces. El nombre es el de la base sin guiones
-#' bajos y en tipo título, como la fila de la multiapilada (`.pretty_source_label`).
+#' Una variable calificada con su base (`fuente$variable`), sin `vars` ni cruces. El nombre es el que la base tiene en la
+#' app (graficos_rotulo_publico.R) o, sin él, su clave sin guiones bajos y en tipo título, como la fila de la multiapilada (`.pretty_source_label`).
 #' @param el Elemento del plan (`ppt_element`).
 #' @keywords internal
 .word_publico_una_barra <- function(el) {
@@ -31,6 +31,7 @@
   if (length(ref) != 1L || !grepl("$", ref, fixed = TRUE)) return("")
   fuente <- .base_nombre_visible(sub("\\$.*$", "", ref))
   if (!nzchar(fuente)) return("")
+  if (!identical(.graficos_rotulo_base_declarado(fuente), fuente)) return(.graficos_rotulo_base_declarado(fuente))
   tools::toTitleCase(gsub("_+", " ", trimws(fuente)))
 }
 

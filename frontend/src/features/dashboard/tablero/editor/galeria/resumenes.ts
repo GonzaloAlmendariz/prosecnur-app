@@ -6,7 +6,7 @@
  *   varias preguntas, `cruce`) con `brecha: true` (`CATALOGO_DE_RESUMENES.brecha`).
  * - Pregunta filtro y subpregunta: la subpregunta y la respuesta que la habilita (una sola). Se guarda como barras
  *   con `variables: [filtro]` y `salto` (`CATALOGO_DE_RESUMENES.salto`).
- * - Panorama de públicos y Fortalezas y alertas: una batería de 2 a 12 preguntas (la de la tabla de capacidad). Se
+ * - Panorama de públicos y Puntajes extremos: una batería de 2 a 12 preguntas (la de la tabla de capacidad). Se
  *   guardan como escala en frecuencia con `panorama: {referencia}` o `extremos: {n}`, con los valores de partida del
  *   motor (`PANORAMA_REFERENCIA`, `EXTREMOS_N`); se cambian después en el inspector.
  * - Total y línea por nivel: la pregunta de niveles (`cruce`). Se guarda como líneas con `lineas_nivel` y sin

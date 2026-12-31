@@ -13,6 +13,8 @@
 #     estaba activa (había claves), se vuelven a buscar en la lista nueva.
 #   - Grupo de control: cada persona que sigue en la lista conserva su grupo;
 #     las nuevas no entran (volver a elegir el grupo se pide explícitamente).
+#   - Lo último que se cargó en Mailchimp, para decir qué cambió en la lista
+#     nueva, y la decisión de público de quien figura en dos listas.
 #   - Histórico del grupo: se conserva entero, con el grupo anterior incluido,
 #     para que la carga de audiencia le quite la etiqueta a quien salió.
 
@@ -31,5 +33,11 @@
     store$grupo_control <- intersect(control, vigentes)
   }
   if (length(historico)) store$control_historico <- historico
+  # La última carga y el público elegido de cada correo repetido (collection_mail_etiquetas.R).
+  store$cargado <- previous$cargado
+  # Desde cuándo está cada correo en Mailchimp y a quiénes se invitó después (collection_mail_ingresos.R).
+  store$primera_carga <- previous$primera_carga
+  store$ingresos <- previous$ingresos
+  store$publico_elegido <- previous$publico_elegido
   store
 }

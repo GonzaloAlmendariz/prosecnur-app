@@ -11,7 +11,7 @@ import {
   type TablasConstruidas,
 } from "../../../../../api/monitoreoAulasTablas";
 
-/** Material › Entrega, donde se construyen el libro y la distribución. */
+/** Material › Traspaso a Monitoreo, donde se construyen el libro y la distribución. */
 export const RUTA_ENTREGA_DE_MATERIAL = "/material-campo?modo=aulas&campana=aulas.principal&seccion=cierre&pestana=traspaso";
 
 type Lectura = { estado: string; tono: TonoDeAulas; nota: string; falta: boolean };

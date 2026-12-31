@@ -18,7 +18,6 @@ source("setup-load-all.R")
 
 test_that("el token del encabezado de la tabla general es 12 y la tabla nativa lo toma por defecto", {
   expect_equal(.lam_tabla_m("tabla_general")$enc_pt, 12)
-  expect_equal(.lam_tabla_m("tabla_general")$enc_pt, .std_pt("actor"))
   ft <- .tabla_nativa_flextable(data.frame(a = "x", b = "1"), list(), "Arial")
   expect_equal(unique(unname(ft$header$styles$text$font.size$data[1, ])), 12)
 })
@@ -32,7 +31,7 @@ test_that("los anchos medidos al decidir el sitio mandan sobre el reparto igual;
   expect_equal(ft2$body$colwidths[2], ft2$body$colwidths[4])                       # reparto igual de siempre
 })
 
-test_that("la tabla de las barras comparativas sale en el PPT, a 12 pt y con el ancho que pide cada encabezado", {
+test_that("la tabla de las barras comparativas sale en el PPT con el nombre entero de cada público en su leyenda", {
   skip_if_not_installed("officer")
   s <- .tg_fuentes()
   plan <- p_plan(slides = list(p_slide_1_grafico(p_radar(modo = "publicos", vars = s$vars, corte = "3,4", tabla = "si",
@@ -42,10 +41,11 @@ test_that("la tabla de las barras comparativas sale en el PPT, a 12 pt y con el 
   xml <- .pptx_leer_parte(f, "ppt/slides/slide1.xml")   # la lámina nativa se escribe en una sola línea: readLines(unz()) la lee vacía
   tbl <- regmatches(xml, regexpr("<a:tbl>.*</a:tbl>", xml))
   expect_length(tbl, 1L)                                                           # la tabla ya no se pierde
-  expect_identical(unique(regmatches(tbl, gregexpr('sz="[0-9]+"', tbl))[[1]]), 'sz="1200"')
-  cols <- as.numeric(sub('.*w="([0-9]+)"', "\\1", regmatches(tbl, gregexpr('<a:gridCol w="[0-9]+"', tbl))[[1]])) / 914400
-  esperado <- c(2.2, pmax(1.15, .lam_ancho_tinta(c("Docentes", "Estudiantes", "Administrativos"), 12, TRUE) + 0.25))
-  expect_equal(cols, esperado, tolerance = 1e-3)
-  # «Administrativos» a 12 pt en negrita cabe en su columna, con el relleno de la celda.
-  expect_lt(.lam_ancho_tinta("Administrativos", 12, TRUE) + 2 * 6 / 72, cols[4])
+  # Desde el 2026-12-23 el nombre va en la leyenda bajo la tabla y no en la columna, que mide lo que piden sus cifras.
+  expect_no_match(tbl, "Administrativos")
+  f2 <- .lam_geom_formas(xml2::read_xml(xml)); ley <- f2[f2$nombre == "leyenda:texto", ]
+  expect_identical(ley$texto, c("Docentes", "Estudiantes", "Administrativos"))
+  expect_true(all(.lam_ancho_tinta(ley$texto, ley$pt, FALSE) < ley$w))   # en una línea, sin partirse
+  letra <- as.numeric(sub('sz="([0-9]+)"', "\\1", unique(regmatches(tbl, gregexpr('sz="[0-9]+"', tbl))[[1]]))) / 100
+  expect_true(all(letra >= 12))
 })

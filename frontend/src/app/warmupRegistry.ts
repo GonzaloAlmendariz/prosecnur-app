@@ -165,7 +165,7 @@ async function settleAllLimited<T>(
 }
 
 function timeoutError(label: string, ms: number) {
-  return new Error(`${label} no termino en ${Math.round(ms / 1000)}s`);
+  return new Error(`${label} no terminó en ${Math.round(ms / 1000)}s`);
 }
 
 async function withTimeout<T>(label: string, promise: Promise<T>, ms = DEFAULT_WARMUP_TASK_TIMEOUT_MS): Promise<T> {
@@ -325,7 +325,7 @@ async function warmupHojasRutaLocalData() {
 
 async function warmupHojasRutaCartography() {
   if (!HOJAS_RUTA_DETAILED_CARTOGRAPHY_WARMUP) {
-    return { skipped: "cartografia detallada centralizada en Monitoreo" };
+    return { skipped: "cartografía detallada centralizada en Monitoreo" };
   }
   const api = await import("../api/client");
   const { warmupTerritorialRouteCartography } = await import("../features/monitoreo/territorial/cartographyWarmup");

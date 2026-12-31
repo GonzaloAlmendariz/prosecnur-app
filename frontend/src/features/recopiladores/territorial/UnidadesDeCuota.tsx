@@ -11,17 +11,14 @@
 import type { AsignacionTerritorial, FichaDeCuotas, UnidadesTerritoriales, ZonaDeCuotas } from "../../../api/materialTerritorial";
 import { apiMaterialTerritorialPapel } from "../../../api/materialTerritorial";
 import { Alert } from "../../../components/Alert";
-import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
-import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { Panel } from "../../../components/Panel";
-import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo, SIN_CIFRA } from "../../../lib/formatoNumero";
 import { ClipboardList, MapPinned, Printer } from "../../../vendor/lucide-react";
 import { ROTULO_DE_FASE } from "../campanas/modeloRegistro";
-import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { GenerarEnFila } from "../entregas/GenerarEnFila";
+import { rotuloDeTodas } from "./modeloConteoPendiente";
 import { fechaDelEnvio } from "./modeloUnidades";
 import {
   areaDeFicha,
@@ -36,6 +33,7 @@ import {
   tituloDeUnidades,
 } from "./modeloCuotas";
 import { AvisoDesactualizada } from "./UnidadesTerritoriales";
+import { useHojasDeConteo } from "./useHojasDeConteo";
 import { CuotaPorUnidad } from "./CuotaPorUnidad";
 import { CentrosPobladosDeCuota } from "./CentrosPobladosDeCuota";
 import "./cuotasDeclaradas.css";
@@ -97,9 +95,13 @@ type Props = {
 };
 
 export function UnidadesDeCuota({ campaignId, unidades, foco = null, onFoco, asignacion = null }: Props) {
-  const todas = useGeneracion({ titulo: "Hojas de conteo de todas las unidades", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
-  const generandoTodas = todas.estado.fase === "en_curso";
   const filas = unidades.unidades_cuota;
+  const hojas = useHojasDeConteo({
+    campaignId,
+    bloqueada: !filas.length || unidades.stale,
+    rotuloTodas: "Hojas de conteo de todas",
+    rotuloTodasCorto: rotuloDeTodas(unidades),
+  });
   const celdas = columnasDeCuota(filas, unidades.dimensiones);
   const haySedes = filas.some((u) => u.tipo_unidad === "sede");
   const columnas: PulsoTableColumna<ZonaDeCuotas>[] = [
@@ -153,19 +155,12 @@ export function UnidadesDeCuota({ campaignId, unidades, foco = null, onFoco, asi
           {cuando ? `, enviada el ${cuando}.` : "."}
           {catalogo ? ` ${catalogo}` : ""}
         </p>
-        <PulsoButton
-          variant="secondary"
-          size="sm"
-          disabled={!filas.length || generandoTodas || unidades.stale}
-          onClick={() => { void todas.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "conteo", { alcance: "todas" })); }}
-        >
-          <Printer size={14} aria-hidden /> Hojas de conteo de todas
-        </PulsoButton>
+        {hojas.botones}
       </header>
       <AvisosDelEnvio avisos={unidades.avisos} />
-      <ContenedorEntregable estado={todas.estado} forma="bloque" onCerrar={todas.cerrar} />
+      {hojas.detalle}
       {onFoco && filas.length ? (
-        <CuotaPorUnidad campaignId={campaignId} unidades={unidades} foco={foco} onFoco={onFoco} asignacion={asignacion} />
+        <CuotaPorUnidad campaignId={campaignId} unidades={unidades} foco={foco} onFoco={onFoco} asignacion={asignacion} pendientes={hojas.pendientes} />
       ) : (
         <>
           <div data-qa-geometry-group="material-campo/territorial/cuotas" data-qa-geometry-contract="intrinsic" data-qa-geometry-capacity="owned">

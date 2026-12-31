@@ -81,3 +81,13 @@ test_that("un archivo .xlsx que no es zip se deja intacto, sin error", {
   expect_identical(xlsx_quitar_relaciones_huerfanas(path), 0L)
   expect_identical(readLines(path), "no soy un zip")
 })
+
+test_that("la base codificada se exporta sin relaciones rotas, con su hoja principal y las demás", {
+  origen <- .xlsform_openxlsx_minimo(tempfile(fileext = ".xlsx"))
+  salida <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(c(origen, salida)))
+  ppra_export_preserving_sheets(origen, salida, data.frame(p1 = c("a", "b"), p1_recod = c("1", "2")))
+  expect_length(.xlsx_relaciones_rotas(salida), 0L)
+  expect_equal(openxlsx::getSheetNames(salida), c("survey", "choices", "settings"))
+  expect_equal(openxlsx::read.xlsx(salida, "survey")$p1_recod, c("1", "2"))
+})

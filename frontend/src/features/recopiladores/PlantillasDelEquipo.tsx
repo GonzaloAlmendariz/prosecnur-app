@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { apiMaterialAulasEntrega, apiMaterialAulasPlantilla, type EntregaDeAulas, type PiezaDelEquipo } from "../../api/materialAulasEntrega";
+import { mensajeDeError } from "../../components/errorPresentation";
 import { ContenedorEntregable } from "../../components/entregables/ContenedorEntregable";
 import type { Articulo } from "../../components/entregables/generacionModelo";
 import { useGeneracion } from "../../components/entregables/useGeneracion";
@@ -46,7 +47,7 @@ export function PlantillasDelEquipo() {
     let vivo = true;
     apiMaterialAulasEntrega()
       .then((e) => { if (vivo) setEntrega(e); })
-      .catch((e: unknown) => { if (vivo) setError(e instanceof Error ? e.message : "No se pudo leer la entrega."); });
+      .catch((e: unknown) => { if (vivo) setError(mensajeDeError(e, "No se pudo leer la entrega.")); });
     return () => { vivo = false; };
   }, []);
 
@@ -66,7 +67,7 @@ export function PlantillasDelEquipo() {
       <Panel
         data-qa-geometry-member
         aria-label="Plantillas del equipo"
-        hint="En blanco y con las aulas de la entrega ya puestas. Campo las llena; la lectura y el seguimiento siguen en Monitoreo."
+        hint="En blanco y con las aulas de la entrega ya puestas. Campo las llena. La lectura y el seguimiento siguen en Monitoreo."
       >
         <FormatosDeSalida>
           {PIEZAS.map((p) => {

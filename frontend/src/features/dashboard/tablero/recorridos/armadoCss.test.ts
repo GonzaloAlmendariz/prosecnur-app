@@ -37,12 +37,12 @@ describe("hoja de la vista de armado", () => {
     expect(boton).toMatch(/min-width:\s*max-content/);
   });
 
-  it("cada bloque de la página ocupa su fila a lo ancho, con 36 px de alto mínimo", () => {
-    const fila = regla(".tablero-arm-plano-bloque");
-    expect(fila).not.toMatch(/position:\s*absolute/);
-    expect(fila).toMatch(/width:\s*100%/);
-    expect(fila).toMatch(/min-height:\s*36px/);
-    expect(fila).toMatch(/white-space:\s*normal/);
+  it("cada bloque de la página ocupa su fila a lo ancho y su nombre, que conmuta el interruptor, la llena", () => {
+    expect(regla(".tablero-arm-plano-bloque")).not.toMatch(/position:\s*absolute/);
+    expect(regla(".tablero-arm-plano-interruptor")).toMatch(/flex:\s*1 1 auto/);
+    const nombre = regla(".tablero-arm-plano-interruptor .pulso-switch-field-label");
+    expect(nombre).toMatch(/display:\s*block/);
+    expect(nombre).toMatch(/padding:\s*9px 0/);
   });
 
   it("las fichas de Composición estiran su contenido al mismo borde", () => {

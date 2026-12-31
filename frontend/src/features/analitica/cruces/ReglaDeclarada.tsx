@@ -35,7 +35,7 @@ export function ReglaDeclarada() {
   const origen = origenRegla(lectura.datos.origen);
   return (
     <dl className="cruces-regla-filas" aria-label="Regla del estudio, sin aplicar en estas tablas">
-      <div><dt>Origen</dt><dd>{origen.propuesta ? "Propuesta de la app; el estudio no declaró la suya" : "Declarada en el estudio"}</dd></div>
+      <div><dt>Origen</dt><dd>{origen.propuesta ? "Propuesta de la app. El estudio no declaró la suya" : "Declarada en el estudio"}</dd></div>
       {/* La base mínima con la misma redacción que la regla aplicada: se compara con casos sin ponderar. */}
       {filasRegla(lectura.datos.regla).map((f) => ({ ...f, valor: f.valor.replace(" casos por columna", " casos sin ponderar por columna") })).map((f) => (
         <div key={f.rotulo}><dt>{f.rotulo}</dt><dd>{f.valor}</dd></div>

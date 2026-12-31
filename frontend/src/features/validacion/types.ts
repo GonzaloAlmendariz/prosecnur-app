@@ -288,6 +288,8 @@ export type LimpiezaQueueItem = {
   current_action: string | null;
   pending: boolean;
   impact_expected: string;
+  /** Las otras reglas que marcan exactamente los mismos valores: un solo hallazgo y una sola decisión. */
+  reglas_coincidentes?: { source_id: string; nombre_regla: string }[];
   planned_action_type?: ReglaTreatmentActionType | null;
   recommended_scope?: ReglaTreatmentScope | null;
   planned_action_params?: Record<string, unknown> | null;
@@ -382,6 +384,8 @@ export type LimpiezaPromocion = {
   // El backend sólo la manda en TRUE: la promoción rige pero el workspace de
   // validación que la justifica se vació (recargar el instrumento lo borra).
   sin_respaldo?: boolean;
+  /** La base vigente ya está codificada sobre la limpia: reabrir o volver a cerrar retira esa codificación. */
+  codificada?: boolean;
 };
 
 // `recommended_file_id` se retiró el 2026-08-15 (ADR 0076, Cumplimiento): era
@@ -524,8 +528,9 @@ export type InstrumentoOperationalConfig = {
 /** Candidatas que la app propone para declarar cada rol. Read-only. */
 export type RolesSugerencias = {
   identidad: {
-    llaves: Array<{ variable: string; distintos: number; porque: string }>;
-    agentes: Array<{ variable: string; distintos: number; porque: string }>;
+    /** `etiqueta`: el enunciado en el formulario; "" si no lo tiene. */
+    llaves: Array<{ variable: string; etiqueta?: string; distintos: number; porque: string }>;
+    agentes: Array<{ variable: string; etiqueta?: string; distintos: number; porque: string }>;
     /** Columnas que se leen como fecha (misma lectura que "Fecha fuera del operativo"). */
     fechas?: Array<{ variable: string; distintos: number; porque: string }>;
   };

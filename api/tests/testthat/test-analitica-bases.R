@@ -756,8 +756,8 @@ test_that(".bases_write_xlsx puede agregar ficha tecnica analitica", {
   expect_equal(sheets, c("datos", "Ficha tecnica"))
   ficha <- openxlsx::read.xlsx(out_path, sheet = "Ficha tecnica", colNames = FALSE)
   ficha_text <- paste(unlist(ficha, use.names = FALSE), collapse = " ")
-  expect_match(ficha_text, "FICHA TECNICA")
-  expect_match(ficha_text, "Tamano de la muestra")
+  expect_match(ficha_text, "FICHA TÉCNICA")
+  expect_match(ficha_text, "Tamaño de la muestra")
   expect_match(ficha_text, "Base de datos analitica")
 })
 

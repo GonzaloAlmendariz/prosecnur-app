@@ -6,6 +6,7 @@ import { apiFetch, handle, headers } from "./core";
 import { camposDeEntregable, type AsyncJobStart, type CamposDeEntregable } from "./jobs";
 import type { EstudioBase, EstudioPayload } from "./estudio";
 import type { MonitoreoSheetsConnectResult } from "./monitoreo";
+import { ordenarIdiomas } from "./idiomasXlsform";
 import { type ChoiceCodeMap, normalizeFueraDelFormulario, normalizeSurveyMonkeyLogicState, normalizeXlsformFormSource } from "./xlsformEditor";
 
 // ============================================================================
@@ -380,7 +381,6 @@ export function otrasHojas(valor: unknown): XlsformEditorSheet[] {
   if (!Array.isArray(valor)) return [];
   return valor
     .filter((v): v is Record<string, unknown> => !!v && typeof v === "object" && typeof (v as { name?: unknown }).name === "string" && Array.isArray((v as { columns?: unknown }).columns))
-    // Tal cual: sin juntar columnas por idioma, que son del XLSForm y aquí perderían una traducción del cliente.
     .map((v) => ({ name: String(v.name), columns: asStringArray(v.columns), rows: (Array.isArray(v.rows) ? v.rows : []).map((r) => asStringArray(r)) }));
 }
 
@@ -471,11 +471,11 @@ function asStringArray(value: unknown): string[] {
 function normalizeSheet(value: unknown, fallbackName?: string): XlsformEditorSheet {
   const raw = (value ?? {}) as Record<string, unknown>;
   const rowsRaw = Array.isArray(raw.rows) ? raw.rows : [];
-  return collapseMultilingualColumns({
+  return {
     name: typeof raw.name === "string" ? raw.name : (fallbackName ?? null),
     columns: asStringArray(raw.columns),
     rows: rowsRaw.map((row) => asStringArray(row)),
-  });
+  };
 }
 
 function isPersistedSheetPayload(value: unknown): boolean {
@@ -494,7 +494,7 @@ export function normalizePersistedXlsformWorkbook(value: unknown): XlsformEditor
   ) {
     return null;
   }
-  return {
+  return ordenarIdiomas({
     survey: normalizeSheet(raw.survey, "survey"),
     choices: normalizeSheet(raw.choices, "choices"),
     settings: normalizeSheet(raw.settings, "settings"),
@@ -506,58 +506,7 @@ export function normalizePersistedXlsformWorkbook(value: unknown): XlsformEditor
     surveyMonkeyLogic: normalizeSurveyMonkeyLogicState(
       raw.surveyMonkeyLogic ?? raw.survey_monkey_logic,
     ),
-  };
-}
-
-function collapseMultilingualColumns(sheet: XlsformEditorSheet): XlsformEditorSheet {
-  const multilingualBases = new Set(["label", "hint", "constraint_message", "required_message"]);
-  const aliasEntries = sheet.columns
-    .map((column) => {
-      const match = /^(label|hint|constraint_message|required_message)::(.+)$/i.exec(column);
-      if (!match) return null;
-      const base = match[1].toLowerCase();
-      if (!multilingualBases.has(base)) return null;
-      return { from: column, to: base, lang: match[2].toLowerCase() };
-    })
-    .filter((entry): entry is { from: string; to: string; lang: string } => Boolean(entry));
-  if (!aliasEntries.length) return sheet;
-
-  const columns = [...sheet.columns];
-  for (const { to } of aliasEntries) {
-    if (!columns.includes(to)) columns.push(to);
-  }
-  const drop = new Set(aliasEntries.map(({ from }) => from));
-  const keptColumns = columns.filter((column) => !drop.has(column));
-
-  const originalIndex = new Map(sheet.columns.map((column, index) => [column, index]));
-  const rows = sheet.rows.map((row) => {
-    const values = new Map<string, string>();
-    sheet.columns.forEach((column, index) => {
-      values.set(column, row[index] ?? "");
-    });
-    const grouped = new Map<string, Array<{ from: string; lang: string }>>();
-    for (const entry of aliasEntries) {
-      grouped.set(entry.to, [...(grouped.get(entry.to) ?? []), { from: entry.from, lang: entry.lang }]);
-    }
-    for (const [to, candidatesRaw] of grouped) {
-      const candidates = [...candidatesRaw].sort((a, b) => {
-        if (a.lang === "es") return -1;
-        if (b.lang === "es") return 1;
-        return a.from.localeCompare(b.from);
-      });
-      const firstValue = candidates
-        .map(({ from }) => row[originalIndex.get(from) ?? -1] ?? "")
-        .find((cell) => Boolean(cell));
-      if (firstValue) {
-        values.set(to, firstValue);
-      } else if (!values.get(to)) {
-        values.set(to, "");
-      }
-    }
-    return keptColumns.map((column) => values.get(column) ?? "");
   });
-
-  return { ...sheet, columns: keptColumns, rows };
 }
 
 export function normalizeEditorPayload(value: unknown): XlsformEditorPayload {
@@ -567,7 +516,7 @@ export function normalizeEditorPayload(value: unknown): XlsformEditorPayload {
   const sourceRaw = (raw.source ?? {}) as Record<string, unknown>;
   return {
     ok: true,
-    workbook: {
+    workbook: ordenarIdiomas({
       survey: normalizeSheet(workbookRaw.survey, "survey"),
       choices: normalizeSheet(workbookRaw.choices, "choices"),
       settings: normalizeSheet(workbookRaw.settings, "settings"),
@@ -575,7 +524,7 @@ export function normalizeEditorPayload(value: unknown): XlsformEditorPayload {
       diagnostico: workbookRaw.diagnostico ? normalizeSheet(workbookRaw.diagnostico, "diagnostico") : null,
       ...hojasConservadas(workbookRaw),
       surveyMonkeyLogic: normalizeSurveyMonkeyLogicState(workbookRaw.surveyMonkeyLogic ?? workbookRaw.survey_monkey_logic),
-    },
+    }),
     summary: {
       survey_rows: Number(summaryRaw.survey_rows ?? 0),
       choices_rows: Number(summaryRaw.choices_rows ?? 0),
@@ -665,7 +614,7 @@ function normalizeMatrizPulsoImport(value: unknown): MatrizPulsoImportResult {
   const workbookRaw = (raw.workbook ?? {}) as Record<string, unknown>;
   const summaryRaw = (raw.summary ?? {}) as Record<string, unknown>;
   return {
-    workbook: {
+    workbook: ordenarIdiomas({
       survey: normalizeSheet(workbookRaw.survey, "survey"),
       choices: normalizeSheet(workbookRaw.choices, "choices"),
       settings: normalizeSheet(workbookRaw.settings, "settings"),
@@ -675,7 +624,7 @@ function normalizeMatrizPulsoImport(value: unknown): MatrizPulsoImportResult {
       surveyMonkeyLogic: normalizeSurveyMonkeyLogicState(
         workbookRaw.surveyMonkeyLogic ?? workbookRaw.survey_monkey_logic,
       ),
-    },
+    }),
     summary: {
       audience: summaryRaw.audience == null ? null : String(summaryRaw.audience),
       survey_rows: Number(summaryRaw.survey_rows ?? 0),

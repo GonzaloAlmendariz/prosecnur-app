@@ -47,7 +47,7 @@ describe("aviso de Material de campo en Cálculo de muestra", () => {
     const aviso = avisoMaterialCampo(leer());
     expect(aviso?.tono).toBe("warn");
     expect(aviso?.texto).toBe(
-      `Material de campo tiene un plan del sorteo del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
+      `Material de campo tiene un plan de la selección aleatoria del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
     );
     expect(aviso?.enlace).toEqual({ label: "Revisar diferencias", to: "/material-campo?modo=aulas&seccion=preparacion&pestana=fuente" });
   });
@@ -62,7 +62,7 @@ describe("aviso de Material de campo en Cálculo de muestra", () => {
   it("al día: cuántas fichas hay listas, contadas por cobertura y no por afectadas", () => {
     const aviso = avisoMaterialCampo(leer(alDia));
     expect(aviso?.tono).toBe("info");
-    expect(aviso?.texto).toBe("Material de campo: 12 fichas listas de este sorteo.");
+    expect(aviso?.texto).toBe("Material de campo: 12 fichas listas de esta selección aleatoria.");
   });
 
   it("mismo sorteo con datos distintos: avisa por huella, no calla por sorteo", () => {
@@ -76,14 +76,14 @@ describe("aviso de Material de campo en Cálculo de muestra", () => {
   it("otro sorteo con la misma huella: al día, y dice que el sorteo es otro", () => {
     const aviso = avisoMaterialCampo(leer({ ...alDia, solo_corrida: true, sorteo_vigente: { run_id: "sel_aulas_20260821160928_bf", desfasado: true } }));
     expect(aviso?.tono).toBe("info");
-    expect(aviso?.texto).toBe("Material de campo: 12 fichas listas; su plan es de otro sorteo con las mismas unidades.");
+    expect(aviso?.texto).toBe("Material de campo: 12 fichas listas; su plan es de otra selección aleatoria con las mismas unidades.");
   });
 
   it("selección sin terminar: un plan desfasado se avisa igual; lo al día no se celebra", () => {
     expect(avisoMaterialCampo(leer(), false)?.tono).toBe("warn");
     const sinFuente = leer({ estado: "sin_fuente", stale: false, veredicto: null, fingerprint_actual: null, fuente: { ...RESUMEN.fuente, disponible: false, unidades: 0 } });
     expect(avisoMaterialCampo(sinFuente, false)?.texto).toBe(
-      `Material de campo tiene un plan del sorteo del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
+      `Material de campo tiene un plan de la selección aleatoria del 1 ago (${(2468).toLocaleString("es-PE")} unidades); esta selección es del 21 ago.`,
     );
     expect(avisoMaterialCampo(leer(alDia), false)).toBeNull();
   });

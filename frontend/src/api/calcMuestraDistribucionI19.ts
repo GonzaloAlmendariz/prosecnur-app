@@ -552,7 +552,7 @@ export function normalizeCalcMuestraDistribucionI19(
   if (!("distribucion_universitaria" in resultRecord)) {
     return {
       kind: "legacy",
-      reasons: ["La corrida existe, pero es anterior al contrato de distribución universitaria."],
+      reasons: ["La selección existe, pero es anterior al contrato de distribución universitaria."],
     };
   }
   const raw = record(resultRecord.distribucion_universitaria);

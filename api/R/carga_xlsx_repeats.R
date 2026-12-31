@@ -132,7 +132,7 @@
         extra_meta = relation_meta
       )
     } else {
-      estudio_replace_base_files(
+      estudio_reemplazar_conservando(
         sid, existing, built$inst_meta$file_id, built$data_meta$file_id, "xlsx",
         built$rp_data, built$inst, nrow(built$data), ncol(built$data)
       )

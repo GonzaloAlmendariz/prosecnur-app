@@ -45,7 +45,7 @@ export function CriteriosRadiografiaRecovery({
             <p>
               Todavía no hay criterios {cuales} declarados, y esta radiografía se calcula sobre ellos:
               muestra qué recorta cada criterio en cada facultad. Elige las categorías que entran en al
-              menos una variable y confírmalas; entonces se publica aquí con las cifras del motor.
+              menos una variable y confírmalas. Entonces se publica aquí con las cifras del motor.
             </p>
           </>
         ) : (

@@ -2,8 +2,8 @@
 /**
  * El plano del encuadre (punto 1 de la revisión de la vista de armado): una fila por bloque,
  * con un nombre visible distinto (dos bloques de la misma pregunta se distinguen por el tipo
- * de gráfico) y el nombre completo en `title` y en el nombre accesible. Cada fila es un botón que se alcanza con
- * el teclado.
+ * de gráfico) y el nombre completo en `title` y en el nombre accesible. Cada fila lleva el interruptor del kit,
+ * que se alcanza con el teclado.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -41,18 +41,19 @@ describe("plano del encuadre", () => {
     const { t, pagina } = conDuplicado(tableroDePrueba());
     const elegidos: string[] = [];
     act(() => root.render(<PlanoDePagina tablero={t} pagina={pagina} encendidos={new Set()} principal={null} alElegir={(id) => elegidos.push(id)} />));
-    const fichas = [...host.querySelectorAll<HTMLButtonElement>(".tablero-arm-plano-bloque")];
+    const fichas = [...host.querySelectorAll<HTMLElement>(".tablero-arm-plano-bloque")];
     expect(fichas.length).toBe(pagina.bloques.length);
     const visibles = fichas.map((f) => (f.textContent ?? "").toLocaleLowerCase("es"));
     expect(new Set(visibles).size).toBe(visibles.length);
-    const nombres = fichas.map((f) => f.getAttribute("aria-label") ?? "");
+    const interruptores = fichas.map((f) => f.querySelector<HTMLButtonElement>('button[role="switch"]') as HTMLButtonElement);
+    const nombres = interruptores.map((b) => b.getAttribute("aria-label") ?? "");
     expect(new Set(nombres).size).toBe(nombres.length);
-    for (const f of fichas) {
-      expect(f.title).toBe(f.getAttribute("aria-label"));
-      expect(f.type).toBe("button");
-      expect(f.tabIndex).not.toBe(-1);
-    }
-    act(() => fichas[0].click());
+    fichas.forEach((f, i) => {
+      expect(f.title).toBe(nombres[i]);
+      expect(interruptores[i].getAttribute("aria-checked")).toBe("false");
+      expect(interruptores[i].tabIndex).not.toBe(-1);
+    });
+    act(() => interruptores[0].click());
     const primero = [...pagina.bloques].sort((a, b) => a.posicion.fila - b.posicion.fila || a.posicion.col - b.posicion.col)[0];
     expect(elegidos).toEqual([primero.id]);
   });

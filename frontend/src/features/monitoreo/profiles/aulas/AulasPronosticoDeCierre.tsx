@@ -6,6 +6,7 @@ import { COLOR_RESULTADO } from "../../coloresDeResultado";
 import { escalaDeEje } from "./AulasSerieDeRendimiento";
 import { pronosticoDeCierre, sumarDiasDeCampo } from "./pronosticoDeCierre";
 import { fmt } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * En qué semana se termina de aplicar el plan, al ritmo que se lleva.
@@ -16,8 +17,7 @@ import { fmt } from "./kpisDeAulas";
  */
 
 function dm(iso: string): string {
-  const [, m, d] = iso.split("-");
-  return d && m ? `${d}/${m}` : iso;
+  return formatoFecha.fechaCorta(iso) || iso;
 }
 
 const MOTIVOS: Record<string, string> = {

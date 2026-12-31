@@ -97,7 +97,7 @@ function DistribucionAulasImpl({ dashboard, cargando, vacioSinTablero, contexto 
             ) : null}
             {contexto.onResortear ? (
               <button type="button" className="pulso-button pulso-button--secondary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onResortear?.(semilla + 1)}>
-                <RefreshCw size={14} aria-hidden="true" /> Resortear
+                <RefreshCw size={14} aria-hidden="true" /> Repetir la selección
               </button>
             ) : null}
           </span>
@@ -164,7 +164,7 @@ function DistribucionAulasImpl({ dashboard, cargando, vacioSinTablero, contexto 
           </ol>
           <div className="aulas-ins-acciones aulas-dist-hoja-acciones">
             {!modelo.hoja.conectada && contexto.onPublicarDistribucion ? (
-              <button type="button" className="pulso-button pulso-button--primary is-primary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onPublicarDistribucion?.()} title="La hoja de los aplicadores se construye en Material › Entrega">
+              <button type="button" className="pulso-button pulso-button--primary is-primary pulso-button--sm" disabled={contexto.ocupado} onClick={() => contexto.onPublicarDistribucion?.()} title="La hoja de los aplicadores se construye en Material › Traspaso a Monitoreo">
                 Construir en Material
               </button>
             ) : null}

@@ -14,9 +14,9 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 /** Respuestas (casos) con código y respuestas de la pregunta: la definición de toda la sección. */
 export type AvanceParaAplicar = { decididas: number; total: number };
 
-export type EstadoDeFila = { texto: string; tono: "listo" | "curso" };
+export type EstadoDeFila = { texto: string; tono: "listo" | "curso" | "cambio" };
 
-export type GrupoDeAplicar = { id: "listas" | "en-curso"; rotulo: string; preguntas: PlanPregunta[] };
+export type GrupoDeAplicar = { id: "cambiadas" | "listas" | "en-curso"; rotulo: string; preguntas: PlanPregunta[] };
 
 /** El estado de una pregunta que se aplica: "Lista" o "Faltan N" respuestas sin código. */
 export function estadoDeFila(avance: AvanceParaAplicar | undefined): EstadoDeFila | null {
@@ -29,13 +29,17 @@ export function estadoDeFila(avance: AvanceParaAplicar | undefined): EstadoDeFil
 export function gruposDeAplicar(
   aplicables: readonly PlanPregunta[],
   avances: ReadonlyMap<string, AvanceParaAplicar> | null,
+  /** Preguntas cuyos códigos cambiaron después de aplicarlos: van primero. */
+  cambiadas: ReadonlySet<string> = new Set(),
 ): GrupoDeAplicar[] | null {
   if (!avances) return null;
   const estados = aplicables.map((p) => estadoDeFila(avances.get(p.parent)));
   if (estados.some((e) => e === null)) return null;
-  const listas = aplicables.filter((_, i) => estados[i]?.tono === "listo");
-  const enCurso = aplicables.filter((_, i) => estados[i]?.tono === "curso");
+  const cambio = (p: PlanPregunta) => cambiadas.has(p.parent);
+  const listas = aplicables.filter((p, i) => !cambio(p) && estados[i]?.tono === "listo");
+  const enCurso = aplicables.filter((p, i) => !cambio(p) && estados[i]?.tono === "curso");
   const grupos: GrupoDeAplicar[] = [];
+  if (aplicables.some(cambio)) grupos.push({ id: "cambiadas", rotulo: "Cambiaron después de aplicar", preguntas: aplicables.filter(cambio) });
   if (listas.length) grupos.push({ id: "listas", rotulo: "Listas", preguntas: listas });
   if (enCurso.length) grupos.push({ id: "en-curso", rotulo: "En curso", preguntas: enCurso });
   return grupos;

@@ -94,7 +94,7 @@ describe("esperarJob — F6", () => {
         timeoutMs: 10_000,
         intervalMs: 1_000,
       }),
-    ).rejects.toThrow(/superó los .* minutos .* cancelar el job/i);
+    ).rejects.toThrow(/superó los .* minutos .* cancelar el trabajo/i);
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledWith("j1");
   });
@@ -130,7 +130,7 @@ describe("esperarJob — F6", () => {
         intervalMs: 1_000,
         maxNotFound: 5,
       }),
-    ).rejects.toThrow(/el backend se reinició y el job ya no existe/);
+    ).rejects.toThrow(/el motor se reinició y el trabajo ya no existe/);
     expect(status).toHaveBeenCalledTimes(5);
     // El job no existe: no hay nada que cancelar.
     expect(cancel).not.toHaveBeenCalled();

@@ -47,7 +47,7 @@ function ContactoAulasImpl({ dashboard, cargando, vacioSinTablero, agenda }: {
           <span className="aulas-ins-sub">a quién toca llamar</span>
         </header>
         <AulasColaDeContacto filas={agenda} conReservas={conReservas} />
-        <p className="aulas-ins-pie">Las gestiones se anotan en la hoja de agenda; Monitoreo solo lee.</p>
+        <p className="aulas-ins-pie">Las gestiones se anotan en la hoja de agenda. Monitoreo solo lee.</p>
       </section>
       <div className="aulas-ins-derecha" data-qa-geometry-member="derecha" data-qa-geometry-group="aulas-control-contacto-derecha" data-qa-geometry-contract="intrinsic">
         <section className="aulas-ins-panel" aria-labelledby="aulas-ct-medio" data-qa-geometry-member="medio">

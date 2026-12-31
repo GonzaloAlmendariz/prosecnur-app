@@ -11,7 +11,8 @@
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ContextoDeBloque } from "../../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../../../modelo/formato";
+import { formatoCasos, formatoEntero } from "../../../modelo/formato";
+import { cifraDelIndicador } from "../../indicador";
 import type { Celda, Resultado } from "../../../modelo/tipos";
 import { tituloDeGrupo } from "../../baseDeGrupo";
 import { categoriaDe, tonoSegmento, type Interaccion } from "../../Cruce";
@@ -36,7 +37,7 @@ const px = (x: number): string => `${Math.round(x * 100) / 100}px`;
 const BORDE_DEL_DIVISOR = 5;
 const marcaDelEje = (v: number, promedio: boolean): string => (promedio ? formatoEntero(v) : `${Math.round(v * 100)} %`);
 /** La cifra de una fila: el porcentaje o, en una batería o un radar de promedios, el promedio con dos decimales. */
-export const cifraDeFila = (datos: Pick<DatosComparados, "escala">) => (v: number): string => (datos.escala?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
+export const cifraDeFila = (datos: Pick<DatosComparados, "escala">) => (v: number): string => cifraDelIndicador(v, datos.escala);
 
 /** Una cifra de la tabla, partida en su separador decimal para que la columna quede alineada por el punto. */
 export function CifraAlineada({ texto }: { texto: string | null }) {
@@ -131,7 +132,7 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
   const todas = filas.flatMap((x) => [x.total, ...x.textos]).filter((x): x is string => !!x);
   // La cifra más ancha alineada por el punto: la parte de antes más larga y la de después más larga, juntas.
   const emDeCifra = medido ? (Math.max(0, ...todas.map((x) => medir(partirEnElDecimal(x)[0], 700, 100))) + Math.max(0, ...todas.map((x) => medir(partirEnElDecimal(x)[1], 700, 100)))) / 100 : 0;
-  const anchoDelRotulo = medido ? Math.max(0, ...datos.filas.map((f) => medir(f.etiqueta, 400, letra))) : 0;
+  const anchoDelRotulo = medido ? Math.max(0, ...datos.filas.map((f) => medir(f.rotulo ?? f.etiqueta, 400, letra))) : 0;
   const anchoDePalabra = medido ? Math.max(0, ...datos.grupos.flatMap((s) => s.etiqueta.split(/\s+/).map((x) => medir(x, 600, letra)))) : 0;
   const entrada = { ancho, u, columnas: ng, anchoDelRotulo, emDeCifra, anchoDePalabra };
   const inicial = medido ? repartoInicial(geometriaDePuntos({ ...entrada, t: 1 }).graficoEnAmbos, ancho, u) : "ambos";
@@ -279,7 +280,7 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
         return (
           <div key={`${f.codigo ?? "x"}-${f.etiqueta}`} className={`tb-puntos-fila${fuera ? " is-atenuado" : ""}`} data-ancla={f.codigo ?? undefined}>
             <span className="tb-puntos-rot" title={f.etiqueta || undefined}>
-              {f.etiqueta}
+              {f.rotulo ?? f.etiqueta}
             </span>
             <span className="tb-puntos-eje" aria-hidden="true">
               {marcas.map((m) => (

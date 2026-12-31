@@ -74,3 +74,19 @@ test_that("la respuesta y la frase del centro de la dona llegan a la espec de la
   expect_identical(.pie_espec_centro(espec, NULL, NULL), espec)
   expect_identical(.pie_espec_centro(espec, "Otra", "")$rotulos, c("Sí", "No"))
 })
+
+# Gonzalo, 2026-12-24 (galería, G7): el interruptor "Casos en la leyenda" de la torta y la dona, apagado de fábrica.
+test_that("el interruptor de los casos en la leyenda llega de la torta y la dona al graficador", {
+  for (p in list(p_pie, p_donut)) {
+    el <- do.call(p, .clean_rebuild_args(list(var = "p1", casos_leyenda = TRUE), p))
+    expect_true(isTRUE(el$overrides$casos_leyenda))
+    expect_null(do.call(p, list(var = "p1"))$overrides$casos_leyenda)
+  }
+  d <- data.frame(c = c("A", "B", "C"), p = c(.5, .3, .2), n = c(50, 30, 20))
+  expect_false(attr(graficar_pie(d, "c", "p", var_n = "n"), "pulso_espec")$casos_leyenda)
+  expect_true(attr(graficar_pie(d, "c", "p", var_n = "n", casos_leyenda = TRUE), "pulso_espec")$casos_leyenda)
+  for (tipo in c("p_pie", "p_donut")) {
+    arg <- Filter(function(a) identical(a$name, "casos_leyenda"), .GRAFICADORES_META[[tipo]]$args)[[1]]
+    expect_identical(arg$tipo_input, "bool"); expect_false(arg$default)
+  }
+})

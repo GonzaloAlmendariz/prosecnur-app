@@ -337,7 +337,7 @@ test_that("fase 2: los KPIs de la ficha de Analítica son las piezas de la funci
   # Antes de la fase 2, Analítica publicaba "Muestra calculada = 0" en acnur_acg
   # (suma de `n_objetivo` vacíos de Cálculo) y rotulaba "Margen estimado" la
   # precisión de Hojas de ruta.
-  pct <- function(v) as.numeric(sub("%", "", v, fixed = TRUE)) / 100
+  pct <- function(v) as.numeric(gsub("[^0-9.]", "", v)) / 100
   for (slug in c("acnur_acg", "acrconta")) {
     sid <- .ftp_abrir(slug)
     kpis <- .analitica_ficha_info(sid, .analitica_get_config(sid))$kpis

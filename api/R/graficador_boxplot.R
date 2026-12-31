@@ -222,7 +222,7 @@ graficar_boxplot <- function(
     if (!is.numeric(cortes_y)) stop("`cortes_y` debe ser numeric o NULL.", call. = FALSE)
     cortes_y <- as.numeric(cortes_y)
     cortes_y <- cortes_y[is.finite(cortes_y)]
-    if (!length(cortes_y)) stop("`cortes_y` no contiene valores numericos validos.", call. = FALSE)
+    if (!length(cortes_y)) stop("`cortes_y` no contiene valores numéricos válidos.", call. = FALSE)
     cortes_y <- unique(cortes_y)
   }
   if (!is.null(cortes_chip)) {
@@ -278,7 +278,7 @@ graficar_boxplot <- function(
       .data$peso > 0
     )
 
-  if (!nrow(df)) stop("No hay datos numericos validos para boxplot.", call. = FALSE)
+  if (!nrow(df)) stop("No hay datos numéricos válidos para boxplot.", call. = FALSE)
 
   if (cat_is_factor && length(cat_levels_in)) {
     lvls <- cat_levels_in[cat_levels_in %in% df$categoria]

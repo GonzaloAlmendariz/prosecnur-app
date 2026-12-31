@@ -38,8 +38,13 @@ source("setup-load-all.R")
   "p_tabla_indicadores",
   # F3.4: los cuadrantes de indicadores arman sus puntos con indicadores_resumen() y dibujan con graficar_matriz_cuadrantes().
   "p_cuadrantes_indicadores",
+  # Gráficos por público y por opción: una especificación propia y su dibujo en lamina_nuevos_piezas.R.
+  "p_opciones_publico", "p_opciones_tipo", "p_tipos_respuesta", "p_opcion_frecuencia", "p_puestos", "p_diferencias_total",
+  "p_opciones_juntas", "p_casos_publico",
   # Línea por nivel (ef925428a): lámina nativa propia (lamina_lineas_nivel.R) y figura Word; no pasa por un graficar_*.
-  "p_lineas_nivel"
+  "p_lineas_nivel",
+  # Columnas por público (2026-12-29): toma la espec de la barra apilada y la dibuja en columnas (lamina_columnas_publicos.R).
+  "p_sintesis_columnas"
 )
 
 # Args catalogados que no son formals de NINGUNA de las dos capas porque los
@@ -54,7 +59,13 @@ source("setup-load-all.R")
   "top2box", "top2box_labels",
   # p_heatmap_cruce y p_radar: paleta y color del mapa de calor, leídos de `overrides` por `.calor_aplicar_mandos`
   # (lamina_calor_paleta.R; test-calor-paleta.R).
-  "paleta_calor", "color_calor"
+  "paleta_calor", "color_calor",
+  # p_barras_multiapiladas y p_heatmap_cruce: color del Top Two Box, leído de `overrides` por `.color_top_two_box`
+  # (lamina_color_box.R; test-lamina-color-box.R lo comprueba en la lámina exportada).
+  "color_barra_extra",
+  # p_barras_agrupadas y p_barras_categoricas: respuestas de otra página de la pregunta, leídas de `overrides` por
+  # `.plan_sin_otra_lamina` (graficos_opciones_otra_lamina.R; test-graficos-opciones-otra-lamina.R lo comprueba en el PPT exportado).
+  "opciones_otra_lamina"
 )
 
 # Nunca van a la UI por diseno: los rellena el plan o son mecanica del export.
@@ -78,14 +89,14 @@ source("setup-load-all.R")
            nombres(.presets_metadata_payload()$presets)))
 }
 
-test_that("los 39 graficadores del registro resuelven, ninguno se salta", {
+test_that("los 48 graficadores del registro resuelven, ninguno se salta", {
   # 24 + p_cifra y p_mapa_resultado_distrital (F6) y p_mapa_distribucion (CCSS 2026), con renderer graficar_* propio, y
   # p_lineas_nivel (CCSS 2026), sin él. + las tres láminas de resumen del ADR 0135 (p_panorama, p_fortalezas,
   # p_cobertura), cada una con su renderer nativo (graficador_panorama.R, graficador_fortalezas.R,
   # graficador_cobertura.R): por eso NO entran en .deriva_sin_renderer. ADR 0137: + p_heatmap_cruce; salen
   # la tabla de letras entre públicos y los cinco de dimensiones (37 - 6 = 31). F3.4: + p_barras_indicadores (32), p_tabla_indicadores (33) y p_cuadrantes_indicadores (34). + p_ranking (35), con graficar_ranking.
   gs <- .graficos_registry_payload()$graficadores
-  expect_length(gs, 39L)   # + las cuatro de Síntesis (D3), cada una con su graficar_sintesis_*
+  expect_length(gs, 49L)   # + las seis de Síntesis (D3 y ADR 0171), cada una con su graficar_sintesis_*
   for (nm in c("p_panorama", "p_fortalezas", "p_cobertura")) {
     expect_true(nm %in% vapply(gs, function(g) g$name, character(1)), info = nm)
     expect_true(is.function(.deriva_renderer(nm)), info = sprintf("%s debería tener su graficar_* nativo", nm))

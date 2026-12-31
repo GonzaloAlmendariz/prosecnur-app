@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiHojasRutaGeometria } from "../../../../api/hojasRuta";
+import { esperarMapa } from "../preparacionDeMapas";
 import { piezasDeGeometria, type PiezasDistrito } from "../lienzo/piezas";
 
 // Una promesa por distrito para toda la sesión de la app: la primera lectura cuesta segundos en el backend.
@@ -8,7 +9,7 @@ const cache = new Map<string, Promise<PiezasDistrito | null>>();
 function pedir(ubigeo: string): Promise<PiezasDistrito | null> {
   let p = cache.get(ubigeo);
   if (!p) {
-    p = apiHojasRutaGeometria(ubigeo).then((g) => (g.ok ? piezasDeGeometria(g) : null));
+    p = esperarMapa(ubigeo, true).then(() => apiHojasRutaGeometria(ubigeo)).then((g) => (g.ok ? piezasDeGeometria(g) : null));
     p.catch(() => cache.delete(ubigeo));
     cache.set(ubigeo, p);
   }

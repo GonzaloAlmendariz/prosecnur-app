@@ -1060,7 +1060,7 @@ formulario_word_render <- function(model, output_file) {
   }
   plan <- model$column_plan
   if (!n) return(list())
-  if (!is.list(plan) || !length(plan)) return(fallback("model$column_plan ausente o vacio"))
+  if (!is.list(plan) || !length(plan)) return(fallback("model$column_plan ausente o vacío"))
   cursor <- 1L
   out <- vector("list", length(plan))
   for (i in seq_along(plan)) {

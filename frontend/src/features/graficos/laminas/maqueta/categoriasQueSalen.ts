@@ -1,7 +1,8 @@
 // Las categorías que el motor dibuja de una pregunta (CCSS-UI-3): la maqueta listaba todas las opciones del instrumento,
 // y el PowerPoint no saca las que no tienen casos, las que el gráfico excluye ni, con tope, las que caen en «Otros».
 // - Sin casos: el conteo de la base es 0 (`GET /api/graficos/categorias`); sin conteos no se descarta nada.
-// - `excluir_opciones`: por código o por rótulo, como lo escribe el analista («88, 99»).
+// - `excluir_opciones`: por código o por rótulo, como lo escribe el analista ("88, 99"). `opciones_otra_lamina`, igual: se dibujan en otra lámina de la
+//   misma pregunta y siguen en el total.
 // - Tope: `top_k` en tortas y donas (`graficador_pie_dicotomico.R`, las k de mayor porcentaje y el resto en
 //   `etiqueta_otros`), `max_categorias` en barras agrupadas (resto en «Otros» salvo `agrupar_resto_en_otros: false`).
 // Puro: lo consume `fichaDeRanura`.
@@ -51,7 +52,7 @@ export function categoriasQueSalen(
   args: Readonly<Record<string, unknown>>,
 ): CategoriasQueSalen {
   const v = lector(args);
-  const excluidas = new Set(lista(v("excluir_opciones")).map(clave));
+  const excluidas = new Set([...lista(v("excluir_opciones")), ...lista(v("opciones_otra_lamina"))].map(clave));
   const nDe = (o: OpcionMaqueta): number | null => {
     if (!conteos?.length) return null;
     const c = conteos.find((x) => (o.codigo && x.codigo === o.codigo) || clave(x.etiqueta) === clave(o.rotulo));

@@ -96,9 +96,9 @@ describe("marcasDeBaseActiva", () => {
   it("las marcas son de la base activa, no de la hermana", () => {
     const desact = fasesMotor({ validacion: fase("desactualizada", { causa: "Cambió." }) });
     const e = estudio([base("A", fasesMotor()), base("B", desact)], "A");
-    expect(marcasDeBaseActiva(e)?.porSeccion.validacion).toEqual({ hecha: true, desactualizada: false, causa: null });
+    expect(marcasDeBaseActiva(e)?.porSeccion.validacion).toEqual({ hecha: true, desactualizada: false, causa: null, motivo: "cerrada" });
     const enB = marcasDeBaseActiva({ ...e, active_base: "B" });
-    expect(enB?.porSeccion.validacion).toEqual({ hecha: false, desactualizada: true, causa: "Cambió." });
+    expect(enB?.porSeccion.validacion).toEqual({ hecha: false, desactualizada: true, causa: "Cambió.", motivo: "x" });
   });
 
   it("sin estado del motor no hay marcas", () => {

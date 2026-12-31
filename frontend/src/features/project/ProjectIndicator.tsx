@@ -3,8 +3,7 @@
 // =============================================================================
 // Estados:
 //   - Sin proyecto: "Seleccionar proyecto"
-//   - Con proyecto, guardado: "📁 NombreProyecto · ✓ guardado hace 2 min"
-//   - Con proyecto, dirty: "📁 NombreProyecto · ● cambios sin guardar"
+//   - Con proyecto: su nombre y el estado del guardado (EstadoDelArchivo.tsx)
 //
 // Click abre una hoja neutral de proyecto: guardar, guardar como, copiar ruta
 // o volver al selector inicial.
@@ -15,15 +14,13 @@
 import { useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
   Circle,
   Folder,
   Home,
 } from "lucide-react";
 import { Tooltip } from "../../components/Tooltip";
 import { archivosFaltantes, motivoGuardadoBloqueado, nombreVisibleDelProyecto, textoArchivosFaltantes } from "../../api/client";
-import { projectRelTime } from "./ProjectLifecycleDialog";
-import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
+import { EstadoDelArchivo, ReintentarGuardado } from "./EstadoDelArchivo";
 import type { UseProjectReturn } from "./useProject";
 import { ProyectosAbiertosMenu } from "./ProyectosAbiertosMenu";
 import { apiDeProyectos } from "../../app/lobby/useProyectosAbiertos";
@@ -45,7 +42,6 @@ export default function ProjectIndicator({ project, onOpenProjectViewer, onReque
   // Si al proyecto ya le faltan archivos, el aviso de "guardado sin" diría lo mismo dos veces.
   const refsPerdidas = avisoFaltantes ? [] : (project.refsPerdidas ?? []);
   const projectPath = status.path ?? "";
-  const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
 
   if (proyectosApi && status.has_project) {
     return <ProyectosAbiertosMenu api={proyectosApi} project={project} onOpenProjectViewer={onOpenProjectViewer} />;
@@ -116,22 +112,9 @@ export default function ProjectIndicator({ project, onOpenProjectViewer, onReque
             <span>{refsPerdidas.length === 1 ? "falta 1 recurso" : `faltan ${refsPerdidas.length} recursos`}</span>
           </span>
         )}
-        {/* R12-11: el motivo (dirty_reasons del backend) va en el tooltip nativo y en el nombre accesible. */}
-        <span className={`pulso-project-chip-status ${status.dirty ? "is-dirty" : "is-saved"}`}
-          title={textoSinGuardar} aria-label={textoSinGuardar}>
-          {status.dirty ? (
-            <>
-              <Circle size={7} fill="currentColor" />
-              <span>sin guardar</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle2 size={10} />
-              <span>{projectRelTime(status.last_saved_at)}</span>
-            </>
-          )}
-        </span>
+        <EstadoDelArchivo project={project} clase="pulso-project-chip-status" />
       </button>
+      <ReintentarGuardado />
       {/* Botón de solo ícono: la ayuda va en el globo del kit, no en el `title` nativo. */}
       <Tooltip texto="Cambiar de proyecto">
         <button

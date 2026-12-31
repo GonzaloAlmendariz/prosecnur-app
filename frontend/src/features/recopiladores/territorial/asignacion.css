@@ -1,4 +1,4 @@
-/* Material › Entrega: asignación de encuestadores de la lista de Monitoreo (decisión I3). */
+/* Material › Traspaso a Monitoreo: asignación de encuestadores de la lista de Monitoreo (decisión I3). */
 .rec-asig {
   display: flex;
   flex-direction: column;
@@ -36,9 +36,10 @@
   font-weight: 600;
 }
 
-/* El selector vive en la cabecera de la columna del calendario (planCampo.css la pinta en fila). */
-.hr-plan-cabeza span:has(> .rec-asig-selector) { flex-wrap: wrap; }
-.rec-asig-selector { flex: 1 1 100%; min-width: 0; }
+/* Pasar a otro encuestador: las dos personas y lo que cambia de manos. */
+.rec-asig-pase { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
+.rec-asig-pase-personas { display: flex; flex-wrap: wrap; gap: var(--pulso-space-3); }
+.rec-asig-pase .rec-terr-nota { margin: 0; }
 
 /* El Excel de campo (C1/C3): descargar, subir y lo que se leyó antes de aplicar. */
 .rec-asig-excel { display: flex; flex-direction: column; gap: var(--pulso-space-2); }

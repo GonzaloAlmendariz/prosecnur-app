@@ -64,7 +64,7 @@ export function completitud(caso: MonitoreoInternalQueryCase | null): string {
 
 function decisionDe(caso: MonitoreoInternalQueryCase | null): FilaDeCola["decision"] {
   const manual = caso?.assisted_review?.manual_decision;
-  if (!manual) return null;
+  if (!manual?.action) return null;
   return manual.action === "include_with_caveat" ? "asignada" : "descartada";
 }
 
@@ -254,15 +254,20 @@ export function modeloDeDecision(
 
 export type PayloadDeDecision = {
   response_id: string;
-  action: "keep_excluded" | "include_with_caveat";
+  action: "keep_excluded" | "include_with_caveat" | "undo";
   candidate_id?: string;
   note?: string;
 };
 
+/** Retira la decisión guardada de un caso. */
+export function payloadParaDeshacer(fila: FilaDeCola): PayloadDeDecision | null {
+  return fila.decision && fila.responseId ? { response_id: fila.responseId, action: "undo" } : null;
+}
+
 /** El mismo payload que guardaba la vista anterior. */
 export function payloadDeDecision(
   caso: MonitoreoInternalQueryCase,
-  accion: PayloadDeDecision["action"],
+  accion: Exclude<PayloadDeDecision["action"], "undo">,
   modelo: ModeloDeDecision,
   nota: string,
 ): PayloadDeDecision | null {

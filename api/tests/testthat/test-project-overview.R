@@ -363,3 +363,48 @@ test_that("la tarjeta de Cálculo cuenta un público por componente aunque compa
   expect_identical(.overview_calc_facts(s)$actors_count, 3L)
   expect_true(.overview_calc_facts(s)$censal)
 })
+
+test_that("abrir Hojas de ruta no la da por hecha", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  estado_de <- function() {
+    nodo <- Filter(function(m) identical(m$id, "hojas-ruta"), .project_overview_payload(sid)$modules)
+    nodo[[1]]$state
+  }
+  # La configuración inicial que guarda el módulo al abrirse.
+  session_set(sid, "hojas_ruta_config", list(territorios = list(), n_objetivo = 120L))
+  session_set(sid, "hojas_ruta_workspace_outputs", list(quota = list(total_asignado = 0L)))
+  expect_equal(estado_de(), "pending")
+  session_set(sid, "hojas_ruta_config", list(territorios = list("150101"), n_objetivo = 120L))
+  expect_equal(estado_de(), "active")
+  session_set(sid, "hojas_ruta_workspace_outputs", list(sample = list(n_blocks = 25L)))
+  expect_equal(estado_de(), "ready")
+})
+
+test_that("cada estudio lleva su identificador y una copia recibe otro", {
+  skip_if_not_installed("zip")
+  dir <- withr::local_tempdir()
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  id <- function() .project_overview_payload(sid)$project$study_id
+  expect_equal(id(), "")
+  a <- file.path(dir, "a.pulso")
+  build_pulso(sid, a, allow_empty_overwrite = TRUE)
+  primero <- id()
+  expect_true(nzchar(primero))
+  build_pulso(sid, a, allow_empty_overwrite = TRUE)
+  expect_equal(id(), primero)
+  # Viaja en el archivo: el mismo .pulso con otro nombre sigue siendo el mismo estudio.
+  movido <- file.path(dir, "movido.pulso")
+  file.copy(a, movido)
+  abierto <- load_pulso(movido)
+  on.exit(session_delete(abierto$session_id), add = TRUE)
+  expect_equal(.project_overview_payload(abierto$session_id)$project$study_id, primero)
+  build_pulso(sid, file.path(dir, "b.pulso"), allow_empty_overwrite = TRUE)
+  expect_false(identical(id(), primero))
+  # Guardado antes de existir el identificador: el de su ruta, estable al guardar.
+  session_set(sid, "project_id", NULL)
+  de_ruta <- id()
+  build_pulso(sid, file.path(dir, "b.pulso"), allow_empty_overwrite = TRUE)
+  expect_equal(id(), de_ruta)
+})

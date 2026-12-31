@@ -63,7 +63,8 @@ preparar_categorica <- function(rotulos, valores, cifras, n = NULL, residuales_a
        resaltar = intersect(trimws(as.character(unlist(resaltar_opciones %||% character(0)))), rotulos[idx]),
        # Opción del gráfico (apagada por defecto, Gonzalo 2026-10-23): pintar de gris las residuales («Prefiero no responder»,
        # «No sabe», «Otros»…). Sin ella llevan el color de su serie; el LUGAR (al final) no depende de esto.
-       residuales_gris = isTRUE(residuales_gris))
+       residuales_gris = isTRUE(residuales_gris),
+       ceros = rotulos[!keep])   # las que no se dibujan por rotular 0 %: la lista de dos públicos sí las nombra (lamina_lista_publicos.R)
 }
 
 #' Lo que el detalle de cifras lee de una categórica y la lámina no (graficos_cifras_detalle.R)

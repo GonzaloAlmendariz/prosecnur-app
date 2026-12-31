@@ -32,7 +32,7 @@ describe("modoDeActualizacion", () => {
   });
   it("ninguno para una base integrada, fuera del estudio o un .sav publicado", () => {
     expect(modoDeActualizacion({ ...fila, recibeNuevaVersion: true, integrada: true })).toBeNull();
-    expect(modoDeActualizacion({ ...fila, recibeNuevaVersion: true, enEstudio: false })).toBeNull();
+    expect(modoDeActualizacion({ ...fila, recibeNuevaVersion: true, enEstudio: false })).toBe("archivo");
     expect(modoDeActualizacion({ ...fila, sourceKind: "formulario_publicado_sav" })).toBeNull();
   });
 });

@@ -238,6 +238,20 @@ export function lineaDelEfecto(efecto: EfectoEnElEstudio | null): string {
   return `${partes.join("; ")}. Ninguna cifra se oculta.`;
 }
 
+/**
+ * Lo que costaría combinar dos filtros: "Con dos serían 98 combinaciones en lugar de 15: 41 tendrían menos de 30
+ * casos", y el peso de los datos con uno y con dos. `null` si ya combina dos o hay menos de dos filtros.
+ */
+export function lineaDeDosFiltros(resumen: Pick<ResumenDelPaquete, "con_dos_filtros" | "estados" | "efecto" | "tope" | "peso_estimado_bytes">): string | null {
+  const d = resumen.con_dos_filtros;
+  if (!d) return null;
+  const serian = `El lector usa un filtro a la vez. Con dos serían ${formatoConteo(d.combinaciones)} combinaciones en lugar de ${formatoConteo(combinacionesDeFiltros(resumen))}`;
+  if (d.pasa_tope || d.peso_estimado_bytes === null) return `${serian}, más que el máximo de ${formatoConteo(maximoDeCombinaciones(resumen))}.`;
+  const chicas = d.con_base_pequena ?? 0;
+  const casos = chicas ? `${formatoConteo(chicas)} ${chicas === 1 ? "tendría" : "tendrían"}` : "ninguna tendría";
+  return `${serian}: ${casos} menos de ${d.umbral} casos. Los datos pesarían ${textoDelPeso(d.peso_estimado_bytes)} en lugar de ${textoDelPeso(resumen.peso_estimado_bytes)}.`;
+}
+
 // --- Fallos en llano -------------------------------------------------------------------
 
 /** Sin página de lectura instalada: el archivo HTML único no se puede elegir (contrato del HTML único, 3.4). */

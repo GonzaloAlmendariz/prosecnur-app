@@ -8,7 +8,6 @@ import {
   cuotasDeLaVista,
   enumerar,
   filasDelReparto,
-  hayCasosAsignados,
   marcarOperador,
   otraSemilla,
   quitarOperador,
@@ -66,7 +65,6 @@ describe("Asignación a operadores, modelo", () => {
       },
     );
     expect(avisoSinOperadores(sinMarcar.reparto)).toBe("Lima y Norte: sin operadores marcados; sus casos quedan sin asignar.");
-    expect(hayCasosAsignados(sinMarcar.reparto)).toBe(false);
     expect(cuotasDeLaVista(sinMarcar).map((q) => q.operadores)).toEqual([[], []]);
   });
 

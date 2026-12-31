@@ -12,6 +12,7 @@ import {
   type MailSavedSection, type MailSavedSectionImage, type MailSectionsImportResult,
 } from "../../../api/materialMailMisSecciones";
 import { useCorreosStore } from "./store";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 type Estado = "sin-cargar" | "cargando" | "lista" | "error";
 
@@ -46,7 +47,7 @@ export function fotosParaGuardar(block: MailBlock, template: Pick<MailTemplate, 
   return out;
 }
 
-const mensaje = (e: unknown) => (e instanceof Error ? e.message : "No se pudo completar.");
+const mensaje = (e: unknown) => (mensajeDeError(e, "No se pudo completar."));
 
 export const useMisSecciones = create<MisSecciones>((set, get) => ({
   secciones: [],

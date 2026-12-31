@@ -141,7 +141,12 @@ function ordenDeIdiomas(a: string, b: string): number {
   return rangoDeIdioma(a) - rangoDeIdioma(b) || a.localeCompare(b);
 }
 
+/**
+ * Sin columna `base`, lee la del idioma preferido. Si `base` existe es el idioma principal (api/idiomasXlsform.ts) y
+ * manda aunque esté vacía: mostrar ahí una traducción haría creer que el texto ya está escrito.
+ */
 function applyMultilingualFallback(record: Record<string, string>, base: string) {
+  if (base in record) return;
   const candidates = Object.keys(record)
     .filter((key) => key.toLowerCase().startsWith(`${base.toLowerCase()}::`))
     .sort(ordenDeIdiomas);

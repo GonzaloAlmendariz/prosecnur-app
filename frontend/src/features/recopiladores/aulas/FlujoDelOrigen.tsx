@@ -1,5 +1,5 @@
 // Origen › Origen de la lista: el flujo de tres nodos del prototipo v42 (`aulas.origen.fuente`). De dónde sale la
-// lista (la selección con su huella), qué guardó esta campaña y qué recibió Monitoreo. Todo sale del `GET /origen`
+// lista (la selección con su fecha), qué guardó esta campaña y qué recibió Monitoreo. Todo sale del `GET /origen`
 // y del estado de la campaña. Cuántas unidades entran, salen o cambian lo dice una sola vez el filtro de la lista
 // de diferencias, abajo.
 //
@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import type { CollectionOrigen, CollectionStatePayload } from "../../../api/recopiladores";
 import { Panel } from "../../../components/Panel";
 import { AlertTriangle, CheckCircle2, Database } from "../../../vendor/lucide-react";
-import { fechaDelSorteo, huellaCorta, nombreDelModulo, vigenciaDelOrigen } from "../origen";
+import { fechaDelSorteo, nombreDelModulo, vigenciaDelOrigen } from "../origen";
 import "./piezasDeAulas.css";
 import { unidadesConAcceso } from "./coberturaDeAccesos";
 
@@ -59,11 +59,6 @@ function Arco({ texto, tono }: { texto: string; tono?: Tono }) {
   );
 }
 
-const Huella = ({ valor }: { valor: string | null | undefined }) => {
-  const corta = huellaCorta(valor);
-  return corta ? <span className="rec-aul-etiqueta" title={valor ?? undefined}>{corta}</span> : <>Sin huella</>;
-};
-
 export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; payload: CollectionStatePayload | null }) {
   const vigencia = vigenciaDelOrigen(origen);
   const deployment = payload?.state.deployment ?? null;
@@ -91,11 +86,11 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
     <Panel
       className="rec-aul-origen-flujo"
       data-qa-geometry-member
-      title={<><Database size={16} aria-hidden /> Cadena de entrega</>}
+      title={<><Database size={16} aria-hidden /> Recorrido de la lista</>}
     >
       <ol
         className="rec-aul-flujo"
-        aria-label="De dónde sale la lista y a quién se entrega"
+        aria-label="Origen y destino de la lista"
         data-qa-geometry-group="material-campo/aulas/origen/fuente/flujo"
         data-qa-geometry-contract="equal"
       >
@@ -105,12 +100,11 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
           titulo={fechaFuente ? `Selección del ${fechaFuente}` : origen.fuente.disponible ? "Selección vigente" : "Sin selección"}
           lineas={[
             { rotulo: "Unidades", valor: origen.fuente.unidades === null ? "Sin dato" : miles(origen.fuente.unidades) },
-            { rotulo: "Huella", valor: <Huella valor={origen.fingerprint_actual} /> },
           ]}
           pie={pieFuente}
           tono={pieFuente || cambio ? "aviso" : undefined}
         />
-        <Arco texto="siembra" tono={cambio ? "aviso" : undefined} />
+        <Arco texto="lista de aulas" tono={cambio ? "aviso" : undefined} />
         <Nodo
           modulo="material-campo"
           nombre="Material de campo"
@@ -118,7 +112,6 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
           lineas={[
             { rotulo: "Lista", valor: origen.plan.existe ? `${miles(origen.plan.unidades)} ${origen.plan.unidades === 1 ? "unidad" : "unidades"}` : "Sin plan" },
             { rotulo: "Selección del plan", valor: fechaPlan || "Sin fecha" },
-            { rotulo: "Huella guardada", valor: <Huella valor={origen.fingerprint_plan ?? origen.plan.huella_registrada} /> },
             {
               rotulo: "Accesos",
               // Con la comprobación de la fila de Vinculación (M43), no con la cobertura guardada.
@@ -136,7 +129,6 @@ export function FlujoDelOrigen({ origen, payload }: { origen: CollectionOrigen; 
           titulo="Insumos › Fuentes"
           lineas={[
             { rotulo: "Recibo", valor: recibo ? fechaDelSorteo(recibo.handed_off_at) || recibo.handed_off_at : "Sin recibo" },
-            { rotulo: "Plan", valor: recibo ? <Huella valor={recibo.plan_fingerprint} /> : "Sin entregar" },
             { rotulo: "Estado", valor: estadoRecibo },
           ]}
         />

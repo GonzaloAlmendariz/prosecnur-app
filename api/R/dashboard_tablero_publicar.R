@@ -41,6 +41,15 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
 
 # --- Resumen previo (síncrono, sin armar nada) ------------------------------------
 
+#' Casos sin ponderar, con peso > 0, de cada estado con filtro
+#' @keywords internal
+.tablero_publicar_casos_por_estado <- function(fuente, estados) {
+  con_filtro <- Filter(length, estados)
+  vars <- unique(unlist(lapply(con_filtro, function(e) vapply(e, `[[`, "", "variable"))))
+  data <- fuente$data[, intersect(c(vars, "peso"), names(fuente$data)), drop = FALSE]
+  vapply(con_filtro, function(e) .frecuencias_base_con_peso(.tablero_filtrar(data, e)), integer(1))
+}
+
 #' Efecto del modo de las cifras en el estudio, solo con conteos
 #'
 #' Para cada estado con filtro del paquete (cada categoría de un filtro y, si se
@@ -59,10 +68,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
 .tablero_publicar_efecto <- function(fuente, documento, estados) {
   minimo <- .tablero_minimo_normalizar(documento$minimo_casos)
   estricta <- .tablero_modo(fuente, minimo)$estricta
-  con_filtro <- Filter(length, estados)
-  vars <- unique(unlist(lapply(con_filtro, function(e) vapply(e, `[[`, "", "variable"))))
-  data <- fuente$data[, intersect(c(vars, "peso"), names(fuente$data)), drop = FALSE]
-  n <- vapply(con_filtro, function(e) .frecuencias_base_con_peso(.tablero_filtrar(data, e)), integer(1))
+  n <- .tablero_publicar_casos_por_estado(fuente, estados)
   ins <- as.integer(minimo$insuficiente)
   sup <- as.integer(minimo$suprimir)
   list(modo = if (estricta) "estricta" else "aviso", grupos = length(n), umbral = ins,
@@ -138,7 +144,8 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   # Más los de `datos/_comparar/`, el "Comparar por" del lector en cada página
   # (dashboard_tablero_paquete_comparar_pagina.R), con el mismo plan que usa el armado.
   comparar_pagina <- .tablero_paquete_comparar_pagina_plan(ctx, documento)
-  archivos <- length(.tablero_paquete_plan_rutas(plan)) +
+  archivos_del_plan <- length(.tablero_paquete_plan_rutas(plan))
+  archivos <- archivos_del_plan +
     length(.tablero_paquete_escenas_rutas(documento, categorias, activa, comparar)) +
     length(comparar_pagina)
   out$archivos_de_datos <- as.integer(archivos)
@@ -150,6 +157,8 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   out$segundos_estimados <- round(TABLERO_PUBLICAR_SEG_BASE + archivos * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1)
   # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
   out$efecto <- .tablero_publicar_efecto(fuente, .tablero_ctx_documento(ctx, fuente$base), plan$estados)
+  # Con un filtro a la vez y dos o más declarados: cuánto pesaría combinar dos (dashboard_tablero_publicar_dos_filtros.R).
+  out$con_dos_filtros <- .tablero_publicar_con_dos_filtros(fuente, documento, categorias, activa, archivos_del_plan, out)
   out$omitidos <- plan$omitidos
   out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out, comparar, comparar_pagina)
   out

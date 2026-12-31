@@ -118,8 +118,9 @@
 #' @keywords internal
 .regla_preguntas_ind_panorama <- function(el, sources, tipo) {
   codigos <- .radar_mb_codigos(el$corte)
+  bases <- names(sources$data_sources %||% list())
   refs <- character(0); motivos <- list()
-  for (r in as.character(el$vars)) {
+  for (r in .refs_con_su_base(el$vars, sources)) {
     part <- .graficos_ref_parts(r)
     if (!nzchar(part$source) || is.null(sources$data_sources[[part$source]])) { motivos[[length(motivos) + 1L]] <- "su base no está en el estudio"; next }
     if (identical(part$name, "*")) refs <- c(refs, paste0(part$source, "$", .regla_preguntas_de_base(part$source, codigos, sources)))
@@ -138,7 +139,9 @@
     if (is.null(datos_cache[[ctx$source]])) datos_cache[[ctx$source]] <- .regla_preguntas_datos_base(ctx$source, sources, el$filtros)
     m <- .regla_preguntas_medir(datos_cache[[ctx$source]], ctx$resolved_variable, .regla_preguntas_escala(ctx$inst, ctx$resolved_variable), codigos)
     if (!is.finite(m$valor)) { motivos[[length(motivos) + 1L]] <- "no tienen respuestas con los filtros"; next }
-    etiqueta <- sprintf("%s (%s)", .regla_preguntas_rotulo(ctx$inst, ctx$resolved_variable), .radar_mb_capitalizar(ctx$source))
+    # Con una sola base no hay público que distinguir; con varias, el público con su nombre visible.
+    etiqueta <- .regla_preguntas_rotulo(ctx$inst, ctx$resolved_variable)
+    if (length(bases) > 1L) etiqueta <- sprintf("%s (%s)", etiqueta, .panorama_rotulo_publico(ctx$source, bases))
     filas[[length(filas) + 1L]] <- data.frame(tema = ref, etiqueta = etiqueta, grupo = ctx$source, valor = m$valor,
                                               sin_info = m$sin_info, n = m$n, orden = i, variable = ctx$resolved_variable, ref = ref,
                                               stringsAsFactors = FALSE)

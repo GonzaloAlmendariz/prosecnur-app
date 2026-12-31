@@ -1,7 +1,8 @@
 /* Telefónica › Entrega › Asignación a operadores (AsignacionTelefonica.tsx): Operadores por cuota a todo el
    ancho; debajo, Reparto (con la carga editable en su columna) también a todo el ancho. */
 
-.rec-terr .rec-terr-tarjetas > .rec-tel-asg-bloque { grid-column: 1 / -1; }
+.rec-terr .rec-terr-tarjetas > .rec-tel-asg-bloque,
+.rec-terr .rec-terr-tarjetas > .pulso-alert { grid-column: 1 / -1; }
 .rec-terr .rec-terr-tarjetas > .rec-tel-asg-cuotas-panel { grid-column: 1 / -1; }
 
 .rec-tel-asg-par {
@@ -205,3 +206,10 @@
   .rec-tel-asg-cuota,
   .rec-tel-asg-tabla[aria-busy="true"] { transition: none; }
 }
+.rec-tel-asg-aviso-icono { color: var(--pulso-warn-fg); }
+
+/* ---- Cambio de reparto sin aplicar -------------------------------------------------------------------- */
+
+.rec-tel-cambio-resumen { margin: 0; font-size: var(--pulso-type-body-size); }
+.rec-tel-cambio-cuerpo { display: grid; gap: var(--pulso-space-3); min-width: 0; }
+.rec-tel-cambio .rec-tel-asg-acciones { display: flex; }

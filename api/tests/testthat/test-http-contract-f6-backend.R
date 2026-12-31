@@ -39,11 +39,11 @@ test_that("POST /word acepta opciones_documento en el body y rechaza una portada
   expect_true(is.character(bien$json$job_id) && nzchar(bien$json$job_id))
 })
 
-test_that("GET /estandar entrega los 22 tipos de lámina con ranuras en pulgadas, colores y paletas (K1)", {
+test_that("GET /estandar entrega los 23 tipos de lámina con ranuras en pulgadas, colores y paletas (K1)", {
   srv <- http_contract_server()
   r <- http_get(srv, "/api/graficos/estandar")
   expect_identical(r$status, 200L)
-  expect_length(r$json$tipos_lamina, 22L)
+  expect_length(r$json$tipos_lamina, 23L)
   t1 <- r$json$tipos_lamina[[1]]
   expect_identical(t1$id, "p_slide_1_grafico")
   expect_identical(t1$nombre, "Un gráfico")

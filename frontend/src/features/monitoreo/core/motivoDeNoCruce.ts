@@ -11,6 +11,7 @@
  */
 
 export type MotivoDeNoCruceClave =
+  | "cruzo"
   | "sin-respuesta"
   | "rechazo"
   | "sin-llave"
@@ -151,8 +152,8 @@ export function motivoDeNoCruce(
     if (principal || auxiliar) {
       return {
         clave: "rechazo",
-        etiqueta: "Rechazó la encuesta",
-        queHacer: "Se sabe quién es por su código, pero un rechazo no suma al avance. Se documenta el rechazo y se cierra.",
+        etiqueta: cruce.startsWith("cruzo") ? "Cruzó y rechazó la encuesta" : "Rechazó la encuesta",
+        queHacer: "Se sabe quién es por su código. Un rechazo no suma al avance.",
         prioridad,
       };
     }
@@ -161,6 +162,18 @@ export function motivoDeNoCruce(
       etiqueta: "Rechazó sin identificarse",
       queHacer: "Sin código personal no se puede asignar al universo. Se documenta el rechazo y se cierra.",
       prioridad,
+    };
+  }
+
+  // Cruzó: no hay vínculo que buscar. Si no suma es por su estado, no por su código.
+  if (cruce.startsWith("cruzo")) {
+    return {
+      clave: "cruzo",
+      etiqueta: cruce === "cruzo_correo" ? "Cruzó por correo" : "Cruzó por código personal",
+      queHacer: estadoDeRespuesta === "partial"
+        ? "Respondió una parte del cuestionario. No suma al avance, salvo que se decida contarla y se anote el motivo."
+        : "La respuesta ya tiene su persona del padrón.",
+      prioridad: "esperable",
     };
   }
 

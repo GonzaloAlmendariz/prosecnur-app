@@ -48,11 +48,12 @@ import { rolDeFila } from "../ocultos/modeloOcultos";
 // Choices: lista de opciones por listName
 // -----------------------------------------------------------------------------
 
-/** Índices de las columnas de etiqueta en orden de preferencia: label, label::es, el resto de idiomas. */
+/** Columnas de etiqueta: `label` si existe (el idioma principal). Si no, label::es y luego el resto de idiomas. */
 function columnasDeEtiqueta(columns: string[]): number[] {
   const idx = (pred: (c: string) => boolean) => columns.map((c, i) => (pred(c.toLowerCase()) ? i : -1)).filter((i) => i >= 0);
+  const principal = idx((c) => c === "label");
+  if (principal.length) return principal;
   return [
-    ...idx((c) => c === "label"),
     ...idx((c) => c.startsWith("label::") && /::(es|spanish|español)/.test(c)),
     ...idx((c) => c.startsWith("label::") && !/::(es|spanish|español)/.test(c)),
   ];
@@ -71,8 +72,7 @@ export function extractChoiceItems(
       rowIndex,
       listName: row[listCol] ?? "",
       name: nameCol >= 0 ? (row[nameCol] ?? "") : "",
-      // `label` primero; si está vacía, el primer idioma con texto (español antes que el resto),
-      // igual que las preguntas. Sin esto, un formulario solo con label::English leía códigos.
+      // Igual que las preguntas. Sin esto, un formulario solo con label::English leía códigos.
       label: labelCols.map((c) => row[c] ?? "").find((v) => v.trim() !== "") ?? "",
     }))
     .filter((row) => row.listName === listName)

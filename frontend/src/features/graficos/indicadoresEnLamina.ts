@@ -48,3 +48,7 @@ export function indicadoresDeRanura(graficador: string | null | undefined, arg: 
 export const GRAFICADORES_SOLO_INDICADORES: readonly string[] = Object.entries(INDICADORES_EN_LAMINA)
   .filter(([, e]) => e.soloIndicadores && e.args.includes("vars"))
   .map(([g]) => g);
+
+/** ¿El gráfico toma sus cifras solo de indicadores? Una pregunta o una columna de la base no le sirve. */
+export const esSoloDeIndicadores = (graficador: string | null | undefined): boolean =>
+  !!graficador && GRAFICADORES_SOLO_INDICADORES.includes(graficador);

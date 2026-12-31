@@ -14,8 +14,8 @@ test_that("el contraste de 40 pares muestra los 14 de mayor diferencia y lo dice
   expect_true("Tema 40" %in% quedan)              # |−50| entra: la diferencia va en valor absoluto
   expect_identical(quedan[1:3], c("Tema 01", "Tema 02", "Tema 03"))   # en el orden declarado
   expect_identical(r$texto, "Por espacio, se muestran las 14 de mayor diferencia de 40; las 26 siguientes no caben en esta lámina.")
-  # Con tres grupos caben 7 (27 sub-filas) y con cuatro, 5; con lo que cabe no se toca nada.
-  expect_identical(.contraste_tope_filas(3L), 7L); expect_identical(.contraste_tope_filas(4L), 5L)
+  # Con más de dos grupos la fila lleva las cifras de todos y es más alta: caben 9; con lo que cabe no se toca nada.
+  expect_identical(.contraste_tope_filas(3L), 9L); expect_identical(.contraste_tope_filas(4L), 9L)
   pocos <- d[as.character(d$eje) %in% temas[1:10], ]
   expect_null(.contraste_tope_espacio(pocos)$texto)
 })

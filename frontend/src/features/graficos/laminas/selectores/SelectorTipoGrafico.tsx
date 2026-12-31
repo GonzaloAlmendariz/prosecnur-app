@@ -18,6 +18,8 @@ import { graficadorDisplayName } from "../../graficadorDisplay";
 import { SLIDE_GRAF_SLOTS, usePlanStore } from "../../store";
 import { useGraficosRegistry } from "../../useGraficosRegistry";
 import { esGraficadorRef } from "./cambioTipoLamina";
+import { esSoloDeIndicadores } from "../../indicadoresEnLamina";
+import { faltaPregunta } from "../faltaLamina";
 import { DetalleTipoGrafico } from "./DetalleTipoGrafico";
 import { DialogoSelector } from "./DialogoSelector";
 import { destinoAlCerrarEnDocumento } from "./focoAlCerrar";
@@ -28,17 +30,19 @@ import { useSelectoresUi } from "./selectoresStore";
 import { TarjetaTipoGrafico } from "./TarjetaTipoGrafico";
 import {
   encajeEnRanura, entradasDeFamilia, entradaTieneVersion, FAMILIAS_GRAFICO, familiaDe, familiaInicial, familiasVisibles,
-  familiaVisible, graficadorDeVersion, nombreEnCatalogo, salidaDe, versionDeEntrada, type EntradaGrafico,
+  familiaVisible, graficadorDeVersion, nombreEnCatalogo, salidaDe, versionDeEntrada, versionEnControl, type EntradaGrafico,
 } from "./tiposGrafico";
 import { graficoDeVersion } from "./versionesGrafico";
 import { argDePregunta, conPregunta, faltaParaPregunta, formaDeFabrica, formasQueAdmiten, NOMBRE_TIPO_PREGUNTA, preguntaQueCambia, tipoDePregunta } from "./preguntaPrimero";
+import { rotuloSugerencia, sugerenciaPara } from "./graficoSugerido";
 import { useInventarioSelector } from "./useInventarioSelector";
 import VariablePicker from "../../VariablePicker";
 import "./preguntaPrimero.css";
 import { useVariables } from "../../useVariables";
 import { useGraficosReportScope } from "../../reportScope";
-import { entradaDeGrafico, nombreConVersion, varianteGrafico } from "../../catalogoGraficos";
+import { entradaDeGrafico, nombreConVersion, nombreDeEntrada, varianteGrafico } from "../../catalogoGraficos";
 import { esTipoRetirado } from "../../retirados";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { CargaDeBloque } from "../../../../components/CargaDeBloque";
 import { useFormatoPulso, useFormatoVigente } from "../../formato/useFormatos";
@@ -98,6 +102,10 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
   const familias = familiasVisibles(porFamilia, !!registry);
   const familia = familiaVisible(ui.familia ?? familiaInicial(actualRetirado ? null : metaActual, slot), familias);
   const lista = porFamilia.get(familia) ?? [];
+  // Solo recomienda: la elección sigue siendo del analista.
+  const sugerencia = useMemo(() => sugerenciaPara(actualRetirado ? null : actual), [actual, actualRetirado]);
+  const sugeridas = (sugerencia?.entradas ?? []).flatMap((id) =>
+    [...porFamilia].flatMap(([f, entradas]) => entradas.filter((e) => entradaTieneVersion(e, id)).map((e) => ({ id, familia: f, entrada: e }))));
 
   // H6: en una lámina de varios gráficos la ranura se nombra por su lugar («espacio «Derecha»»), como en los avisos.
   const rotuloRanura = k && slot
@@ -112,9 +120,18 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     if (!encaje.cabe) return encaje.corto ?? encaje.nota ?? "No va en este espacio";
     return faltaParaPregunta(g.name, tipoPregunta);
   };
+  // Sin pregunta la lámina saldría en blanco: el botón espera a que haya una. Los datos que la ranura ya trae valen.
+  // Los indicadores no están en la lista de preguntas: se agregan en la lámina.
+  const esperaPregunta = (g: GraficadorMetadata): string | null =>
+    !esSoloDeIndicadores(g.name) && faltaPregunta({ graficador: g.name, args: pregunta ? { var: pregunta } : actual?.args ?? {} }, g) ? "Primero se elige la pregunta" : null;
   // La versión que cada tarjeta muestra: la elegida, la actual de la ranura o, con una pregunta, la primera que la admite.
   const versionDe = (e: EntradaGrafico): string => {
     const v = versionDeEntrada(e, ui.candidatoGrafico, entradaActual);
+    // "Barras" con una pregunta de varias respuestas entra con el dibujo de los ajustes que la admite (la lista ordenada).
+    if (v === e.meta.name && bloqueoDeMeta(e.meta)) {
+      const otro = e.graficadores.find((g) => !e.versiones.some((x) => x.graficador === g) && !bloqueoDeMeta(metaDeGraficador(g, e)));
+      if (otro && e.versiones.length) return otro;
+    }
     if (entradaTieneVersion(e, ui.candidatoGrafico) || entradaTieneVersion(e, entradaActual) || !e.versiones.length) return v;
     const admitida = e.versiones.find((x) => !bloqueoDeMeta(metaDeGraficador(x.graficador, e)));
     return admitida?.id ?? v;
@@ -179,7 +196,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
     const meta = metaDe(e, version);
     // Misma versión y misma pregunta: no hay nada que aplicar.
     const nuevaPregunta = preguntaQueCambia(ui.preguntaGrafico, preguntaActual);
-    if (bloqueoDeMeta(meta) || (version === entradaActual && !nuevaPregunta)) return;
+    if (bloqueoDeMeta(meta) || esperaPregunta(meta) || (version === entradaActual && !nuevaPregunta)) return;
     const id = slide.id;
     const previo = actualRetirado ? null : actual;
     const grafico = graficoDeVersion(version, compatibleGraficadorRef(meta, previo), previo);
@@ -233,6 +250,14 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
               portalEn={portalEn}
             />
             {tipoPregunta && <small className="pulso-f6-pregunta-tipo">{NOMBRE_TIPO_PREGUNTA[tipoPregunta]}</small>}
+            {sugerencia && sugeridas.length > 0 && (
+              <div className="pulso-f6-tipos-sugeridos" role="group" aria-labelledby={`${grupo}-sugerencia`}>
+                <small className="pulso-f6-pregunta-tipo" id={`${grupo}-sugerencia`}>{rotuloSugerencia(sugerencia)}</small>
+                {sugeridas.map((s) => (
+                  <PulsoButton key={s.id} variant="secondary" size="sm" onClick={() => ui.elegirGrafico(s.id, s.familia)}>{nombreDeEntrada(s.id)}</PulsoButton>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <fieldset className="pulso-f6-opciones">
@@ -307,9 +332,10 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
                             bloqueo={bloqueoDeMeta(meta)}
                             elegida={e.id === candidato?.id}
                             actual={deLaRanura}
+                            sugerida={sugeridas.some((s) => s.entrada.id === e.id)}
                             versiones={e.versiones}
-                            version={version}
-                            versionActual={deLaRanura ? entradaActual : null}
+                            version={versionEnControl(e, version)}
+                            versionActual={deLaRanura && entradaActual ? versionEnControl(e, entradaActual) : null}
                             onElegirVersion={(v) => elegirTarjeta(v, f.id)}
                             onElegir={() => elegirTarjeta(version, f.id)}
                             onAplicar={() => { if (e.id !== candidato?.id) elegirTarjeta(version, f.id); else aplicar(e, versionCandidata); }}
@@ -331,10 +357,10 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
           meta={metaCandidata}
           nombre={candidato.nombre}
           descripcion={varianteGrafico(versionCandidata)?.descripcion ?? candidato.descripcion}
-          version={candidato.versiones.find((v) => v.id === versionCandidata)?.nombre ?? null}
+          version={candidato.versiones.find((v) => v.id === versionEnControl(candidato, versionCandidata ?? ""))?.nombre ?? null}
           ranura={rotuloRanura && slots.length > 1 ? `el ${rotuloRanura}` : "este espacio"}
           encaje={encajeEnRanura(metaCandidata.name, slot)}
-          bloqueo={encajeEnRanura(metaCandidata.name, slot).cabe ? bloqueoDeMeta(metaCandidata) : null}
+          bloqueo={encajeEnRanura(metaCandidata.name, slot).cabe ? bloqueoDeMeta(metaCandidata) ?? esperaPregunta(metaCandidata) : null}
           esActual={versionCandidata === entradaActual && (!pregunta || pregunta === preguntaActual)}
           onAplicar={() => aplicar(candidato, versionCandidata)}
           formato={formato}

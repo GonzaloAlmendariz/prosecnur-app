@@ -77,22 +77,22 @@
   falla <- function(...) stop_api(400, "E_COBERTURA_CAT_UNIVERSO", paste0(...))
   if (is.null(x) || !length(x)) return(NULL)
   if (!is.list(x) || is.null(names(x)) || any(!nzchar(trimws(names(x))))) {
-    falla("`universo_categorias` es un objeto con una entrada por base: {\"docentes\": {modo, total, categorias}}.")
+    falla("`universo_categorias` es un objeto con una entrada por base: {\"docentes\": {modo, total, categorías}}.")
   }
   out <- list()
   for (b in names(x)) {
     u <- x[[b]]
     if (is.null(u) || !length(u)) next
-    if (!is.list(u)) falla("El universo de \"", b, "\" debe ser un objeto {modo, total, categorias}.")
+    if (!is.list(u)) falla("El universo de \"", b, "\" debe ser un objeto {modo, total, categorías}.")
     modo <- .cobcat_texto(u$modo)
     if (!modo %in% c("conteos", "porcentajes")) falla("El universo de \"", b, "\" va en \"conteos\" o en \"porcentajes\" (`modo`).")
     tot <- .cobcat_numero(u$total)
     if (!tot$ok || (is.finite(tot$v) && tot$v < 0)) falla("El total del universo de \"", b, "\" debe ser un número no negativo.")
     cats <- u$categorias %||% list()
     if (is.data.frame(cats)) cats <- lapply(seq_len(nrow(cats)), function(i) as.list(cats[i, , drop = FALSE]))
-    if (!is.list(cats)) falla("Las categorías del universo de \"", b, "\" son una lista de {codigo, etiqueta, valor}.")
+    if (!is.list(cats)) falla("Las categorías del universo de \"", b, "\" son una lista de {código, etiqueta, valor}.")
     filas <- lapply(cats, function(cd) {
-      if (!is.list(cd)) falla("Cada categoría del universo de \"", b, "\" es un objeto {codigo, etiqueta, valor}.")
+      if (!is.list(cd)) falla("Cada categoría del universo de \"", b, "\" es un objeto {código, etiqueta, valor}.")
       cod <- .cobcat_texto(cd$codigo)
       if (!nzchar(cod)) falla("Una categoría del universo de \"", b, "\" no tiene código.")
       val <- .cobcat_numero(cd$valor)
@@ -302,8 +302,11 @@
 #' @keywords internal
 .cobcat_filtro_texto <- function(filtros, inst = NULL) {
   if (is.null(filtros) || !length(filtros)) return(NULL)
-  partes <- vapply(names(filtros), function(v) {
-    val <- filtros[[v]]
+  reglas <- is.null(names(filtros))   # condiciones de "Filtrar respuestas" que no son "es alguna de"
+  signo <- c(neq = " distinto de ", notin = " distinto de ", gt = " mayor que ", gte = " desde ", lt = " menor que ", lte = " hasta ", contains = " contiene ")
+  partes <- vapply(if (reglas) seq_along(filtros) else names(filtros), function(v) {
+    val <- filtros[[v]]; une <- " = "
+    if (reglas) { une <- signo[val$op]; if (is.na(une)) une <- " = "; v <- val$variable; val <- if (isTRUE(val$literal)) val$value else strsplit(val$value, ",", fixed = TRUE)[[1]] }
     var <- sub("^.*\\$", "", v)
     etq_var <- tryCatch({ s <- inst$survey; l <- s$label[match(var, s$name)]; if (length(l) && !is.na(l) && nzchar(l)) l else var },
                         error = function(e) var)
@@ -311,7 +314,7 @@
     cods <- trimws(as.character(unlist(val)))
     rot <- if (!is.null(inst)) tryCatch(.explorar_map_choices(var, inst), error = function(e) NULL) else NULL
     etq <- vapply(cods, function(k) .cobcat_o(rot[k], k), "")
-    paste0(etq_var, " = ", paste(etq, collapse = ", "))
+    paste0(etq_var, une, paste(etq, collapse = ", "))
   }, "")
   paste0("Filtro: ", paste(partes, collapse = "; "), " (el universo es del total)")
 }

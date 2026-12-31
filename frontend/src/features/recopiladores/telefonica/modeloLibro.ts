@@ -5,6 +5,7 @@
 // Las filas de la vista previa no inventan datos: el correlativo, el Status y el Responsable salen de la
 // configuración; lo que viene de la base del cliente se pinta como relleno, sin valor.
 
+import type { FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import {
   COD_PULSO,
   LIMITES_DEL_LIBRO,
@@ -32,7 +33,7 @@ export const CAUSA_DE_FIJA = "No se quita: la leen Monitoreo, la supervisión o 
 export function notaDeColumna(nombre: string, observacion: string): string | null {
   if (nombre === "Origen") return "muestra o respaldo";
   if (nombre === "Responsable") return "lista de operadores";
-  if (nombre === "Status") return "lista de Status del barrido";
+  if (nombre === "Status") return "lista de estados del barrido";
   if (nombre === TELEFONO_DE_LA_ENCUESTA) return "cuál de los teléfonos, en desplegable";
   if (nombre === "Intentos") return "número";
   if (nombre === "Fecha") return "fecha del último intento";
@@ -151,7 +152,8 @@ export type FilaDeVistaPrevia = {
  * "Contactar después" si el catálogo lo tiene, una efectiva) y los responsables declarados en orden. Con
  * "Responsable y código" se ordenan como en la hoja; por un estrato no hay valores y quedan por código.
  */
-export function filasDeVistaPrevia(config: Pick<ConfigTelefonica, "status" | "responsables" | "opciones">): FilaDeVistaPrevia[] {
+export function filasDeVistaPrevia(config: Pick<ConfigTelefonica, "status" | "responsables" | "opciones">, primeras: readonly FilaDelLibro[] = []): FilaDeVistaPrevia[] {
+  if (primeras.length) return primeras.map((f, i) => ({ cod: Number(f[COD_PULSO]) || i + 1, resaltada: false, valores: f }));
   const contactar = config.status.find((s) => s.codigo === CODIGO_CONTACTAR_DESPUES);
   const efectiva = config.status.find((s) => s.clase === "efectiva");
   const status = ["", contactar?.status ?? "", efectiva?.status ?? "", ""];

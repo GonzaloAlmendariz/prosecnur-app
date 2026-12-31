@@ -138,6 +138,12 @@ test_that("el universo asignable viaja una vez por actor y cada caso lo nombra",
   expect_gt(length(revisables), 0L)
   for (caso in revisables) {
     ar <- caso$assisted_review
+    # La parcial que ya cruzó tiene su persona: no se le ofrece el resto del universo.
+    if (identical(caso$base_result, "Cruzó")) {
+      expect_identical(ar$assignment_pool_key, "")
+      expect_length(.monitoreo_revision_asistida_candidatos_caso(ar, pool), 1L)
+      next
+    }
     expect_identical(ar$assignment_pool_key, "estudiantes de pregrado")
     # Lo propio del caso es sólo lo que trae evidencia o la parcial en curso.
     expect_lte(length(ar$assignment_candidates), 1L)

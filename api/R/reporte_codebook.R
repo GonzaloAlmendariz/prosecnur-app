@@ -360,7 +360,7 @@ reporte_codebook <- function(data,
         reporte = "Libro de codigos",
         hojas = names(wb),
         detalles = list(
-          "Politica de codigos especiales" = if (length(codigos_cond_chr)) {
+          "Política de códigos especiales" = if (length(codigos_cond_chr)) {
             paste(codigos_cond_chr, collapse = ", ")
           } else {
             "No configurada"

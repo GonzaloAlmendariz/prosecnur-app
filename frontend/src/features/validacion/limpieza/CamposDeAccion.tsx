@@ -1,5 +1,6 @@
 /** Campos propios de cada acción de limpieza. Salieron de `tabs/LimpiezaTab.tsx`. */
 import { type Dispatch, type ReactNode, type SetStateAction, useMemo } from "react";
+import { RadioDeTarjeta } from "../../../components/RadioDeTarjeta";
 import { Inbox, Trash2 } from "../../../vendor/lucide-react";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -182,8 +183,7 @@ export function OptionRadioPicker({
           const checked = value === option.code;
           return (
             <label key={option.code} className={`pulso-option-picker-row${checked ? " is-selected" : ""}`}>
-              <input
-                type="radio"
+              <RadioDeTarjeta
                 name={name}
                 checked={checked}
                 onChange={() => onChange(option.code)}

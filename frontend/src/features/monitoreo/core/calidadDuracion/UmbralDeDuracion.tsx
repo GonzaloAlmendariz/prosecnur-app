@@ -74,7 +74,7 @@ export function UmbralDeDuracion({
       </PulsoButton>
       <p className="mon-cdur-umbral-ayuda">
         {valido
-          ? `Los envíos válidos de menos de ${formatoDecimal(valor, 1)} min se revisan en Control › Calidad; los de menos de 2 min, como muy cortos.`
+          ? `Los envíos válidos de menos de ${formatoDecimal(valor, 1)} min se revisan en Control › Calidad. Los de menos de 2 min, como muy cortos.`
           : "Escribe un número de minutos entre 0.5 y 120."}
       </p>
       {estado ? <p className={`mon-cdur-umbral-estado is-${estado.tono}`} role="status">{estado.texto}</p> : null}

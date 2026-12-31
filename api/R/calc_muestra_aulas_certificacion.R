@@ -329,7 +329,7 @@ calc_muestra_aulas_adjuntar_certificacion <- function(selection, estudio = NULL,
         if (identical(tasa_fuente, "tau_disenio")) "del dise\u00f1o (\u03c4)" else "esperada",
         fmt1(tasa * 100), fmt_prometido(esperadas), fmt1(cuota), fmt_pedido(cuota - esperadas)
       ),
-      sin_titulares = "El sorteo vigente no le asignó titulares: no hay con qué certificar.",
+      sin_titulares = "La selección aleatoria vigente no le asignó titulares: no hay con qué certificar.",
       sin_tasa = "El diseño no declara la tasa de asistencia esperada: los elegibles están medidos pero la certificación no se puede afirmar.",
       sin_cuota = "El diseño no le trazó cuota: no hay meta que certificar."
     )

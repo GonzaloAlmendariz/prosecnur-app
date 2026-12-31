@@ -50,3 +50,17 @@ test_that("la base que declaró el analista manda", {
                                             base = "Base: 120 estudiantes")))[[1]]
   expect_identical(paste(.bp_txt(x, "Base lamina"), collapse = ""), "Base: 120 estudiantes")
 })
+
+test_that("una escala de varios públicos lleva su base al pie, sin tomar el primer número por su n ni repetir un público", {
+  expect_identical(.lam_base_publicos("Base: 52 docentes y 172 estudiantes"), c("52 docentes", "172 estudiantes"))
+  expect_false(.lam_base_varios("Base: 172 estudiantes y egresados")); expect_false(.lam_base_varios("Base: 400 estudiantes (18 a 29 años)")); expect_false(.lam_base_varios(NA_character_))
+  expect_identical(.lam_bases_unir(c("Base: 52 docentes y 172 estudiantes", "Base: 172 estudiantes")), "Base: 52 docentes y 172 estudiantes")
+  expect_identical(.lam_bases_unir(c("Base: 115 docentes", "Base: 279 estudiantes")), "Base: 115 docentes y 279 estudiantes")
+  escala <- .nor_espec(2L, publicos = 2L); dona <- preparar_categorica(c("Sí", "No"), c(.59, .41), c("59%", "41%"), NULL)
+  g <- lapply(list(escala, dona), function(e) { p <- ggplot2::ggplot(); attr(p, "pulso_espec") <- e; p })
+  frases <- c(a = "Base: 52 docentes y 172 estudiantes", b = "Base: 172 estudiantes")
+  auto <- function(els) frases[[els[[1]]$id]]; els <- list(list(id = "a"), list(id = "b"))
+  expect_equal(.lam_grilla_bases_por_grafico(els, lapply(g, .lam_espec_de), auto)$n, c(NA, 172))
+  r <- .lam_grilla_base(NULL, els, g, FALSE, auto)
+  expect_identical(r$base, "Base: 52 docentes y 172 estudiantes"); expect_true(r$solo)
+})

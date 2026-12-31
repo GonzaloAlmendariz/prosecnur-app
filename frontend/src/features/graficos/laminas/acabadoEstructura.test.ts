@@ -118,8 +118,8 @@ describe("W2-A: jerarquía de la barra del visor", () => {
 
   it("‹ › son íconos quietos; «Ajustar» es PulsoSelect, no un select nativo", () => {
     for (const nombre of ["Lámina anterior", "Lámina siguiente"]) {
-      const i = barra.indexOf(`aria-label="${nombre}"`);
-      const boton = barra.slice(barra.lastIndexOf("<PulsoButton", i), i);
+      const i = visor.indexOf(`aria-label="${nombre}"`);
+      const boton = visor.slice(visor.lastIndexOf("<PulsoButton", i), i);
       expect(boton).toContain('variant="icon"');
       expect(boton).toContain('tone="quiet"');
     }
@@ -201,7 +201,6 @@ describe("W2-A: acabado común de controles", () => {
 
 /** R9-1: los árboles de graficos/ que se abren desde Láminas (editor amplio de multiapiladas, índice, barra extra, …). */
 const ALCANZADOS = [
-  "../MultiApiladasBuilder.tsx",
   "../BarraExtraControl.tsx",
   "../BarraExtraBloque.tsx",
   ...todo("../multiapiladas"),
@@ -232,11 +231,13 @@ describe("R9-1: sin F1/F2 en lo que Láminas abre fuera de laminas/", () => {
     expect(css).not.toMatch(/opacity:\s*\.\d/);
     expect(css).not.toMatch(/border-radius:\s*(6|7|10|12)px/);
   });
-  it("«Qué compara» y el tipo de bloque son RadioSegmentado; cada pregunta elegida dice su público", () => {
-    expect(sinComentarios(leer("../multiapiladas/QueCompara.tsx"))).toMatch(/<RadioSegmentado\b[\s\S]*ancho/);
-    const builder = sinComentarios(leer("../MultiApiladasBuilder.tsx"));
-    expect(builder).toMatch(/<RadioSegmentado<Intent>/);
-    expect(builder).toMatch(/className="pulso-mapi-fila-publico"/);
+  it("qué es cada barra se elige con RadioSegmentado; cada pregunta elegida dice su público", () => {
+    expect(sinComentarios(leer("../multiapiladas/SelectorTipoBarra.tsx"))).toMatch(/<RadioSegmentado<TipoBarra>[\s\S]*deshabilitada:/);
+    expect(sinComentarios(leer("../preguntas/FilasDePreguntas.tsx"))).toMatch(/conPublico && source \? nombrePublico\(source\)/);
+  });
+  it("las multiapiladas se editan en el panel, con la lámina a la vista: el panel ancho queda para los filtros", () => {
+    expect(sinComentarios(leer("DatosGrafico.tsx"))).toMatch(/<EditorMultiapiladas\b/);
+    expect(sinComentarios(leer("EditorAmplio.tsx"))).not.toMatch(/ultiapiladas/);
   });
 });
 

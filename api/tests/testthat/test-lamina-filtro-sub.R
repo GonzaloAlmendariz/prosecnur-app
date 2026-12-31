@@ -35,7 +35,8 @@
   lam <- lapply(seq_len(length(officer::read_pptx(out))), function(k) xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k))))
   nombres <- unlist(lapply(lam, function(x) xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name")))
   textos <- unlist(lapply(lam, function(x) xml2::xml_text(xml2::xml_find_all(x, "//a:t"))))
-  list(fx = fx, nombres = nombres, textos = textos)
+  de <- function(nombre) unlist(lapply(lam, function(x) xml2::xml_text(xml2::xml_find_all(x, sprintf("//p:sp[p:nvSpPr/p:cNvPr/@name='%s']//p:txBody", nombre)))))
+  list(fx = fx, nombres = nombres, textos = textos, de = de)
 }
 
 test_that("p192: filtro dicotómico arriba y la subpregunta abajo, con la base de quienes respondieron «Sí»", {
@@ -44,7 +45,7 @@ test_that("p192: filtro dicotómico arriba y la subpregunta abajo, con la base d
   expect_true("prosecnur:grafico:filtro_sub" %in% r$nombres)
   expect_false("llave" %in% r$nombres)                         # G15 (Arte 2026-10-28): sin corchete con la subpregunta debajo
   n_si <- sum(r$fx$df$inter == "1")
-  expect_true(any(grepl(sprintf("Sólo los %d que respondieron «Sí»", n_si), r$textos, fixed = TRUE)), info = paste(r$textos, collapse = " | "))
+  expect_true(any(grepl(sprintf("Sólo los %d que respondieron \"Sí\"", n_si), r$textos, fixed = TRUE)), info = paste(r$textos, collapse = " | "))
   expect_true(sprintf("N = %d", n_si) %in% r$textos)          # G16: la base encima de la barra, como Contabilidad
   expect_false("panel:base" %in% r$nombres)                    # y ya no en gris bajo la premisa
   expect_true(any(grepl("Los intercambios fortalecen mis competencias", r$textos, fixed = TRUE)))
@@ -103,6 +104,10 @@ test_that("F1: con un filtro de dos respuestas la torta y la dona salen nativas 
     expect_true("prosecnur:grafico:filtro_sub" %in% r$nombres, info = gf)
     expect_equal(sum(r$nombres == "conector"), 3L, info = gf)
     expect_true(any(r$nombres == if (gf == "torta") "torta:porcion" else "dona:porcion"), info = gf)
+    # El porcentaje va sobre la figura y la leyenda dice cada respuesta con sus casos (Gonzalo, 2026-12-23).
+    rot <- r$de("circular:rotulo")
+    expect_length(rot, 2L); expect_false(any(grepl("%", rot, fixed = TRUE)), info = gf); expect_match(rot[1], "^Sí \\(\\d+\\)$")
+    expect_equal(sum(r$nombres %in% c("circular:cifra", "dona:cifra")), 2L, info = gf)
   }
 })
 
@@ -169,7 +174,7 @@ test_that("F2: una batería dependiente sale nativa con su encabezado de base", 
   expect_false("filtro_sub:respaldo" %in% nombres)                                      # nativa, no imagen
   expect_equal(sum(nombres == "panel:rotulo"), 2L)                                        # una fila por pregunta
   n_si <- sum(fx$df$inter == "1")
-  expect_true(any(grepl(sprintf("Sólo los %d que respondieron «Sí»", n_si), textos, fixed = TRUE)), info = paste(textos, collapse = " | "))
+  expect_true(any(grepl(sprintf("Sólo los %d que respondieron \"Sí\"", n_si), textos, fixed = TRUE)), info = paste(textos, collapse = " | "))
   pregs <- xml2::xml_text(xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='panel:pregunta']]"))
   expect_false("Los intercambios fortalecen mis competencias" %in% pregs)               # no se titula con la primera pregunta
 })
@@ -238,7 +243,7 @@ test_that("F5: el pie lleva las dos bases y el filtro dicotómico es una barra a
   r <- .fsub_textos_de(p_filtro_subpregunta("inter", habilita = "Sí", subpregunta = "util", grafico_sub = "escala", disposicion = "abajo"),
                        base = "Base: 120 estudiantes")
   n_si <- sum(r$fx$df$inter == "1")
-  expect_equal(r$por_nombre("Base lamina"), sprintf("Base: 120 estudiantes. Sólo los %d que respondieron «Sí». Base menor de 30 casos: cifras referenciales.", n_si))   # B15 y M3 (n_si < 30)
+  expect_equal(r$por_nombre("Base lamina"), sprintf("Base: 120 estudiantes. Sólo los %d que respondieron \"Sí\". Base menor de 30 casos: cifras referenciales.", n_si))   # B15 y M3 (n_si < 30)
   # Como Contabilidad: sin «Sí (77)» sobre la barra; los casos van en el pie y en el «N = 77» del dependiente.
   expect_false(any(r$textos == sprintf("Sí (%d)", n_si)), info = paste(r$textos, collapse = " | "))
   expect_true(all(c("Sí", "No") %in% r$textos), info = paste(r$textos, collapse = " | "))

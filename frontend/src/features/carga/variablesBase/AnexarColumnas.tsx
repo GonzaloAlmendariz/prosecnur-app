@@ -82,6 +82,7 @@ export function AnexarColumnas({ base, onAnexadas, onCerrar }: {
       icon={<FileUp size={16} aria-hidden="true" />}
       closeLabel="Cerrar anexar columnas"
       dismissible={e.ocupado !== "anexando"}
+      cambiosSinGuardar={{ cantidad: vista ? 1 : 0, guardar: anexar, etiqueta: "Anexar", puedeGuardar: motivo === null }}
       stepper={<PasosDelPanel pasos={PASOS_ANEXAR} estados={pasosDeAnexar(e)} etiqueta="Pasos para anexar columnas" />}
       footerStatus={motivo && e.ocupado !== "leyendo" ? <span className="pulso-vb-motivo" data-motivo-anexar="">{motivo}</span> : null}
       footer={(

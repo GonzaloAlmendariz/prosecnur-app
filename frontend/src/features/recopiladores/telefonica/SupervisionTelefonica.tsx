@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import {
   apiTelefonicaSupervision,
   apiTelefonicaSupervisionGuardar,
@@ -23,9 +24,10 @@ import { BaseDelSupervisor } from "./BaseDelSupervisor";
 import { CortesDeSupervision } from "./CortesDeSupervision";
 import { hoyIso } from "./modeloCortes";
 import "./supervision.css";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 function mensaje(e: unknown, porDefecto: string): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
+  return mensajeDeError(e, porDefecto);
 }
 
 export type GuardarSupervision = (cambio: CambioDeSupervision) => Promise<boolean>;
@@ -76,6 +78,8 @@ export function useSupervisionTelefonica(campaignId: string) {
 
 type Props = {
   campaignId: string;
+  /** Las primeras filas del libro, para la vista previa de la base del supervisor. */
+  primeras?: readonly FilaDelLibro[];
   pestana: string;
   config: ConfigTelefonica | null;
   /** Avisa al shell cuando lo que muestra la pestaña ya llegó (readiness). */
@@ -84,9 +88,11 @@ type Props = {
   hoy?: string;
   /** El corte que pide la dirección (`foco`), p. ej. `lote-ronda-2` de una supervisión de antes. */
   foco?: string | null;
+  /** Multiactor: el público de la campaña telefónica. */
+  publico?: string | null;
 };
 
-export function SupervisionTelefonica({ campaignId, pestana, config, onListo, hoy = hoyIso(), foco = null }: Props) {
+export function SupervisionTelefonica({ campaignId, primeras, pestana, config, onListo, hoy = hoyIso(), foco = null, publico = null }: Props) {
   const sup = useSupervisionTelefonica(campaignId);
   const columnas = useColumnasSupervision(campaignId);
   const supListo = Boolean(sup.datos) || Boolean(sup.error);
@@ -97,9 +103,9 @@ export function SupervisionTelefonica({ campaignId, pestana, config, onListo, ho
   useEffect(() => () => onListo(false), [onListo]);
 
   if (pestana === "columnas") {
-    return <BaseDelSupervisor sup={sup} columnas={columnas} config={config} />;
+    return <BaseDelSupervisor primeras={primeras} sup={sup} columnas={columnas} config={config} />;
   }
-  return <CortesDeSupervision campaignId={campaignId} sup={sup} hoy={hoy} foco={foco} />;
+  return <CortesDeSupervision campaignId={campaignId} sup={sup} hoy={hoy} foco={foco} publico={publico} />;
 }
 
 export type DatosDeLaSupervision = ReturnType<typeof useSupervisionTelefonica>;

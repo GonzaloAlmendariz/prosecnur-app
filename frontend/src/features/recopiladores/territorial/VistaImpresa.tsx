@@ -13,6 +13,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import { apiVistaImpresa, type CaraImpresa, type PedidoDeCara, type PiezaImpresa } from "../../../api/vistaImpresa";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { Loader2, Maximize2, Minimize2, RotateCcw } from "../../../vendor/lucide-react";
@@ -69,7 +70,7 @@ function avisoDeEspera(pieza: PiezaImpresa, cara: number): string {
 }
 
 function mensaje(e: unknown): string {
-  return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo dibujar la hoja.";
+  return mensajeDeError(e, "No se pudo dibujar la hoja.");
 }
 
 type Props = {

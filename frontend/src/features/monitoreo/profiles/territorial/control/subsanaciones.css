@@ -484,11 +484,10 @@
 }
 
 .mon-sub-historial li > small { grid-column: 1; }
-.mon-sub-historial li > span:not(.mon-sub-confirmar) { grid-column: 2; }
+.mon-sub-historial li > span { grid-column: 2; }
 .mon-sub-historial li > em { grid-column: 3; }
 
-.mon-sub-historial li > .mon-sub-boton,
-.mon-sub-historial li > .mon-sub-confirmar {
+.mon-sub-historial li > .mon-sub-boton {
   grid-column: 4;
   justify-self: end;
   align-self: center;
@@ -505,11 +504,6 @@
 
 .mon-sub-historial li.is-revertida > span {
   color: var(--pulso-text-soft);
-}
-
-.mon-sub-confirmar {
-  display: inline-flex;
-  gap: var(--pulso-space-1);
 }
 
 .mon-sub-boton:focus-visible,
@@ -571,8 +565,7 @@
     grid-column: 2;
   }
 
-  .mon-sub-historial li > .mon-sub-boton,
-  .mon-sub-historial li > .mon-sub-confirmar {
+  .mon-sub-historial li > .mon-sub-boton {
     grid-column: 3;
     grid-row: 1;
   }

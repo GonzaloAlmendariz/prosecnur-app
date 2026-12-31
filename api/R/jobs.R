@@ -149,6 +149,11 @@ job_submit <- function(sid,
     if (!exists(".jobs_verificar_firma", envir = ns_job, inherits = FALSE)) {
       if (identical(.__job_firma__$origen, "fuente")) stop("El trabajo cargó un prosecnurapp instalado anterior a la fuente del servidor. Define PULSO_API_DIR.", call. = FALSE)
     } else get(".jobs_verificar_firma", envir = ns_job)(get(".jobs_firma_paquete", envir = ns_job)(), .__job_firma__)
+    # Una función definida dentro de un endpoint llegó atada al paquete que había al deserializarla; si el bootstrap cargó otro
+    # encima, se ata al vigente (jobs_fuente_paquete.R).
+    if (exists(".jobs_atar_al_paquete", envir = ns_job, inherits = FALSE)) {
+      .__job_inner_func__ <- get(".jobs_atar_al_paquete", envir = ns_job)(.__job_inner_func__, ns_job)
+    }
     job_function_name <- attr(.__job_inner_func__, "prosecnur_job_function_name", exact = TRUE)
     if (!is.null(job_function_name) && nzchar(as.character(job_function_name)[1])) {
       fresh_func <- tryCatch(
@@ -373,7 +378,7 @@ job_progress_writer <- function(progress_path) {
 
 job_get <- function(job_id) {
   j <- .jobs[[job_id]]
-  if (is.null(j)) stop_api(404, "E_JOB_NOT_FOUND", sprintf("Job %s not found", job_id))
+  if (is.null(j)) stop_api(404, "E_JOB_NOT_FOUND", "Ese proceso ya no está en curso. Vuelve a iniciarlo.")
   j
 }
 
@@ -467,6 +472,15 @@ job_poll_all <- function() {
   invisible(NULL)
 }
 
+# Detiene el proceso de un trabajo y los que este haya lanzado: la preparación de un proyecto reparte su
+# parte territorial en otros dos procesos, y al detener solo el primero seguían calculando.
+.job_detener_proceso <- function(rx) {
+  arbol <- tryCatch(rx$kill_tree, error = function(e) NULL)
+  if (is.function(arbol)) try(arbol(), silent = TRUE)
+  try(rx$kill(), silent = TRUE)
+  invisible(NULL)
+}
+
 job_cancel <- function(job_id) {
   j <- .jobs[[job_id]]
   if (is.null(j)) return(FALSE)
@@ -483,7 +497,7 @@ job_cancel <- function(job_id) {
       j <- .jobs[[job_id]] %||% j
     }
     if (identical(j$status, "running")) {
-      try(j$rx$kill(), silent = TRUE)
+      .job_detener_proceso(j$rx)
       .job_soltar_temporales(j)
       j$status <- "cancelled"
       j$finished_at <- Sys.time()

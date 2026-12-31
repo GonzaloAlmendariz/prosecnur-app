@@ -230,7 +230,7 @@
 # nueva. `explicit_mapping`: el mapeo vino en el pedido y se respeta.
 .cmail_enlace_carry <- function(store, previous, template, explicit_mapping = FALSE) {
   if (is.null(previous)) return(store)
-  for (k in c("tokens", "enlace", "respondio", "respondio_en", "lectura")) {
+  for (k in c("tokens", "enlace", "respondio", "respondio_en", "completo_en", "parcial", "lectura", "segundo_correo", "grupo_horario")) {
     if (!is.null(previous[[k]])) store[[k]] <- previous[[k]]
   }
   url <- (store$enlace %||% list())$url

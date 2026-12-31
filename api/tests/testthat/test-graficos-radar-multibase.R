@@ -519,3 +519,11 @@ test_that("el recorte se calcula sobre los niveles, no sobre la columna", {
   expect_equal(sum(is.na(args$data$eje)), 0L)
   expect_equal(nrow(args$data), 6L)
 })
+
+test_that("un preset con `limites` vacío (así lo guarda la app) deja el eje ajustado a los datos", {
+  skip_if_not_installed("ggplot2")
+  d <- expand.grid(eje = c("A", "B", "C"), grupo = c("Docentes", "Estudiantes"), stringsAsFactors = FALSE); d$valor <- c(0.87, 0.9, 0.77, 0.86, 0.73, 0.74)
+  espec <- function(lim) attr(suppressMessages(suppressWarnings(graficar_radar(d, var_eje = "eje", var_grupo = "grupo", var_valor = "valor", limites = lim))), "pulso_espec")
+  expect_identical(c(espec(list())$lo, espec(list())$hi), c(espec(NULL)$lo, espec(NULL)$hi))
+  expect_gt(espec(list())$lo, 0)
+})

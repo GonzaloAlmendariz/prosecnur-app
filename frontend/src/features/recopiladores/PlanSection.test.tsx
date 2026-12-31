@@ -50,8 +50,8 @@ describe("adaptación del plan legacy", () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter><PlanSection payload={emptyPayload(false)} onState={() => undefined} /></MemoryRouter>,
     );
-    expect(markup).not.toContain("Sembrar las unidades");
-    expect(markup).toContain("Sin unidades en el plan");
+    expect(markup).not.toContain("Cargar los cursos-horario");
+    expect(markup).toContain("Sin cursos-horario todavía");
     expect(markup).toContain("Llegan de la selección de la muestra");
   });
 
@@ -59,8 +59,8 @@ describe("adaptación del plan legacy", () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter><PlanSection payload={emptyPayload(true)} onState={() => undefined} /></MemoryRouter>,
     );
-    expect(markup).toContain("Sembrar las unidades");
-    expect(markup).toContain("selección de cursos-horario lista");
+    expect(markup).toContain("Cargar los cursos-horario");
+    expect(markup).toContain("La selección ya está hecha");
   });
 });
 
@@ -75,10 +75,10 @@ describe("rol de cada unidad, traducido igual que la ficha impresa", () => {
     // este test protege de verdad sigue en pie: que ninguna clave del motor
     // salga cruda, abajo.
     // Las reservas de cadena y el banco ya NO son filas de la tabla: la lista
-    // primaria son las titulares y el plan B se cuenta —«1 reserva»— hasta que
+    // primaria son las titulares y el plan B se cuenta —"1 reemplazo"— hasta que
     // alguien lo despliega. La traducción de sus roles sigue viva y se prueba
     // sobre el modelo en `lib/cadenaOperativa.test.ts` y al desplegar.
-    expect(markup).toContain("1 reserva");
+    expect(markup).toContain("1 reemplazo");
     // Un rol no mapeado se muestra tal cual y NO desaparece: no cuelga de
     // ninguna cadena, así que sale al final como huérfano en vez de perderse.
     expect(markup).toContain("un_rol_futuro_no_mapeado");
@@ -145,7 +145,7 @@ describe("de quién es reemplazo cada reserva", () => {
     // Un titular nunca se anuncia como reemplazo de nadie.
     expect(unitRoleLabel(titular, titular)).toBe("Titular");
     // Y el banco no cuelga de ninguna cadena.
-    expect(unitRoleLabel({ role: "extra_reserve_pool", dimensions: {} })).toBe("Reserva adicional");
+    expect(unitRoleLabel({ role: "extra_reserve_pool", dimensions: {} })).toBe("Adicional");
   });
 });
 

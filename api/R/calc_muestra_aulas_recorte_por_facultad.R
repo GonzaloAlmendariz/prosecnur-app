@@ -32,7 +32,7 @@ CALC_MUESTRA_AULAS_RECORTE_SCHEMA <- "calc_muestra_aulas_recorte_por_facultad_v1
 .cmrf_etiqueta <- function(recortadas, antes, medible) {
   if (!isTRUE(medible)) return("No se pudo medir en esta facultad")
   if (!is.finite(antes) || antes <= 0) return("Sin aulas que evaluar")
-  if (recortadas <= 0) return("No quita ninguna aula aqui")
+  if (recortadas <= 0) return("No quita ninguna aula aquí")
   sprintf("Quita %d de %d aulas (%s %%)", as.integer(recortadas), as.integer(antes),
           format(round(100 * recortadas / antes, 1), nsmall = 1, trim = TRUE))
 }

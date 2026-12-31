@@ -227,7 +227,7 @@ test_that("codificacion import rechaza schema invalido", {
 
   expect_error(
     codif_config_preview_import(sid, list(schema_version = "otro.schema", variables = list())),
-    "Schema inválido"
+    "no es una configuración exportada"
   )
 })
 

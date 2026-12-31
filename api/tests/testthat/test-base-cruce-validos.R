@@ -33,3 +33,10 @@ test_that("sin cruce el pie sigue contando sólo la variable", {
   skip_if_not_installed("officer"); skip_if_not_installed("rvg")
   expect_true(any(grepl("200", .bc_render(p_barras_agrupadas("p1")))))
 })
+
+test_that("una regla con un valor literal lo sigue siendo al pasar de tabla a lista", {
+  f <- jsonlite::fromJSON('[{"variable":"g","op":"in","value":["Letras, Artes","Derecho"],"literal":true},{"variable":"p1","op":"in","value":"1,2"}]')
+  d <- data.frame(g = c("Letras, Artes", "Derecho", "Letras", "Letras, Artes"), p1 = c("1", "2", "1", "3"), stringsAsFactors = FALSE)
+  expect_identical(.apply_named_filters(d, f)$g, c("Letras, Artes", "Derecho"))
+  expect_identical(.apply_named_filters(d, .base_filtros_como_reglas(f))$g, c("Letras, Artes", "Derecho"))
+})

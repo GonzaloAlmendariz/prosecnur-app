@@ -23,6 +23,20 @@ import { esRecodificada } from "../../vista/fichas/nombresDistintos";
 
 export { esRecodificada };
 
+/**
+ * La pregunta original de cada recodificada, por la variable recodificada. Las dos dicen lo mismo con cifras distintas:
+ * la biblioteca lista la recodificada y la original se añade desde su tarjeta (falla 09-F3).
+ */
+export function originalesDeRecodificadas(preguntas: readonly VariableDeFuente[]): Map<string, VariableDeFuente> {
+  const porNombre = new Map(preguntas.map((v) => [v.variable, v]));
+  return new Map(
+    preguntas.flatMap((v): [string, VariableDeFuente][] => {
+      const original = esRecodificada(v.variable) ? porNombre.get(v.variable.replace(/_recod$/i, "")) : undefined;
+      return original && original.seccion_raiz?.id === v.seccion_raiz?.id ? [[v.variable, original]] : [];
+    }),
+  );
+}
+
 export const CLASES_DE_PREGUNTA = ["unica", "multiple", "escala", "numerica", "territorial", "construida"] as const;
 export type ClaseDePregunta = (typeof CLASES_DE_PREGUNTA)[number];
 
@@ -107,9 +121,11 @@ export function esDeLaClase(v: VariableDeFuente, clase: ClaseDePregunta, ctx: Co
 /** Cuántas preguntas ofrece el tablero de cada clase. */
 export function cuentasPorClase(variables: readonly VariableDeFuente[], excluidas: readonly string[], ctx: ContextoDeClases): Record<ClaseDePregunta, number> {
   const out: Record<ClaseDePregunta, number> = { unica: 0, multiple: 0, escala: 0, numerica: 0, territorial: 0, construida: 0 };
-  for (const v of variables) {
-    if (excluidas.includes(v.variable)) continue;
-    for (const c of CLASES_DE_PREGUNTA) if (esDeLaClase(v, c, ctx)) out[c] += 1;
+  const ofrecidas = variables.filter((v) => !excluidas.includes(v.variable));
+  const recodificadaDe = new Map([...originalesDeRecodificadas(ofrecidas)].map(([recod, v]) => [v.variable, recod]));
+  for (const c of CLASES_DE_PREGUNTA) {
+    const deLaClase = new Set(ofrecidas.filter((v) => esDeLaClase(v, c, ctx)).map((v) => v.variable));
+    out[c] = [...deLaClase].filter((v) => !deLaClase.has(recodificadaDe.get(v) ?? "")).length;
   }
   return out;
 }

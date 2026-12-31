@@ -429,7 +429,8 @@ test_that("traza inválida, token stale e intake stale no mutan sesión ni archi
   stale <- .acb_test_api_error(carga_acreditacion_batch_promote(
     setup2$sid, .acb_test_promote_args(preview)
   ))
-  expect_equal(stale$code, "E_ACREDITACION_BATCH_CACHE_STALE")
+  # Con la conciliación guardada de otro corte se calcula la de este, que aquí no tiene base que conciliar.
+  expect_equal(stale$code, "E_ACREDITACION_BATCH_EMPTY")
   expect_identical(session_get(setup2$sid), before_stale)
   expect_identical(list.files(file.path(before_stale$dir, "uploads"), full.names = TRUE), files_stale)
 

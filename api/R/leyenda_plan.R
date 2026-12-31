@@ -125,11 +125,12 @@
 #'
 #' Mide con la negrita de la leyenda (`.std_negrita("leyenda", FALSE)`): si el usuario la pide, el texto ensancha.
 #' @param ancho Ancho disponible en pulgadas.
+#' @param pt Letra: la de la leyenda (12) o, en una lámina de escala, la suya (14, `leyenda_escala`).
 #' @param panel `TRUE` para la leyenda de un panel: la fila única no aprieta su espacio (como siempre), pasa a filas.
 #' @keywords internal
-.lam_leyenda_plan <- function(labels, ancho, panel = FALSE, modo = .std_leyenda_modo()) {
-  .leyenda_plan(labels, ancho, .std_pt("leyenda"), modo = modo, bold = isTRUE(.std_negrita("leyenda", FALSE)),
-                piso_pt = min(10, .std_pt("leyenda")), gap_min = 0.15, gap_max = 0.3,
+.lam_leyenda_plan <- function(labels, ancho, panel = FALSE, modo = .std_leyenda_modo(), pt = .std_pt("leyenda")) {
+  .leyenda_plan(labels, ancho, pt, modo = modo, bold = isTRUE(.std_negrita("leyenda", FALSE)),
+                piso_pt = min(10, pt), gap_min = 0.15, gap_max = 0.3,
                 gap_una_fila_min = if (isTRUE(panel)) 0.3 else 0.15, cuadro_in = 0.22)
 }
 

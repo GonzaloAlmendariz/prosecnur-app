@@ -4,13 +4,14 @@ source("setup-load-all.R")
 # y de la base, la ruta de cifras con `detalle` lo refleja (el antes y el después del inspector) y la lámina lo dice en
 # su pie. La referencia es el mismo gráfico filtrado a mano a los grupos que quedan.
 
-.eg_inst <- function(rotulo_mujer = "Mujer") {
+.eg_inst <- function(rotulo_mujer = "Mujer", grupos = NULL) {
   lk <- c("1", "2", "3", "4", "5", "9")
   survey <- data.frame(type = c("select_one lk", "select_one sx"), name = c("q1", "sexo"), label = c("Reglamentos", "Sexo"),
                        stringsAsFactors = FALSE)
   choices <- data.frame(list_name = c(rep("lk", 6), rep("sx", 3)), name = c(lk, "1", "2", "3"),
                         label = c("Muy en desacuerdo", "En desacuerdo", "Ni uno ni otro", "De acuerdo", "Muy de acuerdo",
                                   "No sabe", "Hombre", rotulo_mujer, "Otro"), stringsAsFactors = FALSE)
+  if (length(grupos)) choices$name[7:9] <- choices$label[7:9] <- grupos
   x <- tempfile(fileext = ".xlsx")
   openxlsx::write.xlsx(list(survey = survey, choices = choices), x)
   suppressMessages(reporte_instrumento(x))
@@ -50,7 +51,7 @@ source("setup-load-all.R")
 
 test_that("registro: excluir_grupos con la forma de p_histograma y formal de cada constructor", {
   ref <- Filter(function(a) identical(a$name, "excluir_grupos"), .GRAFICADORES_META$p_histograma$args)[[1]]
-  for (g in c("p_barras_apiladas", "p_barras_agrupadas", "p_barras_multiapiladas")) {
+  for (g in c("p_barras_apiladas", "p_barras_agrupadas", "p_barras_multiapiladas", "p_numerico", "p_boxplot", "p_media_rango", "p_puntos_comparativos")) {
     a <- Filter(function(a) identical(a$name, "excluir_grupos"), .GRAFICADORES_META[[g]]$args)
     expect_length(a, 1L)
     expect_identical(a[[1]]$tipo_input, ref$tipo_input, info = g)
@@ -158,10 +159,11 @@ test_that("multibase: el cruce sin calificar se lee en la base de la variable, n
   expect_null(o$.excluir_grupos_aplicado)
 })
 
-test_that("filtros: la lista nombrada pasa a reglas sin el NA fantasma; la coma no se arriesga", {
+test_that("filtros: la lista nombrada pasa a reglas sin el NA fantasma; un valor con coma no se parte", {
   expect_identical(.excluir_grupos_filtros_reglas(list(region = c("Lima", "Cusco"), current_code = NA)),
                    list(list(variable = "region", op = "in", value = "Lima,Cusco")))
-  expect_null(.excluir_grupos_filtros_reglas(list(region = "Lima, Callao")))
+  expect_identical(.excluir_grupos_filtros_reglas(list(region = "Lima, Callao")),
+                   list(list(variable = "region", op = "in", value = "Lima, Callao", literal = TRUE)))
   reglas <- list(list(variable = "x", op = "eq", value = "1"))
   expect_identical(.excluir_grupos_filtros_reglas(reglas), reglas)
   # Con filtros previos la regla se suma y el elemento conserva el filtro del analista.
@@ -172,7 +174,7 @@ test_that("filtros: la lista nombrada pasa a reglas sin el NA fantasma; la coma 
                                      list(variable = "sexo", op = "notin", value = "3")))
   # Sin cruce no hay grupos: el elemento sale igual y se avisa.
   expect_message(sin_cruce <- .excluir_grupos_elemento(p_barras_apiladas("doc$q1", excluir_grupos = "3"), src$data_sources,
-                                                       src$inst_sources, "doc"), "no tiene \"Dividir por\"")
+                                                       src$inst_sources, "doc"), "no tiene variable de grupo")
   expect_identical(sin_cruce$filtros, list())
   expect_null(sin_cruce$.excluir_grupos_aplicado)
 })
@@ -281,7 +283,7 @@ test_that("el cruce heredado del preset de la agrupada se resuelve; sin cruce se
   src <- .eg_fuentes()
   o <- .excluir_grupos_elemento(el, src$data_sources, src$inst_sources, "doc", presets)
   expect_identical(o$.excluir_grupos_aplicado$rotulos, "Otro")
-  expect_message(.excluir_grupos_elemento(el, src$data_sources, src$inst_sources, "doc", NULL), "no tiene \"Dividir por\"")
+  expect_message(.excluir_grupos_elemento(el, src$data_sources, src$inst_sources, "doc", NULL), "no tiene variable de grupo")
 })
 
 test_that("significancia: con un grupo excluido la nota dice que compara sólo los grupos mostrados (decisión 4, respaldo)", {
@@ -353,5 +355,120 @@ test_that("los presets llegan explícitos: el cruce heredado se excluye en el ex
   expect_identical(attr(out$rendered[[1]], "pulso_barras_series", exact = TRUE), c("Hombre", "Mujer"))
   # Sin `presets`, `.plan_excluir_grupos` ya no los toma del marco que lo llama.
   plan <- p_plan(slides = list(p_slide_1_grafico(p_barras_agrupadas("doc$q1", excluir_grupos = "3"), titulo = "Grupos")))
-  expect_message(.plan_excluir_grupos(plan, src$data_sources, src$inst_sources, "doc"), "no tiene \"Dividir por\"")
+  expect_message(.plan_excluir_grupos(plan, src$data_sources, src$inst_sources, "doc"), "no tiene variable de grupo")
+})
+
+test_that("numérico, cajas y media con rango: el grupo excluido sale y queda el gráfico filtrado a mano", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("ggplot2")
+  src <- .eg_fuentes()
+  src$data_sources$doc$edad <- rep(c(20, 31, 42, 53, 64), 18)
+  src$inst_sources$doc$survey <- dplyr::bind_rows(src$inst_sources$doc$survey, data.frame(type = "integer", name = "edad", label = "Edad"))
+  for (g in c("p_numerico", "p_boxplot", "p_media_rango")) {
+    a <- list(var = "doc$edad", cruce = "doc$sexo")
+    todos <- .eg_render(g, a, src)
+    sin <- .eg_render(g, c(a, list(excluir_grupos = list("Otro"))), src)
+    mano <- .eg_render(g, c(a, list(filtros = list(sexo = c("1", "2")))), src)
+    expect_identical(sin$base, mano$base, info = g)
+    # Lo que se dibuja (el lienzo no guarda sus datos en `p$data`).
+    espec <- function(r) attr(r$p, "pulso_espec", exact = TRUE)
+    expect_false(is.null(espec(sin)), info = g)
+    expect_equal(espec(sin), espec(mano), info = g)
+    expect_false(isTRUE(all.equal(espec(sin), espec(todos))), info = g)
+    expect_identical(attr(sin$p, "note_outside", exact = TRUE), "Excluye el grupo Otro.", info = g)
+  }
+})
+
+test_that("torta y dona: la respuesta excluida sale del dibujo y de la base, por código o por rótulo", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("ggplot2")
+  for (g in c("p_pie", "p_donut")) {
+    todos <- .eg_render(g, list(var = "doc$sexo"))
+    mano <- .eg_render(g, list(var = "doc$sexo", filtros = list(sexo = c("1", "2"))))
+    for (pedido in c("3", "otro")) {
+      sin <- .eg_render(g, list(var = "doc$sexo", excluir_opciones = list(pedido)))
+      expect_false(is.null(attr(sin$p, "pulso_espec", exact = TRUE)), info = g)
+      expect_equal(attr(sin$p, "pulso_espec", exact = TRUE), attr(mano$p, "pulso_espec", exact = TRUE), info = g)
+      expect_identical(sin$base, mano$base, info = g)
+    }
+    expect_false(identical(todos$base, mano$base), info = g)
+  }
+  # Quitarlas todas dejaría el gráfico vacío: sale con todas y se avisa.
+  el <- list(.element_type = "pie", var = "doc$sexo", excluir_opciones = c("1", "2", "3"), filtros = list())
+  src <- .eg_fuentes()
+  expect_null(suppressWarnings(.excluir_porciones_elemento(el, src$data_sources, src$inst_sources))$excluir_opciones)
+  expect_length(suppressWarnings(.excluir_porciones_elemento(el, src$data_sources, src$inst_sources))$filtros, 0L)
+})
+
+# Mazo de propuestas de DCI (2026-12-28): en puntos comparativos `excluir_grupos` no hacía nada y no avisaba.
+.eg_src_puntos <- function() {
+  n <- c(a = 20L, b = 15L, c = 9L, d = 3L)
+  d <- data.frame(area = rep(names(n), n), q1 = rep_len(as.character(1:4), sum(n)), stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(name = c("q1", "area"), type = c("select_one e", "select_one ar"), list_name = c("e", "ar"), label = c("Satisfacción", "Área"), stringsAsFactors = FALSE),
+               choices = rbind(data.frame(list_name = "e", name = as.character(1:4), label = c("Muy satisfecho", "Satisfecho", "Insatisfecho", "Muy insatisfecho")),
+                               data.frame(list_name = "ar", name = names(n), label = c("Docentes", "Administrativos", "Egresados", "Autoridades"))), orders_list = NULL)
+  list(data_sources = list(doc = d), inst_sources = list(doc = inst))
+}
+.eg_puntos_render <- function(...) {
+  src <- .eg_src_puntos()
+  out <- suppressMessages(suppressWarnings(reporte_ppt_plan(data = src$data_sources, instrumento = src$inst_sources, solo_lista = TRUE, mensajes_progreso = FALSE,
+    plan = p_plan(slides = list(p_slide_1_grafico(p_puntos_comparativos("doc$q1", "doc$area", corte = c("1", "2"), ...), titulo = "Puntos"))))))
+  p <- out$rendered[[1]]; list(grupos = as.character(attr(p, "pulso_puntos_comparativos_datos")$grupo), nota = attr(p, "note_outside"))
+}
+
+test_that("puntos comparativos: los grupos excluidos salen del dibujo y de la base, y el pie lo dice", {
+  r <- .eg_puntos_render(excluir_grupos = "Egresados")
+  expect_identical(r$grupos, c("Docentes", "Administrativos"))
+  expect_match(r$nota, "Excluye el grupo Egresados. Se omite Autoridades (3 casos).", fixed = TRUE)
+  orden <- .eg_puntos_render(excluir_grupos = "c", orden_grupos = c("d", "c", "b", "a"))   # el orden declarado pierde solo los que salen
+  expect_identical(orden$grupos, c("Administrativos", "Docentes"))
+})
+
+test_that("puntos comparativos: un grupo con menos de cinco casos sale solo, si quedan dos o más", {
+  r <- .eg_puntos_render()
+  expect_identical(r$grupos, c("Docentes", "Administrativos", "Egresados"))
+  expect_match(r$nota, "Se omite Autoridades (3 casos).", fixed = TRUE)
+  dos <- .eg_puntos_render(filtros = list(area = c("a", "d")))
+  expect_identical(dos$grupos, c("Docentes", "Autoridades"))
+})
+
+test_that("un ajuste que el tipo de gráfico no admite se avisa", {
+  expect_message(.clean_rebuild_args(list(vars = "a$b", excluir_grupos = "X"), p_barras_divergentes), "no permite excluir grupos")
+  expect_message(.clean_rebuild_args(list(vars = "a$b", reparto = list(negativas = "4")), p_barras_divergentes), "respuestas de cada lado")
+  expect_no_message(.clean_rebuild_args(list(vars = "a$b", excluir_grupos = NULL, reparto = ""), p_barras_divergentes))
+})
+
+# Bases que guardan el nombre del grupo y no un código: la coma del nombre partía la regla y el grupo no se excluía.
+.eg_src_comas <- function() {
+  g <- c("Letras, Artes y Diseño", "Ciencias, Tecnología", "Derecho")
+  d <- .eg_data(); d$sexo <- ifelse(is.na(d$sexo), NA, g[as.integer(d$sexo)])
+  list(data_sources = list(doc = d), inst_sources = list(doc = .eg_inst(grupos = g)))
+}
+
+test_that("un grupo cuyo nombre lleva comas se excluye entero, y la base cuenta los que quedan", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("ggplot2")
+  src <- .eg_src_comas(); d <- src$data_sources$doc
+  for (g in c("p_barras_apiladas", "p_barras_agrupadas")) {
+    todos <- .eg_render(g, list(var = "doc$q1", cruces = "doc$sexo"), src)
+    sin <- .eg_render(g, list(var = "doc$q1", cruces = "doc$sexo", excluir_grupos = list("Letras, Artes y Diseño")), src)
+    expect_identical(todos$base, sprintf("Base: %d", sum(!is.na(d$sexo))), info = g)
+    expect_identical(sin$base, sprintf("Base: %d", sum(d$sexo %in% c("Ciencias, Tecnología", "Derecho"))), info = g)
+    expect_identical(attr(sin$p, "note_outside", exact = TRUE), "Excluye el grupo Letras, Artes y Diseño.", info = g)
+  }
+  f <- names(.eg_filas(.eg_det("p_barras_apiladas", list(var = "doc$q1", cruces = "doc$sexo", excluir_grupos = list("Letras, Artes y Diseño")), src)))
+  expect_identical(f, c("Ciencias, Tecnología", "Derecho"))
+  # Con un filtro por nombre que también lleva coma, y en la torta.
+  el <- .excluir_grupos_elemento(p_barras_apiladas("doc$q1", cruces = "doc$sexo", excluir_grupos = "Derecho", filtros = list(sexo = c("Letras, Artes y Diseño", "Derecho"))),
+                                 src$data_sources, src$inst_sources, "doc")
+  expect_identical(unique(.apply_named_filters(d, el$filtros)$sexo), "Letras, Artes y Diseño")
+  torta <- .eg_render("p_pie", list(var = "doc$sexo", excluir_opciones = list("Letras, Artes y Diseño")), src)
+  expect_identical(torta$base, sprintf("Base: %d", sum(d$sexo %in% c("Ciencias, Tecnología", "Derecho"))))
+})
+
+test_that("puntos comparativos: un grupo con comas y pocos casos también sale", {
+  src <- .eg_src_puntos()
+  nuevo <- "Autoridades, Decanatos"
+  src$data_sources$doc$area[src$data_sources$doc$area == "d"] <- nuevo
+  src$inst_sources$doc$choices$name[src$inst_sources$doc$choices$name == "d"] <- nuevo
+  el <- .excluir_grupos_pocos_casos(p_puntos_comparativos("doc$q1", "doc$area", corte = c("1", "2")), src$data_sources, src$inst_sources)
+  expect_identical(el$.excluir_grupos_aplicado$codigos, nuevo)
+  expect_false(nuevo %in% .apply_named_filters(src$data_sources$doc, el$filtros)$area)
 })

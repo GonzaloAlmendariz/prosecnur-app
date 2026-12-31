@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 
 import { apiColumnasDeLaAudiencia, type CampoDeLaAudiencia, type ColumnasDeLaAudiencia } from "../../../api/materialMailAudiencia";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
@@ -38,7 +39,7 @@ export function CamposDeLaAudiencia({ campaignId }: { campaignId: string }) {
     setError("");
     apiColumnasDeLaAudiencia(campaignId)
       .then((d) => { if (vivo) setDatos(d); })
-      .catch((e: unknown) => { if (vivo) setError(e instanceof Error ? e.message : "No se pudo leer qué se sube a la audiencia."); });
+      .catch((e: unknown) => { if (vivo) setError(mensajeDeError(e, "No se pudo leer qué se sube a la audiencia.")); });
     return () => { vivo = false; };
   }, [campaignId]);
 

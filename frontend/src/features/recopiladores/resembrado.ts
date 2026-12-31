@@ -12,6 +12,7 @@ import type {
 import type { PanelDeclarado } from "../../lib/navegacion/paneles";
 import { fechaDeCorrida } from "./fechaDeCorrida";
 import { lineaDelConteo } from "./origen";
+import { mensajeDeError } from "../../components/errorPresentation";
 
 /**
  * `?seccion=unidades&pestana=origen&panel=rehacer-plan`: el diálogo que confirma
@@ -170,10 +171,7 @@ export function mensajeDeErrorDelResembrado(error: unknown, accion: "leer" | "re
   if (codigo === "E_COLLECTION_SIN_ORIGEN") {
     return "No hay una selección de aulas vigente de la que rehacer el plan.";
   }
-  if (error instanceof Error && error.message) return error.message;
-  return accion === "leer"
-    ? "No se pudo calcular qué cambia al rehacer el plan."
-    : "No se pudo rehacer el plan.";
+  return mensajeDeError(error, accion === "leer" ? "No se pudo calcular qué cambia al rehacer el plan." : "No se pudo rehacer el plan.");
 }
 
 /** Tras reponerse de un 409: lo que se ve ya es el estado vigente. */

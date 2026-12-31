@@ -1,0 +1,25 @@
+/* Piezas compartidas para elegir preguntas y respuestas en el panel del gráfico. Superficie intrínseca: crece con sus
+   filas y el scroll es del panel. Solo tokens. */
+.pulso-lpreg { display: flex; flex-direction: column; gap: var(--pulso-space-2); min-width: 0; }
+.pulso-lpreg-datos { display: flex; flex-wrap: wrap; gap: 0 var(--pulso-space-2); color: var(--pulso-text-soft); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
+.pulso-lpreg-datos.is-aviso, .pulso-lpreg-datos .is-aviso { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.pulso-lpreg-fichas { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); min-width: 0; }
+
+/* El selector de preguntas, igual en todo el panel: una fila con el enunciado entero, sin ícono ni relleno. */
+.pulso-f6-panel-grafico .pulso-gv2-variable-picker .pulso-gv2-variable-trigger { height: auto; min-height: var(--pulso-control-height-md); padding-block: 5px; align-items: center; grid-template-columns: minmax(0, 1fr) auto var(--pulso-icon-size-md); border-color: var(--pulso-border); background: var(--pulso-surface); }
+.pulso-f6-panel-grafico .pulso-gv2-variable-picker .pulso-gv2-variable-trigger:hover:not(:disabled) { border-color: var(--pulso-border-strong); }
+.pulso-f6-panel-grafico .pulso-gv2-variable-trigger-icon { display: none; }
+.pulso-f6-panel-grafico .pulso-gv2-variable-trigger-copy strong { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.pulso-f6-panel-grafico .pulso-gv2-variable-trigger:not(.has-value) small { display: none; }
+/* Con pregunta elegida, la X de quitarla ocupa el lugar de la flecha: toda la fila sigue abriendo el selector. */
+.pulso-f6-panel-grafico .pulso-gv2-variable-picker.has-clear .pulso-gv2-variable-trigger { grid-template-columns: minmax(0, 1fr) auto; padding-right: 34px; }
+.pulso-f6-panel-grafico .pulso-gv2-variable-picker.has-clear .pulso-gv2-variable-trigger-chevron { display: none; }
+.pulso-f6-panel-grafico .pulso-gv2-variable-trigger:not(.has-value) .pulso-gv2-variable-trigger-copy strong { color: var(--pulso-text-soft); }
+
+/* El selector que agrega a la lista se ve como la acción que es: el mismo botón con "+" de "Agregar tema". */
+.pulso-f6-panel-grafico .pulso-gv2-variable-picker.is-agregar { justify-self: start; align-self: start; width: auto; }
+.pulso-f6-panel-grafico .pulso-gv2-variable-picker.is-agregar .pulso-gv2-variable-trigger { width: auto; min-height: var(--pulso-control-height-sm); grid-template-columns: auto auto; padding: 0 var(--pulso-space-3); border-color: var(--module-accent-border); }
+.pulso-f6-panel-grafico .is-agregar .pulso-gv2-variable-trigger-icon { display: inline-flex; width: auto; height: auto; border: 0; background: none; color: var(--module-accent); }
+.pulso-f6-panel-grafico .is-agregar .pulso-gv2-variable-trigger:not(.has-value) .pulso-gv2-variable-trigger-copy strong { color: var(--module-accent); }
+.pulso-f6-panel-grafico .is-agregar .pulso-gv2-variable-trigger-chevron { display: none; }
+.pulso-f6-panel-grafico .is-agregar .pulso-gv2-variable-trigger:disabled :is(.pulso-gv2-variable-trigger-icon, .pulso-gv2-variable-trigger-copy strong) { color: var(--pulso-text-soft); }

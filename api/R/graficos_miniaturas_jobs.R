@@ -1,7 +1,7 @@
 # graficos_miniaturas_jobs.R — jobs `callr` de la vista previa: miniaturas en lote y vista previa asíncrona de una lámina.
 # Contrato: docs/qa/contrato-miniaturas-preview-f6-2026-10-11.md. Motor y caché: graficos_miniaturas.R.
 #
-# Las dos trampas de jobs-asincronos:
+# Las dos trampas de un trabajo en segundo plano (.claude/rules/motor-r.md):
 #   1. Namespace: el worker NO recibe un closure del paquete (su environment `namespace:prosecnurapp` obligaría a
 #      deserializarlo contra el paquete INSTALADO, que puede estar viejo o no estar). Recibe un thunk con environment
 #      global que, ya hecho el bootstrap de `job_submit()` (load_all en dev, library en prod), busca el worker por nombre
@@ -294,7 +294,7 @@
     }
   }
   slides <- Filter(is.list, slides)
-  if (!length(slides)) stop_api(400, "E_MINIATURAS_SIN_LAMINAS", "No hay láminas que miniaturizar: manda 'slides' o 'slide_ids', o guarda el plan.")
+  if (!length(slides)) stop_api(400, "E_MINIATURAS_SIN_LAMINAS", "El informe no tiene láminas.")
   if (length(slides) > 200L) stop_api(400, "E_MINIATURAS_DEMASIADAS", sprintf("Un lote admite hasta 200 láminas (llegaron %d).", length(slides)))
   quality <- tolower(as.character(parsed$preview_quality %||% "quick")[1])
   if (!quality %in% c("quick", "normal")) stop_api(400, "E_BAD_MINIATURAS_QUALITY", "preview_quality debe ser 'quick' o 'normal'.")

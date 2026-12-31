@@ -437,7 +437,7 @@ export function AulasPestanaResumen({
                   // ritmo con un ranking tiene que saber que no son la misma unidad.
                   const base = `${fmt(dias.length)} ${dias.length === 1 ? "día" : "días"}`;
                   const cuenta = conCampo && conCampo !== dias.length ? `${base}, ${fmt(conCampo)} con campo` : base;
-                  return `${cuenta}, válidas de plataforma`;
+                  return `${cuenta}, efectivas de plataforma`;
                 })()}</>}
             >
               {/* «12 días» a secas contradecía la lectura de dentro —«en 10 días

@@ -27,8 +27,8 @@ describe("Insumos › Historial", () => {
   const modelo = construirHistorial(STATE, REPORTS, "kobo-campo");
 
   it("la hora va en Lima, sin depender del ICU", () => {
-    expect(fechaYHoraDeLima("2026-06-13T20:00:00Z")).toBe("13/06 15:00");
-    expect(fechaYHoraDeLima("2026-07-03T20:22:00")).toBe("03/07 20:22");
+    expect(fechaYHoraDeLima("2026-06-13T20:00:00Z")).toBe("13 jun, 15:00");
+    expect(fechaYHoraDeLima("2026-07-03T20:22:00")).toBe("3 jul, 20:22");
     expect(fechaYHoraDeLima("")).toBe("");
   });
 
@@ -43,14 +43,14 @@ describe("Insumos › Historial", () => {
   });
 
   it("la serie es la de la fuente activa, en orden", () => {
-    expect(modelo.serie).toEqual([{ cuando: "13/06 10:00", respuestas: 216 }, { cuando: "13/06 15:00", respuestas: 260 }]);
+    expect(modelo.serie).toEqual([{ cuando: "13 jun, 10:00", respuestas: 216 }, { cuando: "13 jun, 15:00", respuestas: 260 }]);
   });
 
   it("las otras acciones agrupan las subsanaciones del mismo minuto y suman las anulaciones", () => {
     expect(modelo.otras.map((item) => [item.cuando, item.texto])).toEqual([
-      ["03/07 20:22", "2 subsanaciones aplicadas"],
-      ["03/07 20:21", "1 subsanación revertida"],
-      ["26/06 16:51", "Anulación de la producción de P702, Aplicador"],
+      ["3 jul, 20:22", "2 subsanaciones aplicadas"],
+      ["3 jul, 20:21", "1 subsanación revertida"],
+      ["26 jun, 16:51", "Anulación de la producción de P702, Aplicador"],
     ]);
   });
 });

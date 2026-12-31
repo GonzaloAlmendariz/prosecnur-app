@@ -20,7 +20,6 @@ const PLANAS = [
   "pulso-f6-inspector-tab",
   "pulso-f6-ayuda-boton",
   "pulso-f6-mazo-asa",
-  "pulso-f6-mazo-elegir",
   "pulso-f6-regla-tipo",
 ];
 

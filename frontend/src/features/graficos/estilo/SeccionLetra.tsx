@@ -2,6 +2,7 @@
 // con nombre —Estándar, Grande (+2 pt), Muy grande (+4 pt)— y «Afinar por elemento» con los mismos pasos por rol. Cada
 // rol muestra cómo queda en el Word: «20 pt = 18 + 2», a partir del catálogo de `/estilo/opciones`.
 
+import { RadioDeTarjeta } from "../../../components/RadioDeTarjeta";
 import { ESTILO_PASOS, ESTILO_ROLES, type EstiloOpciones, type EstiloPaso, type EstiloRol } from "../../../api/graficosEstilo";
 import { RotateCcw } from "../../../vendor/lucide-react";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -65,7 +66,7 @@ export function SeccionLetra({
           const d = desplazamiento(id);
           return (
             <label key={id} className={`pulso-f6-estilo-opcion${paso === id ? " is-activa" : ""}`} data-qa-geometry-member>
-              <input type="radio" name="f6-estilo-paso" value={id} checked={paso === id} onChange={() => onPaso(id)} />
+              <RadioDeTarjeta name="f6-estilo-paso" value={id} checked={paso === id} onChange={() => onPaso(id)} />
               <span className="pulso-f6-estilo-opcion-texto">
                 <strong>{ETIQUETA_PASO[id]}</strong>
                 <span>{d === undefined ? " " : d === 0 ? "Por defecto" : `+${d} pt`}</span>

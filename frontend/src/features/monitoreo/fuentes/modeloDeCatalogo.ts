@@ -11,6 +11,7 @@
  */
 import type { MonitoreoKoboAssetItem } from "../../../api/monitoreo";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export type EncuestaDelCatalogo = {
   id: string;
@@ -70,10 +71,7 @@ export function ordenarYBuscar(items: readonly EncuestaDelCatalogo[], termino: s
 }
 
 export function fechaDelCatalogo(fecha: string | null) {
-  if (!fecha) return "";
-  const t = new Date(fecha);
-  if (Number.isNaN(t.getTime())) return fecha;
-  return t.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return fecha ? formatoFecha.fechaCorta(fecha) || fecha : "";
 }
 
 /** La línea de detalle: «aBcD123, 412 envíos, modificada 23/10/2026, Desplegado». */

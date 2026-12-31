@@ -3,6 +3,7 @@
  * Cabecera de la pestaña de una campaña: el origen de la campaña y lo que se entrega a Monitoreo van una
  * vez por sección, en su primera pestaña (decisión de Gonzalo, 09-12; auditoría M1 y M4).
  */
+import { MemoryRouter } from "react-router-dom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -21,7 +22,7 @@ const ENTREGA = [{ id: "telefonica-entrega", label: "Libro de barrido sin genera
 
 function pintar(seccion: string, pestana: string, primera?: boolean) {
   act(() => {
-    root.render(<CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} origen={ORIGEN} entrega={ENTREGA} primera={primera} />);
+    root.render(<MemoryRouter><CabeceraDeMaterial modo="telefonica" seccion={seccion} pestana={pestana} origen={ORIGEN} entrega={ENTREGA} primera={primera} /></MemoryRouter>);
   });
 }
 

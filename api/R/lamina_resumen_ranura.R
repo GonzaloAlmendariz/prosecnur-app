@@ -264,10 +264,11 @@
 #' @keywords internal
 .lam_rr_nota_partes <- function(espec) {
   clase <- .lam_rr_tipo(espec)
+  if (identical(espec$tipo, "sintesis_premisas")) return(sub("^Las", "las", .lam_pie_valores(espec$indicador)))
   if (is.na(clase)) return(character(0))
   texto <- function(x) if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(trimws(as.character(x)[1]))) NULL else sub("\\.$", "", trimws(as.character(x)[1]))
   p <- switch(clase,
-    contraste = list(texto(espec$nota_base), texto(.contraste_sentido_nota(espec)), texto(espec$nota_grupo_chico), texto(espec$texto_regla), texto(espec$nota_filas_chicas)),
+    contraste = list(texto(espec$nota_base), texto(.contraste_sentido_nota(espec)), texto(espec$nota_grupo_chico), texto(espec$texto_regla), texto(espec$nota_filas_chicas), texto(espec$nota_omitidas)),
     panorama = list(sprintf("Cada marca es una pregunta (%s)", espec$indicador %||% "Top Two Box"), texto(espec$texto_regla)),
     fortalezas = list(texto(espec$nota_base), texto(espec$texto_regla), sprintf("Barras: %s de cada pregunta", espec$indicador %||% "Top Two Box")),
     cobertura = as.list(sub("\\.$", "", espec$notas_pie %||% character(0))),   # ADR 0140: las notas de la versión por categorías
@@ -279,23 +280,26 @@
 
 #' @keywords internal
 .lam_rr_contraste_geo <- function(espec, x, y, w, h) {
-  n <- length(espec$rotulos); k <- length(espec$grupos); par <- identical(espec$modo, "par")
-  if (n < 1L || k < 2L || k > 4L) return(list(cabe = FALSE))
+  n <- length(espec$rotulos); k <- length(espec$grupos)
+  if (n < 1L || k < 2L || k > .DUMBBELL_GRUPOS_MAX) return(list(cabe = FALSE))
+  if (identical(.dif_dibujo(espec), "barras")) return(.lam_rr_barras_geo(espec, x, y, w, h))
   ley <- espec$leyenda %||% espec$grupos
   wd <- max(0.8, .lam_ancho_tinta(espec$encabezado_diferencia %||% "Diferencia", 10, TRUE) + 0.25)
   cab <- 0.36; eje <- 0.28
   disponible <- h - cab - eje - 0.02
-  pasos <- if (par) rep(1, n) else rep(k + 0.7, n)
+  pasos <- rep(1, n)
   wp_min <- 2.2
   w_max <- min(2.6, w - wd - 0.35 - wp_min - 0.15)
-  f <- .lam_rr_contraste_filas(espec, w_max, disponible, pasos, par)   # en el orden de su prioridad (lamina_resumen_ranura_prioridad.R)
+  f <- .lam_rr_contraste_filas(espec, w_max, disponible, pasos)   # en el orden de su prioridad (lamina_resumen_ranura_prioridad.R)
   if (is.null(f)) return(list(cabe = FALSE))
   xl <- x + f$wq + 0.15; xr <- x + w - wd - 0.35
+  if (!.dif_nombres_caben(espec, w - f$wq - 0.15 - wd)) return(list(cabe = FALSE))   # la lámina sale en dos
   f$n_total <- n
   ancho_ley <- function(l) sum(vapply(l, function(t) 0.14 + .lam_ancho_tinta(t, 10.5, FALSE) + 0.25 + 0.25, 0))
+  if (identical(.dif_dibujo(espec), "extremos")) ley <- .dif_leyenda(espec)$textos
   # Con tres o cuatro grupos la leyenda lleva el n de cada uno ("2do ciclo (139)"); si así no cabe en la ranura, va sólo con
   # el nombre: el n sigue en la nota de la base (graficos_dumbbell_tres_grupos.R).
-  if (ancho_ley(ley) > w - wd + 1e-6) {
+  if (!identical(.dif_dibujo(espec), "extremos") && ancho_ley(ley) > w - wd + 1e-6) {
     if (isTRUE(espec$leyenda_con_n) && !identical(ley, espec$grupos)) {
       .pulso_aviso(.aviso_en_lamina("La leyenda va sin N: con el N no cabe en el ancho de su ranura; el N de cada grupo sigue en la nota de la base."))
     }
@@ -312,7 +316,8 @@
 .lam_rr_contraste <- function(lz, espec, ge) {
   if (!is.null(ge$filas)) espec <- .contraste_espec_filas(espec, ge$filas)   # las que caben, por prioridad
   azul <- .std_color("azul"); suave <- .std_color("texto_suave")
-  n <- ge$k %||% length(espec$rotulos); k <- length(espec$grupos); par <- identical(espec$modo, "par")
+  n <- ge$k %||% length(espec$rotulos)
+  if (!is.null(ge$barras)) return(.lam_rr_barras(lz, espec, ge))
   espec$separadores <- (espec$separadores %||% integer(0))[(espec$separadores %||% integer(0)) < n]
   eje <- espec$eje; px <- function(v) ge$xl + (ge$xr - ge$xl) * (v - eje[["lo"]]) / (eje[["hi"]] - eje[["lo"]])
   alturas <- ge$alturas
@@ -324,36 +329,40 @@
     ys <- y0 + sum(alturas[seq_len(s)])
     .lam_linea(lz, ge$x, ys, ge$x + ge$w, ys, .std_color("texto_tenue"), pt = 0.9, nombre = "puntos:separador", dash = "dash")
   }
-  seg <- .lam_aclarar(.std_color("tenue"), 0.4)
   xs <- ge$x + ge$w - ge$wd / 2
+  if (identical(.dif_dibujo(espec), "extremos")) { xl <- ge$xl + 0.45; xr <- ge$xr - 0.45; px <- function(v) xl + (xr - xl) * (v - eje[["lo"]]) / (eje[["hi"]] - eje[["lo"]]) }
   for (i in seq_len(n)) {
-    yc <- centros[i]
-    .lam_txt(lz, ge$textos[i], ge$x - 0.1, yc - alturas[i] / 2, ge$wq + 0.1, alturas[i], ge$size, azul,
-             align = "right", nombre = "puntos:rotulo", anclaje = "ctr")
-    v <- espec$valores[i, ]
-    if (par) {
-      lo <- min(v); hi <- max(v)
-      .lam_caja(lz, px(lo), yc - 0.02, max(0.01, px(hi) - px(lo)), 0.04, seg, nombre = "puntos:segmento")
-      orden <- order(v)
-      for (j in rev(seq_len(k))) .lam_marca(lz, espec$formas[j], px(v[j]), yc, 0.14, espec$colores[j], nombre = "puntos:marca")
-      jl <- orden[1]; jh <- orden[2]
-      .lam_txt(lz, espec$cifras[i, jl], px(v[jl]) - 0.03 - 0.6, .lam_y_centrada(yc, 10), 0.6, 0.25, 10, suave, align = "right", nombre = "puntos:cifra")
-      .lam_txt(lz, espec$cifras[i, jh], px(v[jh]) + 0.03, .lam_y_centrada(yc, 10), 0.6, 0.25, 10, suave, nombre = "puntos:cifra")
-    } else {
-      for (j in seq_len(k)) {
-        ys <- yc + (j - (k + 1) / 2) * ge$u
-        .lam_caja(lz, px(eje[["lo"]]), ys - 0.012, max(0.01, px(v[j]) - px(eje[["lo"]])), 0.024, .lam_aclarar(espec$colores[j], 0.7), nombre = "puntos:tallo")
-        .lam_marca(lz, espec$formas[j], px(v[j]), ys, 0.11, espec$colores[j], nombre = "puntos:marca")
-        .lam_txt(lz, espec$cifras[i, j], px(v[j]) - 0.02, .lam_y_centrada(ys, 9.5), 0.6, 0.24, 9.5, azul, nombre = "puntos:cifra")
-      }
-    }
-    .lam_txt(lz, espec$textos_diferencia[i], xs - ge$wd / 2, .lam_y_centrada(yc, 11), ge$wd, 0.3, 11, azul, bold = TRUE, align = "center",
-             nombre = "puntos:diferencia")
+    yc <- centros[i] - if (identical(.dif_dibujo(espec), "extremos")) 0.05 else 0
+    .lam_txt(lz, ge$textos[i], ge$x - 0.1, yc - alturas[i] / 2, ge$wq + 0.1, alturas[i], ge$size, azul, nombre = "puntos:rotulo", anclaje = "ctr")
+    .dif_fila(lz, espec, i, px, yc, c(ge$xl, ge$xr + 0.2), d = 0.14, pt = 10, pt_medio = 9)
+    if (!isFALSE(espec$mostrar_diferencia)) .dif_celda(lz, espec, i, xs, ge$wd, yc, pt = 11)
   }
-  .lam_txt(lz, espec$encabezado_diferencia %||% "Diferencia", xs - ge$wd / 2, y0 - 0.32, ge$wd, 0.28, 10, suave, bold = TRUE, align = "center",
+  enc <- espec$encabezado_diferencia %||% "Diferencia"
+  if (!isFALSE(espec$mostrar_diferencia) && nzchar(enc)) .lam_txt(lz, enc, xs - ge$wd / 2, y0 - 0.32, ge$wd, 0.28, 10, suave, bold = TRUE, align = "center",
            nombre = "tabla:encabezado")
-  .lam_puntos_leyenda(lz, ge$x_ley, y0 - ge$cab, ge$ley, espec$colores, espec$formas)
+  ley <- .dif_leyenda(espec, ge$ley)
+  .lam_puntos_leyenda(lz, ge$x_ley, y0 - ge$cab, ley$textos, ley$colores, ley$formas, ley$nombres)
   invisible(y1 + ge$eje)
+}
+
+#' Barras de diferencia en una ranura: rótulos, cifras de los dos públicos y barras (lamina_diferencias.R)
+#' @keywords internal
+.lam_rr_barras_geo <- function(espec, x, y, w, h) {
+  n <- length(espec$rotulos); pie <- if (isTRUE(.dif_op(espec, "banda_diferencia"))) 0.3 else 0.02
+  w_max <- min(2.6, w - 3.6); if (w_max < 1.2) return(list(cabe = FALSE))
+  cab <- .dif_barras_geom(espec, x + w_max + 0.15, x + w, compacta = TRUE)$cab
+  f <- .lam_rr_contraste_filas(espec, w_max, h - cab - pie, rep(1, n))
+  if (is.null(f)) return(list(cabe = FALSE))
+  b <- .dif_barras_geom(espec, x + f$wq + 0.15, x + w, compacta = TRUE); f$n_total <- n
+  c(f, list(cabe = b$cabe, barras = b, cab = max(cab, b$cab), eje = pie))
+}
+
+#' @keywords internal
+.lam_rr_barras <- function(lz, espec, ge) {
+  y0 <- ge$y + ge$cab; r <- .cgr_repartir_filas(ge$alturas, list(), y0)
+  .dif_barras(lz, espec, ge$barras, r, ge$alturas, ge$x, y0, pt = 10)
+  for (i in seq_along(ge$alturas)) .lam_txt(lz, ge$textos[i], ge$x - 0.1, r$filas[i], ge$wq + 0.1, ge$alturas[i], ge$size, .std_color("azul"), nombre = "puntos:rotulo", anclaje = "ctr")
+  invisible(r$fin + ge$eje)
 }
 
 # --- Panorama (`panorama/1`) ------------------------------------------------------------------------------------------
@@ -400,9 +409,9 @@
     yc <- y0 + (i - 0.5) * h
     .lam_txt(lz, espec$publicos[i], ge$x - 0.1, .lam_y_centrada(yc, ge$size_rot), ge$wrot + 0.1, 0.32, ge$size_rot, azul, bold = TRUE, align = "right",
              nombre = "puntos:rotulo")
-    v <- espec$valores[[i]]; dy <- espec$desplazamientos[[i]]
-    for (z in seq_along(v)) .lam_marca(lz, espec$formas[i], px(v[z]), yc + dy[z] * h * 0.62, 0.09, espec$colores[i], nombre = "panorama:punto")
-    if (is.finite(espec$medianas[i])) .lam_caja(lz, px(espec$medianas[i]) - 0.015, yc - h * 0.36, 0.03, h * 0.72, azul, nombre = "panorama:mediana")
+    v <- espec$valores[[i]]; xm_ <- px(espec$medianas[i]); fi <- .panorama_fila(espec$desplazamientos[[i]], px(v), xm_, h, 0.09)
+    for (z in seq_along(v)) .lam_marca(lz, espec$formas[i], px(v[z]), yc + fi$dy[z], 0.09, espec$colores[i], nombre = "panorama:punto")
+    if (is.finite(xm_)) .lam_caja(lz, xm_ - .PANORAMA_MEDIANA / 2, yc - fi$media, .PANORAMA_MEDIANA, 2 * fi$media, azul, nombre = "panorama:mediana")
     .lam_txt(lz, espec$textos_mediana[i], xm - ge$w_med / 2, .lam_y_centrada(yc, 12), ge$w_med, 0.3, 12, azul, bold = TRUE, align = "center",
              nombre = "puntos:diferencia")
     if (!isFALSE(ge$con_bajo)) {
@@ -500,6 +509,8 @@
 
 # --- Cobertura y participación (`cobertura/1`) ------------------------------------------------------------------------
 
+.COBERTURA_RANURA_PT <- c(14, 11)   # la tasa y su meta en una ranura
+
 #' @keywords internal
 .lam_rr_cobertura_geo <- function(espec, x, y, w, h) {
   if (!identical(espec$tipo, "cobertura")) return(list(cabe = FALSE))
@@ -516,10 +527,11 @@
   rotulos <- c(as.character(pb$rotulo), as.character(ex$rotulo)); detalles <- c(as.character(pb$texto_padron), as.character(ex$detalle))
   tinta_txt <- max(c(vapply(rotulos, function(t) .lam_ancho_tinta(t, 12, TRUE), 0), vapply(detalles, function(t) .lam_ancho_tinta(t %||% "", 10.5, FALSE), 0)))
   wtxt <- if (barras) min(2.2, tinta_txt + 0.25) else w - wc - 0.1
-  xt <- x + wc + 0.05; xb <- xt + wtxt + 0.15; wb <- x + w - 0.55 - xb
+  wv <- if (barras) .lam_cobertura_cifras_ancho(pb, .COBERTURA_RANURA_PT) else 0
+  xt <- x + wc + 0.05; xb <- xt + wtxt + 0.15; wb <- x + w - wv - xb
   list(cabe = hrow >= 0.45 && (!barras || (wb >= 1.4 && tinta_txt + 0.25 <= 2.2 + 1e-6)) && wc < w * 0.4,
-       barras = barras, ley = ley, hrow = hrow, size_c = size_c, wc = wc, xt = xt, wtxt = wtxt, xb = xb, wb = wb,
-       g = min(.std_grosor(2L * max(1L, NROW(pb)), "categorias"), hrow * 0.3))
+       barras = barras, ley = ley, hrow = hrow, size_c = size_c, wc = wc, xt = xt, wtxt = wtxt, xb = xb, wb = wb, wv = wv,
+       g = min(.std_grosor(max(1L, NROW(pb)), "categorias"), hrow * 0.4))
 }
 
 #' @keywords internal
@@ -527,8 +539,8 @@
   if (.lam_es_cobcat(espec)) return(.lam_rr_cobcat(lz, espec, ge))   # ADR 0140 (lamina_cobertura_categorias.R)
   azul <- .std_color("azul"); suave <- .std_color("texto_suave")
   pb <- espec$publicos; ex <- espec$extras; filas <- NROW(pb) + NROW(ex)
-  ref <- .lam_referencia_barra(espec)   # B8: pista gris, eje sobrio o, sin declarar, como siempre (lamina_referencia_barra.R)
-  y0 <- ge$y + ge$ley + max(0, ge$h - ge$ley - 0.05 - ge$hrow * filas) / 2
+  ref <- .lam_referencia_barra(espec, "pista")   # B8: la pista del 100 % o un eje sobrio (lamina_referencia_barra.R)
+  y0 <- ge$y + max(0, ge$h - ge$ley - 0.05 - ge$hrow * filas) / 2
   fila <- function(cifra, color, rotulo, detalle, i) {
     yc <- y0 + (i - 0.5) * ge$hrow
     hc <- .lam_rr_lh(ge$size_c) + 0.1
@@ -539,34 +551,17 @@
     yc
   }
   centros <- numeric(NROW(pb))
-  for (i in seq_len(NROW(pb))) centros[i] <- fila(pb$texto_casos[i], pb$color[i], pb$rotulo[i], pb$texto_padron[i], i)
+  for (i in seq_len(NROW(pb))) centros[i] <- fila(pb$texto_casos[i], if (isTRUE(espec$colores_propios)) pb$color[i] else azul, pb$rotulo[i], pb$texto_padron[i], i)
   for (j in seq_len(NROW(ex))) fila(ex$cifra[j], azul, ex$rotulo[j], ex$detalle[j], NROW(pb) + j)
   if (isTRUE(ge$barras)) {
-    x <- ge$xb; yl <- y0 - ge$ley
-    for (k in names(espec$leyenda)) {
-      .lam_caja(lz, x, yl + 0.09, 0.14, 0.14, espec$colores[[k]], nombre = "leyenda:cuadro")
-      wt <- .lam_ancho_tinta(espec$leyenda[[k]], 10.5, FALSE)
-      .lam_txt(lz, espec$leyenda[[k]], x + 0.12, yl, wt + 0.3, 0.3, 10.5, azul, nombre = "leyenda:texto")
-      x <- x + 0.12 + wt + 0.45
+    for (i in seq_len(NROW(pb))) {   # la misma fila que en la lámina completa (lamina_cobertura_barra.R)
+      .lam_cobertura_barra(lz, pb, i, ge$xb, ge$wb, centros[i], ge$g, color = espec$colores[["tasa"]], pista = identical(ref, "pista"))
+      .lam_cobertura_cifras(lz, pb, i, ge$xb + ge$wb + 0.02, ge$wv + 0.1, centros[i], .COBERTURA_RANURA_PT)
     }
-    .lam_caja(lz, ge$xb - 0.01, y0 + 0.05, 0.015, ge$hrow * NROW(pb) - 0.1, .std_color("texto_tenue"), nombre = "cobertura:base_barras")
-    for (i in seq_len(NROW(pb))) {
-      yc <- centros[i]
-      series <- list(tasa = list(v = pb$tasa[i], t = pb$texto_tasa[i], y = yc - ge$g - 0.015),
-                     meta = list(v = pb$meta[i], t = pb$texto_meta[i], y = yc + 0.015))
-      for (k in names(series)) {
-        s <- series[[k]]
-        if (!is.finite(s$v)) next
-        lb <- max(0.01, ge$wb * min(100, max(0, s$v)) / 100)
-        if (identical(ref, "pista")) .lam_barras_pista(lz, ge$xb, s$y, ge$wb, ge$g)   # B8 (lamina_referencia_barra.R)
-        .lam_caja(lz, ge$xb, s$y, lb, ge$g, espec$colores[[k]], nombre = paste0("cobertura:barra_", k), borde = NA)
-        .lam_cifra_barra(lz, s$t, ge$xb, lb, s$y + ge$g / 2 - 0.14, 0.28, 10, suave, espec$colores[[k]], x_tope = ge$xb + ge$wb + 0.55,
-                         w_fuera = 0.6, nombre = "cobertura:valor")
-      }
-    }
+    .lam_cobertura_leyenda(lz, espec, ge$x, ge$x + ge$w, y0 + ge$hrow * filas + 0.08, pt = 11, color = espec$colores[["tasa"]])
     if (identical(ref, "eje")) .lam_eje_barras(lz, ge$xb, ge$wb, y0 + ge$hrow * NROW(pb) - 0.06, marcas = c(0, 50, 100), nombre = "cobertura:eje")
   }
-  invisible(y0 + ge$hrow * filas)
+  invisible(y0 + ge$hrow * filas + ge$ley)
 }
 
 # --- Escala con Sin información aparte (`divergentes/1`, estilo resumen) ----------------------------------------------

@@ -78,6 +78,17 @@
   gap: var(--pulso-space-2);
 }
 
+.rec-seg-remitente,
+.rec-remitente-otro {
+  align-items: center;
+  color: var(--pulso-text);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--pulso-type-body-size);
+  gap: var(--pulso-space-3);
+  margin: 0;
+}
+
 .rec-seg-nota {
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);

@@ -74,26 +74,26 @@ export function vacioSinPlan(
   switch (seccion) {
     case "unidades":
       return {
-        titulo: "Sin unidades en el plan",
+        titulo: "Sin cursos-horario todavía",
         descripcion: "Llegan de la selección de la muestra.",
         accion: origen,
       };
     case "accesos":
       return {
-        titulo: "Sin unidades para dar acceso",
-        descripcion: "Cada unidad del plan recibe su enlace.",
+        titulo: "Falta la lista de cursos-horario",
+        descripcion: "Cada curso-horario recibe su enlace.",
         accion: A_UNIDADES,
       };
     case "paquetes":
       return {
-        titulo: "Sin unidades para empaquetar",
-        descripcion: "Un paquete reúne las fichas del plan.",
+        titulo: "Falta la lista de cursos-horario",
+        descripcion: "Un paquete reúne las fichas de la lista.",
         accion: A_UNIDADES,
       };
     case "entrega":
       return {
         titulo: "Nada que entregar todavía",
-        descripcion: "Cierra un plan con sus accesos listos.",
+        descripcion: "Se entrega la lista con sus accesos listos.",
         accion: A_UNIDADES,
       };
   }

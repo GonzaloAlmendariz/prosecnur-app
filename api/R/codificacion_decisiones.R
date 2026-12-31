@@ -124,7 +124,7 @@ codif_no_categorizar_unset <- function(sid, parent, source = NULL) {
   todas <- .codif_no_categorizar_todas(sid, source = source)
   if (is.null(todas[[parent]])) {
     stop_api(409, "E_CODIF_SIN_DECISION",
-             "Esta variable no tiene registrada una decision de no categorizar.")
+             "Esta variable no tiene registrada una decisión de no categorizar.")
   }
   todas[[parent]] <- NULL
   codif_set(sid, "decisiones_no_categorizar", todas, source = source)

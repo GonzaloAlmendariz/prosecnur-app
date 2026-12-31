@@ -612,12 +612,19 @@
   animation: tb-esc-sale var(--esc-salida, 480ms) linear forwards;
 }
 
-/* Fundido cruzado (cambio de página o escena con clase): la escena nueva está entera debajo desde el primer cuadro y
-   la anterior se desvanece encima. Nunca hay un cuadro vacío entre las dos (revisión del 2026-11-23: el fundido en
-   dos tiempos dejaba la tarjeta en blanco unos 130 ms). */
+/* Fundido (cambio de página o escena con clase): la escena nueva está entera debajo desde el primer cuadro. De la
+   anterior se van primero sus textos y gráficos, en 120 ms y sobre su propio fondo; el fondo empieza a irse a los 90 ms
+   y descubre la nueva. Así nunca se leen los textos de las dos, uno sobre otro, ni queda la tarjeta en blanco. */
 .tb-esc-capa.is-saliendo[data-llegada="fundido"] {
   animation-name: tb-esc-sale-cruzado;
+  animation-duration: calc(var(--esc-salida, 480ms) - 90ms);
+  animation-delay: 90ms;
+  animation-fill-mode: both;
   animation-timing-function: var(--motion-ease-recorrido);
+}
+
+.tb-esc-capa.is-saliendo[data-llegada="fundido"] .tb-lam > :not(.tb-esc-pie, .tb-lam-logo) {
+  animation: tb-esc-sale 120ms linear forwards;
 }
 
 @keyframes tb-esc-sale-cruzado {

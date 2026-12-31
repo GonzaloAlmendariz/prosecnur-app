@@ -41,8 +41,8 @@ const render = (desfasado: boolean, deploymentStatus?: string) =>
 
 describe("fecha de la corrida que produjo el plan", () => {
   it("lee la fecha del identificador real de una corrida", () => {
-    expect(fechaDeCorrida("sel_aulas_20260801211224_e32c240d")).toBe("1 ago 2026, 21:12");
-    expect(fechaDeCorrida("sel_aulas_20260821160928_bf10d14c")).toBe("21 ago 2026, 16:09");
+    expect(fechaDeCorrida("sel_aulas_20260801211224_e32c240d")).toBe("1 ago, 21:12");
+    expect(fechaDeCorrida("sel_aulas_20260821160928_bf10d14c")).toBe("21 ago, 16:09");
   });
 
   it("dos corridas de días distintos no se leen igual", () => {
@@ -69,8 +69,8 @@ describe("fecha de la corrida que produjo el plan", () => {
 describe("el aviso de plan desfasado", () => {
   it("dice de qué sorteo es el plan y cuál es el vigente", () => {
     const html = render(true);
-    expect(html).toContain("1 ago 2026");
-    expect(html).toContain("21 ago 2026");
+    expect(html).toContain("1 ago");
+    expect(html).toContain("21 ago");
     expect(html).toContain("La selección aleatoria vigente es otra");
   });
 

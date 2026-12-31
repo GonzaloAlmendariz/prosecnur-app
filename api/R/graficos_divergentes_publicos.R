@@ -36,7 +36,7 @@
 .divergentes_abreviaturas <- function(bases, declaradas = NULL) {
   bases <- unique(as.character(bases))
   dec <- .divergentes_abreviaturas_leer(declaradas)
-  nombre <- .radar_mb_capitalizar(gsub("_+", " ", bases))
+  nombre <- .radar_mb_capitalizar(bases)
   auto <- paste0(substr(nombre, 1L, 3L), ".")
   choca <- auto %in% auto[duplicated(auto)]
   auto[choca] <- nombre[choca]   # dos que chocan en tres letras van con su nombre entero

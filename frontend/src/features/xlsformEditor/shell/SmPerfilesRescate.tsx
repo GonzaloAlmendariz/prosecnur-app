@@ -12,7 +12,7 @@ import "../styles/xfSmImport";
 // Cuando SurveyMonkey rechaza el token, la salida está en el mismo lugar (U2):
 // los otros perfiles guardados se prueban antes de activarse; si no hay otro,
 // se dice dónde se cambia el token. Activar un perfil cambia el predeterminado
-// de la conexión, como en Configuración › Conexiones.
+// de la conexión, como en Ajustes, Cuentas conectadas.
 
 type EstadoPerfil = { id: string; fase: "probando" | "rechazado" | "error"; mensaje?: string };
 
@@ -107,7 +107,7 @@ export function SmPerfilesRescate({
         </>
       ) : null}
       <p className="pulso-xf-smi-rescate-nota">
-        {alternativos.length ? "O pega" : "Pega"} un token nuevo arriba, o cámbialo en Configuración › Conexiones desde el inicio del proyecto.
+        {alternativos.length ? "O pega" : "Pega"} un token nuevo arriba.
       </p>
     </div>
   );

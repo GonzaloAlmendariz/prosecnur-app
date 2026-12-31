@@ -133,7 +133,7 @@ reporte_dimensiones <- function(
     if (!length(ord_codes)) {
       warning(
         "reporte_dimensiones(): se omite `", v,
-        "`: no se pudo resolver categorias desde instrumento.",
+        "`: no se pudo resolver categorías desde instrumento.",
         call. = FALSE
       )
       vars_omitidas <- c(vars_omitidas, v)
@@ -165,7 +165,7 @@ reporte_dimensiones <- function(
     if (!length(ord_codes)) {
       warning(
         "reporte_dimensiones(): se omite `", v,
-        "`: categorias vacias tras limpieza.",
+        "`: categorías vacías tras limpieza.",
         call. = FALSE
       )
       vars_omitidas <- c(vars_omitidas, v)
@@ -194,7 +194,7 @@ reporte_dimensiones <- function(
     if (n_sub == 0L) {
       warning(
         "reporte_dimensiones(): se omite `", v,
-        "`: sin categorias sustantivas para recodificar.",
+        "`: sin categorías sustantivas para recodificar.",
         call. = FALSE
       )
       vars_omitidas <- c(vars_omitidas, v)
@@ -300,7 +300,7 @@ subindice <- function(nombre, etiqueta, vars, icono = NULL) {
 
   if (!is.null(icono)) icono <- as.character(icono)[1]
 
-  if (!nzchar(nombre)) stop("`nombre` no puede estar vacio.", call. = FALSE)
+  if (!nzchar(nombre)) stop("`nombre` no puede estar vacío.", call. = FALSE)
   if (!nzchar(etiqueta)) etiqueta <- nombre
   if (!length(vars)) stop("`vars` debe contener al menos una variable.", call. = FALSE)
 
@@ -334,9 +334,9 @@ indice <- function(nombre, etiqueta, subindices, icono = NULL) {
 
   if (!is.null(icono)) icono <- as.character(icono)[1]
 
-  if (!nzchar(nombre)) stop("`nombre` no puede estar vacio.", call. = FALSE)
+  if (!nzchar(nombre)) stop("`nombre` no puede estar vacío.", call. = FALSE)
   if (!nzchar(etiqueta)) etiqueta <- nombre
-  if (!length(subindices)) stop("`subindices` debe contener al menos un subindice.", call. = FALSE)
+  if (!length(subindices)) stop("`subindices` debe contener al menos un subíndice.", call. = FALSE)
 
   out <- list(nombre = nombre, etiqueta = etiqueta, subindices = subindices, icono = icono)
   class(out) <- c("prosecnur_indice", "list")
@@ -567,7 +567,7 @@ tablas_dimensiones_jerarquicas <- function(
 
   fila <- as.character(fila)[1]
   if (is.na(fila) || !nzchar(trimws(fila))) {
-    stop("`fila` debe ser character(1) no vacio.", call. = FALSE)
+    stop("`fila` debe ser character(1) no vacío.", call. = FALSE)
   }
 
   cruzar_dim <- as.character(cruzar_dim %||% character(0))
@@ -581,7 +581,7 @@ tablas_dimensiones_jerarquicas <- function(
 
   if (!length(meta_indices) || !length(meta_subindices)) {
     stop(
-      "`data` debe contener `indices_meta` con indices y subindices para construir las tablas jerarquicas.",
+      "`data` debe contener `indices_meta` con índices y subíndices para construir las tablas jerárquicas.",
       call. = FALSE
     )
   }
@@ -600,7 +600,7 @@ tablas_dimensiones_jerarquicas <- function(
     idx_req <- as.character(indices)
     idx_req <- unique(idx_req[!is.na(idx_req) & nzchar(trimws(idx_req))])
     if (!length(idx_req)) {
-      stop("`indices` debe contener al menos un indice valido.", call. = FALSE)
+      stop("`indices` debe contener al menos un índice válido.", call. = FALSE)
     }
 
     idx_sel_keys <- character(0)
@@ -610,14 +610,14 @@ tablas_dimensiones_jerarquicas <- function(
       } else if (id %in% names(idx_key_by_out)) {
         idx_sel_keys <- c(idx_sel_keys, idx_key_by_out[[id]])
       } else {
-        stop("No se encontro el indice `", id, "` en `indices_meta`.", call. = FALSE)
+        stop("No se encontró el índice `", id, "` en `indices_meta`.", call. = FALSE)
       }
     }
     idx_sel_keys <- unique(idx_sel_keys)
   }
 
   if (!length(idx_sel_keys)) {
-    stop("No se resolvieron indices para construir las tablas jerarquicas.", call. = FALSE)
+    stop("No se resolvieron índices para construir las tablas jerárquicas.", call. = FALSE)
   }
 
   sub_sel_keys <- character(0)
@@ -714,7 +714,7 @@ tablas_dimensiones_jerarquicas <- function(
   }
 
   if (!length(out)) {
-    stop("No se pudo construir ninguna tabla jerarquica con la metadata disponible.", call. = FALSE)
+    stop("No se pudo construir ninguna tabla jerárquica con la metadata disponible.", call. = FALSE)
   }
 
   out

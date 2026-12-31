@@ -8,6 +8,7 @@ import {
   opcionesDeBinding,
 } from "../bloquesDeMaterial";
 import { ajustesVisibles, type ClaveDeAjuste, type PropiedadEditable } from "./modeloAjustes";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
 
 type Props = {
   /** La cara del bloque: `block_id` sólo es único dentro de ella. */
@@ -193,18 +194,16 @@ export function AjustesDelBloque({ pageId, block, editable, onCambiar }: Props) 
             {camposOfrecidos(fields).map((binding) => {
               const marcado = fields.some((field) => materialFieldBinding(field) === binding);
               return (
-                <label key={binding} className="rec-ed-check">
-                  <input
-                    type="checkbox"
-                    checked={marcado}
-                    onChange={(event) => onCambiar({
-                      fields: event.target.checked
-                        ? [...fields, binding]
-                        : fields.filter((field) => materialFieldBinding(field) !== binding),
-                    })}
-                  />
-                  {bindingLabel(binding)}
-                </label>
+                <PulsoSwitch
+                  key={binding}
+                  id={`${id(clave)}-${binding.replace(/\W+/g, "-")}`}
+                  size="sm"
+                  label={bindingLabel(binding)}
+                  checked={marcado}
+                  onCheckedChange={(v) => onCambiar({
+                    fields: v ? [...fields, binding] : fields.filter((field) => materialFieldBinding(field) !== binding),
+                  })}
+                />
               );
             })}
           </div>

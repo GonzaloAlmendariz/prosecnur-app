@@ -80,12 +80,52 @@
   llaves <- unique(trimws(as.character(rollup$case_key[cuenta & del_publico])))
   llaves <- llaves[nzchar(llaves)]
   if (!length(llaves)) return(character(0))
-  perfil <- monitoreo_normalize_profile(profile)
-  out <- character(0)
-  for (i in seq_len(nrow(filas))) {
-    # Una fila sin las columnas de llave no se puede cruzar: queda como no respondida, igual que sin llave.
-    k <- tryCatch(monitoreo_acreditacion_case_keys(as.list(filas[i, , drop = FALSE]), perfil, "universo"), error = function(e) character(0))
-    if (length(k) && any(k %in% llaves)) out <- c(out, correos[[i]])
+  .cmail_correos_por_llave(filas, correos, llaves, profile, .cmail_universo_del_publico(data, publico, profile))
+}
+
+# Las filas del universo de un público en Monitoreo.
+.cmail_universo_del_publico <- function(data, publico, profile) {
+  u <- data[.monitoreo_report_role_mask(data, "universo"), , drop = FALSE]
+  if (!nrow(u)) return(u)
+  actores <- unique(as.character(.monitoreo_report_trace_actor_values(u, profile)))
+  propios <- actores[vapply(actores, .monitoreo_actor_key, "") == .monitoreo_actor_key(publico)]
+  u[as.character(.monitoreo_report_trace_actor_values(u, profile)) %in% propios, , drop = FALSE]
+}
+
+# Llaves de cada fila del universo, con las reglas de `monitoreo_acreditacion_case_keys()` calculadas por columna: una
+# lista de miles de personas se cruza al abrir Envío por Mailchimp y fila por fila tardaba varios segundos.
+.cmail_llaves_de_filas <- function(filas, profile) {
+  reglas <- monitoreo_normalize_profile(profile)$key_rules %||% list()
+  out <- vector("list", nrow(filas))
+  for (nm in names(filas)) {
+    if (!is.atomic(filas[[nm]]) || !.monitoreo_field_match(nm, reglas$universe_fields, isTRUE(reglas$automatic_detection))) next
+    limpio <- .monitoreo_text_key(nm)
+    valores <- trimws(as.character(filas[[nm]])); valores[is.na(valores)] <- ""
+    unicos <- unique(valores[nzchar(valores)])
+    llaves <- lapply(unicos, function(v) {
+      email <- .monitoreo_email_key(v); fono <- .monitoreo_phone_key(v)
+      c(if (nzchar(email) && grepl("mail|correo", limpio)) paste0("email:", email),
+        if (nzchar(fono) && grepl("telefono|celular|phone|fono", limpio)) paste0("telefono:", fono),
+        if (grepl("codigo|cod|pulso|^id$", limpio) || (!nzchar(email) && !nzchar(fono))) .monitoreo_code_keys(v))
+    })
+    for (i in which(nzchar(valores))) out[[i]] <- c(out[[i]], llaves[[match(valores[[i]], unicos)]])
   }
-  unique(out[nzchar(out)])
+  lapply(out, unique)
+}
+
+# Los correos de las filas de la campaña cuyo caso está en `llaves`. La hoja de llamadas suele llevar un código y la
+# lista de correo otro: la fila del universo tiene los dos y hace de puente. El teléfono no sirve de puente, porque dos
+# personas pueden compartirlo. Una fila sin columnas de llave no se puede cruzar y no sale.
+.cmail_correos_por_llave <- function(filas, correos, llaves, profile, universo = NULL) {
+  llaves <- unique(llaves[nzchar(llaves)])
+  if (!length(llaves) || !nrow(filas)) return(character(0))
+  if (is.data.frame(universo) && nrow(universo)) {
+    del_universo <- .cmail_llaves_de_filas(universo, profile)
+    en <- vapply(del_universo, function(k) any(k %in% llaves), NA)
+    puente <- unlist(del_universo[en])
+    llaves <- unique(c(llaves, puente[!startsWith(puente %||% character(0), "telefono:")]))
+  }
+  hit <- vapply(.cmail_llaves_de_filas(filas, profile), function(k) any(k %in% llaves), NA)
+  out <- unique(correos[hit])
+  out[nzchar(out)]
 }

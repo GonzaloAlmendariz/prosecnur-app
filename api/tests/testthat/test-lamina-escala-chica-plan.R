@@ -19,5 +19,5 @@ test_that("el plan ve la cifra chica que la barra dibujada saca de su segmento (
   }
   skip_if(is.na(p), "no hay un segmento en la franja entre las dos barras con esta letra")
   e <- .ecp_espec(p)
-  expect_true(.lam_escala_chica_por_premisa(e, .lam_escala_premisas(e)))
+  expect_true(.lam_escala_medir(.lam_escala_bloque(e, .lam_escala_premisas(e)))$temas[[1]]$chica)
 })

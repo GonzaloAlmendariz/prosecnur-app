@@ -159,6 +159,7 @@
 
 /* Secciones plegables: altura intrínseca, cada una tras el gutter (C3). */
 .pulso-comparativos-grupos {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-primary));
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-2);
@@ -293,11 +294,6 @@
   background: var(--pulso-surface);
   color: var(--pulso-text-soft);
   white-space: normal;
-}
-
-.pulso-comparativos-fila input {
-  flex: 0 0 auto;
-  margin-top: 2px;
 }
 
 .pulso-comparativos-fila-copy {
@@ -629,11 +625,6 @@
 .pulso-comparativos-omitida-detalle {
   margin: 0;
   color: var(--pulso-text-soft);
-}
-
-.pulso-comparativos-grupo-casilla {
-  flex: 0 0 auto;
-  margin: 0;
 }
 
 /* Celda sin nada que listar (P-B4): «—» atenuado, como en Equivalencias. */

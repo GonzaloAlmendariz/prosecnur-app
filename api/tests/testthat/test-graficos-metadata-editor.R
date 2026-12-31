@@ -7,9 +7,9 @@ source("setup-load-all.R")
 
 .FAMILIAS_F6 <- names(.GRAFICOS_FAMILIAS_FORMA)
 
-test_that("los 39 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
+test_that("los 48 graficadores declaran familia del editor y salida, con motivo cuando no es nativa", {
   m <- .GRAFICADORES_META
-  expect_length(m, 39L)   # + las cuatro de Síntesis (D3); + p_ranking; ADR 0137: 37 con p_heatmap_cruce, menos la tabla de letras y los cinco de dimensiones; + p_barras_indicadores, p_tabla_indicadores y p_cuadrantes_indicadores (F3.4)
+  expect_length(m, 49L)   # + las seis de Síntesis (D3 y ADR 0171); + p_ranking; ADR 0137: 37 con p_heatmap_cruce, menos la tabla de letras y los cinco de dimensiones; + p_barras_indicadores, p_tabla_indicadores y p_cuadrantes_indicadores (F3.4)
   for (nm in names(m)) {
     expect_true(m[[nm]]$familia_editor %in% .FAMILIAS_F6, info = nm)
     expect_true(is.logical(m[[nm]]$salida_nativa) && length(m[[nm]]$salida_nativa) == 1L && !is.na(m[[nm]]$salida_nativa), info = nm)
@@ -109,7 +109,7 @@ test_that("con «Dividir por» la agrupada va en piezas nativas cuando las barra
     plan = p_plan(slides = list(p_slide_1_grafico(p_barras_agrupadas("cat", cruces = "g"), titulo = "Cruce"))))))
   # Las barras de varias series se dibujan con piezas del recetario (lamina_barras_series.R) cuando caben en la lámina.
   expect_identical(.preview_partes(out)$partes[[1]]$estado, "nativa")
-  expect_match(.GRAFICADORES_META$p_barras_agrupadas$salida_condicion, "Dividir por", fixed = TRUE)
+  expect_match(.GRAFICADORES_META$p_barras_agrupadas$salida_condicion, "variable de grupo", fixed = TRUE)
 })
 
 # La matriz FODA de dimensiones salió del selector el 2026-10-10 y del registro con el ADR 0137.

@@ -28,6 +28,8 @@
 # Paleta de la serie. Reusa el saneo compartido para que un override del
 # round-trip de la UI no tumbe la escala.
 .serie_temporal_colores <- function(niveles, colores_series = NULL) {
+  # Desde cinco líneas la rampa de azules no las distingue: cada una lleva un color propio (paleta `lineas`).
+  if (is.null(colores_series) && length(niveles) >= 5L) return(stats::setNames(rep_len(.std_paleta("lineas"), length(niveles)), niveles))
   .graficos_mk_palette(niveles, pal_user = colores_series)
 }
 
@@ -238,7 +240,8 @@ graficar_serie_temporal <- function(
     # Dos mediciones que caben: la lámina nativa de pendientes (87). Si no, la serie de líneas nativa (88,
     # lamina_serie_lineas.R). Con letras de significancia, o si nada cabe, el ggplot del recetario dentro de su lámina.
     attr(p, "pulso_espec") <- (if (con_sufijo) NULL else tryCatch(.espec_serie_elegir(df, colores, valores_decimales, limite_y,
-                                                                                     cifras = isTRUE(mostrar_valores) && cifras_r, rotulo = subtitulo), error = function(e) NULL)) %||%
+                                                                                     cifras = isTRUE(mostrar_valores) && cifras_r, rotulo = subtitulo,
+                                                                                     tabla = isTRUE(mostrar_valores)), error = function(e) NULL)) %||%
       .espec_ggplot_marco("serie", nota = nota_pie, zona = c(dx = 0.4, dy = 0.1, dw = 0.4, dh = 0.27))
     return(p)
   }

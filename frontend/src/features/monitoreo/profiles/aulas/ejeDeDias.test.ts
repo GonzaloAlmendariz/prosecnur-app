@@ -11,7 +11,7 @@ import { ejeDeDias, serieSobreElEje } from "./ejeDeDias";
 describe("ejeDeDias", () => {
   it("pone TODOS los días del rango, no sólo los que tienen dato", () => {
     const eje = ejeDeDias("2026-09-07", "2026-09-11");
-    expect(eje.map((d) => d.etiqueta)).toEqual(["07/09", "08/09", "09/09", "10/09", "11/09"]);
+    expect(eje.map((d) => d.etiqueta)).toEqual(["7 set", "8 set", "9 set", "10 set", "11 set"]);
   });
 
   it("marca el domingo como día sin campo, pero lo dibuja", () => {

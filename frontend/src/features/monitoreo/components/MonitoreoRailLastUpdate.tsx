@@ -1,4 +1,5 @@
 import { partesDeLima } from "../core/barraComun";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 type MonitoreoRailLastUpdateProps = {
   value: string;
@@ -28,7 +29,10 @@ function compactLastUpdate(value: string): CompactLastUpdate {
       fullValue: "Sin actualización",
     };
   }
-  const localizedDate = normalized.match(/\b(\d{1,2})\/(\d{1,2})\/\d{2,4}\b/);
+  // La lectura que ya llega escrita, "16 nov, 18:10" o "16 nov 2025, 18:10".
+  const escrita = normalized.match(/^(\d{1,2} \p{L}+)(?: \d{4})?, (\d{2}:\d{2})$/u);
+  if (escrita) return { date: escrita[1], time: escrita[2], fullValue: normalized };
+  const localizedDate = normalized.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);
   const localizedTime = normalized.match(/\b\d{1,2}:\d{2}\b/)?.[0] ?? "";
 
   if (localizedDate) {
@@ -36,7 +40,7 @@ function compactLastUpdate(value: string): CompactLastUpdate {
       // Sin año: la cápsula vive en el rail y compite por 40 px de ancho. El
       // año de un corte reciente no aporta —el `title` lo conserva completo— y
       // gastaba un tercio del espacio, que es parte de por qué no se leía.
-      date: `${localizedDate[1]}/${localizedDate[2]}`,
+      date: formatoFecha.fechaCorta(`2000-${localizedDate[2].padStart(2, "0")}-${localizedDate[1].padStart(2, "0")}`, new Date(2000, 0, 1)),
       time: localizedTime,
       fullValue: normalized,
     };
@@ -46,10 +50,10 @@ function compactLastUpdate(value: string): CompactLastUpdate {
   // decía 23:10 y la barra 18:10. Una marca sin zona se toma como ya local.
   const lima = partesDeLima(normalized);
   if (lima) {
-    const date = `${lima.dia}/${lima.mes}`;
+    const date = formatoFecha.fechaCorta(formatoFecha.enLima(normalized));
     const time = `${lima.hora}:${lima.minuto}`;
     // El `title` sí lleva el año: es donde se comprueba un corte viejo.
-    return { date, time, fullValue: `${date}/${lima.anio}, ${time}` };
+    return { date, time, fullValue: formatoFecha.fechaCompleta(formatoFecha.enLima(normalized)) };
   }
 
   return {

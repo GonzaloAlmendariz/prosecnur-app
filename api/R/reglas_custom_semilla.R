@@ -709,11 +709,13 @@ reglas_semilla_periodo <- function(data, config = NULL, reglas_existentes = list
 #'
 #' @param data data.frame de la base cargada.
 #' @param max_por_rol cuántos candidatos devolver por rol.
+#' @param survey hoja `survey` del formulario: descarta las preguntas que no son del equipo de campo.
+#' @param declarados columnas que Monitoreo ya declaró (`agente`, `llave`).
 #' @return lista con `llaves`, `agentes` y `fechas`, cada uno con nombre y por qué.
 #' @family validacion
 #' @export
-identidad_candidatas <- function(data, max_por_rol = 3L) {
-  .roles_candidatas_por_contenido(data, max_por_rol = max_por_rol)
+identidad_candidatas <- function(data, max_por_rol = 3L, survey = NULL, declarados = list()) {
+  .roles_candidatas_por_contenido(data, max_por_rol = max_por_rol, survey = survey, declarados = declarados)
 }
 
 # --- Lo que el instrumento no acotó -------------------------------------------

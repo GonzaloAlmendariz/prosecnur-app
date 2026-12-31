@@ -27,7 +27,7 @@ TABLERO_ANIMACIONES_COMPARAR <- c("vuelo", "division", "fundido")
   if (!(is.character(x) && length(x) == 1L && !is.na(x) && x %in% TABLERO_ANIMACIONES_COMPARAR)) {
     v <- sprintf("'%s'", TABLERO_ANIMACIONES_COMPARAR)
     .tablero_invalido("E_TABLERO_INVALIDO",
-      sprintf("La animación al comparar ('tema.animacion_comparar') debe ser %s o %s.",
+      sprintf("La animación al comparar debe ser %s o %s.",
               paste(v[-length(v)], collapse = ", "), v[length(v)]),
       campo = "tema.animacion_comparar", admitidas = as.list(TABLERO_ANIMACIONES_COMPARAR))
   }

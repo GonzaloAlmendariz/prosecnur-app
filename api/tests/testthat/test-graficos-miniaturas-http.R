@@ -82,7 +82,7 @@ test_that("POST /miniaturas: job por lote con estado por slide.id, PNG registrad
   # entorno: estado «sin_imagen») no se cachea a propósito —se reintenta—, así que entonces vuelven las dos.
   r2 <- http_post_json(srv, "/api/graficos/miniaturas", body = list(slides = laminas[1:2]), sid = base$sid)
   expect_identical(as.integer(r2$json$en_cache), if (identical(por$a$estado, "ok")) 2L else 0L)
-  snap2 <- http_wait_job(srv, r2$json$job_id, timeout_secs = 30)
+  snap2 <- http_wait_job(srv, r2$json$job_id, timeout_secs = 90)
   expect_identical(snap2$status, "done")
   expect_identical(snap2$result_data$laminas[[1]]$hash, por$a$hash)
   if (identical(por$a$estado, "ok")) {

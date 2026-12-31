@@ -22,6 +22,7 @@ import {
   type MailImportHtml,
   type MailPlatform,
 } from "../../../api/materialMail";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export type FuenteDelHtml = "archivo" | "pegar";
 
@@ -181,7 +182,7 @@ export function avisoDeLectura(cause: unknown): string {
   if (cause instanceof MailApiError && AVISO_DE_LECTURA[cause.code]) {
     return cause.code === "E_COLLECTION_MAIL_IMPORT_HTML_INVALID" && cause.message ? `${AVISO_DE_LECTURA[cause.code]} ${cause.message}` : AVISO_DE_LECTURA[cause.code];
   }
-  return cause instanceof Error && cause.message ? cause.message : "No se pudo leer el correo.";
+  return mensajeDeError(cause, "No se pudo leer el correo.");
 }
 
 /**
@@ -239,7 +240,7 @@ export function useImportarHtml(opciones: { abierto: boolean; plataforma: MailPl
       (preview) => { if (vivo.current && pedido === turnoVista.current) despachar({ type: "vista", html: preview.html }); },
       (cause: unknown) => {
         if (vivo.current && pedido === turnoVista.current) {
-          despachar({ type: "vista", html: null, error: cause instanceof Error && cause.message ? cause.message : "No se pudo armar la vista previa." });
+          despachar({ type: "vista", html: null, error: mensajeDeError(cause, "No se pudo armar la vista previa.") });
         }
       },
     );

@@ -42,7 +42,7 @@ graficar_heatmap_pregunta_cruce <- function(data, instrumento, var, cruce, filtr
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$c, y = .data$f, fill = .data$v_color)) +
     ggplot2::geom_tile(colour = .std_color("fondo"), linewidth = 1) +
     ggplot2::geom_text(ggplot2::aes(label = paste0(.data$v, "%")), size = 11 / ggplot2::.pt, fontface = "bold",
-                       colour = ifelse(df$col %in% e$col_box, .std_color("verde_top_two_box"),
+                       colour = ifelse(df$col %in% e$col_box, .color_top_two_box(e),
                                                      ifelse(df$v > mean(e$rango), "white", .std_color("azul")))) +
     ggplot2::scale_fill_gradientn(colours = tramos, limits = e$rango, guide = "none", na.value = "transparent") +
     ggplot2::scale_x_discrete(position = "top", labels = function(x) vapply(x, function(s) paste(strwrap(s, 16), collapse = "\n"), "")) +
@@ -89,10 +89,12 @@ graficar_heatmap_pregunta_cruce <- function(data, instrumento, var, cruce, filtr
   cod <- vapply(opciones, function(o) as.character(o$codigo %||% "")[1], character(1))
   etq <- vapply(opciones, function(o) as.character(o$etiqueta %||% "")[1], character(1))
   etq[!nzchar(etq)] <- cod[!nzchar(etq)]
-  filas <- list(c(list(rotulo = "Total"), total))
+  filas <- list(c(list(rotulo = "Total"), total)); omitidos <- character(0)
   for (k in seq_along(cod)) {
     f <- frec(stats::setNames(list(cod[k]), cruce))
     if (is.null(f) || !is.finite(f$casos) || f$casos <= 0) next
+    # Piso de casos (Gonzalo, 2026-12-22, DCI p78): un grupo con menos de 5 casos no sale; el pie dice cuál se omitió.
+    if (f$casos < .COMPARACION_PISO_CASOS) { omitidos <- c(omitidos, sprintf("%s (%s)", etq[k], .dumbbell_fmt_casos(f$casos))); next }
     filas[[length(filas) + 1L]] <- c(list(rotulo = etq[k]), f)
   }
   crudo <- do.call(rbind, lapply(filas, function(f) f$pct[match(total$opciones, f$opciones)]))
@@ -105,7 +107,9 @@ graficar_heatmap_pregunta_cruce <- function(data, instrumento, var, cruce, filtr
   lo <- max(0, floor(min(crudo) / 5) * 5); hi <- min(100, ceiling(max(crudo) / 5) * 5)
   if (hi <= lo) { lo <- max(0, lo - 5); hi <- min(100, hi + 5) }
   nota <- paste0("Base: ", .dumbbell_fmt_casos(total$casos), " casos que respondieron. Entre paréntesis, los casos de cada fila",
-                 if (any(chica)) ". * Menos de 15 casos" else "", ".")
+                 if (any(chica)) ". * Menos de 15 casos" else "",
+                 if (length(omitidos)) paste0(". Se ", if (length(omitidos) == 1L) "omite " else "omiten ", paste(omitidos, collapse = " y "),
+                                              ", con menos de ", .COMPARACION_PISO_CASOS, " casos") else "", ".")
   e <- list(version = "heatmap/1", tipo = "heatmap_dim", variante = "pregunta_cruce", filas = rot,
             columnas = data.frame(rotulo = total$opciones, n = NA_real_, stringsAsFactors = FALSE),
             valores = v, valores_crudos = crudo, col_total = NA_integer_, bloques = list(), rango = c(lo, hi),

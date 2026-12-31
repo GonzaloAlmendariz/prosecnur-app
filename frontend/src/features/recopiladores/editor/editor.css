@@ -801,13 +801,6 @@ textarea.rec-ed-control {
   grid-auto-flow: column;
 }
 
-.rec-ed-check {
-  align-items: center;
-  display: flex;
-  font-size: var(--pulso-type-body-size);
-  gap: 8px;
-}
-
 .rec-ed-logos {
   display: flex;
   flex-wrap: wrap;

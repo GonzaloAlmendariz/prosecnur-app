@@ -49,7 +49,7 @@ const TARGETS = [
     key: "prosecnur",
     appColumns: true,
     label: "Prosecnur",
-    description: "Conserva la hoja paper, la hoja diagnostico y las columnas paper_*.",
+    description: "XLSForm con el diagnóstico y los ajustes del cuestionario impreso.",
   },
 ] as const;
 

@@ -203,13 +203,14 @@
       kpis = report$kpis %||% list(),
       advance = list(
         total_respuestas = as.integer(advance$total_respuestas %||% report$kpis$total_respuestas %||% 0L),
+        cuentan = advance$cuentan, # sólo con envío por cuotas: las que cierran una celda
         validas = as.integer(advance$validas %||% report$kpis$validas %||% 0L),
         meta = advance$meta %||% report$kpis$meta %||% NA,
         avance_pct = advance$avance_pct %||% report$kpis$avance_pct %||% NA,
         brecha = advance$brecha %||% NA
       ),
       district_progress = .monitoreo_public_select_records(district_progress, c(
-        "ubigeo", "distrito", "meta", "total", "validas", "avance_pct", "brecha"
+        "ubigeo", "distrito", "meta", "total", "cuentan", "validas", "avance_pct", "brecha"
       )),
       daily = .monitoreo_public_select_records(daily, c(
         "date", "date_label", "total", "validas"
@@ -308,7 +309,7 @@
   response_count <- suppressWarnings(as.integer(detail$response_count %||% collector$response_count %||% 0L))
   warnings <- character(0)
   if (identical(configured_use, "telefono_asistido") && isTRUE(recipient_summary$available) && as.integer(recipient_summary$total %||% 0L) == 0L) {
-    warnings <- c(warnings, "Telefono asistido necesita destinatarios o base de casos.")
+    warnings <- c(warnings, "Teléfono asistido necesita destinatarios o base de casos.")
   }
   if (identical(configured_use, "telefono_asistido") && isTRUE(roster_required)) {
     warnings <- c(warnings, "Requiere base operativa para intentos, responsable y estado de llamada.")

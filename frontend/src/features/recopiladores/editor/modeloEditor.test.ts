@@ -130,7 +130,7 @@ describe("de dónde sale el dato", () => {
     expect(procedencia(block({ type: "campus_map", binding: "unit.venue" }))).toEqual({ dueno: "Unidades (Cálculo de muestra)", llenaLaUnidad: true });
     expect(procedencia(block({ type: "access_qr", binding: "access.qr_payload" }))).toEqual({ dueno: "Accesos", llenaLaUnidad: false });
     expect(procedencia(block({ type: "footer", binding: "project.name" }))).toEqual({ dueno: "Proyecto", llenaLaUnidad: false });
-    expect(procedencia(block({ type: "instructions", text: "Hola" }))).toEqual({ dueno: "Texto de la receta", llenaLaUnidad: false });
+    expect(procedencia(block({ type: "instructions", text: "Hola" }))).toEqual({ dueno: "Texto de la ficha", llenaLaUnidad: false });
   });
 
   it("lo que dice la vista (fills_from) manda sobre lo que se deduce", () => {

@@ -700,6 +700,7 @@ mount_calc_muestra <- function(pr) {
             stop_api(400, "E_CALC_MUESTRA_EXPLORAR_ARCHIVO", conditionMessage(e))
           }
         )
+        if (is.data.frame(datos)) datos <- .cm_expl_con_identidad(datos)
         cache[[slot]] <- datos
         # Una sola hoja por sesion: dos bases grandes en memoria no aportan y el
         # usuario explora una a la vez.
@@ -1130,7 +1131,7 @@ mount_calc_muestra <- function(pr) {
         if (!nzchar(engine_resuelto)) {
           stop_api(
             400, "E_CALC_MUESTRA_AULAS_ENGINE",
-            sprintf("Motor de seleccion no reconocido: %s.", method_id)
+            sprintf("Motor de selección no reconocido: %s.", method_id)
           )
         }
         config$selector$selector_engine <- engine_resuelto

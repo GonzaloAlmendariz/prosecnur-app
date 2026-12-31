@@ -26,10 +26,10 @@ test_that("en la lámina exportada el gráfico empieza bajo la última línea de
   # La comprobación de punta a punta: componer y medir la primera forma del bloque contra el fondo del título.
   skip_if_not(exists(".lam_laminas_escala"))
   local_mocked_bindings(
-    .lam_escala_premisas = function(espec) premisas,
+    .lam_escala_premisas = function(espec, ...) premisas,
     .lam_escala_modo_filas = function(espec) FALSE,
-    .lam_escala_partir = function(premisas, ...) list(premisas),
-    .lam_bloque_escala = function(lz, espec, premisas, solo = TRUE, ...) {
+    .lam_escala_partes = function(espec, premisas) list(premisas), .lam_escala_ensanche_fijar = function(...) invisible(0),
+    .lam_escala_dibujar = function(lz, ...) {
       assign("y_bloque", .std_geom("zona_datos_y0"), envir = globalenv()); invisible(lz)
     }
   )
@@ -45,7 +45,7 @@ test_that("un título de dos líneas con subtítulo baja la zona para que la cab
   uno <- "Las autoridades reúnen el mayor acuerdo"
   sub <- "¿Qué tan de acuerdo está con las siguientes afirmaciones sobre la gestión de la Unidad?"
   expect_gt(.lam_cabecera_desplazo(dos, sub), 0.2)
-  expect_identical(.lam_cabecera_desplazo(uno, sub), 0)   # con una línea el subtítulo termina hacia 1.25 in: hay aire
+  expect_lt(.lam_cabecera_desplazo(uno, sub), 0.1)   # con una línea el subtítulo termina hacia 1.35 in: casi no se mueve
   expect_identical(.lam_cabecera_desplazo(dos, NULL), 0)
   # La escala y la multilista no lo toman: planean sus partes con el alto que queda.
   op <- options(prosecnur.lam_desplazo_cabecera = 0.4); on.exit(options(op), add = TRUE)

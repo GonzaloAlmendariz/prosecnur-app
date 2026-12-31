@@ -93,7 +93,9 @@ describe("casos por opción solo si R los manda", () => {
   it("la tabla no tiene columna de casos si ninguna celda los trae", () => {
     pintar(Tabla, bloqueDePrueba("tabla", {}, { titulo: "Confía" }), pequena);
     expect([...host.querySelectorAll(".tb-tabla thead th")].map((t) => t.textContent)).toEqual(["Opción", "Porcentaje"]);
-    expect(host.querySelector(".tb-tabla tfoot")?.textContent).toContain("22 casos");
+    // Sin esa columna la base va solo en el pie, sin una fila que la repita.
+    expect(host.querySelector(".tb-tabla tfoot")).toBeNull();
+    expect(host.querySelector(".tb-bloque-base")?.textContent).toContain("22 casos");
     // Con casos (mostrar_casos o modo estricto), la columna vuelve.
     pintar(Tabla, bloqueDePrueba("tabla", {}, { titulo: "Confía" }), resultadoDePrueba("frecuencia", 100, [["1", "Sí", 0.6, 60, "publicable"], ["2", "No", 0.4, 40, "publicable"]]));
     expect([...host.querySelectorAll(".tb-tabla thead th")].map((t) => t.textContent)).toEqual(["Opción", "Casos", "Porcentaje"]);

@@ -156,12 +156,12 @@ export function PestanaImpreso({
 
   const previa = usePreviaImpreso();
   const pagina = useMemo(() => {
-    const p = primeraPagina(workbook, structure);
+    const p = primeraPagina(workbook, structure, estado.maxOptionsPerQuestion);
     // L36 · D-L36-5: «Así queda» dibuja el mismo título que imprimirá el motor.
     const propio = estado.documentTitle.trim();
     if (propio) return { ...p, titulo: propio };
     return !p.titulo && tituloDeRespaldo ? { ...p, titulo: tituloDeRespaldo } : p;
-  }, [workbook, structure, estado.documentTitle, tituloDeRespaldo]);
+  }, [workbook, structure, estado.documentTitle, estado.maxOptionsPerQuestion, tituloDeRespaldo]);
   // Otra previa de otro formulario no se muestra: se descarta al llegar.
   useEffect(() => {
     if (previa.formId !== null && previa.formId !== formId) previa.descartar();

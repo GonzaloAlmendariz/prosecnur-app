@@ -19,7 +19,7 @@ describe("configuración por dirección (L7)", () => {
     expect(searchSinConfiguracion("?panel=configuracion&foco=base-2", false)).toBe("?foco=base-2");
   });
 
-  test('foco=cloudflare abre Conexiones y llega a la tarjeta de Cloudflare ("Abrir Conexiones" de Publicación)', () => {
+  test('foco=cloudflare abre Conexiones y llega a la tarjeta de Cloudflare ("Abrir Cuentas conectadas" de Publicación)', () => {
     expect(seccionDeConfiguracion("cloudflare")).toBe("connections");
     expect(tarjetaDeConfiguracion("cloudflare")).toBe("cloudflare");
     expect(tarjetaDeConfiguracion("connections")).toBeNull();

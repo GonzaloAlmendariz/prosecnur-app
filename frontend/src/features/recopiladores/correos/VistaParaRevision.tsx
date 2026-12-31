@@ -16,6 +16,7 @@ import {
   type MailRevisionEnvio,
 } from "../../../api/materialMail";
 import type { Generacion } from "../../../components/entregables/useGeneracion";
+import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { Eye, FileText } from "../../../vendor/lucide-react";
@@ -25,10 +26,10 @@ import "./correosExportar.css";
 const MAX = 6;
 // Los nombres de Gonzalo para los envíos: sin numerar los recordatorios.
 const ENVIOS: readonly { valor: MailRevisionEnvio; rotulo: string }[] = [
-  { valor: "primero", rotulo: "Primer correo" },
+  { valor: "primero", rotulo: "Primero" },
   { valor: "recordatorio", rotulo: "Recordatorio" },
-  { valor: "ultimo", rotulo: "Último recordatorio" },
-  { valor: "todos", rotulo: "Todos los envíos" },
+  { valor: "ultimo", rotulo: "Último" },
+  { valor: "todos", rotulo: "Todos" },
 ];
 
 type Props = {
@@ -93,20 +94,19 @@ export function VistaParaRevision({ campana, generacion, onPedir }: Props) {
           );
         })}
       </ul>
-      <fieldset className="rec-exp-revision-envio">
-        <legend>Envío</legend>
-        {ENVIOS.map((e) => (
-          <label key={e.valor}>
-            <input
-              type="radio"
-              name={`${id}-envio`}
-              checked={envio === e.valor}
-              onChange={() => setEnvio(e.valor)}
-            />
-            <span>{e.rotulo}</span>
-          </label>
-        ))}
-      </fieldset>
+      <div className="rec-exp-revision-envio">
+        <span>Envío</span>
+        <GlidingRadioGroup
+          value={envio}
+          options={ENVIOS}
+          getOptionValue={(e) => e.valor}
+          onValueChange={setEnvio}
+          className="pulso-segmentado is-compacto"
+          aria-label="Envío"
+        >
+          {(e) => <span>{e.rotulo}</span>}
+        </GlidingRadioGroup>
+      </div>
       <div className="rec-exp-revision-acciones">
         <PulsoButton variant="secondary" size="sm" disabled={!elegidas.length || enCurso} onClick={armar}>
           {`Armar la vista (${elegidas.length})`}

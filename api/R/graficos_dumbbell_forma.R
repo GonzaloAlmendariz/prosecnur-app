@@ -12,6 +12,19 @@
 #' @keywords internal
 .dumbbell_sentido <- function(a, b) paste0(a, " menos ", b)
 
+#' Los grupos de la comparación entre bases con el nombre de su público, en los datos y en los colores declarados por clave
+#' @keywords internal
+.dumbbell_nombrar_publicos <- function(args) {
+  claves <- levels(args$data$grupo) %||% unique(as.character(args$data$grupo))
+  nombres <- .radar_mb_capitalizar(claves)
+  if (anyDuplicated(nombres)) nombres <- .radar_mb_capitalizar(claves, declarado = FALSE)   # dos bases con el mismo nombre
+  if (is.factor(args$data$grupo)) levels(args$data$grupo) <- nombres
+  else args$data$grupo <- nombres[match(as.character(args$data$grupo), claves)]
+  i <- match(names(args$colores_grupos), claves)
+  if (length(i)) names(args$colores_grupos)[!is.na(i)] <- nombres[i[!is.na(i)]]
+  args
+}
+
 #' Unidad junto a la cifra de la diferencia: vacía por defecto («+4»); si el analista la escribe, con un espacio («+4 pts»)
 #' @keywords internal
 .dumbbell_unidad_brecha <- function(etiqueta) {
@@ -58,6 +71,9 @@
 #' @keywords internal
 .lam_pesas_ancho_rotulo <- function(rotulos, con_dif) {
   base <- if (isTRUE(con_dif)) 2.8 else 2.2
+  # Primero el inicio común de los gráficos (lamina_inicio.R), también con tres líneas; más ancho solo si ahí no caben.
+  comun <- .lam_inicio_pasos()[1] - .std_geom("margen_izq") - 0.2
+  if (comun >= base && !.lam_pesas_caben(rotulos, base, 2L) && .lam_pesas_caben(rotulos, comun)) return(comun)
   for (lineas in c(2L, .ROTULO_COMPLETO_LINEAS)) for (w in seq(base, .lam_pesas_ancho_max(con_dif), by = 0.2)) {
     if (.lam_pesas_caben(rotulos, w, lineas)) return(w)
   }

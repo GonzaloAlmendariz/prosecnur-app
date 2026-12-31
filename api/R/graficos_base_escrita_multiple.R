@@ -36,7 +36,7 @@
   if (!.graficos_formato_base_multiple(sem)) return(slide)
   marcaron <- suppressWarnings(as.integer(sem$n_base %||% NA_integer_)[1])
   partes <- .graficos_ref_parts(refs[[1]])
-  fuente <- if (nzchar(partes$source)) partes$source else .graficos_scalar_chr(base_activa, "default")
+  fuente <- .graficos_formato_base_fuente(sid, partes$source, base_activa, cache)
   total <- NROW((cache[[paste0("ctx:", fuente)]] %||% list())$ctx$data)
   if (is.na(marcaron) || marcaron <= 0L || !total || marcaron >= total) return(slide)
   # La cifra de la base es el primer número del texto ("Base: 2,614 encuestas"); otro número ("4 menciones") no se toca.

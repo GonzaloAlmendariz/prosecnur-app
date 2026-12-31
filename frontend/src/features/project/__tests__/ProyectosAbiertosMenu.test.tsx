@@ -119,8 +119,8 @@ describe("chip de proyectos", () => {
     });
     expect(chip()?.className).toContain("is-dirty");
     const estado = host.querySelector(".proy-chip-estado.is-dirty");
-    expect(estado?.textContent).toContain("sin guardar");
-    expect(estado?.getAttribute("aria-label")).toMatch(/^Cambios sin guardar: /);
+    expect(estado?.textContent).toContain("Sin guardar en el archivo");
+    expect(estado?.getAttribute("aria-label")).toMatch(/Cambios sin guardar: /);
   });
 
   test("guardado: chip verde y cuánto hace del último guardado", async () => {
@@ -132,14 +132,14 @@ describe("chip de proyectos", () => {
 
   test("mientras guarda dice \"guardando\" aunque siga con cambios (⌘S no parece ignorado)", async () => {
     await pintar([abierto("a", "listo")], vi.fn(), { dirty: true }, { guardando: true });
-    expect(host.querySelector(".proy-chip-estado.is-guardando")?.textContent).toContain("guardando");
+    expect(host.querySelector(".proy-chip-estado.is-guardando")?.textContent).toContain("Guardando");
     expect(host.querySelector(".proy-chip-estado.is-dirty")).toBeNull();
   });
 
   test("si guardar falló lo dice, con el motivo", async () => {
     await pintar([abierto("a", "listo")], vi.fn(), { dirty: true }, { error: "No se pudo escribir el archivo." });
     const estado = host.querySelector(".proy-chip-estado.is-error");
-    expect(estado?.textContent).toContain("no se guardó");
+    expect(estado?.textContent).toContain("No se guardó");
     expect(estado?.getAttribute("title")).toBe("No se pudo escribir el archivo.");
   });
 

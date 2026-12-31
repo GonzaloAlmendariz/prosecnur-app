@@ -59,8 +59,8 @@
 
 # Universo de Monitoreo: cinco estudiantes de pregrado; tk0001 y tk0002 efectivas.
 .mcmt_rollup <- function() {
-  persona <- function(tk, efectiva = FALSE, at = "") {
-    list(actor = "Estudiantes de pregrado", case_key = paste0("codigo:", toupper(tk)),
+  persona <- function(tk, efectiva = FALSE, at = "", canal = "Correo") {
+    list(actor = "Estudiantes de pregrado", case_key = paste0("codigo:", toupper(tk)), channel = canal,
          counts_in_advance = efectiva, response_datetime = at, date = substr(at, 1, 10))
   }
   list(persona("tk0001", TRUE, "2026-10-27T14:05:00Z"), persona("tk0002", TRUE, "2026-10-31T09:00:00Z"),
@@ -269,7 +269,7 @@ test_that("un correo inválido que igual respondió no se descuenta: la tasa no 
 })
 
 test_that("una respuesta con sólo fecha se atribuye al envío de ese mismo día", {
-  rollup <- list(list(actor = "Pregrado", case_key = "codigo:TK0001", counts_in_advance = TRUE, response_datetime = "", date = "2026-10-27"))
+  rollup <- list(list(actor = "Pregrado", case_key = "codigo:TK0001", channel = "Correo", counts_in_advance = TRUE, response_datetime = "", date = "2026-10-27"))
   snap <- .mcmt_snap(personas = .mcmt_persona("c1", "tk0001"))
   m <- monitoreo_mailchimp_modelo(snap, rollup)
   expect_identical(m$envios[[1]]$respuestas, 1L)
@@ -488,4 +488,22 @@ test_that("releer un envío ya leído conserva sus tokens si la audiencia los ca
   # Con los mismos tokens, la relectura manda.
   iguales <- transform(previas, abrio = TRUE)
   expect_identical(.mcm_conservar_tokens(iguales, previas)$abrio, c(TRUE, TRUE, TRUE))
+})
+
+test_that("una respuesta por teléfono o sin canal no se atribuye a un envío", {
+  llamadas <- new.env(); llamadas$paths <- character(0)
+  local_mocked_bindings(.mc_http = .mcmt_http(llamadas), .mc_sleep = function(...) invisible(NULL))
+  snap <- .mcm_leer(.mcmt_key, "L1")
+  rollup <- .mcmt_rollup()
+  rollup[[2]]$channel <- "Teléfono"
+  rollup[[3]]$channel <- ""
+  rollup[[3]]$counts_in_advance <- TRUE
+  rollup[[3]]$response_datetime <- "2026-10-31T09:00:00Z"
+  m <- monitoreo_mailchimp_modelo(snap, rollup)
+  expect_identical(vapply(m$envios, function(e) as.integer(e$respuestas), integer(1)), c(1L, 0L))
+  p <- m$publicos[[1]]
+  expect_equal(p$efectivas, 3)
+  expect_equal(p$por_correo, 1)
+  expect_setequal(vapply(p$otros_canales, function(x) x$canal, character(1)), c("Telefónico", "Sin canal"))
+  expect_identical(sum(vapply(p$otros_canales, function(x) x$n, integer(1))), 2L)
 })

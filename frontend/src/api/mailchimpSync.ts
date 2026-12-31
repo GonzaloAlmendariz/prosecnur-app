@@ -256,6 +256,8 @@ export type ResultadoDeBorrador = {
   subject: string;
   title: string;
   images_uploaded: number;
+  /** Ya existía en Mailchimp: un intento anterior lo creó y la respuesta no llegó. */
+  recuperado: boolean;
 };
 
 const URL_DE_MAILCHIMP = /^https:\/\/[a-z0-9-]+\.admin\.mailchimp\.com\//i;
@@ -271,6 +273,7 @@ export function normalizeResultadoDeBorrador(raw: unknown): ResultadoDeBorrador 
     subject: str(r.subject),
     title: str(r.title),
     images_uploaded: num(r.images_uploaded),
+    recuperado: r.recuperado === true,
   };
 }
 

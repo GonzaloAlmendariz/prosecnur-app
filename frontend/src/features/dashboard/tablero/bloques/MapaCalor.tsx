@@ -19,12 +19,13 @@ import { useRef, type CSSProperties } from "react";
 import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
-import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
+import { formatoCasos, formatoDecimal } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
 import { EstadoVacio, LeyendaDeEstados } from "./estados";
 import {
+  cifraDelIndicador,
   celdaDelIndicador,
   dibujable,
   escalaDelIndicador,
@@ -60,7 +61,7 @@ export function textoDelIndicador(c: Celda & { valor: number }, escala: EscalaDe
 }
 
 function textoAccesible(c: Celda | undefined, escala: EscalaDelIndicador, contextoMinimo: ContextoDeBloque["minimo"], r: ParteDeResultado["resultado"]): string {
-  if (dibujable(c)) return escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor);
+  if (dibujable(c)) return cifraDelIndicador(c.valor, escala);
   if (c?.estado === "base_insuficiente") return `${formatoCasos(c.n)}, sin porcentaje`;
   return c ? causaCortaDeFila(c, r, contextoMinimo) : "Sin cifra";
 }

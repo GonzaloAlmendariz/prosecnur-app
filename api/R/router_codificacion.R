@@ -955,7 +955,10 @@ isTRUE_vec <- function(x) {
   text_to_code <- new.env(parent = emptyenv())
   text_to_codes <- list()
   new_codes <- list()  # codigo -> etiqueta, only for origen == "nuevo"
-  used_codes <- unique(as.character(reserved_codes %||% character(0)))
+  # Las opciones de la pregunta conservan su código aunque un grupo nuevo vaya antes en la lista.
+  existentes <- Filter(function(g) identical(as.character(g$origen %||% ""), "existente"), grupos)
+  used_codes <- unique(c(as.character(reserved_codes %||% character(0)),
+                         vapply(existentes, function(g) as.character(g$codigo %||% ""), character(1))))
   for (g in grupos) {
     codigo <- as.character(g$codigo %||% "")
     if (!nzchar(codigo)) next
@@ -1647,11 +1650,12 @@ isTRUE_vec <- function(x) {
     text_col <- as.character(row$text_col %||% "")
     parent_col <- as.character(row$parent_col %||% "")
     parent <- as.character(row$parent %||% group_key)
+    hoja <- .codif_hoja_en_libro(wb, parent)  # codificacion_hoja_variable.R
 
     # Dispatch per arquetipo.
     if (tipo == "text") {
-      # Text solitaria / huerfana not adopted. Sheet == parent.
-      sheet <- parent
+      # Text solitaria / huerfana not adopted.
+      sheet <- hoja
       source_col <- if (nzchar(text_col)) text_col else parent
       recod_col <- paste0(source_col, "_recod")
       # Varios códigos por respuesta (elegido, de la matriz o un texto en dos códigos):
@@ -1665,28 +1669,28 @@ isTRUE_vec <- function(x) {
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_one" && modo_so == "hijo") {
       # SO hijo: texto se codifica en <text_col>_recod.
-      sheet <- parent
+      sheet <- hoja
       if (!nzchar(text_col)) { skipped <- c(skipped, parent); next }
       recod_col <- paste0(text_col, "_recod")
       ok <- .patch_text_sheet(wb, sheet, recod_col, text_col, grupos, data_df)
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_one" && modo_so == "padre") {
       # SO padre: mezcla opciones originales + nuevas del texto "Otros".
-      sheet <- parent
+      sheet <- hoja
       pc <- if (nzchar(parent_col)) parent_col else parent
       reserved <- .codif_choice_codes_for_var(inst, pc)
       ok <- .patch_so_padre_sheet(wb, sheet, pc, text_col, grupos, data_df, reserved_codes = reserved)
       if (isTRUE(ok)) patched <- c(patched, group_key) else skipped <- c(skipped, group_key)
     } else if (tipo == "integer") {
       # Integer: valor original → match de regla (between/gte/lte) → código.
-      sheet <- parent
+      sheet <- hoja
       pc <- if (nzchar(parent_col)) parent_col else parent
       ok <- .patch_integer_sheet(wb, sheet, pc, grupos, data_df)
       if (isTRUE(ok)) patched <- c(patched, parent) else skipped <- c(skipped, parent)
     } else if (tipo == "select_multiple") {
       # SM: cada grupo activa una columna <parent>/<code>_recod. Nuevas
       # columnas se crean al extremo derecho de la hoja.
-      sheet <- parent
+      sheet <- hoja
       pc <- if (nzchar(parent_col)) parent_col else parent
       if (!nzchar(text_col)) { skipped <- c(skipped, parent); next }
       ok <- .patch_sm_sheet(
@@ -1768,46 +1772,7 @@ isTRUE_vec <- function(x) {
       paste0(if (nzchar(parent_col)) parent_col else parent, "/*_recod")
     } else ""
 
-    int_counts <- if (tipo == "integer" && parent %in% names(data_df)) {
-      vals <- suppressWarnings(as.numeric(data_df[[parent]]))
-      vals <- vals[is.finite(vals)]
-      vapply(grupos, function(g) {
-        regla <- g$regla; if (is.null(regla)) return(0L)
-        t <- as.character(regla$tipo %||% "")
-        if (t == "between") {
-          lo <- .as_num_scalar(regla$min)
-          hi <- .as_num_scalar(regla$max)
-          if (!is.finite(lo) || !is.finite(hi)) return(0L)
-          as.integer(sum(vals >= lo & vals <= hi))
-        } else if (t == "gte") {
-          lo <- .as_num_scalar(regla$value %||% regla$min)
-          if (!is.finite(lo)) return(0L)
-          as.integer(sum(vals >= lo))
-        } else if (t == "lte") {
-          hi <- .as_num_scalar(regla$value %||% regla$max)
-          if (!is.finite(hi)) return(0L)
-          as.integer(sum(vals <= hi))
-        } else 0L
-      }, integer(1))
-    } else integer(0)
-
-    text_src_col <- if (tipo == "select_one" && modo_so == "hijo") text_col
-                    else if (tipo == "select_one" && modo_so == "padre") text_col
-                    else if (tipo == "select_multiple") text_col
-                    else if (tipo == "text") (if (nzchar(text_col)) text_col else parent)
-                    else ""
-    text_counts <- if (nzchar(text_src_col) && text_src_col %in% names(data_df)) {
-      raw <- as.character(data_df[[text_src_col]])
-      normed <- .normalize_text(raw)
-      vapply(grupos, function(g) {
-        resps <- g$respuestas %||% list()
-        if (length(resps) == 0L) return(0L)
-        norms <- vapply(resps, function(t) .normalize_text(as.character(t))[1], character(1))
-        norms <- norms[nzchar(norms)]
-        if (length(norms) == 0L) return(0L)
-        as.integer(sum(normed %in% norms))
-      }, integer(1))
-    } else integer(0)
+    conteos <- .codif_conteo_de_grupos(r, grupos, data_df)
 
     n_nuevos <- 0L
     n_reuso <- 0L
@@ -1819,13 +1784,7 @@ isTRUE_vec <- function(x) {
       codigo <- as.character(g$codigo %||% "")
       etiqueta <- as.character(g$etiqueta %||% "")
       origen <- as.character(g$origen %||% "")
-      n_resps <- if (tipo == "integer" && length(int_counts) >= i_g) {
-        as.integer(int_counts[i_g])
-      } else if (length(text_counts) >= i_g) {
-        as.integer(text_counts[i_g])
-      } else {
-        as.integer(length(g$respuestas %||% list()))
-      }
+      n_resps <- if (length(conteos) >= i_g) conteos[[i_g]] else length(g$respuestas %||% list())
       if (!nzchar(codigo)) next
       if (identical(origen, "existente")) {
         if (n_resps > 0L) {
@@ -1988,7 +1947,7 @@ isTRUE_vec <- function(x) {
   invisible(s)
 }
 
-.codif_apply_complete <- function(sid, base_name, paths, data_fid_partida = NULL) {
+.codif_apply_complete <- function(sid, base_name, paths, data_fid_partida = NULL, codigos = NULL) {
   codificacion_verificar_respuestas_de_partida(sid, base_name, data_fid_partida)
   data_meta <- .register_output_file(sid, "data_adaptada", paths$data_out)
   inst_meta <- .register_output_file(sid, "instrumento_adaptado", paths$inst_out)
@@ -2030,6 +1989,7 @@ isTRUE_vec <- function(x) {
     codif_set(sid, "aplicado", TRUE, source = target_base)
     # Recién adaptada: ya no hay cambio de base pendiente (codificacion_readaptar.R).
     codif_set(sid, "readaptar_desde", NULL, source = target_base)
+    codificacion_fijar_codigos_aplicados(sid, target_base, codigos)  # codificacion_codigos_aplicados.R
   }
   # Migra proyectos creados antes del estado scoped: si una base ya conserva
   # un par adaptado válido, su estado por base se reconstruye desde los archivos.
@@ -2187,6 +2147,7 @@ attr(.codif_apply_job_runner, "prosecnur_job_function_name") <- ".codif_apply_jo
     data_adapt_path <- file.path(s$dir, "downloads",
       sprintf("data_codificacion_%s.xlsx", uuid::UUIDgenerate()))
     openxlsx::write.xlsx(data_adapt_df, file = data_adapt_path, overwrite = TRUE)
+    xlsx_quitar_relaciones_huerfanas(data_adapt_path)
 
     target_base <- as.character(base_name %||% codif_source_active(sid) %||% "")
     job_id <- job_submit(
@@ -2287,7 +2248,7 @@ mount_codificacion <- function(pr) {
         error = function(e) stop_api(400, "E_BAD_JSON", conditionMessage(e))
       )
       file_id <- as.character(parsed$file_id %||% "")[1]
-      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id del Excel de categorizaciones.")
+      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige el Excel de categorizaciones.")
       meta <- get_file(sid, file_id)
       if (!tolower(meta$ext %||% "") %in% c("xlsx", "xls", "xlsm")) {
         stop_api(400, "E_UNSUPPORTED_EXT", "El archivo de categorizaciones debe ser .xlsx, .xlsm o .xls.")
@@ -2312,7 +2273,7 @@ mount_codificacion <- function(pr) {
         error = function(e) stop_api(400, "E_BAD_JSON", conditionMessage(e))
       )
       file_id <- as.character(parsed$file_id %||% "")[1]
-      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id de la matriz.")
+      if (!nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige el archivo de la matriz.")
       meta <- get_file(sid, file_id)
       if (!tolower(meta$ext %||% "") %in% c("xlsx", "xls", "xlsm")) {
         stop_api(400, "E_UNSUPPORTED_EXT", "La matriz debe ser .xlsx, .xlsm o .xls.")
@@ -2698,7 +2659,7 @@ mount_codificacion <- function(pr) {
       sid <- session_header(req)
       s <- session_get(sid)
       draft <- codif_get(sid, "familias_draft")
-      if (is.null(draft)) stop_api(409, "E_NO_DRAFT", "No hay draft de familias. Genera primero con GET /api/codificacion/familias/draft.")
+      if (is.null(draft)) stop_api(409, "E_NO_DRAFT", "No hay un borrador de familias. Genéralo primero.")
       inst <- codif_inst_cached(sid)
       data_df <- codif_data_cached(sid)
       draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_df)
@@ -2729,7 +2690,7 @@ mount_codificacion <- function(pr) {
       s <- session_get(sid)
       split <- codif_get(sid, "familias_split")
       if (is.null(split)) stop_api(409, "E_NO_SPLIT",
-        "Primero valida el borrador de familias (POST /api/codificacion/familias/commit).")
+        "Primero valida el borrador de familias.")
       inst <- codif_inst_cached(sid)
       data_df <- codif_data_cached(sid)
       dat <- list(raw = data_df)
@@ -2760,7 +2721,7 @@ mount_codificacion <- function(pr) {
       s <- session_get(sid)
       meta <- codif_get(sid, "codigos_sheets_meta")
       if (is.null(meta)) stop_api(409, "E_NO_PLANTILLA",
-        "Primero genera la plantilla (POST /api/codificacion/plantilla-codigos/generar).")
+        "Primero genera la plantilla de códigos.")
       list(ok = TRUE, sheets = meta)
     })) |>
     plumber::pr_get("/api/codificacion/codigos/sheet", wrap_endpoint(function(req, res, name = NULL) {
@@ -2840,7 +2801,7 @@ mount_codificacion <- function(pr) {
     })) |>
     plumber::pr_post("/api/codificacion/familias/aplicar", wrap_endpoint(function(req, res, file_id = NULL) {
       sid <- session_header(req)
-      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id del xlsx de familias editado")
+      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige el Excel de familias editado.")
       fam_meta <- get_file(sid, file_id)
       s <- session_get(sid)
       inst <- codif_inst_cached(sid)
@@ -2859,7 +2820,7 @@ mount_codificacion <- function(pr) {
     })) |>
     plumber::pr_post("/api/codificacion/plantilla-codigos/subir", wrap_endpoint(function(req, res, file_id = NULL) {
       sid <- session_header(req)
-      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Falta file_id de la plantilla de códigos editada")
+      if (is.null(file_id) || !nzchar(file_id)) stop_api(400, "E_MISSING_FILE_ID", "Elige la plantilla de códigos editada.")
       meta <- get_file(sid, file_id)
       codif_set(sid, "plantilla_codigos_file_id", file_id)
       list(ok = TRUE, original_name = meta$original_name, size = meta$size)
@@ -2904,7 +2865,11 @@ mount_codificacion <- function(pr) {
         )
       })
       plan$respuestas_cambiaron <- codificacion_respuestas_cambiaron(sid)
+      plan$cambios_de_codigos <- codificacion_cambios_de_codigos(sid)
       plan
+    })) |>
+    plumber::pr_post("/api/codificacion/restaurar-codigos", wrap_endpoint(function(req, res) {
+      codificacion_restaurar_aplicados(session_header(req))
     })) |>
     plumber::pr_post("/api/codificacion/aplicar", wrap_endpoint(function(req, res) {
       sid <- session_header(req)

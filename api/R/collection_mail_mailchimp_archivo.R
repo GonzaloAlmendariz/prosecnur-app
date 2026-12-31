@@ -105,12 +105,13 @@
   res <- .mc_tag_emails(input$mc_key, input$list_id, tag_id, tag_these,
                         report = function(done, total) report("mailchimp", current = done, total = total,
                                                               message = .mc_progress_label(done, total)))
+  for (t in input$tags_previas) .mc_tag_emails(input$mc_key, input$list_id, .mc_tag_id(input$mc_key, input$list_id, t), tag_these)
   out <- list(tagged = res$added, not_in_audience = res$not_in_audience,
               inactive = length(setdiff(emails, activos)), archived = 0L, archive_errors = 0L,
               archived_second = 0L)
   if (isTRUE(input$archive)) {
     second <- intersect(unique(tolower(linked)), activos)
-    targets <- unique(c(tag_these, second))
+    targets <- setdiff(unique(c(tag_these, second)), tolower(input$no_archivar %||% character(0)))
     report("archivo", current = 0L, total = length(targets), message = sprintf("Archivando: 0 de %d", length(targets)))
     ar <- .mc_archive_emails(input$mc_key, input$list_id, targets, report = function(done, total)
       report("archivo", current = done, total = total, message = sprintf("Archivando: %s de %s", done, total)))

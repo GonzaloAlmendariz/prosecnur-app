@@ -19,6 +19,6 @@ describe("calendario de campo con solo fechas", () => {
 
   it("la lectura dice las fechas y los días, sin semanas", () => {
     const lectura = lecturaDelCronograma({ startWeek: 1, durationWeeks: 3, startDate: "2026-07-01", endDate: "2026-07-14", reportWeekday: "" });
-    expect(lectura).toEqual({ fechas: "01/07/26 a 14/07/26", duracion: "14 días de campo" });
+    expect(lectura).toEqual({ fechas: "1 jul a 14 jul", duracion: "14 días de campo" });
   });
 });

@@ -195,7 +195,7 @@ describe('P3: la hoja dice "Efectivo" y Kobo no tiene envío', () => {
   it("va a Avisos con responsable, CodPulso y proGres", () => {
     const { avisos } = construirAvisos(reportes([], {
       discrepancias_telefonicas: [
-        { Sentido: "hoja_sin_kobo", CodPulso: "PDM1114", proGres: "XYZ-26-900001", Responsable: "Op-02", "La hoja dice": "Efectivo", "Fecha hoja": "02/07/2026" },
+        { Sentido: "hoja_sin_kobo", CodPulso: "PDM1114", proGres: "XYZ-26-900001", Responsable: "Op-02", "La hoja dice": "Efectivo", "Fecha hoja": "2 jul" },
         { Sentido: "hoja_sin_kobo", CodPulso: "PDM1153", proGres: "", Responsable: "", "La hoja dice": "Efectivo", "Fecha hoja": "" },
         { Sentido: "kobo_sin_hoja", CodPulso: "PDM1001", proGres: "", Responsable: "Op-01", "La hoja dice": "No contesta", "Fecha hoja": "" },
       ],
@@ -241,11 +241,11 @@ describe("mensajeDelAviso", () => {
         { codigo: "TEL0181", responsable: "Carla Mendoza", fecha: "09/11/2026", nota: "7 días sin barrer" },
         { codigo: "TEL0300", responsable: "Bruno Salazar", fecha: "2026-11-10", nota: "" },
       ],
-    }, "16/11");
+    }, "16 nov");
     expect(texto).toBe([
-      "Casos asignados sin barrer hace 2 días o más (corte del 16/11)",
-      "Bruno Salazar (1)\n- TEL0300: 10/11",
-      "Carla Mendoza (2)\n- TEL0183: 09/11, 7 días sin barrer\n- TEL0181: 09/11, 7 días sin barrer",
+      "Casos asignados sin barrer hace 2 días o más (corte del 16 nov)",
+      "Bruno Salazar (1)\n- TEL0300: 10 nov",
+      "Carla Mendoza (2)\n- TEL0183: 9 nov, 7 días sin barrer\n- TEL0181: 9 nov, 7 días sin barrer",
       "Sin asignar (1)\n- TEL0200",
     ].join("\n\n"));
   });

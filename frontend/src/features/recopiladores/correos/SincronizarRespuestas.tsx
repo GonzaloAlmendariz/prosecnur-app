@@ -27,7 +27,7 @@ import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { useAbrirConfiguracion } from "../../home/useAbrirConfiguracion";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { MailchimpAvance } from "./MailchimpAvance";
-import { mensajeDeError } from "./mailchimpPorApiModel";
+import { mensajeDeError, remiteACuentas } from "./mailchimpPorApiModel";
 import { esperarTrabajo, type AvanceDeTrabajo } from "./mailchimpTrabajo";
 import { PASOS_EN_MAILCHIMP, guardarEleccion, leerEleccion, puedeActualizar, resumenDeSincronizacion, segmentoEnMailchimp } from "./sincronizacionModel";
 import "./correosSincronizacion.css";
@@ -35,7 +35,7 @@ import "./correosSincronizacion.css";
 type Props = {
   campana: string | null;
   /** Como paso de la tarjeta «Mailchimp»: conexiones y audiencia vienen de afuera. */
-  incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string };
+  incrustado?: { opciones: OpcionesDeSincronizacion; audiencia: string; etiqueta: string; archivar: boolean; onArchivar: (archivar: boolean) => void };
   /** Avisa la etiqueta vigente (el borrador la excluye). */
   onEtiqueta?: (tag: string) => void;
   /** Avisa que la actualización terminó (Envío por Mailchimp vuelve a leer la campaña). */
@@ -50,8 +50,12 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
   const [cargando, setCargando] = useState(!incrustado);
   const [encuesta, setEncuesta] = useState(recordada?.survey_id ?? "");
   const [audienciaPropia, setAudiencia] = useState(recordada?.list_id ?? "");
-  const [etiqueta, setEtiqueta] = useState(recordada?.tag || "Respondió");
-  const [archivar, setArchivar] = useState(recordada?.archivar ?? false);
+  const [etiquetaPropia, setEtiqueta] = useState(recordada?.tag || "Respondió");
+  // En Envío por Mailchimp la etiqueta es la de este estudio, público y ronda: la compone el motor y no se escribe.
+  const etiqueta = incrustado?.etiqueta || etiquetaPropia;
+  const [archivarPropio, setArchivarPropio] = useState(recordada?.archivar ?? false);
+  // En Envío por Mailchimp es el ajuste del estudio, el mismo interruptor de Seguimiento.
+  const archivar = incrustado?.archivar ?? archivarPropio;
   const [avance, setAvance] = useState<AvanceDeTrabajo | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [resultado, setResultado] = useState<ResultadoDeSincronizacion | null>(null);
@@ -102,7 +106,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
       const r = normalizeResultado(await esperarTrabajo(job_id, setAvance));
       setResultado(r);
       onActualizado?.();
-      guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, archivar });
+      guardarEleccion(campana, { survey_id: kobo ? encuesta : encuestaVigente, list_id: audiencia, tag: r.tag, ...(incrustado ? {} : { archivar }) });
     } catch (e) {
       setError(mensajeDeError(e, "No se pudo actualizar."));
     } finally {
@@ -138,7 +142,7 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
         ) : null}
       </header>
       <p className="rec-sync-intro">
-        Trae de {kobo ? "Kobo" : "SurveyMonkey"} quién terminó la encuesta y le pone la etiqueta "{etiqueta || "Respondió"}" en Mailchimp.
+        Trae de {kobo ? "Kobo" : "SurveyMonkey"} quién terminó la encuesta{incrustado ? "." : ` y le pone la etiqueta "${etiqueta || "Respondió"}" en Mailchimp.`}
       </p>
 
       {cargando ? (
@@ -154,7 +158,8 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
 
       {!incrustado && !cargando && mc && !mcListo ? (
         <p className="rec-mail-problema-linea" role="status">
-          {mc.error ? 'No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar"' : "Falta conectar Mailchimp: agrégala"} en Configuración › Conexiones.
+          {mc.error ? 'No se pudo leer Mailchimp con la clave guardada: revísala con "Verificar" en Ajustes, Cuentas conectadas.' : "Falta conectar Mailchimp."}{" "}
+          <PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>{mc.error ? "Abrir Cuentas conectadas" : "Conectar Mailchimp"}</PulsoButton>
         </p>
       ) : null}
 
@@ -201,17 +206,19 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
               <span>{revisionVigente.mensaje}</span>
             </p>
           ) : null}
-          <label className="rec-env-campo">
-            <span className="rec-mail-campo-rotulo"><span>Etiqueta</span></span>
-            <input className="rec-mail-input" value={etiqueta} maxLength={60} disabled={trabajando} onChange={(e) => setEtiqueta(e.target.value)} />
-          </label>
+          {!incrustado ? (
+            <label className="rec-env-campo">
+              <span className="rec-mail-campo-rotulo"><span>Etiqueta</span></span>
+              <input className="rec-mail-input" value={etiqueta} maxLength={60} disabled={trabajando} onChange={(e) => setEtiqueta(e.target.value)} />
+            </label>
+          ) : null}
           <PulsoSwitch
             size="sm"
-            label="Archivar a quienes respondieron"
-            description="Con sus dos correos. Se puede deshacer y lo archivado no se cobra."
+            label="Archivar en Mailchimp a quienes respondieron"
+            description={`${incrustado ? "Rige para todas las campañas del estudio. " : ""}Lo archivado no se cobra y se puede restaurar.`}
             checked={archivar}
             disabled={trabajando}
-            onCheckedChange={setArchivar}
+            onCheckedChange={incrustado?.onArchivar ?? setArchivarPropio}
           />
           <span className="rec-sync-accion">
             <PulsoButton variant="primary" size="sm" className="rec-sync-boton" disabled={!listo || trabajando} onClick={() => void sincronizar()}>
@@ -224,7 +231,12 @@ export function SincronizarRespuestas({ campana, incrustado, onEtiqueta, onActua
 
       {trabajando ? <MailchimpAvance avance={avance ?? null} rotulo="Cruzando respuestas" /> : null}
 
-      {error ? <p className="rec-mail-problema-linea" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="rec-mail-problema-linea" role="alert">
+          {error}
+          {remiteACuentas(error) ? <>{" "}<PulsoButton variant="link" size="sm" onClick={() => abrirConfiguracion("connections")}>Abrir Cuentas conectadas</PulsoButton></> : null}
+        </p>
+      ) : null}
 
       {resumen && resultado ? (
         <div className="rec-sync-resultado" role="status">

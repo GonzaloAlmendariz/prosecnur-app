@@ -103,9 +103,9 @@ test_that("cerrada: cifras del cierre, archivos al día y la hoja de excluidos p
   c <- b$cierre
   expect_identical(c$estado, "cerrada")
   expect_identical(c$cadena_casos$momento, "al_cerrar")
-  # Después de promover, la vista previa se mide sobre la base limpia y ya no
-  # ve exclusiones; el cierre conserva las suyas.
-  expect_identical(b$summary$total_casos_excluidos, 0L)
+  # Después de promover, la vista previa sigue partiendo de la base recibida y
+  # cuenta las mismas exclusiones que el cierre.
+  expect_identical(b$summary$total_casos_excluidos, 6L)
   expect_identical(c$cadena_casos$excluidos_en_limpieza, 6L)
   expect_identical(c$cadena_casos$cuentan, 4L)
   expect_true(c$cadena_casos$cuadra)

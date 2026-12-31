@@ -10,7 +10,7 @@
 
 #' Fortalezas y alertas: las preguntas más altas y más bajas de un público
 #'
-#' @param vars Referencias de una sola base: `base$*` toma todas sus preguntas de escala.
+#' @param vars Referencias de una sola base (con una base en el estudio, basta el nombre de la pregunta): `base$*` toma todas sus preguntas de escala.
 #' @param corte Códigos de la escala que suman el indicador («4,5»: Top Two Box).
 #' @param corte_etiqueta Nombre del indicador para el pie («Top Two Box»).
 #' @param n Cuántas preguntas van en cada columna.
@@ -30,9 +30,8 @@ p_fortalezas <- function(vars,
   refs <- trimws(as.character(unlist(vars)))
   refs <- refs[!is.na(refs) & nzchar(refs)]
   if (!length(refs)) .plan_spec_abort("p_fortalezas(): declara en `vars` las preguntas de un público (o `base$*`).")
-  if (any(!grepl("\\$", refs))) .plan_spec_abort("p_fortalezas(): cada referencia va como `base$variable` (o `base$*`).")
-  bases <- unique(vapply(refs, function(r) .graficos_ref_parts(r)$source, ""))
-  if (length(bases) != 1L) .plan_spec_abort("p_fortalezas(): las preguntas son de un solo público; vienen de ", paste(bases, collapse = ", "), ".")
+  bases <- .refs_bases_nombradas(refs)   # con una sola base la app guarda la pregunta sin su base
+  if (length(bases) > 1L) .plan_spec_abort("p_fortalezas(): las preguntas son de un solo público. Las elegidas vienen de ", paste(bases, collapse = ", "), ".")
   if (!length(.radar_mb_codigos(corte))) .plan_spec_abort("p_fortalezas(): `corte` debe traer al menos un código de la escala.")
   k <- suppressWarnings(as.integer(unlist(n))[1])
   if (!is.finite(k) || k < 1L || k > 10L) .plan_spec_abort("p_fortalezas(): `n` va de 1 a 10.")
@@ -57,17 +56,22 @@ p_fortalezas <- function(vars,
 
 #' Datos de la lámina desde la regla: una fila por pregunta elegida, con su rótulo, su cifra y sus casos
 #' @keywords internal
-.fortalezas_datos <- function(el, sources) {
+.fortalezas_datos <- function(el, sources, decimales = 0L) {
   r <- .regla_preguntas_de_elemento(el, sources)
   ind <- r$indicadores
   temas <- r$evaluacion$temas
-  if (!length(temas)) stop("Fortalezas y alertas: la regla no deja ninguna pregunta: ", r$evaluacion$texto, call. = FALSE)
+  if (!length(temas)) stop("Puntajes extremos: la regla no deja ninguna pregunta: ", r$evaluacion$texto, call. = FALSE)
   filas <- ind[match(temas, ind$tema), , drop = FALSE]
   # El rótulo es el de la pregunta, sin el público: la lámina es de uno solo.
   filas$rotulo <- vapply(filas$tema, function(t) {
     ctx <- .graficos_consolidado_ref_context(t, sources)
     .resumen_rotulo_corto(t, .regla_preguntas_rotulo(ctx$inst, ctx$resolved_variable))   # nombre corto de la pregunta
   }, "")
+  # La regla elige con el porcentaje exacto; la lámina escribe la suma de las cifras rotuladas (graficos_corte_rotulado.R).
+  datos <- .regla_preguntas_datos_base(filas$grupo[1], sources, el$filtros); pesos <- .radar_mb_pesos(datos)
+  filas$valor <- vapply(filas$tema, function(t) {
+    .radar_mb_pct(datos[[.graficos_consolidado_ref_context(t, sources)$resolved_variable]], .radar_mb_codigos(el$corte), pesos, decimales)$valor
+  }, 0)
   grupo <- as.character(filas$grupo[1])
   # La base interna `default` no se escribe (P38): con una sola base, el pie dice "Base: 172 encuestas" como el resto
   # del informe; con varias, es la "Base principal".
@@ -87,13 +91,14 @@ p_fortalezas <- function(vars,
   data_sources <- dynGet("data_sources", ifnotfound = NULL)
   inst_sources <- dynGet("instrument_sources", ifnotfound = NULL)
   if (!length(data_sources) || !length(inst_sources)) stop("fortalezas: el render no expone las fuentes del estudio.", call. = FALSE)
-  d <- .fortalezas_datos(el, list(data_sources = data_sources, inst_sources = inst_sources))
   base_preset <- if (length(preset_args)) preset_args else .ola4_preset("fortalezas")
+  d <- .fortalezas_datos(el, list(data_sources = data_sources, inst_sources = inst_sources),
+                         decimales = (el$overrides %||% list())$valores_decimales %||% (base_preset %||% list())$valores_decimales %||% 0L)
   args <- utils::modifyList(
     list(data = d$filas, var_rotulo = "rotulo", var_valor = "valor", var_orden = "orden",
          n = if (identical(el$regla$tipo, "extremos")) el$regla$n else el$n %||% 5L,
          publico = d$publico, nota_base = .fortalezas_nota_base(d$publico, d$filas$n, el$universos),
-         indicador = if (nzchar(el$corte_etiqueta %||% "")) el$corte_etiqueta else "Top Two Box",
+         indicador = .corte_indicador(el, inst_sources),
          titulo = el$title_slide %||% NULL),
     utils::modifyList(as.list(base_preset %||% list()), as.list(el$overrides %||% list()))
   )

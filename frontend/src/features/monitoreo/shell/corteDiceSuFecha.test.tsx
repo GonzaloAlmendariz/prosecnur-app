@@ -3,7 +3,7 @@
 // El chrome miraba el sello del ESTADO —cuándo se sincronizaron los datos— y la
 // tarjeta de Fuentes el del TABLERO —contra qué día se mide el atraso—. Son dos
 // cosas distintas y las dos se llamaban «Corte»: con un proyecto recién
-// importado, arriba decía «Snapshot» y abajo «23/8/2026».
+// importado, arriba decía «Snapshot» y abajo «23 ago».
 //
 // Este indicador pasa a llamarse «Sincronizado», que es lo que mide. «Corte» se
 // queda para el sello del tablero, donde esa palabra significa algo.
@@ -47,7 +47,7 @@ describe("el indicador dice qué mide y cuándo", () => {
 
   it("enseña la fecha cuando la hay, no el nombre técnico del origen", () => {
     const html = render({ generatedAt: "2026-08-23T10:00:00Z" });
-    expect(html).toContain("23/8/2026");
+    expect(html).toContain("23 ago");
     expect(html).not.toContain("Snapshot");
   });
 

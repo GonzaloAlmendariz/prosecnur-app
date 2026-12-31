@@ -1,75 +1,44 @@
 import type { ComponentProps } from "react";
 import type { CargaMonitoreoHandoffStatus } from "../../../api/client";
-import { AcreditacionBatchPanel } from "../AcreditacionBatchPanel";
 import { CargaMonitoringDiscovery } from "../CargaMonitoringDiscovery";
 import type { ProcessingSourcesProfile } from "../CargaSourcesModel";
-import { ProcessingIntakePanel } from "../ProcessingIntakePanel";
-import { FieldWorkHandoffCallout } from "./AvisoTrabajoDeCampo";
+import { TrasladoDeUnaFuente } from "./traslado/TrasladoDeUnaFuente";
+import { TrasladoPorPublico } from "./traslado/TrasladoPorPublico";
 
 export type PanelMonitoreoCargaProps = {
-  sessionId: ComponentProps<typeof ProcessingIntakePanel>["sessionId"];
+  sessionId: string | null;
   etiquetaRevisar: string;
   onDescubierto: ComponentProps<typeof CargaMonitoringDiscovery>["onDiscovered"];
   revisado: boolean;
   perfil: ProcessingSourcesProfile | null;
-  sugerencias: ComponentProps<typeof ProcessingIntakePanel>["suggestions"];
-  tokenDeLectura: number;
-  onPlanGuardado: () => void;
-  onPromovido: ComponentProps<typeof AcreditacionBatchPanel>["onPromoted"];
-  mostrarTraspaso: boolean;
+  onPromovido: ComponentProps<typeof TrasladoPorPublico>["onCreadas"];
   traspaso: CargaMonitoreoHandoffStatus | null;
   fuenteSeleccionada: string | null;
   ocupado: boolean;
+  onFuente: (id: string) => void;
   onTraer: () => void;
   onSubirFormulario: (archivo: File) => void;
 };
 
-/** Origen Monitoreo: descubrimiento de fuentes, asignaciones de acreditación y traspaso de campo. */
+/** Origen Monitoreo: la lectura del corte y, después, lo que entra a la base y lo que queda fuera. */
 export function PanelMonitoreoCarga({
-  sessionId,
-  etiquetaRevisar,
-  onDescubierto,
-  revisado,
-  perfil,
-  sugerencias,
-  tokenDeLectura,
-  onPlanGuardado,
-  onPromovido,
-  mostrarTraspaso,
-  traspaso,
-  fuenteSeleccionada,
-  ocupado,
-  onTraer,
-  onSubirFormulario,
+  sessionId, etiquetaRevisar, onDescubierto, revisado, perfil, onPromovido,
+  traspaso, fuenteSeleccionada, ocupado, onFuente, onTraer, onSubirFormulario,
 }: PanelMonitoreoCargaProps) {
   return (
     <>
-      <CargaMonitoringDiscovery
-        key={sessionId ?? "no-session"}
-        reviewLabel={etiquetaRevisar}
-        onDiscovered={onDescubierto}
-      />
-      {revisado && perfil === "multi_actor" ? (
-        <>
-          <ProcessingIntakePanel
-            sessionId={sessionId}
-            suggestions={sugerencias}
-            onPlanSaved={onPlanGuardado}
-          />
-          <AcreditacionBatchPanel
-            sessionId={sessionId}
-            refreshToken={tokenDeLectura}
-            onPromoted={onPromovido}
-          />
-        </>
+      <CargaMonitoringDiscovery key={sessionId ?? "no-session"} reviewLabel={etiquetaRevisar} onDiscovered={onDescubierto} />
+      {revisado && traspaso && perfil === "multi_actor" ? (
+        <TrasladoPorPublico sessionId={sessionId} estado={traspaso} onCreadas={onPromovido} />
       ) : null}
-      {revisado && (perfil === "telefonico" || perfil === "territorial") && mostrarTraspaso && traspaso ? (
-        <FieldWorkHandoffCallout
-          status={traspaso}
-          selectedSourceId={fuenteSeleccionada}
-          busy={ocupado}
-          onBring={onTraer}
-          onUploadInstrument={onSubirFormulario}
+      {revisado && traspaso && (perfil === "telefonico" || perfil === "territorial" || perfil === "aulas") ? (
+        <TrasladoDeUnaFuente
+          estado={traspaso}
+          fuenteId={fuenteSeleccionada}
+          ocupado={ocupado}
+          onFuente={onFuente}
+          onTraer={onTraer}
+          onSubirFormulario={onSubirFormulario}
         />
       ) : null}
     </>

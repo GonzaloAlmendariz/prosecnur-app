@@ -183,6 +183,18 @@ test_that("marcar: idempotente, por clave, 422 si no está en el corte y 409 si 
   expect_false(monitoreo_supervision_desmarcar(list(), "DIR-003")$quitado)
 })
 
+test_that("marcar varios casos conserva los anteriores y dice cuáles no se pudieron marcar", {
+  conocidos <- .monitoreo_supervision_conocidos(dir_base(6L))
+  previos <- list(list(codigo = "DIR-001", nota = "Voz distinta", marcado_en = "t1"))
+  hecho <- monitoreo_supervision_marcar_varios(previos, c("DIR-001", "DIR-002", "DIR-003", "DIR-777"), conocidos,
+                                               ya = .monitoreo_nombre_clave("DIR-003"))
+  expect_identical(vapply(hecho$marcados, `[[`, "", "codigo"), c("DIR-001", "DIR-002"))
+  expect_identical(hecho$marcados[[1]]$nota, "Voz distinta")
+  expect_identical(vapply(hecho$omitidos, `[[`, "", "codigo"), c("DIR-003", "DIR-777"))
+  expect_match(hecho$omitidos[[1]]$motivo, "ya se supervisó")
+  expect_identical(.monitoreo_supervision_marcados_codigos_de(list(codigos = list("A", " A ", "", "B"))), c("A", "B"))
+})
+
 test_that("los marcados que entraron a la ronda salen de la lista; los demás quedan", {
   base <- dir_base(n = 20L)
   marcados <- list(list(codigo = "DIR-002", nota = "a", marcado_en = "t"), list(codigo = "DIR-901", nota = "", marcado_en = "t"))
@@ -224,6 +236,18 @@ test_that("una ronda de un .pulso anterior sin motivo se lee como aleatorio (o m
   expect_match(.monitoreo_supervision_lote_criterio(r), "1 agregado por el analista")
   nueva <- dir_ronda(dir_base(n = 20L, cortas = 3L))
   expect_match(.monitoreo_supervision_lote_criterio(nueva), "30 % de 20 efectivas nuevas, por enumerador con mínimo 1: 3 por sospecha \\(1 corta, 2 sin envío, 0 marcados\\)")
+})
+
+test_that("la vista previa cuenta los marcados que ya eran sospechosos", {
+  base <- dir_base(n = 20L, cortas = c(3L, 6L))
+  ctx <- list(base = base, rondas = list(), cfg = dir_cfg(), externos = NULL, avisos = character(0))
+  corta <- base$CodPulso[base$Corta][[1]]
+  otra <- base$CodPulso[!base$Corta][[1]]
+  previa <- .monitoreo_supervision_previa(ctx, marcados = c(corta, otra))
+  expect_identical(previa$por_motivo$corta, 2L)
+  expect_identical(previa$por_motivo$marcado, 1L)
+  expect_identical(previa$marcados_con_sospecha, 1L)
+  expect_identical(.monitoreo_supervision_previa(ctx)$marcados_con_sospecha, 0L)
 })
 
 test_that("los bloques publican el motivo por caso y la cuenta por ronda", {

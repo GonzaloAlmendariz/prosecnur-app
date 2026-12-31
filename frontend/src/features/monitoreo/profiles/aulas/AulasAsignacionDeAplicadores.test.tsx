@@ -48,7 +48,7 @@ describe("AulasAsignacionDeAplicadores", () => {
 
   it("lista cada día con sus citas: quién va, a qué cita y en qué ventana", () => {
     const html = pinta(REPARTO);
-    expect(html).toContain("Viernes 11/09");
+    expect(html).toContain("Viernes 11 set");
     expect(html).toContain("CH 1");
     // Dictado 2026-09-04: cada hora lleva su verbo, y el rango se lee «a».
     expect(html).toContain("aplica 10:00 a 10:20");
@@ -245,12 +245,12 @@ describe("AulasAsignacionDeAplicadores — el día que toca", () => {
     // «el que toca» cayó en el mapa de jergas (dictado 2026-09-03): el
     // vocabulario del lector es «próxima salida».
     const html = pintaCon("2026-09-05");
-    expect(html).toMatch(/Lunes 07\/09, próxima salida/);
+    expect(html).toMatch(/Lunes 7 set, próxima salida/);
   });
 
   it("entre dos fechas futuras, la primera es la que toca y la otra queda neutra", () => {
     const html = pintaCon("2026-09-05");
-    expect(html).toMatch(/es-el-que-toca[\s\S]*Lunes 07\/09/);
+    expect(html).toMatch(/es-el-que-toca[\s\S]*Lunes 7 set/);
     expect(html).not.toContain("es-pasado");
     expect((html.match(/es-el-que-toca/g) ?? []).length).toBe(1);
   });
@@ -268,9 +268,9 @@ describe("AulasAsignacionDeAplicadores — el día que toca", () => {
 
   it("lo pasado se atenúa y se rotula; el que toca salta al siguiente", () => {
     const html = pintaCon("2026-09-10");
-    expect(html).toMatch(/es-pasado[\s\S]*Lunes 07\/09/);
+    expect(html).toMatch(/es-pasado[\s\S]*Lunes 7 set/);
     expect(html).toContain("ya pasó");
-    expect(html).toMatch(/es-el-que-toca[\s\S]*Lunes 14\/09/);
+    expect(html).toMatch(/es-el-que-toca[\s\S]*Lunes 14 set/);
   });
 });
 

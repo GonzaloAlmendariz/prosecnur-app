@@ -1135,7 +1135,7 @@ test_that("kobo: el fallback incremental->full ya no es silencioso (warning)", {
   )
   expect_warning(
     data <- monitoreo_sync_source(source, sync_mode = "advance"),
-    "consulta incremental fallo"
+    "consulta incremental falló"
   )
   expect_identical(attr(data, "sync_mode", exact = TRUE), "full")
 })

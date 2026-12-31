@@ -4,6 +4,7 @@
 // filtra aquí mismo; la acción va al pie del diálogo.
 
 import { useEffect, useId, useRef } from "react";
+import { RadioDeTarjeta } from "../../../components/RadioDeTarjeta";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CloudDownload, Link2, RefreshCw, Search } from "../../../vendor/lucide-react";
@@ -190,8 +191,8 @@ export function PlatformImportPanel({
               className="pulso-catalogo-hueco"
               icono={<Link2 size={18} aria-hidden="true" />}
               titulo={`${plataforma} sin conexión`}
-              descripcion="Se conecta una vez en Configuración."
-              accion={<PulsoButton variant="secondary" size="md" onClick={abrirConexiones}>Abrir conexiones</PulsoButton>}
+              descripcion="Se conecta una vez en Ajustes, Cuentas conectadas."
+              accion={<PulsoButton variant="secondary" size="md" onClick={abrirConexiones}>Abrir Cuentas conectadas</PulsoButton>}
             />
           </>
         )}
@@ -296,8 +297,7 @@ export function PlatformImportPanel({
               return (
                 <li key={item.id} role="presentation">
                   <label className="pulso-catalogo-fila" title={`${item.titulo} (${item.id})`}>
-                    <input
-                      type="radio"
+                    <RadioDeTarjeta
                       name={grupo}
                       value={item.id}
                       checked={item.id === elegidoId}

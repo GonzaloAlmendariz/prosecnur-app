@@ -34,3 +34,12 @@ describe("humanizeGraficosExportError ante el conflicto del borrador compartido"
     expect(h.message).not.toBe(MENSAJE_CONFLICTO_BORRADOR);
   });
 });
+
+describe("un ícono que falta", () => {
+  it("dice dónde se sube y marca el aviso para el botón", () => {
+    const sinIcono = humanizeGraficosExportError("Icono no encontrado: 'abc'", { slides: [] } as never);
+    expect(sinIcono.hint).toContain("Gráficos, Formato, Íconos propios");
+    expect(sinIcono.faltaIcono).toBe(true);
+    expect(humanizeGraficosExportError("needs at least 2 rows", { slides: [] } as never).faltaIcono).toBeUndefined();
+  });
+});

@@ -6,6 +6,7 @@
 // una del censo y las metas pasan al margen como conteos. Lo que queda sin
 // mapear se avisa. Universo: población censada, sin la omisión censal.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, X } from "../../../vendor/lucide-react";
 import type { ValorColumna, VariableInstrumento } from "../../../api/client";
@@ -78,14 +79,14 @@ export function MetasCpv2025({
 
   const listado = useMemo(() => {
     if (!catalogo) return [];
-    const q = buscar.trim().toLowerCase();
+    const q = paraBuscar(buscar);
     if (ambitoUi === "provincias") {
       return catalogo.provincias
-        .filter((p) => !q || `${p.provincia} ${p.departamento}`.toLowerCase().includes(q))
+        .filter((p) => !q || paraBuscar(`${p.provincia} ${p.departamento}`).includes(q))
         .map((p) => ({ codigo: p.codigo, rotulo: p.provincia, detalle: `${p.departamento}, ${p.nDistritos} distritos` }));
     }
     return catalogo.distritos
-      .filter((d) => !q || `${d.distrito} ${d.provincia}`.toLowerCase().includes(q))
+      .filter((d) => !q || paraBuscar(`${d.distrito} ${d.provincia}`).includes(q))
       .map((d) => ({ codigo: d.ubigeo, rotulo: d.distrito, detalle: `${d.provincia}, ${formatoConteo(d.poblacion18)} de 18+` }));
   }, [catalogo, buscar, ambitoUi]);
 

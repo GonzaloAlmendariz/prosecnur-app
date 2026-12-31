@@ -38,6 +38,11 @@ describe("H2: un solo jefe de hogar se prueba con otras vueltas", () => {
     expect(resultadoDeCaso(n, "2", {}, otras)).toBe("acepta");
     expect(resultadoDeCaso(n, "1", {}, [{ parentesco: "2" }])).toBe("acepta");
   });
+  test("una respuesta que no se repite: la igual a otra vuelta pide corregir", () => {
+    const u = nodo("nombre", "text", "count(/data/miembros[nombre = current()]) = 1");
+    expect(resultadoDeCaso(u, "Ana", {}, [{ nombre: "Ana" }, { nombre: "Luis" }])).toBe("rechaza");
+    expect(resultadoDeCaso(u, "Eva", {}, [{ nombre: "Ana" }, { nombre: "Luis" }])).toBe("acepta");
+  });
   test("la forma con ${parentesco} se prueba igual", () => {
     const m = nodo("parentesco", "select_one", "count(/data/miembros[${parentesco} = '1']) <= 1");
     expect(resultadoDeCaso(m, "1", {}, [{ parentesco: "1" }])).toBe("rechaza");

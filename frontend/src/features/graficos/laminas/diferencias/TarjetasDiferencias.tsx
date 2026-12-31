@@ -15,6 +15,7 @@ import { PANEL_DIFERENCIAS_REGLA } from "../../panelesGraficos";
 import { useGraficosReportScope } from "../../reportScope";
 import { leerSlideMeta } from "../../slideMeta";
 import { usePlanStore } from "../../store";
+import { AyudaGlobo } from "../AyudaGlobo";
 import { OpcionesTarjetas } from "./OpcionesTarjetas";
 import {
   admiteEnLinea,
@@ -63,6 +64,16 @@ export function TarjetasDiferenciasVista({
   const publicos = modo === "publicos";
   const donde = enRanura ? "debajo de este gráfico" : publicos ? "junto al gráfico" : "junto al total";
   const tope = `Hasta ${max} ${max === 1 ? "tarjeta" : "tarjetas"}`;
+  const rotulo = enRanura ? "Tarjetas bajo el gráfico" : publicos ? "Tarjetas de diferencias" : "Tarjetas junto al total";
+  const ayuda = publicos
+      ? activas
+        ? `Cada par de públicos en los temas con equivalencia declarada. ${tope}; sin diferencias, la lámina va sin ellas.`
+        : "Compara el mismo tema entre públicos con la regla del estudio. Sólo temas con equivalencia declarada."
+      : !activas
+      ? `Muestra ${donde} los grupos que difieren del resto.`
+      : todas
+        ? `Una tarjeta por cruce con todos sus grupos. La flecha marca solo las diferencias. ${tope}.`
+        : `Cada grupo frente al resto, en los cruces del estudio. ${tope}; sin diferencias, la lámina va sin ellas.`;
   const estado = !activas ? "tarjetas_apagadas" : publicos ? "tarjetas_publicos" : todas ? "tarjetas_todas" : "tarjetas_encendidas";
   return (
     <div
@@ -76,7 +87,7 @@ export function TarjetasDiferenciasVista({
       data-qa-geometry-contract="intrinsic"
     >
       <div className="pulso-f6-dato" data-qa-geometry-member="">
-        <span className="pulso-f6-dato-rotulo">{enRanura ? "Tarjetas bajo el gráfico" : publicos ? "Tarjetas de diferencias" : "Tarjetas junto al total"}</span>
+        <span className="pulso-f6-dato-rotulo">{rotulo}<AyudaGlobo rotulo={rotulo} detalle={ayuda} /></span>
         <Switch checked={activas} ariaLabel={publicos ? "Tarjetas de diferencias entre públicos" : `Tarjetas de diferencias ${donde}`} onToggle={() => onAlternar(!activas)} />
       </div>
       {activas && onAlternarTodas && !publicos && (
@@ -85,27 +96,13 @@ export function TarjetasDiferenciasVista({
           <Switch checked={todas} ariaLabel="Mostrar todos los grupos aunque no difieran" onToggle={() => onAlternarTodas(!todas)} />
         </div>
       )}
-      <div className="pulso-sig-cuerpo" data-qa-geometry-member="">
-        <p className="pulso-sig-texto">
-          {publicos
-            ? activas
-              ? `Cada par de públicos en los temas con equivalencia declarada. ${tope}; sin diferencias, la lámina va sin ellas.`
-              : "Compara el mismo tema entre públicos con la regla del estudio. Sólo temas con equivalencia declarada."
-            : !activas
-            ? `Muestra ${donde} los grupos que difieren del resto.`
-            : todas
-              ? `Una tarjeta por cruce con todos sus grupos; la flecha marca solo las diferencias. ${tope}.`
-              : `Cada grupo frente al resto, en los cruces del estudio. ${tope}; sin diferencias, la lámina va sin ellas.`}
-        </p>
-      </div>
       {activas && opciones}
       {activas && resultado}
-      <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
-        <span>Una sola regla para láminas, Word y tablas de cruces.</span>
+      {activas && <div className="pulso-sig-regla-linea" data-qa-geometry-member="">
         <PulsoButton variant="secondary" size="sm" data-pulso-abre-panel={PANEL_DIFERENCIAS_REGLA.id} onClick={onAbrirRegla}>
           Regla del estudio
         </PulsoButton>
-      </div>
+      </div>}
     </div>
   );
 }

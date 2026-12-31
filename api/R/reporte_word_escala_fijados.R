@@ -101,7 +101,6 @@
     # Columna Top/Bottom Two Box
     e("size_barra_extra", "la cifra del Top Two Box sale a ese tamaño", pt("box_cifra"), "pt"),
     e("size_titulo_extra", "el rótulo del Top Two Box sale a ese tamaño", pt("box_rotulo"), "pt"),
-    e("color_barra_extra", "la cifra del Top Two Box va siempre en verde", .std_color("verde_top_two_box")),
     e("titulo_barra_extra", "el rótulo de la columna es el estándar (Top Two Box, Top Three Box o Bottom Two Box)"),
     e("prefijo_barra_extra", "la cifra del box va sin prefijo"),
     e("barra_extra_semaforo", "la cifra del Top Two Box no usa semáforo", FALSE),

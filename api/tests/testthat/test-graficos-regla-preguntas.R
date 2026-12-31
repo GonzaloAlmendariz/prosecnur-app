@@ -343,7 +343,7 @@ test_that("en la ruta real el render aplica la regla y la espec lleva el texto d
   expect_identical(esp[[1]]$total, c(2L, 2L))
   expect_identical(esp[[1]]$texto_regla, "Se muestran las 2 de mayor diferencia, de 5 preguntas comunes.")
   expect_identical(esp[[2]]$rotulos, c("Docentes", "Reglamentos"))
-  expect_identical(esp[[2]]$textos_diferencia, c("+50", "+25"))
+  expect_identical(esp[[2]]$textos_diferencia, c("+50", "+26"))   # las cifras rotuladas: 37.5 % + 37.5 % se lee 38 % + 38 % (ADR 0093)
   expect_identical(esp[[2]]$texto_regla, "Se muestran las 2 de mayor diferencia, de 5 preguntas comunes.")
   expect_length(esp[[3]]$filas, 2L)
   expect_identical(esp[[3]]$estilo, "resumen")

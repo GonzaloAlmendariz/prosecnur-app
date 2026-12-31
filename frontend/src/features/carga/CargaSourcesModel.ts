@@ -1,6 +1,6 @@
 import type { MultiBaseStrategy } from "./store";
 
-export type ProcessingSourcesProfile = "multi_actor" | "telefonico" | "territorial";
+export type ProcessingSourcesProfile = "multi_actor" | "telefonico" | "territorial" | "aulas";
 
 type SourceInput = {
   nombre?: string;
@@ -47,5 +47,6 @@ export function processingProfileFromMonitoring(
   }
   if (family === "telefonico") return "telefonico";
   if (family === "territorial") return "territorial";
+  if (family === "aulas_universitarias") return "aulas";
   return null;
 }

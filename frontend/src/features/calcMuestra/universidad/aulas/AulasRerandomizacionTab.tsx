@@ -55,7 +55,7 @@ export function AulasRerandomizacionTab({
       data-qa-geometry-group="calc-muestra/aulas-rerandomizacion"
       data-qa-geometry-contract="intrinsic"
     >
-      <Panel aria-labelledby="cmv2-rr-veredicto-titulo" title={<span id="cmv2-rr-veredicto-titulo">Qué pasó en la última corrida</span>} hint="La evidencia, no sólo el resultado" className="cmv2-rr-veredicto" data-qa-geometry-member>
+      <Panel aria-labelledby="cmv2-rr-veredicto-titulo" title={<span id="cmv2-rr-veredicto-titulo">Resultado de la última selección</span>} hint="La evidencia, no sólo el resultado" className="cmv2-rr-veredicto" data-qa-geometry-member>
         {/* El ADR lo hace obligatorio: entregar el mejor fingiendo que pasó es
             lo que convierte esto en optimización disfrazada. Por eso el
             agotamiento es el veredicto, no una nota al pie. */}
@@ -93,7 +93,7 @@ export function AulasRerandomizacionTab({
           </>
         ) : rr?.activa !== true ? (
           <small className="cmv2-rr-nota">
-            Es el comportamiento de siempre y no tiene nada de malo; sólo que entonces no hay
+            Es el comportamiento de siempre y no tiene nada de malo. Sólo que entonces no hay
             tasa de aceptación que reportar.
           </small>
         ) : null}

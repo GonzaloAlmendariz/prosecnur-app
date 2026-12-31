@@ -8,9 +8,9 @@
 
 #' Columnas verticales: eje tenue, columna navy, cifra de 16 pt encima, «N <público>» de 10 pt y rótulo debajo
 #' @keywords internal
-.lam_columnas <- function(lz, espec, x0, ybase, wv, hmax = 3.4, unidad_n = "respuestas") {
+.lam_columnas <- function(lz, espec, x0, ybase, wv, hmax = 3.4, unidad_n = "respuestas", wrot = NULL, casos = TRUE) {
   n_ <- length(espec$largos); if (!n_) return(invisible(lz))
-  paso <- wv / n_; wcol <- paso * 0.56
+  paso <- wv / n_; wcol <- paso * 0.56; wrot <- wrot %||% (wcol + 0.8)   # `wrot`: el rótulo dentro de su paso (lamina_columnas_panel.R)
   esc <- max(espec$largos) * 1.1
   azul <- .std_color("azul"); tenue <- .std_color("texto_tenue")
   cols <- .espec_colores_de(espec)   # ADR 0097: la paleta del usuario, si la espec la trae; si no, navy
@@ -23,11 +23,11 @@
     if (hk > 0.004) .lam_caja(lz, xk, ybase - hk, wcol, hk, fill, nombre = "columna")
     .lam_txt(lz, espec$cifras[k], xk - 0.3, ybase - hk - 0.42, wcol + 0.6, 0.36, 16, azul, bold = TRUE, align = "center", nombre = "cifra")
     nk <- .espec_casos(espec)[k]   # casos sin ponderar (contrato base-sin-ponderar F6)
-    if (is.finite(nk)) {
+    if (isTRUE(casos) && is.finite(nk)) {
       .lam_txt(lz, .lam_n_con_unidad(nk, unidad_n), xk - 0.4, ybase - hk - 0.68,
                wcol + 0.8, 0.26, .std_pt("n"), tenue, align = "center", nombre = "n")
     }
-    .lam_txt(lz, espec$rotulos[k], xk - 0.4, ybase + 0.1, wcol + 0.8, max(0.3, .lam_alto_txt(espec$rotulos[k], wcol + 0.8, .std_pt("rotulo_categoria"), TRUE)), .std_pt("rotulo_categoria"),
+    .lam_txt(lz, espec$rotulos[k], xk + (wcol - wrot) / 2, ybase + 0.1, wrot, max(0.3, .lam_alto_txt(espec$rotulos[k], wrot, .std_pt("rotulo_categoria"), TRUE)), .std_pt("rotulo_categoria"),
              azul, bold = TRUE, align = "center", nombre = "rotulo")
   }
   invisible(lz)
@@ -40,8 +40,8 @@
 #' Barras horizontales de una serie: rótulo a la derecha, barra y cifra; la mayor en navy y negrita y el resto
 #' tenue cuando la especificación pide realce
 #' @keywords internal
-.lam_barras_h <- function(lz, espec, x, y, w, wlab, g, fila, size = .std_pt("rotulo_categoria"), escala = NULL) {
-  v <- espec$largos; et <- espec$rotulos
+.lam_barras_h <- function(lz, espec, x, y, w, wlab, g, fila, size = .std_pt("rotulo_categoria"), escala = NULL, niveles = NULL) {
+  v <- espec$largos; et <- espec$rotulos; fila <- rep_len(fila, length(et))   # un alto para todas, o uno por fila
   # Las agrupadas van de 0 a 100 % por defecto (`escala_completa`); el resto, al máximo con aire, como el recetario.
   escala <- escala %||% (if (isTRUE(espec$escala_completa)) max(1, v) else max(v) * 1.12)
   pista <- .lam_barras_pista_activa(espec)   # v7.11, lámina 9: la barra sobre su pista hasta el 100% (lamina_barras_pista.R)
@@ -49,32 +49,45 @@
   if (pista || con_eje) escala <- max(1, v)
   # La cifra lleva su propia columna: 0.8 in, o lo que mida si trae «(n)» o letras (no se parte en dos líneas). Su cuerpo
   # es el de los rótulos salvo que el gráfico declare `size_texto_barras` (lamina_tamanos_declarados.R).
-  size_cif <- (espec$tamanos %||% list())$cifra_pt %||% size
+  size_cif <- (espec$tamanos %||% list())$cifra_pt %||% (if (.lam_cifra_va_dentro()) .lam_cifra_en_grosor(size, g) else size)   # dentro, no más alta que su barra
   wcif <- max(0.8, max(.lam_ancho_txt(espec$cifras, size_cif, TRUE)) + 0.12)
+  # En media lámina o menos, las cifras van en su columna a la derecha de la pista, que gana el ancho que esa columna no usa.
+  afuera <- .lam_barras_cifra_afuera(w, pista, espec$cifra_junto); tinta_cif <- max(.lam_ancho_tinta(espec$cifras, size_cif, TRUE))
+  if (.lam_cifra_va_dentro()) wcif <- .LAM_BARRAS_ANCHO$sep_barra   # la cifra va dentro: la barra llega al borde del gráfico (lamina_inicio.R)
+  if (afuera) wcif <- 0.12 + .std_comp("barra_pista", "aire_cifra") + tinta_cif + .LAM_CIFRA_MARGEN_CAJA / 2
   wbar <- w - wlab - wcif; yy <- y
   azul <- .std_color("azul"); tenue <- .std_color("tenue")
   cols <- .espec_colores_de(espec, et)   # ADR 0097: con paleta del usuario cada barra lleva su color (y no hay tenue)
   elegidas <- espec$resaltar %||% character(0)   # D1: las que el analista resalta mandan sobre «la mayor»
+  casos <- if (length(espec$n_rotulo) == length(et)) .lam_n_texto(espec$n_rotulo)   # los casos de cada público (lamina_rotulo_casos.R)
+  debajo <- !is.null(casos) && .lam_casos_debajo(espec$nombres, wlab, size, fila, .std_negrita_forzada("categorias"))
   for (k in seq_along(et)) {
     es_max <- if (length(elegidas)) et[k] %in% elegidas else isTRUE(espec$realce) && v[k] == max(v)
     st <- .lam_jer_estilo(espec, k, if (!is.null(cols) && !length(elegidas)) cols[k])   # TXT-26: temas y subtemas (lamina_barras_jerarquia.R)
-    h <- .lam_alto_tinta(et[k], wlab, size, .std_negrita_forzada("categorias") || isTRUE(st$bold))   # tinta medida: la estimación por carácter subía el rótulo de una línea
-    .lam_txt(lz, et[k], x, yy + (fila - h) / 2, wlab, h, size, st$color_rotulo %||% azul, bold = st$bold %||% es_max, align = "right", nombre = "rotulo")
-    yb <- yy + (fila - g) / 2; bw <- if (escala > 0) wbar * v[k] / escala else 0
+    nb <- .std_negrita_forzada("categorias") || isTRUE(st$bold)
+    h <- .lam_alto_tinta(et[k], wlab, size, nb)   # tinta medida: la estimación por carácter subía el rótulo de una línea
+    wr <- .lam_barras_ancho_parejo(et[k], wlab, size, nb || isTRUE(es_max))   # las dos líneas, de largo parecido
+    if (debajo) { h <- .lam_alto_casos(espec$nombres[k], wlab, size, nb); wr <- max(.lam_barras_ancho_parejo(espec$nombres[k], wlab, size, nb), .lam_ancho_tinta(casos[k], .std_pt("n")) + 0.3) }
+    if (!is.null(niveles)) .lam_niveles_dibujar(lz, niveles, k, x, yy + fila[k] / 2, wlab, st$color_rotulo %||% azul) else   # el nombre y debajo su explicación (lamina_rotulo_niveles.R)
+    .lam_txt_casos(lz, if (is.null(casos)) et[k] else espec$nombres[k], casos[k], x + wlab - wr, yy + (fila[k] - h) / 2, wr, h, size, st$color_rotulo %||% azul,
+                   bold = st$bold %||% es_max, align = "right", nombre = "rotulo", debajo = debajo)
+    yb <- yy + (fila[k] - g) / 2; bw <- if (escala > 0) wbar * v[k] / escala else 0
     fill <- st$fill %||% (if (isTRUE(espec[["residuales_gris"]]) && grepl(.CATEGORIAS_RESIDUALES, et[k], ignore.case = TRUE)) .graficos_no_sustantivo_color() else
       if (!is.null(cols) && !length(elegidas)) cols[k] else if ((isTRUE(espec$realce) || length(elegidas)) && !es_max) tenue else azul)
     if (pista) .lam_barras_pista(lz, x + wlab + 0.12, yb, wbar / escala, g)
     if (bw > 0.004) .lam_caja(lz, x + wlab + 0.12, yb, bw, g, fill, nombre = "barra")
-    h_cif <- max(0.3, size_cif * 1.25 / 72)
+    # Con letra chica la caja se ajusta a su línea y sus márgenes: en una de 0.3 in la cifra quedaba más arriba que su barra.
+    h_cif <- if (size_cif < 10) size_cif * 1.2 / 72 + 0.1 else max(0.3, size_cif * 1.25 / 72)
+    if (afuera) .lam_barras_cifra_columna(lz, espec$cifras[k], x + w, tinta_cif, yb + (g - h_cif) / 2, h_cif, size_cif, azul, bold = st$cifra_bold %||% TRUE)
     # La caja de la cifra suma sus márgenes internos (0.1 in por lado) a la columna: con 0.12 de holgura «60% (12)» se partía
     # en dos líneas (CCSS 2026, B3). La columna, que decide el largo de las barras, no cambia. B8: si no cabe a la derecha
     # dentro del área, entra a la barra con contraste (lamina_referencia_barra.R).
     # Con riel, el tope es el fin del riel: la cifra que no cabe dentro de él entra a la barra (CCSS v7.33, «Mi madre» 96%).
-    x_tope <- if (pista && escala > 0) x + wlab + 0.12 + wbar / escala + .LAM_CIFRA_MARGEN_CAJA / 2 else x + w + .LAM_CIFRA_MARGEN_CAJA
-    .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
-                     x_tope = x_tope, w_fuera = wcif + .LAM_CIFRA_MARGEN_CAJA,
-                     bold = st$cifra_bold %||% TRUE, nombre = "cifra")
-    yy <- yy + fila
+    x_tope <- if (pista && escala > 0) x + wlab + 0.12 + wbar / escala + (if (.lam_cifra_va_dentro()) 0 else .LAM_CIFRA_MARGEN_CAJA / 2) else x + w + .LAM_CIFRA_MARGEN_CAJA
+    if (!afuera) .lam_cifra_barra(lz, espec$cifras[k], x + wlab + 0.12, bw + 0.02, yb + (g - h_cif) / 2, h_cif, size_cif, azul, fill,
+                                  x_tope = x_tope, w_fuera = max(wcif, tinta_cif + 0.1) + .LAM_CIFRA_MARGEN_CAJA, g = g,
+                                  bold = st$cifra_bold %||% TRUE, nombre = "cifra")
+    yy <- yy + fila[k]
   }
   # Marcas 0-25-50-75-100 % bajo las barras, opcionales con la escala de 0 a 100 % (Gonzalo, 2026-10-09: «A,bas y en
   # ambos recetarios»): gris claro, centradas en su posición del eje, como la variante fiel del recetario.
@@ -100,12 +113,15 @@
   size <- (espec$tamanos %||% list())$rotulo_pt %||% .std_pt("rotulo_barra")
   uf <- .lam_uso_area_fila(n, yf - yt - .LAM_USO_AREA$reserva); fila <- uf$fila; g <- uf$g   # lamina_uso_area.R: crece hasta el tope
   nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)   # TXT-26: con jerarquía, la columna se mide en negrita
-  wlab <- min(6.3, max(1.4, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))
   ancho <- g_("ancho") - g_("margen_izq") - g_("margen_der")   # CCSS-8 (lamina_barras_ancho.R): columna acotada y bloque a lo ancho
   w_decl <- (espec$tamanos %||% list())$w_etiquetas   # `canvas_w_etiquetas`, fracción del ancho útil (v7.25, ítem 8)
-  r <- .lam_barras_ancho_rotulos(espec$rotulos, ancho, size, fila, nb, previa = wlab, declarada = if (is.null(w_decl)) NULL else w_decl * ancho)
+  fila_max <- max(fila, .lam_uso_area_fila(n, yf - yt - .LAM_USO_AREA$reserva_min)$fila)
+  niv <- .lam_niveles_barras(espec, ancho, size, fila, fila_max, if (!is.null(w_decl)) w_decl * ancho)   # lamina_rotulo_niveles.R
+  r <- if (!is.null(niv)) list(wlab = niv$wlab, size = size, acotada = TRUE, fila = niv$fila) else .lam_barras_ancho_rotulos(espec$rotulos, ancho, size, fila, nb, declarada = if (is.null(w_decl)) NULL else w_decl * ancho,
+                                 fila_max = fila_max)
   wlab <- r$wlab; size <- r$size
-  list(size = size, fila = fila, g = g, wlab = wlab, ancho_geo = .lam_barras_ancho_geo(espec, ancho, wlab, (espec$tamanos %||% list())$cifra_pt %||% size))
+  if (r$fila > fila) { fila <- r$fila; g <- min(.LAM_USO_AREA$barra_max, fila * 0.62) }   # las filas toman el aire del bloque para partir los rótulos
+  list(size = size, fila = fila, g = g, wlab = wlab, acotada = r$acotada, niveles = niv$niveles, ancho_geo = .lam_barras_ancho_geo(espec, ancho, wlab, (espec$tamanos %||% list())$cifra_pt %||% size))
 }
 
 #' ¿En qué forma cabe la categórica? Columnas (lámina 68), barras (lámina 73) o ninguna (`NA`)
@@ -116,6 +132,7 @@
 #' @keywords internal
 .lam_categorica_forma <- function(espec, preferida = c("columnas", "barras")) {
   preferida <- match.arg(preferida)
+  if (!is.na(d <- .lam_direccion_pedida(espec))) preferida <- d   # la que elige el analista (lamina_columnas_panel.R)
   k <- length(espec$largos); if (!k) return(NA_character_)
   g_ <- .std_geom; ancho <- g_("ancho") - g_("margen_izq") - g_("margen_der")
   wbox <- (ancho - 1.2) / k * 0.56 + 0.8
@@ -124,16 +141,24 @@
   # lámina 25: «Voluntariado» invadía a «Académica», «Entretenimiento» se partía y los «N respuestas» se montaban).
   if (cols_ok && .std_reserva_derecha() > 0) cols_ok <- .lam_columnas_caben(espec, ancho - 1.2)
   geo <- .lam_barras_geo(espec)
-  altos <- if (.std_reserva_derecha() > 0 && !.lam_jer_activa(espec)) {
-    # Con el panel de tarjetas, por tinta como la columna de rótulos (que se ajusta a la tinta): contando letras,
-    # «Política universitaria» salía en dos líneas en una columna hecha para una y la lámina caía al respaldo.
-    vapply(espec$rotulos, function(r) .lam_alto_tinta(r, geo$wlab, geo$size, .std_negrita_forzada("categorias")), 0)
-  } else .lam_jer_altos(espec, geo$wlab, geo$size)
-  barras_ok <- geo$fila >= 0.26 && all(altos <= geo$fila + 0.02)   # TXT-26: con jerarquía, por tinta
+  # La misma cuenta que eligió la columna (lamina_barras_ancho.R): contando letras, un rótulo de una línea salía en dos y la
+  # lámina caía al respaldo.
+  altos <- if (!is.null(geo$niveles)) geo$niveles$alto else if (.lam_jer_activa(espec)) .lam_jer_altos(espec, geo$wlab, geo$size) else .lam_barras_fila_rotulo(espec$rotulos, geo$wlab, geo$size, .std_negrita_forzada("categorias"))
+  barras_ok <- geo$fila >= 0.23 &&   # 0.23 in: 20 opciones, las que muestra `max_categorias` de fábrica
+    all(altos <= geo$fila + 0.02)   # TXT-26: con jerarquía, por tinta
   if (identical(preferida, "columnas") && cols_ok) return("columnas")
   if (barras_ok) return("barras")
   if (cols_ok) return("columnas")
   NA_character_
+}
+
+#' Una forma ya decidida al dibujar: si al llegar aquí ninguna cabe (el contexto de la lámina cambió desde que se decidió
+#' que iba nativa), va en barras con aviso en vez de perder la lámina del mazo (medición v7, 22-12: 5 láminas de DCI).
+#' @keywords internal
+.lam_categorica_forma_o_barras <- function(forma) {
+  if (length(forma) == 1L && !is.na(forma)) return(forma)
+  if (exists(".pulso_aviso", mode = "function")) .pulso_aviso("Barras: los rótulos no caben en su fila; la lámina va en barras con la columna de rótulos natural.")
+  "barras"
 }
 
 #' ¿Caben las columnas en su paso, medidas con tinta? Cada palabra del rótulo en el paso (no se parte a media palabra),
@@ -175,13 +200,38 @@
     # alto del recetario (3.4); con una narrativa arriba (N7), la zona baja y las columnas se acortan.
     .lam_columnas(lz, espec, x0 = ml + 0.6, ybase = 6.05, wv = ancho - 1.2, hmax = min(3.4, (6.05 - 0.68 - yt) * 1.1), unidad_n = unidad_n)
   } else {
-    geo <- .lam_barras_geo(espec); size <- geo$size; fila <- geo$fila; g <- geo$g; wlab <- geo$wlab
-    ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
-    if (!is.null(encabezado) && nzchar(encabezado)) {
-      .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.25, sub, titulo), yt - 0.25, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")
+    # Un solo grosor de barra en todo el informe (Gonzalo, 2026-12-22): la lámina se compone como función para
+    # recomponerla al cierre del mazo con el grosor de la más apretada (lamina_grosor_familias.R, familia "categorias").
+    dibujar <- function() {
+      lz <- .lam_lienzo()
+      geo <- .lam_barras_geo(espec); size <- geo$size; fila <- geo$fila; g <- geo$g; wlab <- geo$wlab
+      tope <- .lam_gf_tope()
+      if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope < g) {
+        # Misma proporción barra/fila, pero la fila no baja del alto de su rótulo más largo: los rótulos se midieron
+        # contra la fila original y uno de tres líneas se montaría sobre el de abajo.
+        nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)
+        alto_rot <- if (!is.null(geo$niveles)) max(geo$niveles$alto) + .std_comp("rotulo_niveles", "aire") else max(.lam_barras_fila_rotulo(espec$rotulos, wlab, size, nb, "preferido")) + .std_comp("barras_rotulos", "aire_lineas", "preferido")
+        g <- tope; fila <- min(fila, max(g / 0.62, alto_rot))
+      } else if (is.numeric(tope) && length(tope) == 1L && is.finite(tope) && tope > g) {
+        # La lámina más apretada que su familia (más opciones) recorta el aire entre barras para acercarse al grosor
+        # común, sin cambiar el paso de fila (Gonzalo, 2026-12-22: "que recorte el aire, no que se adelgace").
+        g <- min(tope, max(g, fila - .LAM_GF_CATEGORIAS_AIRE_MIN))
+      }
+      ag <- geo$ancho_geo; xb <- ml + (ag$dx %||% 0)
+      y0 <- yt + .lam_uso_area_arranque(length(espec$largos), fila, extra = if ((isTRUE(espec$escala_completa) && isTRUE(espec$marcas_eje)) || identical(.lam_referencia_barra(espec), "eje")) 0.3 else 0)
+      if (!is.null(encabezado) && nzchar(encabezado)) {
+        y_enc <- max(yt - 0.25, y0 - 0.36)   # junto a sus barras, no arriba de la lámina
+        .lam_txt(lz, encabezado, .lam_barras_ancho_x_encabezado(xb + wlab + 0.02, sub, titulo, y_enc), y_enc, 4, 0.26, .std_pt("antetitulo"), .std_color("texto_suave"), bold = TRUE, nombre = "encabezado")
+      }
+      .lam_barras_h(lz, espec, xb, y0, ag$w %||% ancho, wlab = wlab, g = g, fila = fila, size = size, escala = ag$escala, niveles = geo$niveles)
+      .lam_gf_anotar_categorias(lz, g, length(espec$largos))
+      lz
     }
-    y0 <- yt + .lam_uso_area_arranque(length(espec$largos), fila, extra = if ((isTRUE(espec$escala_completa) && isTRUE(espec$marcas_eje)) || identical(.lam_referencia_barra(espec), "eje")) 0.3 else 0)
-    .lam_barras_h(lz, espec, xb, y0, ag$w %||% ancho, wlab = wlab, g = g, fila = fila, size = size, escala = ag$escala)
+    lz <- dibujar()
+    doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:categorica")
+    .lam_gf_registrar(doc, lz, "prosecnur:grafico:categorica", dibujar)
+    doc <- .lam_pie(doc, base, folio)
+    return(list(doc = por_lamina(doc), partes = 1L))
   }
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:categorica")
   doc <- .lam_pie(doc, base, folio)

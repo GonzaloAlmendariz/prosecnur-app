@@ -92,7 +92,7 @@ describe("el panel de agendación", () => {
   });
 
   it("dice hasta cuándo llega lo ya agendado", () => {
-    expect(renderToStaticMarkup(<AulasAgendacion agenda={agenda} />)).toContain("15/09");
+    expect(renderToStaticMarkup(<AulasAgendacion agenda={agenda} />)).toContain("15 set");
   });
 
   it("sin titulares declara la ausencia, no dibuja un panel vacío", () => {

@@ -477,7 +477,7 @@ export function CriteriosMarcoTab({
             <CifraMotor
               label="Suma de matrículas elegibles"
               value={fmtInt(elegiblesTotal)}
-              detalle="en cursos-horario incluidos del último marco; una persona puede contar varias veces si está matriculada en más de uno"
+              detalle="en cursos-horario incluidos del último marco. Una persona puede contar varias veces si está matriculada en más de uno"
               origen="motor"
               hero
             />

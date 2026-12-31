@@ -75,6 +75,12 @@
   margin-bottom: var(--pulso-space-3);
 }
 
+.rec-guion-estudio {
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--pulso-space-3);
+}
+
 .rec-guion-pasos,
 .rec-guion-objeciones {
   list-style: none;
@@ -93,12 +99,11 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .rec-guion-paso.is-activo {
   border-color: var(--module-accent-border, var(--pulso-module-fieldkit-border));
-  box-shadow: 0 0 0 3px var(--module-accent-soft, var(--pulso-module-fieldkit-soft));
 }
 
 .rec-guion-num,
@@ -153,6 +158,8 @@
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-type-caption-weight);
 }
+
+.rec-guion-campos > .rec-guion-indicacion { margin-left: auto; }
 
 .rec-guion-campos-rotulo {
   margin-right: var(--pulso-space-1);
@@ -220,8 +227,6 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-eyebrow-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .rec-guion-ejemplo {
@@ -241,7 +246,6 @@
   border: 1px solid var(--pulso-border);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-soft);
   overflow: hidden;
 }
 
@@ -274,8 +278,6 @@
   list-style: none;
   margin: 0;
   padding: var(--pulso-space-2) 0;
-  max-height: 460px;
-  overflow-y: auto;
 }
 
 .rec-guion-linea-boton {
@@ -323,6 +325,7 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.rec-guion-linea-texto.is-indicacion { color: var(--pulso-text-soft); font-style: italic; }
 
 .rec-guion-dato {
   padding: 0 2px;

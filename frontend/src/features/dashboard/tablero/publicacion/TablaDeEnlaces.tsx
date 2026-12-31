@@ -24,7 +24,7 @@ import { avisoDeLaFila, direccionVisible, enLineaDesde, textoDeRetiro } from "./
 import { fechaDePublicacion } from "./fechaDePublicacion";
 import { usePublicacionStore } from "./usePublicacionStore";
 
-const SIN_CUENTA = "Falta conectar Cloudflare en Configuración";
+const SIN_CUENTA = "Falta conectar Cloudflare en Ajustes";
 
 /** Confirmación de "Retirar": la dirección que se borra y la causa si Cloudflare no la borró. */
 function ConfirmarRetiro({ enlace, onCerrar }: { enlace: EnlacePublicado | null; onCerrar: () => void }) {
@@ -152,11 +152,11 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
           acciones={(
             <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
               <KeyRound size={14} aria-hidden="true" />
-              Abrir Conexiones
+              Abrir Cuentas conectadas
             </PulsoButton>
           )}
         >
-          Falta conectar Cloudflare en Configuración, Conexiones: la lista sale del registro del proyecto y no se puede reemplazar ni retirar.
+          Falta conectar Cloudflare en Ajustes, Cuentas conectadas: la lista sale del registro del proyecto y no se puede reemplazar ni retirar.
         </Alert>
       ) : null}
       {noDisponible ? (
@@ -180,7 +180,7 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
           title="Ningún enlace público"
           hint={
             sinCredencial
-              ? "Para publicar un enlace falta conectar Cloudflare en Configuración, Conexiones."
+              ? "Para publicar un enlace falta conectar Cloudflare en Ajustes, Cuentas conectadas."
               : conCuenta
                 ? "Se crea al publicar con el destino Enlace público."
                 : "Este proyecto no registra enlaces publicados."
@@ -188,7 +188,7 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
           cta={sinCredencial ? (
             <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
               <KeyRound size={14} aria-hidden="true" />
-              Abrir Conexiones
+              Abrir Cuentas conectadas
             </PulsoButton>
           ) : undefined}
           variant="en-superficie"

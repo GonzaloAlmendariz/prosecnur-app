@@ -236,7 +236,7 @@
 .analitica_lectura_job <- function(session_path, progress_path = NULL) {
   s <- readRDS(session_path)
   sid <- as.character(s$id %||% "")
-  if (!nzchar(sid)) stop("Sesion invalida para la lectura de Analitica.", call. = FALSE)
+  if (!nzchar(sid)) stop("Sesión inválida para la lectura de Analítica.", call. = FALSE)
   .session_env[[sid]] <- s
   report <- if (!is.null(progress_path)) job_progress_writer(progress_path) else NULL
   lectura <- .analitica_warmup_collect(sid, progress = report)

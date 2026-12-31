@@ -15,6 +15,7 @@ import { useOrdenDeSerie } from "../fuentes/useOrdenDeSerie";
 import type { MultiBaseStrategy } from "../store";
 import type { SessionState } from "../../../api/core";
 import { ActualizarFuente } from "../actualizar/ActualizarFuente";
+import { dejarArchivoPorComparar, sePuedeComparar } from "../actualizar/archivoPorComparar";
 import { searchConActualizarFuente } from "../actualizar/actualizarFuenteModel";
 import { AgregarBase, type ImportacionDelRecorrido } from "./bases/AgregarBase";
 import { AgregarFuente } from "./bases/AgregarFuente";
@@ -26,6 +27,7 @@ import {
   searchConAgregarFuente,
   searchConInspector,
   searchConRelacionParaAgregar,
+  searchSinPanelNiFoco,
   type OrigenDeAlta,
   type PasoDeArchivos,
 } from "./bases/agregarBaseModel";
@@ -34,6 +36,7 @@ import { CabeceraDeBases } from "./bases/CabeceraDeBases";
 import { OrigenesALaVista } from "./bases/OrigenesALaVista";
 import { ColeccionDeBases } from "./bases/ColeccionDeBases";
 import { InspectorDeBase } from "./bases/InspectorDeBase";
+import { useCorteDeMonitoreo } from "./bases/useCorteDeMonitoreo";
 import { LineaDeRelacion, PanelDeRelacion, type RelacionDeBases } from "./bases/RelacionEntreBases";
 import { SubidaDeUnaBase, type SubidaDeUnaBaseProps } from "./bases/SubidaDeUnaBase";
 import type { EtiquetasDeGrupos } from "../../analitica/basesDelEstudio";
@@ -128,6 +131,10 @@ export function PestanaBases({
   const foco = focoDelInspector(direccion.panel, direccion.foco, location.state);
   // El inspector está siempre a la vista (prototipo "carga-bases"): la base del `foco` o la primera.
   const objetivo = baseDelInspector(coleccion, foco);
+  const corte = useCorteDeMonitoreo(
+    (varias ? madres : registrada ? [registrada] : []).map((b) => [b.nombre, b.data_file_name, b.imported_at, b.n_filas].join(":")).join("|"),
+    coleccion.bases.some((b) => b.respuestas !== null),
+  );
   const enfocar = (nombre: string) => ir(searchConInspector(location.search, nombre));
   const unaBaseConArchivos = !varias && coleccion.bases.length > 0;
   const sinBases = coleccion.bases.length === 0;
@@ -136,9 +143,18 @@ export function PestanaBases({
   const origenes = origenesDeAlta({ varias, estrategia, hayPublicados: publicados.formularios.length > 0 });
 
   const panelMonitoreo = <PanelMonitoreoCarga {...monitoreo} />;
+  // Las respuestas de una base que ya las tiene se comparan antes de reemplazarlas ("Actualizar").
+  const basePorComparar = !varias && coleccion.bases[0]?.recibeNuevaVersion ? coleccion.bases[0].nombre : null;
+  const subirConComparacion: typeof unaBase.onSubir = async (tipo, archivo) => {
+    if (tipo !== "data" || !archivo || !basePorComparar || !sePuedeComparar(archivo)) return unaBase.onSubir(tipo, archivo);
+    dejarArchivoPorComparar(archivo);
+    ir(searchConActualizarFuente(searchSinPanelNiFoco(location.search), basePorComparar));
+    return false;
+  };
   const subidaDeUnaBase = (paso: PasoDeArchivos) => (
     <SubidaDeUnaBase
       {...unaBase}
+      onSubir={subirConComparacion}
       paso={paso}
       registro={{
         formulario: registrada?.xlsform_file_name || null,
@@ -256,6 +272,7 @@ export function PestanaBases({
             onAgregarFuente={() => ir(searchConAgregarFuente(location.search, objetivo.base.nombre))}
             onCambiarFuente={varias ? null : () => ir(searchConAgregarBase(location.search, null))}
             onActualizar={() => ir(searchConActualizarFuente(location.search, objetivo.base.nombre))}
+            corte={corte}
             avisoDelFormulario={varias ? null : (
               <InstrumentRevisionBindingNotice
                 binding={unaBase.enlaceConRevision}

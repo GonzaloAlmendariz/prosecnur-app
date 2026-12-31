@@ -28,22 +28,16 @@ import type { AvisoDeFranja, CifraDeFranja, GrupoDeFranja } from "../../../compo
 import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import type { LimpiezaArtifactsBundle, LimpiezaDecision, LimpiezaSummary } from "../types";
 import { ROTULO_FICHA_FISICA, esFichaFisica } from "../hallazgos/fichaFisica";
-import { conteo, elementosDeCola, fechaCorta, type ElementoDeCola } from "../hallazgos/modeloHallazgos";
+import { conteo, elementosDeCola, fechaCorta, hallazgosPorRegla, type ElementoDeCola } from "../hallazgos/modeloHallazgos";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 // ---------------------------------------------------------------------------
 // Palabras
 // ---------------------------------------------------------------------------
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
-
 /** "6 nov 11:20" de una fecha ISO, en la hora local; `null` si no se puede leer. */
 export function fechaYHora(valor: string | null | undefined): string | null {
-  if (!valor) return null;
-  const f = new Date(valor);
-  if (Number.isNaN(f.getTime())) return null;
-  const hh = String(f.getHours()).padStart(2, "0");
-  const mm = String(f.getMinutes()).padStart(2, "0");
-  return `${f.getDate()} ${MESES[f.getMonth()]} ${hh}:${mm}`;
+  return formatoFecha.fechaYHora(valor) || null;
 }
 
 /** "97.2 %" de una proporción de 0 a 1. */
@@ -384,7 +378,7 @@ export function gruposDeDecisiones(opciones: {
   decisiones?: readonly LimpiezaDecision[];
 }): GrupoDeDecisiones[] {
   const { aplicadas, cadena, elementos } = opciones;
-  const porId = new Map(elementos.map((e) => [e.id, e]));
+  const porId = hallazgosPorRegla(elementos);
   const guardadas = new Map((opciones.decisiones ?? []).map((d) => [d.id, d]));
   return aplicadas.grupos
     .map((g): GrupoDeDecisiones => {
@@ -603,7 +597,7 @@ export function lineaDeArchivo(a: ArchivoDelCierre): LineaDeArchivo {
     return { texto: a.clave === "paquete_metodologico" ? "Sin generar" : "Se genera al cerrar la base", tono: "neutro" };
   }
   const cuando = fechaYHora(a.generado_en);
-  const fueraDeSesion = !a.disponible && !a.guardado_en ? "; no se guardó con el proyecto" : "";
+  const fueraDeSesion = !a.disponible && !a.guardado_en ? ". No se guardó con el proyecto" : "";
   if (a.estado === "desactualizado") {
     const causas = a.causas.map((c) => CAUSAS[c]).filter(Boolean);
     const causa = causas.length === 2 ? "cambiaron las decisiones y la auditoría" : causas[0] ?? null;
@@ -645,7 +639,7 @@ export type FilaDeRegistro = {
 
 /** Todas las decisiones guardadas, listas y borradores, la más reciente primero. */
 export function filasDeRegistro(data: LimpiezaSummary): FilaDeRegistro[] {
-  const porId = new Map(elementosDeCola(data).map((e) => [e.id, e]));
+  const porId = hallazgosPorRegla(elementosDeCola(data));
   return [...data.decision_draft]
     .sort((a, b) => new Date(b.updated_at ?? 0).getTime() - new Date(a.updated_at ?? 0).getTime())
     .map((d, i) => ({

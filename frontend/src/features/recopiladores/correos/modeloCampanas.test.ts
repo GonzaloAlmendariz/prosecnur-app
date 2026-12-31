@@ -205,7 +205,8 @@ describe("nombre y actor", () => {
   });
 
   test("rótulo con actor y nombres que no se repiten", () => {
-    expect(rotuloDeCampana({ name: "Recuperación estudiantes", actor: "Estudiantes" })).toBe("Recuperación estudiantes, Estudiantes");
+    expect(rotuloDeCampana({ name: "Recuperación estudiantes", actor: "Estudiantes" })).toBe("Recuperación estudiantes");
+    expect(rotuloDeCampana({ name: "Recuperación", actor: "Estudiantes" })).toBe("Recuperación, Estudiantes");
     expect(rotuloDeCampana({ name: "Recuperación", actor: " " })).toBe("Recuperación");
     const lista = [resumen("a", { name: "Correo nuevo" }), resumen("b", { name: "Correo nuevo (2)" })];
     expect(nombreLibre("Correo nuevo", lista)).toBe("Correo nuevo (3)");

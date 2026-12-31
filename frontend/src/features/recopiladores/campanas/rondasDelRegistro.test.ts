@@ -27,11 +27,12 @@ describe("el registro por público y ronda (revamp v5)", () => {
     expect(agruparPorPublico([c("aulas.principal", "aulas")]).grupos).toEqual([]);
   });
 
-  it("dice la ronda y de qué campaña viene", () => {
+  it("dice la ronda si el nombre no la lleva", () => {
     const nombre = (id: string) => CAMPANAS.find((x) => x.id === id)?.name ?? null;
-    expect(procedenciaDe(CAMPANAS[0], nombre)).toBe('Ronda 3, viene de "Acreditación telefónica"');
-    expect(procedenciaDe(CAMPANAS[3], nombre)).toBe("Ronda 1, la primera");
-    expect(procedenciaDe(CAMPANAS[2], nombre)).toBe('Viene de "Acreditación telefónica"');
+    expect(procedenciaDe(CAMPANAS[0], nombre)).toBe("ronda 3");
+    expect(procedenciaDe(CAMPANAS[3], nombre)).toBe("ronda 1");
+    expect(procedenciaDe({ ...CAMPANAS[3], name: "Correo, Docentes, ronda 1" }, nombre)).toBeNull();
+    expect(procedenciaDe(CAMPANAS[2], nombre)).toBe('viene de "Acreditación telefónica"');
     expect(procedenciaDe(CAMPANAS[4], nombre)).toBeNull();
   });
 });

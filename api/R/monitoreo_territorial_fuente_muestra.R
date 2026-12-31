@@ -76,8 +76,10 @@
   phase <- .monitoreo_territorial_phase(cfg$territorial$active_route_phase, "pilot")
   envio <- tryCatch(.mcamp_territorial_envio(s, phase), error = function(e) NULL)
   if (is.null(envio)) return("")
-  paste("envio", phase, .monitoreo_scalar(envio$sample_fingerprint, ""),
-        .monitoreo_cache_digest(envio$config %||% list()), sep = ":")
+  firma <- paste("envio", phase, .monitoreo_scalar(envio$sample_fingerprint, ""),
+                 .monitoreo_cache_digest(envio$config %||% list()), sep = ":")
+  # Los reemplazos puntuales se suman a la foto sin cambiar su huella (ADR 0170).
+  if (length(envio$puntuales)) paste(firma, .monitoreo_cache_digest(envio$puntuales), sep = ":") else firma
 }
 
 #' Contexto canónico de un territorial por cuotas para el tablero (ADR 0147 §7-8): la foto enviada, su lectura

@@ -113,7 +113,7 @@
   z <- z[!is.na(z) & nzchar(z)]
   z <- unique(z)
   if (!length(z)) {
-    stop("`", arg, "` debe tener al menos un valor no vacio.", call. = FALSE)
+    stop("`", arg, "` debe tener al menos un valor no vacío.", call. = FALSE)
   }
   z
 }
@@ -122,7 +122,7 @@
 .ind_logic_inputs <- function(..., fn = "ind_alguna") {
   xs <- list(...)
   if (!length(xs)) {
-    stop("`", fn, "()` requiere al menos un argumento logico.", call. = FALSE)
+    stop("`", fn, "()` requiere al menos un argumento lógico.", call. = FALSE)
   }
 
   n <- length(xs[[1]])
@@ -130,7 +130,7 @@
     xi <- as.logical(xs[[i]])
     if (length(xi) != n) {
       stop(
-        "`", fn, "()` recibio largos inconsistentes (", n, " vs ", length(xi), ").",
+        "`", fn, "()` recibió largos inconsistentes (", n, " vs ", length(xi), ").",
         call. = FALSE
       )
     }
@@ -165,7 +165,7 @@
   }
 
   if (!length(cols)) {
-    stop("`", fn, "()` no pudo resolver variables validas.", call. = FALSE)
+    stop("`", fn, "()` no pudo resolver variables válidas.", call. = FALSE)
   }
 
   cols
@@ -404,7 +404,7 @@ NULL
 ind_es <- function(x, codigo) {
   code <- .ind_norm_codigos(codigo, arg = "codigo")
   if (length(code) > 1L) {
-    stop("`codigo` en `ind_es()` debe ser un unico valor.", call. = FALSE)
+    stop("`codigo` en `ind_es()` debe ser un único valor.", call. = FALSE)
   }
   y <- as.character(x)
   .ind_observado(y) & trimws(y) == code[1]
@@ -505,7 +505,7 @@ grupo <- function(...) {
   .parse <- function(expr) {
     if (is.symbol(expr)) return(as.character(expr))
     if (is.character(expr)) return(as.character(expr))
-    stop("`grupo()` solo admite variables explicitas (ej: grupo(P33_1, P33_2)).", call. = FALSE)
+    stop("`grupo()` solo admite variables explícitas (ej: grupo(P33_1, P33_2)).", call. = FALSE)
   }
 
   vars <- unlist(lapply(dots, .parse), use.names = FALSE)
@@ -513,7 +513,7 @@ grupo <- function(...) {
   vars <- vars[!is.na(vars) & nzchar(vars)]
 
   if (!length(vars)) {
-    stop("`grupo()` no pudo resolver variables validas.", call. = FALSE)
+    stop("`grupo()` no pudo resolver variables válidas.", call. = FALSE)
   }
 
   out <- list(vars = unique(vars))

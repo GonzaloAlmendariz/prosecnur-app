@@ -545,6 +545,27 @@ describe("flushAndSync (G-13: guardar proyecto espera el POST del editor)", () =
     await expect(scheduler.flushAndSync()).resolves.toBeUndefined();
   });
 
+  test("solo dice guardado cuando el motor lo confirmó, y repite un envío que falló", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("localStorage", makeStorage());
+    const saveMock = vi.mocked(apiXlsformFormSave);
+    saveMock.mockReset();
+    saveMock.mockRejectedValueOnce(new Error("red caida")).mockResolvedValue({ ok: true } as never);
+    const guardado = vi.fn();
+    const fallo = vi.fn();
+    const scheduler = createPersistenceScheduler(guardado, 2000, fallo);
+    scheduler.schedule("f1", workbook("uno"), { sourceName: null, sourceKind: null }, "/tmp/proyecto.pulso");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(guardado).not.toHaveBeenCalled();
+    expect(fallo).toHaveBeenCalledTimes(1);
+    expect(scheduler.sinEnviar()).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saveMock).toHaveBeenCalledTimes(2);
+    expect(guardado).toHaveBeenCalledTimes(1);
+    expect(scheduler.sinEnviar()).toBe(false);
+    vi.useRealTimers();
+  });
+
   test("resuelve aunque el POST al backend falle (no bloquea el guardado)", async () => {
     vi.stubGlobal("localStorage", makeStorage());
     const saveMock = vi.mocked(apiXlsformFormSave);

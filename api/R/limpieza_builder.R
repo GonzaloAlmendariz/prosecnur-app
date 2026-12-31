@@ -5,7 +5,7 @@
 #   - KPIs de salud (total casos con ≥1 inconsistencia, reglas activas, etc.)
 #   - Top 5 reglas violadas (bar_h clickable → drill en Instrumento tab)
 #   - Top 5 variables problemáticas (bar_h clickable → Explorar esa variable)
-#   - Checklist de progreso (plan construido, auditoría corrida, # custom)
+#   - Checklist de progreso (plan construido, auditoría ejecutada, # custom)
 #
 # Los ViewDescriptors retornados llevan `actions` con `target_tab` y
 # `target_payload` para que el frontend, al clickear, salte al tab
@@ -108,7 +108,7 @@
     return(vd_bar_h(
       title = "Top reglas violadas",
       labels = character(), values = numeric(),
-      meta = list(empty_hint = "Aún no hay auditoría corrida.")
+      meta = list(empty_hint = "Aún no hay auditoría ejecutada.")
     ))
   }
   res <- ev$resumen
@@ -131,7 +131,7 @@
   # action → jumpTo tab instrumento con id_regla prefill.
   vd_bar_h(
     title = "Top 5 reglas violadas",
-    subtitle = "Resumen de las reglas que más concentran inconsistencias en la corrida actual.",
+    subtitle = "Resumen de las reglas que más concentran inconsistencias en la auditoría actual.",
     labels = labels,
     values = as.integer(res$n_inconsistencias),
     ids = ids,
@@ -158,7 +158,7 @@
     return(vd_bar_h(
       title = "Top variables con problemas",
       labels = character(), values = numeric(),
-      meta = list(empty_hint = "Aún no hay auditoría corrida.")
+      meta = list(empty_hint = "Aún no hay auditoría ejecutada.")
     ))
   }
   # Tomamos variable_1 desde reglas_meta si existe, sino desde resumen.
@@ -242,7 +242,8 @@ build_limpieza <- function(scope, sid = NULL, base_nombre = NULL, preview_overri
     validacion_narrativa_reglas(sid, base_nombre),
     error = function(e) { narrativa_error <<- conditionMessage(e); NULL }
   ) else NULL
-  queue_publica <- validacion_cola_con_narrativa(queue, narrativa, scope)
+  queue_publica <- .limpieza_cola_unida(validacion_cola_con_narrativa(queue, narrativa, scope))
+  queue <- .limpieza_cola_unida(queue)
   preview_error <- NULL
   preview <- if (!is.null(preview_override)) {
     preview_override
@@ -307,6 +308,8 @@ build_limpieza <- function(scope, sid = NULL, base_nombre = NULL, preview_overri
       if (isTRUE(linaje$enabled) && is.null(scope$plan_result)) {
         linaje$sin_respaldo <- TRUE
       }
+      # Reabrir o volver a cerrar retira la codificación aplicada: la pantalla lo dice antes.
+      if (isTRUE(.limpieza_codificada_sobre_la_limpia(sid, base_nombre))) linaje$codificada <- TRUE
       artifacts$promocion <- linaje
     }
   }

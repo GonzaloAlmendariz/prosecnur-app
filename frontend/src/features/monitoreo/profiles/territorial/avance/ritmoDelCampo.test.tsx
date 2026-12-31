@@ -48,7 +48,7 @@ describe("Ritmo del campo: cada serie contra su eje", () => {
     expect(Number(barra?.[1])).toBeCloseTo((68 / tope) * util, 3);
     // El acumulado tiene su eje propio, rotulado hasta la meta.
     expect(Math.max(...marcasDelEje(html, "is-acumulado"))).toBe(800);
-    expect(html).toContain("Cuentan por día");
+    expect(html).toContain("Efectivas por día");
     expect(html).toContain("Acumulado para la meta");
   });
 

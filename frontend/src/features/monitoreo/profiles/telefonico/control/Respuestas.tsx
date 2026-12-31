@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
 import { NotaDelModo } from "../../../core/NotaDelModo";
 import type { CSSProperties } from "react";
 import { Search } from "../../../../../vendor/lucide-react";
@@ -14,20 +15,26 @@ import {
   type MarcaDeEnvio,
   type Respuestas as Modelo,
 } from "./respuestasModel";
+import { AccionesDeSeleccion } from "../../../../../components/seleccion/AccionesDeSeleccion";
+import { CasillaDeSeleccion } from "../../../../../components/seleccion/CasillaDeSeleccion";
+import { useSeleccionDeFilas } from "../../../../../components/seleccion/useSeleccionDeFilas";
+import { useAccionesDeSupervision } from "./accionesDeSupervision";
 import { RotuloDePestana, useHayRotulo } from "../navegacion/RotuloDePestana";
 import { MarcarParaSupervisar } from "./MarcarParaSupervisar";
 import { useMarcadosDeSupervision } from "./marcadosDeSupervision";
 import "./controlTelefonico.css";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { ChipSeleccion } from "../../../../../components/ChipSeleccion";
+import * as formatoFecha from "../../../../../lib/formatoFecha";
+import { SIN_CIFRA } from "../../../../../lib/formatoNumero";
+import { Fecha } from "../../../../../components/Fecha";
 
 function n(valor: number | null | undefined) {
   return valor == null ? "—" : formatoConteo(valor);
 }
 
 function fechaCorta(fecha: string | null) {
-  const partes = fecha?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return partes ? `${partes[3]}/${partes[2]}` : fecha ?? "—";
+  return fecha ? formatoFecha.fechaCorta(fecha.slice(0, 10)) || fecha : SIN_CIFRA;
 }
 
 export type PasoDeLaCadena = { nombre: string; valor: number; detalle: string; merma?: string };
@@ -64,14 +71,21 @@ export function Respuestas({
   reglas: readonly ReglaQueCuenta[];
   segmento: string;
 }) {
-  const [filtro, setFiltro] = useState<FiltroDeRespuestas>(modelo.porRevisar ? "por-revisar" : "todas");
-  const [busqueda, setBusqueda] = useState("");
+  // `foco` trae el código del caso que se buscó en el buscador general.
+  const [foco] = useFocoMonitoreo();
+  const [filtro, setFiltro] = useState<FiltroDeRespuestas>(modelo.porRevisar && !foco ? "por-revisar" : "todas");
+  const [busqueda, setBusqueda] = useState(foco ?? "");
+  useEffect(() => { if (foco) { setFiltro("todas"); setBusqueda(foco); } }, [foco]);
   const visibles = useMemo(() => filtrarEnvios(modelo.envios, filtro, busqueda), [modelo.envios, filtro, busqueda]);
   const maximoTramo = Math.max(1, ...modelo.tramos.map((tramo) => tramo.casos));
   const maximoDuracion = Math.max(1, ...modelo.envios.map((envio) => Math.min(envio.segundos ?? 0, DOS_HORAS)));
   const hayRotulo = useHayRotulo();
   // Los casos marcados para la próxima ronda de supervisión (se leen una vez).
   const marcados = useMarcadosDeSupervision();
+  const marco = useRef<HTMLDivElement>(null);
+  const codigos = useMemo(() => visibles.map((envio) => envio.codigo).filter((codigo) => codigo && codigo !== "Sin código"), [visibles]);
+  const seleccion = useSeleccionDeFilas(codigos);
+  const acciones = useAccionesDeSupervision(seleccion.elegidas);
   const cuenta = (id: FiltroDeRespuestas) => (
     id === "todas" ? modelo.envios.length : id === "por-revisar" ? modelo.porRevisar : modelo.conteos[id as MarcaDeEnvio]
   );
@@ -148,10 +162,11 @@ export function Respuestas({
             <input type="search" value={busqueda} placeholder="Buscar código" aria-label="Buscar código del caso" onChange={(event) => setBusqueda(event.target.value)} />
           </label>
         </div>
-        <div className="mon-ctl-tabla-marco" data-scroll-reset="">
+        <div className="mon-ctl-tabla-marco" data-scroll-reset="" ref={marco}>
           <table className="mon-ctl-tabla mon-respuestas-tabla">
             <thead>
               <tr>
+                <th scope="col" className="is-casilla"><CasillaDeSeleccion seleccion={seleccion} nombre="Seleccionar los casos de la tabla" /></th>
                 <th scope="col">Código</th>
                 <th scope="col">{segmento}</th>
                 <th scope="col">Envío</th>
@@ -165,10 +180,13 @@ export function Respuestas({
             </thead>
             <tbody>
               {visibles.map((envio, indice) => (
-                <tr key={`${envio.responseId || envio.codigo}-${indice}`}>
+                <tr key={`${envio.responseId || envio.codigo}-${indice}`} className={seleccion.esta(envio.codigo) ? "is-seleccionada" : undefined}>
+                  <td className="is-casilla">
+                    {envio.codigo && envio.codigo !== "Sin código" ? <CasillaDeSeleccion seleccion={seleccion} clave={envio.codigo} nombre={`Seleccionar ${envio.codigo}`} /> : null}
+                  </td>
                   <th scope="row">{envio.codigo}</th>
                   <td>{envio.categoria || "—"}</td>
-                  <td className="is-num">{fechaCorta(envio.fecha)}</td>
+                  <td className="is-num"><Fecha valor={envio.fecha}>{fechaCorta(envio.fecha)}</Fecha></td>
                   <td className="mon-respuestas-barra">
                     <i aria-hidden="true">
                       <b
@@ -192,6 +210,7 @@ export function Respuestas({
             </tbody>
           </table>
           {!visibles.length ? <EstadoVacio icono={<Search size={15} />} titulo="Ninguna efectiva cumple el filtro." /> : null}
+          <AccionesDeSeleccion seleccion={seleccion} acciones={acciones} unidad={["caso", "casos"]} marco={marco} />
         </div>
         {/* Que marcar no excluye ya lo dice «Criterio de efectiva» (Aviso, no excluye): el pie sólo cuenta. */}
         <footer className="mon-respuestas-pie">

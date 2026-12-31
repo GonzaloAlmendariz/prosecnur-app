@@ -28,6 +28,7 @@ import {
   type MaterialPreviewProblem,
   type MaterialPreviewRequest,
 } from "../../../api/materialPreview";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 export const ESPERA_DE_VISTA_MS = 350;
 const TOPE_DE_CACHE = 48;
@@ -67,7 +68,7 @@ function esCancelacion(cause: unknown): boolean {
 }
 
 function mensajeDe(cause: unknown, fallback: string): string {
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /** Cómo se lee cada rechazo del endpoint. */
@@ -83,7 +84,7 @@ export function clasificarFallo(cause: unknown): FalloDeVista {
       return { tipo: "unidad", mensaje: "Esa unidad ya no está en el plan.", problemas: [] };
     }
     if (cause.code === PREVIEW_PAGE) {
-      return { tipo: "pagina", mensaje: "Esa cara ya no está en la receta.", problemas: [] };
+      return { tipo: "pagina", mensaje: "Esa cara ya no está en la ficha.", problemas: [] };
     }
   }
   return { tipo: "error", mensaje: mensajeDe(cause, "No se pudo dibujar la página."), problemas: [] };

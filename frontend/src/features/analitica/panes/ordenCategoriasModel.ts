@@ -8,7 +8,7 @@
 
 import type { DataReviewVariable, VariableInstrumento } from "../../../api/client";
 
-// Estándar de la casa (ver MEMORY / dominio-prosecnur): valores especiales
+// Estándar de la casa (.claude/rules/datos-de-encuesta.md): valores especiales
 // que por convención van al final de cualquier distribución.
 //   90 No aplica/perdido · 94 NS/NR · 95 No piensa votar · 96 Blanco/Viciado
 //   97 No votó · 98 No sabe · 99 No responde

@@ -34,6 +34,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { sacarLecturasSinTurno } from "../../../api/colaDeLecturas";
 import type { SessionState } from "../../../api/core";
 import type { EstudioPayload } from "../../../api/estudio";
 
@@ -507,6 +508,8 @@ export function prepararGrupo(nombre: string) {
   });
 
   beforeEach(() => {
+    // Los pedidos salen sin turno: aquí se compara cuáles se hacen, no en qué orden los atiende el motor.
+    sacarLecturasSinTurno();
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("localStorage", { getItem: () => "sid-prueba", setItem: () => undefined, removeItem: () => undefined });
     reiniciarStores();

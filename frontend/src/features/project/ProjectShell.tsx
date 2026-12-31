@@ -24,11 +24,15 @@ import { apiShutdown } from "../../api/client";
 import ProjectLifecycleDialog, {
   type ProjectLifecycleAction,
   type ProjectLifecycleIntent,
+  type VerificacionDeCambios,
 } from "./ProjectLifecycleDialog";
 import { useProject, type UseProjectReturn } from "./useProject";
 import { useSession } from "../../lib/SessionContext";
 import { useStoreResetOnSessionChange } from "../../lib/useStoreResetOnSessionChange";
-import { normalizarMotivosSinGuardar } from "./modeloMotivosSinGuardar";
+import { ArchivoCambiadoDialog } from "./ArchivoCambiadoDialog";
+import { llevarCambiosAntesDeCerrar } from "./llevarCambiosAlMotor";
+import { fechaConHora } from "../../lib/formatoFecha";
+import { areasSinGuardar, normalizarMotivosSinGuardar } from "./modeloMotivosSinGuardar";
 
 type ProjectShellCtx = {
   project: UseProjectReturn;
@@ -36,6 +40,9 @@ type ProjectShellCtx = {
   requestProjectSelector: () => void;
   requestAppExit: () => void;
 };
+
+/** Una comprobación rápida no muestra el paso intermedio. */
+const ESPERA_ANTES_DE_ABRIR_MS = 350;
 
 const Ctx = createContext<ProjectShellCtx | null>(null);
 
@@ -57,6 +64,8 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
   const [dialogError, setDialogError] = useState("");
   const [dialogNotice, setDialogNotice] = useState("");
   const [dialogAction, setDialogAction] = useState<ProjectLifecycleAction>(null);
+  // Si el estado que muestra el diálogo es el de ahora, se está leyendo o no se pudo leer.
+  const [verificacion, setVerificacion] = useState<VerificacionDeCambios>("lista");
   const mountedRef = useRef(true);
   // Resetea stores Zustand globales al cambiar de proyecto (sid). Sin
   // esto, configuración del proyecto anterior persistía en dashboard /
@@ -69,6 +78,17 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
       mountedRef.current = false;
     };
   }, []);
+
+  // El escritorio guarda este resumen para decir qué se perdió si el motor se detiene: entonces ya no se le puede preguntar.
+  const { has_project: hayProyecto, dirty: sinGuardar, last_saved_at: guardadoAt, dirty_reasons: motivosCrudos } = project.status;
+  useEffect(() => {
+    if (!hayProyecto) return;
+    void window.prosecnurApi?.projects?.anotarGuardado?.({
+      guardadoEn: fechaConHora(guardadoAt),
+      sinGuardar,
+      cambios: areasSinGuardar(normalizarMotivosSinGuardar(motivosCrudos)),
+    }).catch(() => undefined);
+  }, [hayProyecto, sinGuardar, guardadoAt, motivosCrudos]);
 
   const closeDialog = useCallback(() => {
     if (project.busy || dialogAction) return;
@@ -122,14 +142,10 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
     }
   }, [dialogAction, project.busy]);
 
+  // La causa de un guardado fallido la deja useProject en `project.error`, con la salida que propone el motor.
   const handleDialogSave = useCallback(() => {
     void runDialogAction("save", async () => {
-      const saved = await project.save();
-      if (!saved) {
-        setDialogError("No pudimos guardar el proyecto. Revisa el archivo e inténtalo otra vez.");
-        return;
-      }
-      setDialogNotice("Proyecto guardado.");
+      if (await project.save()) setDialogNotice("Proyecto guardado.");
     });
   }, [project, runDialogAction]);
 
@@ -144,11 +160,7 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
     const target = dialogIntent;
     if (!target) return;
     void runDialogAction(target === "appExit" ? "saveThenExit" : "saveThenSelector", async () => {
-      const saved = await project.save();
-      if (!saved) {
-        setDialogError("No pudimos guardar el proyecto. Revisa el archivo e inténtalo otra vez.");
-        return;
-      }
+      if (!(await project.save())) return;
       if (target === "appExit") {
         await finishAppExit();
       } else {
@@ -169,29 +181,54 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
     });
   }, [closeProjectToSelector, dialogIntent, finishAppExit, runDialogAction]);
 
+  /**
+   * Abre el diálogo con el estado de ahora: envía lo que falte y pregunta al motor si hay cambios. Si el motor tarda
+   * porque está calculando, el diálogo se abre igual y dice que se está comprobando. Devuelve el estado leído.
+   */
+  const abrirConEstadoAlDia = useCallback(async (intent: ProjectLifecycleIntent) => {
+    let abierto = false;
+    const abrir = (estado: VerificacionDeCambios) => {
+      setVerificacion(estado);
+      if (!abierto) openDialog(intent);
+      abierto = true;
+    };
+    const demora = window.setTimeout(() => abrir("comprobando"), ESPERA_ANTES_DE_ABRIR_MS);
+    await llevarCambiosAntesDeCerrar().catch(() => undefined);
+    const latest = await project.refresh();
+    window.clearTimeout(demora);
+    if (!mountedRef.current) return latest;
+    if (latest && !latest.has_project && !abierto) return latest;
+    abrir(latest ? "lista" : "fallida");
+    return latest;
+  }, [openDialog, project]);
+
   const openProjectViewer = useCallback(() => {
-    openDialog("manage");
-  }, [openDialog]);
+    void abrirConEstadoAlDia("manage");
+  }, [abrirConEstadoAlDia]);
 
   const requestProjectSelector = useCallback(() => {
     if (!project.status.has_project) {
       void project.close();
       return;
     }
-    openDialog("selector");
-  }, [openDialog, project]);
+    void abrirConEstadoAlDia("selector");
+  }, [abrirConEstadoAlDia, project]);
 
   const requestAppExit = useCallback(() => {
-    void (async () => {
-      const latest = await project.refresh();
-      const status = latest ?? project.status;
-      if (status.has_project) {
-        openDialog("appExit");
-        return;
-      }
-      await finishAppExit();
-    })();
-  }, [finishAppExit, openDialog, project]);
+    if (!project.status.has_project) {
+      void finishAppExit();
+      return;
+    }
+    void abrirConEstadoAlDia("appExit").then((latest) => {
+      if (latest && !latest.has_project) void finishAppExit();
+    });
+  }, [abrirConEstadoAlDia, finishAppExit, project.status.has_project]);
+
+  // El guardado se detuvo porque el archivo cambió fuera de la app: decide la persona, en su propio diálogo.
+  const { archivoCambiado } = project;
+  useEffect(() => {
+    if (archivoCambiado) setDialogIntent(null);
+  }, [archivoCambiado]);
 
   // Dev-only: permite validar una pantalla web con un .pulso abierto sin
   // depender del modal de path manual ni del clipboard del navegador embebido.
@@ -307,7 +344,8 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
           cierraProyecto={Boolean(window.prosecnurApi?.projects)}
           projectName={project.status.name ?? "Proyecto"}
           projectPath={project.status.path ?? ""}
-          dirty={project.status.dirty}
+          dirty={project.status.dirty || verificacion !== "lista"}
+          verificacion={verificacion}
           lastSavedAt={project.status.last_saved_at}
           contactosCampanas={project.status.contactos_campanas}
           baseClienteRondas={project.status.base_cliente_rondas}
@@ -324,6 +362,17 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
         />,
         document.body,
       )}
+      {archivoCambiado ? (
+        <ArchivoCambiadoDialog
+          cambio={archivoCambiado}
+          ocupado={project.busy}
+          error=""
+          onGuardarCopia={() => void project.saveAs(`${project.status.name ?? "Proyecto"} (copia)`)}
+          onAbrirVersion={() => void project.abrirVersionDelArchivo()}
+          onReemplazar={() => void project.save({ forzar: true })}
+          onCancelar={project.descartarArchivoCambiado}
+        />
+      ) : null}
     </Ctx.Provider>
   );
 }

@@ -49,7 +49,8 @@ test_that("ruteo: una hoja por UMP titular y cara, con el encuestador asignado y
   expect_match(txt, "Periurbano", fixed = TRUE)
   expect_match(txt, "(Sí / No)", fixed = TRUE)  # el criterio del estudio se marca Sí o No
   expect_false(grepl("Manzana no elegible", txt, fixed = TRUE))  # el 99 se anota en el consolidado
-  expect_match(txt, "Hoja de ruteo, cara 2 de 2", fixed = TRUE)
+  # Impresa a una cara, la segunda hoja no tiene cabecera: su pie dice de qué UMP es.
+  expect_match(txt, paste0("Hoja de ruteo, cara 2 de 2, ", .mtp_contexto(sid, NULL, T1, "titulares")$cabeceras[[1]]$label), fixed = TRUE)
   expect_match(txt, "\\b105\\b", perl = TRUE)
 })
 

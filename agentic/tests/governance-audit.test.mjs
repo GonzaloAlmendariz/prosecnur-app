@@ -15,9 +15,11 @@ function scratch() {
   fs.mkdirSync(path.join(dir, 'frontend/src/lib/navegacion'), { recursive: true })
   fs.mkdirSync(path.join(dir, 'frontend/src/api'), { recursive: true })
   fs.mkdirSync(path.join(dir, '.claude/skills/fixture'), { recursive: true })
+  fs.mkdirSync(path.join(dir, '.claude/rules'), { recursive: true })
   fs.mkdirSync(path.join(dir, '.claude/agents'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'Makefile'), 'listo:\n\t@true\n')
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '# fixture\n')
+  fs.writeFileSync(path.join(dir, '.claude/rules/fixture.md'), '---\npaths:\n  - "Makefile"\n---\n\n# regla fixture\n')
   fs.writeFileSync(path.join(dir, '.claude/skills/fixture/SKILL.md'), '# skill fixture\n')
   fs.writeFileSync(path.join(dir, '.claude/agents/fixture.md'), '# agent fixture\n')
   fs.writeFileSync(path.join(dir, 'frontend/src/lib/modules.ts'), [
@@ -55,18 +57,7 @@ const file = (dir, rel, lines) => {
   fs.writeFileSync(path.join(dir, rel), 'x\n'.repeat(lines))
 }
 
-const baseManifest = (over = {}) => ({
-  skills: ['usado'],
-  agents: ['usado'],
-  routes: {
-    r: { skills: ['usado'], external: [], pools: { gate: ['usado'] } },
-    disenar: {
-      skills: ['usado'],
-      external: ['emil-design-eng', 'govern-visual-harmony'],
-      pools: {}
-    }
-  },
-  external_skills: ['emil-design-eng', 'govern-visual-harmony'],
+const baseManifest = () => ({
   policy: {
     frozen_growth_files: [],
     frozen_growth_baseline: {},
@@ -82,13 +73,8 @@ const baseManifest = (over = {}) => ({
         directory: 'frontend/src/api',
         compatibility_barrel: 'frontend/src/api/client.ts'
       },
-      external_skills: {
-        allowed: ['emil-design-eng', 'govern-visual-harmony'],
-        route: 'disenar',
-        forbidden_prefixes: ['prosecnur-']
-      },
       instructions: {
-        roots: ['CLAUDE.md', '.claude/skills', '.claude/agents'],
+        roots: ['CLAUDE.md', '.claude/rules', '.claude/skills', '.claude/agents'],
         forbidden_fragments: [
           'contrato de navegación v2',
           'uno de estos tres niveles',
@@ -99,8 +85,7 @@ const baseManifest = (over = {}) => ({
         ]
       }
     }
-  },
-  ...over
+  }
 })
 
 test('un fixture semántico conforme pasa y expone estado legible', () => {
@@ -111,13 +96,12 @@ test('un fixture semántico conforme pasa y expone estado legible', () => {
     {
       navigation: report.semantic.navigation.status,
       frontendApi: report.semantic.frontendApi.status,
-      externalSkills: report.semantic.externalSkills.status,
       instructions: report.semantic.instructions.status
     },
-    { navigation: 'ok', frontendApi: 'ok', externalSkills: 'ok', instructions: 'ok' }
+    { navigation: 'ok', frontendApi: 'ok', instructions: 'ok' }
   )
   assert.equal(report.semantic.frontendApi.domainModules.length, 1)
-  assert.equal(report.semantic.instructions.scanned, 3)
+  assert.equal(report.semantic.instructions.scanned, 4)
 })
 
 test('policy.semantic_contract es obligatorio y falla con una acción concreta', () => {
@@ -141,43 +125,6 @@ test('deriva del manifiesto de navegación a v2 falla', () => {
   const { errors, report } = runGovernanceAudit(baseManifest(), dir)
   assert.equal(report.semantic.navigation.status, 'error')
   assert.ok(errors.some((error) => error.includes('version 3') && error.includes('encontrado 2')))
-})
-
-test('un external prosecnur-* vuelve a fallar aunque una ruta lo cite', () => {
-  const dir = scratch()
-  const m = baseManifest()
-  m.external_skills.push('prosecnur-project')
-  m.routes.r.external = ['prosecnur-project']
-  const { errors, report } = runGovernanceAudit(m, dir)
-  assert.equal(report.semantic.externalSkills.status, 'error')
-  assert.ok(errors.some((error) => error.includes('prefijo "prosecnur-"') && error.includes('prosecnur-project')))
-  assert.ok(errors.some((error) => error.includes('routes.r.external') && error.includes('fuera del conjunto')))
-})
-
-test('allowed y manifest no pueden derivar juntos hacia un tercer external genérico', () => {
-  const dir = scratch()
-  const m = baseManifest()
-  m.policy.semantic_contract.external_skills.allowed.push('generic-design-helper')
-  m.external_skills.push('generic-design-helper')
-  m.routes.r.external = ['generic-design-helper']
-  const { errors, report } = runGovernanceAudit(m, dir)
-  assert.equal(report.semantic.externalSkills.status, 'error')
-  assert.ok(errors.some((error) =>
-    error.includes('external_skills.allowed debe contener exactamente') &&
-    error.includes('emil-design-eng, govern-visual-harmony')))
-})
-
-test('los externals solo pueden vivir en la ruta disenar', () => {
-  const dir = scratch()
-  const m = baseManifest()
-  m.routes.r.external = ['emil-design-eng']
-  m.routes.disenar.external = ['govern-visual-harmony']
-  const { errors, report } = runGovernanceAudit(m, dir)
-  assert.equal(report.semantic.externalSkills.status, 'error')
-  assert.ok(errors.some((error) =>
-    error.includes('routes.disenar.external debe contener exactamente')))
-  assert.ok(errors.some((error) =>
-    error.includes('routes.r.external debe quedar vacío')))
 })
 
 test('serializarDireccion no puede volver a emitir aliases legacy', () => {
@@ -270,14 +217,6 @@ test('los tests no cuentan como monolitos sin gobierno', () => {
   assert.equal(runGovernanceAudit(baseManifest(), dir).report.ungoverned.length, 0)
 })
 
-test('un skill o agente sin ruta es huérfano', () => {
-  const dir = scratch()
-  const m = baseManifest({ skills: ['usado', 'suelto'], agents: ['usado', 'perdido'] })
-  const { errors, report } = runGovernanceAudit(m, dir)
-  assert.deepEqual(report.orphans, { skills: ['suelto'], agents: ['perdido'] })
-  assert.equal(errors.filter((e) => e.includes('huérfano')).length, 2)
-})
-
 test('rutas y make targets citados deben existir', () => {
   const dir = scratch()
   file(dir, 'frontend/src/real.ts', 5)
@@ -290,20 +229,44 @@ test('rutas y make targets citados deben existir', () => {
   assert.equal(errors.filter((e) => e.includes('inexistente')).length, 2)
 })
 
-test('una ruta con el doble de la carga mediana avisa sin fallar', () => {
+test('una regla cuya carpeta cambió de nombre falla con el patrón que quedó suelto', () => {
   const dir = scratch()
-  const routes = {
-    a: { skills: ['usado'], external: [], pools: {} },
-    b: { skills: ['usado'], external: [], pools: {} },
-    disenar: {
-      skills: ['usado'],
-      external: ['emil-design-eng', 'govern-visual-harmony'],
-      pools: { gate: ['usado'] }
-    }
-  }
-  const { errors, warnings } = runGovernanceAudit(baseManifest({ routes }), dir)
-  assert.equal(warnings.filter((w) => w.includes('sobrecargada')).length, 1)
-  assert.equal(errors.length, 0, 'el desbalance informa, no bloquea')
+  file(dir, 'api/R/motor_base.R', 5)
+  file(dir, 'frontend/src/features/carga/panel/Carga.tsx', 5)
+  fs.writeFileSync(path.join(dir, '.claude/rules/motor.md'), [
+    '---',
+    'paths:',
+    '  - "api/R/{motor_,retirado_}*.R"',
+    '  - "frontend/src/features/{carga,renombrada}/**"',
+    '---',
+    '',
+    '# Motor',
+    ''
+  ].join('\n'))
+  const { errors, report } = runGovernanceAudit(baseManifest(), dir)
+  assert.deepEqual(report.rules.unreachable, [
+    { doc: '.claude/rules/motor.md', pattern: 'api/R/retirado_*.R' },
+    { doc: '.claude/rules/motor.md', pattern: 'frontend/src/features/renombrada/**' }
+  ])
+  assert.equal(errors.filter((e) => e.includes('regla que no se carga')).length, 2)
+
+  file(dir, 'api/R/retirado_uno.R', 5)
+  file(dir, 'frontend/src/features/renombrada/Vista.tsx', 5)
+  assert.deepEqual(runGovernanceAudit(baseManifest(), dir).errors, [])
+})
+
+test('una regla sin paths falla, porque se cargaría en toda sesión', () => {
+  const dir = scratch()
+  fs.writeFileSync(path.join(dir, '.claude/rules/suelta.md'), '# Regla sin zona\n')
+  const { errors } = runGovernanceAudit(baseManifest(), dir)
+  assert.deepEqual(errors, ['regla sin zona: .claude/rules/suelta.md no declara paths y se cargaría en toda sesión'])
+})
+
+test('las rutas que cita una regla también deben existir', () => {
+  const dir = scratch()
+  fs.appendFileSync(path.join(dir, '.claude/rules/fixture.md'), 'El motor vive en `api/R/fantasma.R`.\n')
+  const { report } = runGovernanceAudit(baseManifest(), dir)
+  assert.deepEqual(report.docs.brokenPaths, [{ doc: '.claude/rules/fixture.md', cited: 'api/R/fantasma.R' }])
 })
 
 // La conformidad del repositorio la exige el paso `--audit` del CI, no esta
@@ -319,7 +282,7 @@ test('--audit corre sobre el repositorio real y emite veredicto', () => {
   } catch (error) {
     assert.equal(error.status, 1, 'un hallazgo debe salir con código 1, no con un fallo de ejecución')
     const found = `${error.stdout ?? ''}${error.stderr ?? ''}`
-    assert.match(found, /^ERROR: (archivo congelado creció|congelado inexistente|congelado sin línea base|monolito sin gobierno|skill huérfano|agente huérfano|ruta inexistente citada|make target citado|contrato semántico)/m,
+    assert.match(found, /^ERROR: (archivo congelado creció|congelado inexistente|congelado sin línea base|monolito sin gobierno|ruta inexistente citada|regla sin zona|regla que no se carga|make target citado|contrato semántico)/m,
       'todo hallazgo debe pertenecer a una categoría declarada de la auditoría')
   }
 })

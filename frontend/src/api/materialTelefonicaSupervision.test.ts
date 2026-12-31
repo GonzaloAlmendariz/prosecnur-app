@@ -94,7 +94,7 @@ describe("normalización", () => {
     expect(normalizarCasosDelCorte({ casos: [
       { llave: "U-0188", responsable: "Operador 7", fecha: "2026-11-27", motivo: "sospecha", detalle: "entrevista de 4 min" },
       { llave: "", motivo: "sorteo" },
-    ] })).toEqual({ casos: [{ llave: "U-0188", responsable: "Operador 7", fecha: "2026-11-27", motivo: "sospecha", detalle: "entrevista de 4 min" }], causa: null });
+    ] })).toEqual({ casos: [{ llave: "U-0188", responsable: "Operador 7", fecha: "2026-11-27", motivo: "sospecha", detalle: "entrevista de 4 min", supervisar: true }], causa: null });
   });
 });
 

@@ -1,5 +1,6 @@
 import { fechaIsoReal } from "./agendaPorDia";
 import type { FilaDeCarga } from "./cargaDeCampo";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * Las filas de fecha del calendario de carga, agrupadas en semanas de lunes a
@@ -24,10 +25,7 @@ export type SemanaDeCarga = {
   indices: number[];
 };
 
-const ddmm = (ms: number): string => {
-  const d = new Date(ms);
-  return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-};
+const isoDe = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 const comoISO = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
@@ -59,7 +57,7 @@ export function semanasDeCarga(
   const semanas = [...porLunes.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([lunes, indices]) => ({
-      etiqueta: `del ${ddmm(lunes)} al ${ddmm(lunes + 6 * MS_DIA)}`,
+      etiqueta: `del ${formatoFecha.rangoDeFechas(isoDe(lunes), isoDe(lunes + 6 * MS_DIA))}`,
       lunes: comoISO(lunes),
       indices,
     }));

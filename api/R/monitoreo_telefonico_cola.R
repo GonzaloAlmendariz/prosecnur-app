@@ -9,7 +9,8 @@
 # La hoja de barrido guarda UNA fila por caso que se sobrescribe: status,
 # intentos acumulados, fecha del último intento y una observación libre. No hay
 # historia de llamadas, ni próximo intento, ni número marcado, ni regla de
-# agotado (decide el supervisor). La cola es eso, caso por caso, y nada más.
+# agotado (decide el supervisor). La cola es eso, caso por caso, y nada más. Si
+# la hoja trae "Fecha de rellamada" y "Hora de rellamada", viajan en la fila.
 #
 # Bloques:
 #   - `cola_insistencia`: una fila por caso barrido que no es final.
@@ -36,7 +37,9 @@
   OrdenTelefono = c("OrdenTelefono", "Orden telefono", "Orden teléfono"),
   TelefonosIntentados = c("TelefonosIntentados", "Telefonos intentados", "Teléfonos intentados"),
   NumTelefonos = c("NumTelefonos", "Num telefonos", "Número de teléfonos", "Numero de telefonos"),
-  Origen = c("Origen")
+  Origen = c("Origen"),
+  FechaRellamada = c("Fecha de rellamada", "Fecha rellamada"),
+  HoraRellamada = c("Hora de rellamada", "Hora rellamada")
 )
 
 # Familia declarada por valor de Status. Devuelve data.frame(clave, familia,
@@ -97,6 +100,23 @@
   raw
 }
 
+# La hora como la escribe la hoja: Excel la entrega como fracción del día (0.75) y Sheets como texto ("18:00").
+.monitoreo_cola_hora <- function(x) {
+  raw <- .monitoreo_cola_texto_literal(x)
+  n <- suppressWarnings(as.numeric(raw))
+  fraccion <- !is.na(n) & n > 0 & n < 1
+  minutos <- as.integer(round(n[fraccion] * 1440))
+  raw[fraccion] <- sprintf("%02d:%02d", minutos %/% 60L, minutos %% 60L)
+  # Una hora leída como fecha y hora ("1899-12-31 18:00:00") conserva solo la hora.
+  sub("^\\d{4}-\\d{2}-\\d{2}[ T](\\d{2}:\\d{2}).*$", "\\1", raw)
+}
+
+.monitoreo_cola_fecha <- function(x) {
+  out <- .monitoreo_daily_parse_date_vec(as.character(x))
+  out[!nzchar(out)] <- NA_character_
+  out
+}
+
 # Columnas condicionales: se toman de la hoja de barrido; `NumTelefonos` vive en
 # el listado (universo) en Medios de Vida 2026, así que si la hoja no lo trae
 # se lee del universo por la misma llave del caso.
@@ -121,7 +141,12 @@
       }
     }
     if (!any(.monitoreo_report_nonempty(valores))) next
-    out[[nombre]] <- if (identical(nombre, "Origen")) .monitoreo_cola_texto_literal(valores) else .monitoreo_cola_entero_o_texto(valores)
+    out[[nombre]] <- switch(nombre,
+      Origen = .monitoreo_cola_texto_literal(valores),
+      FechaRellamada = .monitoreo_cola_fecha(valores),
+      HoraRellamada = .monitoreo_cola_hora(valores),
+      .monitoreo_cola_entero_o_texto(valores)
+    )
   }
   out
 }

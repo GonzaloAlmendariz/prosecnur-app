@@ -1,5 +1,6 @@
 import { TILDES } from "../../../hojasRuta/mapa/nombres";
 import { pctConEspacio } from "../../core/formatoComun";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * Formato y rótulos del modo territorial en el lenguaje común del revamp
@@ -104,12 +105,12 @@ export function numeroDeUmp(raw: unknown): string {
 }
 
 const MESES: Record<string, string> = {
-  enero: "01", febrero: "02", marzo: "03", abril: "04", mayo: "05", junio: "06",
-  julio: "07", agosto: "08", septiembre: "09", setiembre: "09", octubre: "10", noviembre: "11", diciembre: "12",
+  enero: "ene", febrero: "feb", marzo: "mar", abril: "abr", mayo: "may", junio: "jun",
+  julio: "jul", agosto: "ago", septiembre: "set", setiembre: "set", octubre: "oct", noviembre: "nov", diciembre: "dic",
 };
 
 /**
- * «dd/mm» de una fecha del motor: ISO («2026-06-13») o la etiqueta larga
+ * "13 jun" de una fecha del motor: ISO ("2026-06-13") o la etiqueta larga
  * («13 Junio 05:46pm»). Vacío si no se reconoce.
  */
 export function diaYMes(raw: unknown): string {
@@ -119,35 +120,27 @@ export function diaYMes(raw: unknown): string {
     // Con hora viene en UTC: el día es el de Lima, no el de Greenwich.
     const fecha = new Date(texto);
     if (!Number.isNaN(fecha.getTime())) {
-      return `${String(fecha.getDate()).padStart(2, "0")}/${String(fecha.getMonth() + 1).padStart(2, "0")}`;
+      return formatoFecha.fechaCorta(fecha);
     }
   }
   const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[3]}/${iso[2]}`;
+  if (iso) return formatoFecha.fechaCorta(iso[0]);
   const largo = texto.match(/^(\d{1,2})\s+([A-Za-zÁÉÍÓÚáéíóú]+)/);
   if (largo) {
     const mes = MESES[largo[2].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()];
-    if (mes) return `${largo[1].padStart(2, "0")}/${mes}`;
+    if (mes) return `${Number(largo[1])} ${mes}`;
   }
   return "";
 }
 
 /**
- * «dd/mm hh:mm» en hora de Lima (UTC−5, sin horario de verano) de una marca del
+ * "13 jun, 17:46" en hora de Lima (UTC−5, sin horario de verano) de una marca del
  * motor. Una marca sin zona se toma como ya local. No depende del ICU del
  * entorno: Lima no cambia de huso.
  */
 export function fechaYHoraDeLima(raw: unknown): string {
   const texto = String(raw ?? "").trim();
-  if (!texto) return "";
-  const conZona = /([zZ]|[+-]\d{2}:?\d{2})$/.test(texto);
-  const local = texto.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
-  if (!conZona && local) return `${local[3]}/${local[2]} ${local[4]}:${local[5]}`;
-  const fecha = new Date(texto);
-  if (Number.isNaN(fecha.getTime())) return diaYMes(texto);
-  const lima = new Date(fecha.getTime() - 5 * 3_600_000);
-  const dos = (valor: number) => String(valor).padStart(2, "0");
-  return `${dos(lima.getUTCDate())}/${dos(lima.getUTCMonth() + 1)} ${dos(lima.getUTCHours())}:${dos(lima.getUTCMinutes())}`;
+  return formatoFecha.fechaYHora(formatoFecha.enLima(texto)) || diaYMes(texto);
 }
 
 /**

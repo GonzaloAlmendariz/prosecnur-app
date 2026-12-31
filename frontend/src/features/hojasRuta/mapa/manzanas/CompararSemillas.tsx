@@ -11,7 +11,8 @@ import { formatoDecimal } from "../../../../lib/formatoNumero";
  */
 
 const fmt = (n: number | null, d = 0) => (n == null ? "—" : formatoDecimal(n, d));
-const pct = (n: number | null) => (n == null ? "—" : `${formatoDecimal(n * 100, 0)} %`);
+/** Las semillas no se eligen por parecerse al marco: el NSE sólo dice si la selección es habitual en este diseño. */
+const nse = (fuera: number | null) => (fuera == null ? "NSE sin datos suficientes" : fuera === 0 ? "NSE en el rango habitual" : `${fuera} ${fuera === 1 ? "nivel" : "niveles"} de NSE fuera del rango`);
 
 export function CompararSemillas({ config, deshabilitado, onUsar }: { config: HojasRutaIntegratedConfig; deshabilitado: boolean; onUsar: (semilla: number) => void }) {
   const [filas, setFilas] = useState<HojasRutaSemillaComparada[] | null>(null);
@@ -39,7 +40,7 @@ export function CompararSemillas({ config, deshabilitado, onUsar }: { config: Ho
                     {f.actual ? <em>, la actual</em> : null}
                   </strong>
                   <small>
-                    <b>{f.por_revisar}</b> por revisar, NSE {pct(f.nse_distancia)} del esperado, mediana de {fmt(f.mediana_viviendas)} viviendas, vecina a {fmt(f.cercania_km, 2)} km
+                    <b>{f.por_revisar}</b> por revisar, {nse(f.nse_fuera)}, mediana de {fmt(f.mediana_viviendas)} viviendas, vecina a {fmt(f.cercania_km, 2)} km
                   </small>
                 </span>
                 {f.actual ? null : (
@@ -50,7 +51,7 @@ export function CompararSemillas({ config, deshabilitado, onUsar }: { config: Ho
               </li>
             ))}
           </ul>
-          <p className="hr-mapa-nota">Todas son selecciones válidas del mismo marco: elegir una no cambia el diseño, sólo evita una muestra con problemas operativos visibles. El NSE dice cuánto se aparta el de las titulares del esperado en el marco (0 % = igual).</p>
+          <p className="hr-mapa-nota">Todas son selecciones válidas del mismo marco: elegir una no cambia el diseño, sólo evita una muestra con problemas operativos visibles.</p>
         </>
       ) : null}
       {error ? <p className="hr-mapa-aviso">{error}</p> : null}

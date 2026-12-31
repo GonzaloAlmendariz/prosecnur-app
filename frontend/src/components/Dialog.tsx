@@ -39,6 +39,7 @@ import {
   type PanelDeclarado,
 } from "../lib/navegacion/paneles";
 import { CabeceraPanel } from "./CabeceraPanel";
+import { PulsoButton } from "./PulsoButton";
 import {
   aplicarOrigenDeApertura,
   instalarOrigenDeApertura,
@@ -75,6 +76,21 @@ export type DialogTono = "modulo" | "aviso" | "peligro";
  * selector CSS, resuelto en el momento de cerrar.
  */
 export type RetornoDeFoco = RefObject<HTMLElement> | string;
+
+/**
+ * Datos escritos que aún no se guardan. Con `cantidad` mayor que cero el clic
+ * fuera no cierra, y Escape o la X preguntan en el pie: Descartar, Continuar o
+ * Guardar. Un segundo Escape vuelve a la edición.
+ */
+export type CambiosSinGuardar = {
+  cantidad: number;
+  /** Lo mismo que el botón principal. Con `true` el kit cierra; sin valor, cierra quien guarda (o muestra su error). */
+  guardar: () => boolean | void | Promise<boolean | void>;
+  /** Rótulo del botón principal del diálogo, si no es "Guardar". */
+  etiqueta?: string;
+  /** `false` si lo escrito todavía no se puede guardar (falta un dato obligatorio). */
+  puedeGuardar?: boolean;
+};
 
 /** Apertura por dirección (`?panel=`) o controlada; nunca las dos. */
 export type OverlayApertura =
@@ -127,6 +143,8 @@ export type OverlayChromeProps = {
    * mientras se guarda. Por defecto `true`.
    */
   dismissible?: boolean;
+  /** Lo escrito sin guardar: con cambios, cerrar pregunta. */
+  cambiosSinGuardar?: CambiosSinGuardar;
   /** Cerrar con click/puntero fuera del overlay. Por defecto `true`. */
   closeOnOutside?: boolean;
   /**
@@ -357,6 +375,7 @@ function OverlayRender({
   returnFocusTo,
   dismissible = true,
   closeOnOutside = true,
+  cambiosSinGuardar,
   closeLabel,
   portalScope,
   className,
@@ -390,13 +409,41 @@ function OverlayRender({
     }
   }, []);
 
+  const pendientes = cambiosSinGuardar?.cantidad ?? 0;
+  const [preguntando, setPreguntando] = useState(false);
+  const [guardandoAlCerrar, setGuardandoAlCerrar] = useState(false);
+  const pregunta = preguntando && open && pendientes > 0;
+  // Cerrado o sin cambios, la pregunta no queda armada para la próxima apertura.
+  if (preguntando && !pregunta) setPreguntando(false);
+
   const cambiar = useCallback(
     (siguiente: boolean) => {
       if (!siguiente && !dismissible) return;
+      if (!siguiente && pendientes > 0) {
+        // Segundo Escape (o X): se vuelve a la edición, nunca se descarta por insistir.
+        setPreguntando((antes) => !antes);
+        return;
+      }
       onOpenChange(siguiente);
     },
-    [dismissible, onOpenChange],
+    [dismissible, onOpenChange, pendientes],
   );
+  const descartar = () => {
+    setPreguntando(false);
+    onOpenChange(false);
+  };
+  const guardarYCerrar = async () => {
+    setGuardandoAlCerrar(true);
+    try {
+      if ((await cambiosSinGuardar?.guardar()) === true) descartar();
+      else setPreguntando(false);
+    } catch {
+      // El error lo muestra el contenido, que vuelve a verse.
+      setPreguntando(false);
+    } finally {
+      setGuardandoAlCerrar(false);
+    }
+  };
 
   const esDialogo = variante.tipo === "dialogo";
 
@@ -425,7 +472,7 @@ function OverlayRender({
   const raiz = esDialogo ? "pulso-dialog" : "pulso-sideover";
   const pistaPorDefecto = dismissible ? <TeclaEscCierra /> : null;
   const pista = footerHint === undefined ? pistaPorDefecto : footerHint;
-  const hayPie = footer !== undefined || footerHint !== undefined || footerStatus !== undefined;
+  const hayPie = pregunta || footer !== undefined || footerHint !== undefined || footerStatus !== undefined;
   const altoFijo = esDialogo && variante.alto === "fijo";
 
   return (
@@ -459,7 +506,7 @@ function OverlayRender({
             if (!dismissible) event.preventDefault();
           }}
           onInteractOutside={(event) => {
-            if (!dismissible || !closeOnOutside) event.preventDefault();
+            if (!dismissible || !closeOnOutside || pendientes > 0) event.preventDefault();
           }}
         >
           {/* La cabecera del kit (contrato B): CabeceraPanel nombra y describe el diálogo (Radix Title/Description) y
@@ -511,7 +558,28 @@ function OverlayRender({
             {children}
           </div>
 
-          {hayPie ? (
+          {pregunta ? (
+            <footer className="pulso-dialog__foot" data-qa-geometry-member="">
+              <div className="pulso-dialog__hint">
+                <span className="pulso-dialog__status" role="alert">
+                  {pendientes === 1 ? "1 cambio sin guardar" : `${pendientes} cambios sin guardar`}
+                </span>
+              </div>
+              <div className="pulso-dialog__actions">
+                <PulsoButton variant="secondary" disabled={guardandoAlCerrar} onClick={descartar}>Descartar</PulsoButton>
+                <PulsoButton variant="secondary" disabled={guardandoAlCerrar} onClick={() => setPreguntando(false)}>
+                  Continuar editando
+                </PulsoButton>
+                <PulsoButton
+                  variant="primary"
+                  disabled={guardandoAlCerrar || cambiosSinGuardar?.puedeGuardar === false}
+                  onClick={() => void guardarYCerrar()}
+                >
+                  {cambiosSinGuardar?.etiqueta ?? "Guardar"}
+                </PulsoButton>
+              </div>
+            </footer>
+          ) : hayPie ? (
             <footer className="pulso-dialog__foot" data-qa-geometry-member="">
               <div className="pulso-dialog__hint">
                 {pista}

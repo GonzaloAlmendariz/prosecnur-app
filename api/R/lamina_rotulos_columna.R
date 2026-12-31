@@ -138,7 +138,7 @@
   for (t in unique(as.character(largos))) {
     pal <- strsplit(trimws(t), "\\s+")[[1]]
     inicio <- paste(utils::head(pal, 6L), collapse = " ")
-    .pulso_aviso(sprintf("El rótulo de \"%s\" es largo: dale un rótulo corto en Gráficos › Identidad › Rótulos cortos.", inicio))
+    .pulso_aviso(sprintf("El rótulo de \"%s\" es largo: dale un rótulo corto en Gráficos, Formato, Rótulos cortos.", inicio))
   }
   invisible(length(largos))
 }

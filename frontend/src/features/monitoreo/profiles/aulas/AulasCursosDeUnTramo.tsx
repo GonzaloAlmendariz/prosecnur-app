@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Termino } from "../../../../components/Termino";
 import { fmt, pctPerfil } from "./kpisDeAulas";
 import { cursosDeUnTramo } from "./cursosDeUnTramo";
 import { claseDeFacultad } from "./tonoDeFacultad";
@@ -76,7 +77,7 @@ export function AulasCursosDeUnTramo({ filas, tramo, etiqueta, onCerrar, enElTra
             </colgroup>
             <thead>
               <tr>
-                <th className="es-izq">Curso-horario</th>
+                <th className="es-izq"><Termino>Curso-horario</Termino></th>
                 {/* Cada rótulo dice qué cuenta, porque en este perfil conviven
                     tres denominadores parecidos. */}
                 <th title="Matriculados que cumplen los criterios de inclusión y exclusión. No cambian con el día.">
@@ -88,7 +89,7 @@ export function AulasCursosDeUnTramo({ filas, tramo, etiqueta, onCerrar, enElTra
                 <th title="Los que estaban en el aula el día de la aplicación, según el parte de campo. No son los elegibles.">
                   Asistentes
                 </th>
-                <th title="Encuestas válidas conseguidas.">Efectivas</th>
+                <th title="Efectivas conseguidas.">Efectivas</th>
                 <th title="Efectivas sobre esperadas: es lo que reparte los tramos de este gráfico.">
                   Cumplimiento
                 </th>

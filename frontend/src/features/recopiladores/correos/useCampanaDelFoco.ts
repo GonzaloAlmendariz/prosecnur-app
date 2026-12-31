@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { conCampana, conNivel } from "../../../lib/navegacion/direccion";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { focoCombinado, focoDeSeleccion, parseFocoCorreo, partirFocoCombinado, seleccionDelFoco } from "./modeloCampanas";
+import { resolverSeccionCorreo } from "./navegacionCorreo";
 import { useCorreosStore } from "./store";
 
 export type CambioDeDireccion = { foco?: string | null; panel?: string | null };
@@ -22,6 +23,9 @@ export type CambioDeDireccion = { foco?: string | null; panel?: string | null };
  *   la URL (un enlace guardado abre su bloque); después, elegir un bloque en
  *   el editor reescribe el foco. Un bloque que no existe en la plantilla se
  *   quita del foco.
+ * - Solo en la pestaña del editor: en las demás el foco es del panel que esté
+ *   abierto (la ficha de un contacto) y aquí no se lee ni se escribe. El bloque
+ *   elegido sigue en el store y vuelve a la dirección al volver al editor.
  */
 export function useCampanaDelFoco() {
   const location = useLocation();
@@ -33,7 +37,8 @@ export function useCampanaDelFoco() {
   const carga = useCorreosStore((s) => s.carga);
   const seleccion = useCorreosStore((s) => s.seleccion);
   const borrador = useCorreosStore((s) => s.borrador);
-  const focoCrudo = focoCombinado(direccion?.campana, direccion?.foco);
+  const enEditor = resolverSeccionCorreo(direccion?.seccion, direccion?.pestana).pestana === "editor";
+  const focoCrudo = focoCombinado(direccion?.campana, enEditor ? direccion?.foco : null);
   const foco = useMemo(() => parseFocoCorreo(focoCrudo, campanas), [focoCrudo, campanas]);
   /** Último foco que este hook dejó en la URL (o que adoptó de ella). */
   const ultimo = useRef<string | null>(null);
@@ -67,6 +72,10 @@ export function useCampanaDelFoco() {
 
   // Bloque elegido ↔ foco.
   useEffect(() => {
+    if (!enEditor) {
+      ultimo.current = focoCrudo;
+      return;
+    }
     if (carga !== "lista" || !campana || campana !== foco.campaignId || foco.reescribir) return;
     const deLaVista = focoDeSeleccion(campana, seleccion);
     if (focoCrudo === deLaVista) {
@@ -88,7 +97,7 @@ export function useCampanaDelFoco() {
     // Se eligió otro bloque en el editor: se escribe el foco.
     ultimo.current = deLaVista;
     ir({ foco: deLaVista });
-  }, [borrador, campana, carga, foco.blockId, foco.campaignId, foco.reescribir, focoCrudo, ir, seleccion]);
+  }, [borrador, campana, carga, enEditor, foco.blockId, foco.campaignId, foco.reescribir, focoCrudo, ir, seleccion]);
 
   return { foco, ir };
 }

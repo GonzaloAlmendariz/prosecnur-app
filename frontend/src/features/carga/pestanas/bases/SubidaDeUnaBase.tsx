@@ -9,10 +9,15 @@ import type { CambiosDeRespuestas } from "../../../../api/estudio";
 import { apiCargaExportNormalized } from "../../../../api/xlsformEditor";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { formatoConteo } from "../../../../lib/formatoNumero";
+import { useArchivoEnTraslado } from "../../../../lib/archivoEnTraslado";
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { Database, FileSpreadsheet } from "../../../../vendor/lucide-react";
 import { RespuestasResumen, type DataPreview } from "../../RespuestasResumen";
+import { baseLeidaConFormulario } from "../../respuestasResumenModel";
 import { choiceMappingReviewFromPreview, type InstrumentoResumen } from "../cargaPaginaModelo";
 import { PasoDeArchivo } from "../TarjetaSubida";
+import { Alert } from "../../../../components/Alert";
+import { frasesDelTrabajo, useTrabajoConservado } from "../../conservar/trabajoConservado";
 import type { PasoDeArchivos } from "./agregarBaseModel";
 import { FormularioDelEditor } from "./FormularioDelEditor";
 import type { FormularioDelEditor as FormularioEditable } from "./formularioDelEditorModelo";
@@ -40,6 +45,13 @@ export type SubidaDeUnaBaseProps = {
   onUsarDelEditor?: (formulario: FormularioEditable) => Promise<boolean>;
 };
 
+/** Lo que se conservó de Validación al cambiar el archivo de la base. */
+function AvisoDeTrabajo() {
+  const trabajo = useTrabajoConservado((s) => s.trabajo);
+  const frases = trabajo ? frasesDelTrabajo(trabajo) : [];
+  return frases.length ? <Alert kind="info">{frases.join(" ")}</Alert> : null;
+}
+
 export function SubidaDeUnaBase({
   paso,
   registro,
@@ -57,6 +69,7 @@ export function SubidaDeUnaBase({
   onQuitar,
   onUsarDelEditor,
 }: SubidaDeUnaBaseProps) {
+  const enTraslado = useArchivoEnTraslado((s) => s.archivo);
   const delEditor = useFormulariosDelEditor();
   // Qué paso lanzó la operación en curso: la promesa dice cuándo termina y si el archivo quedó cargado.
   const [lanzada, setLanzada] = useState<"xlsform" | "data" | null>(null);
@@ -84,6 +97,8 @@ export function SubidaDeUnaBase({
         ]
       : [];
     return (
+      <>
+      <AvisoDeTrabajo />
       <PasoDeArchivo
         key="xlsform"
         kind="xlsform"
@@ -106,6 +121,7 @@ export function SubidaDeUnaBase({
         onPick={(file) => { if (file) void seguir("xlsform", file.name, () => onSubir("xlsform", file)); }}
         onRemove={() => onQuitar("xlsform")}
       />
+      </>
     );
   }
 
@@ -114,6 +130,8 @@ export function SubidaDeUnaBase({
     ...(registro.columnas === null ? [] : [{ id: "columnas", rotulo: "Columnas", valor: formatoConteo(registro.columnas) }]),
   ];
   return (
+    <>
+    <AvisoDeTrabajo />
     <PasoDeArchivo
       key="data"
       kind="data"
@@ -137,15 +155,31 @@ export function SubidaDeUnaBase({
                 onRevisar: () => onRevisarMapeo(choiceMappingReviewFromPreview(vistaPrevia)),
               }
             : null}
-          exportar={vistaPrevia.normalizacion?.applied && !mapeoPendiente
+          exportar={baseLeidaConFormulario(vistaPrevia) && !mapeoPendiente
             ? { disabled: ocupado, generar: (format: NormalizedExportFormat) => apiCargaExportNormalized(format) }
             : null}
         />
       ) : cifrasRegistradas.length > 0 ? (
         <CifrasEnTarjeta cifras={cifrasRegistradas} grupo="carga/subida-cifras-registradas" />
       ) : null}
+      alternativa={enTraslado && tieneFormulario ? (
+        <span>
+          <PulsoButton
+            variant="primary"
+            size="md"
+            disabled={ocupado}
+            onClick={() => {
+              useArchivoEnTraslado.getState().retirar();
+              void seguir("data", enTraslado.name, () => onSubir("data", enTraslado));
+            }}
+          >
+            Usar "{enTraslado.name}"
+          </PulsoButton>
+        </span>
+      ) : null}
       onPick={(file) => { if (file) void seguir("data", file.name, () => onSubir("data", file)); }}
       onRemove={() => onQuitar("data")}
     />
+    </>
   );
 }

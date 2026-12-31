@@ -9,7 +9,7 @@ const esperadas: ColumnaQueSeLee[] = [
   { pieza: "Universo", dato: "telefono", rotulo: "Teléfono", columna: "", declarada: false },
   { pieza: "Universo", dato: "cuota:Región", rotulo: "Cuota (Región)", columna: "Región", declarada: true },
   { pieza: "Barrido", dato: "responsable", rotulo: "Responsable", columna: "", declarada: false },
-  { pieza: "Barrido", dato: "estado", rotulo: "Status", columna: "", declarada: false },
+  { pieza: "Barrido", dato: "estado", rotulo: "Estado", columna: "", declarada: false },
   { pieza: "Barrido", dato: "intento", rotulo: "Intentos", columna: "", declarada: false },
   { pieza: "Respuestas", dato: "CodPulso", rotulo: "CodPulso", columna: "", declarada: false },
   { pieza: "Respuestas", dato: "fecha", rotulo: "Fecha", columna: "", declarada: false },
@@ -49,7 +49,7 @@ describe("Columnas que se leen (mapeo editable del telefónico)", () => {
 
   it("avisa qué columnas faltan y no avisa si no falta ninguna", () => {
     const filas = filasDeColumnas(esperadas, [barrido, kobo]);
-    expect(avisoDeColumnasQueFaltan(filas)).toBe("La última lectura no trajo Status (barrido). Elige su columna en la tabla: mientras falte, esa cifra sale vacía.");
+    expect(avisoDeColumnasQueFaltan(filas)).toBe("La última lectura no trajo Estado (barrido). Elige su columna en la tabla: mientras falte, esa cifra sale vacía.");
     expect(avisoDeColumnasQueFaltan(filasDeColumnas(esperadas, [kobo]))).toBe("");
   });
 

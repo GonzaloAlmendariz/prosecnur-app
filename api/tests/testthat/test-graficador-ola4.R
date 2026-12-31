@@ -126,7 +126,7 @@ test_that("un reparto que deja un lado vacio se rechaza", {
       data = .df_likert(), var_categoria = "item",
       cols_porcentaje = .cols_likert, n_negativas = 0
     ),
-    "lado vacio"
+    "lado vacío"
   )
 })
 
@@ -141,19 +141,18 @@ test_that("un reparto que deja un lado vacio se rechaza", {
   )
 }
 
-# P6 (2026-11-09): este contrato decía «exactamente dos bases». Desde 33da8b4a2 el dumbbell acepta de dos a cuatro
-# grupos: con tres o cuatro va al estilo resumen (una sub-fila por grupo, graficos_dumbbell_tres_grupos.R). Uno solo o
-# cinco o más siguen siendo un error, y el mensaje dice el rango que sí acepta.
-test_that("acepta de dos a cuatro grupos (tres y cuatro van al estilo resumen) y rechaza uno o cinco con el rango", {
+# Gonzalo, 2026-12-29: de dos a seis grupos, todos en una sola línea por pregunta desde tres. Uno solo o siete siguen
+# siendo un error, y el mensaje dice el rango que sí acepta.
+test_that("acepta de dos a seis grupos (desde tres, en una línea por pregunta) y rechaza uno o siete con el rango", {
   grupos <- function(k) data.frame(eje = rep(c("a", "b"), each = k), grupo = rep(letters[seq_len(k)], 2),
                                    valor = seq(10, by = 5, length.out = 2 * k), stringsAsFactors = FALSE)
-  for (k in 3:4) {
+  for (k in 3:6) {
     p <- graficar_dumbbell(grupos(k))
     expect_identical(attr(p, "pulso_espec")$tipo, "contraste", label = k)
-    expect_identical(attr(p, "pulso_espec")$modo, "subfilas", label = k)
+    expect_identical(attr(p, "pulso_espec")$modo, "linea", label = k)
   }
   expect_identical(attr(graficar_dumbbell(grupos(2)), "pulso_espec")$tipo, "pesas")
-  expect_error(graficar_dumbbell(grupos(5)), "de dos a 4 grupos y llegaron 5")
+  expect_error(graficar_dumbbell(grupos(7)), "de dos a 6 grupos y llegaron 7")
   expect_error(graficar_dumbbell(data.frame(eje = "a", grupo = "x", valor = 1)), "llegaron 1")
 })
 
@@ -304,7 +303,7 @@ test_that("barras divergentes y lollipop conservan su prefijo posicional", {
     names(formals(p_lollipop)),
     c(
       "var", "orden", "top_n", "resaltar", "titulo", "overrides", "base",
-      "filtros", "excluir_opciones", "residuales_gris"
+      "filtros", "excluir_opciones", "residuales_gris", "dibujo"
     )
   )
   l <- p_lollipop(
@@ -439,7 +438,7 @@ test_that("una ref sin frecuencia aborta la bateria y nombra la ref", {
 
   expect_error(
     .ola4_tabla_escala(c("p1", "p2"), list(), n_negativas = 1),
-    "p2.*no devolvio frecuencias utilizables"
+    "p2.*no devolvió frecuencias utilizables"
   )
 })
 
@@ -464,7 +463,7 @@ test_that("una ref vaciada por exclusion aborta la bateria y nombra la ref", {
       excluir_opciones = "solo_p2",
       n_negativas = 1
     ),
-    "p2.*vacia tras aplicar exclusiones"
+    "p2.*vacía tras aplicar exclusiones"
   )
 })
 
@@ -507,7 +506,7 @@ test_that("las exclusiones no pueden dejar un lado divergente vacio", {
       n_negativas = 2,
       incluir_neutro = TRUE
     ),
-    "lado negativo vacio"
+    "lado negativo vacío"
   )
 })
 
@@ -533,7 +532,7 @@ test_that("cada ref conserva ambos lados aunque la bateria global los tenga", {
       n_negativas = 2,
       incluir_neutro = TRUE
     ),
-    "p1.*lado negativo vacio"
+    "p1.*lado negativo vacío"
   )
 })
 
@@ -547,8 +546,8 @@ test_that("el dispatcher encuentra los tres renderers por convencion", {
 test_that("los constructores rechazan una declaracion incompleta", {
   expect_error(p_barras_divergentes(vars = character(0)), "al menos una pregunta")
   expect_error(p_dumbbell(vars = list(), corte = "3"), "los dos públicos en `bases`", fixed = TRUE)   # ADR 0135: sin temas, `bases`
-  expect_error(p_dumbbell(vars = list("a$b", "c$d"), corte = "3"), "de dos a cuatro referencias")   # H2: el par sin nombre se admite; una sola ref no
-  expect_error(p_dumbbell(vars = list("T" = "a$b"), corte = ""), "al menos un codigo")
+  expect_error(p_dumbbell(vars = list("a$b", "c$d"), corte = "3"), "de dos a seis referencias")   # H2: el par sin nombre se admite; una sola ref no
+  expect_error(p_dumbbell(vars = list("T" = "a$b"), corte = ""), "al menos un código")
   expect_error(p_lollipop(var = ""), "character\\(1\\)")
 })
 
@@ -569,16 +568,16 @@ test_that("la brecha es primera menos segunda como la página 29 del recetario, 
   if (!is.null(pesas$textos_diferencia)) expect_setequal(gsub("[^0-9+-]", "", pesas$textos_diferencia), c("+6", "-3"))
 })
 
-test_that("la brecha se resta entre las cifras que se leen, el cero lleva signo y una base sin valor no deja fila NA", {
+test_that("la brecha se resta entre las cifras que se leen, el cero va sin signo y una base sin valor no deja fila NA", {
   skip_if_not_installed("ggplot2")
   df <- data.frame(eje = c("T", "T", "U", "U"), grupo = factor(c("a", "b", "a", "b"), levels = c("a", "b")),
                    valor = c(20.4, 18.5, 50, 50), stringsAsFactors = FALSE)
   p <- graficar_dumbbell(df, mostrar_brecha = TRUE)
   labs <- unlist(lapply(.capas(p, "GeomText"), function(l) as.character(l$data$.lab)))
   expect_true("+1" %in% labs)                    # se leen 20 y 19: +1, no +2
-  expect_true("+0" %in% labs)                    # «%+d» del recetario
+  expect_true("0" %in% labs); expect_false("+0" %in% labs)
   pes <- attr(p, "pulso_espec")
-  expect_setequal(pes$textos_diferencia, c("+1", "+0"))   # las pesas dicen lo mismo
+  expect_setequal(pes$textos_diferencia, c("+1", "0"))   # las pesas dicen lo mismo
   df2 <- data.frame(eje = c("T", "T"), grupo = factor(c("a", "b"), levels = c("a", "b")), valor = c(20.44, 18.51))
   p2 <- graficar_dumbbell(df2, mostrar_brecha = TRUE, valores_decimales = 1)
   l2 <- unlist(lapply(.capas(p2, "GeomText"), function(l) as.character(l$data$.lab)))

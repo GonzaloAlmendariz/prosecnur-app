@@ -179,10 +179,32 @@
   paste0(toupper(substr(v, 1L, 1L)), substr(v, 2L, nchar(v)))
 }
 
-.malr_pct <- function(n, d) {
+# Las proporciones viajan como número y las pinta el formato: escritas como
+# texto se alinean a la izquierda y se pegan al conteo de al lado ("59" y "95 %"
+# se leían "5995 %").
+.MALR_CABECERAS_PROPORCION <- c("% DE LA CUOTA", "PROBABILIDAD DE CIERRE", "RETENCIÓN")
+.MALR_NUMFMT_PROPORCION <- "0.0 %"
+
+#' Una proporción como número, o vacío si no hay base.
+#' @keywords internal
+.malr_prop <- function(n, d = 1) {
   n <- .malr_num(n); d <- .malr_num(d)
   if (!is.finite(n) || !is.finite(d) || d <= 0) return("")
-  sprintf("%.0f %%", 100 * n / d)
+  as.character(round(n / d, 4))
+}
+
+#' Las columnas de proporción de cada fila de dato, por número de fila.
+#' @keywords internal
+.malr_columnas_proporcion <- function(filas) {
+  out <- list()
+  cols <- integer(0)
+  for (i in seq_along(filas)) {
+    f <- filas[[i]]
+    if (identical(f$tipo, "cabecera")) {
+      cols <- which(as.character(unlist(f$celdas, use.names = FALSE)) %in% .MALR_CABECERAS_PROPORCION)
+    } else if (identical(f$tipo, "dato") && length(cols)) out[[as.character(i)]] <- cols
+  }
+  out
 }
 
 #' Una fecha ISO como la lee una persona, y los días que faltan para ella.
@@ -305,14 +327,21 @@
 #' @param hoy fecha de referencia.
 #' @param cruce el cruce de facultad declarada ya calculado, si quien llama lo
 #'   tiene. Es la pieza cara del bloque.
-#' @return `{ok, motivo, hoy, facultades, total}`. `ok = FALSE` cuando el
+#' @param corte sellos de la última descarga de las fuentes, o `NULL`.
+#' @return `{ok, motivo, hoy, generado, facultades, total}`. `hoy` es el día del
+#'   corte y `generado`, el del archivo. `ok = FALSE` cuando el
 #'   estudio todavía no tiene cuotas por facultad con las que juzgar.
 #' @export
 monitoreo_aulas_riesgo_facultades <- function(plan = list(), responses = NULL,
                                               cfg = list(), cuotas = NULL,
                                               dashboard = NULL, hoy = Sys.Date(),
-                                              cruce = NULL) {
+                                              cruce = NULL, corte = NULL) {
+  # Un solo día para las tres tablas: el de la última lectura de las fuentes, el
+  # mismo con el que la pantalla decide qué cita está vencida.
+  generado <- as.Date(hoy)
+  hoy <- .marye_limite_de_vencida(generado, corte)
   vacio <- function(motivo) list(ok = FALSE, motivo = motivo, hoy = as.character(hoy),
+                                 generado = as.character(generado),
                                  facultades = list(), total = list())
   # **Esta hoja es CONDICIONAL y no puede tumbar el libro.** El dashboard pide
   # más del plan que el generador: con un plan mínimo —sin `faculty`— revienta,
@@ -390,15 +419,26 @@ monitoreo_aulas_riesgo_facultades <- function(plan = list(), responses = NULL,
     sin_agendar <- .malr_num(x$cursos_sin_agendar, 0)
     vencidas <- .malr_num(x$cursos_vencidos, 0)
     proximas <- mias[mias$fecha >= hoy, , drop = FALSE]
-    celdas <- lapply(sexo_por_fac[[fac]] %||% list(), function(c) {
+    # Lo esperado de la facultad se reparte entre sus cuotas según lo que cada
+    # una aporta en las aulas con fecha. Con dos tasas distintas, la del diseño
+    # por cuota y la del campo por facultad, las dos tablas de la hoja daban
+    # cierres opuestos.
+    mis_cuotas <- sexo_por_fac[[fac]] %||% list()
+    esperado_fac <- .malr_num(x$proyectado_agendado) - .malr_num(x$conseguido)
+    aportes <- vapply(mis_cuotas, function(c) .malr_num(c$aporte_agendado, 0), numeric(1))
+    celdas <- lapply(seq_along(mis_cuotas), function(i) {
+      c <- mis_cuotas[[i]]
       sx <- .malr_txt(c$sex)
       ret <- retencion[[paste(fac, sx)]]
-      cierre <- .malr_num(c$proyeccion_agendada)
+      esperado <- if (is.finite(esperado_fac) && sum(aportes) > 0) {
+        esperado_fac * aportes[[i]] / sum(aportes)
+      } else aportes[[i]]
+      cierre <- .malr_num(c$logrado) + esperado
       list(
         sexo = sx,
         cuota = .malr_num(c$cuota),
         logrado = .malr_num(c$logrado),
-        esperado = .malr_num(c$aporte_agendado),
+        esperado = esperado,
         al_cierre = cierre,
         margen = cierre - .malr_num(c$cuota),
         prob_cierre = .malr_num(c$prob_cierre),
@@ -454,7 +494,8 @@ monitoreo_aulas_riesgo_facultades <- function(plan = list(), responses = NULL,
   out <- out[order(aprieto)]
 
   list(
-    ok = TRUE, motivo = "", hoy = as.character(hoy), facultades = out,
+    ok = TRUE, motivo = "", hoy = as.character(hoy),
+    generado = as.character(generado), facultades = out,
     fuente_cuota = .malr_txt(seg$fuente, "el plan"),
     vigencia_cuota = .malr_txt(seg$vigencia),
     total = list(
@@ -482,16 +523,21 @@ monitoreo_aulas_riesgo_facultades <- function(plan = list(), responses = NULL,
 #' @return `NULL` si no hay con qué juzgar; si no, lista de `{tipo, celdas}`.
 #' @keywords internal
 aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list(),
-                                     cuotas = NULL, dashboard = NULL, hoy = Sys.Date()) {
+                                     cuotas = NULL, dashboard = NULL, hoy = Sys.Date(),
+                                     corte = NULL) {
   o <- monitoreo_aulas_riesgo_facultades(plan, responses, cfg, cuotas = cuotas,
-                                         dashboard = dashboard, hoy = hoy)
+                                         dashboard = dashboard, hoy = hoy, corte = corte)
   if (!isTRUE(o$ok) || !length(o$facultades)) return(NULL)
 
   filas <- list()
+  proporciones <- logical(0)
   poner <- function(tipo, celdas) {
-    filas[[length(filas) + 1L]] <<- list(tipo = tipo, celdas = .alp_celdas(tipo, celdas))
+    if (identical(tipo, "cabecera")) proporciones <<- celdas %in% .MALR_CABECERAS_PROPORCION
+    filas[[length(filas) + 1L]] <<- list(
+      tipo = tipo, celdas = .alp_celdas(tipo, celdas, proporciones = proporciones))
   }
-  hoy_d <- if (inherits(hoy, "Date")) hoy else Sys.Date()
+  dia_corte <- as.Date(o$hoy)
+  antiguedad <- as.integer(as.Date(o$generado) - dia_corte)
 
   # **La hoja da los datos; el juicio es del que la lee.** Gonzalo, 2026-09-18:
   # «el veredicto no lo das tú, porque suena a AI slop. Sino tú proporcionas los
@@ -503,31 +549,37 @@ aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list
   # pidió necesita una regla y un texto que lo acompañe: es una clasificación de
   # cinco valores con su criterio escrito arriba, no una redacción.
   poner("titulo", "FACULTADES EN RIESGO")
-  poner("nota", sprintf("Al %s · %d cuotas (facultad × sexo) · %d de ellas todavía por debajo de su meta.",
-                        format(hoy_d, "%d/%m/%Y"), o$total$cuotas, o$total$cuotas_cortas))
+  poner("nota", paste0(
+    "Corte del ", format(dia_corte, "%d/%m/%Y"), ".",
+    if (antiguedad > 0L) sprintf(
+      " Archivo generado el %s, con un corte de %d %s de antigüedad.",
+      format(as.Date(o$generado), "%d/%m/%Y"), antiguedad,
+      if (antiguedad == 1L) "día" else "días") else "",
+    sprintf(" %d de %d cuotas por facultad y sexo están por debajo de su meta.",
+            o$total$cuotas_cortas, o$total$cuotas)))
   poner("nota", paste(
-    "AL CIERRE = logrado + lo que aportan las aulas con fecha, a la tasa de esa",
-    "facultad. No cuenta lo que está sin agendar. SOBRE / BAJO = al cierre menos",
-    "la cuota."))
+    "AL CIERRE suma lo logrado y lo que se espera de las aulas con cita desde el",
+    "corte, a la tasa de cada facultad. No incluye las citas vencidas ni las aulas",
+    "sin agendar. SOBRE / BAJO LA META es la diferencia con la cuota."))
   poner("nota", sprintf(paste(
-    "SEMÁFORO — NO LLEGA: el margen es negativo, o falta gente y ya no queda",
-    "nada por aplicar. EN EL FILO: probabilidad de cierre bajo 0,95 o no llega",
+    "SEMÁFORO. NO LLEGA: el margen es negativo, o falta gente y ya no queda nada",
+    "por aplicar. EN EL FILO: la probabilidad de cierre es menor de 95 %% o no llega",
     "por lo declarado. JUSTA: falta gente y el margen es 10 o menos. EN CAMINO:",
-    "falta gente con margen mayor. CERRADA: ya tiene su cuota. Meta tomada de %s."),
+    "falta gente y el margen es mayor de 10. CERRADA: ya tiene su cuota.",
+    "Meta tomada de %s."),
     .malr_fuente_cuota(o$fuente_cuota)))
   poner("nota", "")
 
   # ---- Bloque 1: la CUOTA, que es la celda facultad x sexo ----
   poner("bloque", .MALR_BLOQUES[[1]])
   poner("nota", paste(
-    "Las cuotas del diseño son por facultad Y sexo, así que cada una se mide",
-    "por separado. Las columnas de agenda son de la facultad: las mismas aulas",
-    "sostienen sus dos celdas."))
+    "Las columnas de agenda son de la facultad: las mismas aulas aportan a sus",
+    "dos cuotas."))
   poner("cabecera", c("FACULTAD", "SEXO", "CUOTA", "LOGRADO", "% DE LA CUOTA", "FALTAN",
                       "ESPERADO DE LO AGENDADO", "AL CIERRE", "SOBRE / BAJO LA META",
                       "PROBABILIDAD DE CIERRE", "RETENCIÓN", "AL CIERRE POR LO DECLARADO",
                       "SOBRE / BAJO POR LO DECLARADO", "AULAS AGENDADAS", "SIN AGENDAR",
-                      "VENCIDAS", "PRÓXIMA CITA", "ÚLTIMA CITA", "RESERVAS LIBRES",
+                      "CITAS VENCIDAS", "PRÓXIMA CITA", "ÚLTIMA CITA", "RESERVAS LIBRES",
                       .MALR_CABECERA_SEMAFORO))
   celdas <- unlist(lapply(o$facultades, function(f) {
     lapply(f$sexo, function(c) c(list(facultad = f$facultad, padre = f), c))
@@ -548,11 +600,11 @@ aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list
     falta <- .malr_num(c$cuota, 0) - .malr_num(c$logrado, 0)
     poner("dato", c(
       c$facultad, if (identical(c$sexo, "F")) "Mujeres" else "Hombres",
-      .malr_ent(c$cuota), .malr_ent(c$logrado), .malr_pct(c$logrado, c$cuota),
+      .malr_ent(c$cuota), .malr_ent(c$logrado), .malr_prop(c$logrado, c$cuota),
       if (falta > 0) .malr_ent(falta) else "",
       .malr_ent(c$esperado), .malr_ent(c$al_cierre), .malr_firmado(c$margen),
-      if (is.finite(.malr_num(c$prob_cierre))) sprintf("%.2f", c$prob_cierre) else "",
-      if (is.finite(.malr_num(c$retencion))) sprintf("%.0f %%", 100 * c$retencion) else "",
+      .malr_prop(c$prob_cierre),
+      .malr_prop(c$retencion),
       .malr_ent(c$al_cierre_declarado), .malr_firmado(c$margen_declarado),
       .malr_ent(f$agendadas), .malr_ent(f$sin_agendar), .malr_ent(f$vencidas),
       .malr_fecha(f$proxima_cita), .malr_fecha(f$ultima_cita), .malr_ent(f$reservas_libres),
@@ -563,12 +615,11 @@ aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list
   poner("nota", "")
   poner("bloque", .MALR_BLOQUES[[2]])
   poner("nota", paste(
-    "La suma de las dos celdas de cada facultad. Una facultad puede cerrar aquí",
-    "y tener una de sus dos cuotas corta, así que esta tabla no sustituye a la",
-    "de arriba: la controla."))
+    "El mismo cálculo de la tabla anterior, con las cuotas de cada facultad",
+    "juntas. Una facultad puede cerrar aquí y tener corta una de sus cuotas."))
   poner("cabecera", c("FACULTAD", "CUOTA", "LOGRADO", "% DE LA CUOTA", "FALTAN",
-                      "ESPERADO DE LO AGENDADO", "AL CIERRE", "SOBRE / BAJO LA META",
-                      .MALR_CABECERA_SEMAFORO))
+                      "CITAS VENCIDAS", "ESPERADO DE LO AGENDADO", "AL CIERRE",
+                      "SOBRE / BAJO LA META", .MALR_CABECERA_SEMAFORO))
   # Ordenado por SU propio aprieto, no por el del bloque de arriba: heredarlo
   # ponía Contables y Educación en cabeza de una tabla en la que están holgadas.
   peldano_fac <- function(f) .malr_peldano(f$cuota, f$logrado, f$margen,
@@ -581,8 +632,8 @@ aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list
   for (f in por_facultad) {
     falta <- .malr_num(f$cuota, 0) - .malr_num(f$logrado, 0)
     poner("dato", c(
-      f$facultad, .malr_ent(f$cuota), .malr_ent(f$logrado), .malr_pct(f$logrado, f$cuota),
-      if (falta > 0) .malr_ent(falta) else "",
+      f$facultad, .malr_ent(f$cuota), .malr_ent(f$logrado), .malr_prop(f$logrado, f$cuota),
+      if (falta > 0) .malr_ent(falta) else "", .malr_ent(f$vencidas),
       .malr_ent(f$esperado_agendado), .malr_ent(f$al_cierre), .malr_firmado(f$margen),
       .malr_semaforo_texto(peldano_fac(f))))
   }
@@ -591,10 +642,10 @@ aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list
   poner("nota", "")
   poner("bloque", .MALR_BLOQUES[[3]])
   poner("nota", paste(
-    "SIN AGENDAR: aulas del plan que todavía no tienen día. VENCIDAS: citas que",
-    "pasaron sin aplicarse. RESERVAS LIBRES: con cuántas se puede cubrir una que",
+    "SIN AGENDAR: aulas del plan que todavía no tienen día. CITAS VENCIDAS: las",
+    "anteriores al corte que siguen sin aplicarse. RESERVAS LIBRES: con cuántas se puede cubrir una que",
     "se caiga. CÓDIGOS: las aulas con fecha de las que depende lo que falta."))
-  poner("cabecera", c("FACULTAD", "APLICADAS", "AGENDADAS", "SIN AGENDAR", "VENCIDAS",
+  poner("cabecera", c("FACULTAD", "APLICADAS", "AGENDADAS", "SIN AGENDAR", "CITAS VENCIDAS",
                       "EN GESTIÓN", "AFORO AGENDADO", "PRÓXIMA CITA", "ÚLTIMA CITA",
                       "DÍAS HASTA LA ÚLTIMA", "RESERVAS LIBRES", "CÓDIGOS AGENDADOS"))
   for (f in por_facultad) {
@@ -613,9 +664,10 @@ aulas_libro_filas_riesgo <- function(plan = list(), responses = NULL, cfg = list
 #' Los valores de la hoja para Sheets.
 #' @keywords internal
 aulas_libro_valores_riesgo <- function(plan = list(), responses = NULL, cfg = list(),
-                                       cuotas = NULL, dashboard = NULL, hoy = Sys.Date()) {
+                                       cuotas = NULL, dashboard = NULL, hoy = Sys.Date(),
+                                     corte = NULL) {
   filas <- aulas_libro_filas_riesgo(plan, responses, cfg, cuotas = cuotas,
-                                    dashboard = dashboard, hoy = hoy)
+                                    dashboard = dashboard, hoy = hoy, corte = corte)
   if (is.null(filas)) return(NULL)
   lapply(filas, function(f) as.list(f$celdas))
 }
@@ -623,9 +675,10 @@ aulas_libro_valores_riesgo <- function(plan = list(), responses = NULL, cfg = li
 #' Escribe la hoja «Facultades en riesgo» sobre el workbook del libro.
 #' @keywords internal
 aulas_libro_hoja_riesgo <- function(wb, plan = list(), responses = NULL, cfg = list(),
-                                    cuotas = NULL, dashboard = NULL, hoy = Sys.Date()) {
+                                    cuotas = NULL, dashboard = NULL, hoy = Sys.Date(),
+                                     corte = NULL) {
   filas <- aulas_libro_filas_riesgo(plan, responses, cfg, cuotas = cuotas,
-                                    dashboard = dashboard, hoy = hoy)
+                                    dashboard = dashboard, hoy = hoy, corte = corte)
   if (is.null(filas)) return(invisible(FALSE))
   hoja <- .MALR_HOJA
   openxlsx::addWorksheet(wb, hoja)
@@ -634,7 +687,7 @@ aulas_libro_hoja_riesgo <- function(wb, plan = list(), responses = NULL, cfg = l
     nota = openxlsx::createStyle(fontColour = "#6B6560", fontSize = 10),
     cabecera = openxlsx::createStyle(textDecoration = "bold", fgFill = "#F3EDEA",
                                      border = "bottom", borderColour = "#C9BEB8",
-                                     fontSize = 10),
+                                     fontSize = 10, wrapText = TRUE, valign = "center"),
     bloque = openxlsx::createStyle(textDecoration = "bold", fontSize = 12)
   )
   for (i in seq_along(filas)) {
@@ -677,6 +730,35 @@ aulas_libro_hoja_riesgo <- function(wb, plan = list(), responses = NULL, cfg = l
     openxlsx::addStyle(wb, hoja, signo, rows = as.integer(fila),
                        cols = margenes[[fila]], stack = TRUE)
   }
+  proporcion <- openxlsx::createStyle(numFmt = .MALR_NUMFMT_PROPORCION, halign = "right")
+  proporciones <- .malr_columnas_proporcion(filas)
+  for (fila in names(proporciones)) {
+    openxlsx::addStyle(wb, hoja, proporcion, rows = as.integer(fila),
+                       cols = proporciones[[fila]], stack = TRUE)
+  }
+  # El encabezado se alinea con su columna: a la izquierda sobre cifras a la
+  # derecha, cada cifra parecía de la columna vecina.
+  izquierda <- c("FACULTAD", "SEXO", "CÓDIGOS AGENDADOS")
+  centro <- c("PRÓXIMA CITA", "ÚLTIMA CITA", .MALR_CABECERA_SEMAFORO)
+  lado <- list(izquierda = openxlsx::createStyle(halign = "left", indent = 1),
+               centro = openxlsx::createStyle(halign = "center"),
+               derecha = openxlsx::createStyle(halign = "right"))
+  columnas <- character(0)
+  for (i in seq_along(filas)) {
+    f <- filas[[i]]
+    if (identical(f$tipo, "cabecera")) columnas <- as.character(unlist(f$celdas))
+    if (!f$tipo %in% c("cabecera", "dato") || !length(columnas)) next
+    donde <- ifelse(columnas %in% izquierda, "izquierda",
+                    ifelse(columnas %in% centro, "centro", "derecha"))
+    for (l in setdiff(unique(donde[-1L]), "")) {
+      openxlsx::addStyle(wb, hoja, lado[[l]], rows = i,
+                         cols = setdiff(which(donde == l), 1L), stack = TRUE)
+    }
+  }
+  # Los encabezados son de varias palabras: sin alto para tres líneas salían
+  # cortados.
+  cabeceras <- which(vapply(filas, function(f) identical(f$tipo, "cabecera"), logical(1)))
+  openxlsx::setRowHeights(wb, hoja, rows = cabeceras, heights = 42)
   ancho_max <- max(vapply(filas, function(f) length(f$celdas), integer(1)))
   anchos <- c(34L, rep(15L, max(0L, ancho_max - 2L)), 46L)
   openxlsx::setColWidths(wb, hoja, cols = seq_along(anchos), widths = anchos)
@@ -689,7 +771,7 @@ aulas_libro_hoja_riesgo <- function(wb, plan = list(), responses = NULL, cfg = l
 #' Es el hermano del `numFmt` del xlsx: el mismo patrón en las dos salidas, para
 #' que el margen se lea igual en el archivo y en la pestaña.
 #' @keywords internal
-.malr_formato_signo <- function(sheet_id, fila, col) {
+.malr_formato_signo <- function(sheet_id, fila, col, patron = .MALR_NUMFMT_MARGEN) {
   list(repeatCell = list(
     range = list(
       sheetId = sheet_id,
@@ -697,7 +779,7 @@ aulas_libro_hoja_riesgo <- function(wb, plan = list(), responses = NULL, cfg = l
       startColumnIndex = as.integer(col - 1L), endColumnIndex = as.integer(col)
     ),
     cell = list(userEnteredFormat = list(
-      numberFormat = list(type = "NUMBER", pattern = .MALR_NUMFMT_MARGEN),
+      numberFormat = list(type = "NUMBER", pattern = patron),
       horizontalAlignment = "RIGHT"
     )),
     fields = "userEnteredFormat(numberFormat,horizontalAlignment)"
@@ -733,6 +815,7 @@ aulas_libro_riesgo_formato_requests <- function(sheet_id, rows) {
   # La columna de margen del bloque en curso: se fija al leer su cabecera y se
   # suelta al llegar a la del bloque siguiente, porque no todos la tienen.
   cols_margen <- integer(0)
+  cols_prop <- integer(0)
   col_semaforo <- NA_integer_
   por_texto <- stats::setNames(names(.MALR_SEMAFORO),
                                vapply(.MALR_SEMAFORO, function(x) x$texto, character(1)))
@@ -743,13 +826,18 @@ aulas_libro_riesgo_formato_requests <- function(sheet_id, rows) {
     clave_fila <- ""
     if (identical(primera, "FACULTAD")) {
       cols_margen <- which(startsWith(celdas, .MALR_CABECERA_MARGEN))
+      cols_prop <- which(celdas %in% .MALR_CABECERAS_PROPORCION)
       hit <- which(celdas == .MALR_CABECERA_SEMAFORO)
       col_semaforo <- if (length(hit)) hit[[1L]] else NA_integer_
     } else if (primera %in% .MALR_BLOQUES) {
       cols_margen <- integer(0)
+      cols_prop <- integer(0)
       col_semaforo <- NA_integer_
     } else if (nzchar(primera) && length(celdas) > 1L) {
       for (cm in cols_margen) poner(.malr_formato_signo(sheet_id, i, cm))
+      for (cp in cols_prop) {
+        poner(.malr_formato_signo(sheet_id, i, cp, .MALR_NUMFMT_PROPORCION))
+      }
       if (is.finite(col_semaforo) && length(celdas) >= col_semaforo) {
         clave_fila <- por_texto[[celdas[[col_semaforo]]]] %||% ""
       }
@@ -787,6 +875,6 @@ aulas_libro_riesgo_formato_requests <- function(sheet_id, rows) {
 .malr_fuente_cuota <- function(fuente) {
   switch(as.character(fuente %||% "")[1],
          design_targets = "el cálculo de muestra del estudio",
-         plan = "lo que el plan esperaba de cada aula",
+         plan = , plan_expected = "lo que el plan esperaba de cada aula",
          sprintf("%s", if (nzchar(as.character(fuente %||% "")[1])) fuente else "el plan"))
 }

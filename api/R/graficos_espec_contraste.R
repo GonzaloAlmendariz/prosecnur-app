@@ -25,6 +25,21 @@
 #' @keywords internal
 .contraste_formas <- function(k) rep_len(.CONTRASTE_FORMAS, k)
 
+#' `k` colores que se distinguen entre sí: los de `grupos` y, cuando se acaban, los de `lineas` que no se parecen a los usados
+#'
+#' La paleta `grupos` tiene cuatro colores, igual que las formas: el quinto público repetía el color y el marcador del
+#' primero (resumen de puntos por público, 2026-12-28).
+#' @keywords internal
+.contraste_colores_grupos <- function(k) {
+  out <- unname(.std_paleta("grupos"))
+  for (c in unlist(.std_valor("ppt", "paletas", "lineas")$colores)) {
+    if (length(out) >= k) break
+    if (!.contraste_colores_cercanos(c(out, c))) out <- c(out, c)
+  }
+  if (length(out) < k) out <- c(out, grDevices::colorRampPalette(out)(k - length(out)))
+  out[seq_len(k)]
+}
+
 #' Colores de los grupos: el del público por su nombre si todos lo tienen; si no, la paleta `grupos`
 #' @keywords internal
 .contraste_colores <- function(grupos, colores = NULL) {
@@ -36,8 +51,8 @@
   act <- .std_valor("ppt", "paletas", "actores")
   rot <- .contraste_clave(unlist(act$rotulos)); col <- unlist(act$colores)
   i <- match(.contraste_clave(grupos), rot)
-  gr <- unname(.std_paleta("grupos"))
-  if (anyNA(i)) return(rep_len(gr, k))
+  gr <- .contraste_colores_grupos(max(k, 4L))
+  if (anyNA(i)) return(gr[seq_len(k)])
   # Cada público conserva su color; si dos quedan casi iguales (Docentes y Administrativos son dos azules), el segundo
   # toma el primer color de `grupos` que se distinga de los ya usados.
   out <- col[i]
@@ -113,13 +128,16 @@
   sigla <- regmatches(x, regexec("\\(([[:upper:][:digit:]]{2,})\\)\\s*$", x))[[1]]
   if (length(sigla) == 2L) return(sigla[2])
   if (grepl("^[[:upper:][:digit:]]{2,}$", x)) return(x)
-  if (!grepl("[[:upper:]]", substring(x, 2))) x <- paste0(tolower(substr(x, 1, 1)), substring(x, 2))
-  x
+  .base_rotulo_minuscula(x)
 }
 
-#' «a, b y c»
+#' «a, b y c» («pregrado e intercambio»)
 #' @keywords internal
-.base_lista <- function(x) if (length(x) <= 1L) x else paste(paste(utils::head(x, -1L), collapse = ", "), "y", utils::tail(x, 1L))
+.base_lista <- function(x) {
+  if (length(x) <= 1L) return(x)
+  fin <- utils::tail(x, 1L)
+  paste(paste(utils::head(x, -1L), collapse = ", "), if (grepl("^h?[ií](?!e)", fin, ignore.case = TRUE, perl = TRUE)) "e" else "y", fin)
+}
 
 #' La base del resumen ejecutivo, sobria: sólo los casos de cada público o de cada grupo
 #'
@@ -129,15 +147,30 @@
 #' pregunta, su rango: «Base: 200 a 279 estudiantes y 115 docentes».
 #' @param grupos Rótulos de los públicos o de los grupos, en su orden.
 #' @param N Matriz de casos (una fila por pregunta, una columna por grupo), o un vector para un solo grupo.
-#' @param publico Público que se abrió en grupos (`NULL` cuando los grupos ya son públicos).
+#' @param publico Público que se abrió en grupos: `NULL` cuando los grupos ya son públicos, `""` si su base no tiene nombre.
 #' @keywords internal
 .base_frase <- function(grupos, N, publico = NULL) {
   N <- as.matrix(N)
   ns <- vapply(seq_along(grupos), function(j) .base_n(N[, j]), "")
   ok <- !is.na(ns)
   if (!any(ok)) return(NULL)
+  # Grupos de una base sin nombre: el grupo encabeza sus casos ("Base: Mujer 384 y Hombre 236"), porque "384 mujer" no concuerda.
+  # Si el nombre trae cifras, los casos van delante ("113 de 18 a 29 años"): dos números seguidos no se distinguen.
+  if (identical(publico, "") && !any(grepl("[0-9]", grupos))) return(paste0("Base: ", .base_lista(paste(trimws(as.character(grupos)), ns)[ok])))
   rot <- vapply(grupos, .base_rotulo, "", USE.NAMES = FALSE)
   pub <- if (is.null(publico) || is.na(publico[1]) || !nzchar(trimws(publico[1]))) NULL else .base_rotulo(publico)
+  # Un público que es el nombre largo de una base ("Encuesta de medios PUCP y comunicación institucional") no encabeza
+  # sus grupos: los grupos ya se nombran solos ("2 a 140 estudiantes de posgrado y 40 a 1,393 estudiantes de pregrado";
+  # prueba DCI v5, 2026-12-22). Una palabra corta ("docentes") sí: "24 docentes de TC y 91 de TPA".
+  # Tampoco el que sus grupos ya nombran: "140 estudiantes de posgrado", no "140 estudiantes de estudiantes de posgrado".
+  if (!is.null(pub)) {
+    pal <- strsplit(tolower(trimws(pub)), "[[:space:],]+")[[1]]
+    if (length(pal) > 3L || any(vapply(sub("e?s$", "", pal[nchar(pal) > 3L]), function(w) any(startsWith(tolower(rot), w)), TRUE))) pub <- NULL
+  }
+  # El sexo no admite el "de": "447 mujeres y 453 hombres", y "447 vecinos de sexo femenino" cuando la lista lo escribe así.
+  sexo <- c(mujer = "mujeres", mujeres = "mujeres", hombre = "hombres", hombres = "hombres")
+  if (!is.null(pub) && all(tolower(rot) %in% names(sexo))) { rot <- unname(sexo[tolower(rot)]); pub <- NULL }
+  if (!is.null(pub) && all(tolower(rot) %in% c("femenino", "masculino"))) rot <- paste("sexo", tolower(rot))
   # Sin público, un grupo que empieza con cifra va con «de» para no juntar dos números («129 a 139 de 2do ciclo»).
   items <- if (is.null(pub)) ifelse(grepl("^[[:digit:]]", rot), paste(ns, "de", rot), paste(ns, rot)) else
     c(paste(ns[1], pub, "de", rot[1]), paste(ns[-1], "de", rot[-1]))
@@ -255,7 +288,7 @@
     sentido_diferencia = if (k == 2L) .dumbbell_sentido(grupos[1], grupos[2]) else "mayor menos menor",
     casos = N[o, , drop = FALSE], bases = B[o, , drop = FALSE], con_cobertura = is.finite(uni),
     base_en = base_en, leyenda = leyenda, nota_base = nota_base, universos = uni, leyenda_con_n = leyenda_con_n,
-    separadores = sep, modo = if (k == 2L) "par" else "subfilas",
+    separadores = sep, modo = if (k == 2L) "par" else "linea",
     prioridad = .contraste_prioridad(dif[o], V[o, , drop = FALSE], o, sep),   # P5: qué filas quedan si una ranura no las admite todas
     eje = .dumbbell_eje(V, limite_x, holgura = 4), titulo_eje = titulo_eje, decimales = dec   # D5: 4 o 5 marcas (graficos_dumbbell_eje.R)
   )

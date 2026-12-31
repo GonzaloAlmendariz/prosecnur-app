@@ -10,31 +10,38 @@ import {
   apiMailRecipientsDelete,
   apiMailRecipientsImport,
   apiMailRecipientsMapping,
+  apiMailRecipientsRestaurar,
   apiMailReview,
   apiMailTemplate,
   apiMailTemplatePut,
   type MailExportPayload,
   type MailExportScope,
-  type MailRecipientsMapping,
+  type MailRecipients,
+  type MailRecipientsMappingPut,
   type MailTemplate,
 } from "../../../api/materialMail";
+import { apiUsarListaDeLaRonda } from "../../../api/mailRonda";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { errorLegible, type ErrorLegible } from "../../../components/entregables/generacionModelo";
+import { ESPERA_DE_GUARDADO_MS, useReporteDeGuardado } from "../../../lib/guardadoDeModulos";
+import { avisarConDeshacer } from "../../../components/avisoConDeshacer";
 import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
 import { camposNoDeclarados } from "./camposDeclarados";
+import { useContactosStore } from "./contactos/store";
+import { useListaDelCorreo } from "./listaDelCorreo";
 import { conDestinatarios, conPlantillaGuardada } from "./modeloCampanas";
-import { huellaDeEdicion } from "./modeloCorreo";
+import { huellaDeEdicion, mensajeDeCambioDeLista } from "./modeloCorreo";
 import { enviosParaGuardar, huellaDeEnvios, rotuloDeEnvio } from "./modeloEnvios";
-import { NOTA_DEL_PROYECTO, envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
+import { envioElegido, hayCambios, hayQueGuardar, useCorreosStore, type EstadoCorreos } from "./store";
 
 const GUARDADA_INVALIDA = "E_COLLECTION_MAIL_TEMPLATE_STORED_INVALID";
 
 /** Espera sin cambios antes del guardado automático: la misma que el editor de PPT (`useGraficosAutosave`). */
-export const ESPERA_AUTOGUARDADO_MS = 2000;
 
 /** ¿El aviso es de un guardado anterior (su error o su nota)? El guardado automático solo reemplaza esos. */
 function esAvisoDeGuardado(aviso: EstadoCorreos["aviso"]): boolean {
   if (!aviso) return false;
-  return aviso.texto === NOTA_DEL_PROYECTO || (aviso.tono === "error" && /guardar|guardó/.test(aviso.texto));
+  return aviso.tono === "error" && /guardar|guardó/.test(aviso.texto);
 }
 
 /** Lo que identifica un borrador para el guardado automático: si falló, no se reintenta hasta que cambie. */
@@ -100,7 +107,7 @@ export function causaDeExportacion(cause: unknown): ErrorLegible {
 
 function mensajeDe(cause: unknown, fallback: string): string {
   if (cause instanceof MailApiError && cause.code === GUARDADA_INVALIDA) return AVISO_GUARDADA_INVALIDA;
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return mensajeDeError(cause, fallback);
 }
 
 /**
@@ -108,20 +115,6 @@ function mensajeDe(cause: unknown, fallback: string): string {
  * etiquetas reales del dialecto de la campaña), sobre el borrador y con el
  * envío que se mira. Nunca la vista previa, que resuelve los campos.
  */
-const CLAVE_NOTA_DEL_PROYECTO = "pulso.correos.nota-del-proyecto";
-
-/** La nota del .pulso se dice una vez por sesión del navegador, no en cada guardado. */
-function primeraVezQueSeGuarda(): boolean {
-  try {
-    if (typeof sessionStorage === "undefined") return true;
-    if (sessionStorage.getItem(CLAVE_NOTA_DEL_PROYECTO)) return false;
-    sessionStorage.setItem(CLAVE_NOTA_DEL_PROYECTO, "1");
-    return true;
-  } catch {
-    return true;
-  }
-}
-
 export function pedidoDelHtmlDeLaPlataforma(
   st: Pick<EstadoCorreos, "borrador" | "campana" | "envios" | "envio">,
 ): Parameters<typeof apiMailPreview>[0] | null {
@@ -324,8 +317,6 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
       const avisoActual = s.getState().aviso;
       s.getState().setAviso(fechas
         ? { tono: "info", texto: fechas }
-        : !payload.noop && primeraVezQueSeGuarda()
-          ? { tono: "info", texto: NOTA_DEL_PROYECTO }
           : automatico && avisoActual && !esAvisoDeGuardado(avisoActual) ? avisoActual
           : null);
       return true;
@@ -348,7 +339,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }
 
-  // Guardado automático, como el editor de PPT: tras dos segundos sin cambios. Lo definitivo (el archivo .pulso)
+  // Guardado automático, como el editor de PPT: tras la espera común. Lo definitivo (el archivo .pulso)
   // es Ctrl+S o Cmd+S, que guarda el proyecto y antes vacía este guardado pendiente.
   useEffect(() => {
     if (!campana || carga !== "lista" || !conCambios || ocupado || !conRevision) return;
@@ -358,14 +349,15 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
       void guardar({ automatico: true }).then((ok) => {
         if (vivo.current) setFalloAutomatico(ok ? null : intento);
       });
-    }, ESPERA_AUTOGUARDADO_MS);
+    }, ESPERA_DE_GUARDADO_MS);
     return () => window.clearTimeout(timer);
   }, [campana, carga, clave, conCambios, conRevision, falloAutomatico, guardar, ocupado, s]);
 
-  // Guardar el proyecto (Ctrl+S o Cmd+S, o desde su nombre) no espera los dos segundos: guarda el correo antes.
+  // Guardar el proyecto (Ctrl+S o Cmd+S, o desde su nombre) no espera: guarda el correo antes.
   useEffect(() => registerPendingFlush(async () => {
-    if (hayCambios(s.getState())) await guardar();
-  }), [guardar, s]);
+    if (hayCambios(s.getState()) && !(await guardar())) throw new Error("No se pudo guardar el correo.");
+  }, "Correos"), [guardar, s]);
+  useReporteDeGuardado("Correos", !conCambios ? null : falloAutomatico !== null ? "error" : "guardando", () => guardar());
 
   /**
    * Exporta el envío que se mira (lo GUARDADO: si hay cambios, se guardan antes) y devuelve el paquete. Si no
@@ -383,7 +375,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     if (revision === null) throw new Error(AVISO_SIN_REVISION);
     st.setOcupado(scope === "plantilla" ? "exportando-plantilla" : "exportando");
     // La nota del .pulso que dejó el guardado previo se queda (F6); el resto se limpia.
-    if (st.aviso?.texto !== NOTA_DEL_PROYECTO) st.setAviso(null);
+    st.setAviso(null);
     st.setExportacion(null);
     try {
       // Tras guardar, el envío elegido ya tiene su id del servidor.
@@ -418,26 +410,56 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     }
   }, [s]);
 
-  const importar = useCallback(async (file: File) => {
+  const recibirLista = useCallback((id: string | null, destinatarios: MailRecipients) => {
+    if (!id || !vigente(id)) return;
+    s.getState().setDestinatarios(destinatarios);
+    s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
+  }, [s, vigente]);
+  // Cambiar u olvidar la lista se lleva los enlaces personales y quién respondió: se avisa con "Deshacer".
+  const avisarCambioDeLista = useCallback((mensaje: string, id: string | null) => {
+    avisarConDeshacer(mensaje, async () => {
+      recibirLista(id, await apiMailRecipientsRestaurar(id));
+      useContactosStore.getState().refrescar();
+    });
+  }, [recibirLista]);
+  const traerLista = useCallback(async (leer: (id: string | null) => Promise<MailRecipients>, falla: (cause: unknown) => string): Promise<MailRecipients | null> => {
     // El mapeo adivinado lee los campos de la plantilla GUARDADA.
-    if (hayQueGuardar(s.getState()) && !(await guardar())) return;
+    if (hayQueGuardar(s.getState()) && !(await guardar())) return null;
     s.getState().setOcupado("importando");
     s.getState().setAviso(null);
     try {
       const id = s.getState().campana;
-      const destinatarios = await apiMailRecipientsImport(file, null, id);
-      if (id && vigente(id)) {
-        s.getState().setDestinatarios(destinatarios);
-        s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
-      }
+      const destinatarios = await leer(id);
+      recibirLista(id, destinatarios);
+      const cambio = mensajeDeCambioDeLista(destinatarios.archivo?.cambios ?? null);
+      if (cambio) avisarCambioDeLista(cambio, id);
+      return destinatarios;
     } catch (cause) {
-      if (vivo.current) s.getState().setAviso({ tono: "error", texto: avisoDeImportacion(cause) });
+      if (vivo.current) s.getState().setAviso({ tono: "error", texto: falla(cause) });
+      return null;
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [guardar, s, vigente]);
+  }, [avisarCambioDeLista, guardar, recibirLista, s]);
+  const importar = useCallback(async (file: File, hoja?: string | null) => {
+    const leida = await traerLista((id) => apiMailRecipientsImport(file, null, id, hoja), avisoDeImportacion);
+    if (leida) useListaDelCorreo.getState().setArchivo({ file, importedAt: leida.imported_at });
+  }, [traerLista]);
+  const usarRonda = useCallback(async () => {
+    await traerLista((id) => apiUsarListaDeLaRonda(id ?? ""), (cause) => mensajeDe(cause, "No se pudo armar la lista de la ronda."));
+  }, [traerLista]);
 
-  const mapear = useCallback(async (mapping: MailRecipientsMapping) => {
+  const releer = useCallback(async () => {
+    const id = s.getState().campana;
+    if (!id) return;
+    try {
+      recibirLista(id, await apiMailRecipients(id));
+    } catch (cause) {
+      if (vigente(id)) s.getState().setAviso({ tono: "error", texto: mensajeDe(cause, "No se pudo leer la lista de destinatarios.") });
+    }
+  }, [recibirLista, s, vigente]);
+
+  const mapear = useCallback(async (mapping: MailRecipientsMappingPut) => {
     // Un campo nuevo sólo se puede mapear cuando la plantilla que lo declara está guardada.
     if (hayQueGuardar(s.getState()) && !(await guardar())) return;
     s.getState().setOcupado("mapeando");
@@ -456,17 +478,14 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
     s.getState().setOcupado("olvidando");
     try {
       const id = s.getState().campana;
-      const destinatarios = await apiMailRecipientsDelete(id);
-      if (id && vigente(id)) {
-        s.getState().setDestinatarios(destinatarios);
-        s.getState().setCampanas((lista) => conDestinatarios(lista, id, destinatarios.loaded));
-      }
+      recibirLista(id, await apiMailRecipientsDelete(id));
+      avisarCambioDeLista("Lista olvidada", id);
     } catch (cause) {
       if (vivo.current) s.getState().setAviso({ tono: "error", texto: mensajeDe(cause, "No se pudo olvidar la lista.") });
     } finally {
       if (vivo.current) s.getState().setOcupado(null);
     }
-  }, [s, vigente]);
+  }, [avisarCambioDeLista, recibirLista, s]);
 
   /**
    * Sube el PNG de una imagen de la cabecera con su mismo id.
@@ -503,7 +522,7 @@ export function useCorreos(opciones: { onEscrito?: () => void } = {}) {
   }, [guardar]);
 
   return {
-    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, importar, mapear, olvidar, subirImagen,
+    cargar, guardar: guardarAMano, exportar, htmlParaLaPlataforma, revisar, importar, usarRonda, mapear, olvidar, releer, subirImagen,
     /** El guardado automático de este borrador falló: la barra ofrece "Guardar" para ver la causa. */
     autoguardadoFallido: falloAutomatico !== null && falloAutomatico === clave,
   };

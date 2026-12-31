@@ -91,7 +91,7 @@ function TarjetaDeDistrito({ fila }: { fila: DistritoDePartes }) {
         <div><dt>Completas sin parte</dt><dd>{fmt(fila.completasSinParte)}</dd></div>
         <div><dt>Incompletas sin parte</dt><dd>{fmt(fila.incompletasSinParte)}</dd></div>
         <div>
-          <dt>Válidas sin parte</dt>
+          <dt>Efectivas sin parte</dt>
           <dd title={fila.ultimoSinParte ? `Último ingreso sin parte el ${fila.ultimoSinParte}` : undefined} className={fila.ultimoSinParte ? "tiene-ayuda" : undefined}>
             {fmt(fila.validasSinParte)}
           </dd>

@@ -488,17 +488,16 @@ graficar_radar <- function(
       dplyr::transmute(
         eje   = as.character(.data$.eje),
         grupo = as.character(.data$.grupo),
-        valor = as.numeric(.data$.valor)
+        valor = ifelse(.data$.sin_dato, NA_real_, as.numeric(.data$.valor))
       ) |>
-      tidyr::complete(eje = ejes, grupo = grupos, fill = list(valor = 0)) |>
+      tidyr::complete(eje = ejes, grupo = grupos) |>
       tidyr::pivot_wider(names_from = "grupo", values_from = "valor")
 
     # Redondeo de la casa: el 0,5 sube (`helpers_calc_comunes.R`). `sprintf`
     # redondeaba al par por su cuenta, así que no bastaba con tocar `round()`.
     fmt_pct <- function(x) {
       x <- suppressWarnings(as.numeric(x))
-      x[!is.finite(x) | is.na(x)] <- 0
-      .pulso_fmt_pct_half_up(x, digits)
+      ifelse(is.finite(x), .pulso_fmt_pct_half_up(ifelse(is.finite(x), x, 0), digits), "\u2014")
     }
 
     out <- as.data.frame(wide)
@@ -718,7 +717,9 @@ graficar_radar <- function(
 
   if (!nrow(df0)) stop("`data` no tiene filas válidas para radar.", call. = FALSE)
 
-  df0$.valor[!is.finite(df0$.valor) | is.na(df0$.valor)] <- 0
+  # Lo que un público no respondió no vale 0: queda marcado y ni el trazo, ni el eje, ni la tabla lo cuentan.
+  df0$.sin_dato <- !is.finite(df0$.valor)
+  df0$.valor[df0$.sin_dato] <- 0
 
   # Una proporcion no pasa de 1. Si se declara `proporcion_1` y los datos
   # llegan por encima, no son proporciones: son porcentajes, y el `pmin(1, .)`
@@ -800,21 +801,22 @@ graficar_radar <- function(
       .eje   = factor(.data$.eje,   levels = ejes),
       .grupo = factor(.data$.grupo, levels = grupos)
     ) |>
-    tidyr::complete(.eje, .grupo, fill = list(.valor = 0)) |>
+    tidyr::complete(.eje, .grupo, fill = list(.valor = 0, .sin_dato = TRUE)) |>
     dplyr::arrange(.grupo, .eje)
 
   # Límites radiales (escala real 0-1). Se definen antes de la geometría para
   # poder mapear el polígono al rango visual completo cuando hay piso > 0.
-  if (is.null(limites)) {
+  if (!length(limites)) {   # el preset guardado en la app llega como lista vacía, no como NULL
     # ADR 0092 (F2.7d): con valores altos el eje arranca en la decena bajo el
     # mínimo menos 3 puntos, como el radar del recetario: lo = 80 tanto con
     # datos de 84 a 98 como con los de la lámina 90 (91 a 98; con el múltiplo
     # de 5 salía 85 y faltaba el anillo de 85, verificador de N6). Desde 0 las
     # series quedaban amontonadas contra el borde.
-    v_min <- suppressWarnings(min(df0$.valor, na.rm = TRUE))
+    con_dato <- if (all(df0$.sin_dato)) df0$.valor else df0$.valor[!df0$.sin_dato]
+    v_min <- suppressWarnings(min(con_dato, na.rm = TRUE))
     piso <- if (is.finite(v_min) && v_min >= 0.5) max(0, floor(round((v_min - 0.03) * 10, 6)) / 10) else 0
     r_lim <- c(piso, 1)
-    r_lim <- .radar_limites_a_los_datos(df0$.valor, r_lim)   # graficos_radar_rango.R
+    r_lim <- .radar_limites_a_los_datos(con_dato, r_lim)   # graficos_radar_rango.R
   } else {
     r_lim <- suppressWarnings(as.numeric(limites))
     if (length(r_lim) != 2 || any(!is.finite(r_lim))) r_lim <- c(0, 1)
@@ -864,8 +866,9 @@ graficar_radar <- function(
   df_poly <- df_xy |>
     dplyr::arrange(.data$.grupo, .data$.idx) |>
     dplyr::group_by(.data$.grupo) |>
-    dplyr::group_modify(function(g, ...) dplyr::bind_rows(g, g[1, , drop = FALSE])) |>
+    dplyr::group_modify(function(g, ...) dplyr::bind_rows(lapply(seq_along(tr <- .radar_tramos(!g$.sin_dato)), function(i) dplyr::mutate(g[tr[[i]], , drop = FALSE], .tramo = i)))) |>
     dplyr::ungroup()
+  df_xy <- dplyr::filter(df_xy, !.data$.sin_dato)
 
   # ---------------------------------------------------------------------------
   # 3) Límites radiales
@@ -968,7 +971,7 @@ graficar_radar <- function(
   # ADR 0093 (N6): lo que afirma el radar, para la lámina 90 del recetario. El «Top 2 Box» de fábrica no nombra la
   # columna de los ejes de la tabla; ahí va «Indicador». Sin radar (`p_tabla` lo esconde con `radar_scale = 0`) no hay
   # espec: la lámina 90 dibujaría un radar que el analista quitó.
-  espec_radar <- tryCatch(.espec_radar(df_plot, r_lim, pal, digits = tabla_digits,
+  espec_radar <- tryCatch(.espec_radar(dplyr::mutate(df_plot, .valor = ifelse(.data$.sin_dato, NA_real_, .data$.valor)), r_lim, pal, digits = tabla_digits,
                                        encabezado = if (identical(titulo_tabla, "Top 2 Box")) NULL else titulo_tabla,
                                        con_tabla = mostrar_tabla_derecha, nota = nota_pie), error = function(e) NULL)
   # El indicador que el radar escribe sobre sí mismo (su subtítulo) viaja con la espec: la lámina nativa lo pone bajo el título.
@@ -976,6 +979,7 @@ graficar_radar <- function(
   # G11 (2026-10-13): sin radar (`p_tabla`) la misma cuenta sale como la tabla del diseño (láminas 197/225), en piezas
   # editables, en vez de la ruta anterior.
   if (isTRUE(ocultar_radar) && !is.null(espec_radar)) { espec_radar$tipo <- "tabla"; espec_radar$version <- "tabla/1" }
+  if (exportar == "rplot" && !is.null(solo <- .lienzo_solo_espec(espec_radar))) return(solo)   # la maqueta: sin dibujo
 
   # ---------------------------------------------------------------------------
   # 5) Plot (base)
@@ -1054,7 +1058,7 @@ graficar_radar <- function(
   }
   if (isTRUE(rellenar_poligono)) {
     p <- p + ggplot2::geom_polygon(
-      data = df_poly,
+      data = dplyr::filter(df_poly, !(.data$.grupo %in% df_plot$.grupo[df_plot$.sin_dato])),
       ggplot2::aes(x = .data$x, y = .data$y, group = .data$.grupo, fill = .data$.grupo),
       color = NA, alpha = alpha_relleno
     )
@@ -1062,7 +1066,7 @@ graficar_radar <- function(
 
   p <- p + ggplot2::geom_path(
     data = df_poly,
-    ggplot2::aes(x = .data$x, y = .data$y, group = .data$.grupo, color = .data$.grupo),
+    ggplot2::aes(x = .data$x, y = .data$y, group = interaction(.data$.grupo, .data$.tramo), color = .data$.grupo),
     linewidth = size_linea
   )
 
@@ -2092,7 +2096,7 @@ graficar_radar <- function(
 
       p_ppt <- p_ppt + ggplot2::geom_path(
         data = df_poly_ppt,
-        ggplot2::aes(x = .data$x, y = .data$y, group = .data$.grupo, color = .data$.grupo),
+        ggplot2::aes(x = .data$x, y = .data$y, group = interaction(.data$.grupo, .data$.tramo), color = .data$.grupo),
         linewidth = size_linea
       )
 

@@ -2,6 +2,7 @@
 // (catalogs/CatalogWorkspace.tsx), que repetía la cabecera, pedía «Aplicar» en cada fila y apretaba los campos:
 // aquí una tabla a todo el ancho, el código de la lista en la cabecera y «Agregar opción» al pie.
 
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -47,8 +48,8 @@ export function EditorLista({ lista, usos, onRename, onAgregar, onSiguiente, onC
   const recientes = useRecienAgregados(lista.items.map((i) => String(i.rowIndex)), lista.listName);
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const visibles = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return q ? lista.items.filter((i) => i.label.toLowerCase().includes(q) || i.name.toLowerCase().includes(q)) : lista.items;
+    const q = paraBuscar(busca);
+    return q ? lista.items.filter((i) => paraBuscar(i.label).includes(q) || paraBuscar(i.name).includes(q)) : lista.items;
   }, [lista.items, busca]);
 
   const renombrar = () => {

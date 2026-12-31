@@ -12,7 +12,7 @@
 
 import type { AsignacionTerritorial, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 
-export const TONOS_DE_EQUIPO = 8;
+export const TONOS_DE_EQUIPO = 16;
 
 export type PersonaDelEquipo = {
   codigo: string;
@@ -68,7 +68,19 @@ export type TableroDeEntrega = {
   enCampo: Partial<Record<EstadoEnCampo, number>>;
 };
 
-/** Tono estable por código: el mismo encuestador, el mismo color en toda la vista. */
+const porNumero = new Intl.Collator("es-PE", { numeric: true, sensitivity: "base" });
+
+/**
+ * El tono de cada persona del equipo, por el orden de su código: hasta 16 personas, ninguna comparte tono. Repartido por
+ * una huella del código, con 12 personas varias salían del mismo color y sus UMP parecían de una sola.
+ */
+export function tonosDelEquipo(equipo: readonly { codigo: string }[]): (codigo: string) => number {
+  const codigos = [...new Set(equipo.map((e) => e.codigo))].sort((a, b) => porNumero.compare(a, b));
+  const orden = new Map(codigos.map((c, i) => [c, i % TONOS_DE_EQUIPO]));
+  return (codigo) => orden.get(codigo) ?? tonoDeCodigo(codigo);
+}
+
+/** El tono de un código que ya no está en el equipo. */
 export function tonoDeCodigo(codigo: string): number {
   let h = 5381;
   for (let i = 0; i < codigo.length; i += 1) h = ((h << 5) + h + codigo.charCodeAt(i)) >>> 0;
@@ -82,14 +94,13 @@ export function inicialesDe(nombre: string, codigo: string): string {
   return codigo.slice(-2).toLocaleUpperCase("es-PE");
 }
 
-const porNumero = new Intl.Collator("es-PE", { numeric: true, sensitivity: "base" });
-
 export function armarTablero(
   unidades: UnidadesTerritoriales | null,
   asignacion: AsignacionTerritorial | null,
   estadoDeCampo: ReadonlyMap<string, string> = new Map(),
 ): TableroDeEntrega {
   const titulares = (unidades?.units ?? []).filter((u) => u.role === "titular");
+  const tonoDe = tonosDelEquipo(asignacion?.equipo ?? []);
   const nombres = new Map((asignacion?.equipo ?? []).map((e) => [e.codigo, e.nombre]));
   const codigoDe = new Map(
     (asignacion?.asignacion ?? []).filter((a) => a.codigo && a.role === "titular").map((a) => [a.id_manzana, a.codigo]),
@@ -106,7 +117,7 @@ export function armarTablero(
     const ump: UmpDelTablero = {
       unitId: u.unit_id,
       label: u.label,
-      tono: codigo ? tonoDeCodigo(codigo) : null,
+      tono: codigo ? tonoDe(codigo) : null,
       encuestador: codigo ? (nombres.get(codigo) || codigo) : null,
       codigo,
       enCampo: estado,
@@ -130,7 +141,7 @@ export function armarTablero(
       codigo: e.codigo,
       nombre: e.nombre || e.codigo,
       iniciales: inicialesDe(e.nombre, e.codigo),
-      tono: tonoDeCodigo(e.codigo),
+      tono: tonoDe(e.codigo),
       asignadas: cuenta.get(e.codigo) ?? 0,
     }))
     .sort((a, b) => b.asignadas - a.asignadas || porNumero.compare(a.nombre, b.nombre));

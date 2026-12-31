@@ -16,11 +16,11 @@ const distancia = (a: { x: number; y: number }, b: { x: number; y: number }) => 
 
 describe("radar: los rótulos de anillo no se pisan con pocos ejes", () => {
   it("con 3 ejes, los rótulos de 50 % y 100 % quedan a la mitad del radio uno del otro (antes, a un cuarto)", () => {
-    // En el medio del lado del triángulo (lo de antes) la separación era 38 * 0.5 * cos(60°) = 9.5.
-    expect(distancia(lugarDelRotuloDeAnillo(3, 0.5), lugarDelRotuloDeAnillo(3, 1))).toBeCloseTo(19, 5);
+    // En el medio del lado del triángulo (lo de antes) la separación era 44 * 0.5 * cos(60°) = 11.
+    expect(distancia(lugarDelRotuloDeAnillo(3, 0.5), lugarDelRotuloDeAnillo(3, 1))).toBeCloseTo(22, 5);
   });
   it("la separación es la misma con cualquier número de ejes", () => {
-    for (const n of [3, 4, 5, 8]) expect(distancia(lugarDelRotuloDeAnillo(n, 0.5), lugarDelRotuloDeAnillo(n, 1))).toBeCloseTo(19, 5);
+    for (const n of [3, 4, 5, 8]) expect(distancia(lugarDelRotuloDeAnillo(n, 0.5), lugarDelRotuloDeAnillo(n, 1))).toBeCloseTo(22, 5);
   });
   it("va arriba a la izquierda, entre el último eje y el primero", () => {
     const p = lugarDelRotuloDeAnillo(5, 1);

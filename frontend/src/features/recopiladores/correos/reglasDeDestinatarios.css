@@ -1,7 +1,7 @@
 /* Reglas de destinatarios: una sección por regla, con su estado a la derecha (prototipo v42). */
 
 .rec-reg.pulso-panel { display: flex; flex-direction: column; gap: 0; }
-.rec-reg > .pulso-panel-header { margin-bottom: var(--pulso-space-2); }
+.rec-reg > .pulso-panel-header { margin-bottom: var(--pulso-space-3); }
 .rec-reg-regla {
   display: flex;
   flex-direction: column;
@@ -37,8 +37,6 @@
 .rec-reg-regla > .rec-reg-nota { grid-column: 1; grid-row: 2; }
 .rec-reg-regla > :not(.rec-reg-cabeza, .rec-reg-nota) { grid-column: 1 / -1; }
 .rec-reg-regla > .rec-reg-cuerpo { margin-top: var(--pulso-space-2); max-width: 720px; }
-.rec-reg-exclusiones { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); list-style: none; margin: var(--pulso-space-1) 0 0; padding: 0; }
 .rec-reg-nota, .rec-reg-aviso { font-size: var(--pulso-type-body-size); }
 /* En "Fuera del envío" las exclusiones ocupan el lugar de la descripción; la nota del grupo de control va debajo. */
-.rec-reg-regla > .rec-reg-exclusiones { grid-column: 1; grid-row: 2; }
-.rec-reg-exclusiones ~ .rec-reg-nota { grid-column: 1 / -1; grid-row: 3; }
+.rec-reg-regla > .rec-reg-exclusiones ~ .rec-reg-nota { grid-column: 1 / -1; grid-row: 3; }

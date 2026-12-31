@@ -112,7 +112,7 @@ export function faltaEnRadarPublicos(temas: readonly TemaPublicos[], variables: 
 }
 
 /** Regla del radar: de 5 a 8 criterios (el motor dibuja líneas y puntos con menos y avisa; con más sigue siendo radar y avisa). */
-export const REGLA_CRITERIOS_RADAR = "El radar pide de 5 a 8 criterios; con menos se dibuja como líneas y puntos; el eje se acerca a los datos y puede cambiarse.";
+export const REGLA_CRITERIOS_RADAR = "El radar pide de 5 a 8 criterios y con menos se dibuja como líneas y puntos. En ese caso el eje se acerca a los datos y puede cambiarse.";
 
 /** Aviso (no bloquea) cuando los criterios declarados quedan fuera de 5 a 8; `null` si están en rango o no hay ninguno. */
 export function avisoCriteriosRadar(n: number): string | null {
@@ -122,21 +122,21 @@ export function avisoCriteriosRadar(n: number): string | null {
   return null;
 }
 
-/** El contraste entre públicos compara de dos a cuatro (`.DUMBBELL_GRUPOS_MAX`, graficos_dumbbell_tres_grupos.R). */
-export const MAX_PUBLICOS_BRECHA = 4;
+/** El contraste entre públicos compara de dos a seis (`.DUMBBELL_GRUPOS_MAX`, graficos_dumbbell_tres_grupos.R). */
+export const MAX_PUBLICOS_BRECHA = 6;
 
-/** ¿Son de dos a cuatro bases distintas y sin casillas vacías? */
+/** ¿Son de dos a seis bases distintas y sin casillas vacías? */
 export function basesValidas(bases: readonly string[]): boolean {
   return bases.length >= 2 && bases.length <= MAX_PUBLICOS_BRECHA && bases.every(Boolean) && new Set(bases).size === bases.length;
 }
 
-/** Brecha entre bases: de dos a cuatro distintas, y cada tema con su pregunta en cada una y en ese orden. */
+/** Brecha entre bases: de dos a seis distintas, y cada tema con su pregunta en cada una y en ese orden. */
 export function faltaEnBrechaBases(
   temas: readonly TemaPublicos[], bases: readonly string[], variables: readonly VarWithSource[], temasDelPar = false,
 ): string[] {
   const out: string[] = [];
   const validas = basesValidas(bases);
-  if (!validas) out.push(temasDelPar ? "Faltan de dos a cuatro públicos que se comparan." : "Faltan de dos a cuatro bases que se comparan.");
+  if (!validas) out.push(temasDelPar ? "Faltan de dos a seis públicos que se comparan." : "Faltan de dos a seis bases que se comparan.");
   // En el contraste entre públicos, sin temas el motor empareja las preguntas comunes de las bases (graficos_dumbbell_auto.R).
   if (!temas.length && !(temasDelPar && validas)) out.push("Falta al menos un tema.");
   if (validas) {
@@ -150,6 +150,22 @@ export function faltaEnBrechaBases(
     });
   }
   return [...out, ...faltaComun(temas, variables, false)];
+}
+
+/**
+ * Las mediciones que la serie dibuja, en su orden: las bases que sus temas usan. El motor exige que `orden_periodos` las
+ * nombre todas y ninguna más (graficos_serie_temporal_plan.R). Sin temas todavía, todas las del estudio.
+ */
+export function medicionesDeSerie(args: Readonly<Record<string, unknown>>, temas: readonly TemaPublicos[], disponibles: readonly string[]): string[] {
+  const usadas = [...new Set(temas.flatMap((t) => t.vars.map((r) => parseVarRef(r).source ?? "")).filter(Boolean))];
+  if (!usadas.length) return [...disponibles];
+  const declarado = (Array.isArray(args.orden_periodos) ? args.orden_periodos.map(texto) : usadas).filter((p) => usadas.includes(p));
+  const nuevas = usadas.filter((p) => !declarado.includes(p));
+  if (!nuevas.length) return declarado;
+  // Una medición nueva entra en su lugar de Carga, salvo que la lámina ya tuviera un orden propio.
+  const enCarga = disponibles.filter((p) => usadas.includes(p));
+  const conserva = enCarga.length === usadas.length && enCarga.filter((p) => declarado.includes(p)).join("|") === declarado.join("|");
+  return conserva ? enCarga : [...declarado, ...nuevas];
 }
 
 /** Serie temporal: dos mediciones o más, y cada tema con su pregunta en todas. */
@@ -200,7 +216,7 @@ export function conBases(temas: readonly TemaPublicos[], bases: readonly string[
   }));
 }
 
-/** Las bases de una brecha guardada: las del primer tema que tenga preguntas de dos o más, en su orden (hasta cuatro). */
+/** Las bases de una brecha guardada: las del primer tema que tenga preguntas de dos o más, en su orden (hasta seis). */
 export function basesDeBrecha(temas: readonly TemaPublicos[]): string[] {
   for (const t of temas) {
     const fuentes = [...new Set(t.vars.map((r) => parseVarRef(r).source ?? "").filter(Boolean))];
@@ -215,7 +231,7 @@ export function basesDeBrecha(temas: readonly TemaPublicos[]): string[] {
 
 /**
  * Las bases que el contraste entre públicos declara en `bases` (graficos_dumbbell_auto.R), tal como están: al menos dos
- * casillas, vacías las que faltan, y hasta cuatro. `null` si el arg no está.
+ * casillas, vacías las que faltan, y hasta seis. `null` si el arg no está.
  */
 export function basesDeclaradas(args: Readonly<Record<string, unknown>>): string[] | null {
   if (!Array.isArray(args.bases)) return null;
@@ -225,7 +241,7 @@ export function basesDeclaradas(args: Readonly<Record<string, unknown>>): string
 }
 
 /**
- * Las bases del contraste, en orden: las de `bases` si son de dos a cuatro distintas; si no, las de sus temas; si no,
+ * Las bases del contraste, en orden: las de `bases` si son de dos a seis distintas; si no, las de sus temas; si no,
  * las del estudio cuando tiene exactamente dos (lo que hace el motor sin `bases`). Con tres o más y nada elegido,
  * ninguna: el analista elige un par o más, el motor no decide.
  */
@@ -237,14 +253,14 @@ export function basesDelPar(args: Readonly<Record<string, unknown>>, basesEstudi
   return basesEstudio.length === 2 ? [...basesEstudio] : [];
 }
 
-/** Cuántas casillas de público ofrece la tarjeta: las bases del estudio (o las ya elegidas), de dos a cuatro. */
+/** Cuántas casillas de público ofrece la tarjeta: las bases del estudio (o las ya elegidas), de dos a seis. */
 export function casillasDePublicos(basesEstudio: number, elegidas: number): number {
   return Math.min(MAX_PUBLICOS_BRECHA, Math.max(2, basesEstudio, elegidas));
 }
 
 /**
  * Las bases al elegir la de la casilla `k` (de `casillas`). Elegir una que ya está en otra casilla las intercambia: la
- * brecha cambia de signo y las preguntas se conservan. Vacío deja la casilla libre (la tercera y la cuarta son opcionales).
+ * brecha cambia de signo y las preguntas se conservan. Vacío deja la casilla libre (desde la tercera son opcionales).
  */
 export function elegirEnPar(bases: readonly string[], k: number, base: string, casillas = 2): string[] {
   const n = Math.max(casillas, bases.length, k + 1);

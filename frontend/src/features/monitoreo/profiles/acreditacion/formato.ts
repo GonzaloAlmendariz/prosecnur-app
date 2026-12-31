@@ -2,6 +2,8 @@
 // congelado (AcreditacionMonitoreoPage.tsx) en la ola 2 del plan de performance.
 // Copia por perfil deliberada: telefónico es un fork vivo de acreditación
 // y cada gemelo conserva la suya para que el diff siga siendo legible.
+import * as formatoFecha from "../../../../lib/formatoFecha";
+
 
 export function fmt(value: unknown, fallback = "0") {
   if (value == null || value === "") return fallback;
@@ -19,9 +21,7 @@ export function countText(count: number, singular: string, plural = `${singular}
 }
 
 export function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" });
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 export function normalizeSourceMatch(value: unknown) {

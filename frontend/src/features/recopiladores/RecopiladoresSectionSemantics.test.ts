@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 describe("Material de campo: semántica de secciones", () => {
   it("usa el rail de secciones compartido: navegación con aria-current, sin numeral", () => {
     const source = fs.readFileSync(path.join(__dirname, "RecopiladoresShell.tsx"), "utf8");
-    const inicio = source.indexOf("<SectionPillbar");
+    const inicio = source.indexOf("<SeccionesDeCampana");
     expect(inicio).toBeGreaterThan(-1);
     const sectionSelector = source.slice(inicio, source.indexOf("/>\n  );", inicio));
 

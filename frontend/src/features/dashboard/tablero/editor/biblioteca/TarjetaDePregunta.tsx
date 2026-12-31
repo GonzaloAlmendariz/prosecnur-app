@@ -49,6 +49,10 @@ export type TarjetaDePreguntaProps = {
   declarada?: boolean;
   /** Es una recodificada de Codificación. */
   recodificada?: boolean;
+  /** La pregunta original de una recodificada: no tiene tarjeta propia y se añade desde esta. */
+  original?: VariableDeFuente | null;
+  /** La original ya está en la página abierta. */
+  originalEnLaPagina?: boolean;
   leida: DistribucionLeida | undefined;
   /** Color de una opción de una pregunta: el mismo para todas las tarjetas, así la tarjeta no se repinta por él. */
   colorDe?: (variable: string, codigo: string | null) => string | null;
@@ -70,6 +74,8 @@ function TarjetaDePreguntaSinMemo({
   nivel = null,
   declarada = false,
   recodificada = false,
+  original = null,
+  originalEnLaPagina = false,
   leida,
   colorDe: colorDeLaPregunta,
   alAnadir,
@@ -102,6 +108,7 @@ function TarjetaDePreguntaSinMemo({
     recodificada ? "Recodificada" : null,
     filtro ? "Filtro del tablero" : null,
     enLaPagina ? "Ya está en la página" : enOtraPagina ? `Ya está en ${enOtraPagina}` : null,
+    originalEnLaPagina ? "La original ya está en la página" : null,
     d ? textoDeDistribucion(d) : null,
   ]
     .filter(Boolean)
@@ -165,7 +172,7 @@ function TarjetaDePreguntaSinMemo({
             </span>
           ) : null}
         </span>
-        {filtro || enLaPagina || enOtraPagina ? (
+        {filtro || enLaPagina || enOtraPagina || originalEnLaPagina ? (
           <span className="tablero-bib-pregunta-estado">
             {filtro ? (
               <span className="tablero-bib-filtro">
@@ -182,6 +189,12 @@ function TarjetaDePreguntaSinMemo({
               <span className="tablero-bib-enpagina" title={`En ${enOtraPagina}`}>
                 <Check size={11} aria-hidden="true" />
                 En el tablero
+              </span>
+            ) : null}
+            {originalEnLaPagina ? (
+              <span className="tablero-bib-enpagina">
+                <Check size={11} aria-hidden="true" />
+                Original en la página
               </span>
             ) : null}
           </span>
@@ -202,6 +215,21 @@ function TarjetaDePreguntaSinMemo({
             <Plus size={14} aria-hidden="true" />
             Agregar a la página
           </PulsoButton>
+          {original ? (
+            <PulsoButton
+              variant="ghost"
+              size="sm"
+              className={TARJETA_SECUNDARIA}
+              aria-label={`Agregar la pregunta original: ${visible}`}
+              title="Con las respuestas antes de recodificar"
+              onClick={() => {
+                alAnadir(original);
+                useBibliotecaStore.getState().elegir(null);
+              }}
+            >
+              Agregar la original
+            </PulsoButton>
+          ) : null}
         </span>
       ) : null}
       </span>

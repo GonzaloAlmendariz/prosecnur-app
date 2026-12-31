@@ -33,7 +33,7 @@ describe("construirSalidas (A5)", () => {
   it("el libro publicado con el mismo corte está al día, con su hora de Lima", () => {
     const libro = construirSalidas(entrada).salidas[0];
     expect(libro).toMatchObject({ clave: "libro", estado: "Al día con el corte", tono: "ok" });
-    expect(libro.detalle).toBe("13 hojas en el Sheets del equipo. Publicado el 01/10 a las 15:04.");
+    expect(libro.detalle).toBe("13 hojas en el Sheets del equipo. Publicado el 1 oct, 15:04.");
     expect(libro.acciones.map((a) => a.rotulo)).toEqual(["Revisar cambios", "Construir en Material"]);
   });
 
@@ -42,7 +42,7 @@ describe("construirSalidas (A5)", () => {
     const sin = construirSalidas({ ...entrada, config: {} as MonitoreoAulasConfig }).salidas[0];
     expect(sin.estado).toBe("Sin destino");
     expect(sin.acciones.find((a) => a.accion === "publicar")?.deshabilitada).toBeUndefined();
-    expect(sin.detalle).toContain("Material › Entrega");
+    expect(sin.detalle).toContain("Material › Traspaso a Monitoreo");
   });
 
   it("qué toca Publicar separa las hojas de la app de las del equipo y nombra la regla de cada una", () => {
@@ -104,6 +104,13 @@ describe("construirSalidas (A5)", () => {
     expect(v.cabecera).toEqual(["Nivel", "Aulas aplicadas", "Muestra", "Efectivas", "Avance muestra"]);
   });
 
+  it("el PDF sin cuota del diseño lo dice antes de pulsar y lleva a Metas", () => {
+    const pdf = (c: unknown) => construirSalidas({ ...entrada, config: c as MonitoreoAulasConfig }).salidas.find((s) => s.clave === "pdf")!;
+    expect(pdf({}).estado).toBe("Falta la cuota");
+    expect(pdf({}).acciones.map((a) => a.accion)).toEqual(["metas"]);
+    expect(pdf({ design_targets: { facultades: [{ facultad: "Derecho" }] } }).acciones.map((a) => a.accion)).toEqual(["pdf"]);
+  });
+
   it("readiness: false mientras se pide la vista previa, la marca después", () => {
     expect(readinessDeSalidas(construirSalidas({ ...entrada, tablas: null }))).toBe("false");
     expect(readinessDeSalidas(construirSalidas(entrada))).toBe("monitoreo-aulas-avance-salidas");
@@ -111,7 +118,7 @@ describe("construirSalidas (A5)", () => {
   });
 
   it("momentoCorto escribe la hora de Lima y calla una fecha ilegible", () => {
-    expect(momentoCorto("2026-09-25T22:42:00Z")).toBe("25/09 a las 17:42");
+    expect(momentoCorto("2026-09-25T22:42:00Z")).toBe("25 set, 17:42");
     expect(momentoCorto("")).toBe("");
   });
 });

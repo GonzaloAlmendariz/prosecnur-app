@@ -31,6 +31,14 @@ export function baseDeIndicadorCitado(ref: string, baseActiva: string | null): s
   return baseDeRefIndicador(ref) ?? baseActiva;
 }
 
+/**
+ * La base de una ref suelta: la activa o, en un estudio de una sola base (que no declara una activa), la única. Sin esto
+ * los indicadores no se leían y la tabla los listaba todos como "Indicador".
+ */
+export function baseDeIndicadoresSueltos(baseActiva: string | null | undefined, sources: readonly { name: string }[] | null | undefined): string | null {
+  return baseActiva || (sources?.length === 1 ? sources[0].name : null);
+}
+
 /** Las bases cuyos indicadores hay que leer para nombrar las refs. */
 export function basesDeIndicadores(refs: readonly string[], baseActiva: string | null): string[] {
   return [...new Set(refs.map((r) => baseDeIndicadorCitado(r, baseActiva)).filter((b): b is string => !!b))];

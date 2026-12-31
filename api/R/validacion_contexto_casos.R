@@ -11,6 +11,11 @@
 #                    (`operational_config$identity$agent_variable`).
 #   numero_encuesta  el número de encuesta o de ficha
 #                    (`operational_config$identity$survey_number_variable`).
+#                    Sin declararlo, la llave de una sola columna y, si tampoco
+#                    la hay, la pregunta que el formulario rotula como código o
+#                    número de la encuesta, solo si distingue a los casos
+#                    (`.vcc_codigo_del_caso()`). Nombra el caso en pantalla; las
+#                    decisiones se siguen guardando con su identificador.
 #   digitador        quién digitó la ficha
 #                    (`operational_config$identity$typist_variable`).
 #   fecha_envio      la pregunta de tipo `end` del formulario y, si no hay, la
@@ -64,6 +69,27 @@ validacion_origen_pregunta <- function(tipo) {
        fuente = fuente)
 }
 
+# Rótulo de una pregunta que guarda el código de la encuesta: "Código de la encuesta", "N.º de ficha".
+.VCC_ROTULO_DE_CODIGO <- "^(c[oó]digo|n[uú]mero|n\\.?\\s?[°º]|id|identificador)( [uú]nico)?( de| del)?( la| el)? (encuesta|ficha|cuestionario|caso|entrevista)\\b"
+
+# El código con que se busca un caso cuando nadie declaró el número de encuesta. Distingue a los casos si está lleno y
+# casi no se repite (un código repetido es justamente lo que Validación señala, no un motivo para dejar de verlo).
+.vcc_codigo_del_caso <- function(cfg, sv, df, etiquetas) {
+  distingue <- function(v) {
+    x <- .vcc_texto(df[[v]])
+    lleno <- x[!is.na(x)]
+    length(lleno) >= 0.95 * length(x) && length(unique(lleno)) >= 0.95 * length(lleno) && length(lleno) > 1L
+  }
+  llave <- .validacion_chr_vec((cfg$identity %||% list())$variables)
+  if (isTRUE((cfg$identity %||% list())$enabled) && length(llave) == 1L && llave %in% names(df) && distingue(llave)) {
+    return(.vcc_rol(llave, "llave_declarada", etiquetas))
+  }
+  rotulos <- vapply(names(etiquetas), function(v) trimws(as.character(etiquetas[[v]] %||% "")[1]), character(1))
+  hay <- names(etiquetas)[names(etiquetas) %in% names(df) & grepl(.VCC_ROTULO_DE_CODIGO, rotulos, ignore.case = TRUE, perl = TRUE)]
+  hay <- Filter(distingue, hay)
+  if (length(hay) == 1L) .vcc_rol(hay, "formulario", etiquetas) else NA
+}
+
 #' Columnas de contexto de una tabla de la auditoría
 #'
 #' @param scope scope de la base.
@@ -80,10 +106,14 @@ validacion_columnas_contexto <- function(scope, inst, df) {
   fin <- .vcc_pregunta_de_tipo(sv, "end", df)
   envio <- if (!is.na(fin)) .vcc_rol(fin, "formulario", etiquetas)
            else .vcc_rol(en_df("_submission_time"), "servidor", etiquetas)
+  declarado <- en_df((cfg$identity %||% list())$survey_number_variable)
+  numero <- if (!is.na(declarado)) .vcc_rol(declarado, "rol_declarado", etiquetas) else {
+    .vcc_codigo_del_caso(cfg, sv, df, etiquetas)
+  }
   list(
     fecha_respuesta = .vcc_rol(en_df((cfg$field_period %||% list())$variable), "periodo_de_campo", etiquetas),
     recopilador = .vcc_rol(en_df((cfg$identity %||% list())$agent_variable), "agente_declarado", etiquetas),
-    numero_encuesta = .vcc_rol(en_df((cfg$identity %||% list())$survey_number_variable), "rol_declarado", etiquetas),
+    numero_encuesta = numero,
     digitador = .vcc_rol(en_df((cfg$identity %||% list())$typist_variable), "rol_declarado", etiquetas),
     fecha_envio = envio,
     inicio = .vcc_rol(.vcc_pregunta_de_tipo(sv, "start", df), "formulario", etiquetas),

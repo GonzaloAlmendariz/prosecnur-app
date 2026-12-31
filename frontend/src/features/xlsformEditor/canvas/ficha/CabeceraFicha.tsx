@@ -34,11 +34,13 @@ export type CabeceraFichaProps = {
   onEliminar: () => void;
   /** Otras filas que citan la pieza: el botón Eliminar armado lo advierte. */
   referencias?: number;
+  /** Códigos de la pieza y, si es una sección, de lo que contiene. */
+  codigos?: readonly string[];
   /** Abre Probar formulario en esta pregunta (2026-12-07): ver cómo la llena el encuestado sin buscarla. */
   onProbar?: () => void;
 };
 
-export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo, onDuplicar, onMoverASeccion, onEliminar, referencias = 0, onProbar }: CabeceraFichaProps) {
+export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo, onDuplicar, onMoverASeccion, onEliminar, referencias = 0, codigos, onProbar }: CabeceraFichaProps) {
   const base = node.kind === "repeat" ? "begin_repeat" : node.kind === "section" ? "begin_group" : baseVisible(node);
   const tipo = tipoPregunta(base);
   const [menu, setMenu] = useState<"tipo" | "mover" | null>(null);
@@ -139,7 +141,7 @@ export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo,
               </MenuFlotante>
             ) : null}
           </span>
-          <BotonEliminarFicha onEliminar={onEliminar} referencias={referencias} />
+          <BotonEliminarFicha onEliminar={onEliminar} referencias={referencias} codigos={codigos} />
         </div>
       </div>
       {pierde && pendiente ? (
@@ -179,9 +181,16 @@ export function CabeceraDesdeDatos({ datos, posicion, conTipo }: { datos: DatosF
       onMoverASeccion={acciones.moverASeccion}
       onEliminar={acciones.eliminar}
       referencias={datos.survey ? referenciasRotasAlEliminar(datos.survey, structure, node.rowIndex) : 0}
+      codigos={codigosQueSeEliminan(node, structure)}
       onProbar={(node.kind !== "question" && node.kind !== "note") || !node.name || node.typeInfo.base === "hidden" || esMetadato(node.typeInfo.base) ? undefined : () => acciones.irPestana("probar", node.name)}
     />
   );
+}
+
+function codigosQueSeEliminan(node: BuilderNode, structure: BuilderStructure | null): string[] {
+  const fin = structure?.sections.get(`section-${node.rowIndex}`)?.endRowIndex;
+  if (fin == null) return node.name ? [node.name] : [];
+  return structure!.outline.filter((n) => n.rowIndex > node.rowIndex && n.rowIndex < fin && n.name).map((n) => n.name);
 }
 
 /** «en «Datos del hogar»» para la sección que contiene la pieza; vacío si está fuera de toda sección. */

@@ -3,6 +3,8 @@
 
 import type { ResumenDeContactos } from "../../../../api/mailContactos";
 import { CifrasEnTarjeta, type CifraEnTarjeta } from "../../../../components/CifrasEnTarjeta";
+import { MotivosFuera } from "../MotivosFuera";
+import { useContactosStore } from "./store";
 import { tarjetasDeResumen, type TarjetaDeResumen } from "./modeloContactos";
 
 type Props = {
@@ -17,6 +19,8 @@ const TONO: Record<TarjetaDeResumen["tono"], CifraEnTarjeta["tono"]> = {
 };
 
 export function ResumenContactos({ resumen }: Props) {
+  const estado = useContactosStore((s) => s.estado);
+  const setEstado = useContactosStore((s) => s.setEstado);
   const cifras: CifraEnTarjeta[] = tarjetasDeResumen(resumen).map((t) => ({
     id: t.id,
     rotulo: t.titulo,
@@ -27,6 +31,7 @@ export function ResumenContactos({ resumen }: Props) {
   return (
     <section className="rec-contactos-resumen" aria-label="Resumen de la lista">
       <CifrasEnTarjeta cifras={cifras} grupo="material-campo/correo/contactos/resumen" />
+      {resumen.cuenta ? <MotivosFuera cuenta={resumen.cuenta} activo={estado} onVer={setEstado} /> : null}
     </section>
   );
 }

@@ -1,12 +1,10 @@
-// Panel ancho sobre visor e inspector para lo que no cabe en una tarjeta de 400 px (F6.1, parte 2): los bloques de
-// las multiapiladas y los filtros de respuestas. Reusa los editores existentes tal cual. Acabado W2-A (2026-11-08):
+// Panel ancho sobre visor e inspector para los filtros de respuestas, que no caben en una tarjeta de 400 px (F6.1, parte
+// 2). Los bloques de las multiapiladas se editan en el panel del gráfico, con la lámina a la vista. Acabado W2-A (2026-11-08):
 // cabecera CabeceraPanel con la X del kit; «Listo» y la X no conviven, así que queda la X. Escape y la X cierran por la
 // misma vía y el foco vuelve al control que lo abrió.
 
 import { useCallback, useEffect, useId, useRef } from "react";
-import type { GraficadorRef } from "../../../api/graficos";
 import { CabeceraPanel } from "../../../components/CabeceraPanel";
-import MultiApiladasBuilder from "../MultiApiladasBuilder";
 import { usePlanStore } from "../store";
 import { FiltrarRespuestas } from "./filtros/FiltrarRespuestas";
 import { useLaminasUi } from "./laminasStore";
@@ -16,7 +14,6 @@ export function EditorAmplio() {
   const editor = useLaminasUi((s) => s.editorAmplio);
   const setEditor = useLaminasUi((s) => s.setEditorAmplio);
   const slide = usePlanStore((s) => (editor ? s.plan.slides.find((x) => x.id === editor.slideId) : undefined));
-  const updateSlotArgs = usePlanStore((s) => s.updateSlotArgs);
   const ref = useRef<HTMLElement>(null);
   const disparadorRef = useRef<HTMLElement | null>(null);
   const tituloId = useId();
@@ -38,8 +35,6 @@ export function EditorAmplio() {
   }, [setEditor]);
 
   if (!editor || !slide) return null;
-  const valor = (slide.payload as Record<string, unknown>)[editor.slot] as GraficadorRef | undefined;
-  const titulo = editor.tipo === "bloques" ? "Bloques del gráfico" : "Filtrar respuestas";
 
   return (
     <section
@@ -52,15 +47,13 @@ export function EditorAmplio() {
     >
       <CabeceraPanel
         className="pulso-f6-editor-amplio-cabecera"
-        titulo={titulo}
+        titulo="Filtrar respuestas"
         tituloId={tituloId}
         onCerrar={cerrar}
-        etiquetaCerrar={editor.tipo === "bloques" ? "Cerrar bloques del gráfico" : "Cerrar filtro de respuestas"}
+        etiquetaCerrar="Cerrar filtro de respuestas"
       />
       <div className="pulso-f6-editor-amplio-cuerpo">
-        {editor.tipo === "bloques" && valor?.graficador
-          ? <MultiApiladasBuilder graf={valor} memoriaKey={`${slide.id}:${editor.slot}`} onArgs={(patch) => updateSlotArgs(slide.id, editor.slot, patch)} />
-          : <FiltrarRespuestas key={`${slide.id}:${editor.slot}`} slide={slide} slot={editor.slot} />}
+        <FiltrarRespuestas key={`${slide.id}:${editor.slot}`} slide={slide} slot={editor.slot} />
       </div>
     </section>
   );

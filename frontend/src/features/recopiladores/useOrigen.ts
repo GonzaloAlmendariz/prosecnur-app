@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiRecopiladoresOrigen, type CollectionOrigen } from "../../api/recopiladores";
+import { mensajeDeError } from "../../components/errorPresentation";
 
 /**
  * Carga de `GET /api/recopiladores/origen`, compartida entre Unidades › Lista
@@ -120,7 +121,7 @@ export function useOrigen(stateRevision: number | null, opciones: OpcionesDelOri
       if (mio !== turno.current) return;
       setCarga((anterior) => ({
         estado: "error",
-        mensaje: cause instanceof Error ? cause.message : "No se pudo leer el origen de las unidades.",
+        mensaje: mensajeDeError(cause, "No se pudo leer el origen de las unidades."),
         origen: anterior.origen,
       }));
     }

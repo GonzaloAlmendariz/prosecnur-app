@@ -247,3 +247,13 @@ describe("porHacer", () => {
     ]);
   });
 });
+
+describe("codificación por volver a aplicar", () => {
+  test("va primero en Por hacer y lleva a Aplicar de esa base", () => {
+    const fila = { nombre: "a", etiqueta: "Docentes", fases: [{ fase: "codificacion", desactualizada: true, causa: "1 pregunta cambió después de aplicar." }] };
+    const sigue = { completo: false, pendientes: [], paso: { seccion: "graficos", to: "/graficos", titulo: "Generar el informe", causa: null, accion: "" } } as unknown as Parameters<typeof porHacer>[0];
+    const tareas = porHacer(sigue, null, [fila] as unknown as Parameters<typeof porHacer>[2]);
+    expect(tareas.map((t) => t.titulo)).toEqual(["Volver a aplicar la codificación", "Generar el informe"]);
+    expect(tareas[0]).toMatchObject({ detalle: "1 pregunta cambió después de aplicar.", to: "/codificacion?pestana=adaptar", base: "a" });
+  });
+});

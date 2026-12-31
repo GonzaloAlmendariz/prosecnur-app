@@ -54,6 +54,21 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.11.7",
+    date: "2026-12-28",
+    cambios: [
+      { area: "Inicio", texto: "En Windows, los proyectos se preparan también cuando la carpeta del usuario, Documentos u OneDrive lleva tilde. Si la preparación falla, la tarjeta muestra la causa y el botón Entrar abre el proyecto.", tipo: "arreglo" },
+      { area: "Inicio", texto: "El proyecto se copia cada 5 minutos y se recupera después de un cierre inesperado. Si el archivo cambió en otro equipo, el guardado avisa antes de escribir encima." },
+      { area: "Formularios", texto: "Varias preguntas se pegan desde Word y se revisan antes de agregarlas. Un cuestionario se actualiza con su versión nueva y se puede volver a la anterior." },
+      { area: "Material de campo", texto: "La portada reúne pendientes, campañas y calendario del estudio. El guion, los correos y otros textos se importan desde otro proyecto, sin casos ni destinatarios." },
+      { area: "Material de campo", texto: "La campaña telefónica se configura con el Excel del cliente, la de correo propone el plan de envíos y la territorial genera un PDF por encuestador." },
+      { area: "Monitoreo", texto: "Las respuestas rechazadas, corregidas o eliminadas en Kobo se registran al actualizar, y el avance por cuotas usa la misma cifra en pantalla y en el PDF.", tipo: "arreglo" },
+      { area: "Procesamiento", texto: "Categorías une opciones de respuesta y junta las de pocos casos en \"Otras respuestas\". Cruces lista las diferencias entre grupos." },
+      { area: "Gráficos", texto: "Un gráfico se edita con la lámina grande y un panel de Variables y Ajustes. En PowerPoint, los gráficos quedan editables y el archivo abre sin pedir reparación." },
+      { area: "Dashboard", texto: "El Top Two Box da la misma cifra en todos los gráficos, y el tablero publicado se imprime con todas las filas y con los mapas en su forma.", tipo: "arreglo" },
+    ],
+  },
+  {
     version: "0.11.6",
     date: "2026-12-18",
     cambios: [

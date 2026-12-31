@@ -19,11 +19,6 @@
 }
 
 @media print {
-  @page {
-    size: 1280px 720px;
-    margin: 0;
-  }
-
   body.tb-imprimiendo > :not(.tb-impresion) {
     display: none !important;
   }

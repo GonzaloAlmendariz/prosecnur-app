@@ -28,6 +28,8 @@ mount_graficos_informe <- function(pr) {
       informe <- .graficos_informe_normalizar(parsed$informe %||% parsed)
       .informe_validar_contra_fuentes(informe, .graficos_processing_sources(sid))
       cfg <- .graficos_config_get(sid)
+      # Las mediciones anteriores tienen su propia pantalla y su propio guardado (router_graficos_mediciones.R).
+      if (!is.null(cfg$informe$mediciones)) informe$mediciones <- cfg$informe$mediciones
       cfg$informe <- informe
       .graficos_config_set(sid, cfg)
       list(ok = TRUE, informe = informe, saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))

@@ -83,3 +83,40 @@
   espec$nota_filas_chicas <- sprintf("* Menos de %d casos en uno de los grupos.", as.integer(umbral))
   espec
 }
+
+# Piso de casos de las comparaciones (Gonzalo, 2026-12-22, evaluación v6, DCI p78 y p79): un grupo con menos de 5 casos
+# no se compara. De 5 a 29 casos sigue marcado como referencial (`.GRUPO_CHICO_UMBRAL`).
+.COMPARACION_PISO_CASOS <- 5L
+
+#' Quita de una comparación lo que tiene menos de `piso` casos y dice qué se quitó
+#'
+#' Primero el grupo entero (si quedan dos o más grupos); después cada pregunta donde algún grupo queda bajo el piso. Si
+#' no quedara nada que comparar, no quita nada y avisa al analista.
+#' @return `list(data, nota)`; `nota` es `NULL` si no se quitó nada.
+#' @keywords internal
+.comparacion_omitir_pocos_casos <- function(d, var_eje, var_grupo, col_casos, piso = .COMPARACION_PISO_CASOS) {
+  if (is.null(col_casos) || !col_casos %in% names(d) || !nrow(d)) return(list(data = d, nota = NULL))
+  n <- suppressWarnings(as.numeric(d[[col_casos]]))
+  g <- as.character(d[[var_grupo]]); e <- as.character(d[[var_eje]])
+  n_grupo <- tapply(n, g, function(v) if (any(is.finite(v))) max(v[is.finite(v)]) else NA_real_)
+  fuera_g <- names(n_grupo)[is.finite(n_grupo) & n_grupo < piso]
+  notas <- character(0)
+  if (length(fuera_g) && length(unique(g)) - length(fuera_g) >= 2L) {
+    keep <- !g %in% fuera_g
+    d <- d[keep, , drop = FALSE]; n <- n[keep]; g <- g[keep]; e <- e[keep]
+    if (is.factor(d[[var_grupo]])) d[[var_grupo]] <- droplevels(d[[var_grupo]])
+    notas <- c(notas, sprintf("Se omite %s (%s)", paste(fuera_g, collapse = " y "),
+                              paste(sprintf("%d %s", as.integer(n_grupo[fuera_g]), ifelse(n_grupo[fuera_g] == 1, "caso", "casos")), collapse = " y ")))
+  }
+  chicas <- unique(e[is.finite(n) & n < piso])
+  if (length(chicas) && length(setdiff(unique(e), chicas))) {
+    d <- d[!e %in% chicas, , drop = FALSE]
+    if (is.factor(d[[var_eje]])) d[[var_eje]] <- droplevels(d[[var_eje]])
+    k <- length(chicas)
+    notas <- c(notas, sprintf("Se %s %d %s con menos de %d casos en algún grupo", if (k == 1L) "omite" else "omiten", k,
+                              if (k == 1L) "pregunta" else "preguntas", as.integer(piso)))
+  } else if (length(chicas)) {
+    .pulso_aviso(sprintf("Comparación: todas las preguntas tienen algún grupo con menos de %d casos; se muestran igual.", as.integer(piso)))
+  }
+  list(data = d, nota = if (length(notas)) paste0(paste(notas, collapse = ". "), ".") else NULL)
+}

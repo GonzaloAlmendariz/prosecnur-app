@@ -20,11 +20,12 @@ import { GlidingTabList } from "../../components/GlidingTabList";
 import { Panel } from "../../components/Panel";
 import { useFocoDeVuelta } from "../../components/useFocoDeVuelta";
 import { PULSO_HF_DEFAULT_NAMESPACE, PULSO_HF_DEFAULT_TOKEN_ALIAS } from "../../lib/huggingFace";
-import { FolderLock, Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
+import { BookText, FolderLock, Info, KeyRound, Monitor, ScrollText, type LucideIcon } from "../../vendor/lucide-react";
 import { ConexionCloudflare } from "./ConexionCloudflare";
 import type { ReleaseNote } from "./releaseNotes";
-import type { SettingsTab, TarjetaDeConfiguracion } from "./seccionesConfiguracion";
+import { NOMBRE_DE_SECCION, type SettingsTab, type TarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { SeccionAcercaDe } from "./ajustes/SeccionAcercaDe";
+import { SeccionVocabulario } from "./ajustes/SeccionVocabulario";
 import { SeccionNovedades } from "./ajustes/SeccionNovedades";
 import { SeccionPantalla } from "./ajustes/SeccionPantalla";
 import { SeccionProyecto } from "./ajustes/SeccionProyecto";
@@ -41,6 +42,7 @@ import {
 } from "./ajustes/TarjetaDeConexion";
 import { esEspacioValido, TarjetaHuggingFace, type HfBusyState, type HfMessage, type HfSettingsState } from "./ajustes/TarjetaHuggingFace";
 import "./ajustes/ajustes.css";
+import * as formatoFecha from "../../lib/formatoFecha";
 
 // Ajustes de Prosecnur (`?panel=configuracion`): cuentas conectadas, pantalla, novedades y acerca de.
 // Las secciones conservan sus ids de enlace (`foco=connections|appearance|notes|credits`) para no romper los
@@ -53,7 +55,7 @@ type GlobalSettingsDialogProps = {
   onClose: () => void;
   /** Sección con la que abre; sin ella, Cuentas conectadas. */
   seccionInicial?: SettingsTab | null;
-  /** Tarjeta de Cuentas a la que llega: la deja a la vista, abierta y con el foco (Publicación, "Abrir Conexiones"). */
+  /** Tarjeta de Cuentas a la que llega: la deja a la vista, abierta y con el foco (Publicación, "Abrir Cuentas conectadas"). */
   tarjetaInicial?: TarjetaDeConfiguracion | null;
 };
 
@@ -140,15 +142,7 @@ const EMPTY_CONNECTIONS: Record<ConnectionProvider, ConnectionTokenState> = {
 };
 
 function formatDate(iso: string): string {
-  try {
-    return new Date(iso + "T00:00:00").toLocaleDateString("es-PE", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
+  return formatoFecha.fechaConAnio(iso) || iso;
 }
 
 
@@ -625,7 +619,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
   const sections: { id: SettingsTab; label: string; hint: string; Icon: LucideIcon; meta: string; title: string; description: string }[] = [
     {
       id: "connections",
-      label: "Cuentas conectadas",
+      label: NOMBRE_DE_SECCION.connections,
       hint: "Plataformas y claves",
       Icon: KeyRound,
       meta: loadingConnections ? "" : `${conectadas} de ${totalDeCuentas}`,
@@ -634,7 +628,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "project",
-      label: "Proyecto",
+      label: NOMBRE_DE_SECCION.project,
       hint: "Clave del diseño",
       Icon: FolderLock,
       meta: proteccion.activa ? (proteccion.bloqueada ? "Protegido" : "Desbloqueado") : "",
@@ -643,7 +637,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "appearance",
-      label: "Pantalla",
+      label: NOMBRE_DE_SECCION.appearance,
       hint: "Tamaño de la interfaz",
       Icon: Monitor,
       meta: porcentajeDeTamano(tamano),
@@ -651,8 +645,17 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
       description: "",
     },
     {
+      id: "vocabulary",
+      label: NOMBRE_DE_SECCION.vocabulary,
+      hint: "Términos y definiciones",
+      Icon: BookText,
+      meta: "",
+      title: "Vocabulario",
+      description: "",
+    },
+    {
       id: "notes",
-      label: "Novedades",
+      label: NOMBRE_DE_SECCION.notes,
       hint: "Historial de versiones",
       Icon: ScrollText,
       meta: latestNote ? latestNote.version : "",
@@ -661,7 +664,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
     },
     {
       id: "credits",
-      label: "Acerca de",
+      label: NOMBRE_DE_SECCION.credits,
       hint: "Versión y créditos",
       Icon: Info,
       meta: "",
@@ -805,6 +808,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
             )}
             {activeTab === "project" && <SeccionProyecto />}
             {activeTab === "appearance" && <SeccionPantalla />}
+            {activeTab === "vocabulary" && <SeccionVocabulario />}
             {activeTab === "notes" && <SeccionNovedades notas={notes} />}
             {activeTab === "credits" && <SeccionAcercaDe pulsoName={pulsoName} ultima={latestNote} onVerNovedades={() => setActiveTab("notes")} />}
           </div>

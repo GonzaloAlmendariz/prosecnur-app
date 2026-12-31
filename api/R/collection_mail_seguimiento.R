@@ -29,7 +29,7 @@
 .mseg_default <- function() {
   list(schema = .MSEG_SCHEMA, list_id = "", tag = .MC_TAG_DEFAULT, archivar = TRUE,
        antes_de_envio = list(activo = FALSE, minutos = .MSEG_MINUTOS_DEFAULT),
-       encuestas = list(), ultima_para = "", ultima_job = "", ultima_at = "",
+       encuestas = list(), ultima_para = "", ultima_job = "", ultima_at = "", ultimo_fallo = NULL,
        horario = NULL, correo_personal = NULL)
 }
 
@@ -85,7 +85,7 @@
                encuesta = .mseg_encuesta_de(cfg, campaign$campaign_id, store),
                plataforma = .cmail_enlace_plataforma_of(store),
                encuesta_nombre = as.character(.cmail_enlace_kobo_of(store)$nombre %||% "")[1],
-               contactos = FALSE, personas = 0L, con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_,
+               contactos = FALSE, personas = 0L, con_enlace = 0L, respondieron = NA_integer_, a_medias = NA_integer_, sin_leer = 0L,
                leido_en = "", archivados = FALSE, grupos = list(A = 0L, B = 0L),
                segundo_correo = list(personal = 0L, control = 0L, cargados = 0L, rechazados = 0L))
   if (is.null(store)) return(base)
@@ -98,6 +98,7 @@
   base$con_enlace <- res$con_enlace
   base$respondieron <- res$respondieron
   base$a_medias <- res$a_medias
+  base$sin_leer <- res$sin_leer
   base$leido_en <- .mseg_chr(res$leido_en)
   base$archivados <- isTRUE(store$lectura$archivados)
   base$grupos <- list(A = sum(gh == "A"), B = sum(gh == "B"))
@@ -121,7 +122,8 @@ collection_mail_seguimiento_estado <- function(sid) {
                   archivar = isTRUE(cfg$archivar),
                   antes_de_envio = list(activo = isTRUE(cfg$antes_de_envio$activo),
                                         minutos = as.integer(cfg$antes_de_envio$minutos %||% .MSEG_MINUTOS_DEFAULT)),
-                  ultima_para = .mseg_chr(cfg$ultima_para), ultima_at = .mseg_chr(cfg$ultima_at)),
+                  ultima_para = .mseg_chr(cfg$ultima_para), ultima_at = .mseg_chr(cfg$ultima_at),
+                  ultimo_fallo = .mseg_fallo_vigente(cfg)),
     campanas = campanas,
     horario = .mph_estado(sid, cfg, session),
     correo_personal = .mcp_estado(cfg, session)
@@ -260,13 +262,14 @@ collection_mail_seguimiento_sync_job <- function(sid, input_path, progress_path 
 
 #' `POST /api/recopiladores/mail-seguimiento/sync`: lanza el job.
 #' @keywords internal
-collection_mail_seguimiento_sync_submit <- function(sid, archivar = NULL, motivo = "manual") {
+collection_mail_seguimiento_sync_submit <- function(sid, archivar = NULL, motivo = "manual", para = NULL) {
   .cmail_contactos_assert_local()
   input <- .mseg_sync_prepare(sid, archivar)
   ctx <- lapply(stats::setNames(input$campanas, vapply(input$campanas, function(x) x$campaign_id, "")),
                 function(x) list(campaign_id = x$campaign_id, survey_id = x$survey_id))
+  marcar <- .mseg_sync_hook(sid, ctx)
   out <- .mc_job_submit(sid, "recopiladores.mail_seguimiento_sync", "collection_mail_seguimiento_sync_job", input,
-                        on_complete = .mseg_sync_hook(sid, ctx))
+                        on_complete = function(j) .mseg_anotar_lectura(sid, marcar(j), para))
   out$campanas <- length(input$campanas)
   out$saltadas <- input$saltadas
   out$motivo <- motivo
@@ -285,26 +288,74 @@ collection_mail_seguimiento_programadas <- function(sid) {
   list(ok = TRUE, programadas = .mc_scheduled_campaigns(key, .mseg_chr(cfg$list_id)))
 }
 
+# Al terminar una lectura de todas las campañas: solo cuenta para la hora del envío si se leyeron todas. Si alguna
+# falló queda el motivo, y la consulta siguiente la vuelve a intentar.
+.mseg_anotar_lectura <- function(sid, res, para = NULL) {
+  if (is.null(session_get(sid, required = FALSE))) return(res)
+  ahora <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  fallidas <- if (is.list(res)) Filter(function(r) !isTRUE(r$ok), res$campanas %||% list()) else list()
+  bien <- is.list(res) && isTRUE(res$ok) && !length(fallidas)
+  cfg <- .mseg_get(sid)
+  if (bien) {
+    cfg$ultima_at <- ahora
+    cfg$ultimo_fallo <- NULL
+    if (!is.null(para)) cfg$ultima_para <- para
+  } else {
+    error <- if (length(fallidas)) fallidas[[1]]$error else res$error
+    cfg$ultimo_fallo <- list(para = .mseg_chr(para, .mseg_chr(cfg$ultimo_fallo$para)), at = ahora,
+                             campanas = as.list(vapply(fallidas, function(r) .mseg_chr(r$campaign_id), "")),
+                             mensaje = .mseg_chr(error$message, "La lectura no terminó."))
+  }
+  .mseg_put(sid, cfg)
+  res
+}
+
+# El fallo deja de importar cuando el envío al que correspondía ya salió.
+.mseg_fallo_vigente <- function(cfg, ahora = Sys.time()) {
+  f <- cfg$ultimo_fallo
+  if (!is.list(f)) return(NULL)
+  envio <- as.numeric(.mc_parse_time(f$para))
+  if (!is.na(envio) && envio < as.numeric(ahora)) return(NULL)
+  f
+}
+
+# ¿Sigue corriendo la lectura que se lanzó antes? Si ya terminó, `job_poll` corre su cierre y la hora queda anotada
+# aunque la vista no haya seguido el trabajo; si el proceso murió sin cierre, se anota como falla.
+.mseg_leyendo <- function(sid) {
+  cfg <- .mseg_get(sid)
+  id <- .mseg_chr(cfg$ultima_job)
+  if (!nzchar(id)) return(FALSE)
+  j <- tryCatch(job_poll(id), error = function(e) NULL)
+  if (is.null(j)) return(FALSE)
+  if (identical(j$status, "running")) return(TRUE)
+  if (identical(j$status, "error")) {
+    .mseg_anotar_lectura(sid, list(ok = FALSE, error = list(message = "La lectura se interrumpió.")))
+  }
+  FALSE
+}
+
 #' `POST /api/recopiladores/mail-seguimiento/antes-de-envio`: la vista lo llama
 #' cada pocos minutos con la opción activa. Si falta poco para la próxima
-#' campaña programada y no se corrió para esa hora, lanza la actualización.
-#' @return list(ok, activo, lanzado, job_id?, proximo).
+#' campaña programada y no se leyó bien para esa hora, lanza la actualización.
+#' Una lectura que falla se repite en la consulta siguiente, hasta la hora del envío.
+#' @return list(ok, activo, lanzado, job_id?, proximo, fallo).
 #' @keywords internal
 collection_mail_seguimiento_antes_de_envio <- function(sid, ahora = Sys.time()) {
   .cmail_contactos_assert_local()
   cfg <- .mseg_get(sid)
   if (!isTRUE(cfg$antes_de_envio$activo)) return(list(ok = TRUE, activo = FALSE, lanzado = FALSE, proximo = NULL))
+  leyendo <- .mseg_leyendo(sid)
+  cfg <- .mseg_get(sid)
   key <- .connections_token_require("mailchimp", sid)
   prog <- .mc_scheduled_campaigns(key, .mseg_chr(cfg$list_id))
   minutos <- as.integer(cfg$antes_de_envio$minutos %||% .MSEG_MINUTOS_DEFAULT)
   d <- .mc_antes_de_envio_decidir(prog, ahora, minutos, cfg$ultima_para)
-  out <- list(ok = TRUE, activo = TRUE, lanzado = FALSE, proximo = d$proximo, minutos = minutos)
-  if (!isTRUE(d$lanzar)) return(out)
-  job <- collection_mail_seguimiento_sync_submit(sid, motivo = "antes_de_envio")
+  out <- list(ok = TRUE, activo = TRUE, lanzado = FALSE, proximo = d$proximo, minutos = minutos,
+              fallo = .mseg_fallo_vigente(cfg, ahora))
+  if (!isTRUE(d$lanzar) || leyendo) return(out)
+  job <- collection_mail_seguimiento_sync_submit(sid, motivo = "antes_de_envio", para = d$para)
   cfg <- .mseg_get(sid)
-  cfg$ultima_para <- d$para
   cfg$ultima_job <- job$job_id
-  cfg$ultima_at <- format(as.POSIXct(ahora, tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   .mseg_put(sid, cfg)
   out$lanzado <- TRUE
   out$job_id <- job$job_id

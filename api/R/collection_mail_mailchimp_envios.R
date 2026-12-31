@@ -16,7 +16,7 @@
 # Monitoreo lo usa para nombrar cada envío como en Material de campo.
 #
 # Vive en `s$mail_seguimiento$envios_mc` (viaja en el .pulso; sin correos):
-#   envios_mc[[mc_id]] = {campaign_id, send_id, kind, label, uso, grupo?, at}
+#   envios_mc[[mc_id]] = {campaign_id, send_id, kind, label, uso, grupo?, etiqueta?, excluye?, at}
 #   uso: "envio" (borrador del envío), "grupo" (prueba de horarios), "prueba"
 #   (lista de prueba, no cuenta en Monitoreo) o "fuera" (envío armado en
 #   Mailchimp que la persona declaró fuera del plan, collection_campaigns_conciliar.R).
@@ -29,7 +29,8 @@
 
 #' Anota la campaña de Mailchimp recién creada para un envío del plan.
 #' @keywords internal
-.mc_envios_registrar <- function(sid, mc_id, campaign, send, uso = "envio", grupo = NULL) {
+.mc_envios_registrar <- function(sid, mc_id, campaign, send, uso = "envio", grupo = NULL,
+                                 etiqueta = NULL, excluye = NULL, ingresos = FALSE) {
   mc_id <- .mseg_chr(mc_id)
   if (!nzchar(mc_id) || !(uso %in% .MC_ENVIOS_USOS)) return(invisible(NULL))
   cfg <- .mseg_get(sid)
@@ -38,6 +39,11 @@
     campaign_id = .mseg_chr(campaign$campaign_id), send_id = .mseg_chr(send$send_id),
     kind = .mseg_chr(send$kind, "invitacion"), label = .mseg_chr(send$label), uso = uso,
     grupo = if (nzchar(.mseg_chr(grupo))) .mseg_chr(grupo) else NULL,
+    # A quién se dirige y a quién deja fuera (collection_mail_etiquetas.R).
+    etiqueta = if (nzchar(.mseg_chr(etiqueta))) .mseg_chr(etiqueta) else NULL,
+    excluye = if (nzchar(.mseg_chr(excluye))) .mseg_chr(excluye) else NULL,
+    # La misma invitación para quienes entraron después: no es otro borrador que sobre.
+    ingresos = if (isTRUE(ingresos)) TRUE else NULL,
     at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
   ))
   # Tope: se quedan los más recientes (cada borrador suma uno).

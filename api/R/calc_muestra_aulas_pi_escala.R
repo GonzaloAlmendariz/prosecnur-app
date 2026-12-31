@@ -61,13 +61,13 @@
   }
   fuera <- which(is.finite(d_h) & d_h > tol)
   if (abs(suma - esperado) > tol) {
-    sprintf(paste0("Las probabilidades publicadas suman %.2f sobre el marco, pero el sorteo selecciona %.2f aulas ",
-                   "(tolerancia de %.2f): pi_final no es una probabilidad de inclusion y 1/pi_final no es un peso de diseno."),
+    sprintf(paste0("Las probabilidades publicadas suman %.2f sobre el marco, pero la selección aleatoria toma %.2f aulas ",
+                   "(tolerancia de %.2f): pi_final no es una probabilidad de inclusión y 1/pi_final no es un peso de diseño."),
             suma, esperado, tol)
   } else if (length(fuera)) {
     peor <- fuera[[which.max(d_h[fuera])]]
     sprintf(paste0("Las probabilidades publicadas se salen de su cuota en %s de %s estrato(s): el peor se desvia %.2f aulas ",
-                   "sobre una tolerancia de %.2f, asi que ahi 1/pi_final no es un peso de diseno."),
+                   "sobre una tolerancia de %.2f, así que ahi 1/pi_final no es un peso de diseño."),
             length(fuera), length(d_h), d_h[[peor]], tol)
   } else {
     character(0)
@@ -92,7 +92,7 @@
   if (!length(idx) || !is.finite(fraccion) || fraccion >= 1) return(character(0))
   if (!all(pi_final[idx] >= uno)) return(character(0))
   if (all(is.finite(pi_design[idx]) & pi_design[idx] >= uno)) return(character(0))
-  sprintf(paste0("Los %s titulares tienen pi_final = %.3f con una fraccion de sorteo de %.2f (%s de %s aulas): ",
-                 "el peso vale %.2f en todos y la ponderacion queda sin efecto."),
+  sprintf(paste0("Los %s titulares tienen pi_final = %.3f con una fracción de muestreo de %.2f (%s de %s aulas): ",
+                 "el peso vale %.2f en todos y la ponderación queda sin efecto."),
           length(idx), min(pi_final[idx]), fraccion, length(idx), n_marco, 1 / min(pi_final[idx]))
 }

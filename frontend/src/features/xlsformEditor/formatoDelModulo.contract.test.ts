@@ -47,7 +47,7 @@ function lineas(fuente: string): string[] {
 
 const PUNTO = (l: string) => (l.includes("·") ? 1 : 0);
 const CIFRA_A_MANO = /toFixed\(|toLocaleString\(\)|toLocaleString\("es-PE"(?:, \{ maximumFractionDigits: [^}]+\})?\)/g;
-const RECETA = /(?<![-\w])(?!data-)[a-z][a-z0-9]*(?:-[a-z0-9]+)*-(?:empty|emptylist|vacio|vacia|loading|cargando)(?![-\w])/g;
+const RECETA = /(?<![-\w])(?!data-|count-non-empty\b)[a-z][a-z0-9]*(?:-[a-z0-9]+)*-(?:empty|emptylist|vacio|vacia|loading|cargando)(?![-\w])/g;
 /** Imitan el formulario en el dispositivo o son una carga con forma: no son recetas del módulo. */
 const RECETA_DECLARADA = /^pulso-xfsim-|^pulso-xf-campana-(?:cargando|esqueleto)|^pulso-logic-builder-guided-empty$|^pulso-catalogchip-empty$|^pulso-graph-|^pulso-xf-imp-previa-vacia$|^pulso-md-empty$|^settings-[a-z-]+-empty$|^is-/;
 

@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../../lib/busqueda";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import {
@@ -58,6 +59,7 @@ import { EntregaEnBloque } from "../../entregas/EntregaEnBloque";
 import { archivoAnidado } from "../../entregas/modeloEntrega";
 import { useEntrega } from "../../entregas/useEntrega";
 import { nombreDeDistrito, rotuloDeAplicador } from "./rotulos";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 type OccurrenceTab = "states" | "distritos" | "registro" | "ump" | "alerts" | "rhythm";
 type OccurrenceBusy = "" | "config" | "upload" | "inspect";
@@ -176,15 +178,11 @@ function formatPercentLabel(value: unknown) {
 }
 
 function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
+  return formatoFecha.fechaYHora(value) || value;
 }
 
 function formatShortDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value || "Sin fecha";
-  return date.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+  return formatoFecha.fechaCorta(value) || value || "Sin fecha";
 }
 
 function shortenMiddle(value: string, max = 32) {
@@ -275,8 +273,8 @@ function latestOccurrenceDateLabel(values: string[]) {
 
 function occurrenceAdvanceProgressLabel(row: Pick<OccurrenceRouteUmpRow, "advance_validas" | "advance_meta">) {
   return row.advance_meta > 0
-    ? `${formatMetric(row.advance_validas)}/${formatMetric(row.advance_meta)} válidas`
-    : `${formatMetric(row.advance_validas)} válidas`;
+    ? `${formatMetric(row.advance_validas)}/${formatMetric(row.advance_meta)} efectivas`
+    : `${formatMetric(row.advance_validas)} efectivas`;
 }
 
 function occurrenceRowsAdvanceContext(rows: OccurrenceRouteUmpRow[]) {
@@ -284,8 +282,8 @@ function occurrenceRowsAdvanceContext(rows: OccurrenceRouteUmpRow[]) {
   const meta = rows.reduce((sum, row) => sum + Math.max(0, row.advance_meta), 0);
   const latest = latestOccurrenceDateLabel(rows.map((row) => row.advance_last_activity));
   const progress = meta > 0
-    ? `${formatMetric(validas)}/${formatMetric(meta)} válidas`
-    : `${formatMetric(validas)} válidas`;
+    ? `${formatMetric(validas)}/${formatMetric(meta)} efectivas`
+    : `${formatMetric(validas)} efectivas`;
   return latest ? `${progress}, último ingreso ${latest}` : progress;
 }
 
@@ -436,7 +434,7 @@ function buildOccurrenceAlertReviewItems({
       meta,
       detail,
       value: OCCURRENCE_STATUS_META[row.status].label,
-      searchText: `${title} ${meta} ${detail} ${row.search_text}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${meta} ${detail} ${row.search_text}`),
     };
   });
 
@@ -452,7 +450,7 @@ function buildOccurrenceAlertReviewItems({
       meta,
       detail,
       value: formatMetric(row.no_efectivas || row.intentos),
-      searchText: `${title} ${meta} ${detail}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${meta} ${detail}`),
     };
   });
 
@@ -468,7 +466,7 @@ function buildOccurrenceAlertReviewItems({
       meta: compactParts([occurrenceRecordStamp(row), row.responsable, place]),
       detail,
       value: row.route_match_status || "Revisar",
-      searchText: `${title} ${place} ${detail} ${row.route_match_status}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${place} ${detail} ${row.route_match_status}`),
     };
   });
 
@@ -489,7 +487,7 @@ function buildOccurrenceAlertReviewItems({
       meta: compactParts([occurrenceRecordStamp(row), row.responsable, occurrenceRecordPlace(row)]),
       detail,
       value: rate,
-      searchText: `${title} ${detail} ${row.responsable}`.toLocaleLowerCase("es-PE"),
+      searchText: paraBuscar(`${title} ${detail} ${row.responsable}`),
     };
   });
 
@@ -549,10 +547,10 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
   );
   const occurrenceAssetCatalogKey = `occurrences::${selectedProfile?.id || selectedProfileId || "default"}::${occurrenceBaseUrl}`;
   const filteredOccurrenceAssets = useMemo(() => {
-    const q = assetQuery.trim().toLocaleLowerCase("es-PE");
+    const q = paraBuscar(assetQuery);
     return occurrenceAssets
       .filter((asset) => {
-        const haystack = `${asset.name} ${asset.uid}`.toLocaleLowerCase("es-PE");
+        const haystack = paraBuscar(`${asset.name} ${asset.uid}`);
         return !q || haystack.includes(q);
       })
       .sort((a, b) => {
@@ -612,7 +610,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
     return counts;
   }, [alertReviewItems]);
   const filteredAlertItems = useMemo(() => {
-    const query = alertSearch.trim().toLocaleLowerCase("es-PE");
+    const query = paraBuscar(alertSearch);
     return alertReviewItems
       .filter((item) => alertFilter === "todos" || item.kind === alertFilter)
       .filter((item) => !query || item.searchText.includes(query))
@@ -861,7 +859,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
         <EntregaEnBloque entrega={xlsform} />
         <EntregaEnBloque entrega={excelUmp} />
 
-        <section className="mon-field-occurrences-connect-summary" aria-label="Estado de configuracion de ocurrencias">
+        <section className="mon-field-occurrences-connect-summary" aria-label="Estado de configuración de ocurrencias">
           <span>
             <FileCheck2 size={14} />
             <strong>{configStatusLabel}</strong>
@@ -885,7 +883,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
         </section>
 
         {(showAssetPicker || connectionError || assetsError || assetSelectionError) ? (
-          <section className="mon-field-occurrences-connect" aria-label="Seleccion de formulario Kobo para ocurrencias">
+          <section className="mon-field-occurrences-connect" aria-label="Selección de formulario Kobo para ocurrencias">
             <header>
               <div>
                 <span><PlugZap size={13} /> Formularios Kobo</span>
@@ -938,7 +936,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
                   <p className="mon-field-occurrences-connect-note">Configura Kobo en Usuarios para cargar formularios desde la API.</p>
                 ) : null}
                 {hasKoboToken && !assetsLoaded && !assetsLoading ? (
-                  <p className="mon-field-occurrences-connect-note">Carga el catalogo Kobo para elegir el formulario de ocurrencias.</p>
+                  <p className="mon-field-occurrences-connect-note">Carga el catálogo Kobo para elegir el formulario de ocurrencias.</p>
                 ) : null}
                 {assetsLoaded ? (
                   <div className="mon-field-occurrences-assets">
@@ -1006,7 +1004,7 @@ function TerritorialFieldOccurrencesWorkbenchImpl({
               </span>
               <span className={coverageCounts.missing ? "is-warning" : ""}>
                 <strong>{formatMetric(coverageCounts.missing)}</strong>
-                <em>sin registro, {formatMetric(coverageCounts.validasMissing)} válidas sin ocurrencias</em>
+                <em>sin registro, {formatMetric(coverageCounts.validasMissing)} efectivas sin ocurrencias</em>
               </span>
               <span>
                 <strong>{formatMetric(coverageCounts.replacementFamilies)}</strong>
@@ -1294,7 +1292,7 @@ function OccurrenceDistrictMatrix({ rows }: { rows: OccurrenceDistrictSummary[] 
             >
               <div className="mon-field-occurrences-district-name">
                 <strong>{distritoLegible(row.distrito) || "Sin distrito"}</strong>
-                <span>{formatMetric(row.ump_reportadas)} reportadas, {formatMetric(row.ump_completas_sin_reporte ?? 0)} completas sin ocurrencias, {formatMetric(row.ump_incompletas_sin_reporte ?? 0)} incompletas, {formatMetric(validasSinReporte)} válidas{ultimoIngresoSinReporte ? `, último ingreso ${ultimoIngresoSinReporte}` : ""}</span>
+                <span>{formatMetric(row.ump_reportadas)} reportadas, {formatMetric(row.ump_completas_sin_reporte ?? 0)} completas sin ocurrencias, {formatMetric(row.ump_incompletas_sin_reporte ?? 0)} incompletas, {formatMetric(validasSinReporte)} efectivas{ultimoIngresoSinReporte ? `, último ingreso ${ultimoIngresoSinReporte}` : ""}</span>
               </div>
               <div className="mon-field-occurrences-district-coverage" aria-label="Cobertura UMP">
                 <span>
@@ -1433,7 +1431,7 @@ function buildOccurrenceRegisterRows(rows: OccurrenceRouteUmpRow[]) {
         : row.advance_started
           ? `${advanceLabel}, sin reporte`
           : "Sin reporte";
-    const searchText = [
+    const searchText = paraBuscar([
       row.search_text,
       title,
       routeMeta,
@@ -1442,7 +1440,7 @@ function buildOccurrenceRegisterRows(rows: OccurrenceRouteUmpRow[]) {
       reporter,
       dateLabel,
       sourceLabel,
-    ].join(" ").toLocaleLowerCase("es-PE");
+    ].join(" "));
     return {
       row,
       status,
@@ -1488,7 +1486,7 @@ function OccurrenceRegisterWorkspace({ rows }: { rows: OccurrenceRouteUmpRow[] }
     Array.from(new Set(registerRows.map((item) => item.row.distrito).filter(Boolean))).sort((a, b) => a.localeCompare(b, "es-PE"))
   ), [registerRows]);
   const filteredRows = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("es-PE");
+    const query = paraBuscar(search);
     return registerRows.filter((item) => {
       if (statusFilter !== "todos" && item.status !== statusFilter) return false;
       if (districtFilter !== "todos" && item.row.distrito !== districtFilter) return false;
@@ -1624,8 +1622,8 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
     if (districtFilter !== "todos" && row.distrito !== districtFilter) return false;
     if (responsableFilter !== "todos" && row.responsable !== responsableFilter) return false;
     if (outcomeFilter !== "todos" && row.dominant_outcome?.key !== outcomeFilter) return false;
-    const q = search.trim().toLocaleLowerCase("es-PE");
-    return !q || row.search_text.includes(q);
+    const q = paraBuscar(search);
+    return !q || paraBuscar(row.search_text).includes(q);
   }), [districtFilter, outcomeFilter, responsableFilter, rows, search, statusFilter]);
   const selectedRow = filteredRows.find((row) => row.id === selectedId) ?? filteredRows[0] ?? null;
   const counts = useMemo(() => {
@@ -1682,7 +1680,7 @@ function OccurrenceUmpWorkspace({ rows, allRows, onExportUmp }: {
           <span className="is-sin_reporte"><strong>{formatMetric(counts.sinReporte)}</strong><em>sin reporte</em></span>
           <span className="is-completa_sin_reporte"><strong>{formatMetric(counts.completasSinReporte)}</strong><em>completas sin ocurrencias</em></span>
           <span className="is-incompleta_sin_reporte"><strong>{formatMetric(counts.incompletasSinReporte)}</strong><em>incompletas sin ocurrencias</em></span>
-          <span className="is-iniciada_sin_reporte"><strong>{formatMetric(counts.validasSinReporte)}</strong><em>válidas sin ocurrencias{counts.ultimaSinReporte ? `, ${counts.ultimaSinReporte}` : ""}</em></span>
+          <span className="is-iniciada_sin_reporte"><strong>{formatMetric(counts.validasSinReporte)}</strong><em>efectivas sin ocurrencias{counts.ultimaSinReporte ? `, ${counts.ultimaSinReporte}` : ""}</em></span>
           <span className="is-revisar_cruce"><strong>{formatMetric(counts.sinConciliacion)}</strong><em>sin conciliación</em></span>
         </div>
         <div className="mon-field-occurrences-workspace-stats is-context" aria-label="Contexto de cobertura UMP">
@@ -1956,14 +1954,14 @@ function OccurrenceUmpDetail({
 
       <div className="mon-field-occurrences-detail-kpis">
         <OccurrenceDetailMetric label="intentos" value={formatMetric(row.intentos)} />
-        <OccurrenceDetailMetric label="efectivas" value={formatMetric(row.efectivas)} tone="effective" />
+        <OccurrenceDetailMetric label="efectivas del parte" value={formatMetric(row.efectivas)} tone="effective" />
         <OccurrenceDetailMetric label="no efectivas" value={formatMetric(row.no_efectivas)} tone="noneffective" />
-        <OccurrenceDetailMetric label="válidas avance" value={occurrenceAdvanceProgressLabel(row)} />
+        <OccurrenceDetailMetric label="efectivas en plataforma" value={occurrenceAdvanceProgressLabel(row)} />
         <OccurrenceDetailMetric label="reportes fuente" value={formatMetric(sourceTotal)} />
         {replacementCount > 0 ? <OccurrenceDetailMetric label="reemplazos usados" value={formatMetric(replacementCount)} tone="replacement" /> : null}
         {activeBlockCount > 1 ? <OccurrenceDetailMetric label="manzanas activas" value={formatMetric(activeBlockCount)} /> : null}
       </div>
-      <div className="mon-field-occurrences-detail-meter" aria-label="Composicion efectiva y no efectiva">
+      <div className="mon-field-occurrences-detail-meter" aria-label="Composición efectiva y no efectiva">
         <span className="is-effective" style={{ width: `${effectivePct}%` }} />
         <span className="is-noneffective" style={{ width: `${nonEffectivePct}%` }} />
       </div>
@@ -2015,7 +2013,7 @@ function OccurrenceUmpDetail({
               <article key={`${record.row_id || code}:${index}`}>
                 <strong>{code}</strong>
                 <span>{stamp || "Sin fecha reportada"}</span>
-                <em>{note || "Sin observacion ni mensaje de ruta"}</em>
+                <em>{note || "Sin observación ni mensaje de ruta"}</em>
               </article>
             );
           }) : <em>Sin registros fuente asociados a esta UMP.</em>}

@@ -163,7 +163,7 @@ REFERENCE_PROJECT_MODULOS <- c(
       generador = "api/scripts/demo_campo_territorial.R",
       description = paste(
         "Encuesta urbana en las principales ciudades del país con la provincia como estrato, Lima en cinco áreas,",
-        "ciudades de inclusión forzosa y ciudades sorteadas por macrorregión, envío a Material y campo en curso",
+        "ciudades de inclusión forzosa y ciudades seleccionadas por macrorregión, envío a Material y campo en curso",
         "por ciudad."
       ),
       aporta = "territorial probabilístico multiciudad con estrato provincia y campo en curso, para demostración",
@@ -297,7 +297,7 @@ reference_project_cobertura <- function(s) {
 reference_project_cobertura_tabla <- function(slug) {
   path <- reference_project_path(slug)
   if (!file.exists(path)) {
-    stop(sprintf("El fixture no esta instalado: %s", path), call. = FALSE)
+    stop(sprintf("El fixture no está instalado: %s", path), call. = FALSE)
   }
   cob <- reference_project_cobertura(.reference_project_leer_state(path))
   data.frame(
@@ -363,7 +363,7 @@ reference_project_build <- function(slug, origen = NULL, sal = NULL, out_dir = N
   if (nrow(hallazgos)) {
     unlink(destino, force = TRUE)
     stop(sprintf(
-      "El fixture '%s' quedo con %d hallazgos de PII; no se publica.\n%s",
+      "El fixture '%s' quedó con %d hallazgos de PII; no se publica.\n%s",
       slug, nrow(hallazgos),
       paste(utils::capture.output(print(hallazgos)), collapse = "\n")
     ), call. = FALSE)

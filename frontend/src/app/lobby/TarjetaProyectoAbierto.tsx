@@ -54,6 +54,7 @@ export function TarjetaProyectoAbierto({
   textoEspera,
   bloqueada,
   onEntrar,
+  onGuardar,
   onCerrar,
 }: {
   proyecto: ProyectoAbierto;
@@ -62,6 +63,8 @@ export function TarjetaProyectoAbierto({
   textoEspera: string;
   bloqueada?: boolean;
   onEntrar: () => void;
+  /** Ausente con un shell que no guarda desde el selector. */
+  onGuardar?: () => void;
   onCerrar: () => void;
 }) {
   const porcentaje = usePorcentajeQueNoRetrocede(proyecto.id, lectura.porcentaje);
@@ -71,10 +74,20 @@ export function TarjetaProyectoAbierto({
 
   let sub: JSX.Element;
   let derecha: JSX.Element;
-  if (estado === "listo") {
-    sub = <span className="lobby-t-sub is-verde">Listo para trabajar</span>;
+  if (proyecto.guardando) {
+    sub = <span className="lobby-t-sub" role="status">Guardando</span>;
+    derecha = <Loader2 size={16} className="pulso-carga-fase-giro" aria-hidden="true" />;
+  } else if (estado === "listo") {
+    sub = proyecto.sinGuardar
+      ? <span className="lobby-t-sub is-ambar">Cambios sin guardar</span>
+      : <span className="lobby-t-sub is-verde">Listo para trabajar</span>;
     derecha = (
       <>
+        {proyecto.sinGuardar && onGuardar ? (
+          <button type="button" className="lobby-guardar" onClick={onGuardar} disabled={bloqueada} aria-label={`Guardar ${nombre}`}>
+            Guardar
+          </button>
+        ) : null}
         <button type="button" className="lobby-entrar" onClick={onEntrar} disabled={bloqueada}>
           Entrar <ArrowRight size={15} aria-hidden="true" />
         </button>
@@ -93,9 +106,16 @@ export function TarjetaProyectoAbierto({
   } else if (estado === "error") {
     sub = <span className="lobby-t-sub is-error" title={proyecto.error ?? undefined}>{proyecto.error || "No se pudo preparar el proyecto"}</span>;
     derecha = (
-      <button type="button" className="lobby-icono-btn" onClick={onCerrar} aria-label={`Cerrar ${nombre}`} title="Cerrar proyecto">
-        <X size={16} aria-hidden="true" />
-      </button>
+      <>
+        {proyecto.motorActivo ? (
+          <button type="button" className="lobby-entrar" onClick={onEntrar} disabled={bloqueada}>
+            Entrar <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        ) : null}
+        <button type="button" className="lobby-icono-btn" onClick={onCerrar} aria-label={`Cerrar ${nombre}`} title="Cerrar proyecto">
+          <X size={16} aria-hidden="true" />
+        </button>
+      </>
     );
   } else {
     sub = desplegada

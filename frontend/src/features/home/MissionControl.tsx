@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PROSECNUR_PRIMARY_ACTIVE_MODULES } from "../../lib/modules";
 import type { ProjectOverview } from "../../api/client";
 import { ModuleStatusCard } from "./ModuleStatusCard";
+import { ModulosQueNoAplican, PendientesDelEstudio } from "./PendientesDelEstudio";
+import { noAplica } from "./modeloPendientes";
 import { HomeHero } from "./HomeHero";
 import { buildModuleCardView, type ProcState } from "./moduleCardModel";
 import type { DisposicionRejilla } from "./disposicionRejilla";
@@ -13,6 +15,15 @@ export type { ProcState } from "./moduleCardModel";
 /** Los módulos del proyecto que el Home muestra como tarjeta, en el orden del manifiesto. */
 export function modulosDelHome(addedSlugs: string[]) {
   return PROSECNUR_PRIMARY_ACTIVE_MODULES.filter((module) => addedSlugs.includes(module.slug));
+}
+
+export function vistasDelHome(addedSlugs: string[], overview: ProjectOverview, proc: ProcState) {
+  return modulosDelHome(addedSlugs).map((module) => ({ module, view: buildModuleCardView(module, overview, proc) }));
+}
+
+/** Cuántas tarjetas se reparten en filas: un módulo que no aplica va en una línea. */
+export function tarjetasDelHome(addedSlugs: string[], overview: ProjectOverview | null, proc: ProcState): number {
+  return overview ? vistasDelHome(addedSlugs, overview, proc).filter(({ view }) => !noAplica(view)).length : 0;
 }
 
 export function MissionControl({
@@ -32,10 +43,8 @@ export function MissionControl({
   /** Reparto en filas, medido por el Home (`useDisposicionRejilla`). */
   disposicion: DisposicionRejilla;
 }) {
-  const cards = modulosDelHome(addedSlugs).map((module) => ({
-    module,
-    view: buildModuleCardView(module, overview, proc),
-  }));
+  const modulos = vistasDelHome(addedSlugs, overview, proc);
+  const cards = modulos.filter(({ view }) => !noAplica(view));
 
   // H1: la primera vez que se monta el Home de este proyecto en la sesión, la pantalla se presenta; al volver, no.
   // Un módulo que no estaba en la lista anterior (agregado con el Home a la vista) entra con su gesto (H6). Se
@@ -115,6 +124,7 @@ export function MissionControl({
       {/* 5 nov 2026: la cabecera del estudio (nombre, meta y "desde tu última apertura") en la fila que antes
           ocupaba sólo la franja. El chip del topbar dice qué ARCHIVO está abierto; la cabecera, qué ESTUDIO. */}
       <HomeHero overview={overview} nombreOficial={nombreOficial} />
+      <PendientesDelEstudio modulos={modulos} overview={overview} proyecto={proyecto} />
 
       {/* M1, 18 nov 2026: cada fila es su propio grupo `equal` (sus tarjetas comparten alto y ancho) y las filas
           forman otro grupo `equal` entre sí. Una última fila con menos tarjetas reparte todo el ancho: se declara
@@ -160,6 +170,7 @@ export function MissionControl({
           );
         })}
       </div>
+      <ModulosQueNoAplican modulos={modulos.filter(({ view }) => noAplica(view))} onQuitar={onRemoveModule} />
     </section>
   );
 }

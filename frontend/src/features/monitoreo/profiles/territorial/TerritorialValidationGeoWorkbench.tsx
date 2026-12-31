@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown, ClipboardCheck, Loader2, MapPin, Maximize2, Minus, Plus, Route, Save, Trash2, XCircle, Inbox } from "lucide-react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
+import { esperarMapa } from "../../../hojasRuta/mapa/preparacionDeMapas";
 import {
   apiHojasRutaBlockMap,
   apiHojasRutaZoneMap,
@@ -266,7 +267,7 @@ function TerritorialValidationGeoWorkbenchImpl({
         });
         if (Object.keys(next).length) setCartography((current) => ({ ...current, ...next }));
         if (results.some((result) => result.status === "rejected")) {
-          setMapError("No se pudo cargar la cartografia local de Hojas de Ruta para la UMP seleccionada.");
+          setMapError("No se pudo cargar la cartografía local de Hojas de Ruta para la UMP seleccionada.");
         }
       })
       .finally(() => {
@@ -1717,10 +1718,10 @@ async function loadTerritorialCartography(ubigeo: string): Promise<TerritorialCa
   const normalized = normalizeRouteBlockCode(ubigeo);
   const cached = CARTOGRAPHY_CACHE.get(normalized);
   if (cached) return cached;
-  const request = Promise.allSettled([
+  const request = esperarMapa(normalized).then(() => Promise.allSettled([
     apiHojasRutaBlockMap(normalized, 0, false),
     apiHojasRutaZoneMap(normalized),
-  ]).then((results) => ({
+  ])).then((results) => ({
     blockMap: results[0].status === "fulfilled" ? results[0].value : null,
     zoneMap: results[1].status === "fulfilled" ? results[1].value : null,
   }));
@@ -1752,7 +1753,7 @@ function buildTerritorialGpsCase(
     routeBlocks: routeBlocks.length ? routeBlocks : groupBlock ? [groupBlock] : [],
     groupKey,
     blockLabel,
-    assignmentLabel: groupBlock ? "Asignacion por UMP declarada" : "Sin UMP declarada",
+    assignmentLabel: groupBlock ? "Asignación por UMP declarada" : "Sin UMP declarada",
     responsable: territorialCaseResponsibleLabel(row),
     geoDisposition,
     spatialDistrito: spatialDistrict?.properties.distrito || "",

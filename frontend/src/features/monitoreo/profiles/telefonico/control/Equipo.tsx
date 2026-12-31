@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import type { MonitoreoAcreditacionReports, MonitoreoState } from "../../../../../api/client";
+import { diasDesde } from "../../../core/colaDeInsistenciaModel";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { usePanelDireccionable, type PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useFocoMonitoreo } from "../../../useMonitoreoDireccion";
@@ -30,13 +31,7 @@ function decimal(valor: number | null | undefined) {
   return valor == null ? "—" : valor.toLocaleString("es-PE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-/** "hoy", "ayer", "hace 5 días". */
-function haceDias(dias: number | null) {
-  if (dias == null) return "—";
-  return dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${formatoConteo(dias)} días`;
-}
-
-const HOJA_SIN_ENVIO = "Status Efectivo en la hoja sin envío efectivo en la plataforma";
+const HOJA_SIN_ENVIO = "Estado Efectivo en la hoja sin envío efectivo en la plataforma";
 const ENVIO_SIN_HOJA = "Envíos efectivos en la plataforma que la hoja no marca efectivos";
 const CORTAS = "Envíos efectivos de menos del umbral del estudio que hizo en la plataforma; el detalle está en Control › Calidad";
 const CONTACTO = "Llamados en que se habló con la persona: efectiva, rechazo, volver a llamar o informante no disponible";
@@ -122,7 +117,7 @@ function TablaDeCarga({
                   {altoSinLlamar ? <span className="pulso-sr-only">, no barre su lista</span> : null}
                 </td>
                 {conActividad ? (
-                  <td className={`is-num mon-equipo-ultimo${altoSinLlamar && (op.diasSinActividad ?? 0) >= 2 ? " mon-equipo-sin-llamar is-alto" : ""}`}>{haceDias(op.diasSinActividad)}</td>
+                  <td className={`is-num mon-equipo-ultimo${altoSinLlamar && (op.diasSinActividad ?? 0) >= 2 ? " mon-equipo-sin-llamar is-alto" : ""}`}>{diasDesde(op.diasSinActividad) || "—"}</td>
                 ) : null}
                 <td className="is-num" title={`${n(op.efectivasKobo)} en la plataforma`}>{n(op.efectivasHoja)}</td>
                 <td className={`is-num${op.hojaSinEnvio ? " mon-equipo-brecha" : ""}`} title={op.hojaSinEnvio ? HOJA_SIN_ENVIO : undefined}>{n(op.hojaSinEnvio)}</td>
@@ -307,13 +302,13 @@ function FichaDelOperador({ operador, modelo, sinBarrer, sinBarrerDisponible }: 
           <b>Hoja frente a la plataforma</b>
         </header>
         <dl className="mon-equipo-datos">
-          <div className={operador.hojaSinEnvio ? "is-alerta" : undefined}><dt>Status Efectivo sin envío</dt><dd>{n(operador.hojaSinEnvio)}</dd></div>
+          <div className={operador.hojaSinEnvio ? "is-alerta" : undefined}><dt>Efectivos sin envío</dt><dd>{n(operador.hojaSinEnvio)}</dd></div>
           <div className={operador.envioSinHoja ? "is-desactualizada" : undefined}><dt>Envíos sin marcar en la hoja</dt><dd>{n(operador.envioSinHoja)}</dd></div>
         </dl>
       </section>
-      <section className="mon-equipo-bloque mon-equipo-status" aria-label="Status en la hoja">
+      <section className="mon-equipo-bloque mon-equipo-status" aria-label="Estado en la hoja">
         <header className="mon-ctl-panel-cabecera mon-equipo-bloque-cabecera">
-          <b>Status en la hoja</b>
+          <b>Estado en la hoja</b>
           <span>{n(casosEnStatus)} casos</span>
         </header>
         <ul>

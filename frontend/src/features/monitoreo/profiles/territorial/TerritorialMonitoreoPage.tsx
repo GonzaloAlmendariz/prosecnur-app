@@ -12,6 +12,7 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
+import { Termino } from "../../../../components/Termino";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import {
   apiMonitoreoState,
@@ -123,6 +124,7 @@ import "./territorialProfile.css";
 // y con igual especificidad gana el orden.
 import "./escalaDeSuperficies.css";
 import { pct } from "../../core/formatoComun";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 const TERRITORIAL_FIELD_SCOPES: MonitoreoReportScope[] = [
   "source",
@@ -303,7 +305,7 @@ function territorialReportKpis(
   return {
     ...(reports.kpis ?? {}),
     total_respuestas: reports.advance.total_respuestas ?? reports.kpis?.total_respuestas,
-    validas: reports.advance.validas ?? reports.kpis?.validas,
+    validas: reports.advance.cuentan ?? reports.advance.validas ?? reports.kpis?.validas,
     revision: reports.advance.observacion ?? reports.kpis?.revision,
     no_defendibles: reports.advance.no_validas ?? reports.kpis?.no_defendibles,
     meta: reports.advance.meta ?? reports.kpis?.meta,
@@ -314,7 +316,7 @@ function territorialReportKpis(
 function StatTile({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "good" | "warn" | "danger" }) {
   return (
     <div className={`ter-stat ter-stat--${tone}`}>
-      <span>{label}</span>
+      <span><Termino>{label}</Termino></span>
       <strong>{value}</strong>
     </div>
   );
@@ -518,7 +520,7 @@ function LightTerritorialMap({
           <div>
             <MapPinned size={22} />
             <strong>Capa territorial pendiente</strong>
-            <span>La tabla ya está disponible; las coordenadas locales se dibujarán cuando existan en caché.</span>
+            <span>La tabla ya está disponible; las coordenadas locales se dibujarán cuando estén guardadas en esta computadora.</span>
           </div>
         </div>
       )}
@@ -610,7 +612,7 @@ function RouteView({ reports }: { reports: MonitoreoTerritorialDashboard | null 
             { key: "mz", label: "Manzana", render: (row) => `${row.zona || ""}, ${row.manzana || row.id_manzana || ""}` },
             { key: "distrito", label: "Distrito", render: (row) => row.distrito },
             { key: "tipo", label: "Tipo", render: (row) => row.tipo_manzana },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "meta", label: "Meta", render: (row) => fmt(row.meta, "S/D") },
           ]}
         />
@@ -777,7 +779,7 @@ function ValidationView({
             { key: "ump", label: "UMP", render: (row) => row.ump || "" },
             { key: "mz", label: "Manzana", render: (row) => `${row.zona || ""}, ${row.manzana || row.id_manzana || ""}` },
             { key: "tipo", label: "Tipo", render: (row) => row.tipo_manzana || "titular" },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "responsable", label: "Responsable", render: (row) => row.responsable || "" },
           ]}
         />
@@ -799,7 +801,7 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
   return (
     <div className="ter-stack">
       <div className="ter-stat-row">
-        <StatTile label="Válidas" value={fmt(territorialReportKpis(reports).validas)} tone="good" />
+        <StatTile label="Efectivas" value={fmt(territorialReportKpis(reports).validas)} tone="good" />
         <StatTile label="Meta" value={fmt(territorialReportKpis(reports).meta, "S/D")} />
         <StatTile label="Avance" value={pct(territorialReportKpis(reports).avance_pct)} tone="good" />
         <StatTile label="Brecha" value={fmt(reports.advance?.brecha, "S/D")} tone="warn" />
@@ -814,7 +816,7 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
           empty="No hay avance por distrito hidratado."
           columns={[
             { key: "distrito", label: "Distrito", render: (row) => row.distrito },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "meta", label: "Meta", render: (row) => fmt(row.meta, "S/D") },
             { key: "avance", label: "Avance", render: (row) => pct(row.avance_pct) },
             // Z23: con cuotas cuya meta vive en la sede, la falta del distrito se mide allá y no hay número propio.
@@ -834,7 +836,7 @@ function AdvanceView({ reports }: { reports: MonitoreoTerritorialDashboard | nul
           columns={[
             { key: "fecha", label: "Fecha", render: (row) => row.date_label || row.date },
             { key: "total", label: "Total", render: (row) => fmt(row.total) },
-            { key: "validas", label: "Válidas", render: (row) => fmt(row.validas) },
+            { key: "validas", label: "Efectivas", render: (row) => fmt(row.validas) },
             { key: "revision", label: "Revisión", render: (row) => fmt(row.revision) },
           ]}
         />
@@ -1009,7 +1011,7 @@ export function renderPestana(
     const clave = `${direccion.seccion}/${direccion.pestana}`;
     if (clave === "avance/faltante") return <FaltantePorUmp reports={options.cortes?.avance ?? reports} />;
     if (clave === "avance/resumen" && !direccion.panel) return <ResumenTerritorial reports={reports} />;
-    if (clave === "control/senales" && !direccion.panel) return <SenalesTab reports={reports} />;
+    if (clave === "control/senales" && !direccion.panel) return <SenalesTab reports={reports} onRecargar={options.onRecargarTablero} />;
     if (clave === "control/recorrido") return <RecorridoTab validacion={options.cortes?.validacion ?? reports} avance={options.cortes?.avance ?? null} />;
     if (clave === "control/bandeja" && !direccion.panel) {
       return <BandejaTab consultas={options.cortes?.consultas ?? reports} avance={options.cortes?.avance ?? null} validacion={options.cortes?.validacion ?? null} phase={options.phase ?? "field"} onStateChange={options.onStateChange} onRecargar={options.onRecargarTablero} />;
@@ -1669,7 +1671,9 @@ export default function TerritorialMonitoreoPage() {
           ),
           indicadores: [],
           corte: corteCorto(state?.synced_at),
-          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error }),
+          corteCompleto: formatoFecha.fechaCompleta(formatoFecha.enLima(state?.synced_at)),
+          estado: estadoDelModo({ actualizando: chromeSyncing, cargando: loadingView === "initial", hayEstado: Boolean(state), generationStatus: state?.generation_status ?? "", pendienteDeRecalcular: Boolean(state?.pending_regeneration), error, corte: state }),
+          lectura: state,
           actualizar: actualizarDelModo.actualizar,
           otrasActualizaciones: actualizarDelModo.otrasActualizaciones,
         }}

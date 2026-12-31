@@ -2,7 +2,9 @@
    en maqueta y la tabla de Códigos de resultado. Sólo tokens --pulso-*. */
 
 /* Barra de Material de una UMP: la UMP elegida y la pastilla para pasar de una a otra. */
-.rec-terr-revision-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--pulso-space-3); }
+.rec-terr-revision-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-3); margin-bottom: var(--pulso-space-4); }
+.rec-terr-revision-acciones { display: flex; gap: var(--pulso-space-2); margin-left: auto; }
+.rec-terr-material-ump .rec-terr-miniaturas + .rec-terr-nota { margin-top: var(--pulso-space-3); }
 .rec-terr-revision-barra .rec-terr-campo { flex-direction: row; align-items: center; flex: 0 1 auto; gap: var(--pulso-space-2); }
 .rec-terr-revision-barra .rec-terr-campo > span { flex: none; white-space: nowrap; }
 .rec-terr-revision-barra .rec-terr-ficha-paso { flex: none; }

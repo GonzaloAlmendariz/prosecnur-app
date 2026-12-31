@@ -152,7 +152,7 @@ reporte_ppt_plan <- function(
   missing_inst <- setdiff(names(data_sources), names(instrument_sources))
   if (length(missing_inst)) {
     .plan_input_abort(
-      "`instrumento` no contiene definicion para estas fuentes de `data`: ",
+      "`instrumento` no contiene definición para estas fuentes de `data`: ",
       paste(missing_inst, collapse = ", ")
     )
   }
@@ -297,7 +297,7 @@ reporte_ppt_plan <- function(
     selected <- .ppt_slide_template_select_placeholder(props, spec)
     if (!is.null(selected)) return(selected)
     .plan_input_abort(
-      "No se encontro el placeholder efectivo type='", spec$type %||% "<NA>",
+      "No se encontró el placeholder efectivo type='", spec$type %||% "<NA>",
       "' idx='", spec$type_idx %||% "<NA>",
       "' en layout='", layout_name %||% "<NA>",
       "', master='", master_name %||% "<NA>", "'."
@@ -2069,7 +2069,7 @@ reporte_ppt_plan <- function(
   .resolve_ref <- function(ref, source = NULL, arg_name = "var") {
     ref_info <- .parse_ref_parts(ref)
     if (is.na(ref_info$var) || !nzchar(ref_info$var)) {
-      .plan_input_abort("`", arg_name, "` debe ser character(1) no vacio.")
+      .plan_input_abort("`", arg_name, "` debe ser character(1) no vacío.")
     }
     ctx <- .source_ctx(.resolve_source_name(source = source, ref = ref, arg_name = arg_name))
     ctx$var_requested <- ref_info$var
@@ -2118,7 +2118,7 @@ reporte_ppt_plan <- function(
       .resolve_ref(ref, source = source, arg_name = arg_name)$source
     }, character(1)))
     if (length(srcs) != 1L) {
-      .plan_input_abort("Las referencias de `", arg_name, "` deben pertenecer a una sola fuente en este grafico.")
+      .plan_input_abort("Las referencias de `", arg_name, "` deben pertenecer a una sola fuente en este gráfico.")
     }
     srcs[1]
   }
@@ -2767,8 +2767,7 @@ reporte_ppt_plan <- function(
 
     idx_keep <- integer(0)
     if (length(idx_no_final) && keep_n > 0L) {
-      idx_ord <- idx_no_final[order(-n_vals[idx_no_final], seq_along(idx_no_final))]
-      idx_keep <- head(idx_ord, keep_n)
+      idx_keep <- .otros_se_quedan(idx_no_final, n_vals, cat_vals, keep_n, merged_args$opciones_visibles)
     }
 
     idx_resto <- setdiff(seq_len(nrow(tab)), c(idx_keep, idx_final_protegido))
@@ -2940,7 +2939,7 @@ reporte_ppt_plan <- function(
     if (!is.null(title)) return(title)
 
     refs <- c(
-      .extract_ref_values(el$var %||% NULL),
+      .extract_ref_values(el$var %||% .gn_pregunta_titulo(el)),
       .extract_ref_values(el$vars %||% NULL)
     )
     refs <- unique(refs[!is.na(refs) & nzchar(trimws(refs))])
@@ -3044,7 +3043,8 @@ reporte_ppt_plan <- function(
     .reporte_plan_base_componer_nota(N_total, sufijo_auto, formato, reducida)
   }
 
-  .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL) {
+  .base_auto_from_refs <- function(refs, filtros = list(), sufijo_auto = NULL, formato = "Base: %s", excluir_opciones = NULL,
+                                   etiquetas = NULL, filtros_por_ref = NULL, excluir_por_ref = NULL) {
     refs <- .extract_ref_values(refs)
     refs <- refs[!is.na(refs) & nzchar(trimws(refs))]
     if (!length(refs)) return(NULL)
@@ -3052,7 +3052,9 @@ reporte_ppt_plan <- function(
     .fmt_base_part <- function(n_txt, src) {
       src <- trimws(as.character(src %||% "")[1])
       if (!nzchar(src) || identical(src, "default") || .base_fuente_sin_nombre(src)) return(.base_pie_parte_default(n_txt, sufijo_auto))   # CCSS-15; tabla repetida: graficos_base_tabla_repetida.R
-      paste(n_txt, .base_sufijo_de_fuente(src))   # graficos_base_por_base.R
+      # Una lámina filtrada a un solo público lo nombra a él, no a la base entera (graficos_base_por_base.R).
+      sufijo <- .base_sufijo_de_fuente(src)
+      .base_parte_filtrada(n_txt, sufijo, filtros, instrument_sources[[src]]) %||% paste(n_txt, sufijo)
     }
 
     ctxs <- lapply(refs, .resolve_ref, arg_name = "var")
@@ -3095,13 +3097,16 @@ reporte_ppt_plan <- function(
       ))
     }
 
-    parts <- character(0)
+    parts <- character(0); srcs_ok <- character(0); filtros0 <- filtros
     alguna_reducida <- FALSE
     for (src in srcs_used) {
-      idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = filtros, source = src))   # la de mayor N
+      fsrc <- function(r) (filtros_por_ref %||% list())[[r]] %||% filtros0   # cada gráfico de la lámina con sus filtros
+      idx <- which(vapply(ctxs, `[[`, character(1), "source") == src)[1]; ref_src <- .base_ref_de_mayor_n(refs[vapply(ctxs, `[[`, character(1), "source") == src], function(r) .tab_freq(r, filtros = fsrc(r), source = src))   # la de mayor N
+      filtros <- fsrc(ref_src)
 
       ctx_ref <- tryCatch(.resolve_ref(ref_src, source = src, arg_name = "var"), error = function(e) NULL)
-      excluir_src <- if (is.null(ctx_ref)) excluir_opciones else .exclusion_for_ctx(ctx_ref, excluir_opciones)
+      excluir_ref <- excluir_por_ref[[ref_src]] %||% excluir_opciones   # cada gráfico de la lámina con sus opciones ocultas
+      excluir_src <- if (is.null(ctx_ref)) excluir_ref else .exclusion_for_ctx(ctx_ref, excluir_ref)
       tab <- .tab_freq(ref_src, filtros = filtros, source = src)
       if (is.null(tab) || !nrow(tab)) next
 
@@ -3116,9 +3121,12 @@ reporte_ppt_plan <- function(
 
       N_pretty <- format(N_total, big.mark = ",", scientific = FALSE)
       parts <- c(parts, .fmt_base_part(N_pretty, src))
+      rot_src <- as.character(unlist((etiquetas %||% list())[ref_src]))[1]   # el rótulo que el gráfico le da a esa ref
+      srcs_ok <- c(srcs_ok, if (length(rot_src) && !is.na(rot_src) && nzchar(trimws(rot_src))) trimws(rot_src) else NA_character_)
     }
 
     if (!length(parts)) return(NULL)
+    parts <- .base_partes_sin_comienzo_comun(parts, rotulos = srcs_ok)   # graficos_base_por_base.R
     base_core <- if (length(parts) == 1L) {
       parts
     } else if (length(parts) == 2L) {
@@ -3137,11 +3145,10 @@ reporte_ppt_plan <- function(
   # elementos: si cruzan varias fuentes, la Base sale prorrateada por
   # fuente (reusa .base_auto_from_refs); si no, cae al primer elemento.
   .base_auto_de_elementos <- function(els, sufijo_auto = NULL, formato = "Base: %s") {
-    refs <- character(0)
+    refs <- character(0); rotulos <- list(); filtros_ref <- list(); ocultas_ref <- list()
     for (el in els) {
       if (!inherits(el, "ppt_element")) next
-      ref <- tryCatch({
-        v <- as.character(el$var %||% "")[1]
+      for (v in .base_vars_de_elemento(el)) { ref <- tryCatch({   # todas las preguntas del gráfico: cada una puede ser de otro público
         if (is.na(v) || !nzchar(trimws(v))) NA_character_
         else if (grepl("$", v, fixed = TRUE)) v
         else {
@@ -3149,7 +3156,13 @@ reporte_ppt_plan <- function(
           if (!is.null(src) && nzchar(as.character(src)[1])) paste0(src, "$", trimws(v)) else v
         }
       }, error = function(e) NA_character_)
-      if (!is.na(ref)) refs <- c(refs, ref)
+      if (!is.na(ref)) {
+        refs <- c(refs, ref)
+        rot <- .base_rotulo_de_elemento(el, ref, .tab_freq, presets, instrument_sources[[sub("\\$.*$", "", ref)]])   # graficos_base_por_base.R
+        if (length(rot) && is.null(rotulos[[ref]])) rotulos[[ref]] <- as.character(rot)[1]
+        if (is.null(filtros_ref[[ref]])) ocultas_ref[[ref]] <- .base_opciones_ocultas(el, presets)
+        if (is.null(filtros_ref[[ref]])) filtros_ref[[ref]] <- .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, ref)   # lo que el gráfico muestra
+      } }
     }
     refs <- unique(refs)
     srcs <- unique(vapply(refs, function(r) {
@@ -3159,7 +3172,7 @@ reporte_ppt_plan <- function(
     srcs <- srcs[nzchar(srcs)]
     if (length(refs) >= 2L && length(srcs) >= 2L) {
       combinada <- tryCatch(
-        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato),
+        .base_auto_from_refs(refs, sufijo_auto = sufijo_auto, formato = formato, etiquetas = rotulos, filtros_por_ref = filtros_ref, excluir_por_ref = ocultas_ref),
         error = function(e) NULL
       )
       if (!is.null(combinada) && nzchar(trimws(as.character(combinada)[1]))) return(combinada)
@@ -3169,7 +3182,7 @@ reporte_ppt_plan <- function(
     .base_auto_from_element(primero[[1]], sufijo_auto = sufijo_auto, formato = formato)
   }
 
-  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), data_sources, source = tryCatch(.element_source(el), error = function(e) NULL))
+  .base_auto_from_element <- function(el, sufijo_auto = NULL, formato = "Base: %s") .plan_base_declarada(el) %||% .med_base_pie(el, data_sources, instrument_sources, formato) %||% .reporte_plan_nota_base_sellada(.plan_tt_caption(el, formato, .resolve_ref, .filter_data) %||% .base_con_publicos_del_cruce(.plan_base_caption_segura(.base_auto_from_element_impl, el, sufijo_auto, formato), el, src <- tryCatch(.element_source(el), error = function(e) NULL), .tab_freq, presets, instrument_sources[[src %||% ""]]), data_sources, source = src)
   .base_auto_from_element_impl <- function(el, sufijo_auto = NULL, formato = "Base: %s") {
     if (is.null(el) || !inherits(el, "ppt_element")) return(NULL)
 
@@ -3180,14 +3193,7 @@ reporte_ppt_plan <- function(
     # propio, asi que su base de slide vuelve. Los etypes que aun llevan
     # caption en el grafico (categoricas/pie/donut) siguen suprimidos.
     if (etype %in% c("barras_categoricas", "pie", "donut") && !(.base_es_para_word() && etype %in% c("pie", "donut"))) return(NULL)   # la dona del Word no trae la base en su imagen (graficos_base_word.R)
-    excluir_base <- switch(
-      etype,
-      barras_multiapiladas = .reporte_plan_excluir_cascada(
-        presets$barras_apiladas$args, el$overrides %||% list(), el,
-        preset_args_extra = presets$multi_apiladas$args
-      ),
-      NULL
-    )
+    excluir_base <- .base_opciones_ocultas(el, presets)   # las mismas que el gráfico saca de sus porcentajes (reporte_plan_base_cruce.R)
 
     if (identical(etype, "barras_multiapiladas") && identical(el$modo %||% NULL, "multilista")) {
       bloques <- el$bloques %||% list()
@@ -3211,7 +3217,8 @@ reporte_ppt_plan <- function(
         filtros = filtros_base,
         sufijo_auto = sufijo_auto,
         formato = formato,
-        excluir_opciones = excluir_base
+        excluir_opciones = excluir_base,
+        etiquetas = (el$overrides %||% list())$etiquetas_vars
       ))
     }
 
@@ -3287,7 +3294,8 @@ reporte_ppt_plan <- function(
       filtros = .base_filtros_con_cruce(el, el$filtros %||% list(), .resolve_ref, .filter_data, refs_base[[1]]),   # reporte_plan_base_cruce.R
       sufijo_auto = sufijo_auto,
       formato = formato,
-      excluir_opciones = excluir_base
+      excluir_opciones = excluir_base,
+      etiquetas = (el$overrides %||% list())$etiquetas_vars
     )
   }
 
@@ -3710,11 +3718,11 @@ reporte_ppt_plan <- function(
       out <- tryCatch(.call_keep_formals(fn, args), error = identity)
       if (inherits(out, "error")) {
         .slide_abort_render(
-          "Renderer encontrado (", fn_name, ") pero fallo al ejecutarse: ",
+          "Renderer encontrado (", fn_name, ") pero falló al ejecutarse: ",
           conditionMessage(out)
         )
       }
-      return(out)
+      return(.con_color_box(out, el$overrides))   # lamina_color_box.R
     }
 
     # Mapeo estandar: (el, preset_args)
@@ -3746,15 +3754,15 @@ reporte_ppt_plan <- function(
     if (inherits(out, "error")) {
       # fallback final: intentar SOLO con `el` (por si un renderer nuevo no usa presets)
       out2 <- tryCatch(do.call(fn, list(el = el)), error = identity)
-      if (!inherits(out2, "error")) return(out2)
+      if (!inherits(out2, "error")) return(.con_color_box(out2, el$overrides))
 
       .slide_abort_render(
-        "Renderer encontrado (", fn_name, ") pero fallo al ejecutarse: ",
+        "Renderer encontrado (", fn_name, ") pero falló al ejecutarse: ",
         conditionMessage(out)
       )
     }
 
-    out
+    .con_color_box(out, el$overrides)
   }
 
   # --- Renderer para ggplot crudo (p_ggplot_raw) ---
@@ -4013,12 +4021,8 @@ reporte_ppt_plan <- function(
         # antes lo escribian cada uno a mano.
         base_args$titulo_barra_extra <- .PPT_ROTULO_TOP_TWO_BOX
       }
-      col_extra <- as.character(base_args$color_barra_extra %||% "")[1]
-      if (is.na(col_extra)) col_extra <- ""
-      col_extra <- trimws(col_extra)
-      if (!nzchar(col_extra) || identical(toupper(col_extra), .std_color("azul"))) {
-        base_args$color_barra_extra <- .std_color("verde_top_two_box")
-      }
+      # El color de la columna: el del gráfico, el del informe o el del estándar (lamina_color_box.R).
+      base_args$color_barra_extra <- .color_hex_o_nada(overrides$color_barra_extra) %||% .color_top_two_box()
 
       base_args
     }
@@ -4476,7 +4480,7 @@ reporte_ppt_plan <- function(
 
         row <- tibble::tibble(
           categoria = label_v,
-          N         = unname(N_by_v[v]), .base = ctx_v$source
+          N         = unname(N_by_v[v]), .base = ctx_v$source, .ref = v
         )
         for (i in seq_along(all_opts)) {
           opt <- all_opts[i]
@@ -4551,7 +4555,7 @@ reporte_ppt_plan <- function(
       # --- segmentos: opciones de var (y paleta de var)
       ln_var <- .list_name_from_ctx(ctx_var)
       if (is.na(ln_var) || !nzchar(ln_var)) {
-        stop("multiapiladas (modo='cruce'): no se encontro list_name para `var`=", var, call. = FALSE)
+        stop("multiapiladas (modo='cruce'): no se encontró list_name para `var`=", var, call. = FALSE)
       }
       excluir_opciones <- .exclusion_for_ctx(ctx_var, excluir_opciones)
       colores_grupos <- .paleta_auto(ln_var, env_diapos)
@@ -5193,11 +5197,13 @@ reporte_ppt_plan <- function(
     )
 
     tab_crudo <- tab  # N ponderado y N_casos: reporte_plan_base_casos.R
-    tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
+    marcas <- attr(tab, "marcas", exact = TRUE) %||% .multiple_marcas(.filter_data(filtros, source = ctx_var$source), ctx_var$var, ctx_var$survey, ctx_var$orders_list)   # graficos_otros_multiple.R
+    tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), marcas), excluir_opciones)
 
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
-    if (!is.finite(N_total) || N_total <= 0) return(.blank_canvas(preset_args, overrides))
+    tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) .exclusion_for_ctx(ctx_var, x))   # después de la base: graficos_opciones_otra_lamina.R
+    if (!is.finite(N_total) || N_total <= 0 || !nrow(tab)) return(.blank_canvas(preset_args, overrides))
 
     # ----------------------------
     # LONG: 1 fila por opcion
@@ -5220,7 +5226,7 @@ reporte_ppt_plan <- function(
         N_casos = base_tab$n_casos, n_casos = .plan_casos_por_opcion(tab, tab$Opciones)
       )
       etiquetas_series <- c(pct = "Porcentaje")
-      cols_n <- c(pct = "n")
+      cols_n <- c(pct = "n"); attr(df_long, "resto_multiple") <- .multiple_resto(list(list(marcas = marcas, total = N_total, pct = "pct", n = "n")))
       ln <- .list_name_of_var(var)
       colores_categorias <- .paleta_auto(ln, env_diapos)
     } else {
@@ -5256,7 +5262,7 @@ reporte_ppt_plan <- function(
         N = N_total, N_casos = base_tab$n_casos
       )
       etiquetas_series <- character(0)
-      cols_n <- character(0)
+      cols_n <- character(0); series_marcas <- list()
 
       for (j in seq_along(ordered_values)) {
         group_mask <- !is.na(cruce_values) & cruce_values == ordered_values[[j]]
@@ -5277,7 +5283,8 @@ reporte_ppt_plan <- function(
 
         # Base del grupo = Total del grupo (sin recalcular por exclusion, como antes), ponderada y en casos.
         group_crudo <- group_tab
-        group_tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(group_tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
+        group_marcas <- .multiple_marcas(group_data, ctx_var$var, ctx_var$survey, ctx_var$orders_list)
+        group_tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(group_tab, incluir_sin_n = mostrar_ceros), group_marcas), excluir_opciones)
         group_base <- .plan_base_de_tab(group_crudo, NULL); group_total <- group_base$n
         if (!is.finite(group_total) || group_total <= 0 || !nrow(group_tab)) next
 
@@ -5292,7 +5299,8 @@ reporte_ppt_plan <- function(
         etiquetas_series[[pct_col]] <- group_labels[[j]]
         cols_n[[pct_col]] <- n_col
         group_totals[[pct_col]] <- group_total; group_totals_casos[[pct_col]] <- group_base$n_casos
-      }
+        series_marcas[[j]] <- list(marcas = group_marcas, total = group_total, pct = pct_col, n = n_col)
+      }; attr(df_long, "resto_multiple") <- .multiple_resto(series_marcas); attr(df_long, "casos_serie") <- group_totals_casos   # contados en la base, sin despejarlos de una proporción ponderada
 
       if (!length(etiquetas_series)) return(.blank_canvas(preset_args, overrides))
       series_keys <- .graficos_norm_text_key(unname(etiquetas_series))
@@ -5442,17 +5450,19 @@ reporte_ppt_plan <- function(
     )
 
     tab_crudo <- tab  # N ponderado y N_casos: reporte_plan_base_casos.R
-    tab <- .reporte_plan_filter_freq_options(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), excluir_opciones)
+    marcas <- if (!is.null(ctx)) .multiple_marcas(.filter_data(filtros, source = ctx$source), ctx$var, ctx$survey, ctx$orders_list)   # graficos_otros_multiple.R
+    tab <- .reporte_plan_filter_freq_options(.multiple_corregir_repetidas(.reporte_plan_prepare_freq_options(tab, incluir_sin_n = mostrar_ceros), marcas), excluir_opciones)
     if (!nrow(tab)) return(.blank_canvas(preset_args, overrides))
     base_tab <- .plan_base_de_tab(tab_crudo, tab, .reporte_plan_is_select_multiple(var)); N_total <- base_tab$n
-    if (!is.finite(N_total) || N_total <= 0) return(.blank_canvas(preset_args, overrides))
+    tab <- .plan_sin_otra_lamina(tab, overrides, preset_args, function(x) if (is.null(ctx)) x else .exclusion_for_ctx(ctx, x))   # después de la base: graficos_opciones_otra_lamina.R
+    if (!is.finite(N_total) || N_total <= 0 || !nrow(tab)) return(.blank_canvas(preset_args, overrides))
 
     df_cat <- tibble::tibble(
       categoria = as.character(tab$Opciones),
       n = suppressWarnings(as.numeric(tab$n)),
       pct = suppressWarnings(as.numeric(tab$n)) / N_total,
       n_casos = .plan_casos_por_opcion(tab, tab$Opciones)
-    )
+    ); attr(df_cat, "resto_multiple") <- .multiple_resto(list(list(marcas = marcas, total = N_total, pct = "pct", n = "n")))
 
     promedio_auto <- list(valor = NULL, base = NULL)
     # Solo las opciones sustantivas y solo en preguntas de una opción: graficos_promedio_escala.R.
@@ -6327,7 +6337,7 @@ reporte_ppt_plan <- function(
           codes_box_global <- unname(label_to_code[el$box_labels])
           if (any(is.na(codes_box_global))) {
             stop(
-              "radar_tabla (modo='box'): no se mapearon correctamente los codigos desde `box_labels`.\n",
+              "radar_tabla (modo='box'): no se mapearon correctamente los códigos desde `box_labels`.\n",
               "Labels pedidos: ", paste(el$box_labels, collapse = " | "),
               call. = FALSE
             )
@@ -6372,7 +6382,7 @@ reporte_ppt_plan <- function(
             )
             if (!length(matched_sel)) {
               stop(
-                "radar_tabla (modo='box'): no se mapearon correctamente las categorias desde `box_labels`.\n",
+                "radar_tabla (modo='box'): no se mapearon correctamente las categorías desde `box_labels`.\n",
                 "Labels pedidos: ", paste(el$box_labels, collapse = " | "),
                 "\nLabels disponibles: ", paste(unique(opts_chr), collapse = " | "),
                 call. = FALSE
@@ -6570,7 +6580,7 @@ reporte_ppt_plan <- function(
         opened_template_path <- template_interno
         doc <- officer::read_pptx(path = template_interno)
       } else {
-        if (isTRUE(mensajes_progreso)) message("No se encontro plantilla interna. Usando PPT default.")
+        if (isTRUE(mensajes_progreso)) message("No se encontró plantilla interna. Usando PPT default.")
         doc <- officer::read_pptx()
       }
 
@@ -6644,7 +6654,7 @@ reporte_ppt_plan <- function(
         if (!is.null(ttl) && nzchar(trimws(ttl))) {
           doc <- .ph_with_strict(doc, ttl, contract$slots$title)
         } else {
-          .plan_input_abort("title_slide requiere `title` no vacio.")
+          .plan_input_abort("title_slide requiere `title` no vacío.")
         }
 
         # opcionales (solo si vienen)
@@ -6966,7 +6976,7 @@ reporte_ppt_plan <- function(
         .plan_input_abort("La plantilla NO tiene layout requerido para `top_two_box`: 'Title and Content' o 'General Objective'.")
       }
 
-      if (!isTRUE(solo_lista) && !identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_top_two_box_cabe(slots)) doc <- .lam_laminas_top_two_box(doc, slots, folio = length(doc) + 1L, ante = (slide$meta %||% list())$antetitulo %||% "Cómo leer este informe", layout = contract$layout, master = master, por_lamina = .add_partner_footer_logo)$doc
+      if (!isTRUE(solo_lista) && !identical((slide$meta %||% list())$motor_nativo, FALSE) && .lam_top_two_box_cabe(slots)) doc <- .lam_laminas_top_two_box(doc, slots, env = env_diapos, folio = length(doc) + 1L, ante = (slide$meta %||% list())$antetitulo %||% "Cómo leer este informe", layout = contract$layout, master = master, por_lamina = .add_partner_footer_logo)$doc
       if (!isTRUE(solo_lista) && (identical((slide$meta %||% list())$motor_nativo, FALSE) || !.lam_top_two_box_cabe(slots))) {
         doc <- .add_slide_strict(doc, contract$layout)
 
@@ -7107,6 +7117,10 @@ reporte_ppt_plan <- function(
         log_rows[[length(log_rows) + 1]] <- tibble::tibble(slide_i = i, slide_type = "text_slide", element = NA_character_, var = NA_character_); next
       }
 
+      if (length(slots$temas)) {   # conclusiones con el tema a la izquierda: lamina_texto_temas.R
+        if (!isTRUE(solo_lista)) doc <- .lam_laminas_temas(doc, slots$temas, title_slide, slide$meta$antetitulo, slots$base, contract$layout, master, presets$base$args$size_titulo_slide, .add_partner_footer_logo)
+        log_rows[[length(log_rows) + 1]] <- tibble::tibble(slide_i = i, slide_type = "text_slide", element = NA_character_, var = NA_character_); next
+      }
       if (!isTRUE(solo_lista)) {
         doc <- .add_slide_strict(doc, contract$layout)
 
@@ -7120,33 +7134,8 @@ reporte_ppt_plan <- function(
         body_size <- suppressWarnings(as.numeric(base_args$size_cuerpo_slide %||% 14)[1])
         if (!is.finite(body_size) || is.na(body_size) || body_size <= 0) body_size <- 14
 
-        if (!is.null(title_slide) && nzchar(trimws(as.character(title_slide)[1]))) {
-          title_value <- officer::fpar(
-            officer::ftext(
-              as.character(title_slide)[1],
-              prop = officer::fp_text(
-                color = base_args$color_titulo_slide %||% .std_color("coral"),
-                font.size = title_size,
-                bold = TRUE,
-                font.family = font_family
-              )
-            ),
-            fp_p = officer::fp_par(text.align = "left", line_spacing = 1)
-          )
-          # R7: el placeholder de este layout vive a 0.57 cm del borde. Si queda
-          # bajo el piso se emite por coordenadas; si ya cumple, `NULL` y sigue
-          # la via del placeholder. Ver `reporte_ppt_titulo_piso.R`.
-          loc_piso <- .ppt_titulo_loc_con_piso(
-            doc, contract$layout, contract$slots$title
-          )
-          if (is.null(loc_piso)) {
-            doc <- .ph_with_strict(doc, title_value, contract$slots$title)
-          } else {
-            doc <- officer::ph_with(doc, value = title_value, location = loc_piso)
-          }
-        } else {
-          .plan_input_abort("text_slide requiere `title` no vacio.")
-        }
+        if (is.null(title_slide) || !nzchar(trimws(as.character(title_slide)[1]))) .plan_input_abort("text_slide requiere `title` no vacío.")
+        doc <- .lam_texto_marco(doc, title_slide, ante = slide$meta$antetitulo, pt = title_size)   # lamina_texto.R
 
         if (is.null(txt) || !nzchar(trimws(as.character(txt)[1]))) txt <- " "
         # Multilinea y a la IZQUIERDA. El cuerpo se emitia en un solo run, donde
@@ -7155,7 +7144,7 @@ reporte_ppt_plan <- function(
         # correspondiente.• Los porcentajes están redondeados...». Y justificado
         # cuando el resto del mazo, y el entregable aprobado, van a la izquierda.
         body_value <- .ppt_fpar_multilinea(
-          as.character(txt)[1],
+          .texto_espacio_duro(as.character(txt)[1]),
           prop = officer::fp_text(
             color = base_args$color_nota_pie %||% .std_color("azul"),
             font.size = body_size,
@@ -7165,7 +7154,7 @@ reporte_ppt_plan <- function(
           align = as.character(.style_value(slide$style %||% list(), "text_align", "left"))[1]
         )
 
-        doc <- .ph_with_strict(doc, body_value, contract$slots$text)
+        doc <- .ppt_texto_cuerpo(doc, body_value, .lam_texto_cuerpo_lugar(contract$slots$text, title_slide, title_size), .ph_with_strict, body_size, titulo = title_slide)  # viñetas reales
       }
 
       # Diagrama opcional bajo el texto (`reporte_ppt_numero_respuestas.R`):
@@ -7195,7 +7184,7 @@ reporte_ppt_plan <- function(
         .plan_input_abort("La plantilla NO tiene layout requerido para `technical_table`: 'Title and Content' o 'General Objective'.")
       }
       if (is.null(title_slide) || !nzchar(trimws(as.character(title_slide)[1]))) {
-        .plan_input_abort("technical_table requiere `title` no vacio.")
+        .plan_input_abort("technical_table requiere `title` no vacío.")
       }
       if (is.null(table_data) || !is.data.frame(table_data) || ncol(table_data) < 2L || !nrow(table_data)) {
         .plan_input_abort("technical_table requiere `slots$table` como data.frame con al menos dos columnas y una fila.")
@@ -7450,7 +7439,7 @@ reporte_ppt_plan <- function(
         p <- .plan_canvas_render_nulo("No se pudo renderizar elemento: ", etype, " (", vv, ").")
       }
 
-      rendered[[length(rendered) + 1]] <- p
+      rendered[[length(rendered) + 1]] <- .solo_espec_con_pie(p, el_plot, .base_auto_from_element(el_plot, sufijo_auto = presets$base$args$sufijo_auto %||% NULL, formato = presets$base$args$formato %||% "Base: %s"), .ppt_note_from(p, el_plot$overrides$nota_pie %||% el_plot$nota_pie %||% NULL))
 
       if (isTRUE(build_render_meta)) {
         # Inyectar titulo del slide en el elemento para render_meta Word
@@ -7600,6 +7589,7 @@ reporte_ppt_plan <- function(
         }
         el_left  <- .resolve_word_title(el_left,  title_slide)
         el_right <- .resolve_word_title(el_right, title_slide)
+        el_left$.word_subtitulo <- el_right$.word_subtitulo <- slots$subtitle   # en las dos figuras, como en la lámina de un gráfico
         .push_render_meta_for_element(el_left,  pL)
         .push_render_meta_for_element(el_right, pR)
       }
@@ -7608,9 +7598,8 @@ reporte_ppt_plan <- function(
       if (!isTRUE(solo_lista) && !nat2) {
         doc <- .add_slide_strict(doc, contract$layout)
 
-        if (!is.null(title_slide) && nzchar(title_slide)) {
-          doc <- .ph_with_strict(doc, title_slide, contract$slots$title)
-        }
+        if (!is.null(title_slide) && nzchar(title_slide)) doc <- .ph_with_strict(doc, title_slide, contract$slots$title)
+        if (length(slots$subtitle)) doc <- .ph_with_slide_subtitle(doc, subtitle = slots$subtitle, title_spec = contract$slots$title)
 
         doc <- .ph_with_strict(doc, .dml_o_tabla(pL), contract$slots$left)
         doc <- .ph_with_strict(doc, .dml_o_tabla(pR), contract$slots$right)
@@ -8575,7 +8564,7 @@ reporte_ppt_plan <- function(
   doc <- .lam_pie_linea_cierre(.lam_notas_orador_aplicar(doc, NOTAS_ORADOR), presets, opened_template_path, explicit_template_id); log <- dplyr::bind_rows(log_rows); .lam_avisos_cierre(plan, doc)   # 2b: lamina_pie_linea.R
 
   if (!isTRUE(solo_lista)) {
-    print(doc, target = path_ppt)
+    print(.ppt_titular_archivo(doc, plan), target = path_ppt)  # reporte_ppt_propiedades.R
     # officer escribe las fuentes del `rPr` en un orden que el esquema no
     # admite, y PowerPoint abre el archivo con «found a problem» y lo repara
     # QUITANDO contenido. LibreOffice no se queja, asi que sin este paso el

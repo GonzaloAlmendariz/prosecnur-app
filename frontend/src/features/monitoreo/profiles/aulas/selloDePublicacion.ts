@@ -1,3 +1,5 @@
+import * as formatoFecha from "../../../../lib/formatoFecha";
+
 /**
  * ¿El Sheets del operativo está al día?
  *
@@ -26,17 +28,7 @@ export type EstadoDelSheets = {
 };
 
 function hora(iso: string | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
-}
-
-function dia(iso: string | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" });
+  return formatoFecha.horaDe(iso);
 }
 
 export function estadoDelSheets(
@@ -52,7 +44,7 @@ export function estadoDelSheets(
   }
   const corteHoja = sello?.synced_at ?? "";
   const corteApp = syncedAt ?? "";
-  const cuando = `${dia(publicado)} ${hora(publicado)}`.trim();
+  const cuando = formatoFecha.fechaYHora(publicado);
   if (corteApp && corteHoja && corteApp !== corteHoja) {
     return {
       estado: "atrasado",

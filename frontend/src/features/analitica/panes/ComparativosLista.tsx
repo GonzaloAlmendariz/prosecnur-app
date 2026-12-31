@@ -8,7 +8,7 @@
 //
 // La lógica (agrupar, filtrar, contar, cobertura) vive en `comparativosModel`.
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, CircleSlash2, Minus, Search, SearchX } from "../../../vendor/lucide-react";
 import {
   TEXTO_COBERTURA,
@@ -25,6 +25,8 @@ import type { NombreDeSerie } from "../../carga/nombreDeSerie";
 import { rotuloDeMatriz } from "../../../lib/rotuloDeMatriz";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { SwitchTri } from "../../../components/Switch";
 
 export type ComparativosListaProps = {
   id: string;
@@ -164,7 +166,7 @@ export function ComparativosLista({
               <section key={grupo.clave || "__sin__"} className="pulso-comparativos-grupo" data-qa-geometry-member>
                 <div className="pulso-comparativos-grupo-head">
                   {onElegirVarias && seleccionables.length > 0 ? (
-                    <CasillaDeSeccion
+                    <InterruptorDeSeccion
                       titulo={grupo.titulo}
                       claves={seleccionables.map((f) => f.clave)}
                       elegidas={elegidas}
@@ -223,11 +225,10 @@ export function ComparativosLista({
 }
 
 /**
- * Una casilla por sección en vez de «Elegir todas» y «Quitar todas»: marcada si
- * están todas, vacía si ninguna e indeterminada si algunas. El estado
- * intermedio se fija por la propiedad del DOM, que no tiene atributo HTML.
+ * Un interruptor por sección en vez de "Elegir todas" y "Quitar todas": encendido si están todas, apagado si ninguna y
+ * a medio camino si algunas.
  */
-function CasillaDeSeccion({
+function InterruptorDeSeccion({
   titulo,
   claves,
   elegidas,
@@ -238,19 +239,13 @@ function CasillaDeSeccion({
   elegidas: string[];
   onCambiar: (claves: string[], valor: boolean) => void;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
   const estado = estadoDeCasilla(claves, elegidas);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = estado === "algunas";
-  }, [estado]);
   return (
-    <input
-      ref={ref}
-      type="checkbox"
-      className="pulso-comparativos-grupo-casilla"
-      checked={estado === "todas"}
-      aria-label={`Elegir todas las preguntas de ${titulo}`}
-      onChange={() => onCambiar(claves, estado !== "todas")}
+    <SwitchTri
+      className="pulso-switch--sm"
+      estado={estado === "todas" ? "all" : estado === "algunas" ? "some" : "none"}
+      ariaLabel={`Elegir todas las preguntas de ${titulo}`}
+      onToggle={() => onCambiar(claves, estado !== "todas")}
     />
   );
 }
@@ -278,11 +273,12 @@ function TarjetaFila({
   return (
     <li data-qa-geometry-member>
       <label className={`pulso-comparativos-fila${marcada ? " is-on" : ""}${fila.seleccionable ? "" : " is-off"}`}>
-        <input
-          type="checkbox"
+        <PulsoSwitch
+          size="sm"
           checked={marcada}
           disabled={!fila.seleccionable}
-          onChange={() => onAlternar(fila.clave)}
+          ariaLabel={rotuloDeMatriz(fila.etiqueta)}
+          onCheckedChange={() => onAlternar(fila.clave)}
         />
         <span className="pulso-comparativos-fila-copy">
           <strong>{rotuloDeMatriz(fila.etiqueta)}</strong>

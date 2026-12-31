@@ -11,9 +11,11 @@ import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConNivel } from "../../../lib/navegacion/useDireccion";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { laBase } from "../relacionBases";
+import { ListaDeNombresDelWord } from "./ListaDeNombresDelWord";
 import { ROTULO_TIPO, type TipoPunto } from "./modeloRevision";
 import type { ControlRevision } from "./useRevisionPrevia";
 
+const conteos = (casos: readonly number[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(casos.map((n) => formatoConteo(n)));
 const laminas = (n: number) => `${formatoConteo(n)} ${n === 1 ? "lámina" : "láminas"}`;
 
 /** Lo que pasa con cada tipo al exportar, en una línea al pie de la lista. */
@@ -29,6 +31,8 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
   const { pathname, search } = useLocation();
   const ir = (slideId: string) => navigate({ pathname, search: conNivel(searchConNivel(search, "pestana", "laminas"), "foco", slideId) });
   const sinColor = revision.laminas.filter((l) => l.puntos.some((p) => p.tipo === "colores")).length;
+  const orden = new Map(revision.titulos.map((l) => [l.id, l]));
+  const { bases } = revision;
   const tipos = new Set(revision.laminas.flatMap((l) => l.puntos.map((p) => p.tipo)));
   const coberturaMotor = revision.laminasTotales > 0 && revision.vistas < revision.laminasTotales
     ? `Los avisos del motor llegan con la vista previa de cada lámina: ${formatoConteo(revision.vistas)} de ${laminas(revision.laminasTotales)} ${revision.laminasTotales === 1 ? "previsualizada" : "previsualizadas"}.`
@@ -60,6 +64,43 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
               </div>
             )}
           </div>
+        </Panel>
+      )}
+
+      {bases.laminas.length > 0 && (
+        <Panel title={<>Base distinta de los datos <span className="pulso-salida-cuenta">{formatoConteo(bases.laminas.length)}</span></>}
+          className="pulso-salida-bloque" aria-label="Base distinta de los datos" data-qa-geometry-member
+          actions={bases.corregibles > 1
+            ? <PulsoButton variant="secondary" size="sm" onClick={() => bases.corregir(bases.laminas)}>Corregir {laminas(bases.corregibles)}</PulsoButton>
+            : undefined}>
+          <ol className="pulso-salida-laminas">
+            {bases.laminas.map((b) => {
+              const l = orden.get(b.slideId);
+              if (!l) return null;
+              return (
+                <li key={b.slideId} className="pulso-salida-lamina">
+                  <div className="pulso-salida-lamina-cabeza">
+                    <span className="pulso-salida-lamina-numero">{l.posicion}</span>
+                    <strong className="pulso-salida-lamina-titulo" title={l.titulo}>{l.titulo}</strong>
+                    <PulsoButton variant="icon" aria-label={`Ir a la lámina ${l.posicion}`} title="Ir a la lámina" onClick={() => ir(l.id)}>
+                      <ArrowRight aria-hidden="true" />
+                    </PulsoButton>
+                  </div>
+                  <div className="pulso-salida-base">
+                    <dl>
+                      <div><dt>En la lámina</dt><dd>{b.escrita}</dd></div>
+                      <div><dt>{b.casos.length > 1 ? "Casos de los gráficos" : "Casos del gráfico"}</dt><dd>{conteos(b.casos)}</dd></div>
+                    </dl>
+                    <div className="pulso-salida-base-acciones">
+                      <PulsoButton variant="ghost" size="sm" onClick={() => bases.conservar(b)}>Conservar</PulsoButton>
+                      {b.propuesta !== null && <PulsoButton variant="secondary" size="sm" onClick={() => bases.corregir([b])}>Corregir</PulsoButton>}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="pulso-salida-nota">La base corregida se actualiza con los datos. Un texto propio solo cambia de cifra.</p>
         </Panel>
       )}
 
@@ -106,6 +147,28 @@ export function RevisionPreviaSalida({ revision }: { revision: ControlRevision }
         )}
         {coberturaMotor && <p className="pulso-salida-nota">{coberturaMotor}</p>}
       </Panel>
+
+      <ListaDeNombresDelWord ir={ir} />
+
+      {revision.repartidas.length > 0 && (
+        <Panel title={<>Láminas repartidas <span className="pulso-salida-cuenta">{formatoConteo(revision.repartidas.length)}</span></>}
+          className="pulso-salida-bloque" aria-label="Láminas repartidas" data-qa-geometry-member>
+          <ol className="pulso-salida-laminas">
+            {revision.repartidas.map((l) => (
+              <li key={l.id} className="pulso-salida-lamina">
+                <div className="pulso-salida-lamina-cabeza is-repartida">
+                  <span className="pulso-salida-lamina-numero">{l.posicion}</span>
+                  <strong className="pulso-salida-lamina-titulo" title={l.titulo}>{l.titulo}</strong>
+                  <span className="pulso-salida-lamina-reparto">Sale en {laminas(l.salen)}</span>
+                  <PulsoButton variant="icon" aria-label={`Ir a la lámina ${l.posicion}`} title="Ir a la lámina" onClick={() => ir(l.id)}>
+                    <ArrowRight aria-hidden="true" />
+                  </PulsoButton>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
 
       {revision.informe.length > 0 && (
         <Panel title={<>Del informe <span className="pulso-salida-cuenta">{formatoConteo(revision.informe.length)}</span></>}

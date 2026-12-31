@@ -15,6 +15,7 @@ import { NombreDeFacultad } from "./NombreDeFacultad";
 import "./aulasAnticipacion.css";
 import type { FocoDeCuota } from "./AulasCuotasResumen";
 import { fmt } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * A quién hay que salir a agendar, cuántas aulas y hasta qué día se puede esperar.
@@ -36,8 +37,7 @@ import { fmt } from "./kpisDeAulas";
 
 /** `2026-08-24` → `24/08`. En UTC: con hora local sale el día anterior. */
 function diaCorto(iso: string): string {
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? `${m[3]}/${m[2]}` : iso;
+  return formatoFecha.fechaCorta(iso) || iso;
 }
 
 /** Lo que se lee en la columna «Cuándo» para cada facultad. */

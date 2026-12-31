@@ -90,7 +90,7 @@ export function AulasSolidezTab({
         <Panel className="cmv2-aulas-panel" data-qa-geometry-member>
           <EmptyState
             icon={<ShieldCheck size={22} aria-hidden="true" />}
-            title="Todavía no hay una selección corrida"
+            title="Todavía no hay una selección hecha"
             hint='El sustento se construye sobre ella. Corre la selección en "Cursos-horario titulares" y aquí verás por qué salieron esas aulas y qué tan sólida es la muestra que arman.'
             cta={onNavigate ? (
             <button type="button" className="pulso-empty-cta" onClick={() => onNavigate("aulas", "seleccion")}>

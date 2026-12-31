@@ -7,6 +7,7 @@ import { ritmoPorFacultad } from "./ritmoPorFacultad";
 import { NombreDeFacultad } from "./NombreDeFacultad";
 import type { FocoDeCuota } from "./AulasCuotasResumen";
 import { fmt, pctPerfil } from "./kpisDeAulas";
+import * as formatoFecha from "../../../../lib/formatoFecha";
 
 /**
  * Cómo va cada facultad día a día, y hacia dónde.
@@ -18,8 +19,7 @@ import { fmt, pctPerfil } from "./kpisDeAulas";
 
 /** «2026-08-11» → «11/08». La fecha larga no cabe bajo una barra de 8 px. */
 function dm(iso: string): string {
-  const [, m, d] = iso.split("-");
-  return d && m ? `${d}/${m}` : iso;
+  return formatoFecha.fechaCorta(iso) || iso;
 }
 
 /** ⚠ SIN MONTAR desde el 2026-09-08. Se retiró de «Rendimiento»: contaba

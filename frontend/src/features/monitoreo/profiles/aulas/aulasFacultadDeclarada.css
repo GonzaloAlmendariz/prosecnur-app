@@ -92,6 +92,12 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+.mon-profile-page.is-aulas-flow .aulas-facultad-igual {
+  flex: 0 0 auto;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
 .mon-profile-page.is-aulas-flow .aulas-facultad-acciones {
   display: flex;
   align-items: center;

@@ -412,12 +412,12 @@ export function rotuloDeRespuestas(enFila: readonly ColumnaDeCaso[]): string {
 }
 
 /**
- * El código de una respuesta escrita como "Etiqueta (código)" (así la escribe
+ * El código de una respuesta escrita como "Etiqueta (código 2)" (así la escribe
  * `valorEscrito`); un valor sin etiqueta queda igual. `completo` va al título.
  */
 export function valorCorto(valor: string | undefined): { corto: string; completo: string } {
   const completo = valor ?? "Sin dato";
-  const m = /^(.+) \(([^()]+)\)$/.exec(completo);
+  const m = /^(.+) \((?:código )?([^()]+)\)$/.exec(completo);
   return { corto: m ? m[2] : completo, completo };
 }
 

@@ -13,6 +13,7 @@ import { AjustesHallazgos } from "../hallazgos/AjustesHallazgos";
 import { useLaminasUi } from "../laminasStore";
 import type { LaminaEnEstructura } from "../modeloEstructura";
 import { AjustesResumenDiferencias } from "../resumenDiferencias/AjustesResumenDiferencias";
+import { ListaUnicaLamina, OrdenPublicosCapitulo } from "../OpcionesDePublicos";
 import { SeccionComposicion } from "../SeccionComposicion";
 import { IndicePlegables } from "../tarjetaGrafico/IndicePlegables";
 import { irASeccion } from "../tarjetaGrafico/irASeccion";
@@ -54,6 +55,8 @@ export function PestanaLamina({ slide, lamina, ranura, graficos = null }: Props)
       )}
       <SeccionLaminaPlegable seccion="composicion" titulo={titulo("composicion")}>
         <SeccionComposicion slide={slide} lamina={lamina} ranura={ranura} />
+        <OrdenPublicosCapitulo slide={slide} />
+        <ListaUnicaLamina slide={slide} />
         <DependenciaLamina slide={slide} />
         <DependenciaTresLamina slide={slide} />
         {/* U13: la cifra al lado y el gráfico con sus grupos bajo cada barra (lamina_cifra_y_grafico.R). */}

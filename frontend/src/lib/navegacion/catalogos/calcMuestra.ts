@@ -152,7 +152,7 @@ export const CALC_MUESTRA_UNIVERSIDAD_PESTANAS = {
     // ADR 0067: el sustento narrado — la corrida persistida contada escena por
     // escena, con lente por facultad (`foco`). Vive junto a Sustento técnico
     // porque publica los MISMOS números de la misma corrida.
-    pestanaAula("aulas-relato", "Relato", "La corrida contada escena por escena", CirclePlay),
+    pestanaAula("aulas-relato", "Relato", "La selección escena por escena", CirclePlay),
     pestanaAula("auditoria", "Sustento técnico", "Campos, pesos y fuentes", FileText),
     // ADR 0082, aceptado 2026-08-27. Va la ÚLTIMA porque es la última decisión
     // antes de fijar la muestra: con el criterio ya declarado, aceptar o

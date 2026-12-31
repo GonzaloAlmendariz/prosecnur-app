@@ -214,7 +214,7 @@ describe("paqueteDefensaMotivo", () => {
     };
     const motivo = paqueteDefensaMotivo(ctx);
     expect(motivo).not.toBeNull();
-    expect(motivo).toContain("se sorteó para");
+    expect(motivo).toContain("se hizo para ");
     // Las dos cifras, o el lector no sabe cuál mover.
     expect(motivo).toMatch(/\d+ cursos-horario/);
     expect(motivo).toContain("la fórmula pide");

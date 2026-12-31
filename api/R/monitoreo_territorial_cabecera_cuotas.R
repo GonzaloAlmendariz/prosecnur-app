@@ -6,7 +6,9 @@
 #
 #   advance$cuotas_cabecera = {
 #     meta,                 suma de las cuotas de las unidades (zona o sede) del envío;
-#     cuentan_para_la_meta, suma de las efectivas de las unidades con cuota (`cuotas$total$efectivas`);
+#     cuentan_para_la_meta, las encuestas que cierran una celda hasta su cuota (meta - faltan);
+#     efectivas,            efectivas de las unidades con cuota (`cuotas$total$efectivas`);
+#     sin_celda,            efectivas que esperan un valor (sexo, edad u otra variable) para entrar a una celda;
 #     sin_cuota,            efectivas de distritos sin cuota en el envío (`cuotas$sin_zona`), aparte;
 #     faltan,               lo que falta en las celdas, sin compensar entre celdas (`cuotas$total$falta`, ADR 0079);
 #     excedente,            lo que sobra en celdas ya cumplidas (no compensa a otras);
@@ -18,6 +20,10 @@
 # cada distrito es la de su unidad (`monitoreo_territorial_brecha_por_unidad`). Con el envío heredado (sexo por rango
 # de edad, sin `total$falta`) el faltante se suma desde sus zonas con la misma regla (`origen = "unidades"`); sin
 # zonas no hay cabecera y `advance$cabecera_cuotas_ausente` dice por qué.
+#
+# Una sola cifra de avance: `cuentan` (en el avance, en los KPI y en cada distrito) es lo que cierra celdas, y con ella
+# cuentan + brecha = meta en la barra, en Resumen, en los PDF, en la hoja de cálculo y en el enlace publicado.
+# `validas` sigue siendo la efectiva de la máscara única: total = validas + no_validas.
 
 #' Publica la cabecera de cuotas en el avance (lo llama el motor sobre la salida del reporte, en una línea).
 #' @param out la salida de `monitoreo_territorial_reportes()`.
@@ -35,6 +41,9 @@ monitoreo_territorial_cabecera_cuotas_publicar <- function(out) {
   }
   out$advance$cuotas_cabecera <- cab
   if (!is.na(cab$faltan)) out$advance$brecha <- cab$faltan
+  out$advance$cuentan <- cab$cuentan_para_la_meta
+  out$advance$avance_pct <- .mtcc_pct(cab$cuentan_para_la_meta, cab$meta)
+  if (is.list(out$kpis)) out$kpis[c("cuentan", "avance_pct")] <- out$advance[c("cuentan", "avance_pct")]
   .mtcc_brecha_distritos(out, cu)
 }
 
@@ -86,6 +95,16 @@ monitoreo_territorial_brecha_ruta_cuotas <- function(out, context, audit, data, 
   if (anyNA(v)) NA_integer_ else as.integer(sum(v))
 }
 
+.mtcc_pct <- function(n, meta) if (!is.na(n) && !is.na(meta) && meta > 0) round(100 * n / meta, 1) else NA_real_
+
+# Lo que cierra celdas de un total o de una unidad: meta - falta. Sin faltante conocido no se puede separar y quedan
+# las efectivas; nunca más que ellas ni menos que 0.
+.mtcc_aporte <- function(meta, falta, efectivas) {
+  if (is.na(meta) || is.na(falta)) return(efectivas)
+  v <- max(0L, as.integer(meta) - as.integer(falta))
+  if (is.na(efectivas)) v else min(v, efectivas)
+}
+
 .mtcc_unidades <- function(cu) Filter(is.list, cu$unidades %||% cu$zonas %||% list())
 
 .mtcc_suma <- function(xs) if (!length(xs) || anyNA(xs)) (if (length(xs)) NA_integer_ else 0L) else as.integer(sum(xs))
@@ -98,7 +117,8 @@ monitoreo_territorial_brecha_ruta_cuotas <- function(out, context, audit, data, 
 #' envío queda con `brecha` NA y `falta_en` vacío. Pura.
 #' @param dp lista de filas de distrito (`ubigeo`, `brecha`).
 #' @param cu el tablero de cuotas.
-#' @return las filas con `brecha` y `falta_en`.
+#' @return las filas con `brecha`, `falta_en` y, si la unidad es el distrito, `cuentan` (las que cierran una celda) y
+#'   su `avance_pct`.
 #' @keywords internal
 monitoreo_territorial_brecha_por_unidad <- function(dp, cu) {
   if (!is.list(dp) || !length(dp)) return(dp)
@@ -106,13 +126,18 @@ monitoreo_territorial_brecha_por_unidad <- function(dp, cu) {
   de <- list()
   for (u in uds) {
     ds <- as.character(unlist(u$zonas %||% list(u$ubigeo %||% u$id)))
-    for (d in ds) de[[d]] <- list(id = .monitoreo_scalar(u$id %||% u$id_zona %||% u$ubigeo, ""), n = length(ds), falta = .mtcc_falta(u))
+    for (d in ds) de[[d]] <- list(id = .monitoreo_scalar(u$id %||% u$id_zona %||% u$ubigeo, ""), n = length(ds), falta = .mtcc_falta(u),
+                                  meta = suppressWarnings(as.integer(u$meta %||% NA)[1]))
   }
   lapply(dp, function(d) {
     if (!is.list(d)) return(d)
     x <- de[[trimws(as.character(d$ubigeo %||% ""))]]
     if (is.null(x)) { d$brecha <- NA_integer_; d$falta_en <- ""; return(d) }
     d$brecha <- if (x$n == 1L) x$falta else NA_integer_
+    if (x$n == 1L && !is.null(d$validas)) {
+      d$cuentan <- .mtcc_aporte(x$meta, x$falta, as.integer(d$validas))
+      d$avance_pct <- .mtcc_pct(d$cuentan, x$meta)
+    }
     d$falta_en <- x$id
     d
   })
@@ -136,10 +161,11 @@ monitoreo_territorial_cabecera_cuotas <- function(cu) {
   list(
     schema = "monitoreo_territorial_cuotas_cabecera_v1",
     meta = meta,
-    cuentan_para_la_meta = ent(tot$efectivas),
-    # Lo que aporta a la meta: las efectivas que llenan celdas hasta su cuota. meta = aportan + faltan y
-    # cuentan_para_la_meta = aportan + excedente + sin_celda (con todas las dimensiones exigidas).
-    aportan = if (is.na(meta) || is.na(faltan)) NA_integer_ else as.integer(meta - faltan),
+    # Las efectivas que llenan celdas hasta su cuota: meta = cuentan_para_la_meta + faltan, y
+    # efectivas = cuentan_para_la_meta + excedente + sin_celda (con todas las dimensiones exigidas).
+    cuentan_para_la_meta = .mtcc_aporte(meta, faltan, ent(tot$efectivas)),
+    efectivas = ent(tot$efectivas),
+    aportan = .mtcc_aporte(meta, faltan, ent(tot$efectivas)), # el nombre anterior de la misma cifra
     sin_celda = ent(cu$sin_celda %||% 0L),
     sin_cuota = ent(cu$sin_zona %||% 0L),
     faltan = faltan,
@@ -147,7 +173,7 @@ monitoreo_territorial_cabecera_cuotas <- function(cu) {
     fuera_del_filtro = ent((cu$fuera_del_filtro %||% list())$n %||% 0L),
     sin_edad = ent((cu$sin_edad %||% list())$n %||% (cu$fuera_del_filtro %||% list())$sin_edad %||% 0L),
     origen = if (is.null(tot$falta)) "unidades" else "total",
-    base = "Encuestas efectivas de las unidades con cuota, dentro del filtro de edad y con edad legible",
+    base = "Encuestas efectivas que cierran una celda de cuota, hasta la cuota de cada celda",
     denominador = "Meta del envío: suma de las cuotas de cada zona o sede",
     nivel = "estudio"
   )

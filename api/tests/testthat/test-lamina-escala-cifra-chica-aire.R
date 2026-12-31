@@ -57,10 +57,10 @@ test_that("no cambia lo que no se pidió: aire de la fila, separación entre cif
   expect_equal(.std_geom("aire_cifra_chica"), 0.36)
   m <- .fcg_medir(.fcg_formas(.fcg_lam()$doc))
   ys <- round(m$seg$y, 3); fila <- sort(unique(ys))
-  # El aire de la fila es al menos el de la cifra chica; con alto de sobra la lámina lo usa (lamina_escala_llenar.R,
-  # Gonzalo 2026-10-28), sin pasar el aire de Contabilidad entre públicos de una pregunta.
+  # El aire de la fila es al menos el de la cifra chica; con alto de sobra la lámina lo usa hasta su tope
+  # (lamina_escala_reparto.R).
   expect_gte(unname(diff(fila)[1]), unname(m$seg$h[1] + 0.36) - 1e-3)
-  expect_lte(unname(diff(fila)[1]) - unname(m$seg$h[1]), max(0.36, .std_comp("llenar", "aire_publicos_max")) + 1e-3)
+  expect_lte(unname(diff(fila)[1]) - unname(m$seg$h[1]), max(.std_rep("entre_barras_tope"), .std_rep("entre_temas_tope")) + 1e-3)
   c1 <- m$cf[round(m$cf$y, 2) == round(min(m$cf$y), 2), ]
   # Las cifras vecinas no se pisan: se separan lo que miden más 0,08 in (antes 0,46 fijo).
   if (nrow(c1) > 1) { cc <- c1[order(c1$x), ]; expect_true(all(diff(cc$x + cc$w / 2) >= 0.08)) }

@@ -35,6 +35,7 @@ export type FalloDeInforme = {
   legible: ErrorLegible;
   /** La lámina que detuvo la exportación, si el error la nombra. */
   lamina: { id: string; label: string } | null;
+  faltaIcono: boolean;
 };
 
 /** Causa legible (mensaje y cómo seguir) y código `E_*` de un fallo al exportar, con la lámina si se sabe. */
@@ -46,6 +47,7 @@ export function describirFalloDeInforme(e: unknown, plan: PlanJson): FalloDeInfo
   return {
     legible: { causa: h.hint ? `${h.message} ${h.hint}` : h.message, codigo: splitErrorDetail(crudo).code },
     lamina: h.slideRef ?? null,
+    faltaIcono: h.faltaIcono === true,
   };
 }
 

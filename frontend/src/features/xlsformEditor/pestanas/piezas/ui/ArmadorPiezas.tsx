@@ -125,7 +125,7 @@ export function ArmadorPiezas(props: PropsArmador) {
 
   const onExigir = (si: boolean) => {
     despachar({ t: "exigir", si });
-    if (si) anunciar("Se agregó \"Se exige solo cuando\". Elegir una condición para su hueco.");
+    if (si) anunciar("Se agregó \"Se exige solo cuando\". Elegir una condición para su espacio.");
     else if (ultimo.current.cuando) emitir({ ...ultimo.current, cuando: null });
   };
 
@@ -210,8 +210,8 @@ export function ArmadorPiezas(props: PropsArmador) {
   const destino = s.arrastre?.mover
     ? "Soltar aquí para quitar el bloque."
     : s.aviso ?? (s.sel
-      ? nodoEn(raices, s.sel) ? "El bloque que se elija reemplaza al marcado." : "Se coloca en el hueco elegido."
-      : s.arrastre ? (s.arrastre.forma === "bool" ? "Soltarlo en un hueco de condición, junto a otro bloque o en \"Agregar requisito\"." : "Soltarlo en un hueco de valor o sobre otro valor para reemplazarlo.") : "");
+      ? nodoEn(raices, s.sel) ? "El bloque que se elija reemplaza al marcado." : "Se coloca en el espacio elegido."
+      : s.arrastre ? (s.arrastre.forma === "bool" ? "Soltarlo en un espacio de condición, junto a otro bloque o en \"Agregar requisito\"." : "Soltarlo en un espacio de valor o sobre otro valor para reemplazarlo.") : "");
 
   const lienzo: Lienzo = {
     modelo, ctx, modo, raices, sel: s.sel, nuevo: s.nuevo, menu: s.menu, saliendo: s.saliendo, soloLectura: false, acciones,
@@ -236,7 +236,7 @@ export function ArmadorPiezas(props: PropsArmador) {
             <div className="lienzo" data-qa-geometry-capacity="owned">
               {modo === "restriccion" ? <LienzoRestriccion exigir={exigir} onExigir={onExigir} /> : <LienzoCalculo nombre={ctx.actual.nombre} />}
               {modo === "calculo" && !raices.expr && (
-                <p className="vacio-guia">Arrastrar un valor de la paleta al hueco, o elegir el hueco y luego el bloque.</p>
+                <p className="vacio-guia">Arrastrar un valor de la paleta al espacio, o elegir el espacio y luego el bloque.</p>
               )}
             </div>
           </div>

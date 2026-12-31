@@ -22,13 +22,14 @@
 #' @param el Elemento `barras_multiapiladas` (o uno de sus bloques).
 #'   `el$top2box` ya es la derivación de su `barra_extra` (graficos_barra_extra.R, `.barra_extra_top2box_de`): con la
 #'   barra extra declarada manda ella; la bandera sólo vale para quien construye el elemento a mano.
-#' @return Lista vacía si el gráfico no pide la columna; si la pide,
+#' @return Si el gráfico no pide la columna, sólo las categorías que haya elegido (la columna puede venir del estilo del
+#'   informe y suma esas, no las de fábrica), o una lista vacía; si la pide,
 #'   `mostrar_barra_extra`, `barra_extra_preset` y, si las declara, `top2box_labels`. Lo demás de la barra extra
 #'   (conteos, bottom, apagado) lo baja `.merge_args()` desde los overrides, encima de esta capa.
 #' @keywords internal
 .top2box_del_grafico <- function(el) {
-  if (!is.list(el) || !isTRUE(el[["top2box"]])) return(list())
-  out <- list(mostrar_barra_extra = TRUE, barra_extra_preset = "top2box")
+  if (!is.list(el)) return(list())
+  out <- if (isTRUE(el[["top2box"]])) list(mostrar_barra_extra = TRUE, barra_extra_preset = "top2box") else list()
   etiquetas <- el[["top2box_labels"]]
   if (!is.null(etiquetas) && length(etiquetas)) out$top2box_labels <- etiquetas
   out

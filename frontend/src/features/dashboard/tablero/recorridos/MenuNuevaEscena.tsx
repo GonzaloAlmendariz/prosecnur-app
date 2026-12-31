@@ -103,7 +103,7 @@ export function MenuNuevaEscena({ tablero, paginaDePartida, numeroElegida, alAgr
             <PlanoDePagina tablero={tablero} pagina={elegida} encendidos={new Set(marcados)} principal={null} alElegir={alternar} />
             <div className="tablero-arm-nueva-accion">
               <span className="tablero-arm-nueva-causa" aria-live="polite">
-                {marcados.length ? cuantosGraficos(marcados.length) : "Marca los bloques de la escena"}
+                {marcados.length ? cuantosGraficos(marcados.length) : "Elige los bloques de la escena"}
               </span>
               <PulsoButton variant="primary" size="sm" disabled={!marcados.length} onClick={agregarGraficos}>
                 <Plus size={14} aria-hidden="true" />

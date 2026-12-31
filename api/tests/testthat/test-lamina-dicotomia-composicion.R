@@ -37,6 +37,6 @@ test_that("una pregunta Sí/No en barra estándar: la barra de la escala de 4 pr
   expect_equal(min(seg1$x), min(seg4$x), tolerance = 0.02)
   # leyenda centrada a toda la lámina
   cua <- .dc_formas(o1$doc, "leyenda:cuadro"); expect_equal(nrow(cua), 2L)
-  plan <- .lam_leyenda_plan(c("Sí", "No"), 12)
+  plan <- .lam_leyenda_plan(c("Sí", "No"), 12, pt = .std_pt("leyenda_escala"))
   expect_lt(abs(min(cua$x) + plan$totales[1] / 2 - .std_geom("ancho") / 2), 0.03)
 })

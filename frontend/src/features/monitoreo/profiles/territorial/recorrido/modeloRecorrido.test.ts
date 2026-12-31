@@ -64,7 +64,7 @@ describe("rótulos", () => {
   });
 
   it("cuándo lleva día y hora completa", () => {
-    expect(cuandoDeCaso({ fechaIso: "2026-06-14", hora: "04:58pm" })).toBe("14/06, 16:58");
+    expect(cuandoDeCaso({ fechaIso: "2026-06-14", hora: "04:58pm" })).toBe("14 jun, 16:58");
     expect(cuandoDeCaso({ fechaIso: "", hora: "" })).toBe("Sin fecha");
   });
 

@@ -46,7 +46,7 @@ export type PestanaPaqueteProps = {
   sinTerminar?: readonly BloqueSinTerminar[];
   /** Sugerencias de buenas prácticas (`modelo/buenasPracticasTablero.ts`). Sin la lista no se dibuja la sección. */
   practicas?: readonly Practica[];
-  /** Abre Configuración, Conexiones. */
+  /** Abre Ajustes, Cuentas conectadas. */
   onAbrirConexiones?: () => void;
   /** Abre Diseño en la página del bloque, con el bloque elegido y a la vista. */
   onVerBloque?: (paginaId: string, bloqueId: string) => void;
@@ -85,7 +85,7 @@ function FilaDelEnlace({ onAbrirConexiones }: { onAbrirConexiones?: () => void }
       ) : sabido && onAbrirConexiones ? (
         <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
           <KeyRound size={14} aria-hidden="true" />
-          Abrir Conexiones
+          Abrir Cuentas conectadas
         </PulsoButton>
       ) : null}
     </li>

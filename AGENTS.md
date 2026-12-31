@@ -21,9 +21,12 @@ Prosecnur is a local-first desktop app: Electron + React/Vite/TypeScript +
 R/Plumber in `api/`, with portable `.pulso` projects and secrets kept outside
 `.pulso`. Do not reference or modify the deprecated `../prosecnur/` directory.
 
-House rules, verification gates and the project agentic OS (subagents in
-`.claude/agents/`, skills in `.claude/skills/`) are defined in `CLAUDE.md` at
-the repo root. Debt metrics baseline lives in `docs/qa/deuda-baseline.md`.
+House rules and verification checks are defined in `CLAUDE.md` at the repo
+root. The rules of each area live in `.claude/rules/`: every file lists in its
+frontmatter the `paths` it governs. Before editing or reviewing files, read the
+rules whose `paths` match them, because only Claude loads them on its own.
+Subagents are in `.claude/agents/` and skills in `.claude/skills/`. Debt metrics
+baseline lives in `docs/qa/deuda-baseline.md`.
 
 ## Claude + Codex compatibility
 
@@ -39,16 +42,9 @@ node agentic/sync-agentic-os.mjs --check
 ```
 
 After changing a canonical agent or skill, regenerate adapters with `--write`
-and run `--check` again. Do not hand-edit generated adapters. See
-`docs/agentic-os.md` and `agentic/manifest.json` for the compatibility contract.
-
-## Adaptive orchestration
-
-The canonical `orquestar-trabajo` skill is the single source for wave limits,
-the ORCHESTRATION CONTRACT, the `ownedFiles` collision preflight and the
-fallback cascade. Load it whenever a wave has two writers or more than one
-agent on the same module; a single line of work does not need it. Only the lead
-delegates, and the final `verificador` runs serially after every wave.
+and run `--audit`, which also covers what `--check` verifies. Do not hand-edit
+generated adapters. See `docs/agentic-os.md` and `agentic/manifest.json` for the
+compatibility contract.
 
 ## Writing
 

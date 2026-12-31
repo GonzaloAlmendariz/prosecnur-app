@@ -30,11 +30,13 @@ test_that("la torta de seis porciones a lámina completa sale nativa, con su ley
   expect_equal(sum(textos == "Carrera"), 0L)
 })
 
-test_that("la torta de dos y tres porciones sigue con su lámina de siempre", {
+test_that("la torta de dos porciones y la de seis van en la misma lámina, con la figura y su leyenda centradas", {
   e <- attr(suppressWarnings(graficar_pie(data.frame(c = c("Sí", "No"), p = c(0.7, 0.3), n = c(70, 30)), "c", "p", var_n = "n", tipo_pie = "pie")), "pulso_espec")
-  expect_true(.lam_torta_cabe(e))
+  expect_true(.lam_circular_cabe(e))
+  g <- .lam_dona_grande_geo(e); izq <- g$cx - g$r; der <- g$x_ley + g$sangria + g$w_rot
+  libre_izq <- izq - .std_geom("margen_izq"); libre_der <- .std_geom("ancho") - .std_geom("margen_der") - der
+  expect_equal(libre_izq, libre_der, tolerance = 0.01)
   e6 <- attr(suppressWarnings(graficar_pie(data.frame(c = letters[1:6], p = rep(1 / 6, 6), n = rep(10, 6)), "c", "p", var_n = "n", tipo_pie = "pie")), "pulso_espec")
-  expect_false(.lam_torta_cabe(e6))
   expect_true(.lam_circular_cabe(e6))
 })
 

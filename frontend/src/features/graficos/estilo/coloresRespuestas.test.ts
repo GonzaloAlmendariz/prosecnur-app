@@ -246,4 +246,10 @@ describe("G7: leyenda resumida de una fila de paleta", () => {
     expect(restoDeLeyenda(1)).toBe("y 1 respuesta más");
     expect(restoDeLeyenda(3)).toBe("y 3 respuestas más");
   });
+
+  it("los tramos de edad parten de un solo tono y una escala sigue con la suya", () => {
+    const edad = ["18 a 29 años", "30 a 44 años", "45 a 59 años", "60 años o más"];
+    expect(Object.values(combinacionesPara(edad)[0].colores)).toEqual(["#C9D5EA", "#8EA3C6", "#4F6B9E", "#081F5C"]);
+    expect(combinacionesPara(["Muy malo", "Malo", "Bueno", "Muy bueno"])[0].nombre).toBe("Aprobación");
+  });
 });

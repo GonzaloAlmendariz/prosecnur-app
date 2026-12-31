@@ -12,7 +12,7 @@ import { useProjectModules } from "../project/ProjectModulesContext";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { PANEL_CONFIGURACION, PANEL_MODULOS } from "./panelesHome";
 import { PANEL_ESTUDIO } from "../estudio/panelEstudio";
-import { MissionControl, modulosDelHome, type ProcState } from "./MissionControl";
+import { MissionControl, tarjetasDelHome, type ProcState } from "./MissionControl";
 import { useDisposicionRejilla } from "./useDisposicionRejilla";
 import { ModuleCarousel } from "./ModuleCarousel";
 import { modulosSugeridos } from "./modulosSugeridos";
@@ -99,7 +99,7 @@ export default function HomePage() {
   // El reparto en filas se mide sobre el contenedor de la rejilla. Las columnas se publican en `.home-wrap`
   // para que cabecera, rejilla y pie compartan el mismo ancho de contenido.
   const suiteRef = useRef<HTMLDivElement | null>(null);
-  const disposicion = useDisposicionRejilla(suiteRef, modulosDelHome(addedSlugs).length);
+  const disposicion = useDisposicionRejilla(suiteRef, tarjetasDelHome(addedSlugs, overview, proc));
 
   const picker = useMemo(
     () => ({
@@ -171,11 +171,6 @@ export default function HomePage() {
 function MissionControlSkeleton() {
   return (
     <section className="home-mission is-loading" aria-hidden="true">
-      <div className="home-mission-metrics">
-        {[0, 1, 2, 3].map((i) => (
-          <div className="home-mc-stat is-skeleton" key={i} />
-        ))}
-      </div>
       <div className="home-mission-grid">
         {[0, 1].map((fila) => (
           <div className="home-mission-fila" key={fila} style={{ ["--home-fila-cols" as string]: 3 }}>
@@ -241,7 +236,7 @@ function HomeFooter({
           className="home-footer-notes"
           onClick={onOpenSettings}
         >
-          <Settings2 size={14} aria-hidden="true" /> Configuración
+          <Settings2 size={14} aria-hidden="true" /> Ajustes
         </button>
         <button type="button" className="home-footer-quit" onClick={onClose}>
           {cierraProyecto ? (

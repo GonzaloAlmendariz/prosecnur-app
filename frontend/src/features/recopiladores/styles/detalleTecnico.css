@@ -1,0 +1,11 @@
+.rec-detalle-tecnico { font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.rec-detalle-tecnico > summary {
+  width: fit-content;
+  cursor: pointer;
+  border-radius: var(--pulso-radius-chip);
+  font-weight: var(--pulso-weight-medium);
+}
+.rec-detalle-tecnico > dl { display: grid; gap: var(--pulso-space-1); margin: var(--pulso-space-2) 0 0; }
+.rec-detalle-tecnico > dl > div { display: flex; justify-content: space-between; gap: var(--pulso-space-3); }
+.rec-detalle-tecnico dt { min-width: 0; }
+.rec-detalle-tecnico dd { margin: 0; color: var(--pulso-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

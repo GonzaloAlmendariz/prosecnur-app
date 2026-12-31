@@ -185,7 +185,7 @@
   data.frame(
     regla = "ilegible",
     etiqueta = txt$etiqueta[chico],
-    detalle = sprintf("size %s por debajo del minimo %s", round(txt$size[chico], 2), size_min),
+    detalle = sprintf("size %s por debajo del mínimo %s", round(txt$size[chico], 2), size_min),
     stringsAsFactors = FALSE
   )
 }

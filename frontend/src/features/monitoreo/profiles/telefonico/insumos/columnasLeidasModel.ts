@@ -70,7 +70,7 @@ export function filasDeColumnas(esperadas: readonly ColumnaQueSeLee[], fuentes: 
   });
 }
 
-/** "La última lectura no trajo Responsable ni Status del barrido." */
+/** "La última lectura no trajo Responsable ni Estados del barrido." */
 export function avisoDeColumnasQueFaltan(filas: readonly FilaDeColumna[]): string {
   const faltan = filas.filter((fila) => fila.estado === "falta");
   if (!faltan.length) return "";

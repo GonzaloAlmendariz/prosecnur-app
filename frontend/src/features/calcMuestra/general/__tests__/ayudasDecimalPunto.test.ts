@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { AYUDA_MARGEN_MEDIA } from "../modeloParametros";
 
 describe("ayudas de parámetros", () => {
-  it("el margen de una media escribe el decimal con punto", () => {
-    expect(AYUDA_MARGEN_MEDIA).not.toMatch(/\d,\d/);
-    expect(AYUDA_MARGEN_MEDIA).toContain("0.05");
+  it("el margen de una media se explica sin cifras", () => {
+    // La unidad ya va dentro del campo.
+    expect(AYUDA_MARGEN_MEDIA).not.toMatch(/\d/);
   });
 });

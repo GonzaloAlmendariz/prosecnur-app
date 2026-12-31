@@ -198,7 +198,7 @@ test_that("H5b: los avisos del impreso van en castellano con tildes y comillas r
     "El número de cuestionario (n_cuestionario)",
     "Numeración secuencial (1, 2, 3...): no se usa la de los nombres de variable",
     "Condiciones técnicas que el papel asume cumplidas",
-    "dependen de cálculos sin rótulo (calc1)",
+    "Cálculos sin rótulo que el papel nombra por su variable: calc1",
     "Categorías sin rótulo (saldrán como celda vacía en el papel)",
     "código 3",
     "Preguntas sin rótulo en el instrumento (salen con su número"

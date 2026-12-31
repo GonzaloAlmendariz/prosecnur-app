@@ -33,19 +33,6 @@ export function esProporcionValida(p: unknown): p is number {
   return typeof p === "number" && Number.isFinite(p) && p > 0 && p < 1;
 }
 
-export type EntradaProporcion =
-  | { tipo: "vacia" }
-  | { tipo: "valida"; valor: number }
-  | { tipo: "invalida" };
-
-/** Lee lo tecleado: vacío borra la p del estrato; fuera de (0, 1) no se escribe. */
-export function leerProporcion(texto: string): EntradaProporcion {
-  const limpio = texto.trim().replace(",", ".");
-  if (limpio === "") return { tipo: "vacia" };
-  const valor = Number(limpio);
-  return esProporcionValida(valor) ? { tipo: "valida", valor } : { tipo: "invalida" };
-}
-
 function estratosDe(comp: ComponenteEstratos): CalcMuestraEstrato[] {
   return comp.marco.estratos ?? [];
 }
@@ -57,20 +44,15 @@ function conTotales(estratos: CalcMuestraEstrato[]): ComponentePatch {
 }
 
 /**
- * El parche de editar la p de un estrato, o `null` si lo tecleado no es una
- * proporción: no se escribe basura, el campo lo marca inválido. Sólo toca
- * `estratos`: el N del marco no cambia por declarar una p.
+ * La p de un estrato; null la borra y rige la global. Solo toca `estratos`: el
+ * N del marco no cambia por declarar una p.
  */
-export function patchProporcion(comp: ComponenteEstratos, index: number, texto: string): ComponentePatch | null {
-  const entrada = leerProporcion(texto);
-  if (entrada.tipo === "invalida") return null;
+export function patchProporcion(comp: ComponenteEstratos, index: number, p: number | null): ComponentePatch {
   const estratos = estratosDe(comp).map((e, i) => {
     if (i !== index) return e;
-    if (entrada.tipo === "vacia") {
-      const { p_facultad: _descartada, ...sinP } = e;
-      return sinP;
-    }
-    return { ...e, p_facultad: entrada.valor };
+    if (p != null) return { ...e, p_facultad: p };
+    const { p_facultad: _descartada, ...sinP } = e;
+    return sinP;
   });
   return { marco: { estratos } };
 }

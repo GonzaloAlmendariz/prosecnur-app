@@ -169,6 +169,13 @@
   font-weight: var(--pulso-type-kpi-weight);
 }
 
+.aulas-res-sobrante {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
 .aulas-res-secundarios {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -486,6 +493,10 @@
 }
 
 .aulas-res-tarjeta-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--pulso-space-2);
   margin-top: auto;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);

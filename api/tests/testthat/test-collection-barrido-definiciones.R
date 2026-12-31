@@ -1,4 +1,4 @@
-# La definición de cada Status del barrido telefónico: dato del motor (las de la hoja Información
+# La definición de cada Estados del barrido telefónico: dato del motor (las de la hoja Información
 # del barrido de ACNUR PDM), guardada por campaña y escrita en el libro y en el Sheets.
 
 .mbd_code <- function(expr) tryCatch({ force(expr); NA_character_ }, api_error = function(e) e$code)
@@ -41,25 +41,25 @@ test_that("la definición se guarda en el PUT, vuelve en el GET y es opcional", 
   expect_identical(collection_telefonica_config_get(sid)$revision, 2L)
 })
 
-# La tabla de Status de la hoja Información empieza debajo de los cuatro campos y una fila en blanco.
+# La tabla de estados de la hoja Información empieza debajo de los cuatro campos y una fila en blanco.
 .mbd_info <- function(path) openxlsx::read.xlsx(path, sheet = "Información", startRow = 6, check.names = FALSE, sep.names = " ")
 
-test_that("el libro trae la hoja Información con cada Status y su definición", {
+test_that("el libro trae la hoja Información con cada estado y su definición", {
   sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
   r <- collection_barrido_plantilla(sid, filas = 10)
   path <- session_get(sid)$files[[r$file_id]]$path
   expect_true("Información" %in% names(openxlsx::loadWorkbook(path)))
   info <- .mbd_info(path)
-  expect_identical(names(info), c("Status", "Definición"))
+  expect_identical(names(info), c("Estado", "Definición"))
   expect_identical(nrow(info), 14L)
-  expect_identical(info$Definición[info$Status == "Número Incorrecto"], "Personas que reportan que el número no les corresponde.")
+  expect_identical(info$Definición[info$Estado == "Número Incorrecto"], "Personas que reportan que el número no les corresponde.")
   # Con un catálogo propio sin definiciones la hoja sigue (ADR 0155 §4), con la definición vacía.
   propio <- list(list(codigo = "ef", status = "Efectivo", clase = "efectiva"))
   r2 <- collection_barrido_plantilla(sid, status = propio, filas = 10)
   path2 <- session_get(sid)$files[[r2$file_id]]$path
   expect_true("Información" %in% names(openxlsx::loadWorkbook(path2)))
   info2 <- .mbd_info(path2)
-  expect_identical(info2$Status, "Efectivo")
+  expect_identical(info2$Estado, "Efectivo")
   expect_true(is.na(info2$Definición))
 })
 
@@ -71,6 +71,11 @@ test_that("la plantilla de la campaña escribe las definiciones guardadas", {
   collection_telefonica_config_put(sid, status = propio, muestra = 3)
   r <- collection_telefonica_plantilla(sid)
   info <- .mbd_info(session_get(sid)$files[[r$file_id]]$path)
-  expect_identical(info$Status, c("Efectivo", "Rechazo"))
+  expect_identical(info$Estado, c("Efectivo", "Rechazo"))
   expect_identical(info$Definición, c("Encuesta completa.", NA))
+})
+
+test_that("un \"Sin definición\" escrito como definición cuenta como status sin definición", {
+  expect_identical(vapply(list("Sin definición.", " sin definicion", NULL, "Sin definición de la clínica"), .mbp_definicion, ""),
+                   c("", "", "", "Sin definición de la clínica"))
 })

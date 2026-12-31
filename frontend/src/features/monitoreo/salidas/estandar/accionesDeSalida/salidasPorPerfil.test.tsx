@@ -13,6 +13,7 @@ import type { MonitoreoConfig } from "../../../../../api/monitoreo";
 import { construirCorte } from "../../../corte/corteContract";
 import { Salidas } from "../../../profiles/acreditacion/avance/Salidas";
 import { SalidasAulas, type ContextoDeSalidas } from "../../../profiles/aulas/avance/SalidasAulas";
+import { construirCuotasFaltante } from "../../../profiles/telefonico/avance/cuotasFaltanteModel";
 import { SalidasTelefonicas } from "../../../profiles/telefonico/avance/SalidasTelefonicas";
 import { TerritorialOutputsPanel } from "../../../profiles/territorial/TerritorialOutputsPanel";
 
@@ -106,19 +107,17 @@ describe("territorial", () => {
   it("cada fila trae su acción en el panel, con las llamadas de siempre", async () => {
     territorial();
     expect(accion()).toBe("pdf-cliente");
-    // "Incluir metas" viaja al PDF como antes.
-    const metas = panel().querySelector<HTMLButtonElement>('[role="switch"]');
-    expect(metas?.closest(".mon-sal-acc-opciones")?.textContent).toContain("Incluir metas");
-    await pulsar(metas!);
+    // Sus reportes llevan siempre las cuotas del diseño: no se ofrece un interruptor que no cambia nada.
+    expect(panel().querySelector('[role="switch"]')).toBeNull();
     await pulsar(boton("Generar PDF"));
     expect(api.pdf).toHaveBeenCalledTimes(1);
-    expect(api.pdf).toHaveBeenCalledWith({ includeTargets: true, config: CONFIG });
+    expect(api.pdf).toHaveBeenCalledWith({ includeTargets: false, config: CONFIG });
 
     elegir("Producción");
     expect(accion()).toBe("pdf-produccion");
     expect(panel().querySelector<HTMLInputElement>("input")?.value).toBe("Producción - monitoreo territorial");
     await pulsar(boton("Generar PDF de producción"));
-    expect(api.produccion).toHaveBeenCalledWith({ includeTargets: true, title: "Producción - monitoreo territorial", config: CONFIG });
+    expect(api.produccion).toHaveBeenCalledWith({ includeTargets: false, title: "Producción - monitoreo territorial", config: CONFIG });
 
     elegir("Base final");
     expect(accion()).toBe("base-final");
@@ -179,6 +178,25 @@ describe("telefónico", () => {
     expect(accion()).toBe("pdf-produccion");
     await pulsar(boton("Generar PDF de producción telefónica"));
     expect(api.produccion).toHaveBeenCalledWith({ includeTargets: false, title: "Producción telefónica", config: CONFIG });
+  });
+});
+
+describe("vista previa según Incluir metas", () => {
+  it("la hoja quita las columnas de metas al apagarlo y las devuelve al encenderlo", async () => {
+    const cuota = (id: string, meta: number, effective: number) => ({
+      id, actor: id, universe: 300, effective, partial: 0, refusals: 0, pending: 0, meta, dailyPoints: [],
+    });
+    const modelo = construirCuotasFaltante({ cuotas: [cuota("Ate", 143, 82), cuota("Comas", 100, 41)], segmento: "Distrito", sinAsignar: null });
+    montar(
+      <SalidasTelefonicas motor={{ family: "telefonico", routeLabel: "Monitoreo telefónico", corte: LISTO, config: CONFIG }} modelo={modelo} corte="" dias={[]} />,
+      "?modo=telefonico&seccion=avance&pestana=entregas",
+    );
+    const columnas = () => [...panel().querySelectorAll(".mon-sal-hoja-tabla thead th")].map((th) => th.textContent);
+    expect(columnas()).toEqual(["Distrito", "Efectivas", "Participación en el total"]);
+    expect(panel().querySelector(".mon-sal-hoja-tabla tbody tr")?.textContent).toBe("Ate8266.7 %");
+    await pulsar(panel().querySelector<HTMLButtonElement>('[role="switch"]')!);
+    expect(columnas()).toEqual(["Distrito", "Meta", "Efectivas", "Faltan", "Avance"]);
+    expect(panel().querySelector(".mon-sal-hoja-tabla tbody tr")?.textContent).toBe("Ate143826157.3 %");
   });
 });
 

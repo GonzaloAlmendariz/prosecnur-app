@@ -1,5 +1,5 @@
 
-import { isOpaqueMailBlock, tieneEntradas, tieneFoto, type TipoConEntradas, type MailBlock, type MailCheck, type MailImageBlock, type MailProblem, type MailRecipients, type MailRecipientView, type MailTemplate } from "../../../api/materialMail";
+import { isOpaqueMailBlock, tieneEntradas, tieneFoto, type TipoConEntradas, type MailBlock, type MailCheck, type MailImageBlock, type MailProblem, type MailRecipients, type MailRecipientView, type MailSend, type MailTemplate } from "../../../api/materialMail";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ArrowDown, ArrowUp, Palette, Trash2 } from "../../../vendor/lucide-react";
 import { PropRow } from "../../xlsformEditor/kit";
@@ -93,6 +93,8 @@ type Props = {
   onIrAPersonas?: () => void;
   /** Los colores de la marca (banner o logo) para el fondo del bloque (L3). */
   coloresDeLaMarca?: readonly string[];
+  /** El envío que se mira: con asunto o vista previa propios se editan esos, que son los que salen. */
+  propioDelEnvio?: { envio: Pick<MailSend, "label" | "subject" | "preheader">; onEditar: (cambio: Partial<Pick<MailSend, "subject" | "preheader">>) => void } | null;
 };
 
 /** ¿La edición convirtió el bloque imagen en la cabecera (banner) y lo quitó de la lista? */
@@ -168,6 +170,8 @@ function AccionesDelBloque({
   );
 }
 
+const ayudaDePropio = (general: string) => `Solo de este envío. Vacío, usa el general${general ? `: "${general}"` : ""}.`;
+
 /** Pestaña «Bloque» del inspector: el sobre, la cabecera o el bloque elegido. */
 export function PanelDeBloque({
   template,
@@ -192,12 +196,15 @@ export function PanelDeBloque({
   destinatarios = null,
   onIrAPersonas,
   coloresDeLaMarca = [],
+  propioDelEnvio = null,
 }: Props) {
   // Antes de cualquier return: un hook bajo una guarda rompe al cambiar de selección (React #310).
   // En el store: la barra del lienzo también abre «Estilo» (L10).
   const vista = useCorreosStore((s) => s.vistaDelBloque);
   const setVista = useCorreosStore((s) => s.setVistaDelBloque);
   if (seleccion === SOBRE) {
+    const asuntoPropio = propioDelEnvio?.envio.subject?.trim() ? propioDelEnvio.envio.subject : null;
+    const previaPropia = propioDelEnvio?.envio.preheader?.trim() ? propioDelEnvio.envio.preheader : null;
     return (
       <div {...CUERPO_DEL_INSPECTOR} className="rec-mail-insp-cuerpo">
         <Encabezado
@@ -205,21 +212,22 @@ export function PanelDeBloque({
           descripcion="Lo primero que ve la persona en su bandeja, antes de abrir el correo."
         />
         <CampoDeTexto
-          label="Asunto"
-          valor={template.subject}
+          label={asuntoPropio ? `Asunto de ${propioDelEnvio!.envio.label}` : "Asunto"}
+          valor={asuntoPropio ?? template.subject}
           maximo={80}
-          onCambio={(subject) => onEditar((t) => ({ ...t, subject }), "__sobre.subject")}
+          ayuda={asuntoPropio ? ayudaDePropio(template.subject) : undefined}
+          onCambio={(subject) => (asuntoPropio ? propioDelEnvio!.onEditar({ subject }) : onEditar((t) => ({ ...t, subject }), "__sobre.subject"))}
           onCursor={(cursor) => onDestino({ objetivo: SOBRE, prop: "subject", cursor })}
           problemas={problemas.sobre.filter((p) => p.path.startsWith("template.subject"))}
         />
         <CampoDeTexto
-          label="Texto de vista previa"
-          valor={template.preheader}
+          label={previaPropia ? `Texto de vista previa de ${propioDelEnvio!.envio.label}` : "Texto de vista previa"}
+          valor={previaPropia ?? template.preheader}
           maximo={140}
           multilinea
           filas={3}
-          ayuda="Va junto al asunto en la bandeja. Sin él, el cliente muestra el inicio del cuerpo."
-          onCambio={(preheader) => onEditar((t) => ({ ...t, preheader }), "__sobre.preheader")}
+          ayuda={previaPropia ? ayudaDePropio(template.preheader) : "Va junto al asunto en la bandeja. Sin él, el cliente muestra el inicio del cuerpo."}
+          onCambio={(preheader) => (previaPropia ? propioDelEnvio!.onEditar({ preheader }) : onEditar((t) => ({ ...t, preheader }), "__sobre.preheader"))}
           onCursor={(cursor) => onDestino({ objetivo: SOBRE, prop: "preheader", cursor })}
           problemas={problemas.sobre.filter((p) => p.path.startsWith("template.preheader"))}
         />

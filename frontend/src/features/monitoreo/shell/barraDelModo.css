@@ -115,6 +115,9 @@
 .mon-modo-estado {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* El ancho de "No se actualizó", el rótulo más largo: las secciones no se corren al cambiar el estado. */
+  min-width: 116px;
 }
 
 .mon-commandbar.is-barra-comun .mon-modo-actualizar {
@@ -160,6 +163,13 @@
   background: color-mix(in srgb, var(--pulso-module-monitoring) 88%, var(--pulso-text));
   color: var(--pulso-surface);
   transform: none;
+}
+
+.mon-commandbar.is-barra-comun .mon-modo-actualizar > button:disabled,
+.mon-commandbar.is-barra-comun .mon-modo-actualizar > button:disabled:hover {
+  /* El puntero sigue encima tras pulsar: el hover general pintaba el texto del color del fondo. */
+  background: var(--pulso-module-monitoring);
+  color: var(--pulso-surface);
 }
 
 .mon-commandbar.is-barra-comun .mon-modo-actualizar button:disabled {
@@ -362,6 +372,15 @@
 /* Banda media (sobremesa de 1366 o menos): el avance va con su base y sin el
  * porcentaje, que queda en el `title` y en el nombre accesible. */
 @container mon-chrome (max-width: 1340px) {
+  .mon-modo-stat,
+  .mon-commandbar.is-barra-comun .mon-modo-herramientas > .mon-modo-corte-boton {
+    padding-inline: var(--pulso-space-2);
+  }
+
+  .mon-modo-herramientas {
+    gap: var(--pulso-space-2);
+  }
+
   .mon-commandbar.is-barra-comun .pulso-phase-pill-metric.has-base .mon-pill-metric-valor {
     display: none;
   }
@@ -446,10 +465,19 @@
   .mon-modo-herramientas {
     gap: var(--pulso-space-2);
   }
+
+  .mon-modo-estado {
+    min-width: 0;
+  }
 }
 
 @container mon-chrome (max-width: 1060px) {
   .mon-modo-corte-anio {
+    display: none;
+  }
+
+  /* El eje se lee en la vista de cuotas; aquí su sitio lo necesitan las secciones cuando la píldora dice un estado largo. */
+  .mon-modo-stat.is-eje {
     display: none;
   }
 
@@ -568,3 +596,35 @@
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-body-size);
 }
+
+/* Resultado de la última lectura (panel de la píldora de estado). */
+.mon-lectura {
+  display: grid;
+  gap: var(--pulso-space-4);
+}
+
+.mon-lectura-bloque {
+  display: grid;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.mon-lectura-bloque > .mon-lecturas-cabecera {
+  justify-content: space-between;
+}
+
+/* La píldora es un botón cuando abre el detalle: conserva el material del chip y no el del botón de la barra. */
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip {
+  min-height: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: var(--pulso-type-eyebrow-size);
+  line-height: 1.3;
+}
+
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip[data-tone="success"] { border-color: var(--pulso-success-border); background: var(--pulso-success-bg); color: var(--pulso-success-fg); }
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip[data-tone="info"] { border-color: var(--pulso-info-border); background: var(--pulso-info-bg); color: var(--pulso-info-fg); }
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip[data-tone="warn"] { border-color: var(--pulso-warn-border); background: var(--pulso-warn-bg); color: var(--pulso-warn-fg); }
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip[data-tone="danger"] { border-color: var(--pulso-danger-border); background: var(--pulso-danger-bg); color: var(--pulso-danger-fg); }
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip:hover { border-color: currentColor; }
+.mon-commandbar.is-barra-comun .mon-modo-estado > button.pulso-estado-chip:focus-visible { outline: 1px solid currentColor; outline-offset: 1px; }

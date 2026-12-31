@@ -23,7 +23,7 @@ import { fmtInt } from "../sharedCore";
  */
 const METODO_COPY: Record<string, { fortaleza: string; riesgo: string }> = {
   cube_balanceado: {
-    fortaleza: "Sortea cuidando que la muestra conserve las proporciones del marco en varias variables a la vez.",
+    fortaleza: "Selecciona al azar y cuida que la muestra conserve las proporciones del marco en varias variables a la vez.",
     riesgo: "Necesita variables auxiliares confiables; si vienen sucias, el balance hereda ese ruido.",
   },
   pps_balanceado: {
@@ -36,19 +36,19 @@ const METODO_COPY: Record<string, { fortaleza: string; riesgo: string }> = {
   },
   pool_controlado: {
     fortaleza: "Compara muestras candidatas y se queda con la que comparte menos estudiantes entre cursos-horario.",
-    riesgo: "Las probabilidades finales dependen de simulación, así que requiere más corridas para auditarse.",
+    riesgo: "Las probabilidades finales dependen de simulación, así que requiere más repeticiones para auditarse.",
   },
   sistematico_pps: {
     fortaleza: "Simple y transparente: ordena el marco y avanza con un salto fijo, dando más probabilidad a cursos-horario grandes.",
     riesgo: "Si el orden del marco tiene un patrón oculto, el salto puede alinearse con él y sesgar la muestra.",
   },
   estratificado_aleatorio: {
-    fortaleza: "Fácil de explicar: sorteo puro dentro de cada facultad, sin supuestos adicionales.",
+    fortaleza: "Fácil de explicar: selección aleatoria pura dentro de cada facultad, sin supuestos adicionales.",
     riesgo: "No controla repetidos ni balancea otras variables; puede quedar menos parejo que los métodos balanceados.",
   },
   manual_auditable: {
     fortaleza: "Permite una decisión operativa documentada con responsable y motivo registrados.",
-    riesgo: "Al no ser un sorteo, pierde la defensa probabilística: úsalo solo como excepción justificada.",
+    riesgo: "Al no ser una selección aleatoria, pierde la defensa probabilística: úsalo solo como excepción justificada.",
   },
 };
 
@@ -148,8 +148,8 @@ export function ComparadorMetodosVisual({
             sale de lo que hay, no de una constante escrita a mano. */}
         <span className="cmv2-eyebrow">
           {metodos.length === 1
-            ? "Una forma de sortear, medida con la regla del comparador"
-            : `${NUMERO_EN_LETRA[metodos.length] ?? metodos.length} formas de sortear, medidas con la misma regla`}
+            ? "Una forma de seleccionar, medida con la regla del comparador"
+            : `${NUMERO_EN_LETRA[metodos.length] ?? metodos.length} formas de seleccionar, medidas con la misma regla`}
         </span>
         <BadgeMotor estado="validado" />
       </div>
@@ -192,7 +192,7 @@ export function ComparadorMetodosVisual({
       <p className="cmv2-did-note">
         <GitCompare size={12} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />
         Los métodos comparados son probabilísticos y auditables: cada curso-horario entra con una probabilidad conocida y
-        registrada, y la corrida completa puede reproducirse con la misma semilla. La recomendación no es una
+        registrada, y la selección completa puede reproducirse con la misma semilla. La recomendación no es una
         regla universal — sale de medir cada método contra este marco concreto (su tamaño, sus facultades, sus
         repetidos) y puede cambiar en otro proyecto.
       </p>

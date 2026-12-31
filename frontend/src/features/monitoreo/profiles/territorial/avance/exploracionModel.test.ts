@@ -58,7 +58,7 @@ describe("exploración de una UMP", () => {
 
   it("arma cada jornada con sus marcas en hora y con el ancho de lo que duró", () => {
     const dias = jornadas(CASOS);
-    expect(dias.map((dia) => [dia.fecha, dia.marcas.map((marca) => marca.caso.id)])).toEqual([["17/06", ["a1", "a2"]], ["28/06", ["b1"]]]);
+    expect(dias.map((dia) => [dia.fecha, dia.marcas.map((marca) => marca.caso.id)])).toEqual([["17 jun", ["a1", "a2"]], ["28 jun", ["b1"]]]);
     expect(dias[0]).toMatchObject({ desde: 9 * 3600, hasta: 10 * 3600 });
     expect(dias[0].marcas[0]).toMatchObject({ inicio: 9 * 3600, ancho: 600 });
   });

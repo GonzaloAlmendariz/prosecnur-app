@@ -50,8 +50,8 @@ describe("AulasCargaDeCampo", () => {
         ]}
       />,
     );
-    expect(html).toContain("Lunes 14/09");
-    expect(html).toContain("Lunes 21/09");
+    expect(html).toContain("Lunes 14 set");
+    expect(html).toContain("Lunes 21 set");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Calendario/);
     expect(html).toContain(">Fecha<");
   });
@@ -128,8 +128,8 @@ describe("AulasCargaDeCampo", () => {
     // el «2» de su banda no aparece como celda.
     expect(html).not.toMatch(/>2<\/button>/);
     // Y las fechas sí están, cada una con su cita.
-    expect(html).toContain("Lunes 14/09");
-    expect(html).toContain("Lunes 21/09");
+    expect(html).toContain("Lunes 14 set");
+    expect(html).toContain("Lunes 21 set");
   });
 
   it("separa las semanas del calendario en vez de dar una lista plana", () => {

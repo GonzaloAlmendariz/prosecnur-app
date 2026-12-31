@@ -1,6 +1,7 @@
 // Libro de barrido › hoja Barrido: las opciones de la hoja y su vista previa con el orden real de
 // columnas. La vista previa es un dibujo de la hoja (role="img"): lo que dice en texto está en el panel
-// "Columnas del barrido". Las celdas de la base del cliente se pintan como relleno, sin inventar valores.
+// "Columnas del barrido". Con los casos de la campaña muestra sus primeras filas; sin ellos, las celdas de la base
+// del cliente se pintan como relleno, sin inventar valores.
 //
 // Contrato de Superficie: opciones `material-campo/telefonica/libro/opciones` (intrinsic); la leyenda,
 // `material-campo/telefonica/libro/leyenda` (intrinsic). La hoja es un dibujo dueño de su desplazamiento
@@ -10,6 +11,7 @@
 import type { CSSProperties } from "react";
 
 import type { ColumnaDelBarrido, ConfigTelefonica, OpcionesDelLibro } from "../../../api/materialTelefonica";
+import type { FilaDelLibro } from "../../../api/materialTelefonicaCasos";
 import { COD_PULSO } from "../../../api/materialTelefonica";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
@@ -17,7 +19,7 @@ import { ChevronDown, Lock } from "../../../vendor/lucide-react";
 import type { GuardarLibro } from "./LibroDeBarrido";
 import { filasDeVistaPrevia, gruposPresentes, opcionesDeOrden, ROTULO_DE_GRUPO } from "./modeloLibro";
 
-type Props = { config: ConfigTelefonica; guardar: GuardarLibro };
+type Props = { config: ConfigTelefonica; primeras?: readonly FilaDelLibro[]; guardar: GuardarLibro };
 
 type OpcionBooleana = Exclude<keyof OpcionesDelLibro, "ordenar_por">;
 
@@ -27,12 +29,12 @@ const SWITCH = (clave: OpcionBooleana, rotulo: string) => ({ clave, rotulo });
 // Ancho del relleno de una celda de la base del cliente: varía por fila y columna para que se lea como datos.
 const RELLENOS = [62, 78, 48, 70, 56, 84, 66];
 
-export function HojaBarrido({ config, guardar }: Props) {
+export function HojaBarrido({ config, primeras = [], guardar }: Props) {
   const { opciones } = config;
   const opcion = (cambio: Partial<OpcionesDelLibro>) => guardar({ opciones: { ...opciones, ...cambio } });
   const ordenes = opcionesDeOrden(config.estratos, config.sensibles);
   const visibles = config.columnas.filter((c) => c.incluida);
-  const filas = filasDeVistaPrevia(config);
+  const filas = filasDeVistaPrevia(config, primeras);
   const grupos = gruposPresentes(config.columnas);
   const ultima = visibles[visibles.length - 1]?.nombre ?? COD_PULSO;
 
@@ -85,7 +87,7 @@ export function HojaBarrido({ config, guardar }: Props) {
           {visibles.map((c) => <Encabezado key={c.nombre} columna={c} opciones={opciones} />)}
           {filas.flatMap((f, i) => visibles.map((c, j) => {
             const valor = f.valores[c.nombre] ?? "";
-            const relleno = !valor && c.grupo === "base";
+            const relleno = !primeras.length && !valor && c.grupo === "base";
             return (
               <span
                 key={`${f.cod}-${c.nombre}`}

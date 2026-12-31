@@ -73,7 +73,7 @@ test_that("cada aula anadida viaja marcada como ampliacion, no como extra sortea
   expect_equal(r$aulas$origen_operativo, "ampliacion_declarada")
   expect_equal(r$aulas$criterio_exceptuado, "session_type")
   # La advertencia de peso tiene que decir POR QUE, no solo que no se use.
-  expect_match(r$aulas$analysis_weight_warning, "ampliacion operativa declarada")
+  expect_match(r$aulas$analysis_weight_warning, "ampliación operativa declarada")
   expect_match(r$aulas$analysis_weight_warning, "session_type", fixed = TRUE)
 })
 

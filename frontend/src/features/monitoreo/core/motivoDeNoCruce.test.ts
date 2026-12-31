@@ -11,6 +11,14 @@ import {
 const vacio = {};
 
 describe("motivoDeNoCruce", () => {
+  it("una parcial que cruzó no se presenta como un caso sin cruce", () => {
+    const motivo = motivoDeNoCruce({ primary_identity_value: "EGR0973" }, "partial", "cruzo_llave");
+    expect(motivo.clave).toBe("cruzo");
+    expect(motivo.etiqueta).toBe("Cruzó por código personal");
+    expect(motivo.prioridad).toBe("esperable");
+    expect(motivoDeNoCruce({ primary_identity_value: "EGR0973" }, "refusal", "cruzo_llave").etiqueta).toBe("Cruzó y rechazó la encuesta");
+  });
+
   it("distingue el caso sin llave del caso con llave que no está en la base", () => {
     const sinLlave = motivoDeNoCruce(vacio, "complete", "sin_llave");
     const fueraDeBase = motivoDeNoCruce(

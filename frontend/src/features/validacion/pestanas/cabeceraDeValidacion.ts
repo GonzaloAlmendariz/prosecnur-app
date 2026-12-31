@@ -14,6 +14,7 @@ import type { CifraDePestana } from "../../../components/procesamiento/CifrasDeP
 import type { EstadoDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import type { LimpiezaArtifactsBundle, LimpiezaSummary } from "../types";
+import * as formatoFecha from "../../../lib/formatoFecha";
 
 export type CabeceraDeDatos = {
   estado: EstadoDePestana | null;
@@ -27,14 +28,9 @@ export const PENDIENTES_REGLAS = "reglas activas, sin evaluar y última auditor�
 export const PENDIENTES_HALLAZGOS = "hallazgos por decidir: decisión D-F1; reglas listas y casos por auditar: pedido M3; acción Volver a auditar: V3";
 export const PENDIENTES_CIERRE = "hallazgos decididos: decisión D-F1; valores cambiados: pedido M5; última auditoría: rebanada V4; acción Reabrir la base: V4 y D-F8";
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"] as const;
-
 /** "6 nov" de una fecha ISO, en la hora local; `null` si no se puede leer. */
 export function fechaCorta(valor: string | null | undefined): string | null {
-  if (!valor) return null;
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return null;
-  return `${fecha.getDate()} ${MESES[fecha.getMonth()]}`;
+  return formatoFecha.fechaCorta(valor) || null;
 }
 
 /** Lo que Explorar ya leyó y la cabecera cuenta (rebanada V5). */

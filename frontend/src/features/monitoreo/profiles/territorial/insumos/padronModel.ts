@@ -15,6 +15,8 @@ export type FilaDelPadron = {
   casos: number;
   umps: number;
   ultimo: string;
+  /** La misma fecha como la trae el motor, para su forma completa. */
+  ultimoIso?: string;
   estado: EstadoEnPadron;
 };
 
@@ -72,6 +74,7 @@ export function construirPadron(
         casos,
         umps: Math.round(n(responsable?.umps)),
         ultimo: diaYMes(responsable?.latest_activity),
+        ultimoIso: String(responsable?.latest_activity ?? ""),
         estado: anulado ? "anulado" : casos > 0 ? "con-casos" : "sin-casos",
       } satisfies FilaDelPadron;
     })

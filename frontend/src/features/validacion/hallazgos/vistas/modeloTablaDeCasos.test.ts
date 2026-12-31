@@ -62,10 +62,10 @@ describe("disposición de la tabla de casos", () => {
 
 describe("respuestas en código corto", () => {
   it("toma el código de la respuesta y deja la etiqueta para el título", () => {
-    expect(valorCorto("Fuertemente en desacuerdo (1)")).toEqual({ corto: "1", completo: "Fuertemente en desacuerdo (1)" });
+    expect(valorCorto("Fuertemente en desacuerdo (código 1)")).toEqual({ corto: "1", completo: "Fuertemente en desacuerdo (código 1)" });
     expect(valorCorto("Vacía")).toEqual({ corto: "Vacía", completo: "Vacía" });
     expect(valorCorto(undefined).corto).toBe("Sin dato");
-    expect(tituloDeRespuesta(items[0], "Fuertemente en desacuerdo (1)")).toBe("p29_1 Ítem 1 de la batería: Fuertemente en desacuerdo (1)");
+    expect(tituloDeRespuesta(items[0], "Fuertemente en desacuerdo (código 1)")).toBe("p29_1 Ítem 1 de la batería: Fuertemente en desacuerdo (código 1)");
     expect(tituloDeRespuesta(pregunta("p5"), "3")).toBe("p5: 3");
   });
 });

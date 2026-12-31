@@ -101,7 +101,7 @@ export function AulasSeguimientoDeFacultad({ seguimiento }: {
                 {" "}que se pueden activar.
               </>
             ) : (
-              <>No le quedan relevos ni extras sorteados: cerrar exige aulas nuevas.</>
+              <>No le quedan relevos ni extras seleccionados: cerrar exige aulas nuevas.</>
             )}
           </>
         ) : (

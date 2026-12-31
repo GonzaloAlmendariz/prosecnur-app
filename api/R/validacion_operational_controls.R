@@ -61,22 +61,22 @@
 .validation_operational_condicion <- function(x, idx) {
   if (!is.list(x)) {
     stop_api(400, "E_OPERATIONAL_VALIDEZ_CONDICION",
-             sprintf("La condición %d de caso_valido debe ser un objeto.", idx))
+             sprintf("La condición %d de caso válido está incompleta. Vuelve a crearla.", idx))
   }
   var <- .validation_operational_scalar(x$variable)
   if (is.null(var)) {
     stop_api(400, "E_OPERATIONAL_VALIDEZ_VARIABLE",
-             sprintf("La condición %d de caso_valido necesita 'variable'.", idx))
+             sprintf("La condición %d de caso válido necesita una pregunta.", idx))
   }
   op <- as.character(x$operador %||% "==")[1]
   if (is.na(op) || !(op %in% c("==", "!=", "in", "not_in"))) {
     stop_api(400, "E_OPERATIONAL_VALIDEZ_OPERADOR",
-             sprintf("Operador inválido en la condición %d: usa ==, !=, in o not_in.", idx))
+             sprintf("La condición %d de caso válido no tiene un operador reconocido. Vuelve a elegirlo.", idx))
   }
   vals <- .validation_operational_chr(x$valores)
   if (!length(vals)) {
     stop_api(400, "E_OPERATIONAL_VALIDEZ_VALORES",
-             sprintf("La condición %d de caso_valido necesita al menos un valor.", idx))
+             sprintf("La condición %d de caso válido necesita al menos un valor.", idx))
   }
   list(variable = var, operador = op, valores = vals)
 }
@@ -107,7 +107,7 @@
   raw <- suppressWarnings(as.numeric(x %||% default))[1]
   if (!is.finite(raw) || raw <= 0 || raw > 1) {
     stop_api(400, "E_OPERATIONAL_DUPLICATE_THRESHOLD",
-             sprintf("'%s' debe ser un numero mayor que 0 y menor o igual que 1.", field))
+             sprintf("'%s' debe ser un número mayor que 0 y menor o igual que 1.", field))
   }
   raw
 }
@@ -136,7 +136,7 @@ normalize_validation_operational_config <- function(config = NULL,
   version <- suppressWarnings(as.integer(config$version %||% 2L))[1]
   if (is.na(version) || version != 2L) {
     stop_api(400, "E_OPERATIONAL_VERSION_UNSUPPORTED",
-             "Solo se admite operational_config version 2.")
+             "Solo se admite operational_config versión 2.")
   }
 
   fp_in <- config$field_period %||% list()

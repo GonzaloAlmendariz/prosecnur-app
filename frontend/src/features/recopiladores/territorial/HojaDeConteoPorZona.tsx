@@ -20,6 +20,8 @@ import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { VistaImpresa } from "./VistaImpresa";
 import { nombreDeUnidad } from "./modeloCuotas";
 import { dimensionesComunes, dimensionesDeConteo } from "./modeloMatrizDeCuota";
+import { rotuloDeTodas } from "./modeloConteoPendiente";
+import { useHojasDeConteo } from "./useHojasDeConteo";
 import { PastillaDePaso } from "./PastillaDePaso";
 import "./ficha.css";
 
@@ -51,23 +53,28 @@ export function HojaDeConteoPorZona({ campaignId, unidades, asignacion }: Props)
   const comunes = useMemo(() => dimensionesComunes(filas), [filas]);
   const totalZonas = filas.length;
   const prueba = useGeneracion({ titulo: "Hoja de conteo", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "la" });
-  const todas = useGeneracion({ titulo: "Hojas de conteo", modulo: MODULO_MATERIAL, formato: "pdf", articulo: "las" });
-  const generando = prueba.estado.fase === "en_curso" || todas.estado.fase === "en_curso";
+  // `dim_columnas` sólo va cuando hay de dónde elegir: con una dimensión el backend la pone en filas.
+  const dimDePrueba = dims.length > 1 && enColumnas ? enColumnas.clave : undefined;
+  const enTodas = dimDePrueba && comunes.includes(dimDePrueba);
+  const hojas = useHojasDeConteo({
+    campaignId,
+    bloqueada: !unidad || unidades.stale || prueba.estado.fase === "en_curso",
+    rotuloTodas: rotuloDelPdfDeTodas(unidades),
+    rotuloTodasCorto: rotuloDeTodas(unidades),
+    varianteTodas: "primary",
+    dimColumnas: enTodas ? dimDePrueba : undefined,
+    tamano: "md",
+  });
+  const generando = prueba.estado.fase === "en_curso" || hojas.generando;
 
   if (!unidad) {
     return <p className="rec-terr-nota">El envío no trae zonas ni sedes con cuota.</p>;
   }
   const nombre = nombreDeUnidad(unidad);
-  // `dim_columnas` sólo va cuando hay de dónde elegir: con una dimensión el backend la pone en filas.
-  const dimDePrueba = dims.length > 1 && enColumnas ? enColumnas.clave : undefined;
-  const enTodas = dimDePrueba && comunes.includes(dimDePrueba);
   const generarPrueba = () => {
     void prueba.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "conteo", { unidad: unidad.id_zona, ...(dimDePrueba ? { dim_columnas: dimDePrueba } : {}) }), {
       titulo: `Hoja de conteo de ${nombre}`,
     });
-  };
-  const generarTodas = () => {
-    void todas.ejecutar(() => apiMaterialTerritorialPapel(campaignId, "conteo", { alcance: "todas", ...(enTodas ? { dim_columnas: dimDePrueba } : {}) }));
   };
 
   return (
@@ -117,10 +124,8 @@ export function HojaDeConteoPorZona({ campaignId, unidades, asignacion }: Props)
             <Printer size={14} aria-hidden /> PDF de prueba
           </PulsoButton>
           <ContenedorEntregable estado={prueba.estado} forma="bloque" onCerrar={prueba.cerrar} />
-          <PulsoButton variant="primary" disabled={generando || unidades.stale} onClick={generarTodas}>
-            <Printer size={14} aria-hidden /> {rotuloDelPdfDeTodas(unidades)}
-          </PulsoButton>
-          <ContenedorEntregable estado={todas.estado} forma="bloque" onCerrar={todas.cerrar} />
+          {hojas.botones}
+          {hojas.detalle}
         </div>
         {dimDePrueba && !enTodas ? (
           <p className="rec-terr-nota">{enColumnas?.etiqueta} no está en la cuota de todas las zonas: el PDF de todas lleva en columnas la primera dimensión de cada una.</p>

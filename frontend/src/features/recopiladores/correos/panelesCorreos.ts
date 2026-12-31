@@ -53,6 +53,13 @@ export const PANEL_CORREO_ENVIOS: PanelDeclarado = {
   clase: "inspector",
 };
 
+/** Las fechas de todos los envíos de una vez, en Preparación › Envíos: `?…&pestana=calendario&panel=correo-plan`. */
+export const PANEL_CORREO_PLAN: PanelDeclarado = {
+  id: "correo-plan",
+  label: "Plan de envíos",
+  clase: "dialogo",
+};
+
 /**
  * Importar un correo existente (addendum E1l): un HTML se lee como bloques,
  * con su informe, y crea una campaña o reemplaza la plantilla de la abierta.
@@ -80,6 +87,7 @@ export const PANELES_CORREOS = [
   PANEL_CORREO_DESTINATARIOS,
   PANEL_CORREO_REVISION,
   PANEL_CORREO_ENVIOS,
+  PANEL_CORREO_PLAN,
   PANEL_CORREO_CAMPANA_BORRAR,
   PANEL_CORREO_IMPORTAR,
   PANEL_CORREO_HERMANAS,

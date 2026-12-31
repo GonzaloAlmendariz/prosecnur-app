@@ -446,7 +446,7 @@ citas_candidatas_payload <- function(sources, variable = NULL, base = NULL, base
   } else {
     activa <- uno(base_activa)
     base <- if (nzchar(activa) && activa %in% bases) activa else if (length(bases) == 1L) bases else ""
-    if (!nzchar(base)) stop_api(400, "E_CITAS_SIN_BASE", "Hay varias bases y ninguna activa: indica 'base'.")
+    if (!nzchar(base)) stop_api(400, "E_CITAS_SIN_BASE", "Hay varias bases y ninguna está activa. Elige una.")
   }
   d <- sources$data_sources[[base]]
   # La pregunta abierta, no su codificación: la cita es lo que escribió la persona.

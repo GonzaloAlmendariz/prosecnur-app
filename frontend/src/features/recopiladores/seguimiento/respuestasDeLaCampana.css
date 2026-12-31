@@ -1,0 +1,5 @@
+/* Seguimiento de una campaña de correo (RespuestasDeLaCampana.tsx). */
+.rec-resp { display: flex; flex-direction: column; gap: var(--pulso-space-4); }
+.rec-resp > * { flex-shrink: 0; }
+.rec-resp-ajustes { align-items: start; display: grid; gap: var(--pulso-space-4) var(--pulso-space-6); grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.rec-resp-enlaces { display: flex; flex-wrap: wrap; gap: var(--pulso-space-2); }

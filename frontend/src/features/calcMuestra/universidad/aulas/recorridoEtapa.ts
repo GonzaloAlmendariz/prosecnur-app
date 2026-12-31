@@ -46,7 +46,7 @@ const PROMESA: Record<AulasSurfaceStage, string> = {
   metodo: "Los cuatro métodos de selección medidos con la misma regla: representatividad, balance, cobertura y repetidos.",
   laboratorio: "La estabilidad de los pesos, la frecuencia con que sale cada aula y la variabilidad del diseño.",
   seleccion: "Los cursos-horario titulares, con su facultad, su peso y su cadena de reemplazos.",
-  relato: "La corrida contada escena por escena, del marco a la selección.",
+  relato: "La selección escena por escena, desde el marco.",
   reemplazos: "Las rutas de reemplazo de cada curso-horario y lo que aporta cada una.",
   auditoria: "Las fórmulas con los valores reales del estudio, y sus campos, pesos y fuentes.",
   "salidas-monitoreo": "Los titulares y reemplazos que recibe Monitoreo, con su trazabilidad.",

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { RadioDeTarjeta } from "../../../../../components/RadioDeTarjeta";
 import { ArrowRightLeft, Loader2 } from "lucide-react";
 import {
   apiMonitoreoTerritorialManzanaEnUso,
@@ -8,12 +9,14 @@ import {
 } from "../../../../../api/client";
 import type { PanelDeclarado } from "../../../../../lib/navegacion/paneles";
 import { useModalPropio } from "../../../../../components/salidaDeModal";
+import { avisarConDeshacer } from "../../../../../components/avisoConDeshacer";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import {
   BOTON_DE_ACCION,
   TITULO_DE_ACCION,
   consecuenciaDeAccion,
   pedidoDeAccion,
+  pedidoParaDeshacer,
   type ClaveDeAccion,
   type EleccionDeManzana,
 } from "./manzanaEnUsoModelo";
@@ -87,6 +90,13 @@ export function DialogoDeManzanaEnUso({
       await apiMonitoreoTerritorialManzanaEnUso(resultado.pedido);
       await onHecho();
       onCerrar();
+      const vuelta = pedidoParaDeshacer(resultado.pedido, uso);
+      if (vuelta) {
+        avisarConDeshacer(`${rotulo}: ${TITULO_DE_ACCION[clave].toLowerCase()}`, async () => {
+          await apiMonitoreoTerritorialManzanaEnUso(vuelta);
+          await onHecho();
+        });
+      }
     } catch (error) {
       setPaso({ tipo: "error", mensaje: error instanceof Error ? error.message : String(error) });
     }
@@ -106,9 +116,8 @@ export function DialogoDeManzanaEnUso({
           <fieldset className="mon-mzu-opciones">
             <legend>Qué hacer con los casos de la manzana fuera de uso</legend>
             {opciones.map((opcion) => (
-              <label key={opcion.decision} className="mon-mzu-opcion">
-                <input
-                  type="radio"
+              <label key={opcion.decision} className="pulso-tarjeta-de-opcion">
+                <RadioDeTarjeta
                   name="decision"
                   value={opcion.decision}
                   checked={eleccion.decision === opcion.decision}

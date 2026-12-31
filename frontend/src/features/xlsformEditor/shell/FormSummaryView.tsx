@@ -48,6 +48,7 @@ import "../resumen/resumen.css";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { FileText } from "../../../vendor/lucide-react";
 
+import { RevisionContenido, type AccionesDeContenido } from "../contenido/RevisionContenido";
 import { Panel } from "../../../components/Panel";
 import { CabeceraDePestana } from "./CabeceraDePestana";
 /** Lo que el editor sabe fuera de la estructura: lógica, listas, impreso y adónde llevar cada cosa. */
@@ -76,6 +77,7 @@ export type FormSummaryViewProps = {
   /** Clave de la sección desplegada en la tabla (el `foco` de la dirección), o null. */
   seccionAbierta: string | null;
   onSeccionAbierta: (clave: string | null) => void;
+  contenido?: AccionesDeContenido;
 };
 
 function readFormTitle(workbook: XlsformEditorWorkbook): string {
@@ -95,6 +97,7 @@ export function FormSummaryView({
   contexto,
   seccionAbierta,
   onSeccionAbierta,
+  contenido,
 }: FormSummaryViewProps) {
   const formTitle = useMemo(() => readFormTitle(workbook), [workbook]);
   const catalogos = useMemo(() => buildCatalogs(workbook.choices), [workbook]);
@@ -206,6 +209,22 @@ export function FormSummaryView({
           resaltada={resaltada?.id ?? null}
           onResaltar={(fila) => setResaltada({ id: fila.id, clave: claveSeccion(fila) })}
         />
+
+        {contenido?.sugerencias.length ? (
+          <Panel
+            className="pulso-xf-res-panel pulso-xf-res-contenido"
+            noPadding
+            aria-labelledby="xf-res-contenido-titulo"
+            title={<span id="xf-res-contenido-titulo">Revisión de contenido</span>}
+            actions={(
+              <span className="pulso-xf-res-panel-nota">
+                {contenido.sugerencias.length} {contenido.sugerencias.length === 1 ? "sugerencia" : "sugerencias"} en {resumen.preguntas} {resumen.preguntas === 1 ? "pregunta" : "preguntas"}
+              </span>
+            )}
+          >
+            <RevisionContenido {...contenido} />
+          </Panel>
+        ) : null}
 
         <div className="pulso-xf-res-cuerpo" data-qa-geometry-group="xlsform/resumen-cuerpo" data-qa-geometry-contract="intrinsic">
             <PendientesPublicar items={pendientes} onAccion={irA} />

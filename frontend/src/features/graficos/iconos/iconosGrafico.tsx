@@ -3,6 +3,7 @@
 // numérico = columnas de promedios con su valor, p82). La categoría mayor va en el acento.
 // Fuente: docs/qa/inventario-iconos-recetario-2026-10-10.md §B y §C.
 
+import { ICONOS_PUBLICO } from "./iconosPublico";
 import { TONO } from "./geometriaLamina";
 import { Acento, Bloque, Circulo, Trazo } from "./rasgosLamina";
 
@@ -22,6 +23,7 @@ const pentagono = (cx: number, cy: number, r: number, k: readonly number[] = [1,
   }).join(" ");
 
 const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
+  ...ICONOS_PUBLICO,
   // Barras categóricas (p68): columnas, de mayor a menor.
   p_barras_categoricas: () => (
     <>
@@ -54,13 +56,14 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       <Trazo d="M3.75 13.5H20.25M3.75 18H15" />
     </>
   ),
-  // Ranking con puntos (p72).
+  // Lista ordenada: el rótulo y su barra, de mayor a menor (en barras desde el 2026-12-29).
   p_lollipop: () => (
     <>
-      <Trazo d={`${EJE_IZQ}M3.75 6H17.25M3.75 12H13.5M3.75 18H9.75`} />
-      <Acento><Circulo cx={17.25} cy={6} r={2.25} /></Acento>
-      <Circulo cx={13.5} cy={12} r={2.25} tono="apoyo" />
-      <Circulo cx={9.75} cy={18} r={2.25} tono="apoyo" />
+      <Trazo d="M3 4.5H6.75M3 9.5H6.75M3 14.5H6.75M3 19.5H6.75" />
+      <Acento><Bloque x={9} y={3} w={12} h={3} tono="pleno" /></Acento>
+      <Bloque x={9} y={8} w={9} h={3} />
+      <Bloque x={9} y={13} w={6} h={3} />
+      <Bloque x={9} y={18} w={3.75} h={3} />
     </>
   ),
   // Ranking de una pregunta de ordenamiento: el puesto en un punto y la barra por lugares, del primero (pleno) al último.
@@ -146,6 +149,19 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       </Acento>
     </>
   ),
+  // Columnas por público: un panel por público con una columna por respuesta de la escala.
+  p_sintesis_columnas: () => (
+    <>
+      <Bloque x={3} y={15} w={2.25} h={6} />
+      <Bloque x={6} y={11.25} w={2.25} h={9.75} />
+      <Bloque x={13.5} y={12.75} w={2.25} h={8.25} />
+      <Bloque x={16.5} y={15.75} w={2.25} h={5.25} />
+      <Acento>
+        <Bloque x={9} y={4.5} w={2.25} h={16.5} tono="pleno" />
+        <Bloque x={19.5} y={7.5} w={2.25} h={13.5} tono="pleno" />
+      </Acento>
+    </>
+  ),
   // Síntesis: puntos por grupo, una fila por pregunta con un punto por grupo sobre su línea.
   p_sintesis_puntos: () => (
     <>
@@ -166,6 +182,20 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       <Trazo d="M5.25 3.75V20.25M18.75 3.75V20.25" />
       <Trazo d="M5.25 15L18.75 6M5.25 9L18.75 16.5" />
       <Acento><Trazo d="M5.25 18L18.75 10.5" tono="pleno" /></Acento>
+    </>
+  ),
+  // Síntesis: resultado por año, dos paneles con las mediciones anteriores en claro y la actual en acento.
+  p_sintesis_anios: () => (
+    <>
+      <Trazo d="M3 20.25H10.5M13.5 20.25H21" />
+      <Bloque x={3} y={9.75} w={2.25} h={10.5} />
+      <Bloque x={5.625} y={7.5} w={2.25} h={12.75} />
+      <Bloque x={13.5} y={12.75} w={2.25} h={7.5} />
+      <Bloque x={16.125} y={11.25} w={2.25} h={9} />
+      <Acento>
+        <Bloque x={8.25} y={4.5} w={2.25} h={15.75} tono="pleno" />
+        <Bloque x={18.75} y={8.25} w={2.25} h={12} tono="pleno" />
+      </Acento>
     </>
   ),
   // Fortalezas y alertas (ADR 0135): las más altas a la izquierda, las más bajas a la derecha; la mayor en acento.
@@ -290,18 +320,14 @@ const ICONOS: Readonly<Record<string, DibujoGrafico>> = {
       <Circulo cx={18} cy={15} r={2.25} tono="apoyo" />
     </>
   ),
-  // Puntos comparativos (p87): dos públicos por fila, uno lleno y otro hueco, sobre su guía.
+  // Un porcentaje por grupo: una barra por grupo, en su orden, con sus casos al lado.
   p_puntos_comparativos: () => (
     <>
-      <Trazo d="M3 6H21M3 12H21M3 18H21" tono="lleno" />
-      <Circulo cx={9} cy={6} r={1.875} hueco />
-      <Circulo cx={6.75} cy={12} r={1.875} hueco />
-      <Circulo cx={10.5} cy={18} r={1.875} hueco />
-      <Acento>
-        <Circulo cx={17.25} cy={6} r={2.25} />
-        <Circulo cx={13.5} cy={12} r={2.25} />
-        <Circulo cx={15.75} cy={18} r={2.25} />
-      </Acento>
+      <Trazo d={EJE_IZQ} />
+      <Bloque x={6} y={4.5} w={9} h={3.75} />
+      <Acento><Bloque x={6} y={10.125} w={12} h={3.75} tono="pleno" /></Acento>
+      <Bloque x={6} y={15.75} w={7.5} h={3.75} />
+      <Trazo d="M17.25 6.375H19.5M20.25 12H21.75M15.75 17.625H18" />
     </>
   ),
   // Serie temporal (p89–90).

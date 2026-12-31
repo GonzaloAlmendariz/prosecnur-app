@@ -33,6 +33,15 @@ describe("VistaDelOperador", () => {
     expect(host.textContent).not.toContain("WhatsApp");
   });
 
+  it("un estrato de la campaña se lee con el valor del caso de ejemplo y, sin caso, con su nombre", () => {
+    const conSede = { ...borrador, pasos: [{ id: "a", titulo: "Saludo", texto: "Por la atención en {{Sede}}." }] };
+    const caso = { caso: "U-1", nombre: "Rosa", telefonos: [], responsable: "", datos: { Sede: "Sur" } };
+    act(() => root.render(<VistaDelOperador borrador={conSede} config={config("")} estudio="E" activo={null} onElegirPaso={() => {}} caso={caso} />));
+    expect(host.textContent).toContain("Por la atención en Sur.");
+    act(() => root.render(<VistaDelOperador borrador={conSede} config={config("")} estudio="E" activo={null} onElegirPaso={() => {}} />));
+    expect(host.textContent).toContain("Por la atención en [Sede].");
+  });
+
   it("muestra el mensaje de WhatsApp cuando el libro lo tiene", () => {
     act(() => root.render(<VistaDelOperador borrador={borrador} config={config("Hola, le escribimos para coordinar.")} estudio="E" activo={null} onElegirPaso={() => {}} />));
     expect(host.textContent).toContain("Si no contesta: mensaje de WhatsApp");

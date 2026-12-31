@@ -106,7 +106,7 @@ describe("el contenido se acomoda en su marco", () => {
     expect(dona).toMatch(/place-items:\s*center/);
     // Pide como mínimo el lado que cabe en el alto declarado, de 120 a 340 px, sin pasar del ancho del cuerpo.
     expect(dona).toMatch(/min-height:\s*min\(100cqw, clamp\(120px, calc\(var\(--tb-alto-min, 276px\) - 120px\), 340px\)\)/);
-    expect(regla(".tb-dona-dibujo")).toMatch(/width:\s*min\(100cqw,\s*100cqh,\s*340px\)/);
+    expect(regla(".tb-dona-dibujo")).toMatch(/width:\s*min\(100cqw,\s*100cqh,\s*var\(--tb-dona-tope, 340px\)\)/);
     const radar = regla(".tb-radar-marco");
     expect(radar).toMatch(/container-type:\s*size/);
     expect(radar).toMatch(/align-self:\s*stretch;\s*justify-self:\s*stretch/);

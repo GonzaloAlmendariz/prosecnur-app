@@ -344,3 +344,5 @@
   gap: var(--pulso-space-2);
   min-height: 22px;
 }
+
+.mon-nb-caso .mon-nb-baja { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }

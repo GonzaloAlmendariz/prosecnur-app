@@ -1670,6 +1670,7 @@ audit_project_prepare_run <- function(slug,
     if (identical(audience, "client") && meta$family %in% c("territorial", "acreditacion")) {
       pdf_path <- .session_tmp(sid, sprintf("%s-%s-client-report.pdf", uuid::UUIDgenerate(), meta$slug))
       pdf_model <- .monitoreo_client_report_model_for_snapshot(
+        # El tablero guardado en la semilla es el mismo que lee la hoja de cálculo del paquete.
         snapshot,
         s$monitoreo_config %||% snapshot$config %||% list(),
         include_targets = FALSE

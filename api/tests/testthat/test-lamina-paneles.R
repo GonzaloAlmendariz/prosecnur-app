@@ -154,3 +154,36 @@ test_that("en la lámina apilada la batería de afirmaciones también se ordena 
   t <- xml2::xml_text(sp)[order(ys)]
   expect_identical(t[1:3], c("Dos", "Tres", "Uno"))   # primer bloque: 80, 60, 50
 })
+
+test_that("la lámina de dos gráficos lleva su subtítulo, sin pisar los paneles, en cada una de sus formas", {
+  skip_if_not_installed("officer"); skip_if_not_installed("rvg")
+  niveles <- c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo")
+  medios <- c("Correo", "Redes", "Radio")
+  dat <- data.frame(p1 = rep(niveles, c(4, 10, 40, 46)), p2 = rep(niveles, c(10, 20, 30, 40)), m = rep_len(medios, 100),
+                    k = rep(c("Diario", "Semanal"), 50), stringsAsFactors = FALSE)
+  inst <- list(survey = data.frame(name = c("p1", "p2", "m", "k"), type = paste("select_one", c("esc", "esc", "md", "fr")), list_name = c("esc", "esc", "md", "fr"),
+                                   label = c("Pregunta uno", "Pregunta dos", "Medio", "Frecuencia"), stringsAsFactors = FALSE),
+               choices = data.frame(list_name = c(rep("esc", 4), rep("md", 3), "fr", "fr"), name = c(niveles, medios, "Diario", "Semanal"),
+                                    label = c(niveles, medios, "Diario", "Semanal"), stringsAsFactors = FALSE), orders_list = NULL)
+  largo <- "La información de la universidad llega a tiempo y es clara para la mayoría de estudiantes, según sus respuestas"
+  sub <- "Opinión de estudiantes sobre los medios"
+  dos <- function(a, b, ...) p_slide_2_graficos(a, b, subtitulo = sub, ...)
+  plan <- p_plan(slides = list(
+    dos(p_barras_apiladas("p1"), p_barras_apiladas("p2"), titulo = largo),
+    dos(p_barras_categoricas("m"), p_barras_apiladas("p1"), titulo = largo),
+    dos(p_barras_categoricas("m", filtros = list(k = "Diario")), p_barras_categoricas("m", filtros = list(k = "Semanal")), titulo = "Medios"),
+    dos(p_barras_categoricas("m"), p_barras_categoricas("k"), titulo = "Medios", meta = list(motor_nativo = FALSE)),
+    p_slide_2_graficos(p_barras_apiladas("p1"), p_barras_apiladas("p2"), titulo = "Sin subtítulo", subtitulo = "  ")))
+  out <- tempfile(fileext = ".pptx")
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = dat, instrumento = inst, plan = plan, path_ppt = out, mensajes_progreso = FALSE)))
+  leer <- function(k) xml2::read_xml(unz(out, sprintf("ppt/slides/slide%d.xml", k)))
+  textos <- function(k) xml2::xml_text(xml2::xml_find_all(leer(k), "//a:t"))
+  for (k in 1:4) expect_true(any(grepl(sub, textos(k), fixed = TRUE)), info = k)
+  expect_length(xml2::xml_find_all(leer(5), "//p:sp[p:nvSpPr/p:cNvPr[@name='Subtitulo lamina']]"), 0L)
+  # Con dos líneas de título, la pregunta de cada panel empieza bajo el subtítulo.
+  for (k in 1:2) {
+    preg <- xml2::xml_find_all(leer(k), "//p:sp[p:nvSpPr/p:cNvPr[@name='panel:pregunta' or @name='panel:enunciado']]/p:spPr/a:xfrm/a:off")
+    y <- as.numeric(xml2::xml_attr(preg, "y")) / 914400
+    expect_true(length(y) > 0L && all(y >= .lam_titulo_fin(largo, sub)), info = k)
+  }
+})

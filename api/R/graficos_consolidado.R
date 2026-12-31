@@ -63,7 +63,7 @@
 
 graficos_consolidado_draft_get <- function(sid) {
   s <- session_get(sid, required = FALSE)
-  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesion.")
+  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesión.")
   stored <- s$graficos_consolidado_draft
   if (!is.list(stored) ||
       !identical(stored$schema %||% "", .GRAFICOS_CONSOLIDADO_DRAFT_SCHEMA)) {
@@ -96,7 +96,7 @@ graficos_consolidado_draft_set <- function(sid, config, expected_revision) {
     stop_api(
       409,
       "E_GRAFICOS_CONSOLIDADO_DRAFT_STALE",
-      "El borrador consolidado cambio desde que se abrio el editor.",
+      "El borrador consolidado cambio desde que se abrió el editor.",
       details = list(
         expected_revision = expected_revision,
         current_revision = current$revision
@@ -286,9 +286,14 @@ graficos_consolidado_draft_set <- function(sid, config, expected_revision) {
       if (length(refs) == 1L && length(matched) == 1L) {
         eligibility <- .graficos_consolidado_parse_eligibility(matched[[1]]$eligible_if)
         if (!is.null(eligibility)) {
-          args$filtros <- args$filtros %||% list()
-          existing <- args$filtros[[eligibility$variable]] %||% NULL
-          if (is.null(existing) || identical(as.character(existing), eligibility$value)) {
+          args$filtros <- .filtros_de_reglas(args$filtros %||% list())   # las de "Filtrar respuestas"
+          con_reglas <- length(args$filtros) && is.null(names(args$filtros))
+          existing <- if (con_reglas) {
+            if (eligibility$variable %in% vapply(args$filtros, function(r) as.character(r$variable)[1], "")) "otro filtro"
+          } else args$filtros[[eligibility$variable]]
+          if (is.null(existing) && con_reglas) {
+            args$filtros <- .filtros_sumar(args$filtros, stats::setNames(list(eligibility$value), eligibility$variable))
+          } else if (is.null(existing) || identical(as.character(existing), eligibility$value)) {
             args$filtros[[eligibility$variable]] <- eligibility$value
           } else {
             warnings <- c(warnings, sprintf(
@@ -465,7 +470,7 @@ graficos_consolidado_draft_set <- function(sid, config, expected_revision) {
 
         blockers[[length(blockers) + 1L]] <- list(
           code = "incompatible_comparison_scale",
-          message = "Las referencias de la comparacion deben compartir la misma escala (mismos codigos y etiquetas).",
+          message = "Las referencias de la comparación deben compartir la misma escala (mismos códigos y etiquetas).",
           slide_id = .graficos_scalar_chr(slide$id, sprintf("slide-%s", slide_idx)),
           slide_index = as.integer(slide_idx),
           slot = slot,
@@ -549,7 +554,7 @@ graficos_consolidado_draft_set <- function(sid, config, expected_revision) {
 
 graficos_consolidado_preflight <- function(sid, config = NULL) {
   s <- session_get(sid, required = FALSE)
-  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesion.")
+  if (is.null(s)) stop_api(404, "E_NO_SESSION", "Sin sesión.")
   # Algunos helpers historicos de cobertura inicializan defaults de Hojas de
   # Ruta. El consolidado promete preflight puro, por lo que restauramos el
   # snapshot completo aun si una validacion intermedia falla.
@@ -586,7 +591,7 @@ graficos_consolidado_preflight <- function(sid, config = NULL) {
       !identical(names(sources$data_sources), names(sources$inst_sources))) {
     blockers[[length(blockers) + 1L]] <- list(
       code = "approved_source_unavailable",
-      message = "No todas las fuentes aprobadas estan disponibles para render."
+      message = "No todas las fuentes aprobadas están disponibles para render."
     )
   }
 
@@ -623,7 +628,7 @@ graficos_consolidado_preflight <- function(sid, config = NULL) {
   ))
   current <- session_get(sid)
   if (!identical((current$estudio %||% list())$active_base %||% NULL, active_before)) {
-    stop_api(500, "E_GRAFICOS_CONSOLIDADO_SCOPE", "El preflight altero la base activa.")
+    stop_api(500, "E_GRAFICOS_CONSOLIDADO_SCOPE", "El preflight alteró la base activa.")
   }
   list(
     ok = TRUE,

@@ -10,15 +10,17 @@
 
 .LAM_PANEL_ARO <- 0.27        # grosor del aro de la dona del panel como fracción del diámetro: deja leer la cifra encima
 .LAM_PANEL_HUECO <- 0.3       # aire entre la figura y su leyenda (in)
+.LAM_PANEL_R_GRANDE <- 1.5    # radio (in) desde el que la figura lleva sus cifras a 18 pt
 
 #' Radio donde va la cifra dentro de la porción: a media altura del aro en la dona, a 62 % del radio en la torta
 #' @keywords internal
 .lam_panel_circular_r_cifra <- function(r, dona) if (isTRUE(dona)) r * (1 - .LAM_PANEL_ARO) else r * 0.62
 
 #' Cuerpo de la cifra dentro de la porción: el de la casa si cabe en el grosor del aro (o en una torta de radio de 0.8 in o
-#' más), 12 pt si no
+#' más), 12 pt si no; en una figura grande, 18 pt ("los porcentajes tienen que ser más grandes", Gonzalo 2026-12-23)
 #' @keywords internal
 .lam_panel_circular_size <- function(r, dona) {
+  if (r >= .LAM_PANEL_R_GRANDE) return(18)
   if (!isTRUE(dona)) return(if (r >= 0.8) .std_pt("cifra") else 12)   # en una torta chica, 12 pt para no tocar la vecina
   if (2 * r * .LAM_PANEL_ARO >= .std_pt("cifra") * 1.2 / 72 + 0.12) .std_pt("cifra") else 12
 }
@@ -48,7 +50,7 @@
 
 #' Geometría del panel circular: el disco a todo el alto, su leyenda angosta y si cabe
 #'
-#' Se prueba la letra de 11 pt en una columna y se baja la letra o se pasa a dos columnas sólo si la leyenda no cabe en
+#' Se prueba la letra de 11 pt (14 en un cajón de 3.6 in de alto o más) en una columna y se baja la letra o se pasa a dos columnas sólo si la leyenda no cabe en
 #' el alto del cajón. La leyenda no pasa del 40 % del ancho del panel; el rótulo largo se corta en hasta tres líneas.
 #' @keywords internal
 .lam_panel_circular_geo <- function(espec, x, y, w, h, dy = 0, tope = NULL) {
@@ -69,11 +71,11 @@
   # Entre los anchos de leyenda que caben se queda el que da la figura mayor y, a igual figura, el más ancho (menos
   # cortes de línea): dos donas vecinas con rótulos de distinto largo quedan del mismo diámetro si las dos llegan al alto.
   # Primero con las cifras en la figura; sólo si así no cabe, con las cifras en la leyenda (sin cifras fuera).
-  for (en_ley in c(FALSE, TRUE)) for (size in c(11, 10, 9.5, 9, 8.5, 8)) for (nc in 1:2) {
+  for (en_ley in c(FALSE, TRUE)) for (size in c(if (alto >= 3.6) c(14, 12), 11, 10, 9.5, 9, 8.5, 8)) for (nc in 1:2) {
     caben <- list()
     wcif <- if (en_ley) max(.lam_ancho_tinta(.lam_cifras_menor_uno(espec$cifras, .espec_casos(espec)), size, TRUE)) + 0.08 else 0
     for (fr in if (en_ley) c(0.4, 0.5, 0.6, (w - 0.9 - .LAM_PANEL_HUECO - 0.1) / w) else c(0.28, 0.34, 0.4)) {
-      ley <- .lam_circular_leyenda_rotulos_geo(espec$rotulos, size, nc, w_max = fr * w, alto = alto, w_cifra = wcif)
+      ley <- .lam_circular_leyenda_rotulos_geo(if (en_ley) espec$rotulos else .lam_circular_rotulos_leyenda(espec), size, nc, w_max = fr * w, alto = alto, w_cifra = wcif)
       if (is.null(ley)) next
       margen <- function(d) if (en_ley) c(l = 0.05, r = 0.05, t = 0.05, b = 0.05) else .lam_panel_circular_margen(espec, d, dona)
       cabe_d <- function(m) min(alto - m[["t"]] - m[["b"]], w - ley$w - .LAM_PANEL_HUECO - m[["l"]] - m[["r"]], tope)
@@ -122,6 +124,6 @@
   .lam_circular_cifras(lz, espec, cx, cy, r, f, acum, cols, prefijo = pre, r_cifra = .lam_panel_circular_r_cifra(r, dona),
                        color_sobre = TRUE, nombre_dentro = if (dona) "dona:cifra_aro" else "torta:cifra",
                        size_dentro = .lam_panel_circular_size(r, dona), aro = .lam_panel_circular_aro(r, dona), omitir = if (centro) 1L else integer(0))
-  .lam_circular_leyenda_rotulos(lz, espec$rotulos, cols, geo$ley, geo$xl, cy, y_min = geo$y_area, y_max = geo$y_area + geo$alto)
+  .lam_circular_leyenda_rotulos(lz, .lam_circular_rotulos_leyenda(espec), cols, geo$ley, geo$xl, cy, y_min = geo$y_area, y_max = geo$y_area + geo$alto)
   invisible(geo$y0 + geo$d)
 }

@@ -44,10 +44,10 @@ import {
   ListOrdered,
   MapPin,
   MoreHorizontal,
-  Palette,
   Pencil,
   Radar,
   ScatterChart,
+  SlidersHorizontal,
   Table,
   Trash2,
   TrendingUp,
@@ -160,7 +160,7 @@ export function BarraLienzo({ pagina, seleccion, titulo, alEditarTitulo, alForma
           <Pencil size={ICONO} aria-hidden="true" />
         </PulsoButton>
         <PulsoButton variant="icon" size="sm" aria-label="Formato" ayuda="Formato" onClick={alFormato}>
-          <Palette size={ICONO} aria-hidden="true" />
+          <SlidersHorizontal size={ICONO} aria-hidden="true" />
         </PulsoButton>
         {acciones}
         <PulsoButton

@@ -31,8 +31,8 @@ type LaminasUiStore = {
   lateral: Lateral | null;
   setLateral: (l: Lateral | null) => void;
   /** Editor ancho abierto desde una tarjeta de gráfico (bloques de multiapiladas o filtros), sobre visor e inspector. */
-  editorAmplio: { tipo: "bloques" | "filtros"; slideId: string; slot: string } | null;
-  setEditorAmplio: (e: { tipo: "bloques" | "filtros"; slideId: string; slot: string } | null) => void;
+  editorAmplio: { slideId: string; slot: string } | null;
+  setEditorAmplio: (e: { slideId: string; slot: string } | null) => void;
   setZoom: (z: ZoomVisor) => void;
   setParte: (parte: number) => void;
   setSeccionInspector: (s: SeccionInspector) => void;

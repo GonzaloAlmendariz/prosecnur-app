@@ -98,6 +98,8 @@ preparar_escala <- function(data, var_categoria, var_n, cols_porcentaje, etiquet
     n = suppressWarnings(as.numeric(df[[var_n]])), n_casos = suppressWarnings(as.numeric(df[[var_n_casos]])),
     es_total = es_total, stringsAsFactors = FALSE
   )
+  if (".ref" %in% names(df)) filas$ref <- as.character(df[[".ref"]])   # la pregunta de cada barra, para ubicarla en el editor
+  filas <- .n_barra_marcar_filas(filas)   # las que llevan su propia base (graficador_n_por_barra.R)
   origen <- seq_len(nrow(filas)); if (isTRUE(invertir_barras)) origen <- rev(origen)
 
   # ---- cifras y anchos: unidades del motor, anchos por cifra rotulada ---------
@@ -121,7 +123,7 @@ preparar_escala <- function(data, var_categoria, var_n, cols_porcentaje, etiquet
     }
   }
   # Categorías en cero (C40 D2): el sustantivo sin casos recibe su piso; una especial (SIN INF, 90-99) en cero no se
-  # dibuja ni ocupa ancho: los especiales sólo se muestran si están presentes (nucleo-metodologico regla 3).
+  # dibuja ni ocupa ancho: los especiales sólo se muestran si están presentes (.claude/rules/datos-de-encuesta.md).
   cero_visible <- isTRUE(mostrar_categorias_en_cero) & !categorias$especial
   dibujar <- unidades > 0 | matrix(cero_visible, nrow(unidades), ncol(unidades), byrow = TRUE)
   anchos <- t(vapply(seq_len(nrow(unidades)), function(i) {

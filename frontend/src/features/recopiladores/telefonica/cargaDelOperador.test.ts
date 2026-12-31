@@ -12,7 +12,7 @@ describe("la carga de un operador", () => {
   });
 
   it("la parte del total es entera y no existe sin total", () => {
-    expect(parteDelTotal(11, 60)).toEqual({ pct: 18, texto: "18 % de los casos" });
+    expect(parteDelTotal(11, 60)).toEqual({ pct: 18, texto: "18 % del total" });
     expect(parteDelTotal(3, 0)).toBeNull();
   });
 });

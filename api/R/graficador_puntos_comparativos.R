@@ -9,25 +9,29 @@
 # `graficos_puntos_comparativos_plan.R` y solo resuelve la fuente activa antes
 # de llamar estas funciones.
 
+# Grupos que admite el gráfico. Con más de quince se reparte en varias láminas (lamina_lollipop.R); antes el tope era doce y
+# un cruce por región salía con "Sin datos".
+.PUNTOS_COMPARATIVOS_MAX <- 45L
+
 .puntos_comparativos_codigos <- function(x, argumento, permitir_null = FALSE) {
   if (is.null(x) && isTRUE(permitir_null)) return(NULL)
   if (is.null(x) || !length(x)) {
-    stop("`", argumento, "` debe declarar al menos un codigo no vacio.", call. = FALSE)
+    stop("`", argumento, "` debe declarar al menos un código no vacío.", call. = FALSE)
   }
 
   valores <- as.character(unlist(x, use.names = FALSE))
   if (!length(valores) || anyNA(valores)) {
-    stop("`", argumento, "` debe contener codigos no vacios.", call. = FALSE)
+    stop("`", argumento, "` debe contener códigos no vacíos.", call. = FALSE)
   }
   # El editor envia un vector, pero se conserva compatibilidad con planes que
   # hayan serializado una lista como texto separado por coma/semicolon/barra.
   valores <- unlist(strsplit(valores, "[,;|]", perl = TRUE), use.names = FALSE)
   valores <- trimws(valores)
   if (!length(valores) || any(!nzchar(valores))) {
-    stop("`", argumento, "` debe contener codigos no vacios.", call. = FALSE)
+    stop("`", argumento, "` debe contener códigos no vacíos.", call. = FALSE)
   }
   if (anyDuplicated(valores)) {
-    stop("`", argumento, "` contiene codigos duplicados; deben ser unicos.", call. = FALSE)
+    stop("`", argumento, "` contiene códigos duplicados; deben ser únicos.", call. = FALSE)
   }
   valores
 }
@@ -54,7 +58,7 @@
   if (is.na(tipo) || !grepl("^select_one(?:\\s|$)", tipo, perl = TRUE)) {
     stop(
       "puntos_comparativos: `", rol, "` (`", variable,
-      "`) debe ser select_one; se encontro `",
+      "`) debe ser select_one; se encontró `",
       if (is.na(tipo) || !nzchar(tipo)) "desconocido" else tipo,
       "`.",
       call. = FALSE
@@ -65,7 +69,7 @@
   if (!identical(diseno, "independiente")) {
     stop(
       "puntos_comparativos: `", rol, "` (`", variable,
-      "`) debe ser una select_one plana independiente; se detecto `", diseno,
+      "`) debe ser una select_one plana independiente; se detectó `", diseno,
       "` (repeat/cluster).",
       call. = FALSE
     )
@@ -89,7 +93,7 @@
       anyNA(etiquetas) || any(!nzchar(etiquetas))) {
     stop(
       "puntos_comparativos: la escala de `", rol,
-      "` debe tener codigos unicos y etiquetas no vacias.",
+      "` debe tener códigos únicos y etiquetas no vacías.",
       call. = FALSE
     )
   }
@@ -124,7 +128,7 @@
     if (length(candidatos) != 1L) {
       stop(
         "puntos_comparativos: `excluir_opciones` contiene `", token,
-        "`, que no resuelve de forma unica a un codigo de la escala del indicador.",
+        "`, que no resuelve de forma única a un código de la escala del indicador.",
         call. = FALSE
       )
     }
@@ -132,7 +136,7 @@
   }
   if (anyDuplicated(resueltos)) {
     stop(
-      "puntos_comparativos: `excluir_opciones` resuelve codigos duplicados; deben ser unicos.",
+      "puntos_comparativos: `excluir_opciones` resuelve códigos duplicados; deben ser únicos.",
       call. = FALSE
     )
   }
@@ -147,7 +151,7 @@
     if (length(declaracion_chr) != 1L || is.na(declaracion_chr) ||
         !nzchar(trimws(declaracion_chr))) {
       stop(
-        "puntos_comparativos: la declaracion `attr(data, 'var_peso')` no resuelve una columna de peso.",
+        "puntos_comparativos: la declaración `attr(data, 'var_peso')` no resuelve una columna de peso.",
         call. = FALSE
       )
     }
@@ -211,7 +215,8 @@
     corte,
     filtros = list(),
     orden_grupos = NULL,
-    excluir_opciones = NULL
+    excluir_opciones = NULL,
+    decimales = NULL
 ) {
   if (!is.data.frame(data)) {
     stop("puntos_comparativos: `data` debe ser un data.frame.", call. = FALSE)
@@ -226,7 +231,7 @@
   faltan_corte <- setdiff(corte_codigos, indicador$codigos)
   if (length(faltan_corte)) {
     stop(
-      "puntos_comparativos: el corte contiene el codigo `",
+      "puntos_comparativos: el corte contiene el código `",
       paste(faltan_corte, collapse = ", "),
       "`, que no existe en la escala del indicador.",
       call. = FALSE
@@ -270,7 +275,7 @@
   )
   if (length(codigos_indicador_desconocidos)) {
     stop(
-      "puntos_comparativos: el indicador observa codigos fuera de su escala: ",
+      "puntos_comparativos: el indicador observa códigos fuera de su escala: ",
       paste(codigos_indicador_desconocidos, collapse = ", "), ".",
       call. = FALSE
     )
@@ -286,9 +291,9 @@
     )
   }
   n_grupos <- length(observados)
-  if (n_grupos < 2L || n_grupos > 12L) {
+  if (n_grupos < 2L || n_grupos > .PUNTOS_COMPARATIVOS_MAX) {
     stop(
-      "puntos_comparativos: deben quedar entre 2 y 12 grupos observados; quedaron ",
+      "puntos_comparativos: deben quedar entre 2 y ", .PUNTOS_COMPARATIVOS_MAX, " grupos observados; quedaron ",
       n_grupos, ".",
       call. = FALSE
     )
@@ -298,7 +303,7 @@
     stop(
       paste0(
         "puntos_comparativos: las etiquetas acreditadas de los grupos observados ",
-        "deben ser distinguibles despues de normalizar caja y espacios."
+        "deben ser distinguibles después de normalizar caja y espacios."
       ),
       call. = FALSE
     )
@@ -315,17 +320,15 @@
       etiqueta <- grupos$etiquetas[match(grupo, grupos$codigos)]
       stop(
         "puntos_comparativos: el grupo `", etiqueta, "` (`", grupo,
-        "`) quedo con denominador/base cero, sin peso positivo.",
+        "`) quedó con denominador/base cero, sin peso positivo.",
         call. = FALSE
       )
     }
-    numerador <- sum(
-      pesos$valores[validas & indicador_valores %in% corte_codigos]
-    )
+    partes <- vapply(corte_codigos, function(cd) sum(pesos$valores[validas & indicador_valores == cd]), numeric(1))
     data.frame(
       grupo_codigo = grupo,
       grupo = grupos$etiquetas[match(grupo, grupos$codigos)],
-      porcentaje = 100 * numerador / denominador,
+      porcentaje = .pct_del_corte(partes, denominador, decimales),   # graficos_corte_rotulado.R
       n = as.integer(sum(validas)),
       stringsAsFactors = FALSE
     )
@@ -334,7 +337,7 @@
   out <- do.call(rbind, filas)
   if (anyDuplicated(out$grupo)) {
     stop(
-      "puntos_comparativos: las etiquetas observadas de `cruces` deben ser unicas.",
+      "puntos_comparativos: las etiquetas observadas de `cruces` deben ser únicas.",
       call. = FALSE
     )
   }
@@ -358,6 +361,7 @@
 #' @param var_grupo Columna con la etiqueta del grupo.
 #' @param var_valor Columna con el porcentaje (escala 0--100).
 #' @param var_n Columna con el numero crudo de casos validos.
+#' @param dibujo `barras` (de fábrica, Gonzalo, 2026-12-29) o `puntos`.
 #' @family graficador
 #' @export
 graficar_puntos_comparativos <- function(
@@ -365,6 +369,8 @@ graficar_puntos_comparativos <- function(
     var_grupo = "grupo",
     var_valor = "porcentaje",
     var_n = "n",
+    dibujo = c("barras", "puntos"),
+    encabezado_barras = NULL, mostrar_encabezado_barras = TRUE,   # el encabezado sobre las barras de la lámina (.lam_lista_encabezado)
     titulo = NULL,
     subtitulo = NULL,
     nota_pie = NULL,
@@ -386,6 +392,7 @@ graficar_puntos_comparativos <- function(
     textos_negrita = NULL,
     font_family = "Arial"
 ) {
+  dibujo <- match.arg(dibujo)
   if (!is.data.frame(data) || !nrow(data)) {
     stop("`data` debe ser un data frame con al menos dos grupos.", call. = FALSE)
   }
@@ -398,9 +405,9 @@ graficar_puntos_comparativos <- function(
   grupos <- as.character(data[[var_grupo]])
   valores <- suppressWarnings(as.numeric(data[[var_valor]]))
   casos <- suppressWarnings(as.numeric(data[[var_n]]))
-  if (length(grupos) < 2L || length(grupos) > 12L || anyNA(grupos) ||
+  if (length(grupos) < 2L || length(grupos) > .PUNTOS_COMPARATIVOS_MAX || anyNA(grupos) ||
       any(!nzchar(trimws(grupos))) || anyDuplicated(grupos)) {
-    stop("`data` debe contener entre 2 y 12 grupos unicos no vacios.", call. = FALSE)
+    stop("`data` debe contener entre 2 y ", .PUNTOS_COMPARATIVOS_MAX, " grupos únicos no vacíos.", call. = FALSE)
   }
   if (any(!is.finite(valores)) || any(valores < 0 | valores > 100)) {
     stop("Los porcentajes deben ser finitos y estar entre 0 y 100.", call. = FALSE)
@@ -432,7 +439,7 @@ graficar_puntos_comparativos <- function(
   face <- .graficos_face_de(textos_negrita)
 
   g <- ggplot2::ggplot(df, ggplot2::aes(x = .data$.valor, y = .data$.grupo)) +
-    ggplot2::geom_point(colour = color_punto, size = size_punto) +
+    (if (identical(dibujo, "barras")) ggplot2::geom_col(fill = color_punto, width = 0.62) else ggplot2::geom_point(colour = color_punto, size = size_punto)) +
     ggplot2::geom_text(
       ggplot2::aes(label = .data$.etiqueta, hjust = .data$.hjust),
       colour = color_etiqueta,
@@ -482,7 +489,7 @@ graficar_puntos_comparativos <- function(
       plot.margin = ggplot2::margin(10, 48, 8, 12)
     )
   # G11 (Gonzalo, 2026-10-13: «aún hay gráficos sin motor, como el de puntos comparativos»): la especificación del ranking
-  # con puntos del recetario (lámina 72, forma «lollipop»), para que la lámina salga con piezas editables. Un punto por
+  # del recetario (lámina 72), en barras o con puntos, para que la lámina salga con piezas editables. Una marca por
   # grupo en el orden dado; un grupo en 0 % se conserva.
   attr(g, "pulso_espec") <- tryCatch({
     # G11: cada público dice su n, como en la imagen; sin él, la nota define una «n» que no se ve. Va con el nombre y no
@@ -490,9 +497,10 @@ graficar_puntos_comparativos <- function(
     e <- preparar_categorica(paste0(as.character(df$.grupo), " (n = ", df$.n, ")"), df$.valor / 100,
                              .pulso_fmt_pct_half_up(df$.valor, decimales, escala = 1),
                              residuales_al_final = FALSE, sin_ceros = FALSE)
+    # La lámina y el Word escriben el nombre solo y los casos en letra secundaria (lamina_rotulo_casos.R).
+    e$nombres <- as.character(df$.grupo); e$n_rotulo <- df$.n
     e$nota <- nota_pie
-    e$forma <- "lollipop"
-    e
+    .espec_lista_dibujo(e, dibujo)
   }, error = function(e) NULL)
   g
 }

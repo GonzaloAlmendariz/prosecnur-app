@@ -42,13 +42,16 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # Huellas del XML medidas con el código anterior al ADR 0097 (commit 4330de9): un cambio aquí es un cambio visible.
   # 2026-11-13 (corte 0.10.0): las cuatro huellas se rehicieron en el CI (Linux, run 43484847544) tras el medidor de
   # tinta real (3279a5fb4), cambio deliberado de la geometría de los rótulos; los colores no cambian (el test siguiente pasa).
+  # 2026-12-29 (Gonzalo): inicio único del gráfico, porcentaje dentro de la barra, base en 11 pt y títulos más anchos. Las cuatro
+  # huellas se rehicieron con ese cambio; los rellenos no cambian. El mismo día la de barras cambió otra vez: con rótulos cortos
+  # empieza en 3.6 in (inicio corto).
   e3 <- preparar_categorica(c("Quinto", "Sexto", "Séptimo"), c(.32, .28, .40), c("32%", "28%", "40%"), c(32, 28, 40), resaltar = TRUE)   # golden con realce
   e2 <- preparar_categorica(c("Sí", "No"), c(.62, .38), c("62%", "38%"), c(62, 38))
   pie3 <- attr(suppressWarnings(graficar_pie(data.frame(c = c("Sí", "No", "NS"), p = c(.6, .33, .07), n = c(60, 33, 7)), "c", "p", var_n = "n", tipo_pie = "pie")), "pulso_espec")
   dona2 <- attr(suppressWarnings(graficar_pie(data.frame(c = c("Sí", "No"), p = c(133, 39) / 172, n = c(133, 39)), "c", "p", var_n = "n", tipo_pie = "donut")), "pulso_espec")
   expect_null(e3$colores); expect_null(pie3$colores)
   expect_identical(.pll_hash(.lam_laminas_categorica(.pll_doc(), e3, "Nivel", base = "Base: 100", folio = 68, unidad_n = "estudiantes")),
-                   "6a43ee7b854876dfcc2e103f8b591a2aad7bf7669cb6d9bfb08d0d0677c0de1a")
+                   "6fac53f1a0bfc2dc49ff015cda892e2879931fcd66827b605d8ab1ab1bdcf11e")
   # 2026-10-25 (CCSS-8, lamina_barras_ancho.R): cambio deliberado de geometría, sin tocar colores, cifras ni orden. Las barras
   # escalan al máximo × 1.15 y, con tres categorías, el bloque mide el 75 % del ancho útil y se centra. Arte: 0 distintas.
   # Revisión v7.23, ítem 8: la pista gris va en toda barra de una serie (tiene sus propios tests en
@@ -58,7 +61,7 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # no cambian. La misma huella sale en macOS con LC_COLLATE C y en_US: el cambio no es de plataforma ni de locale.
   e3b <- e3; e3b$pista <- "nunca"
   expect_identical(.pll_hash(.lam_laminas_categorica(.pll_doc(), e3b, "Nivel", base = "Base: 100", folio = 68, forma = "barras")),
-                   "7983b897497f644548fbbfe602da3f020aca370d22aaea81d1f1c2a123c254c0")
+                   "f50469160ad068b126ec41a4e0ce10b3046e6a08403d5328e7f83882550ad984")
   # 2026-10-24 (loop motor PPT ↔ CCSS), cambios deliberados de geometría sin tocar colores: las barras usan el alto del área
   # (98e6690db), la dicotomía partida deja el mismo margen a ambos lados (7e10765b8) y la torta saca sus cifras chicas con
   # guía (9947637ce). Los hashes se rehicieron con esos tres; Arte salió idéntico en las tres oleadas.
@@ -69,10 +72,14 @@ test_that("sin colores en la espec, las láminas categóricas y circulares salen
   # apilada clásica; sin paleta del usuario sus segmentos llevan la dicotómica de la casa.
   d2 <- withr::with_options(list(prosecnur.casos_junto = list(cuando = "siempre")), .lam_laminas_dicotomia(.pll_doc(), e2, "Dico", base = "Base: 100", folio = 74))
   expect_identical(.pll_fill(.pll_xml(d2), "segmento"), .pll_hex(.std_paleta("dicotomica")[1:2]))
-  expect_identical(.pll_hash(.lam_laminas_torta(.pll_doc(), pie3, "Torta", folio = 69, unidad_n = "egresados")),
-                   "a084ddc7714be9d3b2b879aa246c4457fea5015b79dfb190a881e2d38165a90a")
+  # 2026-12-23 (Gonzalo, galería, G6): porcentajes más grandes sobre la torta y la dona, y en la leyenda sólo la categoría. Las
+  # dos huellas se rehicieron con ese cambio (antes a084ddc7… y 7086d71f…); los rellenos no cambian.
+  # 2026-12-24 (Gonzalo, galería, G7): los casos bajo cada categoría van apagados de fábrica; la huella de la torta se rehízo
+  # (antes d37f4786…) y los rellenos siguen iguales.
+  expect_identical(.pll_hash(.lam_laminas_dona_grande(.pll_doc(), pie3, "Torta", folio = 69, unidad_n = "egresados")),
+                   "8d9053734cc1cd90142e48a986e4a51d4a249e9feda783afcc91f1f145f04532")
   expect_identical(.pll_hash(.lam_laminas_dona(.pll_doc(), dona2, "Dona", folio = 70, unidad_n = "estudiantes", rotulo_centro = "conoce")),
-                   "7086d71f4e00b8600a8ddb36312272a22864a987d9517b551b1bf753016fbee1")
+                   "2b01210b67dee05a8015c95237691680729e41bf36f1b4e774e303d17b1668db")
 })
 
 test_that("en la ruta real, una paleta de perfil o ajena deja categórica, dicotomía y torta idénticas a sin paleta", {

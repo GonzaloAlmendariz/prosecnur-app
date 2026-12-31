@@ -20,6 +20,8 @@ import "./impreso.css";
 import { useImpresion } from "./useImpresion";
 import { fechaCorta } from "../correos/modeloCalendarioDeEnvios";
 import "./pruebaParaAprobacion.css";
+import { Fecha } from "../../../components/Fecha";
+import { mensajeDeError } from "../../../components/errorPresentation";
 
 type EnvioImpreso = { sendId: string; label: string; fecha: string | null; destinatarios: string; asunto: string; preheader: string; html: string };
 
@@ -76,7 +78,7 @@ export function PruebaParaAprobacion({ campaignId, nombre, aprobacion, alTermina
     let vivo = true;
     leerEnvios(campaignId)
       .then((d) => { if (vivo) setDatos(d); })
-      .catch((e: unknown) => { if (vivo) alFallar(e instanceof Error && e.message ? e.message : "No se pudo armar la prueba del correo."); });
+      .catch((e: unknown) => { if (vivo) alFallar(mensajeDeError(e, "No se pudo armar la prueba del correo.")); });
     return () => { vivo = false; };
   }, [alFallar, campaignId]);
 
@@ -102,7 +104,7 @@ export function PruebaParaAprobacion({ campaignId, nombre, aprobacion, alTermina
               {envios.map((e) => (
                 <tr key={e.sendId}>
                   <td><b>{e.label}</b></td>
-                  <td className="rec-imp-nowrap">{e.fecha ? fechaCorta(e.fecha) : "Sin fecha"}</td>
+                  <td className="rec-imp-nowrap"><Fecha valor={e.fecha}>{e.fecha ? fechaCorta(e.fecha) : "Sin fecha"}</Fecha></td>
                   <td>{e.destinatarios || "todos"}</td>
                   <td>{e.asunto}</td>
                 </tr>

@@ -1,3 +1,4 @@
+import { paraBuscar } from "../../../lib/busqueda";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search } from "../../../vendor/lucide-react";
 import { TypeIcon } from "./TypeIcon";
@@ -24,8 +25,8 @@ export function SelectorPregunta({ opciones, valor, onCambio, placeholder, etiqu
   const raiz = useRef<HTMLDivElement>(null);
   const elegida = opciones.find((o) => o.valor === valor) ?? null;
   const visibles = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return q ? opciones.filter((o) => `${o.numero} ${o.texto}`.toLowerCase().includes(q)) : opciones;
+    const q = paraBuscar(busca);
+    return q ? opciones.filter((o) => paraBuscar(`${o.numero} ${o.texto}`).includes(q)) : opciones;
   }, [opciones, busca]);
 
   useEffect(() => {

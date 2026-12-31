@@ -8,6 +8,7 @@ import { stripMarkdown } from "../helpers/markdown";
 import { partirEnBloques } from "../helpers/markdownTabla";
 import { esCierre, esMetadato } from "../kit/tiposPregunta";
 import { extractChoiceItems } from "../parsing/buildIndex";
+import { ENGINE_MAX_OPTIONS_PER_QUESTION } from "../shell/pdfExportPreference";
 import type { BuilderStructure } from "../types";
 
 export type PreguntaDePagina = {
@@ -41,7 +42,11 @@ export const GRUPOS_DE_PLATAFORMA = new Set(["survey_monkey_metadata", "survey_m
 
 /** Más que esto no cabe en una página A4 ni a una columna angosta. */
 const TOPE_PREGUNTAS = 14;
-const TOPE_OPCIONES = 6;
+/** De una lista que se imprime entera por pedido ("Todas las opciones"), las que caben en la página dibujada. */
+const TOPE_OPCIONES = 24;
+
+/** Valores de `paper_layout` que imprimen la lista entera aunque pase del máximo (reporte_formulario_pdf.R). */
+const LISTA_ENTERA = new Set(["choices", "all_choices", "full_choices"]);
 
 /** Lo que el motor del papel omite (api/R/reporte_formulario_campos.R): ubicación y capturas del teléfono. */
 const SIN_PAPEL = new Set(["geopoint", "geotrace", "geoshape", "image", "audio", "video", "file", "calculate", "hidden"]);
@@ -105,6 +110,7 @@ export function tituloDelFormulario(workbook: Pick<XlsformEditorWorkbook, "setti
 export function primeraPagina(
   workbook: Pick<XlsformEditorWorkbook, "settings" | "choices">,
   structure: Pick<BuilderStructure, "outline"> | null,
+  maximoDeOpciones: number = ENGINE_MAX_OPTIONS_PER_QUESTION,
 ): PrimeraPagina {
   const preguntas: PreguntaDePagina[] = [];
   let correlativo = 0;
@@ -137,9 +143,11 @@ export function primeraPagina(
     const esNota = nodo.kind === "note";
     if (!esNota) correlativo += 1;
     const items = nodo.typeInfo.listName ? extractChoiceItems(workbook.choices, nodo.typeInfo.listName) : [];
-    const lista = items
+    const todas = items
       .map((o) => ({ codigo: o.name, texto: stripMarkdown(o.label || o.name).trim() }))
       .filter((o) => o.texto);
+    // Una lista más larga que el máximo va con un recuadro para anotar el código, como en el PDF.
+    const lista = todas.length > maximoDeOpciones && !LISTA_ENTERA.has((nodo.paperLayout ?? "").trim()) ? [] : todas;
     preguntas.push({
       numero: esNota ? "" : (nodo.paperNumber || String(correlativo)),
       texto,

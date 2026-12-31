@@ -6,7 +6,8 @@
 # con el propósito (Comparar). Desde el 19-12 el catálogo se ordena por la FORMA del dibujo: unas quince formas en
 # siete familias más Síntesis y Especiales. Una forma es una tarjeta; sus versiones son graficadores del registro (y sus
 # variantes, graficos_variantes.R). No hay graficador nuevo ni cambia el plan guardado: una lámina guardada con
-# `p_lollipop` sigue siendo `p_lollipop` y el catálogo la muestra como la versión "Lollipop" de "Barras".
+# `p_lollipop` sigue siendo `p_lollipop`. Una versión `en_ajustes` no se ofrece en la tarjeta: se elige en los ajustes del
+# gráfico ("Forma de dibujo" de Barras, DibujoDeBarras.tsx), como la lista ordenada desde el 2026-12-29.
 #
 # Lo que la forma dice describe el dibujo, no para qué sirve (H10 de la propuesta de interfaz): las fichas no aconsejan.
 # La familia de cada graficador (`familia_editor`) es la de su forma; test-graficos-formas.R falla si un graficador que
@@ -33,35 +34,38 @@
 )
 
 .forma <- function(id, familia, nombre, descripcion, ...) {
-  versiones <- lapply(list(...), function(v) list(graficador = v[[1]], nombre = v[[2]]))
+  versiones <- lapply(list(...), function(v) c(list(graficador = v[[1]], nombre = v[[2]]), if (length(v) > 2L) list(en_ajustes = TRUE)))
   list(id = id, familia = familia, nombre = nombre, descripcion = descripcion, versiones = versiones)
 }
 
 #' Formas del catálogo de gráficos, en el orden en que se ofrecen
-#' @return Lista de `{id, familia, nombre, descripcion, versiones: [{graficador, nombre}]}`. La primera versión es la
+#' @return Lista de `{id, familia, nombre, descripcion, versiones: [{graficador, nombre, en_ajustes?}]}`. La primera versión es la
 #'   que la tarjeta muestra elegida; las variantes de cada graficador se suman en el frontend detrás de su base.
 #' @keywords internal
 .graficos_formas <- function() {
   list(
     .forma("barras", "barras", "Barras",
            "Una barra por opción, horizontal o vertical, ordenada de mayor a menor.",
-           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lollipop"), c("p_dicotomica", "Dicotómica")),
+           c("p_barras_categoricas", "Barras"), c("p_lollipop", "Lista ordenada", "en_ajustes"), c("p_dicotomica", "Dicotómica"),
+           c("p_opciones_tipo", "Opciones por tipo")),
     .forma("torta", "barras", "Pie",
            "Un círculo dividido en sectores proporcionales, con o sin hueco central.",
            c("p_pie", "Pie"), c("p_donut", "Dona")),
     .forma("apiladas", "barras_100", "Barras apiladas al 100 %",
            "Cada barra suma 100 % y se divide en las opciones de la escala; la divergente las separa a cada lado del punto medio.",
            c("p_barras_apiladas", "Simple"), c("p_barras_multiapiladas", "Múltiple"),
-           c("p_barras_divergentes", "Divergente")),
+           c("p_barras_divergentes", "Divergente"), c("p_tipos_respuesta", "Combinación de respuestas"), c("p_opcion_frecuencia", "Opciones y su detalle")),
     .forma("agrupadas", "comparadas", "Barras agrupadas",
            "Las barras de cada opción o indicador, una junto a otra por grupo.",
-           c("p_barras_agrupadas", "Por opción"), c("p_barras_indicadores", "Por indicador")),
+           c("p_barras_agrupadas", "Por opción"), c("p_barras_indicadores", "Por indicador"), c("p_opciones_publico", "Opciones por público")),
     .forma("puntos", "comparadas", "Gráfico de puntos",
            "Un punto por grupo en cada fila; en el dumbbell, una línea une los puntos y muestra la brecha entre ellos.",
-           c("p_puntos_comparativos", "Puntos comparativos"), c("p_dumbbell", "Dumbbell")),
+           c("p_puntos_comparativos", "Un porcentaje por grupo"), c("p_dumbbell", "Dumbbell")),
     .forma("tabla", "comparadas", "Tabla",
            "Filas y columnas con la cifra en cada celda; en el mapa de calor, el tono de la celda varía con la cifra.",
-           c("p_tabla", "Top Two Box"), c("p_heatmap_cruce", "Mapa de calor"), c("p_tabla_indicadores", "Indicadores")),
+           c("p_tabla", "Top Two Box"), c("p_heatmap_cruce", "Mapa de calor"), c("p_tabla_indicadores", "Indicadores"),
+           c("p_puestos", "Puestos por público"), c("p_diferencias_total", "Diferencias con el total"),
+           c("p_opciones_juntas", "Opciones que se eligen juntas")),
     .forma("lineas", "comparadas", "Líneas",
            "Una línea por serie, con un punto en cada medición o nivel.",
            c("p_serie_temporal", "Serie temporal"), c("p_lineas_nivel", "Por nivel")),
@@ -93,17 +97,23 @@
            "Las preguntas con mayor y menor puntaje de un público, en dos columnas, con su barra y su cifra.",
            c("p_fortalezas", "Puntajes extremos")),
     .forma("premisas_ordenadas", "sintesis", "Premisas ordenadas",
-           "Una barra horizontal por pregunta con su indicador (Top Two Box), ordenadas. Con varios públicos, un panel por público con las preguntas en las mismas filas.",
+           "Una barra horizontal por pregunta con su porcentaje, ordenadas. Con varios públicos o grupos, un panel para cada uno con las preguntas en las mismas filas.",
            c("p_sintesis_premisas", "Premisas ordenadas")),
     .forma("mapa_calor", "sintesis", "Mapa de calor",
-           "Preguntas en filas y públicos en columnas; cada celda lleva su indicador (Top Two Box) y un tono de un solo color, del claro al oscuro.",
+           "Preguntas en filas y públicos o grupos en columnas. Cada celda lleva su porcentaje y su tono.",
            c("p_sintesis_calor", "Mapa de calor")),
+    .forma("columnas_publico", "sintesis", "Respuestas en columnas",
+           "Una pregunta de escala con una columna por respuesta y un panel por público o por grupo.",
+           c("p_sintesis_columnas", "Respuestas en columnas")),
     .forma("puntos_grupo", "sintesis", "Puntos por grupo",
            "Preguntas en filas y un punto por público en el eje de 0 a 100 %, con la leyenda de los públicos abajo.",
            c("p_sintesis_puntos", "Puntos por grupo")),
     .forma("pendiente", "sintesis", "Pendiente entre mediciones",
            "Una línea por pregunta entre dos mediciones, con la cifra de cada una a los lados y el rótulo de la pregunta a la derecha.",
            c("p_sintesis_pendiente", "Pendiente entre mediciones")),
+    .forma("anios", "sintesis", "Resultado por medición",
+           "Una columna por medición y un panel por público, con el resultado actual en azul y los anteriores en un tono claro.",
+           c("p_sintesis_anios", "Resultado por medición")),
     .forma("radar", "especiales", "Radar",
            "Un eje por pregunta y un polígono por público, con su tabla al costado.",
            c("p_radar", "Radar")),
@@ -112,7 +122,10 @@
            c("p_matriz_cuadrantes", "Por temas"), c("p_cuadrantes_indicadores", "Por indicadores")),
     .forma("cobertura", "especiales", "Cobertura de la muestra",
            "Por público o por categoría, los casos logrados frente al padrón o al universo.",
-           c("p_cobertura", "Por públicos"))
+           c("p_cobertura", "Por públicos")),
+    .forma("casos", "especiales", "Casos por público",
+           "Una barra por público con sus casos y su porcentaje sobre el total de personas que respondieron.",
+           c("p_casos_publico", "Casos por público"))
   )
 }
 

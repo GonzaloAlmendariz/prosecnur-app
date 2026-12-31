@@ -64,7 +64,7 @@
 
 .mon-conexion.is-apagada .mon-conexion-quien,
 .mon-conexion.is-apagada .mon-conexion-datos {
-  opacity: 0.62;
+  opacity: 0.8;
 }
 
 .mon-conexion {
@@ -174,7 +174,7 @@
 }
 
 .mon-conexion-datos {
-  opacity: 0.62;
+  opacity: 0.85;
 }
 
 .mon-conexion {
@@ -312,7 +312,7 @@
 .mon-conexion-dato dt {
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-type-eyebrow-weight);
-  color: var(--pulso-text-faint);
+  color: var(--pulso-text-soft);
 }
 
 .mon-conexion-dato dd {

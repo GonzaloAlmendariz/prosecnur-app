@@ -25,7 +25,7 @@
 #' @keywords internal
 .lam_perfil_dy <- function(pregunta, w, estilo) {
   size <- estilo$titulo_pt; k <- size / .std_pt("pregunta")
-  nl <- .lam_panel_lineas(pregunta, w, size)
+  nl <- max(.lam_panel_lineas(pregunta, w, size), if (w <= (estilo$fila_w %||% 0)) estilo$fila_lineas)
   (0.3 + 0.22 * (nl - 1)) * k - 0.3
 }
 
@@ -42,11 +42,20 @@
   y0 <- y + (rb$dy %||% (0.3 + (if (con_pub) 0.26 else 0) + .std_comp("perfil", "aire_titulo"))) + dy
   size <- estilo$rotulo_pt
   nb <- .std_negrita_forzada("categorias")
+  # Media columna, 2.6 in como en el recetario; el gráfico con su texto al lado es más ancho y su columna crece con él.
+  ancho <- w > .std_comp("perfil", "columna_ancha_desde")
   tope <- if (w <= 4.5) w * 0.55 else min(2.6, w * 0.45)
+  # Solo si en 2.6 in algún rótulo pide más de dos líneas o más alto que su fila: si caben, las barras no ceden largo.
+  if (ancho && length(espec$rotulos)) {
+    sobra <- .lam_barras_alto_rotulo(espec$rotulos, tope, size, nb, "preferido") > (fin - y0 - .std_comp("perfil", "margen_inf")) / n
+    if (any(sobra | .lam_lineas_tinta(espec$rotulos, tope, size, nb) > 2L)) tope <- w * .std_comp("perfil", "columna_ancha")
+  }
   if (.lam_reserva_inferior() > 0) tope <- w * 0.55   # con tarjetas debajo (ADR 0129 §6) el rótulo gana ancho en vez de líneas
   tinta <- if (length(espec$rotulos)) max(.lam_ancho_tinta(espec$rotulos, size, nb)) else 0
   wlab <- min(tope, max(rb$wlab %||% 1.2, tinta + 0.3))
+  if (.lam_inicio_rige(x, w)) wlab <- .lam_inicio_columna(wlab, x, 0.12, rotulos = espec$rotulos, pt = size, bold = nb)$w   # a todo el ancho, uno sobre otro: el inicio común (lamina_inicio.R)
   altos <- vapply(espec$rotulos, function(r) .lam_alto_tinta(r, wlab, size, nb), 0)
+  if (ancho && size > min(unlist(.std_comp("perfil", "rotulo_pt")))) altos <- .lam_barras_alto_rotulo(espec$rotulos, wlab, size, nb, "preferido") + 0.08   # dos rótulos partidos no se pegan
   # Los topes del recetario (0.42: la cuadrícula); un rótulo que a 13 pt va en dos líneas («Tiempo parcial por asignaturas
   # (TPA)», como en Contabilidad) sube el tope de la fila a lo que mide, si el panel tiene el alto.
   tope_fila <- rb$fila %||% max(if (alto) 0.95 else if (h < 2.5) 0.42 else 0.5, max(c(0, altos)) - 0.07)
@@ -70,6 +79,19 @@
 #' @return Lista con `geo` (la geometría a dibujar), `estilo` y `caben` (lógico por panel).
 #' @keywords internal
 .lam_perfil_plan <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
+  # Una lámina pide el mismo plan varias veces (si cabe, si se parte, al dibujar) y con cuatro gráficos cada uno toma
+  # segundos: los últimos se guardan con todo lo que los decide, el estándar y las opciones de la lámina incluidos.
+  op <- options(); clave <- list(especs, geo, preguntas, publicos, compartida, titulo, sub, .std(), op[startsWith(names(op), "prosecnur.")])
+  for (h in .LAM_PLANES$lista) if (identical(h$clave, clave)) return(h$plan)
+  r <- .lam_perfil_plan_nuevo(especs, geo, preguntas, publicos, compartida, titulo, sub)
+  .LAM_PLANES$lista <- utils::head(c(list(list(clave = clave, plan = r)), .LAM_PLANES$lista), 4L)
+  r
+}
+.LAM_PLANES <- new.env(parent = emptyenv())
+
+#' El plan de `.lam_perfil_plan`, calculado
+#' @keywords internal
+.lam_perfil_plan_nuevo <- function(especs, geo, preguntas, publicos, compartida, titulo = NULL, sub = NULL) {
   r <- .lam_perfil_plan_regla(especs, geo, preguntas, publicos, compartida, titulo, sub)
   if (all(r$caben) || isTRUE(getOption("prosecnur.lam_panel_ajustar"))) return(r)
   # Segunda pasada: el reparto de alto entre filas cuenta también las barras ajustadas (lamina_panel_ajustado.R), que
@@ -92,7 +114,7 @@
   tamanos <- unlist(.std_comp("perfil", "rotulo_pt"))
   if (.lam_reserva_inferior() > 0) tamanos <- c(tamanos, unlist(.std_comp("perfil", "rotulo_pt_con_tarjetas")))
   for (s in tamanos) {
-    est <- .lam_perfil_estilo(s)
+    est <- .lam_resumen_publico_estilo(.lam_perfil_estilo(s), geo, preguntas)   # títulos alineados (lamina_resumen_publico.R)
     gs <- geos(est, geo); g <- geo
     t0 <- vapply(gs, tipo, "")
     # Primero el reparto en el alto del recetario; si algún panel sigue sin caber, el bloque estirado al alto libre de la
@@ -103,9 +125,9 @@
       if (identical(g2, geo)) next
       gs2 <- geos(est, g2); t2 <- vapply(gs2, tipo, "")
       # La escala que no cabía también gana alto (Gonzalo, 2026-12-20: todo gráfico del PPT en piezas nativas).
-      nuevos <- t0 == "respaldo" & t2 %in% c("barras", "escala")
+      nuevos <- t0 == "respaldo" & t2 %in% c("barras", "escala", "gn")
       # Lo que no pasa a barras se queda como estaba: el panel nativo conserva su forma y el de respaldo, su respaldo.
-      if (sum(nuevos) > sum(vapply(gs, tipo, "") %in% c("barras", "escala") & t0 == "respaldo") && all(t2[t0 != "respaldo"] == t0[t0 != "respaldo"])) {
+      if (sum(nuevos) > sum(vapply(gs, tipo, "") %in% c("barras", "escala", "gn") & t0 == "respaldo") && all(t2[t0 != "respaldo"] == t0[t0 != "respaldo"])) {
         gs2[t0 == "respaldo" & !nuevos] <- list(list(cabe = FALSE)); gs <- gs2; g <- g2
       }
     }
@@ -130,8 +152,21 @@
       }
     }
   }
+  # La lámina con una escala a todo el ancho que cupo con la letra o la barra al mínimo usa el alto libre bajo el título (lamina_panel_escala.R).
+  if (all(mejor$caben) && .lam_panel_escala_apretada(mejor$geos)) {
+    g4 <- .lam_perfil_reparto(.lam_perfil_estirar(mejor$geo, titulo, sub), especs, preguntas, publicos, compartida, mejor$estilo)
+    gs4 <- geos(mejor$estilo, g4)
+    if (identical(vapply(gs4, tipo, ""), vapply(mejor$geos, tipo, ""))) { mejor$geo <- g4; mejor$geos <- gs4 }
+  }
+  if (all(mejor$caben)) {   # una torta o una dona chica toma alto de la otra fila (lamina_panel_circular_reparto.R)
+    r <- .lam_panel_circular_repartir(mejor$geo, mejor$geos, function(g) geos(mejor$estilo, g), titulo, sub)
+    mejor$geo <- r$geo; mejor$geos <- r$geos
+  }
   barras <- Filter(function(x) isTRUE(x$cabe) && identical(x$tipo, "barras") && isTRUE(x$perfil), mejor$geos)
   if (length(barras)) mejor$estilo$grosor_in <- min(vapply(barras, `[[`, 0, "g"))
+  mejor$estilo$escala <- .lam_panel_escala_comun(mejor$geos)   # lamina_panel_escala.R
+  if (!is.null(mejor$estilo$escala) && !is.null(mejor$estilo$grosor_in)) mejor$estilo$grosor_in <- mejor$estilo$escala$g
+  mejor <- .lam_perfil_igualar_filas(mejor, especs, preguntas, publicos)   # lamina_perfil_filas_iguales.R
   mejor$caben <- .lam_perfil_ultimo_recurso(mejor, especs, preguntas, publicos, compartida)   # lamina_panel_ajustado.R
   mejor$geos <- NULL; mejor$puntos <- NULL
   mejor
@@ -173,7 +208,7 @@
   t0 <- vapply(seq_along(P), function(k) forma(k, P[[k]]$h), "")
   pide <- function(k) {
     # El panel nativo pide el alto con el que conserva su forma; el de respaldo, el que lo lleva a barras.
-    meta <- if (!identical(t0[k], "respaldo")) t0[k] else if (identical(especs[[k]]$tipo, "escala")) "escala" else "barras"
+    meta <- if (!identical(t0[k], "respaldo")) t0[k] else if (identical(especs[[k]]$tipo, "escala")) "escala" else if (.gn_es(especs[[k]])) "gn" else "barras"
     cabe <- function(h) identical(forma(k, h), meta)
     if (!cabe(total)) return(P[[k]]$h)
     lo <- 0.5; hi <- total

@@ -32,14 +32,14 @@ describe("Insumos › Padrón", () => {
   const modelo = construirPadron(STATE, REPORTS);
 
   it("el archivo del padrón con su base y la hora en Lima", () => {
-    expect(modelo.archivo).toEqual({ nombre: "Lista de encuestadores.XLS", personas: 3, formato: "PXXX", subido: "12/06 17:59" });
+    expect(modelo.archivo).toEqual({ nombre: "Lista de encuestadores.XLS", personas: 3, formato: "PXXX", subido: "12 jun, 17:59" });
   });
 
   it("cada persona con sus casos y su estado, en orden de código y sin DNI", () => {
     expect(modelo.filas).toEqual([
-      { codigo: "P198", nombre: "Aplicador Uno", casos: 80, umps: 9, ultimo: "02/07", estado: "con-casos" },
-      { codigo: "P300", nombre: "Aplicador Tres", casos: 0, umps: 0, ultimo: "", estado: "sin-casos" },
-      { codigo: "P702", nombre: "Aplicador Dos", casos: 311, umps: 13, ultimo: "20/06", estado: "anulado" },
+      { codigo: "P198", nombre: "Aplicador Uno", casos: 80, umps: 9, ultimo: "2 jul", ultimoIso: "2026-07-02", estado: "con-casos" },
+      { codigo: "P300", nombre: "Aplicador Tres", casos: 0, umps: 0, ultimo: "", ultimoIso: "", estado: "sin-casos" },
+      { codigo: "P702", nombre: "Aplicador Dos", casos: 311, umps: 13, ultimo: "20 jun", ultimoIso: "2026-06-20", estado: "anulado" },
     ]);
     expect(JSON.stringify(modelo)).not.toContain("00000000");
   });

@@ -1215,7 +1215,7 @@ test_that("Sheets territorial interno expone workbook operativo y no base cruda"
   expect_true(any(grepl("22|34|51|65", no_status_age_values)))
   no_status_time <- paste(unlist(tabs_no_status[["Validación de tiempos"]], use.names = FALSE), collapse = "\n")
   no_status_gps <- paste(unlist(tabs_no_status[["GPS y territorio"]], use.names = FALSE), collapse = "\n")
-  expect_false(grepl("Sin auditoria de tiempos|Sin respuestas válidas", no_status_time))
+  expect_false(grepl("Sin auditoría de tiempos|Sin respuestas válidas", no_status_time))
   expect_true(grepl("Duración|Clasificación", no_status_time))
   expect_true(grepl("[0-9]{2}:[0-9]{2}:[0-9]{2}", no_status_time))
   expect_true(grepl("Normal|Corto|Muy corto", no_status_time))

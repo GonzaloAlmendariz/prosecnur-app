@@ -1,7 +1,7 @@
 // Material de campo > Correo > Entrega > Cronograma del estudio (ADR 0155 §5): los envíos de todas las campañas
-// del estudio en el formato que se manda al cliente. Fases (una por campaña), semanas y días con el fin de
-// semana en gris; cada envío con fecha es una marca coloreada por su alcance, y los que no la tienen quedan a la
-// vista. "Descargar Excel" baja el mismo cronograma.
+// del estudio. Una fila por envío, con los públicos a los que llega, y una columna por día con envío: la marca dice
+// si va a todos los públicos o si su fecha ya pasó sin que conste. "Descargar Excel" baja las mismas filas en el
+// formato de semanas que se manda al cliente.
 //
 // Contrato de Superficie: C1, el panel declara su grupo intrínseco; C2, las filas de envío comparten alto; C3, sin
 // envíos el vacío vive en su caja (EstadoVacio); C4, la grilla es dueña de su desplazamiento horizontal cuando los
@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 import { apiMaterialCorreoCronograma, apiMaterialCorreoCronogramaExcel, type CronogramaDeEnvios as Cronograma } from "../../../api/materialCorreoCronograma";
+import { mensajeDeError } from "../../../components/errorPresentation";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
@@ -21,7 +22,7 @@ import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { hoyIso } from "../telefonica/modeloCortes";
 import { CalendarioAcademico } from "./CalendarioAcademico";
 import { fechasConEvento, nombresEnFecha } from "./modeloCalendario";
-import { alcancesUsados, columnasDeLaActividad, indiceDeDias, ROTULO_DE_ALCANCE, tramosDeSemanas } from "./modeloCronograma";
+import { detalleDeLaMarca, diasConEnvio, marcaDeLaFila, marcasUsadas, ROTULO_DE_MARCA } from "./modeloCronograma";
 import "./cronograma.css";
 
 type Lectura = { fase: "leyendo" } | { fase: "error"; causa: string } | { fase: "lista"; cronograma: Cronograma };
@@ -36,7 +37,7 @@ export function CronogramaDeEnvios({ onListo }: Props) {
     try {
       setLectura({ fase: "lista", cronograma: await apiMaterialCorreoCronograma() });
     } catch (e) {
-      setLectura({ fase: "error", causa: e instanceof Error && e.message ? e.message : "No se pudo leer el cronograma." });
+      setLectura({ fase: "error", causa: mensajeDeError(e, "No se pudo leer el cronograma.") });
     }
   }, []);
   useEffect(() => { void leer(); }, [leer]);
@@ -60,7 +61,7 @@ export function CronogramaDeEnvios({ onListo }: Props) {
   return (
     <Panel
       className="rec-env"
-      title={<><CalendarDays size={16} aria-hidden /> Cronograma de envíos</>}
+      title={<><CalendarDays size={16} aria-hidden /> Envíos por día</>}
       actions={descargar}
       data-qa-geometry-group="material-campo/correo/entrega/cronograma"
       data-qa-geometry-contract="intrinsic"
@@ -96,12 +97,11 @@ function Contenido({ cronograma, hoy = hoyIso() }: { cronograma: Cronograma; hoy
       </div>
     );
   }
-  const indice = indiceDeDias(cronograma.dias);
-  const semanas = tramosDeSemanas(cronograma);
-  const leyenda = alcancesUsados(cronograma);
+  const dias = diasConEnvio(cronograma);
+  const leyenda = marcasUsadas(cronograma);
   const eventos = cronograma.calendario_academico.eventos;
-  const conEvento = fechasConEvento(cronograma.dias.map((d) => d.fecha), eventos);
-  const estilo = { "--rec-env-dias": cronograma.dias.length } as CSSProperties;
+  const conEvento = fechasConEvento(dias.map((d) => d.fecha), eventos);
+  const estilo = { "--rec-env-dias": dias.length } as CSSProperties;
   // El backend ya incluye el aviso del calendario entre sus avisos; se muestra una sola vez.
   const aviso = cronograma.calendario_academico.disponible ? null : cronograma.calendario_academico.aviso;
   const avisos = aviso && !cronograma.avisos.includes(aviso) ? [...cronograma.avisos, aviso] : cronograma.avisos;
@@ -115,67 +115,42 @@ function Contenido({ cronograma, hoy = hoyIso() }: { cronograma: Cronograma; hoy
         ].join(", ")}
       </p>
       <div className="rec-env-grilla" style={estilo} role="group" aria-label="Cronograma de envíos">
-        {/* Cabecera como la de Supervisión › Cortes (auditoría M12): la esquina vacía no se pinta, el mes va
-            en el rótulo de la semana y hoy lleva su marca. */}
-        <div className="rec-cro-fila rec-env-semanas" aria-hidden data-qa-geometry-exento="cabecera de semanas">
-          <span className="rec-env-esquina" />
-          {semanas.map((s) => (
-            <span key={s.rotulo} style={{ gridColumn: `${s.inicio + 2} / span ${s.largo}` }}>{s.rotulo}</span>
-          ))}
-        </div>
         <div className="rec-cro-fila rec-env-dias" aria-hidden data-qa-geometry-exento="cabecera de días">
-          <span className="rec-env-esquina" />
-          {cronograma.dias.map((d) => (
+          <span className="rec-env-esquina">Envío</span>
+          {dias.map((d, i) => (
             <span key={d.fecha} className={claseDelDia(d, conEvento, hoy)} title={conEvento.has(d.fecha) ? `${d.fecha}, ${nombresEnFecha(d.fecha, eventos)}` : d.fecha}>
-              {d.fecha === hoy ? <b>Hoy</b> : null}
+              <span>{i === 0 || dias[i - 1].fecha.slice(0, 7) !== d.fecha.slice(0, 7) ? mesDe(d.fecha) : ""}</span>
               <span>{d.letra}</span>
               <span>{d.dia}</span>
             </span>
           ))}
         </div>
-        <div className="rec-env-fases" data-qa-geometry-group="material-campo/correo/entrega/cronograma/fases" data-qa-geometry-contract="intrinsic">
-        {cronograma.fases.map((fase) => (
-          <div key={fase.numero} className="rec-env-fase" role="group" aria-label={fase.titulo} data-qa-geometry-member>
-            <div className="rec-cro-fila rec-env-titulo"><b>{fase.titulo}</b></div>
-            <div data-qa-geometry-group={`material-campo/correo/entrega/cronograma/${fase.numero}`} data-qa-geometry-contract="equal">
-              {fase.actividades.map((a) => {
-                const columnas = columnasDeLaActividad(a, indice);
-                return (
-                  <div key={a.codigo} className="rec-cro-fila rec-env-actividad" data-qa-geometry-member>
-                    <span className="rec-env-nombre">
-                      <b>{a.codigo} {a.label}</b>
-                      <span>{a.destinatarios}</span>
-                    </span>
-                    <span className="rec-env-celdas" aria-hidden data-qa-geometry-exento="celdas de día">
-                      {cronograma.dias.map((d, i) => (
-                        <span key={d.fecha} className={`rec-env-dia ${claseDelDia(d, conEvento, hoy)}`.trim()} style={{ gridColumn: i + 2 }} />
-                      ))}
-                    </span>
-                    {columnas.map((i) => (
-                      <span
-                        key={i}
-                        className="rec-env-marca"
-                        data-alcance={a.alcance?.tipo}
-                        style={{ gridColumn: i + 2 }}
-                        title={`${a.fecha ?? ""}${a.alcance ? `, ${a.alcance.rotulo}` : ""}`}
-                      />
-                    ))}
-                    {a.sin_fecha ? <span className="rec-env-sin-fecha">Sin fecha prevista</span> : null}
-                    <span className="pulso-sr-only">
-                      {a.sin_fecha ? "Sin fecha prevista" : `${a.fecha}${a.alcance ? `, ${a.alcance.rotulo}` : ""}`}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        <div data-qa-geometry-group="material-campo/correo/entrega/cronograma/filas" data-qa-geometry-contract="equal">
+          {cronograma.filas.map((f, n) => {
+            const marca = marcaDeLaFila(f);
+            const detalle = detalleDeLaMarca(f);
+            return (
+              <div key={`${f.fecha ?? "sin-fecha"}-${f.nombre}-${n}`} className="rec-cro-fila rec-env-actividad" data-qa-geometry-member>
+                <span className="rec-env-nombre">
+                  <b title={f.nombre}>{f.nombre}</b>
+                  <span title={f.publicos_rotulo}>{f.publicos_rotulo}</span>
+                </span>
+                {dias.map((d) => (
+                  <span key={d.fecha} className={`rec-env-dia ${claseDelDia(d, conEvento, hoy)}`.trim()} aria-hidden data-qa-geometry-exento="celdas de día">
+                    {marca && d.fecha === f.fecha ? <span className="rec-env-marca" data-marca={marca} title={`${d.fecha}, ${detalle}`} /> : null}
+                  </span>
+                ))}
+                {marca ? null : <span className="rec-env-sin-fecha">Sin fecha prevista</span>}
+                <span className="pulso-sr-only">{f.fecha ? `${f.fecha}, ${detalle}` : detalle}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
       {leyenda.length || conEvento.size ? (
-        <ul className="rec-env-leyenda" aria-label="Alcance de cada envío">
+        <ul className="rec-env-leyenda" aria-label="Marcas del cronograma">
           {leyenda.map((t) => (
-            <li key={t}><span className="rec-env-muestra" data-alcance={t} aria-hidden />{ROTULO_DE_ALCANCE[t]}</li>
+            <li key={t}><span className="rec-env-muestra" data-marca={t} aria-hidden />{ROTULO_DE_MARCA[t]}</li>
           ))}
           {conEvento.size ? <li><span className="rec-env-muestra rec-env-muestra-evento" aria-hidden />Fecha del calendario académico</li> : null}
         </ul>
@@ -184,6 +159,10 @@ function Contenido({ cronograma, hoy = hoyIso() }: { cronograma: Cronograma; hoy
     </>
   );
 }
+
+/** "nov" de una fecha AAAA-MM-DD. */
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const mesDe = (fecha: string) => MESES[Number(fecha.slice(5, 7)) - 1] ?? "";
 
 /** Fin de semana, fecha del calendario académico y hoy: la misma clase en la cabecera y en cada fila. */
 function claseDelDia(d: { fecha: string; fin_de_semana: boolean }, conEvento: ReadonlySet<string>, hoy: string): string {

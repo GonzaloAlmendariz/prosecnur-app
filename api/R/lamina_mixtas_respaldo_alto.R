@@ -176,15 +176,15 @@
 #' con la nota que traen los gráficos y, si la de los redibujados mide otro alto, se repite una vez con la medida real.
 #' @return `list(respaldo, nota, reserva)`; `nota` es `NULL` si la lámina no escribe ninguna.
 #' @keywords internal
-.lam_mixta_respaldos <- function(especs, tipo, rendered, els, titulo_de_var, enc, titulo, redibujar = NULL, base_lamina = NULL) {
+.lam_mixta_respaldos <- function(especs, tipo, rendered, els, titulo_de_var, enc, titulo, redibujar = NULL, base_lamina = NULL, sub = NULL) {
   pasada <- function(reserva) {
     viejo <- options(prosecnur.lam_reserva_pie = reserva); on.exit(options(viejo), add = TRUE)
-    caben <- .lam_mixta_caben(especs, .lam_mixta_geo(tipo), els, titulo_de_var, enc = enc, titulo = titulo)
+    caben <- .lam_mixta_caben(especs, .lam_mixta_geo(tipo), els, titulo_de_var, enc = enc, titulo = titulo, sub = sub)
     respaldo <- lapply(seq_along(rendered), function(k) if (caben[k] || .lam_es_cifra(especs[[k]])) NULL else rendered[[k]])
     if (!is.function(redibujar) || all(vapply(respaldo, is.null, TRUE))) return(list(respaldo = respaldo, notas = character(0), redib = FALSE))
-    geo <- .lam_mixta_geo_bajo_titulo(.lam_mixta_geo(tipo), titulo)
+    geo <- .lam_mixta_geo_bajo_titulo(.lam_mixta_geo(tipo), titulo, sub)
     compartida <- .lam_mixta_compartida(especs, geo$paneles)
-    plan <- .lam_perfil_plan(especs, geo, enc$preguntas, enc$publicos %||% vector("list", length(especs)), compartida, titulo = titulo)
+    plan <- .lam_perfil_plan(especs, geo, enc$preguntas, enc$publicos %||% vector("list", length(especs)), compartida, titulo = titulo, sub = sub)
     c(.lam_mixta_respaldo_redibujar(respaldo, els, plan, enc$preguntas, enc$publicos, redibujar), redib = TRUE)
   }
   base <- getOption("prosecnur.lam_reserva_pie", 0)

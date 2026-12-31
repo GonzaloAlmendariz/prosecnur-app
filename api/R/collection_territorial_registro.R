@@ -139,6 +139,7 @@
         fv <- suppressWarnings(as.Date(txt(d$fecha_visita)))
         if ("Fecha de visita" %in% campo && !is.na(fv)) fila[["Fecha de visita"]] <- format(fv, "%d/%m/%Y")
         if ("¿Se reemplaza?" %in% campo && nzchar(txt(d$se_reemplaza))) fila[["¿Se reemplaza?"]] <- txt(d$se_reemplaza)
+        if ("Observaciones" %in% campo && nzchar(txt(d$observaciones_registro))) fila[["Observaciones"]] <- txt(d$observaciones_registro)
         fila[["Supervisión: aprobadas"]] <- num(d$supervision$aprobadas)
         fila[["Supervisión: no aprobadas"]] <- num(d$supervision$no_aprobadas)
       }
@@ -160,7 +161,7 @@
     # Una muestra sorteada antes del reparto de cuotas por ficha no trae celdas: se dice por qué.
     if (!length(cel)) {
       openxlsx::writeData(wb, hoja, paste("La muestra enviada no trae cuotas por ficha, así que las efectivas van en una sola columna.",
-                                          "Para anotarlas por sexo y edad, vuelve a sortear y a enviar la muestra desde Hojas de ruta."),
+                                          "Para anotarlas por sexo y edad, repite la selección y vuelve a enviar la muestra desde Hojas de ruta."),
                           startRow = 3)
     }
     openxlsx::addStyle(wb, hoja, openxlsx::createStyle(fontSize = 14, textDecoration = "bold"), rows = 1, cols = 1)
@@ -329,10 +330,11 @@
         if (identical(v, FALSE)) malo(col(par[[2]])[[i]], sprintf("\"%s\" no es un entero desde cero", par[[2]]))
         else if (!is.na(v)) sup[[par[[1]]]] <- v
       }
-      if (!length(sexo) && !length(edad) && !length(conteos) && is.na(fv) && !nzchar(sr) && !length(sup) && is.na(reportado)) next
+      obs <- .mte_observacion(col("Observaciones")[i])
+      if (!length(sexo) && !length(edad) && !length(conteos) && is.na(fv) && !nzchar(sr) && !length(sup) && is.na(reportado) && !nzchar(obs)) next
       por_id[[id]] <- list(efectivas = list(sexo = sexo, edad = edad), conteos = conteos,
                            fecha_visita = if (is.na(fv)) "" else fv, se_reemplaza = sr, supervision = sup,
-                           total_reportado = if (is.na(reportado)) NA_integer_ else reportado)
+                           total_reportado = if (is.na(reportado)) NA_integer_ else reportado, observaciones_registro = obs)
     }
   }
   list(hojas = hojas, por_id = por_id, problemas = problemas)

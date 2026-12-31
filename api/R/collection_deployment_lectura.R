@@ -165,5 +165,9 @@
     if (!is.null(payload$deployment)) payload$deployment <- salida
   }
   payload$deployment_derived_fields <- as.list(out$derived)
+  payload$formulario_de_captura <- collection_formulario_de_captura(
+    out$deployment,
+    if (is.environment(session) || is.list(session)) session$monitoreo_sources else NULL
+  )
   payload
 }

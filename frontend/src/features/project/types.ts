@@ -86,8 +86,14 @@ export type ProyectoAbierto = {
     estimacion: unknown | null;
   };
   error: string | null;
+  /** El proyecto está abierto en su motor: se puede entrar aunque la preparación haya fallado. Ausente con un shell anterior. */
+  motorActivo?: boolean;
   /** Regla 8 del ADR: la app entra sola al terminar de prepararse. */
   autoEntrar: boolean;
+  /** Cambios sin guardar según la última lectura; `null` si no se sabe. Ausente con un shell anterior. */
+  sinGuardar?: boolean | null;
+  /** Se está guardando desde el selector o al cerrar. */
+  guardando?: boolean;
 };
 
 export type ResultadoAperturaProyecto =
@@ -101,11 +107,15 @@ export type ProyectosAbiertosApi = {
   create: () => Promise<ResultadoAperturaProyecto>;
   enter: (id: string) => Promise<void>;
   close: (id: string) => Promise<{ ok: boolean; cancelado?: boolean }>;
+  /** Guarda el proyecto desde el selector. Opcional: un shell anterior no lo expone. */
+  save?: (id: string) => Promise<{ ok: boolean; message?: string }>;
   /** El proyecto que aloja esta ventana, o null si está en el lobby. */
   current: () => Promise<ProyectoAbierto | null>;
   showLobby: () => Promise<void>;
   /** Relee nombre y color del proyecto tras cambiar la Ficha del estudio. */
   refresh?: (id: string) => Promise<{ ok: boolean }>;
+  /** Último guardado y áreas con cambios de esta ventana: lo que el escritorio dice si el motor se detiene. */
+  anotarGuardado?: (resumen: { guardadoEn: string; sinGuardar: boolean; cambios: string[] }) => Promise<{ ok: boolean }>;
   tope: number;
 };
 
@@ -228,6 +238,16 @@ export type ProsecnurApi = {
   tamanoInterfaz?: {
     leer: () => Promise<{ factor: number; guardado: number }>;
     fijar: (factor: number) => Promise<{ factor: number }>;
+  };
+  // Aviso del sistema al terminar una tarea larga (desktop/avisos.cjs). Opcional: un shell anterior no lo expone.
+  avisos?: {
+    leer: () => Promise<boolean>;
+    fijar: (activos: boolean) => Promise<boolean>;
+    tareaTerminada: (aviso: { tarea: string; estudio: string; ruta: string }) => Promise<boolean>;
+    /** 0 a 1. Negativo: sin porcentaje. `null`: nada en curso. */
+    avance: (valor: number | null) => Promise<void>;
+    alAbrir: (callback: (ruta: string) => void) => () => void;
+    alEntrar: (callback: (idDeProyecto: string) => void) => () => void;
   };
   // Descargas sin diálogo (ADR 0133, fase 3). Opcionales: un shell anterior no
   // las expone. Usar los envoltorios de `lib/escritorio.ts`.

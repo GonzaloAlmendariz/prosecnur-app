@@ -80,10 +80,10 @@ export function DistribucionElegiblesCard({
       <header>
         <strong>Cuántos elegibles carga cada aula</strong>
         <span>
-          cada carril va del aula más chica a la más grande de su facultad; la marca fuerte es{" "}
+          cada carril va del aula más chica a la más grande de su facultad. La marca fuerte es{" "}
           {hayDivisorSellado
             ? `la ${nombreDivisor} de alumnos por CH — el divisor que, junto a la tasa de efectividad de la facultad, convierte su cuota en titulares`
-            : "el P25 de alumnos por CH; el divisor que dimensiona se sella al calcular"}
+            : "el P25 de alumnos por CH. El divisor que dimensiona se sella al calcular"}
         </span>
       </header>
       <ul className="cmv2-distelig-lista" {...manejadores}>

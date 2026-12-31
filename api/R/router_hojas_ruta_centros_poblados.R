@@ -12,7 +12,7 @@ mount_hojas_ruta_centros_poblados <- function(pr) {
       }
       area <- trimws(as.character(area %||% ""))
       if (nzchar(area) && !area %in% c("urbana", "rural")) {
-        stop_api(400, "E_BAD_REQUEST", "El area del centro poblado es urbana o rural.")
+        stop_api(400, "E_BAD_REQUEST", "El área del centro poblado es urbana o rural.")
       }
       out <- hojas_ruta_centros_poblados(ubigeo, area = if (nzchar(area)) area else NULL)
       out$centros <- lapply(seq_len(nrow(out$centros)), function(i) as.list(out$centros[i, , drop = FALSE]))

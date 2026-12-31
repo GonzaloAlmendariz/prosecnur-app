@@ -452,7 +452,13 @@
       a$codigo <- nuevo
       a
     })
+    if (is.list(mta$estados)) mta$estados <- lapply(mta$estados, function(e) { if (is.list(e)) e[c("observaciones", "observaciones_registro")] <- NULL; e })
     estado$material_territorial_asignacion <- mta
+  }
+  # ADR 0170: lo impreso por persona va por código y el motivo de un reemplazo es texto libre; ninguno hace falta.
+  estado$material_territorial_por_encuestador <- NULL
+  if (is.list(estado$material_territorial_reemplazos$items)) {
+    estado$material_territorial_reemplazos$items <- lapply(estado$material_territorial_reemplazos$items, function(i) { i$motivo <- ""; i })
   }
   # Etapa 9: supervisor de mesa y de campo, con el seudónimo del mapa (las claves de `campo` son ubigeos o ids
   # de zona, no personas, y no se tocan).
@@ -1012,7 +1018,7 @@
 pulso_anonimizar_encuestadores_archivo <- function(origen, destino, sal) {
   .pulso_anon_exigir_destino_distinto(origen, destino)
   if (!file.exists(origen)) stop(sprintf("No encuentro el .pulso de origen: %s", origen), call. = FALSE)
-  if (!nzchar(sal %||% "")) stop("La sal de anonimizacion no puede ser vacia.", call. = FALSE)
+  if (!nzchar(sal %||% "")) stop("La sal de anonimización no puede ser vacía.", call. = FALSE)
   stage <- tempfile("pulso-anon-equipo-"); dir.create(stage, recursive = TRUE)
   on.exit(unlink(stage, recursive = TRUE, force = TRUE), add = TRUE)
   zip::unzip(origen, exdir = stage)

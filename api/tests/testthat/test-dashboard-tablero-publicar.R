@@ -389,3 +389,20 @@ test_that("la estimación de peso suma cada imagen y su copia .js, medidas como 
   expect_lte(abs(as.numeric(con$peso_estimado_bytes - sin$peso_estimado_bytes) - real), 1)
   expect_gt(real, 4 / 3 * length(png))
 })
+
+test_that("con un filtro a la vez el resumen estima lo que costaría combinar dos", {
+  sid <- .tpu_abrir()
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = FALSE), 0L)
+  uno <- .tablero_publicar_resumen(sid)
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = TRUE), 1L)
+  dos <- .tablero_publicar_resumen(sid)
+  expect_null(dos$con_dos_filtros)
+  estimado <- uno$con_dos_filtros
+  # La estimación dice lo mismo que el resumen del tablero que ya combina dos.
+  expect_identical(estimado$combinaciones, dos$efecto$grupos)
+  expect_identical(estimado$con_base_pequena, dos$efecto$base_pequena + dos$efecto$sin_casos)
+  expect_gt(estimado$combinaciones, uno$efecto$grupos)
+  expect_identical(estimado$peso_estimado_bytes, dos$peso_estimado_bytes)
+  expect_equal(estimado$segundos_estimados, dos$segundos_estimados)
+  expect_false(estimado$pasa_tope)
+})

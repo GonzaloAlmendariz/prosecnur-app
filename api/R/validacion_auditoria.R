@@ -270,6 +270,7 @@ validacion_auditoria_estado <- function(sid, base = NULL) {
                                           base_name, validation_exclusions = list(),
                                           repeat_children = list(),
                                           operational_config = NULL,
+                                          filas_recibidas = NULL,
                                           progress_path = NULL) {
   report <- if (exists("job_progress_writer", mode = "function")) {
     job_progress_writer(progress_path)
@@ -281,6 +282,7 @@ validacion_auditoria_estado <- function(sid, base = NULL) {
   datos <- .validacion_auditoria_leer_datos(data_path, data_ext, inst,
                                             repeat_children = repeat_children,
                                             operational_config = operational_config)
+  datos <- .limpieza_renumerar_lectura(datos, filas_recibidas)
   report("evaluate", percent = 45, message = "Evaluando las reglas")
   ev <- evaluate_validation_bundle(
     bundle = bundle,
@@ -327,7 +329,9 @@ validacion_auditoria_lanzar <- function(sid, base = NULL, kind = "validacion.v2.
       repeat_children = .validacion_resolve_repeat_children(sid, base_eff),
       # El criterio de caso válido viaja al trabajo: los casos que el estudio
       # declaró fuera del universo no generan inconsistencias.
-      operational_config = scope$operational_config %||% NULL
+      operational_config = scope$operational_config %||% NULL,
+      # Con la base ya cerrada, cada caso conserva su número de fila del archivo recibido.
+      filas_recibidas = .limpieza_filas_recibidas(sid, base_eff)
     ),
     on_complete = function(j) {
       raw <- j$result_data

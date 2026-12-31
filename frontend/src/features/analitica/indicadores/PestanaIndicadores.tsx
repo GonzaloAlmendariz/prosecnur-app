@@ -84,9 +84,10 @@ export function PestanaIndicadores() {
   const { state } = useSession();
   const base = typeof state?.active_base === "string" && state.active_base.trim() ? state.active_base : null;
   const { releer } = useIndicadoresDeLaBase(base);
-  const { etiquetas, cortes, preguntas } = useEtiquetasDeLaBase(base);
+  const { etiquetas, cortes, preguntas, publico } = useEtiquetasDeLaBase(base);
   useVistaPrevia(base, preguntas);
   const crucesDelEstudio = useAnaliticaStore((s) => s.config.cruces.cruces_vars);
+  const preguntasDeCorte = [...(publico ? [publico] : []), ...crucesDelEstudio.map((c) => c.name)];
 
   const lectura = useIndicadoresStore((s) => s.lectura);
   const cifras = useIndicadoresStore((s) => s.cifras);
@@ -394,7 +395,7 @@ export function PestanaIndicadores() {
     const guardadoInd = porId.get(borrador.id) ?? null;
     const corteDelConstructor = cortesElegidos[base] && cortes.some((c) => c.variable === cortesElegidos[base])
       ? cortesElegidos[base]
-      : corteInicial(cortes, crucesDelEstudio.map((c) => c.name), guardadoInd ? columnasDelIndicador(guardadoInd) : []);
+      : corteInicial(cortes, preguntasDeCorte, guardadoInd ? columnasDelIndicador(guardadoInd) : []);
     return (
       <>
       <ConstructorDeIndicador
@@ -454,7 +455,7 @@ export function PestanaIndicadores() {
           inds={inds}
           etiquetas={etiquetas}
           cortes={cortes}
-          corteInicial={corteInicial(cortes, crucesDelEstudio.map((c) => c.name), [])}
+          corteInicial={corteInicial(cortes, preguntasDeCorte, [])}
           elegido={foco}
           onElegir={elegirAnalisis}
         />
@@ -467,7 +468,7 @@ export function PestanaIndicadores() {
   const corte = corteGuardado && cortes.some((c) => c.variable === corteGuardado)
     ? corteGuardado
     : elegido
-      ? corteInicial(cortes, crucesDelEstudio.map((c) => c.name), columnasDelIndicador(elegido))
+      ? corteInicial(cortes, preguntasDeCorte, columnasDelIndicador(elegido))
       : null;
 
   return (

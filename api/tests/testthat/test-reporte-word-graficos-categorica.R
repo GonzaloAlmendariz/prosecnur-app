@@ -16,7 +16,7 @@ test_that("las barras Word leen la espec: residual al final en gris, la mayor en
   # llega al margen derecho; antes el eje iba a 112 %.
   expect_equal(b$layout$panel_params[[1]]$x.range[2], 100)
   e$pista <- "nunca"
-  libre <- suppressWarnings(ggplot2::ggplot_build(.word_g_barras(e)))$layout$panel_params[[1]]$x.range[2]   # sin pista ni marca: al máximo, más la cifra
+  libre <- withr::with_options(list(prosecnur.cifra_barra = "fuera"), suppressWarnings(ggplot2::ggplot_build(.word_g_barras(e))))$layout$panel_params[[1]]$x.range[2]   # sin pista ni marca: al máximo, más la cifra
   expect_gt(libre, 45); expect_lt(libre, 45 * 1.18)
   e$pista <- NULL
   e$escala_completa <- TRUE

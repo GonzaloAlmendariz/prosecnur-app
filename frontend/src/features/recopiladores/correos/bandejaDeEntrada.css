@@ -21,23 +21,14 @@
 
 .rec-bandeja-fila {
   display: grid;
-  grid-template-columns: minmax(80px, 150px) minmax(0, 1fr) auto;
+  grid-template-columns: fit-content(150px) minmax(0, 1fr) auto;
   gap: var(--pulso-space-3);
   align-items: center;
   padding: 7px var(--pulso-space-3);
   border: 1px solid var(--pulso-border);
-  border-top: 0;
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   font-size: var(--pulso-type-body-size);
-}
-
-.rec-bandeja-fila:first-of-type {
-  border-top: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius-card) var(--pulso-radius-card) 0 0;
-}
-
-.rec-bandeja-fila:last-child {
-  border-radius: 0 0 var(--pulso-radius-card) var(--pulso-radius-card);
 }
 
 .rec-bandeja-fila.is-nueva .rec-bandeja-de,

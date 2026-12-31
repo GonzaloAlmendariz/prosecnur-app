@@ -27,12 +27,16 @@ export type FilaDeEquipo = {
   /** Efectivas validadas no anuladas, por quien envió; `null` en un corte que no las trae. */
   cuentan: number | null;
   umps: number;
+  /** UMP con al menos una respuesta suya; null en un corte que no lo trae. */
+  umpsConEntrevistas: number | null;
   distritos: string[];
   gpsObservado: { casos: number; base: number; texto: string } | null;
   cortas: number | null;
   /** Cuentan por día, sobre el eje común `dias`. */
   porDia: number[] | null;
   ultimo: string;
+  /** La misma fecha como la trae el motor, para su forma completa. */
+  ultimoIso?: string;
   /** Casos en observación del código, con la regla de la bandeja. */
   enObservacion: number | null;
   /** Sus casos por motivo principal. */
@@ -104,12 +108,14 @@ export function construirEquipo(
       // usa en su lugar, para no rotular consentimientos como validadas.
       cuentan: responsable.advance_valid_responses == null ? null : Math.round(n(responsable.advance_valid_responses)),
       umps: Math.round(n(responsable.umps)),
+      umpsConEntrevistas: responsable.umps_con_casos == null ? null : Math.round(n(responsable.umps_con_casos)),
       distritos: String(responsable.districts ?? "").split("\u00b7").map((item) => item.trim()).filter(Boolean).map(nombreDeDistrito),
       // N54: sin ningún GPS cruzable no hay proporción que dibujar (una barra vacía con "—").
       gpsObservado: conAuditoria && conGps.length > 0 ? { casos: observado, base: conGps.length, texto: pctEntero(observado, conGps.length) } : null,
       cortas: conAuditoria ? cortas : null,
       porDia: conAuditoria ? porDia : null,
       ultimo: diaYMes(responsable.latest_activity),
+      ultimoIso: String(responsable.latest_activity ?? ""),
       enObservacion: conBandeja ? enObservacion.length : null,
       senales: [...porMotivo.entries()]
         .map(([tipo, cantidad]) => ({ tipo, rotulo: ROTULO_DE_MOTIVO[tipo as keyof typeof ROTULO_DE_MOTIVO] ?? ROTULO_DE_MOTIVO.registro, casos: cantidad }))

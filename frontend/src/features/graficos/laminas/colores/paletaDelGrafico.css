@@ -51,7 +51,7 @@
 }
 
 /* "Editar colores" es un botón del kit, no un enlace dentro de la frase (Gonzalo, 19-12). */
-.pulso-pg-editar { justify-self: start; }
+.pulso-pg-editar { flex: none; }
 
 .pulso-pg-barra {
   display: flex;

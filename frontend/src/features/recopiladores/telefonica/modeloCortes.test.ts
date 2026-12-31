@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CorteDeSupervision } from "../../../api/materialTelefonicaSupervision";
 import {
+  agruparSospechosos,
   AVISO_FECHAS_AL_REVES,
   AVISO_FECHAS_FALTAN,
   COLUMNAS_DEL_SUPERVISOR,
@@ -18,7 +19,6 @@ import {
   nombrarCortes,
   rangoCorto,
   romano,
-  rotuloDeMotivo,
   rotuloDelEstado,
   sePuedeGenerar,
   tituloDelCorte,
@@ -135,16 +135,24 @@ describe("cronograma", () => {
 });
 
 describe("motivos y base del supervisor", () => {
-  it("el motivo se nombra con el término del oficio", () => {
-    expect(rotuloDeMotivo("sorteo", "")).toBe("Selección aleatoria");
-    expect(rotuloDeMotivo("sospecha", "entrevista de 4 min")).toBe("Sospechoso: entrevista de 4 min");
-    expect(rotuloDeMotivo("marcado", "")).toBe("Marcado en Monitoreo");
+  it("los sospechosos se agrupan por operador, primero el que tiene más, y la selección aleatoria no entra", () => {
+    const caso = (llave: string, responsable: string, detalle = "entrevista corta", supervisar = true, motivo: "sospecha" | "sorteo" = "sospecha") =>
+      ({ llave, responsable, fecha: "2026-11-27", motivo, detalle, supervisar });
+    const grupos = agruparSospechosos([
+      caso("U-1", "Operador 2"), caso("U-2", "Operador 7"), caso("U-3", "Operador 7", "sin envío", false),
+      caso("U-4", ""), caso("U-5", "Operador 7", "", true, "sorteo"),
+    ]);
+    expect(grupos.map((g) => [g.operador, g.casos.length, g.elegidos, g.motivos])).toEqual([
+      ["Operador 7", 2, 1, ["entrevista corta", "sin envío"]],
+      ["Operador 2", 1, 1, ["entrevista corta"]],
+      ["Sin operador", 1, 1, ["entrevista corta"]],
+    ]);
   });
 
   it("la llave primero, luego barrido y plataforma, y al final las siete del supervisor sin proteger", () => {
     const cols = columnasDeLaBase("Código de usuario", ["Nombre", "Responsable", "Status"], ["Duración"], (c) => c === "Nombre");
     expect(cols.map((c) => [c.nombre, c.grupo])).toEqual([
-      ["Código de usuario", "cliente"], ["Nombre", "cliente"], ["Responsable", "barrido"], ["Status", "barrido"], ["Duración", "plataforma"],
+      ["Código de usuario", "cliente"], ["Enumerador", "barrido"], ["Fecha de la llamada", "barrido"], ["Nombre", "cliente"], ["Responsable", "barrido"], ["Status", "barrido"], ["Duración", "plataforma"],
       ...COLUMNAS_DEL_SUPERVISOR.map((n) => [n, "supervisor"]),
     ]);
     expect(cols.filter((c) => !c.protegida).map((c) => c.nombre)).toEqual([...COLUMNAS_DEL_SUPERVISOR]);

@@ -80,7 +80,7 @@ const SECCIONES: Array<{ id: string; titulo: string; descripcion: string; group:
 const MOTIVO_MOTOR: Record<string, string> = {
   faculty: "Con esta columna la calculadora arma los estratos por facultad y reparte las cuotas de la muestra en proporción al peso real de cada una en la población.",
   sex: "Es el control de cuota: la muestra final debe conservar la composición por sexo de la población, y el cierre estadístico se cuadra por celda facultad × sexo.",
-  course_id: "Junto con el horario forma la unidad de selección: el curso-horario que se sortea y se visita en campo.",
+  course_id: "Junto con el horario forma la unidad de selección: el curso-horario que se selecciona al azar y se visita en campo.",
   schedule: "Junto con el curso identifica cada curso-horario seleccionable y permite balancear turnos y planificar la visita en campo.",
   course_schedule_id: "Si la base ya trae un código único de curso-horario (por ejemplo NRC), la calculadora lo usa directamente como unidad de selección sin reconstruirlo.",
 };

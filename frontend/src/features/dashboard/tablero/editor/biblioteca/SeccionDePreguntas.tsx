@@ -134,6 +134,8 @@ function SeccionDePreguntasSinMemo({
                     pregunta={v}
                     rotulo={rotuloDe(v)}
                     filtro={esFiltro(v.variable)}
+                    original={grupo.originales.get(v.variable) ?? null}
+                    originalEnLaPagina={enLaPagina?.has(grupo.originales.get(v.variable)?.variable ?? "") ?? false}
                     enLaPagina={enLaPagina?.has(v.variable) ?? false}
                     enOtraPagina={enOtrasPaginas.get(v.variable) ?? null}
                     grafico={graficoDePartida(v, territorio?.variable ?? null)}

@@ -27,6 +27,8 @@ import "./kit-table.css";
 export type PulsoTableColumna<T> = {
   id: string;
   encabezado: string;
+  /** Un control en la cabecera, en lugar del texto: la casilla que elige todas las filas. */
+  cabecera?: ReactNode;
   /** Ancho en px. Declarado siempre: es lo que impide que una columna se coma a la otra. */
   ancho: number;
   /** `cifra`: a la derecha y en tabular-nums. */
@@ -139,7 +141,7 @@ export function PulsoTable<T>({
                     data-tipo={columna?.tipo ?? "texto"}
                     aria-sort={sentido === "asc" ? "ascending" : sentido === "desc" ? "descending" : undefined}
                   >
-                    {ordena ? (
+                    {columna?.cabecera ? columna.cabecera : ordena ? (
                       <button type="button" className="pulso-table-orden" onClick={cabecera.column.getToggleSortingHandler()}>
                         {flexRender(cabecera.column.columnDef.header, cabecera.getContext())}
                         <span aria-hidden="true">{sentido === "asc" ? "↑" : sentido === "desc" ? "↓" : ""}</span>

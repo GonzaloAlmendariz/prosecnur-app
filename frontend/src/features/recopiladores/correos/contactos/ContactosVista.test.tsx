@@ -43,6 +43,8 @@ function pagina(total: number, extra: Partial<Record<string, unknown>> = {}): Pa
       email: `persona${i + 1}@example.org`,
       nombre: `Persona ${i + 1}`,
       estado: i === 0 ? "repetido" : "efectivo",
+      renglon: i === 0 ? "repetidos" : i === 1 ? "no_contactar" : "reciben",
+      no_contactar: i === 1 ? "pidio_no_recibir" : null,
       tiene_enlace: i % 2 === 0,
       codigo: i % 2 === 0 ? `Ab3dE9xY${String(i).padStart(2, "0")}` : "",
       respondio: i % 3 === 0,
@@ -52,6 +54,7 @@ function pagina(total: number, extra: Partial<Record<string, unknown>> = {}): Pa
       importados: total, efectivos: Math.max(0, total - 1), sin_correo: 0, correo_invalido: 0,
       repetidos: total ? 1 : 0, con_enlace: Math.ceil(total / 2), respondieron: total ? Math.ceil(total / 3) : null,
       leido_en: total ? "2026-10-22T14:30:00Z" : null,
+      cuenta: total ? { importados: total, repetidos: 1, no_contactar: 1, reciben: total - 2 } : null,
     },
     ...extra,
   });
@@ -109,10 +112,9 @@ beforeEach(() => {
 });
 
 describe("pestaña Contactos", () => {
-  it("cero contactos: el vacío dice la causa y lleva a importar", () => {
+  it("cero contactos: primero se lee si hay una lista de la ronda que proponer", () => {
     const html = pintar({ lista: pagina(0, { cargados: false }), perfil: null, perfilCarga: "lista" });
-    expect(html).toContain("Esta campaña todavía no tiene contactos");
-    expect(html).toContain("Importar la lista");
+    expect(html).toContain("Leyendo quién respondió en las rondas anteriores");
     expect(html).not.toContain("contactos-perfil");
   });
 
@@ -160,8 +162,26 @@ describe("pestaña Contactos", () => {
 
   it("filtros que dejan la base en cero: lo dice y ofrece quitarlos", () => {
     const html = pintar({ lista: pagina(5), perfil: perfil(2, 0), filtros: { carrera: ["Carrera 1"] } });
-    expect(html).toContain("Ningún contacto efectivo cumple todos los filtros a la vez");
+    expect(html).toContain("Ningún contacto con correo válido cumple todos los filtros a la vez");
     expect(html).toContain("Quitar el filtro Carrera: Carrera 1");
+  });
+});
+
+describe("destinatarios", () => {
+  it("la lista va antes que el perfil, con quiénes reciben y los motivos de quienes no", () => {
+    const html = pintar({ lista: pagina(5), perfil: perfil(2, 4) });
+    expect(html.indexOf("persona2@example.org")).toBeLessThan(html.indexOf('data-testid="contactos-perfil"'));
+    expect(html).toContain("Reciben la invitación");
+    expect(html).toContain("60.0 % de 5 importados");
+    expect(html).toMatch(/No contactar<\/span> <span[^>]*>1</);
+    expect(html).toContain("No reciben (2)");
+  });
+
+  it("una fila sin correo propio no se elige ni abre ficha", () => {
+    const html = pintar({ lista: pagina(3), perfil: perfil(2, 2) });
+    expect(html).not.toContain("Seleccionar persona1@example.org");
+    expect(html).toContain("Seleccionar persona2@example.org");
+    expect(html).toMatch(/<button type="button">persona2@example\.org<\/button>/);
   });
 });
 
@@ -186,7 +206,7 @@ describe("sin jerga en pantalla", () => {
     const pintado = pintar({ lista: pagina(5), perfil: perfil(2, 4) });
     expect(pintado).toContain('data-testid="contactos-recorrido-codigo"');
     const html = pintado
-      .replace(/<section class="rec-contactos-codigo-recorrido"[\s\S]*?<\/section>/, " ")
+      .replace(/<details class="rec-contactos-codigo-recorrido"[\s\S]*?<\/details>/, " ")
       .replace(/<[^>]+>/g, " ");
     expect(html).not.toMatch(/\btoken\b|custom variable|\bt=/i);
   });
@@ -195,7 +215,7 @@ describe("sin jerga en pantalla", () => {
     const pintado = pintar({ lista: pagina(5), perfil: perfil(2, 4) });
     expect(pintado).toContain(">Código personal</th>");
     expect(pintado).toContain("<code>Ab3dE9xY00</code>");
-    const recorrido = /<section class="rec-contactos-codigo-recorrido"[\s\S]*?<\/section>/.exec(pintado)?.[0] ?? "";
+    const recorrido = /<details class="rec-contactos-codigo-recorrido"[\s\S]*?<\/details>/.exec(pintado)?.[0] ?? "";
     expect(recorrido).toContain("?t=Ab3dE9xY00");
     expect(recorrido).not.toContain("es un ejemplo");
   });
@@ -209,7 +229,8 @@ describe("QA de Contactos (2026-10-22)", () => {
       expect({ archivo, casilla: /type=["']checkbox["']/.test(fuente) }).toEqual({ archivo, casilla: false });
     }
     const html = pintar({ lista: pagina(5), perfil: perfil(2, 4), todasLasColumnas: true });
-    expect(html).not.toContain('type="checkbox"');
+    expect(html).not.toMatch(/type="checkbox"/);
+    expect(html).toMatch(/role="switch"[^>]*data-casilla-de-seleccion/);
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="Todas las columnas"/);
   });
 
@@ -228,9 +249,9 @@ describe("QA de Contactos (2026-10-22)", () => {
     expect(html).toMatch(/aria-pressed="false"[^>]*aria-label="Sexo: M\./);
   });
 
-  it("la lista dice los efectivos del corte junto al total y pone estado antes que las columnas de control", () => {
+  it("la lista dice los correos válidos del corte junto al total y pone estado antes que las columnas de control", () => {
     const html = pintar({ lista: pagina(5), perfil: perfil(2, 4) });
-    expect(html).toContain("5 contactos (4 efectivos)");
+    expect(html).toContain("5 contactos (4 correos válidos)");
     const cabeza = html.slice(html.indexOf("<thead>"), html.indexOf("</thead>"));
     expect(cabeza.indexOf("Estado")).toBeLessThan(cabeza.indexOf("Carrera"));
   });

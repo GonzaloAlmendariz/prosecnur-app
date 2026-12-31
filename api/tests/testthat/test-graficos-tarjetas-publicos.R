@@ -62,7 +62,7 @@ test_that("1. con z y Bonferroni por fila reproduce los seis p ajustados de la t
   # Y agrega lo que la tabla no tenía: el umbral y el veredicto por par, con los públicos de Arte.
   pr <- .tpub_pares(.tp_tema(r, "proposito"))
   expect_identical(pr$veredicto[pr$a == "docentes" & pr$b == "estudiantes"], "marcada")
-  expect_identical(pr$dif_pp[pr$a == "docentes" & pr$b == "estudiantes"], 14)
+  expect_identical(pr$dif_pp[pr$a == "docentes" & pr$b == "estudiantes"], 13)   # 93 % y 80 %, las cifras rotuladas (ADR 0093)
   expect_identical(pr$veredicto[pr$a == "administrativos" & pr$b == "docentes"], "no_significativa")
   expect_true(all(r$temas[[1]]$ev$pares$a != ".resto"))   # pares, nunca frente al resto
   # Con la regla "umbral" (sin prueba) no se publica intervalo de Newcombe.
@@ -192,7 +192,7 @@ test_that("7. el Top Two Box con códigos distintos por base se resuelve por pos
   expect_identical(cod$codigos$estudiantes, c("30", "40"))
   r <- .tp_calc(src, .tp_vars_arte)
   gr <- .tpub_grupos(.tp_tema(r, "proposito"))
-  expect_equal(gr$p[gr$base == "estudiantes"], 100 * 147 / 184)
+  expect_equal(gr$p[gr$base == "estudiantes"], 80)   # 147 de 184 es 79.9 %: se lee la suma de lo rotulado de sus dos respuestas
   # Mismos p ajustados que con los códigos de siempre.
   r0 <- .tp_calc(.tp_arte(), .tp_vars_arte)
   expect_equal(.tpub_pares(.tp_tema(r, "proposito"))$p_ajustado, .tpub_pares(.tp_tema(r0, "proposito"))$p_ajustado)
@@ -255,9 +255,10 @@ test_that("11. con dos públicos la tarjeta es la de dos grupos del ADR 0129 (si
   ev <- .tarjetas_evaluar_cruce(fuente, "q", "publico", .tp_regla(), familia = NULL, filas = "1")
   tg <- .tarjetas_seleccionar(ev$pruebas, ev$celdas, ev$grupos, ev$totales, "dicotomica", "publico", filas_visibles = "1")[[1]]
   expect_identical(tp$grupos[, c("codigo", "etiqueta", "dir", "fragil")], tg$grupos[, c("codigo", "etiqueta", "dir", "fragil")])
-  expect_equal(tp$grupos$p, tg$grupos$p)
+  # La tarjeta escribe el Top Two Box como la barra, la suma de lo rotulado; `q` ya viene sumada y da la proporción exacta.
+  expect_equal(tp$grupos$p, c(84, 61)); expect_lt(max(abs(tp$grupos$p - tg$grupos$p)), 1)
   expect_identical(tp$fragil, tg$fragil)
-  expect_equal(tp$brecha, tg$brecha)
+  expect_equal(tp$brecha, 23)
   expect_true(all(names(tg) %in% names(tp)))                    # la forma de la tarjeta de dos grupos, entera
   # Sin Total: entre públicos exigiría padrones.
   expect_true(isTRUE(tp$sin_total)); expect_true(is.na(tp$total)); expect_null(tp$lineas)
@@ -267,8 +268,8 @@ test_that("11. con dos públicos la tarjeta es la de dos grupos del ADR 0129 (si
 test_that("11b. con tres o más públicos, una línea por par marcado: 99 % primero, luego por diferencia, tope de cuatro", {
   r <- .tp_calc(.tp_arte(), .tp_vars_arte)
   t <- Filter(function(x) identical(x$fila, "salud"), r$tarjetas)[[1]]
-  expect_identical(t$lineas, c("Administrativos\u00a086% frente a Docentes\u00a062%: +24\u00a0pp\u00a0▲",
-                               "Estudiantes\u00a084% frente a Docentes\u00a062%: +22\u00a0pp\u00a0▲"))
+  expect_identical(t$lineas, c("Administrativos\u00a086% frente a Docentes\u00a061%: +25\u00a0pp\u00a0▲",
+                               "Estudiantes\u00a084% frente a Docentes\u00a061%: +23\u00a0pp\u00a0▲"))
   expect_false(grepl("«|»", paste(t$lineas, collapse = "")))   # comillas rectas en lo visible
   pares <- data.frame(veredicto = c("fragil", "marcada", "marcada", "marcada", "marcada", "marcada"),
                       p_a = c(90, 60, 70, 80, 75, 65), p_b = c(10, 50, 50, 50, 50, 50), stringsAsFactors = FALSE)

@@ -18,7 +18,8 @@
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useValoresQueViajan } from "../bloques/animacion/useValoresQueViajan";
 import "../bloques/animacion/animacion.css";
-import { celdaDeLaCifra, decimalesDeLaCifra, vistaDeCelda } from "../bloques/Cifra";
+import { decimalesDeLaCifra, vistaDeCelda } from "../bloques/Cifra";
+import { celdaDeLaOpcion, nombreDeLaOpcion, opcionDeLaCifra } from "../bloques/opcionDeLaCifra";
 import { componenteDe } from "../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import type { ElementoCita, ElementoDeEscena, ElementoForma, ElementoImagen } from "../modelo/tipos";
@@ -90,7 +91,9 @@ function CifraDestacada({ cifra }: { cifra: CifraConCarga }) {
     const r = c.resultado;
     // La opción fija de la cifra (sin código, la más frecuente del total sin filtro) necesita el filtro de la página y
     // las listas: sin ellos, una escena con el filtro fijo de su página se quedaba sin cifra.
-    const celda = celdaDeLaCifra(bloque, r, contexto.minimo, contexto);
+    const opcion = opcionDeLaCifra(bloque, r, contexto);
+    const celda = celdaDeLaOpcion(r, opcion);
+    const nombre = opcion.tipo === "de_grupo" ? nombreDeLaOpcion(opcion, r, null) : celda?.etiqueta;
     const vista = vistaDeCelda(celda, r, decimalesDeLaCifra(bloque, r), contexto);
     if (vista.tipo === "cifra" && vista.proporcion !== null) {
       return (
@@ -99,8 +102,8 @@ function CifraDestacada({ cifra }: { cifra: CifraConCarga }) {
           proporcion={vista.proporcion}
           cifra={vista.texto}
           formatear={vista.formatear}
-          nombre={`${vista.texto}${celda?.etiqueta ? `, ${celda.etiqueta}` : ""}`}
-          rotulo={texto || celda?.etiqueta || ""}
+          nombre={`${vista.texto}${nombre ? `, ${nombre}` : ""}`}
+          rotulo={texto || nombre || ""}
           base={vista.base}
           reducido={contexto.movimientoReducido}
         />

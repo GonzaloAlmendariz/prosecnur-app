@@ -7,7 +7,7 @@
 #     guardó el analista (se guarda el orden, no la lista: lo nuevo entra junto a su grupo);
 #   - las opciones de la hoja (orden de las filas, protección, desplegables, filtro);
 #   - la hoja Información (fecha de campo, encuesta, más información, speech de WhatsApp y la tabla de
-#     Status con su definición) y la hoja Incidencias;
+#     estados con su definición) y la hoja Incidencias;
 #   - los vocabularios de "Listas", las validaciones de lista y el resaltado de "Contactar después".
 # El libro xlsx completo se arma aquí (.mbl_libro_xlsx); el Sheets toma de aquí sus valores y sus reglas.
 
@@ -29,7 +29,7 @@
 .MBL_OPCIONES_DEFECTO <- list(ordenar_por = "codigo", proteger = TRUE, desplegable_status = TRUE,
                               desplegable_responsable = TRUE, filtro = TRUE)
 .MBL_OPCIONES_BOOL <- c("proteger", "desplegable_status", "desplegable_responsable", "filtro")
-.MBL_OPCIONES_ROTULO <- c(proteger = "Proteger la hoja", desplegable_status = "Desplegable de Status",
+.MBL_OPCIONES_ROTULO <- c(proteger = "Proteger la hoja", desplegable_status = "Lista de estados",
                           desplegable_responsable = "Desplegable de Responsable", filtro = "Filtro")
 # Amarillo suave, el mismo de la vista previa (--pulso-warn-border en tokens.css). Más claro se confunde con el
 # crema de las celdas del operador (#FFF6D6) y la fila no se distingue justo donde se escribe.
@@ -56,13 +56,14 @@
   out
 }
 
-# El bloque de campos (rótulo y valor) y la tabla de Status con su definición. Vacío es "", sin relleno.
+# El bloque de campos (rótulo y valor) y la tabla de estados con su definición. Vacío es "", sin relleno. Esta tabla
+# solo se escribe: Monitoreo lee la columna "Status" de la hoja Barrido, que conserva su nombre.
 .mbl_informacion <- function(p) {
   info <- p$informacion %||% .mbl_informacion_leer(NULL)
   campos <- data.frame(rotulo = vapply(.MBL_INFO_CAMPOS, `[[`, "", "rotulo"),
                        valor = vapply(.MBL_INFO_CAMPOS, function(c) info[[c$clave]] %||% "", ""),
                        clave = vapply(.MBL_INFO_CAMPOS, `[[`, "", "clave"), stringsAsFactors = FALSE)
-  status <- data.frame(Status = vapply(p$status, `[[`, "", "status"),
+  status <- data.frame(Estado = vapply(p$status, `[[`, "", "status"),
                        `Definición` = vapply(p$status, function(s) .mtf_txt(s$definicion), ""),
                        check.names = FALSE, stringsAsFactors = FALSE)
   list(campos = campos, status = status, fila_tabla = nrow(campos) + 2L)
@@ -133,7 +134,9 @@
     lapply(unlist(x$estratos), fila, grupo = "base", excluible = TRUE),
     list(fila("Responsable", "asignacion"), fila("Status", "operador")),
     if (isTRUE(x$telefono_encuesta)) list(fila(.MBL_TELEFONO_ENCUESTA, "operador")),
-    list(fila("Intentos", "operador"), fila("Fecha", "operador"), fila(x$observacion %||% .MBP_OBSERVACION, "operador")),
+    list(fila("Intentos", "operador"), fila("Fecha", "operador")),
+    lapply(.MBP_RELLAMADA, fila, grupo = "operador", excluible = TRUE),
+    list(fila(x$observacion %||% .MBP_OBSERVACION, "operador")),
     if (reemplazo) lapply(.MBP_REEMPLAZO, fila, grupo = "reemplazo"))
 }
 
@@ -277,7 +280,14 @@
                      gridExpand = TRUE, stack = TRUE)
   texto <- intersect(c(p$llave, paste("Teléfono", seq_len(p$telefonos)), "Reemplaza a", "Reemplazado por"), col$todas)
   if (length(texto)) openxlsx::addStyle(wb, h, openxlsx::createStyle(numFmt = "@"), rows = cuerpo, cols = idx(texto), gridExpand = TRUE, stack = TRUE)
-  openxlsx::addStyle(wb, h, openxlsx::createStyle(numFmt = "dd/mm/yyyy", locked = FALSE), rows = cuerpo, cols = idx("Fecha"), stack = TRUE)
+  formato <- function(nombre, fmt) {
+    if (nombre %in% col$todas) {
+      openxlsx::addStyle(wb, h, openxlsx::createStyle(numFmt = fmt, locked = FALSE), rows = cuerpo, cols = idx(nombre), stack = TRUE)
+    }
+  }
+  formato("Fecha", "dd/mm/yyyy")
+  formato(.MBP_RELLAMADA[[1]], "dd/mm/yyyy")
+  formato(.MBP_RELLAMADA[[2]], "hh:mm")
   # El correlativo centrado: alineado a la derecha se pega a la llave, que va a la izquierda.
   openxlsx::addStyle(wb, h, openxlsx::createStyle(halign = "center"), rows = cuerpo, cols = idx(.MBP_COD_PULSO), stack = TRUE)
   anchos <- vapply(col$todas, function(c) {
@@ -298,6 +308,7 @@
   valida("Intentos", type = "whole", operator = "greaterThanOrEqual", value = 0)
   valida("Tanda", type = "whole", operator = "greaterThanOrEqual", value = 1)
   valida("Fecha", type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
+  valida(.MBP_RELLAMADA[[1]], type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
   valida(.MBP_REEMPLAZO[[3]], type = "list", value = '"Sí,No"')
 
   # La fila de "Contactar después" resaltada entera; el Status que falta con Intentos o Fecha, en rojo suave.
@@ -340,7 +351,7 @@
   speech <- match("speech_whatsapp", campos$clave)
   lineas <- length(strsplit(campos$valor[[speech]], "\n", fixed = TRUE)[[1]])
   if (lineas > 1L) openxlsx::setRowHeights(wb, h, rows = speech, heights = min(409, 15 * lineas))
-  # Debajo, cada Status con su definición. Sin definición la celda queda vacía, no con un texto de relleno.
+  # Debajo, cada estado con su definición. Sin definición la celda queda vacía, no con un texto de relleno.
   tabla <- info$status
   tabla$`Definición`[!nzchar(tabla$`Definición`)] <- NA_character_
   openxlsx::writeData(wb, h, tabla, startRow = info$fila_tabla, keepNA = FALSE,

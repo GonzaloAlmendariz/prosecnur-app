@@ -34,6 +34,7 @@ import {
   planConHora,
   type CeldaDelPlan,
   type FilaDeLaGrilla,
+  rotulosDeCampanas,
 } from "./modeloSeguimiento";
 import { IrA, hrefDeEnvios } from "./enlacesDeSeguimiento";
 import { cabeceraDeRonda, estadoDeCelda } from "./modeloTablero";
@@ -76,7 +77,7 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
     );
   }
 
-  const publicos = Object.fromEntries(estado.campanas.map((c) => [c.campaign_id, c.publico]));
+  const publicos = rotulosDeCampanas(estado.campanas);
   const grilla = grillaDelPlan(h, publicos);
   const p: Propuesta = propuesta ?? {
     fechas: fechasDelPlan(h), manana: "09:30", noche: "20:00", oficina_temprano: h.oficina_desde, oficina_media: "10:00",
@@ -87,6 +88,8 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
   const faltaBorrador = !h.etiquetado_en
     ? "Pon primero las etiquetas en Mailchimp."
     : faltaParaElBorrador(remitente, estado.config.list_id);
+
+  const faltaRemitente = !remitente.from_name.trim() || !remitente.reply_to.trim();
 
   const proponer = () => guardado.correr(async () => {
     useSeguimientoStore.getState().aplicar(await apiProponerPlan({
@@ -168,7 +171,7 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
 
   const columnasDe = (ronda: number): PulsoTableColumna<FilaDeLaGrilla>[] => [
     {
-      id: "publico", encabezado: "Público", ancho: 200,
+      id: "publico", encabezado: "Campaña", ancho: 200,
       celda: (f) => (f.oficina ? <>{f.publico} <Chip>Oficina</Chip></> : f.publico),
       valor: (f) => f.publico,
     },
@@ -231,6 +234,14 @@ export function PlanDeRecordatorios({ remitente }: { remitente: Remitente }) {
         </ul>
       ) : null}
 
+      <p className="rec-seg-remitente">
+        <span>
+          {faltaRemitente ? "Remitente de los borradores: sin definir" : `Remitente de los borradores: ${remitente.from_name}, ${remitente.reply_to}`}
+        </span>
+        <PulsoButton variant="ghost" size="sm" onClick={() => useSeguimientoStore.getState().alternarPaso("borradores", true)}>
+          {faltaRemitente ? "Definir" : "Cambiar"}
+        </PulsoButton>
+      </p>
       {grilla.map((r) => {
         const cab = cabeceraDeRonda(h.plan, r.ronda);
         return (

@@ -31,10 +31,11 @@ describe("nota del archivo SAV", () => {
 
   it("con el escritor que guarda las etiquetas, las promete dentro del archivo", () => {
     expect(notaDelSav({ estado: "listo", variables: [], writer: { engine: "pyreadstat", ok: true } })).toBe(NOTA_SAV_EMBEBIDO);
+    expect(notaDelSav({ estado: "listo", variables: [], writer: { engine: "haven", ok: true } })).toBe(NOTA_SAV_EMBEBIDO);
   });
 
-  it("sin ese escritor pide el respaldo, sin nombrar al motor", () => {
-    const nota = notaDelSav({ estado: "listo", variables: [], writer: { engine: "haven", ok: true, fallback: true, message: "fallback a haven + .sps" } });
+  it("si la medida no va dentro, lo dice sin negar las etiquetas ni nombrar al motor", () => {
+    const nota = notaDelSav({ estado: "listo", variables: [], writer: { engine: "haven", ok: false, fallback: true, message: "fallback a haven + .sps" } });
     expect(nota).toBe(NOTA_SAV_SIN_MOTOR);
     expect(nota).not.toMatch(/motor|haven|pyreadstat/i);
     expect(notaDelSav({ estado: "listo", variables: [], writer: null })).toBe(NOTA_SAV_SIN_MOTOR);

@@ -114,7 +114,7 @@ export function reducirEditor(estado: EstadoDelEditor, accion: AccionDelEditor):
         historia: template ? createTemplateHistory(template) : estado.historia,
         guardada: template ?? estado.guardada,
         revisionDelGuardado: revisionParaGuardar(accion.stateRevision ?? null, estado.revisionDelGuardado),
-        aviso: { tono: "ok", texto: accion.noop ? "No había cambios que guardar." : "Receta guardada." },
+        aviso: { tono: "ok", texto: accion.noop ? "No había cambios que guardar." : "Ficha guardada." },
       };
     }
     case "guardado-error":
